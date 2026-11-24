@@ -1,0 +1,39 @@
+# Self-check for chapter 1.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "An algorithm takes 3n + 20 steps. Which statement is true?"
+    choices: ["It is O(1)", "It is O(n)", "It is O(n^2) but not O(n)", "It is O(log n)"]
+    answer: 1
+    why: "3n + 20 <= 4n for n >= 20, so it is O(n). It is also O(n^2), because O is only an upper bound, which is why choice 3 is false."
+  - q: "You double the input size of a Theta(n^2) algorithm. Roughly how does its running time change?"
+    choices: ["Unchanged", "Doubles", "Quadruples", "Squares"]
+    answer: 2
+    why: "(2n)^2 = 4n^2: four times the steps."
+  - q: "Binary search over 1,000,000 sorted items needs at most about how many comparisons?"
+    choices: ["20", "1,000", "500,000", "1,000,000"]
+    answer: 0
+    why: "floor(log2(1,000,000)) + 1 = 20."
+  - q: "Inside a loop over n queries you run `q in my_list`, where my_list has n items. What is the total cost?"
+    choices: ["O(n)", "O(n log n)", "O(n^2)", "O(1)"]
+    answer: 2
+    why: "Each `in` on a list scans up to n items, and it runs n times. Converting to a set makes it O(n) on average."
+  - q: "What does f(n) = Theta(g(n)) claim that f(n) = O(g(n)) does not?"
+    choices: ["That f is faster", "That g is also a lower bound, up to constants", "That the bound holds for every n", "Nothing, they are the same"]
+    answer: 1
+    why: "O is only an upper bound; Theta says f is bounded above and below by constant multiples of g for large n."
+  - q: "An O(n^2) function is faster than an O(n log n) function on your 50-item test. What can you conclude?"
+    choices: ["Big-O is wrong here", "The O(n^2) one will stay faster", "Constants dominate at small n; the O(n log n) one wins for large enough n", "They have the same complexity"]
+    answer: 2
+    why: "Big-O describes growth. Small inputs are decided by constant factors."
+cards:
+  - front: "Definition of f(n) = O(g(n))"
+    back: "There exist c > 0 and n0 such that f(n) <= c*g(n) for all n >= n0."
+  - front: "Omega vs. Theta"
+    back: "Omega: lower bound (f >= c*g for large n). Theta: both upper and lower bound, a tight bound."
+  - front: "Number of pairs among n items"
+    back: "n(n-1)/2, which is Theta(n^2)."
+  - front: "Worst-case comparisons for binary search on n sorted items"
+    back: "floor(log2 n) + 1, so O(log n)."
+  - front: "Cost of `x in list` vs. `x in set` in Python"
+    back: "list: O(n). set: O(1) on average."
+  - front: "How to predict run time on a bigger input"
+    back: "Measure once at size n, then scale by the growth rate: for Theta(n^2), 10x the input is about 100x the time."

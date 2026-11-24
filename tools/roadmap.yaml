@@ -1,0 +1,271 @@
+# The book's table of contents: the single source of truth for part and chapter
+# numbers, folder names, and tracks. tools/build_roadmap.py turns it into ROADMAP.md.
+# track: C = Core (fast track), D = Deep (full track only)
+parts:
+  - id: "00-start-here"
+    title: "Start here"
+    chapters:
+      - [01-how-to-use-this-book, "How to use this book", C]
+      - [02-setup, "Set up your machine: Python, Jupyter, git", C]
+      - [03-your-first-model, "Your first model in an hour", C]
+      - [04-python-basics, "Python basics", C]
+      - [05-python-functions-classes-modules, "Functions, classes, and modules", C]
+      - [06-numpy-essentials, "NumPy essentials", C]
+  - id: "01-cs-foundations"
+    title: "CS foundations"
+    chapters:
+      - [01-complexity-and-big-o, "Complexity and Big-O", C]
+      - [02-data-structures, "Core data structures", C]
+      - [03-recursion-and-sorting, "Recursion, divide and conquer, sorting", C]
+      - [04-graphs-and-search, "Graphs, BFS, DFS, and shortest paths", C]
+      - [05-discrete-math-and-logic, "Discrete math, sets, and logic", C]
+      - [06-how-computers-work, "How computers work: CPU, memory, GPU, parallelism", C]
+      - [07-floating-point, "Floating point and numerical precision", C]
+      - [08-sql-and-databases, "SQL and relational databases", C]
+      - [09-dynamic-programming, "Dynamic programming", D]
+      - [10-software-engineering-for-ml, "Software engineering for ML: tests, types, debugging", C]
+  - id: "02-math-foundations"
+    title: "Math foundations"
+    chapters:
+      - [01-functions-and-algebra, "Functions, algebra, and notation", C]
+      - [02-vectors, "Vectors", C]
+      - [03-matrices-and-linear-maps, "Matrices and linear maps", C]
+      - [04-linear-systems-and-inverses, "Linear systems and inverses", C]
+      - [05-vector-spaces-basis-rank, "Vector spaces, basis, and rank", D]
+      - [06-norms-inner-products-projections, "Norms, inner products, and projections", C]
+      - [07-eigenvalues-and-eigenvectors, "Eigenvalues and eigenvectors", C]
+      - [08-singular-value-decomposition, "Singular value decomposition", C]
+      - [09-derivatives, "Derivatives", C]
+      - [10-partial-derivatives-and-gradients, "Partial derivatives and gradients", C]
+      - [11-chain-rule-and-jacobians, "The chain rule and Jacobians", C]
+      - [12-matrix-calculus, "Matrix calculus", D]
+      - [13-taylor-series-and-approximation, "Taylor series and approximation", D]
+      - [14-integrals, "Integrals and areas", C]
+      - [15-gradient-descent, "Optimization and gradient descent", C]
+      - [16-convexity-and-constrained-optimization, "Convexity, Lagrange multipliers, KKT", D]
+      - [17-numerical-stability, "Numerical stability in practice", C]
+  - id: "03-probability-and-statistics"
+    title: "Probability and statistics"
+    chapters:
+      - [01-probability-basics, "Probability basics", C]
+      - [02-conditional-probability-and-bayes, "Conditional probability and Bayes' rule", C]
+      - [03-random-variables, "Random variables and distributions", C]
+      - [04-expectation-variance-covariance, "Expectation, variance, covariance", C]
+      - [05-common-distributions, "Common distributions", C]
+      - [06-multivariate-gaussian, "The multivariate Gaussian", C]
+      - [07-lln-and-clt, "Law of large numbers and the central limit theorem", C]
+      - [08-sampling-and-bootstrap, "Sampling distributions and the bootstrap", C]
+      - [09-mle-and-map, "Estimation: MLE and MAP", C]
+      - [10-confidence-intervals, "Confidence intervals", C]
+      - [11-hypothesis-testing, "Hypothesis testing and p-values", C]
+      - [12-regression-inference, "Statistical inference for regression", D]
+      - [13-bayesian-inference, "Bayesian inference", C]
+      - [14-information-theory, "Information theory: entropy, cross-entropy, KL", C]
+      - [15-causal-inference, "Causal inference", D]
+  - id: "04-roots-of-ai"
+    title: "Roots of AI"
+    chapters:
+      - [01-agents-and-uninformed-search, "Intelligent agents and uninformed search", C]
+      - [02-heuristic-search, "Heuristic search and A*", C]
+      - [03-adversarial-search, "Game playing: minimax and alpha-beta", D]
+      - [04-monte-carlo-tree-search, "Monte Carlo tree search", D]
+      - [05-constraint-satisfaction, "Constraint satisfaction", D]
+      - [06-logic-and-knowledge-representation, "Logic and knowledge representation", D]
+      - [07-classical-planning, "Classical planning", D]
+      - [08-expert-systems-and-fuzzy-logic, "Expert systems and fuzzy logic", D]
+      - [09-evolutionary-algorithms, "Evolutionary algorithms", D]
+  - id: "05-data-science"
+    title: "Data science and data engineering"
+    chapters:
+      - [01-pandas-essentials, "pandas essentials", C]
+      - [02-data-cleaning, "Data cleaning", C]
+      - [03-exploratory-data-analysis, "Exploratory data analysis", C]
+      - [04-visualization, "Visualization that tells the truth", C]
+      - [05-feature-engineering, "Feature engineering", C]
+      - [06-experiments-and-ab-testing, "Experiment design and A/B testing", C]
+      - [07-file-formats-and-pipelines, "File formats and data pipelines", D]
+      - [08-big-data-tools, "Big data tools: DuckDB and Spark", D]
+      - [09-data-quality-and-labeling, "Data quality and labeling", D]
+  - id: "06-classical-ml"
+    title: "Classical machine learning"
+    chapters:
+      - [01-what-is-learning, "What learning from data means", C]
+      - [02-linear-regression, "Linear regression", C]
+      - [03-bias-variance-and-overfitting, "Bias, variance, and overfitting", C]
+      - [04-regularization, "Regularization: ridge, lasso, elastic net", C]
+      - [05-logistic-regression, "Logistic regression", C]
+      - [06-evaluation-metrics, "Evaluation metrics", C]
+      - [07-cross-validation-and-tuning, "Cross-validation and hyperparameter tuning", C]
+      - [08-k-nearest-neighbors, "k-nearest neighbors", C]
+      - [09-naive-bayes, "Naive Bayes", D]
+      - [10-decision-trees, "Decision trees", C]
+      - [11-random-forests, "Bagging and random forests", C]
+      - [12-gradient-boosting, "Gradient boosting", C]
+      - [13-support-vector-machines, "Support vector machines and kernels", D]
+      - [14-clustering, "Clustering: k-means, hierarchical, DBSCAN", C]
+      - [15-pca, "Principal component analysis", C]
+      - [16-manifold-learning, "Manifold learning: t-SNE and UMAP", D]
+      - [17-anomaly-detection, "Anomaly detection", D]
+      - [18-recommender-systems, "Recommender systems", D]
+      - [19-time-series-forecasting, "Time series forecasting", D]
+      - [20-interpretability, "Interpretability: feature importance and SHAP", C]
+      - [21-capstone-tabular-project, "Capstone: an end-to-end tabular ML project", C]
+  - id: "07-statistical-learning-theory"
+    title: "Statistical learning theory and probabilistic models"
+    chapters:
+      - [01-pac-learning, "PAC learning", D]
+      - [02-vc-dimension-and-generalization, "VC dimension and generalization bounds", D]
+      - [03-kernels-and-rkhs, "Kernels and RKHS", D]
+      - [04-probabilistic-graphical-models, "Probabilistic graphical models", D]
+      - [05-em-and-gaussian-mixtures, "EM and Gaussian mixture models", C]
+      - [06-hidden-markov-models, "Hidden Markov models", D]
+      - [07-gaussian-processes, "Gaussian processes", D]
+      - [08-mcmc, "Markov chain Monte Carlo", D]
+      - [09-variational-inference, "Variational inference", D]
+  - id: "08-deep-learning-core"
+    title: "Deep learning core"
+    chapters:
+      - [01-perceptron, "The perceptron and artificial neurons", C]
+      - [02-multilayer-perceptron, "Multilayer perceptrons", C]
+      - [03-backpropagation-by-hand, "Backpropagation by hand", C]
+      - [04-autograd-from-scratch, "An autograd engine from scratch", C]
+      - [05-pytorch-essentials, "PyTorch essentials", C]
+      - [06-loss-functions, "Loss functions", C]
+      - [07-activations-and-initialization, "Activations and initialization", C]
+      - [08-optimizers, "Optimizers: SGD, momentum, Adam", C]
+      - [09-normalization, "Batch norm and layer norm", C]
+      - [10-regularization-for-deep-nets, "Regularization: dropout, weight decay, augmentation", C]
+      - [11-training-recipes-and-debugging, "Training recipes and debugging", C]
+  - id: "09-architectures"
+    title: "Architectures and generative models"
+    chapters:
+      - [01-convolutional-networks, "Convolutional neural networks", C]
+      - [02-modern-cnns-and-resnets, "Modern CNNs and residual networks", C]
+      - [03-rnns-and-lstms, "RNNs and LSTMs", C]
+      - [04-attention, "Attention", C]
+      - [05-transformer-from-scratch, "The Transformer from scratch", C]
+      - [06-embeddings-and-representation-learning, "Embeddings and representation learning", C]
+      - [07-autoencoders-and-vaes, "Autoencoders and VAEs", C]
+      - [08-gans, "Generative adversarial networks", D]
+      - [09-normalizing-flows, "Normalizing flows", D]
+      - [10-diffusion-models, "Diffusion models", C]
+      - [11-flow-matching, "Flow matching", D]
+      - [12-graph-neural-networks, "Graph neural networks", D]
+      - [13-state-space-models, "State-space models and Mamba", D]
+      - [14-capstone-train-from-scratch, "Capstone: train a model from scratch", C]
+  - id: "10-applied-domains"
+    title: "Applied domains: vision, language, speech"
+    chapters:
+      - [01-image-classification-and-transfer, "Image classification and transfer learning", C]
+      - [02-detection-and-segmentation, "Object detection and segmentation", D]
+      - [03-vision-transformers-and-clip, "Vision Transformers and CLIP", C]
+      - [04-classical-nlp, "Classical NLP: n-grams, TF-IDF", D]
+      - [05-word-embeddings, "Word embeddings: word2vec and GloVe", C]
+      - [06-speech-and-audio, "Speech and audio", D]
+      - [07-multimodal-models, "Multimodal models", D]
+  - id: "11-reinforcement-learning"
+    title: "Reinforcement learning"
+    chapters:
+      - [01-bandits, "Multi-armed bandits", C]
+      - [02-markov-decision-processes, "Markov decision processes", C]
+      - [03-dynamic-programming-for-rl, "Dynamic programming: value and policy iteration", D]
+      - [04-monte-carlo-and-td, "Monte Carlo and temporal-difference learning", C]
+      - [05-q-learning-and-dqn, "Q-learning and DQN", C]
+      - [06-policy-gradients, "Policy gradients and REINFORCE", C]
+      - [07-actor-critic-and-ppo, "Actor-critic methods and PPO", D]
+      - [08-model-based-rl, "Model-based RL", D]
+      - [09-offline-rl, "Offline RL", D]
+  - id: "12-llms"
+    title: "Large language models"
+    chapters:
+      - [01-language-modeling, "Language modeling from n-grams to neural nets", C]
+      - [02-tokenization, "Tokenization and byte-pair encoding", C]
+      - [03-encoder-models-bert, "Encoder models: BERT", C]
+      - [04-fine-tuning-encoders, "Fine-tuning encoders for classification", D]
+      - [05-training-embedding-models, "Training embedding models with contrastive learning", D]
+      - [06-topic-modeling, "Text clustering and topic modeling", D]
+      - [07-gpt-from-scratch, "A GPT from scratch", C]
+      - [08-pretraining-and-scaling-laws, "Pretraining and scaling laws", C]
+      - [09-mixture-of-experts, "Mixture of experts", D]
+      - [10-long-context, "Long context and positional encodings", D]
+      - [11-decoding-and-sampling, "Decoding and sampling", C]
+      - [12-instruction-tuning, "Instruction tuning (SFT)", C]
+      - [13-lora-and-peft, "LoRA and parameter-efficient fine-tuning", C]
+      - [14-rlhf, "RLHF: reward models and PPO for LLMs", C]
+      - [15-dpo-and-preference-optimization, "DPO and preference optimization", D]
+      - [16-reasoning-models, "Reasoning models and test-time compute", C]
+      - [17-distillation, "Knowledge distillation", D]
+      - [18-inference-optimization, "Inference: KV cache, quantization, speculative decoding", C]
+      - [19-evaluating-llms, "Evaluating LLMs", C]
+      - [20-capstone-fine-tune-a-small-llm, "Capstone: pretrain and fine-tune a small LLM", C]
+  - id: "13-llm-and-agent-engineering"
+    title: "LLM and agent engineering"
+    chapters:
+      - [01-prompting, "Prompting", C]
+      - [02-structured-output, "Structured output", C]
+      - [03-embeddings-and-vector-search, "Embeddings and vector search", C]
+      - [04-retrieval-augmented-generation, "Retrieval-augmented generation", C]
+      - [05-advanced-rag, "Advanced RAG: reranking, hybrid search, chunking", D]
+      - [06-tool-use, "Tool use and function calling", C]
+      - [07-the-agent-loop, "The agent loop", C]
+      - [08-memory-and-context-engineering, "Memory and context engineering", C]
+      - [09-model-context-protocol, "The Model Context Protocol", C]
+      - [10-multi-agent-systems, "Multi-agent systems", D]
+      - [11-coding-and-computer-use-agents, "Coding and computer-use agents", D]
+      - [12-guardrails, "Guardrails and prompt injection", C]
+      - [13-evaluating-agents, "Evaluating LLM apps and agents", C]
+      - [14-cost-and-latency, "Cost and latency", D]
+      - [15-capstone-rag-agent, "Capstone: a RAG agent with evals", C]
+  - id: "14-ml-production"
+    title: "ML engineering and production"
+    chapters:
+      - [01-reproducibility, "Reproducibility", C]
+      - [02-data-and-model-versioning, "Data and model versioning", C]
+      - [03-experiment-tracking, "Experiment tracking", D]
+      - [04-gpu-programming-basics, "GPU programming basics: CUDA and Triton concepts", D]
+      - [05-distributed-training, "Distributed training", D]
+      - [06-model-serving, "Model serving", C]
+      - [07-edge-deployment, "Edge deployment and ONNX", D]
+      - [08-monitoring-and-drift, "Monitoring and drift", C]
+      - [09-mlops-pipelines-and-ci-cd, "MLOps pipelines and CI/CD for models", C]
+      - [10-governance-and-model-lifecycle, "Governance and the model lifecycle", D]
+  - id: "15-system-design"
+    title: "System design and architecture"
+    chapters:
+      - [01-reliability-scalability-maintainability, "Reliable, scalable, maintainable systems", C]
+      - [02-data-models-and-query-languages, "Data models and query languages", D]
+      - [03-storage-engines, "Storage engines: B-trees and LSM trees", D]
+      - [04-encoding-and-evolution, "Encoding and schema evolution", D]
+      - [05-replication, "Replication", C]
+      - [06-partitioning, "Partitioning and sharding", C]
+      - [07-transactions, "Transactions and isolation", D]
+      - [08-consistency-and-consensus, "Consistency and consensus", D]
+      - [09-batch-processing, "Batch processing", D]
+      - [10-stream-processing, "Stream processing", D]
+      - [11-system-design-method, "A method for system design", C]
+      - [12-architecture-styles, "Software architecture styles", D]
+      - [13-system-design-case-studies, "System design case studies", C]
+      - [14-ml-system-design, "ML system design", C]
+      - [15-ml-design-patterns, "ML design patterns", C]
+      - [16-ai-agent-design-patterns, "AI agent design patterns", C]
+  - id: "16-safety-ethics-law"
+    title: "Safety, ethics, and law"
+    chapters:
+      - [01-robustness-and-adversarial-examples, "Robustness and adversarial examples", C]
+      - [02-fairness, "Fairness", C]
+      - [03-privacy-and-federated-learning, "Privacy, differential privacy, federated learning", D]
+      - [04-mechanistic-interpretability, "Mechanistic interpretability", D]
+      - [05-alignment, "Alignment", C]
+      - [06-ai-regulation, "AI regulation and the EU AI Act", D]
+  - id: "17-history-research-careers"
+    title: "History, research, and careers"
+    chapters:
+      - [01-history-of-ai, "A history of AI, 1943 to 2026", C]
+      - [02-reading-papers, "How to read a paper", C]
+      - [03-reproducing-a-paper, "Reproducing a paper", D]
+      - [04-the-frontier, "The frontier as of 2026", C]
+      - [05-careers-and-interviews, "Careers, portfolios, and interviews", D]
+  - id: "18-robotics"
+    title: "Robotics (planned)"
+    planned: true
+    chapters: []
