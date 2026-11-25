@@ -7,7 +7,6 @@ from lora import LoRALinear, apply_lora, count_parameters, make_fable_corpus, me
 from lora_gpt import CharTokenizer, GPTConfig, TinyGPT, eval_loss, train_lm
 from lora_solutions import energy_captured, finetune_memory_gb, lora_param_count, svd_to_lora
 
-torch.set_num_threads(1)
 
 
 @pytest.mark.parametrize("d_in,d_out,r", [(16, 16, 1), (32, 8, 4), (8, 40, 3)])

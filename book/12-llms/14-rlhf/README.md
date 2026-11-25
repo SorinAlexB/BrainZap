@@ -95,7 +95,6 @@ import copy, math
 import torch
 from rlhf import optimal_kl_policy
 
-torch.set_num_threads(1)
 ref = torch.tensor([0.4, 0.3, 0.2, 0.1])
 r = torch.tensor([0.0, 1.0, 2.0, 3.0])
 for beta in (10.0, 1.0, 0.25):

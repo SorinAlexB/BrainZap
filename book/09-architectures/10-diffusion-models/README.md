@@ -117,7 +117,6 @@ import numpy as np
 import torch
 from ddpm_toy import linear_schedule, cosine_schedule, forward_chain, q_sample
 
-torch.set_num_threads(1)
 sched_lin = linear_schedule(T=1000)
 x0 = torch.tensor([1.5, -0.5], dtype=torch.float64).repeat(20_000, 1)
 chain = forward_chain(x0, sched_lin, keep=[10, 100, 500, 1000], generator=torch.Generator().manual_seed(0))
@@ -139,7 +138,6 @@ Expected output:
  500  0.07859  [ 0.429 -0.123]  [ 0.421 -0.14 ]  0.9225     0.9214
 1000  0.00004  [0.002 0.006]  [ 0.01  -0.003]  1.0125     1.0000
 ```
-
 
 Simulation and closed form agree to the sampling noise of 20,000 draws (about ±0.01 on the means). The jump x_t = sqrt(ᾱ_t) x_0 + sqrt(1 − ᾱ_t) ε is exact, not an approximation, so training can sample any t directly with `q_sample`.
 
@@ -171,7 +169,6 @@ DDIM,   50 steps : mean [ 2.003 -0.99 ]  cov [[0.926, 0.752], [0.752, 0.836]]
 DDIM,  200 steps : mean [ 1.992 -0.999]  cov [[0.984, 0.796], [0.796, 0.892]]
 target           : mean [ 2. -1.]  cov [[1.0, 0.8], [0.8, 0.9]]
 ```
-
 
 DDPM recovers the target to about two decimals, so the update formulas and the schedule indexing are right. DDIM gets the mean right but shrinks the covariance by about 7% with 50 steps and by under 2% with 200. DDIM is a first-order solver of an ODE, and its discretisation error falls as the steps get smaller. A sampler bug (an off-by-one in t, a missing sqrt, the wrong sign) shows up here as a wrong mean or covariance, long before you spend compute on training.
 
@@ -211,7 +208,6 @@ Expected output:
 loss: first 100 steps 0.547, last 500 steps 0.408
 ```
 
-
 The loss cannot go to 0. At large t the noisy point says almost nothing about which ε was added, so even the perfect predictor has error close to the noise variance there. A loss that plateaus well above zero is normal; judge the model by its samples.
 
 ### Step 4: sample and score
@@ -246,7 +242,6 @@ DDIM 50, clipped 0.924       0.0136
 train vs test                0.0036
 ```
 
-
 About 95% of DDPM samples land on the moons, and MMD² to the held-out data is close to the floor set by two real samples.
 
 Plain DDIM fails badly, and the reason is worth knowing. The cosine schedule ends at ᾱ_T ≈ 2·10⁻⁹, so the first DDIM step divides by sqrt(ᾱ_T) ≈ 5·10⁻⁵ when it estimates x̂_0, and any error in ε_θ is multiplied by about 20,000. The stochastic sampler survives because fresh noise is injected at every step; the deterministic one carries the error to the end. Clamping x̂_0 to the range of the data, here [−3, 3], the trick that `diffusers` exposes as `clip_sample`, fixes it: with 20 times fewer network calls, DDIM is close to DDPM.
@@ -277,7 +272,6 @@ t =  250: fraction near data 0.660, std [1.   1.01]
 t =  100: fraction near data 0.874, std [1. 1.]
 t =    1: fraction near data 0.948, std [1.01 1.  ]
 ```
-
 
 For most of the chain the points stay a featureless blob; the moons appear late, in the last few hundred steps, when the noise level is comparable to the width of the moons. This is why schedules that spend more steps at low noise help.
 
@@ -327,7 +321,6 @@ posterior mean: ours -0.392756, Gaussian conditioning -0.392756
 posterior var : ours 0.006032, Gaussian conditioning 0.006032
 alpha_bar at t = 250, 500, 750: [0.847012 0.493844 0.144272] [0.847012 0.493844 0.144272]
 ```
-
 
 Both agree to every printed digit, so the sampler's ingredients are correct independent of our derivation.
 

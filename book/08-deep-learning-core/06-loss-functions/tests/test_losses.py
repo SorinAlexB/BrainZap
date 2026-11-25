@@ -9,7 +9,6 @@ from losses_scratch import (bce_from_probs, bce_naive, bce_with_logits, bce_with
 from losses_solutions import (double_softmax_floor, fit_heteroscedastic, focal_loss, grid_best_constant,
                               smooth_l1, smooth_l1_via_huber)
 
-torch.set_num_threads(1)
 RNG = np.random.default_rng(0)
 T = torch.tensor
 

@@ -1,0 +1,9 @@
+# Exercises: 2.8 Singular value decomposition
+
+Solutions are in [`solutions/svd_solutions.py`](solutions/svd_solutions.py) and are checked by the tests.
+
+1. **Easy: by hand.** Find the SVD of (a) A = diag(2, −3) and (b) B = [[1, 1], [1, 1]]. In (a), where does the minus sign go, given that singular values are never negative? In (b), write B in outer-product form and read off its rank.
+2. **Easy: special matrices.** Show that every singular value of an orthogonal matrix is 1, and that the singular values of a symmetric matrix are the absolute values of its eigenvalues. Write `singular_values_of_symmetric(eigs)` and test it against `np.linalg.svd` on a symmetric matrix with some negative eigenvalues.
+3. **Medium: top-k SVD without the full decomposition.** Write `svd_via_power(A, k)` that finds the top k singular triples by power iteration on AᵀA, applied as **x** ← Aᵀ(A**x**) so that AᵀA is never formed, keeping each new **v** orthogonal to the ones already found. Get σ = ‖A**v**‖ and **u** = A**v**/σ. What is the convergence factor per step?
+4. **Medium: how many components?** Write `rank_for_energy(s, frac)` returning the smallest k whose top-k singular values hold at least the fraction `frac` of Σσᵢ² (the "explained variance" rule used to choose the number of PCA components). Apply it to the image from Step 4 for frac = 0.9, 0.99 and 0.999. Why does the Frobenius error of A_k equal √(1 − energy fraction) times ‖A‖_F?
+5. **Hard: measure the accuracy loss.** Build a 20×7 matrix with known singular values 1, 10⁻², …, 10⁻¹² (random orthonormal U and V). Write `eig_route_errors(seed)` that returns the true values and the relative errors of (i) the square roots of the eigenvalues of AᵀA and (ii) `np.linalg.svd`. Predict from the text where route (i) stops giving even one correct digit, and check. Why does route (ii) also lose relative accuracy for the smallest values, but far less?

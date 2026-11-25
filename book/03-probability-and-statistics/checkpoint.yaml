@@ -1,0 +1,51 @@
+# Checkpoint for Part 3. Take it after the part, from memory. `answer` is the 0-based index.
+# 10 or more right: go on. Fewer: reread the chapters named in the `why` of your misses.
+quiz:
+  - q: "You simulate an event 40,000 times and it happens in half of the runs. What is the standard error of your estimate of its probability?"
+    choices: ["0.0025", "0.025", "0.000125", "0.5"]
+    answer: 0
+    why: "sqrt(p(1-p)/n) = sqrt(0.25/40,000) = 0.0025. Chapter 3.1."
+  - q: "In Monty Hall, the host opens one of your two unpicked doors AT RANDOM, without knowing where the car is, and it happens to show a goat. What is P(win) if you switch?"
+    choices: ["2/3", "1/2", "1/3", "1"]
+    answer: 1
+    why: "With a random host, seeing a goat has likelihood 1 if your pick is the car and 1/2 if not, which cancels the 1:2 prior odds. The 2/3 answer needs a host who knows and always shows a goat. Chapter 3.2."
+  - q: "Your sample of n = 10,000 has KS distance D_n = 0.04 to a model CDF. The 95% DKW band half-width is sqrt(ln 40 / (2n)), about 0.0136. What do you conclude?"
+    choices: ["The model fits well", "The data are inconsistent with the model", "Nothing: KS distances are always about 0.04", "The sample is too small to tell"]
+    answer: 1
+    why: "If the model were right, D_n would exceed 0.0136 less than 5% of the time; 0.04 is about three times that. Chapter 3.3."
+  - q: "Which statement about the sample covariance matrix S of data with n rows and d columns is true?"
+    choices: ["S can have negative eigenvalues when features are negatively correlated", "S is positive semidefinite, and singular whenever n <= d", "np.cov(X) treats the columns of X as variables by default", "Dividing by n gives an unbiased estimate"]
+    answer: 1
+    why: "v^T S v is a sample variance, so S is PSD; centred rows sum to zero, so rank(S) <= n - 1. np.cov treats rows as variables unless rowvar=False, and the unbiased divisor is n - 1. Chapter 3.4."
+  - q: "You wait for a bus whose gaps are Exponential with mean 12 minutes. You have already waited 10 minutes. Your expected additional wait is:"
+    choices: ["2 minutes", "12 minutes", "6 minutes", "22 minutes"]
+    answer: 1
+    why: "The exponential is memoryless: P(X > s + t | X > s) = P(X > t). Chapter 3.5."
+  - q: "To draw samples from N(mu, Sigma) you have z ~ N(0, I). Which recipe is correct?"
+    choices: ["mu + Sigma z", "mu + L z with L the Cholesky factor of Sigma", "mu + Sigma^{-1} z", "mu + diag(Sigma) * z"]
+    answer: 1
+    why: "Cov[L z] = L L^T = Sigma. Sigma z has covariance Sigma^2; the diagonal version ignores the correlations. Chapter 3.6."
+  - q: "You average 1,000,000 draws from a standard Cauchy distribution. The average:"
+    choices: ["Is very close to 0", "Has the same distribution as a single draw", "Is approximately normal with sd 0.001", "Is always exactly 0"]
+    answer: 1
+    why: "The Cauchy has no mean, so neither the LLN nor the CLT applies; the mean of n draws is again standard Cauchy. Chapter 3.7."
+  - q: "You bootstrap the 95% percentile interval of a median from n = 200 observations. Which change most improves the interval as an estimate of real uncertainty?"
+    choices: ["Increasing resamples from 10,000 to 1,000,000", "Collecting more independent observations", "Resampling without replacement", "Using the sample maximum instead"]
+    answer: 1
+    why: "More resamples only reduce Monte Carlo noise of the bootstrap itself; information comes from data. Resampling without replacement reproduces the same sample. Chapter 3.8."
+  - q: "For n coin flips with k heads, what is the maximum likelihood estimate of P(heads)?"
+    choices: ["k/n", "(k + 1)/(n + 2)", "1/2", "k/(n - 1)"]
+    answer: 0
+    why: "Maximising k log p + (n - k) log(1 - p) gives p = k/n. (k + 1)/(n + 2) is the posterior mean under a uniform Beta(1, 1) prior. Chapters 3.9 and 3.13."
+  - q: "You run 20 independent tests, all with true null hypotheses, at alpha = 0.05. What is the probability of at least one false positive?"
+    choices: ["0.05", "About 0.64", "1.0", "0.95"]
+    answer: 1
+    why: "1 - 0.95^20 = 0.64. This is why multiple-testing corrections such as Bonferroni (use alpha/20) exist. Chapter 3.11."
+  - q: "In a regression of y on x, the residual spread grows with x (heteroscedasticity). What goes wrong with the default OLS output?"
+    choices: ["The coefficient estimates become biased", "The default standard errors, and so the t-tests and intervals, can be wrong", "R^2 becomes negative", "Nothing"]
+    answer: 1
+    why: "OLS coefficients stay unbiased, but the classical standard-error formula assumes constant variance; use robust (sandwich) standard errors. Chapter 3.12."
+  - q: "Treatment is more often given to sicker patients, and sicker patients do worse. The raw comparison shows treated patients doing worse. What is the right move?"
+    choices: ["Conclude the treatment harms", "Adjust for severity (a confounder) or randomise treatment", "Increase the sample size", "Report the p-value of the raw difference"]
+    answer: 1
+    why: "Severity causes both treatment and outcome, so it confounds the comparison. More data only makes the biased estimate more precise. Chapter 3.15."

@@ -11,7 +11,6 @@ from flows_solutions import (additive_coupling, additive_coupling_inverse, affin
                              exact_trace, fit_affine_flow, hutchinson_trace, lognormal_pdf,
                              planar_fold_points)
 
-torch.set_num_threads(1)
 
 
 def random_coupling(mask, seed=0, scale=0.3):

@@ -72,7 +72,6 @@ import copy
 import torch
 from lora import LoRALinear, apply_lora, count_parameters, make_fable_corpus, merge_lora
 
-torch.set_num_threads(1)
 torch.manual_seed(0)
 base = torch.nn.Linear(64, 64)
 lora = LoRALinear(copy.deepcopy(base), r=4, alpha=8)

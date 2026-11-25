@@ -65,7 +65,6 @@ from sft import (IGNORE, Example, SFTTokenizer, build_example, collate, exact_ma
                  format_prompt, make_splits, masked_lm_loss, respond, train_sft)
 from sft_gpt import GPTConfig, TinyGPT
 
-torch.set_num_threads(1)
 tok = SFTTokenizer()
 train, test = make_splits(n_train=4000, n_test=200, seed=0)
 print(tok.vocab_size, "tokens;", len(train), "train,", len(test), "test examples")

@@ -100,7 +100,6 @@ from boxes_and_masks import (TinyUNet, average_precision, box_iou, decode_boxes,
                              make_shapes, mask_iou, match_detections, mean_average_precision,
                              nms, precision_recall, random_scene, train_segmenter)
 
-torch.set_num_threads(1)
 A = np.array([[0, 0, 4, 4]])
 B = np.array([[2, 2, 6, 6], [1, 0, 5, 4], [10, 10, 12, 12]])
 print(np.round(box_iou(A, B), 3))

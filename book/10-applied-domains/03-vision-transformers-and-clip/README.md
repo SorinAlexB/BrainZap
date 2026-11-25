@@ -77,7 +77,6 @@ from vit_clip import (NUMBER_WORDS, TEST_TEMPLATE, TRAIN_TEMPLATES, PatchEmbeddi
                       TinyViT, build_vocab, caption, clip_loss, clip_loss_reference, encode_text,
                       patchify, train_classifier, train_clip, zero_shot_predict)
 
-torch.set_num_threads(1)
 img = torch.arange(16.0).reshape(1, 1, 4, 4)
 print(img[0, 0])
 print(patchify(img, 2)[0])

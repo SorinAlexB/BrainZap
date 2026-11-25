@@ -69,8 +69,6 @@ from transfer_cnn import (SmallCNN, accuracy, confusion_matrix_scratch, count_pa
                           extract_features, freeze, load_digit_tasks, make_cluttered,
                           predict, train)
 
-torch.set_num_threads(1)   # tiny models: one thread is fast and makes results repeatable
-
 d = load_digit_tasks(n_per_class=5, seed=0)
 xs_train = make_cluttered(d["xs_train"], seed=1, copies=3)   # each source digit at 3 positions
 ys_train = d["ys_train"].repeat(3)

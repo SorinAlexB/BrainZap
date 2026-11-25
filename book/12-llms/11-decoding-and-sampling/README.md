@@ -90,7 +90,6 @@ import torch
 from decoding import (softmax, top_k_filter, top_p_filter, min_p_filter,
                       repetition_penalty, frequency_presence_penalty)
 
-torch.set_num_threads(1)          # tiny models run fastest, and reproducibly, on one thread
 np.set_printoptions(precision=3, suppress=True)
 
 words = ["cat", "dog", "car", "sky", "tea"]

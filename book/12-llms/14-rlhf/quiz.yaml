@@ -1,0 +1,43 @@
+# Self-check for chapter 12.14. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A Bradley-Terry reward model gives answer A a score of 1.0 and answer B a score of -1.0. What preference probability for A does it imply?"
+    choices: ["0.50", "0.73", "0.88", "1.00"]
+    answer: 2
+    why: "sigma(1 - (-1)) = sigma(2) = 0.88. Only the difference matters."
+  - q: "You add 5 to every output of a trained reward model. What happens to the Bradley-Terry loss and to PPO's behaviour?"
+    choices: ["Both change a lot", "The loss is unchanged; PPO sees a constant shift of the final reward, which the value baseline absorbs, so the learned policy is the same in principle", "The loss goes up by 5", "PPO stops working"]
+    answer: 1
+    why: "BT depends only on score differences. A constant added to every episode's reward does not change which actions are better; the KL-regularised optimum pi_ref exp(r/beta)/Z is unchanged because the constant cancels in Z."
+  - q: "What is the policy that maximises E[r] - beta * KL(pi || pi_ref)?"
+    choices: ["The arg-max of r, always", "pi_ref itself", "pi*(y) proportional to pi_ref(y) * exp(r(y) / beta)", "The uniform distribution"]
+    answer: 2
+    why: "The objective equals -beta KL(pi || pi*) + beta log Z, which is maximal exactly at pi = pi*. As beta -> 0 it approaches the arg-max; as beta grows it approaches pi_ref."
+  - q: "Labelers agree with each other 72% of the time. Your reward model reaches 71% accuracy on held-out labels. What is the best reading?"
+    choices: ["The reward model is badly underfit", "It is near the ceiling set by label noise; more capacity will not help much", "The labels must be wrong", "Accuracy above 50% means nothing"]
+    answer: 1
+    why: "No model can predict noisy labels better than the noise allows. Measure agreement before chasing reward-model accuracy."
+  - q: "In PPO's clipped objective with epsilon = 0.2, an action with positive advantage already has ratio 1.3. What gradient does the clipped term give it?"
+    choices: ["A strong push to increase it further", "Zero: the min picks the clipped value 1.2 * A, which does not depend on the parameters", "A push to decrease it", "The same as without clipping"]
+    answer: 1
+    why: "For A > 0, min(1.3A, 1.2A) = 1.2A is constant, so the policy is not pushed further from the data-collecting policy in one update."
+  - q: "Why do RLHF implementations add -beta * (log pi - log pi_ref) to the reward of every token?"
+    choices: ["To make rewards positive", "Because the sum of these terms over a sampled sequence is an unbiased estimate of beta times the sequence KL, so maximising reward includes the KL penalty", "To speed up sampling", "It replaces the reward model"]
+    answer: 1
+    why: "E_{y ~ pi}[sum_t log pi(y_t|.) - log pi_ref(y_t|.)] = KL(pi || pi_ref) for the whole sequence."
+  - q: "Optimising a learned reward model with a very small beta for a long time typically leads to what?"
+    choices: ["Steadily rising true quality", "Rising reward-model score while true quality stalls or falls (overoptimisation)", "No change at all", "A lower KL"]
+    answer: 1
+    why: "The reward model is a proxy that is only accurate near its training data. Gao et al. (2023) measured true reward first rising, then falling, as KL grows."
+cards:
+  - front: "Bradley-Terry preference probability"
+    back: "P(y_w > y_l) = sigma(r(y_w) - r(y_l))."
+  - front: "Reward model loss"
+    back: "-log sigma(r(chosen) - r(rejected)), averaged over pairs."
+  - front: "Optimal policy of the KL-regularised RLHF objective"
+    back: "pi*(y) = pi_ref(y) exp(r(y)/beta) / Z."
+  - front: "PPO clipped surrogate"
+    back: "-E[min(rho A, clip(rho, 1 - eps, 1 + eps) A)], rho = pi_new / pi_old for the taken action."
+  - front: "GAE advantage"
+    back: "A_t = sum_k (gamma lambda)^k delta_{t+k}, delta_t = r_t + gamma V(s_{t+1}) - V(s_t). lambda=1: MC return minus V; lambda=0: TD error."
+  - front: "Three stages of InstructGPT"
+    back: "SFT on demonstrations, reward model on ranked comparisons, PPO against the reward model with a KL penalty (plus a pretraining mix, PPO-ptx)."

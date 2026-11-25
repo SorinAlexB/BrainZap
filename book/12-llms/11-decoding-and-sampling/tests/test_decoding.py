@@ -13,7 +13,6 @@ from decode_gpt import CharTokenizer, GPTConfig, TinyGPT, train_lm
 from decoding_solutions import (entropy_at_temperature, epsilon_filter, exhaustive_best,
                                 no_repeat_ngram_filter)
 
-torch.set_num_threads(1)
 RNG = np.random.default_rng(123)
 
 

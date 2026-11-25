@@ -6,7 +6,6 @@ from sft import (EOS, IGNORE, PAD, Example, SFTTokenizer, build_example, collate
 from sft_gpt import GPTConfig, TinyGPT
 from sft_solutions import build_chat_example, per_example_loss, template_loss
 
-torch.set_num_threads(1)
 TOK = SFTTokenizer()
 
 

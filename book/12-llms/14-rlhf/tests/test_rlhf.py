@@ -11,7 +11,6 @@ from rlhf import (BOS, SEQ_LEN, VOCAB, bradley_terry_loss, clone_frozen, gae, op
 from rlhf_gpt import GPTConfig, TinyGPT
 from rlhf_solutions import discounted_returns, kl_estimators, label_noise_ceiling
 
-torch.set_num_threads(1)
 CFG = dict(vocab_size=VOCAB, block_size=SEQ_LEN + 1, n_layer=1, n_head=2, d_model=32)
 
 

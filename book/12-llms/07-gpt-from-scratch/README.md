@@ -82,7 +82,6 @@ import torch
 from gpt_scratch import (GPT, GPTConfig, CausalSelfAttention, CharTokenizer, LayerNorm, gelu,
                          count_parameters, estimate_loss, get_batch, train_gpt)
 
-torch.set_num_threads(1)  # small models run fastest, and reproducibly, on one thread
 text = open("../01-language-modeling/data/tinyshakespeare.txt", encoding="utf-8").read()
 tok = CharTokenizer(text)
 data = torch.tensor(tok.encode(text))
@@ -96,7 +95,9 @@ print(repr(tok.decode(y[0])))
 ```
 
 ```text
-DATA_PLACEHOLDER
+vocab 62, train 269,881 tokens, val 29,987 tokens
+' this peace.\n\nME'
+'this peace.\n\nMEN'
 ```
 
 The target y is the input shifted by one character: at every position, the label is the next character.
@@ -120,7 +121,14 @@ print("row sums:", attn.last_weights[0, 0].sum(-1).numpy().round(4))
 ```
 
 ```text
-ATTN_PLACEHOLDER
+output shape: (1, 5, 8)
+attention weights of head 0 (row = query position, column = key position):
+[[1.   0.   0.   0.   0.  ]
+ [0.31 0.69 0.   0.   0.  ]
+ [0.27 0.52 0.21 0.   0.  ]
+ [0.65 0.09 0.18 0.08 0.  ]
+ [0.1  0.17 0.15 0.2  0.37]]
+row sums: [1. 1. 1. 1. 1.]
 ```
 
 Everything above the diagonal is exactly 0: position 0 can only attend to itself, position 4 to all five. Each row sums to 1.
@@ -136,7 +144,8 @@ print("GELU(-3, -1, 0, 1, 3) =", gelu(torch.tensor([-3.0, -1.0, 0.0, 1.0, 3.0]))
 ```
 
 ```text
-LN_PLACEHOLDER
+after LayerNorm: mean True | var [1. 1. 1.]
+GELU(-3, -1, 0, 1, 3) = [-0.0036 -0.1588  0.      0.8412  2.9964]
 ```
 
 GELU is close to ReLU far from 0 but smooth near it, and slightly negative for moderately negative inputs.
@@ -160,7 +169,9 @@ print(f"GPT-2 small by the formula: {param_formula(gpt2_small):,}")
 ```
 
 ```text
-MODEL_PLACEHOLDER
+parameters: 107,776 (formula 107,776)
+initial val loss 4.130, ln V = 4.127
+GPT-2 small by the formula: 124,412,160
 ```
 
 Two checks before spending compute. The count matches the formula, so there is no stray layer. The initial loss is close to ln 62, so the untrained model predicts nearly uniformly, as it should with small random weights.
@@ -176,7 +187,13 @@ print(f"final val loss {val_loss:.3f} nats/char, perplexity {math.exp(val_loss):
 ```
 
 ```text
-TRAIN_PLACEHOLDER
+step     0  train loss 4.132  val loss 4.107
+step   500  train loss 2.293  val loss 1.959
+step  1000  train loss 1.771  val loss 1.725
+step  1500  train loss 1.615  val loss 1.601
+step  2000  train loss 1.505  val loss 1.541
+step  2499  train loss 1.438  val loss 1.504
+final val loss 1.504 nats/char, perplexity 4.50
 ```
 
 (Your numbers will differ slightly in the later digits: floating-point sums depend on the CPU and the PyTorch build.) The loss falls fast at first, as the model learns character frequencies and common pairs, then slowly as it learns words and the layout of a play.
@@ -188,7 +205,7 @@ How does it compare with chapter 12.1 on the same validation text? (The validati
 | uniform | 0 | 62 |
 | 4-gram, add-0.01 | 8,028 contexts × 62 counts | 5.22 |
 | MLP, 8-character window | 165,374 | 5.46 |
-| this GPT, 64-character context | 107,776 | PPL_PLACEHOLDER |
+| this GPT, 64-character context | 107,776 | 4.50 |
 
 With fewer parameters than the MLP, the GPT is clearly better than both. It can use a 64-character context, and attention lets it choose which earlier characters matter instead of treating a fixed window uniformly.
 
@@ -203,7 +220,17 @@ print(tok.decode(out[0]))
 A sample (yours will vary, because sampling draws random numbers and the trained weights differ slightly across machines):
 
 ```text
-SAMPLE_PLACEHOLDER
+GLOUCESTER:
+No, not the made to heart me fears the people.
+
+LADY ANNE:
+O go, good he you would to little the prince.
+
+COMINIUS:
+Then that rumost of a but each.
+
+DUCHESS OF YORK:
+I am compeone terries her are and
 ```
 
 The model has learned spelling of common words, punctuation, capitalised speaker names followed by a colon and a newline, and the rhythm of verse lines. It has not learned meaning: at 108 thousand parameters and 270 thousand characters, that is all the data supports. GPT-2 small is about 1,000 times larger and trained on more than 100,000 times more text.
@@ -229,7 +256,9 @@ print("GELU max diff:", (gelu(x) - F.gelu(x, approximate="tanh")).abs().max().it
 ```
 
 ```text
-True-PLACEHOLDER
+attention max diff: True
+LayerNorm max diff: True
+GELU max diff: True
 ```
 
 `F.scaled_dot_product_attention` gives the same result and, on a GPU, can dispatch to memory-efficient kernels such as FlashAttention ([12.10](../10-long-context/README.md)). In real projects you would use it, `nn.LayerNorm` and `F.gelu`, and you would usually load a pretrained model rather than train one. With the Hugging Face `transformers` library (optional, downloads about 500 MB of weights, so it does not run in the book):

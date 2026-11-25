@@ -1,0 +1,43 @@
+# Placement check for Part 3. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: read the Summaries behind your misses, then take checkpoint.yaml. Fewer: read the part.
+quiz:
+  - q: "Among 23 people with uniformly random birthdays (365 days), the probability that at least two share a birthday is closest to:"
+    choices: ["0.06", "0.23", "0.51", "0.94"]
+    answer: 2
+    why: "1 - (365/365)(364/365)...(343/365) = 0.507. The 23 people form 253 pairs. 0.06 is the chance that one of 22 others shares YOUR birthday. Chapter 3.1."
+  - q: "A disease has prevalence 1%. A test has sensitivity 90% and specificity 91%. P(disease | positive) is closest to:"
+    choices: ["0.90", "0.50", "0.09", "0.01"]
+    answer: 2
+    why: "0.9 * 0.01 / (0.9 * 0.01 + 0.09 * 0.99) = 10/109 = 0.092. 0.90 confuses P(+ | disease) with P(disease | +). Chapter 3.2."
+  - q: "U is Uniform(0, 1). Which variable has the Exponential distribution with rate 3?"
+    choices: ["3U", "-ln(1 - U)/3", "-3 ln(1 - U)", "exp(-3U)"]
+    answer: 1
+    why: "Inverse transform: F(x) = 1 - exp(-3x) inverts to -ln(1 - u)/3. Chapter 3.3."
+  - q: "Var[X] = 4, Var[Y] = 1, Cov[X, Y] = 1. What is Var[X - 2Y]?"
+    choices: ["8", "4", "0", "12"]
+    answer: 1
+    why: "Var[X] + 4 Var[Y] - 2*2*Cov[X, Y] = 4 + 4 - 4 = 4. Chapter 3.4."
+  - q: "Counts per minute have mean 5 and variance 20. What does this say about a Poisson model?"
+    choices: ["It fits: Poisson counts are skewed", "It is overdispersed: a Poisson has variance equal to its mean", "It is underdispersed", "Use a normal instead"]
+    answer: 1
+    why: "Poisson forces Var = mean. Excess variance suggests a varying rate, for example a negative binomial. Chapter 3.5."
+  - q: "x = (X1, X2) is jointly Gaussian with unit variances and correlation 0.5. What is Var[X2 | X1 = 2]?"
+    choices: ["1", "0.75", "0.5", "It depends on the observed value 2"]
+    answer: 1
+    why: "Sigma_22 - Sigma_21 Sigma_11^{-1} Sigma_12 = 1 - 0.25 = 0.75, the same for every observed X1. Chapter 3.6."
+  - q: "You quadruple the size of a test set. What happens to the standard error of the measured accuracy?"
+    choices: ["It is divided by 4", "It is divided by 2", "It stays the same", "It is divided by 16"]
+    answer: 1
+    why: "Standard errors of averages scale as 1/sqrt(n). Chapters 3.7 and 3.8."
+  - q: "What does a 95% confidence interval procedure guarantee?"
+    choices: ["The parameter is in this particular interval with probability 0.95", "Over repeated samples, 95% of the intervals it produces contain the true parameter", "95% of the data lie in the interval", "The p-value is below 0.05"]
+    answer: 1
+    why: "Coverage is a property of the procedure across repeated samples. The first choice describes a Bayesian credible interval. Chapters 3.10 and 3.13."
+  - q: "A test gives p = 0.03. Which statement is correct?"
+    choices: ["The null hypothesis has a 3% chance of being true", "If the null hypothesis were true, data at least this extreme would occur about 3% of the time", "The effect is large", "There is a 97% chance the alternative is true"]
+    answer: 1
+    why: "A p-value is computed assuming the null; it is not the probability of the null, and it says nothing about effect size. Chapter 3.11."
+  - q: "A classifier outputs probabilities q for labels drawn from p. Minimising the average cross-entropy H(p, q) over q is the same as minimising:"
+    choices: ["The entropy H(p)", "KL(p || q)", "KL(q || p)", "The accuracy"]
+    answer: 1
+    why: "H(p, q) = H(p) + KL(p || q), and H(p) does not depend on q. That is why log loss training is maximum likelihood. Chapters 3.9 and 3.14."

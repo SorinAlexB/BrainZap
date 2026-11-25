@@ -63,10 +63,10 @@ def linear_schedule(start: float, end: float, duration: int, t: int) -> float:
     return end + (start - end) * max(0.0, 1.0 - t / duration)
 
 
-def train_dqn(env, total_steps: int, *, gamma: float = 0.99, lr: float = 1e-3, batch_size: int = 64,
-              buffer_size: int = 50_000, learning_starts: int = 1000, train_every: int = 1,
-              target_update: int = 500, eps_start: float = 1.0, eps_end: float = 0.05,
-              eps_duration: int = 10_000, hidden: int = 64, double: bool = False,
+def train_dqn(env, total_steps: int, *, gamma: float = 0.99, lr: float = 2e-3, batch_size: int = 64,
+              buffer_size: int = 50_000, learning_starts: int = 1000, train_every: int = 4,
+              target_update: int = 1000, eps_start: float = 1.0, eps_end: float = 0.05,
+              eps_duration: int = 6000, hidden: int = 128, double: bool = True,
               use_target: bool = True, seed: int = 0):
     """Train a DQN agent. Returns (q_net, list of episode returns, list of the steps at which they ended).
 

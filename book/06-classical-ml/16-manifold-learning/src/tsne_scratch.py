@@ -115,3 +115,11 @@ def knn_preservation(X: np.ndarray, Y: np.ndarray, k: int = 10) -> float:
     nx = np.argsort(Dx, axis=1)[:, :k]
     ny = np.argsort(Dy, axis=1)[:, :k]
     return float(np.mean([len(set(a) & set(b)) / k for a, b in zip(nx, ny)]))
+
+
+def pca_2d(X: np.ndarray) -> np.ndarray:
+    """Project centered data onto its top two principal directions (via SVD).
+    The sign of each axis is arbitrary, which does not affect distances."""
+    Xc = np.asarray(X, float) - np.mean(X, axis=0)
+    _, _, Vt = np.linalg.svd(Xc, full_matrices=False)
+    return Xc @ Vt[:2].T

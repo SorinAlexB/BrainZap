@@ -85,7 +85,6 @@ import numpy as np
 import torch
 from ngram_lm import CharNGram, MLPLanguageModel, make_windows, train_lm, eval_nll
 
-torch.set_num_threads(1)  # tiny models: one thread is fast and reproducible
 
 text = open("data/tinyshakespeare.txt", encoding="utf-8").read()
 split = int(0.9 * len(text))

@@ -8,7 +8,6 @@ import torch
 from ngram_lm import CharNGram, MLPLanguageModel, eval_nll, make_windows, train_lm
 from ngram_lm_solutions import InterpolatedNGram, best_k, bits_per_char, perplexity_from_probs
 
-torch.set_num_threads(1)
 TEXT = (Path(__file__).parent.parent / "data" / "tinyshakespeare.txt").read_text(encoding="utf-8")
 TRAIN, VAL = TEXT[:40_000], TEXT[40_000:45_000]
 VOCAB = sorted(set(TEXT))

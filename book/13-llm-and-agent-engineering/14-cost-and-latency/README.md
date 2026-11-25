@@ -132,7 +132,7 @@ Expected output:
 
 ```text
 ~570 input tokens (4 characters per token rule of thumb)
-small-model (illustrative)  $0.000292 per call, $439 per month at 50k calls/day
+small-model (illustrative)  $0.000293 per call, $439 per month at 50k calls/day
 large-model (illustrative)  $0.004680 per call, $7,020 per month at 50k calls/day
 ```
 
@@ -169,7 +169,7 @@ Doubling the steps from 20 to 40 more than triples the uncached cost (quadratic 
 ### Step 3: latency and percentiles
 
 ```python
-from llm_cost import lognormal_latencies, percentile, request_latency
+from llm_cost import lognormal_latencies, percentile, request_latency, required_concurrency
 
 for x_in, y_out in [(2_000, 50), (2_000, 600), (100_000, 50)]:
     r = request_latency(x_in, y_out)
@@ -178,7 +178,7 @@ for x_in, y_out in [(2_000, 50), (2_000, 600), (100_000, 50)]:
 lat = lognormal_latencies(10_000, median_s=1.2, sigma=0.6, seed=0)
 mean = sum(lat) / len(lat)
 print(f"mean {mean:.2f} s | p50 {percentile(lat, 50):.2f} | p95 {percentile(lat, 95):.2f} | p99 {percentile(lat, 99):.2f}")
-print("needed concurrency at 20 req/s, 6.6 s each:", required_concurrency_value := round(20 * 6.6))
+print("needed concurrency at 20 req/s, 6.6 s each:", round(required_concurrency(20, 6.6)))
 ```
 
 Expected output:
@@ -297,10 +297,10 @@ Expected output:
 ```text
 baseline: $27,000/month
 tuned:    $11,647/month (57% saved, 1,275,000 model calls)
-  prompt cache only    $  14,152
+  prompt cache only    $  15,225
   response cache only  $  22,950
   batch 20% only       $  24,300
-  small model instead  $   1,688
+  small model instead  $   1,687
 ```
 
 A shared 2,500-token prefix (instructions, tool definitions, few-shot examples) that hits the cache 90% of the time is the single biggest engineering lever here, because input dominates. Switching to the small model saves the most money, but it is a quality decision, not an engineering one: make it with an eval, not a calculator.

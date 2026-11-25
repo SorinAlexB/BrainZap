@@ -63,7 +63,6 @@ import torch
 from toy_topics import corpus, WordVocab, TOPIC_NAMES, WORD_TOPIC, CONTENT_WORDS, TOPICS
 from bert_mini import BertConfig, MaskedLM, mask_tokens, train_mlm
 
-torch.set_num_threads(1)
 vocab = WordVocab()
 train_sents, train_topics = corpus(4000, seed=0)
 val_sents, val_topics = corpus(500, seed=1)

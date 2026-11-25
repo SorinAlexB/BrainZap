@@ -1,0 +1,47 @@
+# Self-check for chapter 3.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Incomes in a sample of 400 have standard deviation 40,000. What is the standard error of the sample mean?"
+    choices: ["40,000", "2,000", "100", "200"]
+    answer: 1
+    why: "SE = s / sqrt(n) = 40,000 / 20. The standard deviation describes individuals and does not shrink with n; the standard error describes the estimate."
+  - q: "What does one bootstrap resample of a dataset with n rows consist of?"
+    choices: ["n rows drawn without replacement (a shuffle)", "n rows drawn with replacement", "n/2 rows drawn without replacement", "n new rows simulated from a fitted normal"]
+    answer: 1
+    why: "Sampling n points with replacement is sampling from the empirical distribution. Without replacement you would get the same data in a different order and the statistic would never change."
+  - q: "A poll draws 2 million responses from a list of car owners. Which statement is true?"
+    choices: ["The huge sample makes the estimate accurate", "The bootstrap can correct the bias", "If car owners differ from the population, the estimate is biased however large the sample", "The standard error captures the bias"]
+    answer: 2
+    why: "Selection bias shifts the sampling distribution. More data and resampling only shrink and measure random error, as the 1936 Literary Digest poll showed."
+  - q: "On average, what fraction of the distinct original points appears in a bootstrap resample of a large dataset?"
+    choices: ["50%", "About 63.2%", "100%", "About 36.8%"]
+    answer: 1
+    why: "Each point is missed with probability (1 - 1/n)^n, which tends to 1/e = 0.368, so about 63.2% appear. The missed 36.8% are the out-of-bag points of random forests."
+  - q: "For which statistic does the plain bootstrap fail badly?"
+    choices: ["The mean", "The median", "The sample maximum", "A difference of two means"]
+    answer: 2
+    why: "No resample can exceed the sample maximum, and about 63% of resamples contain it, so the bootstrap distribution is a spike that never reaches the true upper end."
+  - q: "You compare two models on the same 500 test examples. How should you bootstrap the difference in accuracy?"
+    choices: ["Resample each model's predictions independently", "Resample test examples, keeping both models' results for each example together", "Resample the models", "Bootstrapping is not possible for accuracy"]
+    answer: 1
+    why: "The two accuracies are computed on the same examples and their errors are correlated. Paired resampling of rows keeps that correlation; independent resampling overstates the noise in the difference."
+  - q: "The BCa interval adjusts the percentile interval using which two quantities?"
+    choices: ["The sample size and the confidence level", "A bias correction z0 and an acceleration a estimated by the jackknife", "The mean and the median", "The number of resamples and the seed"]
+    answer: 1
+    why: "z0 measures how far the bootstrap distribution is centred off theta-hat; a measures skewness. With z0 = a = 0 BCa equals the percentile interval."
+cards:
+  - front: "Sampling distribution"
+    back: "The distribution of a statistic over repeated random samples from the population."
+  - front: "Standard error vs standard deviation"
+    back: "SD: spread of individual observations. SE: spread of a statistic across samples (for the mean, sigma/sqrt(n))."
+  - front: "Finite population correction"
+    back: "Multiply sigma/sqrt(n) by sqrt((N - n)/(N - 1)) when sampling n of N without replacement."
+  - front: "Bootstrap standard error"
+    back: "The standard deviation of the statistic over B resamples drawn with replacement from the data."
+  - front: "Percentile bootstrap interval (95%)"
+    back: "The 2.5% and 97.5% quantiles of the bootstrap distribution."
+  - front: "Basic (reverse percentile) bootstrap interval"
+    back: "(2 theta-hat - q_0.975, 2 theta-hat - q_0.025)."
+  - front: "Expected share of distinct points in a bootstrap resample"
+    back: "1 - (1 - 1/n)^n, about 1 - 1/e = 63.2%."
+  - front: "When to use a block bootstrap"
+    back: "For dependent data such as time series: resample contiguous blocks so the dependence is kept."

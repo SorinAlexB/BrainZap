@@ -60,14 +60,11 @@ Many operations (`view`, slicing, `transpose`, `.T`) return a **view**: a new te
 
 The reusable pieces are in [`src/torch_essentials.py`](src/torch_essentials.py).
 
-One practical setting first. For models this small, PyTorch's multi-threading costs more than it saves (starting threads for a 64 × 64 matrix product is pure overhead), so every chapter in this part uses one thread. With larger models, leave the default.
-
 ```python
 import numpy as np
 import torch
 from torch import nn
 
-torch.set_num_threads(1)
 torch.manual_seed(0)
 ```
 

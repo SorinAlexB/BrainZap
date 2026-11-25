@@ -10,7 +10,6 @@ from gan_toy import (d_loss, g_loss_minimax, g_loss_nonsaturating, gan_value, ga
 from gan_solutions import (dstar_shifted_gaussians, frechet_distance, generator_logit_grads,
                            point_mass_divergences, train_linear_gan)
 
-torch.set_num_threads(1)
 X = np.linspace(-10, 10, 20001)
 DX = X[1] - X[0]
 

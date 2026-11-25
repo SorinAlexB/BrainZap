@@ -8,7 +8,6 @@ from gpt_scratch import (GPT, CausalSelfAttention, CharTokenizer, GPTConfig, Lay
                          estimate_loss, gelu, get_batch, train_gpt)
 from gpt_solutions import gpt_param_formula, perplexity_from_loss, sdpa_attention
 
-torch.set_num_threads(1)
 TEXT = ("First Citizen:\nBefore we proceed any further, hear me speak.\n\nAll:\nSpeak, speak.\n\n"
         "First Citizen:\nYou are all resolved rather to die than to famish?\n\nAll:\nResolved. resolved.\n\n") * 20
 

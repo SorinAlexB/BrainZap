@@ -1,0 +1,306 @@
+# 13.5 Advanced RAG: reranking, hybrid search, chunking
+
+> Track: **Deep** · Time: ~90 min · Prerequisites: [13.4 Retrieval-augmented generation](../04-retrieval-augmented-generation/README.md), [13.3 Embeddings and vector search](../03-embeddings-and-vector-search/README.md), [6.5 Logistic regression](../../06-classical-ml/05-logistic-regression/README.md), [6.7 Cross-validation and tuning](../../06-classical-ml/07-cross-validation-and-tuning/README.md)
+>
+> You will be able to: implement BM25, fuse rankings from different retrievers with reciprocal rank fusion, train and cross-validate a reranker on (query, chunk) pairs, measure nDCG, add context to chunks, rewrite follow-up questions, and judge which of these helps on your own data.
+
+**Origin.** BM25 came out of the probabilistic relevance framework developed by Robertson, Spärck Jones and colleagues in the 1970s to 1990s; the "Okapi BM25" weighting was introduced at TREC-3 in 1994 ([Robertson and Zaragoza 2009](#references) give the history and derivation). Reciprocal rank fusion was proposed by Cormack, Clarke and Büttcher ([2009](#references)). Reranking retrieved passages with a BERT cross-encoder was shown by Nogueira and Cho ([2019](#references)). nDCG is due to Järvelin and Kekäläinen ([2002](#references)).
+
+## Why this matters
+
+Chapter 13.4 ended with a retrieval error: "dog" did not match "dogs". Real users make it worse. They misspell ("montly pass"), use other words than the documents ("pensioners" for "riders aged 65 and over"), and ask follow-ups that mean nothing alone ("And on buses?"). Every one of these lands as a retrieval error, and no generator can answer from a chunk it never sees. The techniques in this chapter fix specific failure types. Each also has a cost (latency, complexity, a model to train or call), and on a given dataset some of them do not help at all. The skill is to match techniques to failures you have measured.
+
+## Intuition
+
+A two-stage pipeline, like a job application process: a cheap screen over everyone, then careful interviews of a shortlist.
+
+```mermaid
+flowchart LR
+  Q[query] --> RW[rewrite follow-up into standalone query]
+  RW --> B[BM25: exact terms]
+  RW --> C[character n-grams: typos, word forms]
+  B --> F[reciprocal rank fusion]
+  C --> F
+  F --> S[shortlist: top 10]
+  S --> RR[reranker: scores each query, chunk pair]
+  RR --> T[top k into the prompt]
+```
+
+| Failure | Example | Technique |
+| --- | --- | --- |
+| Rare exact token missed or diluted | "N1 to N9", "$7.80", product codes | lexical retrieval (BM25) |
+| Spelling and word forms | "montly", "refundd", "dogs" vs "dog" | character n-grams, stemming |
+| Different words, same meaning | "pensioners" vs "aged 65 and over" | dense embeddings (chapter 13.3) |
+| Retrievers disagree | each wins on different queries | fusion (RRF) |
+| Right chunk is in the top 10, not the top 1 | ordering errors | a reranker |
+| Chunk lacks the context that names its topic | "It is kept for 30 days." | contextual chunk headers |
+| Question depends on the conversation | "And on buses?" | query rewriting |
+
+## The idea, precisely
+
+**BM25.** For a query q and a chunk d, with f(t, d) the count of term t in d, |d| the length of d in terms, avgdl the mean chunk length, N the number of chunks and n(t) the number containing t:
+
+```text
+score(q, d) = Σ_{t ∈ q} idf(t) · f(t,d)·(k1 + 1) / ( f(t,d) + k1·(1 − b + b·|d|/avgdl) )
+idf(t)      = ln( 1 + (N − n(t) + 0.5) / (n(t) + 0.5) )
+```
+
+Two ideas over TF-IDF. **Saturation**: the term-frequency factor rises with f but levels off at k1 + 1, so the tenth repetition of "pass" adds little; k1 (often 1.2) sets how fast. **Length normalisation**: b ∈ [0, 1] (often 0.75) sets how much a long chunk is penalised for having more chances to contain a term; b = 0 ignores length. The idf above is the form Lucene uses; the classic Robertson–Spärck Jones form without the "1 +" becomes negative for terms in more than half the chunks.
+
+**Reciprocal rank fusion.** Given rankings r₁, ..., r_m of the same chunks (rank 1 is best),
+
+```text
+RRF(d) = Σ_i 1 / (k + r_i(d)),    k = 60 in the original paper
+```
+
+It uses only ranks, so it can combine retrievers whose scores live on different scales (BM25 scores are unbounded, cosine scores lie in [−1, 1]). A large k flattens the difference between rank 1 and rank 5, so a chunk ranked fairly high by both retrievers beats one ranked first by one and last by the other.
+
+**Rerankers.** A first-stage retriever (bi-encoder or BM25) scores query and chunk *separately* so that chunk vectors can be precomputed and searched fast. A **cross-encoder** reads the query and the chunk *together*, so it can model interactions such as "the query's two key terms are next to each other in this chunk". It is too slow for the whole corpus but fine for a shortlist of 10 to 100. Trained pointwise, a reranker is a classifier P(relevant | query, chunk), and sorting by its score reorders the shortlist. Here we train a logistic regression on a handful of pair features; a real cross-encoder is a Transformer fine-tuned on many labelled pairs, but the training and evaluation protocol are the same.
+
+**nDCG@k.** With graded relevance rel_i of the item at rank i,
+
+```text
+DCG@k  = Σ_{i=1..k} rel_i / log₂(i + 1)
+nDCG@k = DCG@k / (DCG@k of the ideal ordering)
+```
+
+It rewards relevant items near the top, discounting by the logarithm of the rank, and it handles several relevant items with different grades. With one relevant item at rank 2, nDCG@3 = (1/log₂3)/1 = 0.631.
+
+**Evaluate a trained reranker honestly.** The reranker learns from labelled queries, so scoring it on those same queries overstates it. Use k-fold cross-validation over *queries* (chapter 6.7): train on 4/5 of the queries, score the held-out fifth, rotate.
+
+**Noise.** With 30 queries, a hit@1 of 0.8 has a standard error of √(0.8·0.2/30) ≈ 0.07. Differences of one or two queries are not evidence; read the per-query table and compare methods on the same queries (chapter 13.1).
+
+## Build it
+
+The code lives in [`src/advanced_rag.py`](src/advanced_rag.py). The corpus is the fictional rider handbook from chapter 13.4 (30 paragraphs), with 30 harder queries in [`data/queries.json`](data/queries.json), each tagged `exact` (uses the handbook's words), `paraphrase` (uses other words) or `typo`.
+
+### Step 1: BM25 by hand and in code
+
+Start with a toy collection where you can check the numbers.
+
+```python
+import math
+import numpy as np
+from advanced_rag import (BM25, CONVERSATIONS, CharNgramRetriever, Chunk, LearnedReranker,
+                          evaluate_ranker, load_chunks, load_queries, ndcg_at_k,
+                          reciprocal_rank_fusion, relevance, rewrite_followup, terms)
+
+toy = [Chunk("a", "a", "", "pass pass pass price"), Chunk("b", "b", "", "pass bike"),
+       Chunk("c", "c", "", "bike rack holds two bikes")]
+bm = BM25(toy, k1=1.2, b=0.75)
+print("terms of c:", terms(toy[2].text))
+print("idf:", {t: round(v, 3) for t, v in sorted(bm.idf.items())})
+print("scores for 'pass':", np.round(bm.scores("pass"), 3))
+```
+
+Expected output:
+
+```text
+terms of c: ['bike', 'rack', 'hold', 'two', 'bike']
+idf: {'bike': 0.47, 'hold': 0.981, 'pass': 0.47, 'price': 0.981, 'rack': 0.981, 'two': 0.981}
+scores for 'pass': [0.648 0.546 0.   ]
+```
+
+Check chunk b by hand. "pass" occurs in n = 2 of N = 3 chunks: idf = ln(1 + 1.5/2.5) = ln 1.6 = 0.470. Lengths are 4, 2 and 5 terms, so avgdl = 11/3 and the length factor for b is 1 − 0.75 + 0.75·2/(11/3) = 0.659. With f = 1: 0.470 · 2.2 / (1 + 1.2·0.659) = 0.546. Chunk a says "pass" three times, yet scores only 0.648, not three times as much: saturation, plus a penalty for being longer than average.
+
+### Step 2: four retrievers on the hard queries
+
+```python
+chunks = load_chunks(header="title")
+queries = load_queries()
+bm25 = BM25(chunks)
+chars = CharNgramRetriever(chunks)
+hybrid = lambda q: reciprocal_rank_fusion([bm25.rank(q), chars.rank(q)])
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+vec = TfidfVectorizer()
+M = vec.fit_transform([c.text for c in chunks])
+tfidf = lambda q: list(np.argsort(-(M @ vec.transform([q]).T).toarray().ravel(), kind="stable"))
+
+systems = {"TF-IDF (13.4)": tfidf, "BM25": bm25.rank, "char n-grams": chars.rank, "RRF hybrid": hybrid}
+for name, rank_fn in systems.items():
+    m = evaluate_ranker(rank_fn, chunks, queries, k=3)
+    print(f"{name:14}", {k: round(v, 3) for k, v in m.items()})
+```
+
+Expected output:
+
+```text
+TF-IDF (13.4)  {'hit@1': 0.8, 'hit@3': 0.9, 'mrr': 0.86, 'ndcg@3': 0.856}
+BM25           {'hit@1': 0.633, 'hit@3': 0.967, 'mrr': 0.803, 'ndcg@3': 0.841}
+char n-grams   {'hit@1': 0.9, 'hit@3': 0.967, 'mrr': 0.942, 'ndcg@3': 0.929}
+RRF hybrid     {'hit@1': 0.733, 'hit@3': 0.967, 'mrr': 0.851, 'ndcg@3': 0.863}
+```
+
+Read this carefully, because it is not the textbook story. BM25 gets the right chunk into the top 3 more often than TF-IDF (0.967 against 0.9) but into first place less often. The character n-gram retriever is best on every metric here. Fusion helps BM25 but does *not* beat the character retriever alone: RRF weights both inputs equally, so when one retriever is clearly stronger on this data, averaging in the weaker one costs top-1 accuracy. With 30 queries, the gap between 0.733 and 0.9 is five queries; look at which ones.
+
+### Step 3: which queries does each retriever miss?
+
+```python
+def first_rank(rank_fn, q):
+    rel = relevance(chunks, q)
+    return [rel[i] for i in rank_fn(q["q"])].index(1) + 1
+
+print(f"{'kind':10} {'BM25':>4} {'char':>4} {'RRF':>4}  query")
+for q in queries:
+    r = [first_rank(f, q) for f in (bm25.rank, chars.rank, hybrid)]
+    if max(r) > 1:
+        print(f"{q['kind']:10} {r[0]:>4} {r[1]:>4} {r[2]:>4}  {q['q']}")
+```
+
+Expected output:
+
+```text
+kind       BM25 char  RRF  query
+paraphrase    2    1    1  price of one adult ticket
+paraphrase    2    1    2  forgot to tap out at the gate, what am I charged
+paraphrase   13    1    5  full size bicycles on trains at rush hour
+paraphrase    2    1    1  can I bring an electric scooter
+typo          2    1    2  escooter folded allowed?
+exact         2    1    1  N1 to N9 frequency on Saturday
+paraphrase    2    2    2  what time is the last train
+paraphrase    2    1    2  where do night buses depart from
+paraphrase    2    2    2  wheelchair access stations count
+exact         2    4    3  can I put a monthly pass on my contactless bank card
+paraphrase    2    1    2  share my pass with my partner
+```
+
+Most misses are paraphrases: "bicycles" shares no word with "bikes", but it shares the character n-grams "bic", "cyc"... no, it shares "e", "s"... it shares little, and the char retriever wins here on "full size" and "trains". This is the honest picture of lexical methods: both fail on paraphrases, in different places. The real fix for "pensioners" or "rush hour" is a dense embedding model trained on large data; with no downloadable model in this book we cannot run one, but the fusion code is the same: add its ranking to the list passed to `reciprocal_rank_fusion`.
+
+### Step 4: rerank the shortlist, with cross-validation
+
+The reranker looks at each (query, chunk) pair from the hybrid's top 10: the two retrievers' normalised scores, the first-stage rank, how much of the query's idf mass the chunk covers, how many query bigrams it contains, and how close together the matched terms sit. Logistic regression learns how to weigh them. We train on four fifths of the queries and score the held-out fifth.
+
+```python
+def cross_validated_rerank(queries, first_stage, folds=5, depth=10):
+    ranks = []
+    for f in range(folds):
+        train = [q for i, q in enumerate(queries) if i % folds != f]
+        test = [q for i, q in enumerate(queries) if i % folds == f]
+        rr = LearnedReranker(bm25, chars).fit(train, first_stage, depth=depth)
+        for q in test:
+            cands = first_stage(q["q"])
+            order = rr.rerank(q["q"], cands[:depth]) + cands[depth:]
+            rel = relevance(chunks, q)
+            ranks.append([rel[i] for i in order].index(1) + 1)
+    ranks = np.array(ranks)
+    return {"hit@1": float(np.mean(ranks == 1)), "hit@3": float(np.mean(ranks <= 3)),
+            "mrr": float(np.mean(1 / ranks))}
+
+print("hybrid + reranker (5-fold CV):", {k: round(v, 3) for k, v in cross_validated_rerank(queries, hybrid).items()})
+leaky = LearnedReranker(bm25, chars).fit(queries, hybrid)
+in_sample = evaluate_ranker(lambda q: leaky.rerank(q, hybrid(q)[:10]) + hybrid(q)[10:], chunks, queries)
+print("same reranker scored on its training queries:", round(in_sample["hit@1"], 3))
+```
+
+Expected output:
+
+```text
+hybrid + reranker (5-fold CV): {'hit@1': 0.8, 'hit@3': 1.0, 'mrr': 0.9}
+same reranker scored on its training queries: 0.833
+```
+
+The reranker lifts the hybrid from 0.733 to 0.8 hit@1 and puts the answer in the top 3 for every query. Scored on its own training queries it looks better still, which is the optimism cross-validation removes. It still does not beat the character retriever's 0.9 hit@1 on this set. A reranker earns its cost when the first stage gets the right chunk into the shortlist but not to the top. With a real cross-encoder trained on millions of pairs, that gap is usually large; check it on your data before paying the latency.
+
+### Step 5: give chunks their context
+
+A paragraph such as "Lost property is kept for 30 days..." is clear. "Phones and wallets are kept for the same period" is not, on its own. Prefixing each chunk with its section title, or with the section's first sentence, puts that context into the index. (A richer version asks an LLM to write a sentence situating each chunk in its document before indexing it.)
+
+```python
+for header in ["none", "title", "context"]:
+    cs = load_chunks(header=header)
+    b, c = BM25(cs), CharNgramRetriever(cs)
+    m = evaluate_ranker(lambda q: reciprocal_rank_fusion([b.rank(q), c.rank(q)]), cs, queries)
+    print(f"{header:8}", {k: round(v, 3) for k, v in m.items()})
+```
+
+Expected output:
+
+```text
+none     {'hit@1': 0.733, 'hit@3': 0.933, 'mrr': 0.843, 'ndcg@3': 0.842}
+title    {'hit@1': 0.733, 'hit@3': 0.967, 'mrr': 0.851, 'ndcg@3': 0.863}
+context  {'hit@1': 0.767, 'hit@3': 0.967, 'mrr': 0.867, 'ndcg@3': 0.865}
+```
+
+Small, consistent gains: one query more in the top 3 with titles, one more at the top with the extra context. On a corpus of short, self-contained paragraphs there is little missing context to add. On long documents split into many chunks (contracts, manuals, code), headers matter more.
+
+### Step 6: rewrite follow-up questions
+
+```python
+def hit_rank(text, gold):
+    rel = relevance(chunks, {"answer": gold})
+    return [rel[i] for i in hybrid(text)].index(1) + 1
+
+print(f"{'alone':>5} {'concat':>6} {'rewrite':>7}  rewritten query")
+totals = np.zeros(3)
+for prev, follow, gold in CONVERSATIONS:
+    rewritten = rewrite_followup([prev], follow)
+    r = [hit_rank(follow, gold), hit_rank(prev + " " + follow, gold), hit_rank(rewritten, gold)]
+    totals += [x == 1 for x in r]
+    print(f"{r[0]:>5} {r[1]:>6} {r[2]:>7}  {rewritten}")
+print("hit@1:", totals / len(CONVERSATIONS))
+```
+
+Expected output:
+
+```text
+alone concat rewrite  rewritten query
+    2      1       1  Is it allowed if folded bring e-scooter train
+    2      2       2  And on buses dogs need muzzle trains
+    2      1       1  And the monthly one weekly pass
+    1      3       3  What is the fee long lost property kept
+    2      1       1  How many per adult young children travel free
+   11      2       2  And for buses compensation train late
+    1      1       1  And on other nights often buses run Fridays
+    2      1       1  Is there a fee money back unused pass
+hit@1: [0.25  0.625 0.625]
+```
+
+Alone, follow-ups find the right chunk first only a quarter of the time ("And for buses?" ranks it 11th). Adding the previous question raises that to 5 of 8. Our rule-based rewriter (a stand-in for an LLM asked to "rewrite the last question so it stands alone") adds the previous question's content words and does exactly as well as plain concatenation here. One case gets worse with either: "What is the fee?" was fine alone and the extra words about how long property is kept pull in a different paragraph. A real LLM rewriter would write "What is the fee to collect lost property?", keeping the topic and dropping the irrelevant part.
+
+## Use it
+
+Search engines such as Elasticsearch and OpenSearch use BM25 as their default text scoring and offer hybrid queries with RRF; several vector databases offer the same (as of 2026). The `rank_bm25` package gives a quick BM25 in Python. Cross-encoder rerankers are available as open models through sentence-transformers and as hosted reranking APIs. These are optional and need downloads or keys:
+
+```python
+# no-run
+from rank_bm25 import BM25Okapi                                # pip install rank-bm25
+bm = BM25Okapi([terms(c.text) for c in chunks], k1=1.2, b=0.75)  # note: its idf variant differs from Lucene's
+print(bm.get_scores(terms("montly pass price")))
+
+from sentence_transformers import CrossEncoder                # pip install sentence-transformers
+reranker = CrossEncoder("<a cross-encoder reranking model from the Hugging Face hub>")
+cands = hybrid("montly pass price")[:20]
+scores = reranker.predict([("montly pass price", chunks[i].text) for i in cands])
+reranked = [cands[j] for j in np.argsort(-scores)]
+```
+
+Other techniques you will meet: **HyDE** ([Gao et al. 2023](#references)) has an LLM write a hypothetical answer and retrieves with that text instead of the question, which helps when questions and documents are phrased very differently. **Multi-query retrieval** asks an LLM for several rephrasings and fuses their rankings with RRF. **Parent-document retrieval** searches small chunks but sends the larger section containing the match to the generator. All of them are evaluated exactly as above: per query, against labels, on held-out data.
+
+## Common mistakes
+
+- **Adding techniques without measuring each one.** Fusion lowered hit@1 against the best single retriever here. Add one component at a time and keep it only if it helps on held-out queries.
+- **Training a reranker and scoring it on the same queries.** In-sample results are optimistic. Cross-validate by query, never by (query, chunk) pair, or the same query leaks into train and test.
+- **Reranking a shortlist that does not contain the answer.** A reranker can only reorder. Measure hit@depth of the first stage before tuning the reranker.
+- **Reading small differences as wins.** With 30 queries one query is 3.3 points. Compare methods on the same queries and look at which queries changed.
+- **Forgetting the conversation.** Retrieval on a bare follow-up often fails. Rewrite or add context before retrieving, and include multi-turn cases in the eval set.
+
+## Summary
+
+- BM25 improves TF-IDF with term-frequency saturation (k1) and length normalisation (b); its idf here is Lucene's non-negative form.
+- Reciprocal rank fusion, Σ 1/(60 + rank), combines retrievers with incomparable scores; it helps most when the retrievers are comparably good and fail on different queries.
+- A reranker scores (query, chunk) pairs jointly on a shortlist; train it on labelled pairs and cross-validate by query.
+- nDCG@k discounts relevance by log₂(rank + 1) and normalises by the ideal ordering.
+- Contextual chunk headers and query rewriting fix specific failures; on this small corpus one technique (character n-grams) beat the full stack, which is why every component must be measured.
+
+Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
+
+## References
+
+- Robertson, S., Zaragoza, H. (2009). The Probabilistic Relevance Framework: BM25 and Beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389. https://doi.org/10.1561/1500000019
+- Cormack, G. V., Clarke, C. L. A., Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. *SIGIR*, 758–759. https://doi.org/10.1145/1571941.1572114
+- Nogueira, R., Cho, K. (2019). Passage Re-ranking with BERT. arXiv:1901.04085. https://arxiv.org/abs/1901.04085
+- Järvelin, K., Kekäläinen, J. (2002). Cumulated gain-based evaluation of IR techniques. *ACM Transactions on Information Systems*, 20(4), 422–446. https://doi.org/10.1145/582415.582418
+- Gao, L., Ma, X., Lin, J., Callan, J. (2023). Precise Zero-Shot Dense Retrieval without Relevance Labels. *ACL*. https://arxiv.org/abs/2212.10496
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 6, sections "Combining retrieval algorithms" and "Retrieval Optimization".
+- Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 8, sections on reranking and retrieval evaluation.

@@ -1,0 +1,41 @@
+# Self-check for chapter 7.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What does the forward variable alpha_t(i) represent?"
+    choices: ["p(z_t = i | x_{1:T})", "p(x_{1:t}, z_t = i)", "p(x_{t+1:T} | z_t = i)", "The probability of the best path ending in i"]
+    answer: 1
+    why: "alpha is the joint probability of the observations so far and the current state. The smoothing posterior needs beta too; beta is the backward quantity; the best-path score is Viterbi's delta."
+  - q: "An HMM has K = 4 states and a sequence has T = 100 observations. Roughly how many operations does the forward algorithm need, compared with enumeration?"
+    choices: ["T K^2 = 1,600 versus about T K^T = 100 * 4^100", "K^T for both", "T K for both", "T^2 K versus K^T"]
+    answer: 0
+    why: "Each step is a vector-matrix product of cost K^2. Enumeration sums over all K^T paths, each costing O(T)."
+  - q: "Your unscaled forward pass returns exactly 0 for a 1,000-step sequence. What is the fix?"
+    choices: ["Use float32", "Normalize alpha at every step and accumulate log c_t, or work in log space with log-sum-exp", "Shorten the sequence", "Add a small constant to A"]
+    answer: 1
+    why: "alpha_t is a product of t probabilities and underflows. Scaling keeps a filtering distribution and log p(x) = sum_t log c_t; float32 underflows even sooner."
+  - q: "Why can posterior decoding (argmax_i gamma_t(i) at each t) return an impossible state sequence?"
+    choices: ["Because gamma is computed wrongly", "Because each position is maximized separately, ignoring whether consecutive choices are connected by a nonzero transition", "Because Viterbi is approximate", "It cannot"]
+    answer: 1
+    why: "Per-position argmaxes maximize the expected number of correct positions, not the probability of the joint path. Viterbi maximizes the joint path probability and only uses allowed transitions."
+  - q: "In Baum-Welch, the update A_ij = sum_t xi_t(i, j) / sum_{t<T} gamma_t(i) is:"
+    choices: ["A gradient step", "The expected number of i -> j transitions divided by the expected number of visits to i that are followed by a transition", "The Viterbi count of transitions", "A Bayesian posterior mean"]
+    answer: 1
+    why: "It is the MLE you would use with observed states, with counts replaced by posterior expected counts from forward-backward: the M-step of EM."
+  - q: "Baum-Welch fitted parameters give a higher log-likelihood on the training sequence than the true parameters. What does this mean?"
+    choices: ["A bug", "Normal: the MLE fits the particular sample, noise included", "The true parameters were wrong", "The algorithm diverged"]
+    answer: 1
+    why: "Maximum likelihood maximizes the likelihood of the observed data, so it typically beats the true parameters on that data."
+cards:
+  - front: "HMM joint distribution"
+    back: "p(z, x) = pi_{z_1} B_{z_1}(x_1) prod_{t>=2} A_{z_{t-1} z_t} B_{z_t}(x_t)."
+  - front: "Forward recursion"
+    back: "alpha_t(j) = B_j(x_t) sum_i alpha_{t-1}(i) A_ij; p(x) = sum_i alpha_T(i). Cost O(T K^2)."
+  - front: "Backward recursion"
+    back: "beta_t(i) = sum_j A_ij B_j(x_{t+1}) beta_{t+1}(j), beta_T = 1."
+  - front: "Smoothing posterior gamma_t(i)"
+    back: "p(z_t = i | x_{1:T}) = alpha_t(i) beta_t(i) / p(x)."
+  - front: "Viterbi recursion"
+    back: "delta_t(j) = log B_j(x_t) + max_i [delta_{t-1}(i) + log A_ij], with back-pointers; gives argmax_z p(z, x)."
+  - front: "Scaled forward pass"
+    back: "c_t = p(x_t | x_{1:t-1}); alpha_hat_t = p(z_t | x_{1:t}); log p(x) = sum_t log c_t."
+  - front: "Baum-Welch"
+    back: "EM for HMMs: forward-backward gives expected counts (gamma, xi); M-step normalizes them into pi, A, B."

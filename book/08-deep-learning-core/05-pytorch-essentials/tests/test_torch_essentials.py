@@ -9,7 +9,6 @@ from pytorch_solutions import (NoisyDigits, accumulation_matches, fit_keep_best,
                                freeze_first_layer_and_step, standardize)
 from torch_essentials import MLP, ArrayDataset, digits_split, evaluate, fit, make_loaders
 
-torch.set_num_threads(1)
 
 
 def test_dataset_types_and_length():

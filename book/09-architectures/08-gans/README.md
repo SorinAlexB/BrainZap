@@ -141,8 +141,6 @@ import numpy as np
 import torch
 from gan_toy import gaussian_pdf, optimal_discriminator, gan_value, js_divergence
 
-torch.set_num_threads(1)   # tiny networks: one thread is fastest and reproducible
-
 x = np.linspace(-8, 8, 16001)
 dx = x[1] - x[0]
 p_data = gaussian_pdf(x, 0.0, 1.0)

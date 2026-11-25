@@ -119,7 +119,7 @@ def percentile(values: list[float], q: float) -> float:
         raise ValueError("empty")
     pos = (len(xs) - 1) * q / 100
     lo, hi = math.floor(pos), math.ceil(pos)
-    return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
+    return float(xs[lo] + (xs[hi] - xs[lo]) * (pos - lo))
 
 
 def required_concurrency(requests_per_s: float, latency_s: float) -> float:

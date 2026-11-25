@@ -156,8 +156,7 @@ max |analytic - numeric| gradient: 2.4e-09
 
 ```python
 from sklearn.datasets import load_digits
-from tsne_scratch import tsne, knn_preservation
-from pca_scratch_for_tsne import pca_2d
+from tsne_scratch import tsne, knn_preservation, pca_2d
 
 Xd, yd = load_digits(return_X_y=True)
 idx = np.random.default_rng(0).choice(len(Xd), 500, replace=False)
@@ -178,7 +177,7 @@ t-SNE final KL: 0.4498
 10-NN preserved, PCA:   0.243
 ```
 
-t-SNE keeps two thirds of every point's neighbourhood in just two dimensions; the best flat projection keeps a quarter. (`pca_2d` is a five-line PCA helper in `src/`, so this chapter does not depend on chapter 6.15's module.)
+t-SNE keeps two thirds of every point's neighbourhood in just two dimensions; the best flat projection keeps a quarter. (`pca_2d` in `src/tsne_scratch.py` is a three-line SVD projection, the same as `PCA(n_components=2)` up to the signs of the axes.)
 
 How well do the ten digit classes separate? A simple check: classify each point by its nearest neighbour in the 2D map.
 
