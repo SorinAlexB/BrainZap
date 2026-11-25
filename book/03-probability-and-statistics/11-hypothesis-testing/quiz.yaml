@@ -1,0 +1,49 @@
+# Self-check for chapter 3.11. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "An A/B test gives p = 0.03. Which statement is correct?"
+    choices: ["There is a 3% chance the null hypothesis is true", "There is a 97% chance the new version is better", "If there were truly no difference, a result at least this extreme would occur about 3% of the time", "The effect is large"]
+    answer: 2
+    why: "A p-value is P(data at least this extreme | H0). It is not P(H0 | data), which needs a prior, and it says nothing about effect size."
+  - q: "If the null hypothesis is true and the test's assumptions hold, how are p-values distributed?"
+    choices: ["Concentrated near 0", "Concentrated near 1", "Uniform on [0, 1]", "Normal around 0.5"]
+    answer: 2
+    why: "Under H0, P(p <= a) = a for every a, which is the uniform distribution. That is why rejecting at p <= 0.05 gives a 5% false-positive rate."
+  - q: "You test 20 independent useless features at alpha = 0.05. What is the chance at least one comes out significant?"
+    choices: ["5%", "About 36%", "About 64%", "100%"]
+    answer: 2
+    why: "1 - 0.95^20 = 0.64. The 5% applies to each test separately, not to the family."
+  - q: "Bonferroni versus Benjamini-Hochberg on 1,000 tests with 100 real effects. Which is true?"
+    choices: ["Both control the same error rate", "Bonferroni controls the chance of any false positive and is conservative; BH controls the expected share of false discoveries and finds more real effects", "BH never makes false discoveries", "Bonferroni is more powerful"]
+    answer: 1
+    why: "Bonferroni (p <= alpha/m) bounds the family-wise error rate. BH bounds the false discovery rate, a looser target that allows a few false positives in exchange for much more power."
+  - q: "The same 15 queries are timed before and after an index change. Which test fits?"
+    choices: ["Welch two-sample t-test", "Paired t-test on the per-query differences", "Chi-square test of independence", "No test is possible with 15 points"]
+    answer: 1
+    why: "Each query is measured twice, so differences remove the large between-query variation. An unpaired test ignores the pairing and loses most of its power."
+  - q: "An experiment with 20 users per group gives p = 0.4. What is the best conclusion?"
+    choices: ["The treatment has no effect", "The experiment could not distinguish the treatment from no effect; check the confidence interval and the power", "The null hypothesis is true with probability 0.4", "The treatment is harmful"]
+    answer: 1
+    why: "Not rejecting is not accepting. With small n, power is low, and the confidence interval for the effect usually includes both zero and sizeable effects."
+  - q: "To detect an effect of half a standard deviation (d = 0.5) with 80% power at alpha = 0.05, about how many users per group do you need? And for d = 0.25?"
+    choices: ["64 and 128", "64 and about 250", "32 and 64", "100 and 200"]
+    answer: 1
+    why: "n is about 2(1.96 + 0.84)^2 / d^2, so it scales as 1/d^2. Halving d multiplies n by 4: about 63-64 becomes about 250."
+cards:
+  - front: "p-value (definition)"
+    back: "The probability, computed assuming H0 and the model's assumptions, of a test statistic at least as extreme as the one observed."
+  - front: "Type I and Type II errors"
+    back: "Type I: rejecting a true H0 (false positive, rate alpha). Type II: not rejecting a false H0 (false negative, rate beta). Power = 1 - beta."
+  - front: "Welch t statistic"
+    back: "(x_bar - y_bar) / sqrt(s_x^2/n_x + s_y^2/n_y), with Welch-Satterthwaite degrees of freedom. Does not assume equal variances."
+  - front: "Chi-square test of independence"
+    back: "E_ij = row_i total * col_j total / grand total; statistic sum (O - E)^2 / E; df = (r - 1)(c - 1)."
+  - front: "Permutation test p-value"
+    back: "Shuffle group labels B times; if b shuffles are at least as extreme as observed, p = (b + 1)/(B + 1)."
+  - front: "Bonferroni correction"
+    back: "Reject H0_i only if p_i <= alpha / m. Controls the family-wise error rate under any dependence."
+  - front: "Benjamini-Hochberg procedure"
+    back: "Sort p-values; find the largest k with p_(k) <= k alpha / m; reject the k smallest. Controls the false discovery rate."
+  - front: "Sample size per group for a two-sample test"
+    back: "n about 2 (z_(1-alpha/2) + z_power)^2 / d^2, d = effect / sd. About 64 for d = 0.5, 80% power, alpha 0.05."
+  - front: "ASA statement on p-values (2016): two key points"
+    back: "A p-value is not the probability that the hypothesis is true, and it does not measure the size or importance of an effect."

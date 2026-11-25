@@ -1,0 +1,9 @@
+# Exercises: 5.5 Feature engineering
+
+Solutions are in [`solutions/feature_engineering_solutions.py`](solutions/feature_engineering_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: an m-estimate by hand.** A category has three training rows with targets 10, 12 and 14. The overall training mean is 20 and m = 3. Compute its target encoding. What is the encoding of a category with no training rows?
+2. **Easy: when does it matter?** For each model say whether standardizing a feature can change its predictions, and why: (a) ordinary least squares, (b) ridge regression, (c) k-nearest neighbors, (d) a decision tree.
+3. **Medium: min-max scaling with clipping.** Write `MinMaxScalerScratch(clip=False)` with `fit` and `transform`, mapping the training range to [0, 1]. With `clip=True`, test values outside the training range are clipped to [0, 1]. Compare with `sklearn.preprocessing.MinMaxScaler`.
+4. **Medium: a cross that a linear model needs.** Write `feature_cross(a, b)` that returns the joint category `"a|b"` for two categorical arrays. Generate 1,000 rows with two random binary categories and the label `y = a XOR b`. Show that logistic regression on one-hot `a` and `b` scores about 50% accuracy, and on one-hot `feature_cross(a, b)` scores 100%.
+5. **Hard: target encoding for time-ordered data.** When rows are ordered in time, K-fold cross-fitting still uses future rows. Write `expanding_target_encoding(df, key, target, time, m)` that encodes each row using only rows of the same key strictly earlier in time: `(sum of earlier targets + m · prior) / (count of earlier rows + m)`, where `prior` is the mean of all strictly earlier targets of any key (use the row's own target never; for the very first row use 0 as the prior). No Python loop over rows.

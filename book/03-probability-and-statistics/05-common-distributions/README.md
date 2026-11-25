@@ -1,0 +1,297 @@
+# 3.5 Common distributions
+
+> Track: **Core** · Time: ~75 min · Prerequisites: [3.4 Expectation, variance, covariance](../04-expectation-variance-covariance/README.md)
+>
+> You will be able to: recognise the Bernoulli, binomial, geometric, Poisson, uniform, exponential, normal, gamma and beta distributions, state their means and variances, derive the binomial-to-Poisson limit, sample a normal from uniforms with Box–Muller, and use SciPy's distribution objects without parameter mix-ups.
+
+**Origin.** Abraham de Moivre derived the normal curve in 1733 as an approximation to binomial probabilities; Gauss used it in 1809 as the law of measurement errors. Siméon Denis Poisson obtained his distribution in 1837 as a limit of the binomial, and Ladislaus Bortkiewicz made it famous in 1898 with counts of Prussian cavalrymen killed by horse kicks ([Stigler 1986](#references)).
+
+## Why this matters
+
+When you choose a loss function you choose a distribution, often without noticing. Mean squared error is the negative log-likelihood of normal noise; binary cross-entropy is the Bernoulli; softmax cross-entropy is the categorical; Poisson regression is for counts. Modelling click counts as normal predicts negative clicks, and modelling waiting times as normal predicts negative waits. A few distribution families cover most of what you will meet, and each comes from a simple story. Knowing the story tells you which one fits your data.
+
+## Intuition
+
+Each distribution answers a question about a repeated simple experiment:
+
+```mermaid
+flowchart LR
+    B["Bernoulli(p): one yes/no trial"] -->|"count successes in n trials"| Bin["Binomial(n, p)"]
+    B -->|"count trials until first success"| G["Geometric(p)"]
+    Bin -->|"n large, p = λ/n small"| P["Poisson(λ): counts of rare events"]
+    P -->|"time between events"| E["Exponential(λ): waiting time"]
+    E -->|"sum of k waiting times"| Ga["Gamma(k, λ)"]
+    Bin -->|"n large, standardised"| N["Normal(μ, σ²)"]
+```
+
+Flip a biased coin once: Bernoulli. Flip it n times and count heads: binomial. Flip until the first head: geometric. Count rare events (typos per page, requests per millisecond) when there are many opportunities each with a tiny chance: Poisson. Measure the time between those events: exponential. Add up many small independent effects: normal (the central limit theorem, chapter [3.7](../07-lln-and-clt/README.md)).
+
+## The idea, precisely
+
+The reference table. "Support" is the set of possible values.
+
+| Distribution | Support | PMF or PDF | Mean | Variance | Typical use in ML |
+| --- | --- | --- | --- | --- | --- |
+| Bernoulli(p) | {0, 1} | pᵏ(1 − p)¹⁻ᵏ | p | p(1 − p) | binary labels, logistic regression |
+| Binomial(n, p) | 0..n | C(n, k) pᵏ (1 − p)ⁿ⁻ᵏ | np | np(1 − p) | number of correct answers out of n |
+| Geometric(p) | 1, 2, ... | (1 − p)ᵏ⁻¹ p | 1/p | (1 − p)/p² | retries until success |
+| Poisson(λ) | 0, 1, 2, ... | λᵏ e^(−λ) / k! | λ | λ | counts per interval |
+| Uniform(a, b) | [a, b] | 1/(b − a) | (a + b)/2 | (b − a)²/12 | random search, initialisation |
+| Exponential(λ) | [0, ∞) | λ e^(−λx) | 1/λ | 1/λ² | waiting times, survival |
+| Normal(μ, σ²) | ℝ | exp(−(x − μ)²/(2σ²)) / (σ√(2π)) | μ | σ² | noise, weights, errors |
+| Gamma(k, λ) | (0, ∞) | λᵏ xᵏ⁻¹ e^(−λx) / Γ(k) | k/λ | k/λ² | positive skewed quantities, priors on rates |
+| Beta(a, b) | (0, 1) | xᵃ⁻¹ (1 − x)ᵇ⁻¹ / B(a, b) | a/(a + b) | ab / ((a + b)²(a + b + 1)) | priors on probabilities |
+
+Γ is the gamma function (Γ(k) = (k − 1)! for whole numbers k) and B(a, b) = Γ(a)Γ(b)/Γ(a + b). The *categorical* distribution, one draw from K classes with probabilities p1..pK, generalises the Bernoulli; it is what a softmax layer outputs. Student's t distribution, a normal with heavier tails, appears in chapter [3.10](../10-confidence-intervals/README.md).
+
+**Binomial mean and variance, without sums.** Write X = I1 + ... + In where Ii is 1 if trial i succeeds. Each Ii has mean p and variance p(1 − p). Linearity gives E[X] = np, and because the trials are independent the covariances vanish, so Var[X] = np(1 − p).
+
+**Poisson as a limit.** Split an interval into n tiny pieces, each containing an event with probability p = λ/n, independently. The count is Binomial(n, λ/n), and as n → ∞,
+
+```text
+C(n, k) (λ/n)ᵏ (1 − λ/n)ⁿ⁻ᵏ  =  [n(n−1)···(n−k+1) / nᵏ] · (λᵏ / k!) · (1 − λ/n)ⁿ · (1 − λ/n)⁻ᵏ
+                              →        1          · (λᵏ / k!) ·    e^(−λ)    ·       1
+```
+
+using (1 − λ/n)ⁿ → e^(−λ). So rare events among many opportunities are Poisson, and the mean equals the variance. If your count data has variance far above its mean (*overdispersion*), a Poisson model is wrong.
+
+**Exponential: no memory.** For X ~ Exponential(λ), P(X > t) = e^(−λt), so
+
+```text
+P(X > s + t | X > s) = e^(−λ(s + t)) / e^(−λs) = e^(−λt) = P(X > t)
+```
+
+Having waited s minutes tells you nothing about the remaining wait. It is the only continuous distribution with this property. If events arrive as a *Poisson process* with rate λ (independent counts in disjoint intervals, Poisson(λt) in an interval of length t), the gaps between arrivals are independent Exponential(λ).
+
+**Normal: the shape you will see most.** With Z = (X − μ)/σ, the *standardised* or *z*-value, Z ~ Normal(0, 1). The CDF Φ has no elementary formula; it is computed from the error function, Φ(z) = (1 + erf(z/√2))/2. About 68.3%, 95.4% and 99.7% of the probability lies within 1, 2 and 3 standard deviations of the mean, and 95% lies within ±1.96σ.
+
+**Box–Muller.** Two independent standard normals (Z1, Z2) have joint density e^(−(z1² + z2²)/2)/(2π), which depends only on the radius. In polar coordinates the angle is uniform on [0, 2π) and R² is exponential with mean 2. Sampling both by inverse transform ([3.3](../03-random-variables/README.md)) gives
+
+```text
+R = sqrt(−2 ln U1),   Θ = 2π U2,   Z1 = R cos Θ,   Z2 = R sin Θ
+```
+
+two independent standard normals from two uniforms ([Box and Muller 1958](#references)). Library generators today mostly use faster methods (NumPy uses a ziggurat algorithm), but the result is the same distribution.
+
+## Build it
+
+The functions live in [`src/distributions_scratch.py`](src/distributions_scratch.py). Each step checks the from-scratch code against theory, and the Use it section checks it against SciPy.
+
+### Step 1: PMFs that sum to 1, with the right moments
+
+```python
+import math
+
+import numpy as np
+
+from distributions_scratch import binomial_pmf, geometric_pmf, poisson_pmf
+
+
+def moments(values, probs):
+    values, probs = np.asarray(values, dtype=float), np.asarray(probs)
+    mean = (values * probs).sum()
+    return probs.sum(), mean, ((values - mean) ** 2 * probs).sum()
+
+
+n, p, lam = 20, 0.3, 4.0
+k = np.arange(0, 21)
+print("binomial  total, mean, var:", np.round(moments(k, [binomial_pmf(i, n, p) for i in k]), 6),
+      " theory:", round(n * p, 6), round(n * p * (1 - p), 6))
+k = np.arange(1, 400)
+print("geometric total, mean, var:", np.round(moments(k, [geometric_pmf(i, p) for i in k]), 6),
+      " theory:", round(1 / p, 6), round((1 - p) / p ** 2, 6))
+k = np.arange(0, 100)
+print("poisson   total, mean, var:", np.round(moments(k, [poisson_pmf(i, lam) for i in k]), 6),
+      " theory:", lam, lam)
+```
+
+Expected output:
+
+```text
+binomial  total, mean, var: [1.  6.  4.2]  theory: 6.0 4.2
+geometric total, mean, var: [1.       3.333333 7.777778]  theory: 3.333333 7.777778
+poisson   total, mean, var: [1. 4. 4.]  theory: 4.0 4.0
+```
+
+The geometric and Poisson supports are infinite, so the sums stop at 399 and 99; the probability beyond is below 10⁻⁶⁰ and invisible at six decimals.
+
+`poisson_pmf` works with logarithms, exp(k ln λ − λ − ln k!), using `math.lgamma(k + 1)` = ln k!. Computing λᵏ and k! directly overflows a float once k passes about 170.
+
+### Step 2: the binomial becomes Poisson
+
+Hold the mean np = λ = 4 fixed and let n grow. Total variation distance, half the sum of absolute differences of the two PMFs, is the largest possible difference in probability that the two distributions can assign to any event.
+
+```python
+from distributions_scratch import total_variation
+
+k = np.arange(0, 60)
+poi = np.array([poisson_pmf(i, lam) for i in k])
+for n_trials in [10, 100, 1_000, 10_000]:
+    bino = np.array([binomial_pmf(i, n_trials, lam / n_trials) for i in k])
+    print(f"n={n_trials:>6}  p={lam / n_trials:.4f}  TV(binomial, Poisson) = {total_variation(bino, poi):.5f}")
+```
+
+Expected output:
+
+```text
+n=    10  p=0.4000  TV(binomial, Poisson) = 0.12673
+n=   100  p=0.0400  TV(binomial, Poisson) = 0.01024
+n=  1000  p=0.0040  TV(binomial, Poisson) = 0.00100
+n= 10000  p=0.0004  TV(binomial, Poisson) = 0.00010
+```
+
+The distance falls roughly tenfold for each tenfold increase in n, as Le Cam's inequality predicts: the total variation distance is at most np² = λp = λ²/n ([Le Cam 1960](#references)).
+
+### Step 3: Poisson counts from exponential waiting times
+
+Generate arrivals with Exponential(λ) gaps and count how many fall in [0, 1]. If the story in the table is right, the counts are Poisson(λ).
+
+```python
+from distributions_scratch import poisson_by_arrivals
+
+counts = poisson_by_arrivals(lam, 50_000, seed=0)
+print(f"mean = {counts.mean():.4f}, variance = {counts.var():.4f}   (both should be {lam})")
+for kk in range(0, 9, 2):
+    print(f"P(N = {kk}): simulated {np.mean(counts == kk):.4f}   formula {poisson_pmf(kk, lam):.4f}")
+```
+
+Expected output:
+
+```text
+mean = 4.0032, variance = 3.9776   (both should be 4.0)
+P(N = 0): simulated 0.0188   formula 0.0183
+P(N = 2): simulated 0.1468   formula 0.1465
+P(N = 4): simulated 0.1959   formula 0.1954
+P(N = 6): simulated 0.1053   formula 0.1042
+P(N = 8): simulated 0.0306   formula 0.0298
+```
+
+### Step 4: the exponential forgets
+
+Wait times with mean 10 minutes (λ = 0.1). Compare the chance of waiting more than 5 more minutes, fresh and after already waiting 20.
+
+```python
+rng = np.random.default_rng(1)
+waits = rng.exponential(scale=10.0, size=1_000_000)       # NumPy takes scale = 1/rate
+fresh = np.mean(waits > 5)
+already = waits[waits > 20]
+later = np.mean(already > 25)
+print(f"P(X > 5)           = {fresh:.4f}")
+print(f"P(X > 25 | X > 20) = {later:.4f}   ({already.size:,} waits survived 20 min)")
+print(f"theory e^(-0.5)    = {math.exp(-0.5):.4f}")
+```
+
+Expected output:
+
+```text
+P(X > 5)           = 0.6062
+P(X > 25 | X > 20) = 0.6041   (134,688 waits survived 20 min)
+theory e^(-0.5)    = 0.6065
+```
+
+### Step 5: normals from uniforms
+
+```python
+from distributions_scratch import box_muller, normal_cdf
+
+z = box_muller(400_000, seed=2)
+print(f"mean = {z.mean():+.4f}, sd = {z.std():.4f}")
+for m in [1, 1.96, 2, 3]:
+    print(f"within ±{m}: simulated {np.mean(np.abs(z) < m):.4f}   "
+          f"Phi formula {normal_cdf(m) - normal_cdf(-m):.4f}")
+half = len(z) // 2
+print(f"corr(Z1, Z2) = {np.corrcoef(z[:half], z[half:])[0, 1]:+.4f}")
+```
+
+Expected output:
+
+```text
+mean = +0.0001, sd = 1.0009
+within ±1: simulated 0.6828   Phi formula 0.6827
+within ±1.96: simulated 0.9499   Phi formula 0.9500
+within ±2: simulated 0.9545   Phi formula 0.9545
+within ±3: simulated 0.9972   Phi formula 0.9973
+corr(Z1, Z2) = +0.0020
+```
+
+The pairs (R cos Θ, R sin Θ) are uncorrelated as promised, and the 68–95–99.7 rule holds.
+
+## Use it
+
+SciPy has every distribution in the table as an object. The most common bug is a parameter convention, so the checks below also serve as a reference card.
+
+```python
+from scipy import stats
+
+from distributions_scratch import beta_pdf, exponential_pdf, gamma_pdf, normal_pdf
+
+checks = {
+    "binomial(20, 0.3) pmf at 6": (binomial_pmf(6, 20, 0.3), stats.binom.pmf(6, 20, 0.3)),
+    "geometric(0.3) pmf at 3":    (geometric_pmf(3, 0.3), stats.geom.pmf(3, 0.3)),
+    "poisson(4) pmf at 7":        (poisson_pmf(7, 4.0), stats.poisson.pmf(7, 4.0)),
+    "exponential(rate 2) at 0.4": (exponential_pdf(0.4, 2.0), stats.expon(scale=1 / 2).pdf(0.4)),
+    "normal(1, sd 3) pdf at 2":   (normal_pdf(2, 1, 3), stats.norm(loc=1, scale=3).pdf(2)),
+    "gamma(k=3, rate 2) at 1.5":  (gamma_pdf(1.5, 3, 2.0), stats.gamma(a=3, scale=1 / 2).pdf(1.5)),
+    "beta(2, 5) pdf at 0.3":      (beta_pdf(0.3, 2, 5), stats.beta(2, 5).pdf(0.3)),
+}
+for name, (ours, ref) in checks.items():
+    print(f"{name:<28} ours={ours:.6f}  scipy={ref:.6f}  {'ok' if math.isclose(ours, ref) else 'DIFF'}")
+
+print("gamma(3, rate 2) mean, var:", np.round(stats.gamma(a=3, scale=0.5).stats(moments="mv"), 6),
+      " theory:", 3 / 2, 3 / 4)
+print("beta(2, 5) mean, var:      ", np.round(stats.beta(2, 5).stats(moments="mv"), 6),
+      " theory:", round(2 / 7, 6), round(10 / (49 * 8), 6))
+```
+
+Expected output:
+
+```text
+binomial(20, 0.3) pmf at 6   ours=0.191639  scipy=0.191639  ok
+geometric(0.3) pmf at 3      ours=0.147000  scipy=0.147000  ok
+poisson(4) pmf at 7          ours=0.059540  scipy=0.059540  ok
+exponential(rate 2) at 0.4   ours=0.898658  scipy=0.898658  ok
+normal(1, sd 3) pdf at 2     ours=0.125794  scipy=0.125794  ok
+gamma(k=3, rate 2) at 1.5    ours=0.448084  scipy=0.448084  ok
+beta(2, 5) pdf at 0.3        ours=2.160900  scipy=2.160900  ok
+gamma(3, rate 2) mean, var: [1.5  0.75]  theory: 1.5 0.75
+beta(2, 5) mean, var:       [0.285714 0.02551 ]  theory: 0.285714 0.02551
+```
+
+Parameter conventions to remember:
+
+| Distribution | SciPy | NumPy `Generator` |
+| --- | --- | --- |
+| Normal | `stats.norm(loc=μ, scale=σ)` (σ, not σ²) | `rng.normal(μ, σ)` |
+| Exponential | `stats.expon(scale=1/λ)` | `rng.exponential(scale=1/λ)` |
+| Gamma | `stats.gamma(a=k, scale=1/λ)` | `rng.gamma(k, scale=1/λ)` |
+| Geometric | `stats.geom(p)`, support 1, 2, ... | `rng.geometric(p)`, support 1, 2, ... |
+| Poisson | `stats.poisson(mu=λ)` | `rng.poisson(λ)` |
+| Binomial | `stats.binom(n, p)` | `rng.binomial(n, p)` |
+
+## Common mistakes
+
+- **Passing the variance where the standard deviation is expected.** `stats.norm(0, 4)` has σ = 4, variance 16. NumPy and SciPy both take σ.
+- **Rate versus scale.** The exponential and gamma are written with a rate λ in most textbooks and with scale = 1/λ in SciPy and NumPy. A factor of λ² in the variance hides here.
+- **Two conventions for the geometric.** "Trials until the first success" (support 1, 2, ..., mean 1/p) and "failures before the first success" (support 0, 1, ..., mean (1 − p)/p) are both called geometric. SciPy's `geom` is the first; `stats.nbinom(1, p)` is the second.
+- **Using a normal model for counts or positive quantities.** A normal fitted to small counts puts probability on negative values. Check the support first, then the mean–variance relationship: Poisson needs variance ≈ mean.
+- **Overflow in PMFs.** Computing λᵏ / k! or C(n, k) pᵏ directly fails for large k or n. Work with logarithms (`math.lgamma`, `scipy.special.gammaln`) or call the library's `logpmf`.
+
+## Summary
+
+- Bernoulli → binomial (count successes, mean np, variance np(1 − p)) → Poisson (rare events, mean = variance = λ) → exponential (gaps, mean 1/λ, memoryless) → gamma (sum of k gaps).
+- Binomial(n, λ/n) → Poisson(λ) as n → ∞, because (1 − λ/n)ⁿ → e^(−λ).
+- The normal is fixed by μ and σ²; z = (x − μ)/σ; 68.3/95.4/99.7% within 1/2/3 σ and 95% within ±1.96σ.
+- Box–Muller: sqrt(−2 ln U1)·(cos 2πU2, sin 2πU2) gives two independent N(0, 1) samples.
+- Beta lives on (0, 1) and is the usual prior for a probability; check SciPy's loc/scale conventions every time.
+
+Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exercises](exercises.md).
+
+## References
+
+- Box, G. E. P., Muller, M. E. (1958). A note on the generation of random normal deviates. *Annals of Mathematical Statistics*, 29(2), 610–611. https://doi.org/10.1214/aoms/1177706645
+- Stigler, S. M. (1986). *The History of Statistics: The Measurement of Uncertainty before 1900*. Harvard University Press. (de Moivre, Gauss, Poisson.)
+- Bortkiewicz, L. von (1898). *Das Gesetz der kleinen Zahlen*. Teubner, Leipzig.
+- Le Cam, L. (1960). An approximation theorem for the Poisson binomial distribution. *Pacific Journal of Mathematics*, 10(4), 1181–1197. https://doi.org/10.2140/pjm.1960.10.1181
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Sections 6.5 "Gaussian Distribution" and 6.6 "Conjugacy and the Exponential Family". https://mml-book.com
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists*. O'Reilly. Chapter 2, sections "Normal Distribution" through "Poisson and Related Distributions".
+- SciPy documentation: continuous and discrete distributions in `scipy.stats`. https://docs.scipy.org/doc/scipy/reference/stats.html

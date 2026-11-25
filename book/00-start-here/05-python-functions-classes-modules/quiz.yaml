@@ -1,0 +1,49 @@
+# Self-check for chapter 0.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "`def f(x, items=[]): items.append(x); return items`. What does `f(1); print(f(2))` print?"
+    choices: ["[2]", "[1, 2]", "[1]", "An error"]
+    answer: 1
+    why: "The default list is created once, when def runs, and every call without `items` shares it. Use `items=None` and create the list inside the function."
+  - q: "What does a function that ends without a `return` statement give back?"
+    choices: ["0", "The value of its last line", "None", "An error is raised"]
+    answer: 2
+    why: "Python returns None. Returning the last expression is what some other languages (and Jupyter's display of a cell) do, which is why this surprises people."
+  - q: "`sorted(words, key=len)` versus `sorted(words, key=len())`: which is right and why?"
+    choices: ["The first: it passes the function len, which sorted calls on each word", "The second: len must be called to get a number", "Both work the same", "Neither: key needs a lambda"]
+    answer: 0
+    why: "key expects a function. `len()` calls len immediately with no argument, which raises TypeError. A lambda works too but is not required."
+  - q: "Inside a class, why does every method take `self` as its first parameter?"
+    choices: ["It is optional decoration", "It is the object the method was called on, so the method can read and change that object's attributes", "It refers to the class, shared by all objects", "It makes the method private"]
+    answer: 1
+    why: "`stats.add(3)` runs `RunningStats.add(stats, 3)`: Python passes the object as self. Attributes like self.n belong to that one object, so two objects keep separate state."
+  - q: "MeanRegressor defines its own `score` although its parent Model already has one. What happens when you call `reg.score(X, y)`?"
+    choices: ["Model.score runs", "MeanRegressor.score runs: a subclass method overrides the parent's method of the same name", "Both run, one after the other", "Python raises an error about duplicate methods"]
+    answer: 1
+    why: "Python looks for a method on the object's own class first, then on its parents. Overriding is how a subclass changes inherited behaviour."
+  - q: "You put `print(\"loading\")` at the top level of `mymod.py`, and code under `if __name__ == \"__main__\":` at the bottom. What happens on `import mymod`?"
+    choices: ["Nothing is printed and the guarded block runs", "\"loading\" is printed and the guarded block is skipped", "Both run", "Neither runs until you call a function"]
+    answer: 1
+    why: "Importing runs the module's top-level code once. During an import, __name__ is \"mymod\", not \"__main__\", so the guarded block is skipped; it runs only when the file is executed as a script."
+  - q: "Why is a generator a good fit for feeding mini-batches to a training loop?"
+    choices: ["It runs faster than a list on every operation", "It produces one batch at a time on demand, so the whole dataset never needs to be materialised as batches in memory", "It shuffles the data automatically", "It makes the batches all the same size"]
+    answer: 1
+    why: "A generator computes each value only when asked for it. It does not shuffle, and the last batch can be smaller, as `batches` shows."
+cards:
+  - front: "Parameter vs. argument"
+    back: "Parameter: the name in the function definition. Argument: the value passed in a call."
+  - front: "`*args` and `**kwargs`"
+    back: "*args collects extra positional arguments into a tuple; **kwargs collects extra keyword arguments into a dict."
+  - front: "Safe default for a list parameter"
+    back: "items=None, then `if items is None: items = []` inside the function."
+  - front: "Generator"
+    back: "A function that uses yield: it produces values one at a time, on demand, pausing between them."
+  - front: "`__init__` and `self`"
+    back: "__init__ runs when an object is created and sets attributes on self; self is the object a method is called on."
+  - front: "Inheritance and overriding"
+    back: "class Child(Parent) gets every Parent method; defining a method with the same name in Child replaces it for Child objects."
+  - front: "scikit-learn estimator conventions"
+    back: "fit(X, y) learns and returns self; predict uses what was learned; learned attributes end with an underscore (coef_, mean_)."
+  - front: "`if __name__ == \"__main__\":`"
+    back: "Code under it runs when the file is executed as a script, not when the file is imported."
+  - front: "Welford's running mean update"
+    back: "delta = x - mean; mean += delta / n; m2 += delta * (x - mean); variance = m2 / n."

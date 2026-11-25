@@ -1,0 +1,47 @@
+# Self-check for chapter 3.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You measure accuracy on 2,500 test examples and get a standard error of 0.006. Roughly how many examples would give a standard error of 0.003?"
+    choices: ["5,000", "10,000", "3,750", "2,500 is enough if you rerun"]
+    answer: 1
+    why: "The standard error scales as 1/sqrt(n). Halving it requires four times the data."
+  - q: "What exactly does the central limit theorem say becomes normal as n grows?"
+    choices: ["Each observation", "The standardised sample mean sqrt(n)(mean - mu)/sigma", "The population distribution", "The sample standard deviation"]
+    answer: 1
+    why: "The individual data keep their distribution; only (suitably scaled) sums and averages approach a normal."
+  - q: "Which condition is NOT required by the classical (Lindeberg-Levy) CLT?"
+    choices: ["Independent observations", "Identically distributed observations", "Finite variance", "Normally distributed observations"]
+    answer: 3
+    why: "The whole point is that the source can be any distribution with finite variance. Independence and identical distribution are assumptions of this version; finite variance is essential."
+  - q: "You average n draws from a standard Cauchy distribution. What happens as n grows?"
+    choices: ["The average converges to 0", "The average has the same Cauchy distribution for every n", "The average becomes normal", "The variance of the average shrinks like 1/n"]
+    answer: 1
+    why: "The Cauchy has no mean or variance; the mean of n i.i.d. standard Cauchy variables is again standard Cauchy, so averaging does not concentrate it."
+  - q: "Chebyshev guarantees P(|X - mu| >= 2 sigma) <= 0.25. For a normal the probability is 0.046. Why the gap?"
+    choices: ["Chebyshev is wrong for normals", "Chebyshev holds for every finite-variance distribution, so it must cover the worst case", "The normal has infinite variance", "Chebyshev applies only to sums"]
+    answer: 1
+    why: "A bound valid for all distributions with a given variance cannot be tight for a light-tailed one. It is still useful because it needs no other assumptions."
+  - q: "Daily revenue per user is highly skewed. With n = 30 users, a 95% CLT interval for mean revenue is likely to:"
+    choices: ["Cover the true mean exactly 95% of the time", "Cover it less often than 95%", "Cover it more often than 95%", "Be identical to the bootstrap interval"]
+    answer: 1
+    why: "For skewed data the sample mean is not yet normal at small n and s is noisy, so nominal 95% intervals under-cover (exponential data at n = 5 gives about 81%)."
+  - q: "The Berry-Esseen theorem says the CDF error of the standardised mean is at most C rho/(sigma^3 sqrt(n)). What does it imply for a skewed source?"
+    choices: ["It converges faster than a symmetric one", "Its error still shrinks like 1/sqrt(n), with a larger constant", "The CLT does not apply", "The error shrinks like 1/n"]
+    answer: 1
+    why: "A larger standardised third absolute moment rho/sigma^3 raises the bound, but the 1/sqrt(n) rate is the same."
+cards:
+  - front: "Markov's inequality"
+    back: "For X >= 0 and a > 0: P(X >= a) <= E[X]/a."
+  - front: "Chebyshev's inequality"
+    back: "P(|X - mu| >= k sigma) <= 1/k^2 for any distribution with finite variance."
+  - front: "Weak law of large numbers (via Chebyshev)"
+    back: "P(|mean_n - mu| >= eps) <= sigma^2/(n eps^2) -> 0."
+  - front: "Central limit theorem"
+    back: "For i.i.d. X with finite variance, sqrt(n)(mean_n - mu)/sigma converges in distribution to N(0, 1)."
+  - front: "Standard error of the mean"
+    back: "sigma/sqrt(n), estimated by s/sqrt(n)."
+  - front: "Berry-Esseen bound"
+    back: "sup |P(Z_n <= z) - Phi(z)| <= C rho/(sigma^3 sqrt(n)), rho = E|X - mu|^3, C <= 0.4748."
+  - front: "Continuity correction"
+    back: "Approximate P(Binomial <= k) by Phi((k + 0.5 - np)/sqrt(np(1-p)))."
+  - front: "A distribution where the LLN fails"
+    back: "Cauchy: no mean, and the average of n draws has the same distribution as one draw."

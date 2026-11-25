@@ -1,0 +1,45 @@
+# Self-check for chapter 1.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A dynamic array doubles its capacity when full. One particular append triggers a copy of 500,000 items. What is the amortized cost of append?"
+    choices: ["O(n), because that append copied n items", "O(1), because the copies over n appends total less than 2n", "O(log n), because there are log n resizes", "It cannot be stated"]
+    answer: 1
+    why: "Amortized cost averages over a whole sequence. The resizes copy 1 + 2 + 4 + ... < 2n items in total over n appends, so the average per append is O(1) even though a single append can be O(n)."
+  - q: "You process jobs in the order they arrive and store them in a Python list, using pop(0) to take the next one. With n jobs, what is the total cost of draining the queue?"
+    choices: ["O(n)", "O(n log n)", "O(n^2)", "O(1)"]
+    answer: 2
+    why: "Each pop(0) shifts every remaining item left, O(n), and it runs n times. collections.deque.popleft is O(1), making the total O(n)."
+  - q: "A hash table with separate chaining holds 3,000 keys in 4,096 buckets with a good hash function. Roughly how many keys does a lookup scan on average?"
+    choices: ["About 1 (the load factor is about 0.73)", "About 12 (log2 of 4,096)", "About 1,500 (half the keys)", "Exactly 0"]
+    answer: 0
+    why: "With a good hash, the expected chain length is the load factor n/m = 3000/4096, about 0.73. Lookups depend on the load factor, not on n, which is why they are O(1) on average."
+  - q: "Why does Python reject a list as a dict key while accepting a tuple?"
+    choices: ["Lists are too large to hash", "A list can change after insertion, which would change its hash and lose the entry", "Tuples are sorted, lists are not", "Dicts only accept immutable numbers and strings"]
+    answer: 1
+    why: "A key must keep the same hash while stored, otherwise it would sit in the wrong bucket. Lists are mutable, so Python makes them unhashable. Tuples (of hashable items) are immutable."
+  - q: "In an array-based binary heap, where are the children of the node at index 4?"
+    choices: ["5 and 6", "8 and 9", "9 and 10", "2 and 3"]
+    answer: 2
+    why: "Children of index i are 2i+1 and 2i+2, so 9 and 10. Its parent is (4-1)//2 = 1."
+  - q: "You need the 10 highest-scoring items from a stream of 100 million scores and memory is tight. What is the best approach?"
+    choices: ["Store all scores and sort: O(n log n) time, O(n) memory", "Keep a min-heap of size 10: O(n log 10) time, O(10) memory", "Keep a max-heap of all scores and pop 10 times", "Use a set of the scores"]
+    answer: 1
+    why: "The min-heap's root is the smallest of the current top 10, the one to replace when a bigger score arrives. Each item costs O(log k) and you never store more than k items. A max-heap of everything needs O(n) memory."
+  - q: "Building a heap from n unsorted items with bottom-up heapify costs how much?"
+    choices: ["O(n log n), because each of n items is sifted O(log n)", "O(n), because most nodes are near the bottom and sift only a short way", "O(log n)", "O(n^2)"]
+    answer: 1
+    why: "Half the nodes are leaves and do not move, a quarter move at most one level, and so on. The sum is O(n). Pushing items one at a time would be O(n log n) in the worst case."
+cards:
+  - front: "Amortized cost"
+    back: "The average cost per operation over a worst-case sequence of operations. Dynamic-array append is O(1) amortized though one append can be O(n)."
+  - front: "Total copies for n appends to an array that doubles when full"
+    back: "1 + 2 + 4 + ... < 2n, so O(n) total and O(1) per append."
+  - front: "Load factor of a hash table"
+    back: "alpha = n / m (items / buckets). With a good hash, the expected chain length is alpha."
+  - front: "Index of the parent and children of node i in an array heap"
+    back: "Parent (i-1)//2, children 2i+1 and 2i+2."
+  - front: "Cost of heap push, pop, peek, heapify"
+    back: "push O(log n), pop O(log n), peek O(1), bottom-up heapify O(n)."
+  - front: "Python structure for a FIFO queue or fixed-size buffer"
+    back: "collections.deque: O(1) append and popleft; deque(maxlen=k) drops the oldest item when full."
+  - front: "Top-k largest of n items"
+    back: "Keep a min-heap of size k: O(n log k) time, O(k) memory (heapq.nlargest does this)."

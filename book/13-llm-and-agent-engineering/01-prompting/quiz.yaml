@@ -1,0 +1,45 @@
+# Self-check for chapter 13.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Your prompt asks 'What is this ticket about?' and the model replies with a correct, sensible sentence, but the router cannot use it. What is the most direct fix?"
+    choices: ["Use a bigger model", "List the allowed labels and say the reply must be only the label", "Add 'Think step by step'", "Raise the temperature"]
+    answer: 1
+    why: "The task was under-specified: the model was never told the closed set of answers or the reply format. A bigger model or reasoning does not tell it which four strings your code expects."
+  - q: "Prompt A gets 29/40 on a test set and prompt B gets 31/40 on the same 40 items. What can you conclude?"
+    choices: ["B is better, it scored higher", "Nothing yet: run a paired test such as McNemar on the discordant items", "A is better because of regression to the mean", "B is better if the Wilson intervals overlap"]
+    answer: 1
+    why: "A 2-item difference on 40 items is well within noise (the intervals are about +-14 points wide). The paired test looks only at items where the prompts disagree; with so few, it will not be significant."
+  - q: "Why does McNemar's test ignore items that both prompts got right or both got wrong?"
+    choices: ["Those items are mislabelled", "They carry no information about which prompt is better", "Ignoring them makes the test conservative", "The binomial distribution cannot handle them"]
+    answer: 1
+    why: "Under the null hypothesis of equal prompts, only discordant items can favour one side; concordant items are the same under both prompts and cancel out."
+  - q: "You add 'Think step by step' to a classification prompt and accuracy drops to 0. The most likely cause is:"
+    choices: ["Reasoning hurts classification", "The reply now contains reasoning text and your strict parser rejects it", "The model ran out of context", "Few-shot examples conflict with reasoning"]
+    answer: 1
+    why: "A prompt change changed the output format. Parse the final answer line, and track parse rate next to accuracy so this shows up immediately."
+  - q: "You tried 30 prompt variants on a 50-item dev set and the best one scored 0.86. What is the best estimate of its accuracy on new data?"
+    choices: ["0.86", "Higher than 0.86, because it was chosen as the best", "Probably lower than 0.86: score it on a held-out test set", "The mean of all 30 dev scores"]
+    answer: 2
+    why: "The maximum of many noisy scores is biased upward (the winner's curse). Only a test set that played no part in the choice gives an unbiased estimate."
+  - q: "Why put the user's ticket inside <ticket>...</ticket> tags?"
+    choices: ["Models need XML to work", "It separates data from instructions, so text inside the ticket is less likely to be read as instructions and your code knows where input starts", "It reduces the token count", "It makes the model answer faster"]
+    answer: 1
+    why: "Delimiters mark what is data. They are a basic hygiene step against prompt injection, not a complete defence (see chapter 13.12)."
+  - q: "In the few-shot run, clueless tickets were predicted as the label of the last example. This is an instance of:"
+    choices: ["Overfitting", "Recency bias, an effect of example order", "Label smoothing", "Catastrophic forgetting"]
+    answer: 1
+    why: "Zhao et al. (2021) found GPT-3 favours labels that appear late or often among the examples. Example order is therefore a hyperparameter to evaluate."
+cards:
+  - front: "In-context learning"
+    back: "Steering a model with instructions and examples placed in its input, with no weight updates (named in the GPT-3 paper, Brown et al. 2020)."
+  - front: "Parts of a classification prompt"
+    back: "Role/system rules, task description, allowed outputs, output format, a few examples, and the input inside delimiters."
+  - front: "Standard error of accuracy on n items"
+    back: "About sqrt(p(1-p)/n). At p = 0.7, n = 40 it is 0.072, so a 95% interval is roughly +-14 points."
+  - front: "McNemar's exact test"
+    back: "For two classifiers on the same items: b = only A right, c = only B right. Under H0, b ~ Binomial(b+c, 1/2); p-value is two-sided binomial."
+  - front: "How to count an unparseable reply in a prompt eval"
+    back: "As wrong. Also report the parse rate."
+  - front: "Chain-of-thought prompting"
+    back: "Ask the model to write intermediate reasoning before the answer (Wei et al. 2022). Helps most on multi-step problems; parse the final answer line."
+  - front: "Why keep a test set when iterating on prompts"
+    back: "Every edit made after reading dev failures fits the prompt to dev; the winner's dev score is optimistic. Score the final prompt once on test."

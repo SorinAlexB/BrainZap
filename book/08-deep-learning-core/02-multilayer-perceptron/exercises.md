@@ -1,0 +1,9 @@
+# Exercises: 8.2 Multilayer perceptrons
+
+Solutions are in [`solutions/mlp_solutions.py`](solutions/mlp_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: count parameters.** How many parameters does a 784 → 256 → 128 → 10 MLP have? Compute it by hand, then write `torch_parameter_count(sizes)` that builds the network in PyTorch (`nn.Linear` layers with ReLUs between them) and returns `sum(p.numel() for p in net.parameters())`. Check it against `count_parameters`.
+2. **Easy: softmax facts.** Prove that softmax(z + c) = softmax(z) for any constant c, and that for two classes softmax([z₁, z₂])₁ = σ(z₁ − z₂). Write `two_class_softmax(z1, z2)` that returns the first probability using only the sigmoid.
+3. **Medium: a square detector.** Build by hand a step-unit network with one hidden layer that outputs 1 exactly when a 2-D point lies in the square 0 ≤ x₁ ≤ 1, 0 ≤ x₂ ≤ 1. Return its weights from `square_network()` in the `mlp_forward` format. How many hidden units do you need, and what does the output unit compute?
+4. **Medium: exact ReLU networks.** Give one-hidden-layer ReLU networks, in `mlp_forward` format, that compute exactly (a) |x| with two hidden units, and (b) the "hat" function that is 0 outside [−1, 1], rises linearly to 1 at x = 0 and falls back to 0, with three hidden units. Write `abs_network()` and `hat_network()`.
+5. **Hard: port any `MLPClassifier` to PyTorch.** Write `torch_from_sklearn(clf)` that returns an `nn.Module` whose softmax (or sigmoid) output equals `clf.predict_proba` for a fitted `MLPClassifier` with any number of hidden layers and `activation` in {"relu", "tanh", "logistic", "identity"}. Watch out: for a binary problem scikit-learn uses a single logistic output unit, not two softmax units. Your module should return class probabilities of shape (N, n_classes) in both cases.

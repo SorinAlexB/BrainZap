@@ -1,0 +1,45 @@
+# Self-check for chapter 8.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A dense layer computes Z = A W + b with A of shape (N, 10) and W of shape (10, 4). Given dZ of shape (N, 4), what is dW?"
+    choices: ["dZ @ A.T", "A.T @ dZ", "A @ dZ.T", "dZ.T @ A"]
+    answer: 1
+    why: "dW must have W's shape (10, 4); A.T (10, N) @ dZ (N, 4) is the only product of these arrays with that shape. dZ.T @ A gives (4, 10), the transpose."
+  - q: "With a sigmoid output and binary cross-entropy, the model predicts y_hat = 0.9 for an example with y = 0. What is dL/dz at the output?"
+    choices: ["-0.9", "0.9", "0.09", "0.9 * 0.1 = 0.09"]
+    answer: 1
+    why: "Sigmoid plus cross-entropy gives dL/dz = y_hat - y = 0.9. Positive: the loss wants z smaller."
+  - q: "Why is backpropagation so much cheaper than estimating every gradient by finite differences?"
+    choices: ["It uses lower precision", "It reuses intermediate results so one backward pass, costing about two forward passes, yields all P gradients instead of 2P forward passes", "It only computes gradients for the last layer", "It skips the chain rule"]
+    answer: 1
+    why: "Central differences need two forward passes per parameter. The backward pass shares work across all parameters, at the cost of storing activations."
+  - q: "A hidden activation h feeds two later nodes. During the backward pass, what is dL/dh?"
+    choices: ["The gradient from the first node only", "The average of the two incoming gradients", "The sum of the gradients arriving from both nodes", "The product of the two incoming gradients"]
+    answer: 2
+    why: "The multivariable chain rule adds contributions along every path from h to the loss."
+  - q: "Your gradient check reports a relative error of 3e-2 for W1 and 1e-10 for W2 and b2. What is the most likely conclusion?"
+    choices: ["Everything is fine: 3e-2 is small", "A bug in the backward pass at or below the hidden layer (for example the activation derivative or dW1)", "Epsilon is too small", "The loss function is wrong"]
+    answer: 1
+    why: "A wrong loss gradient would corrupt every parameter's gradient. Correct W2 and b2 with wrong W1 points at the hidden activation's derivative or the first layer's formula."
+  - q: "The loss is the mean over a batch of N examples. You forget the 1/N in the backward pass. What happens?"
+    choices: ["Nothing: the direction is the same so training is identical", "Every gradient is N times too large, which acts like a learning rate multiplied by the batch size", "Gradients become N times too small", "Only the biases are affected"]
+    answer: 1
+    why: "The direction is unchanged but the scale is not, so the effective step size now depends on the batch size and may diverge."
+  - q: "What must the forward pass keep in memory for the backward pass of y = relu(x @ W)?"
+    choices: ["Nothing", "Only W", "x (to compute dW) and the sign of x @ W (for relu'), plus W (to compute dx)", "Only the output y"]
+    answer: 2
+    why: "dW = x.T @ dZ needs x; dZ = dY * (Z > 0) needs Z or its sign; dx = dZ @ W.T needs W. This stored activation memory is why training needs more memory than inference."
+cards:
+  - front: "Backward pass of a dense layer Z = A W + b"
+    back: "dW = A^T dZ, dA = dZ W^T, db = dZ summed over the batch."
+  - front: "Gradient of softmax + cross-entropy w.r.t. the logits (batch mean)"
+    back: "(P - Y) / N, with P the softmax probabilities and Y the one-hot labels."
+  - front: "Derivative of the sigmoid"
+    back: "sigma'(z) = sigma(z) (1 - sigma(z)); at most 0.25, at z = 0."
+  - front: "Backward pass of an elementwise activation H = phi(Z)"
+    back: "dZ = dH * phi'(Z), elementwise."
+  - front: "Central difference gradient check"
+    back: "(f(theta + eps) - f(theta - eps)) / (2 eps); error O(eps^2). Use float64, eps about 1e-6, compare by relative error."
+  - front: "Cost of one backward pass"
+    back: "About twice the forward pass for dense layers, giving all gradients at once; memory grows with stored activations."
+  - front: "Who popularised backpropagation for neural networks, and when"
+    back: "Rumelhart, Hinton and Williams, Nature, 1986 (building on Linnainmaa 1970 and Werbos 1974)."

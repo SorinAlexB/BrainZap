@@ -1,0 +1,120 @@
+"""Gaussian mixture models fitted by expectation-maximization, from scratch.
+
+Works for any dimension D (1-D data is passed as shape (n, 1)). Covariances are
+full D x D matrices. The update rules and the regularization match
+scikit-learn's GaussianMixture(covariance_type="full"), so the two can be
+compared number for number.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from scipy.special import logsumexp
+
+
+def log_gaussian(X: np.ndarray, mean: np.ndarray, cov: np.ndarray) -> np.ndarray:
+    """log N(x | mean, cov) for every row of X, using a Cholesky factor of cov."""
+    X = np.atleast_2d(X)
+    D = X.shape[1]
+    L = np.linalg.cholesky(cov)
+    z = np.linalg.solve(L, (X - mean).T)                 # L z = x - mean
+    maha = np.sum(z**2, axis=0)                          # (x - m)^T cov^{-1} (x - m)
+    log_det = 2 * np.sum(np.log(np.diag(L)))
+    return -0.5 * (D * np.log(2 * np.pi) + log_det + maha)
+
+
+def log_joint(X: np.ndarray, weights: np.ndarray, means: np.ndarray,
+              covs: np.ndarray) -> np.ndarray:
+    """Matrix of log(pi_k) + log N(x_n | mu_k, Sigma_k), shape (n, K)."""
+    return np.column_stack([np.log(w) + log_gaussian(X, m, c)
+                            for w, m, c in zip(weights, means, covs)])
+
+
+def e_step(X: np.ndarray, weights, means, covs) -> tuple[np.ndarray, float]:
+    """Responsibilities r_nk = p(z_n = k | x_n) and the total log-likelihood."""
+    lj = log_joint(X, weights, means, covs)
+    log_px = logsumexp(lj, axis=1)                       # log p(x_n), computed stably
+    return np.exp(lj - log_px[:, None]), float(log_px.sum())
+
+
+def m_step(X: np.ndarray, resp: np.ndarray, reg_covar: float = 0.0):
+    """Closed-form maximizers of the expected complete-data log-likelihood."""
+    n, D = X.shape
+    Nk = resp.sum(axis=0)                                # effective counts
+    weights = Nk / n
+    means = (resp.T @ X) / Nk[:, None]
+    covs = np.empty((len(Nk), D, D))
+    for k in range(len(Nk)):
+        diff = X - means[k]
+        covs[k] = (resp[:, k, None] * diff).T @ diff / Nk[k] + reg_covar * np.eye(D)
+    return weights, means, covs
+
+
+def log_likelihood(X: np.ndarray, weights, means, covs) -> float:
+    """sum_n log sum_k pi_k N(x_n | mu_k, Sigma_k)."""
+    return float(logsumexp(log_joint(X, weights, means, covs), axis=1).sum())
+
+
+@dataclass
+class GMMResult:
+    weights: np.ndarray
+    means: np.ndarray
+    covs: np.ndarray
+    history: list[float] = field(default_factory=list)   # log-likelihood before each M-step
+    n_iter: int = 0
+    converged: bool = False
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        return e_step(np.atleast_2d(X), self.weights, self.means, self.covs)[0]
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return self.predict_proba(X).argmax(axis=1)
+
+
+def init_params(X: np.ndarray, K: int, seed: int = 0):
+    """Means at K distinct random data points, shared data covariance, equal weights."""
+    rng = np.random.default_rng(seed)
+    means = X[rng.choice(len(X), size=K, replace=False)].copy()
+    cov = np.atleast_2d(np.cov(X.T)) + 1e-6 * np.eye(X.shape[1])
+    return np.full(K, 1.0 / K), means, np.repeat(cov[None], K, axis=0)
+
+
+def fit_gmm(X: np.ndarray, K: int, init=None, max_iter: int = 500, tol: float = 1e-8,
+            reg_covar: float = 0.0, seed: int = 0) -> GMMResult:
+    """Run EM until the mean log-likelihood per point changes by less than `tol`.
+
+    `init` is an optional (weights, means, covs) tuple. Each iteration is an
+    E-step, an M-step, then the convergence check, the same order as
+    scikit-learn. history[t] is the total log-likelihood of the parameters
+    after t M-steps; the last entry belongs to the returned parameters.
+    """
+    X = np.asarray(X, dtype=float)
+    if X.ndim == 1:
+        X = X[:, None]
+    weights, means, covs = init if init is not None else init_params(X, K, seed)
+    weights, means, covs = np.array(weights, float), np.array(means, float), np.array(covs, float)
+    history: list[float] = []
+    converged = False
+    for it in range(1, max_iter + 1):
+        resp, ll = e_step(X, weights, means, covs)
+        history.append(ll)
+        weights, means, covs = m_step(X, resp, reg_covar)
+        if len(history) > 1 and abs(history[-1] - history[-2]) / len(X) < tol:
+            converged = True
+            break
+    history.append(log_likelihood(X, weights, means, covs))
+    return GMMResult(weights, means, covs, history, it, converged)
+
+
+def n_free_parameters(K: int, D: int) -> int:
+    """(K - 1) weights + K D means + K D (D + 1) / 2 covariance entries."""
+    return (K - 1) + K * D + K * D * (D + 1) // 2
+
+
+def bic(X: np.ndarray, result: GMMResult) -> float:
+    """Bayesian information criterion -2 log L + p ln n (lower is better)."""
+    X = np.atleast_2d(X) if np.ndim(X) > 1 else np.asarray(X)[:, None]
+    n, D = X.shape
+    ll = log_likelihood(X, result.weights, result.means, result.covs)
+    return -2 * ll + n_free_parameters(len(result.weights), D) * np.log(n)

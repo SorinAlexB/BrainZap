@@ -1,0 +1,49 @@
+# Self-check for chapter 2.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "For x = (1, −1, 4), which is right?"
+    choices: ["‖x‖₁ = 4, ‖x‖₂ = 6, ‖x‖∞ = 1", "‖x‖₁ = 6, ‖x‖₂ = √18, ‖x‖∞ = 4", "‖x‖₁ = 6, ‖x‖₂ = 18, ‖x‖∞ = 4", "‖x‖₁ = 4, ‖x‖₂ = √18, ‖x‖∞ = 6"]
+    answer: 1
+    why: "L1 sums absolute values (6), L2 is √(1 + 1 + 16) = √18 ≈ 4.24, L∞ is the largest absolute value (4). 18 is the squared L2 norm."
+  - q: "Why does an L1 penalty tend to produce weights that are exactly zero, while L2 does not?"
+    choices: ["L1 is larger than L2", "The L1 unit ball is a diamond with corners on the axes, where some coordinates are zero; the round L2 ball has no corners", "L2 is not a norm", "L1 penalizes small weights more than large ones"]
+    answer: 1
+    why: "The optimum often touches the constraint region at a corner; L1's corners are exactly the sparse points."
+  - q: "The Cauchy–Schwarz proof considers ‖x − t y‖² ≥ 0 for every real t. What is the key step?"
+    choices: ["Setting t = 0", "A quadratic in t that is never negative has discriminant ≤ 0", "Taking t → ∞", "Assuming x and y are orthogonal"]
+    answer: 1
+    why: "‖x‖² − 2t⟨x, y⟩ + t²‖y‖² ≥ 0 for all t forces 4⟨x, y⟩² − 4‖x‖²‖y‖² ≤ 0."
+  - q: "What is the projection of x = (4, 2) onto the line through a = (1, 1)?"
+    choices: ["(4, 2)", "(3, 3)", "(6, 6)", "(2, 2)"]
+    answer: 1
+    why: "c = a·x / a·a = 6/2 = 3, so p = (3, 3). The error (1, −1) is orthogonal to a. (6, 6) forgets to divide by a·a."
+  - q: "After an ordinary least-squares fit with an intercept, what is always true of the training residuals?"
+    choices: ["They are normally distributed", "They are orthogonal to every feature column and sum to zero", "They are all small", "They are independent of y"]
+    answer: 1
+    why: "The fit is a projection, so Xᵀ(y − ŷ) = 0; the intercept column of ones makes the sum zero. Normality is a modelling assumption, not a consequence."
+  - q: "A projection matrix P satisfies which pair of properties?"
+    choices: ["P² = I and Pᵀ = −P", "P² = P and Pᵀ = P", "P invertible and P² = P", "det P = 1"]
+    answer: 1
+    why: "Projecting twice changes nothing (P² = P), and orthogonal projectors are symmetric. P is usually not invertible: it squashes the orthogonal complement to zero."
+  - q: "Why do numerical libraries solve least squares with QR rather than the normal equations AᵀAx = Aᵀb?"
+    choices: ["QR gives a different answer", "cond(AᵀA) = cond(A)², so forming AᵀA can lose twice as many digits", "The normal equations have no solution", "QR is always faster"]
+    answer: 1
+    why: "Squaring the condition number squares the sensitivity to rounding; QR works with A directly."
+  - q: "Classical and modified Gram–Schmidt give the same Q in exact arithmetic. What differs in floating point?"
+    choices: ["Nothing", "Modified Gram–Schmidt keeps the columns of Q much closer to orthogonal when A's columns are nearly dependent", "Classical is more accurate", "Modified produces a lower-triangular R"]
+    answer: 1
+    why: "Modified computes each coefficient from the partly reduced vector, removing errors as it goes; classical can return q's far from orthogonal, as the 1e-8 example showed."
+cards:
+  - front: "Three axioms of a norm"
+    back: "‖x‖ ≥ 0 with equality only at 0; ‖cx‖ = |c|‖x‖; ‖x + y‖ ≤ ‖x‖ + ‖y‖."
+  - front: "Cauchy–Schwarz inequality"
+    back: "|⟨x, y⟩| ≤ ‖x‖‖y‖, equality iff x and y are parallel."
+  - front: "Projection of x onto the line through a"
+    back: "p = (aᵀx / aᵀa) a; the error x − p is orthogonal to a."
+  - front: "Normal equations"
+    back: "AᵀA x̂ = Aᵀb: the error b − Ax̂ is orthogonal to every column of A."
+  - front: "Projection matrix onto col(A)"
+    back: "P = A(AᵀA)⁻¹Aᵀ = QQᵀ; P² = P, Pᵀ = P."
+  - front: "Orthogonal matrix Q"
+    back: "QᵀQ = I, so Q⁻¹ = Qᵀ; it preserves lengths and angles."
+  - front: "Least squares with QR"
+    back: "A = QR, then solve R x̂ = Qᵀb by back substitution."

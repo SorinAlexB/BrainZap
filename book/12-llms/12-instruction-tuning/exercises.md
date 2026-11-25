@@ -1,0 +1,8 @@
+# Exercises: 12.12 Instruction tuning (SFT)
+
+Solutions are in [`solutions/sft_solutions.py`](solutions/sft_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: count the mask.** For the example `Example("first", "abc", "a")`, how many tokens does the full sequence have, how many labels are masked, and how many are trained? Without the mask, what fraction of the trained labels belong to the response?
+2. **Medium: multi-turn chat masking.** Write `build_chat_example(tok, messages)` for a list of `{"role": "user" | "assistant", "content": ...}` messages. Render each turn as `"user: <content>\n"` or `"bot: <content><eos>"` and return `(inputs, labels)` where only the assistant contents and their `<eos>` are trained. Check that a two-turn conversation trains exactly the characters of both bot replies plus two `<eos>` tokens.
+3. **Medium: per-token or per-example?** `cross_entropy` averages over all trained tokens in a batch, so an example with a 6-character answer counts six times as much as one with a 1-character answer. Write `per_example_loss(logits, labels)` that first averages within each example and then across examples. Show on a batch that the two losses differ, and that they agree when every example has the same number of trained tokens.
+4. **Hard: what does the masked model not learn?** Write `template_loss(model, tok, examples)`: the mean loss on the fixed template characters of the prompt (`task: `, `\ninput: `, `\noutput: `, excluding the very first character, the task name and the input letters). Train one model with and one without prompt masking and compare. Explain the result, and say when it would matter in practice.

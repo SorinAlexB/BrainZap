@@ -1,0 +1,9 @@
+# Exercises: 2.14 Integrals and areas
+
+Solutions are in [`solutions/integration_solutions.py`](solutions/integration_solutions.py) and are checked by the tests. Helpers are in [`src/integration.py`](src/integration.py).
+
+1. **Easy: by the fundamental theorem.** Compute ∫₀² (3x² − 2x + 1) dx exactly with an antiderivative, then with the midpoint rule for n = 10. Using the midpoint error formula, predict the size of the midpoint error before you compute it. Implement `exercise1()` returning (exact, midpoint estimate, predicted error).
+2. **Easy: a probability as an area.** A waiting time has density p(x) = e^(−x) for x ≥ 0. Compute P(waiting time ≤ 2) exactly and with the trapezoid rule using 100 pieces. Implement `prob_wait_at_most(t, n)`.
+3. **Medium: Simpson's rule.** Simpson's rule fits a parabola through each pair of adjacent pieces: for an even n, ∫ₐᵇ f ≈ (h/3)(f₀ + 4f₁ + 2f₂ + 4f₃ + ... + 4fₙ₋₁ + fₙ). Implement `simpson(f, a, b, n)` and show that its error on ∫₀¹ eˣ dx falls by a factor of about 16 when n doubles. Check it against `scipy.integrate.simpson`.
+4. **Medium: estimating π.** The quarter disc x² + y² ≤ 1 in the unit square has area π/4. Estimate π by Monte Carlo with its standard error, using `monte_carlo`. How many samples do you need for a standard error below 0.001? Implement `estimate_pi(n, seed)` and `samples_for_pi_se(target)`.
+5. **Hard: the volume of a ball in d dimensions.** The unit ball in d dimensions has volume π^(d/2) / Γ(d/2 + 1). Estimate it by Monte Carlo from uniform points in the cube [−1, 1]^d for d = 2, 5, 10, 15 with the same number of samples. Explain why the *relative* standard error grows quickly with d even though the 1/√N rate does not change. Implement `ball_volume_exact(d)` and `ball_volume_mc(d, n, seed)` returning (estimate, standard error).

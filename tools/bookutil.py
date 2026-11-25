@@ -6,6 +6,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Checks run many chapters at once, often on shared CI machines where
+# multi-threaded BLAS/OpenMP oversubscribes the CPU and becomes far slower.
+# One thread per process keeps every check fast and deterministic.
+SINGLE_THREAD_ENV = {k: "1" for k in (
+    "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")}
 BOOK = ROOT / "book"
 
 FENCE = re.compile(r"^```(\w*)[^\n]*\n(.*?)^```\s*$", re.S | re.M)

@@ -1,0 +1,39 @@
+# Self-check for chapter 11.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "V(s) = 2, V(s') = 5, gamma = 0.9, and the agent moves from s to s' with reward 1. What is the TD error?"
+    choices: ["3.5", "4", "-1", "5.5"]
+    answer: 0
+    why: "delta = r + gamma V(s') - V(s) = 1 + 4.5 - 2 = 3.5. So V(s) moves up by alpha * 3.5."
+  - q: "Which statement about Monte Carlo prediction is correct?"
+    choices: ["Its target is biased because it uses V(S_{t+1})", "Its target G_t is unbiased but has high variance, and it must wait for the episode to end", "It works on continuing tasks without episodes", "It needs the transition probabilities"]
+    answer: 1
+    why: "G_t is a sample of the true return, so it is unbiased; it adds up all future randomness, so its variance is high. Bootstrapping on V(S_{t+1}) is TD's trick, not MC's."
+  - q: "What does 'bootstrapping' mean in TD learning?"
+    choices: ["Resampling the data with replacement", "Updating an estimate using another estimate, such as V(S_{t+1})", "Starting from random weights", "Running many episodes in parallel"]
+    answer: 1
+    why: "TD's target R + gamma V(S') contains the current estimate V(S'). (The statistical bootstrap of chapter 3.8 is a different idea with the same name.)"
+  - q: "On the random walk, TD(0) with alpha = 0.15 reaches a low error after 25 episodes but the error then rises a little and stays above zero. Why?"
+    choices: ["TD(0) diverges", "With a constant step size the estimates keep fluctuating around the true values; larger alpha means larger fluctuations", "The true values change", "Monte Carlo would have the same error"]
+    answer: 1
+    why: "A constant alpha never averages the noise away completely. Decreasing alpha (or a smaller constant) gives a lower final error at the cost of slower learning."
+  - q: "In SARSA, what is A' in the target R + gamma Q(S', A')?"
+    choices: ["The greedy action argmax_a Q(S', a)", "The action the agent will actually take next under its epsilon-greedy policy", "A uniformly random action", "The action taken at the previous step"]
+    answer: 1
+    why: "Using the next action actually taken is what makes SARSA on-policy. Using the greedy action instead gives Q-learning (chapter 11.5)."
+  - q: "On the cliff with epsilon = 0.1, SARSA's greedy path keeps away from the cliff edge. Why?"
+    choices: ["It has not converged", "It learns the values of the epsilon-greedy policy it follows, and near the edge random moves often fall off", "The edge path is not shorter", "SARSA cannot represent the edge path"]
+    answer: 1
+    why: "On-policy values include the cost of exploration. Near the edge, a random 'down' costs -100, so those states have low value under the exploring policy."
+cards:
+  - front: "Monte Carlo prediction update"
+    back: "V(S_t) <- V(S_t) + alpha [G_t - V(S_t)], applied after the episode ends."
+  - front: "TD(0) update and TD error"
+    back: "delta_t = R_{t+1} + gamma V(S_{t+1}) - V(S_t); V(S_t) <- V(S_t) + alpha delta_t, after every step."
+  - front: "Bias and variance: MC vs TD targets"
+    back: "MC target G_t: unbiased, high variance. TD target R + gamma V(S'): biased while V is wrong, low variance."
+  - front: "SARSA update"
+    back: "Q(S,A) <- Q(S,A) + alpha [R + gamma Q(S',A') - Q(S,A)], with A' the next action actually taken (on-policy)."
+  - front: "MC error as a sum of TD errors"
+    back: "With V fixed during the episode, G_t - V(S_t) = sum_k gamma^k delta_{t+k}."
+  - front: "What batch TD(0) converges to"
+    back: "The certainty-equivalence estimate: the exact values of the maximum-likelihood Markov model fitted to the data."

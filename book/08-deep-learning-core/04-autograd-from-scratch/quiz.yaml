@@ -1,0 +1,45 @@
+# Self-check for chapter 8.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You need the gradient of a scalar loss with respect to 10 million parameters. Which mode of automatic differentiation, and roughly how many passes?"
+    choices: ["Forward mode, one pass", "Forward mode, 10 million passes; reverse mode, one backward pass", "Reverse mode, 10 million passes", "Both need one pass"]
+    answer: 1
+    why: "Forward mode gives one directional derivative per pass, so it needs one pass per input. Reverse mode gives the whole gradient of one output in one backward pass."
+  - q: "In f = a * a, why must the multiplication's backward rule use += rather than =?"
+    choices: ["To make it faster", "Because a receives a contribution as the left factor and another as the right factor; the chain rule sums them", "Because gradients must be positive", "It does not matter for this f"]
+    answer: 1
+    why: "df/da = 2a comes from two contributions of a each. With '=' the second overwrites the first and you get a instead of 2a."
+  - q: "Why does the engine visit nodes in reverse topological order during the backward pass?"
+    choices: ["To save memory", "So each node's adjoint is complete (all users have contributed) before it is passed on to its own inputs", "Because Python requires it", "To visit the parameters first"]
+    answer: 1
+    why: "A node's adjoint is a sum over every node that uses it. Processing it early would pass on an incomplete sum."
+  - q: "A bias of shape (8,) is added to activations of shape (32, 8). The upstream gradient has shape (32, 8). What is the bias gradient?"
+    choices: ["The upstream gradient, shape (32, 8)", "Its first row", "Its sum over axis 0, shape (8,)", "Its mean over axis 0"]
+    answer: 2
+    why: "Broadcasting used each bias entry in all 32 rows, so its adjoint is the sum of those 32 contributions."
+  - q: "In PyTorch you call loss.backward() in two consecutive training steps without zeroing gradients. What does p.grad hold after the second call?"
+    choices: ["The second step's gradient", "The sum of both steps' gradients", "Their average", "None"]
+    answer: 1
+    why: "PyTorch accumulates into .grad. That is useful for gradient accumulation over micro-batches, and a bug otherwise; call optimizer.zero_grad() each step."
+  - q: "Compared with central finite differences, reverse-mode autodiff gradients are:"
+    choices: ["Approximations with error O(eps^2)", "Exact up to floating-point rounding, and far cheaper for many parameters", "Exact, but more expensive", "Only available for neural networks"]
+    answer: 1
+    why: "Autodiff applies exact derivative rules to the actual sequence of operations. Finite differences approximate, and need 2 evaluations per parameter."
+  - q: "Why does training a network need much more memory than running it for inference?"
+    choices: ["The optimizer stores the dataset", "The backward pass needs intermediate activations from the forward pass, so they must all be kept until it runs", "Gradients are stored in float64", "Autograd duplicates the weights for each layer"]
+    answer: 1
+    why: "Backward rules such as dW = A^T dZ need the forward values A. In inference each activation can be discarded as soon as the next layer has used it."
+cards:
+  - front: "Forward-mode autodiff computes..."
+    back: "A Jacobian-vector product J u per pass; the full Jacobian needs one pass per input."
+  - front: "Reverse-mode autodiff computes..."
+    back: "A vector-Jacobian product v^T J per backward pass; the full gradient of a scalar needs one pass."
+  - front: "Dual number trick"
+    back: "With eps^2 = 0, f(a + eps) = f(a) + f'(a) eps, so evaluating on duals carries the derivative alongside the value."
+  - front: "Adjoint of a node"
+    back: "v_bar = dL/dv = sum over the nodes j that use v of v_bar_j * dv_j/dv."
+  - front: "Backward rule of C = A @ B"
+    back: "A_bar += C_bar B^T, B_bar += A^T C_bar."
+  - front: "Gradient of a broadcast input"
+    back: "Sum the incoming gradient over the axes along which the input was broadcast."
+  - front: "Why optimizer.zero_grad() exists"
+    back: "PyTorch accumulates gradients in .grad across backward calls; they must be reset each optimisation step."

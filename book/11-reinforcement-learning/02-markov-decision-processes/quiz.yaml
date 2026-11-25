@@ -1,0 +1,45 @@
+# Self-check for chapter 11.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "An episode gives rewards 1, 1, 1 and then ends. With gamma = 0.5, what is G_0?"
+    choices: ["3", "1.75", "1.5", "2.5"]
+    answer: 1
+    why: "G_0 = 1 + 0.5*1 + 0.25*1 = 1.75. 3 would be the undiscounted return."
+  - q: "What does the Markov property assume?"
+    choices: ["Rewards are always positive", "The next state and reward depend only on the current state and action, not on earlier history", "The policy is deterministic", "Every episode ends"]
+    answer: 1
+    why: "It is a statement about the environment's dynamics. Policies can be stochastic and tasks can be continuing; neither breaks the Markov property."
+  - q: "In the Bellman expectation equation, why can E[G_{t+1} | S_{t+1} = s'] be replaced by v_pi(s')?"
+    choices: ["Because gamma < 1", "Because of the Markov property and because the agent keeps following pi", "Because rewards are deterministic", "Because v_pi is linear"]
+    answer: 1
+    why: "Once in s', the future depends only on s' (Markov) and on the policy pi, so the expected future return is exactly the definition of v_pi(s')."
+  - q: "For a policy pi with gamma = 0.9, how do you get v_pi exactly for a 100-state MDP?"
+    choices: ["Take max over actions", "Solve (I - 0.9 P_pi) v = r_pi", "Average the rewards", "Run gradient descent on v"]
+    answer: 1
+    why: "The Bellman expectation equation is linear in v. Taking a max over actions gives the optimality equation, which is a different (nonlinear) equation."
+  - q: "Why is I - gamma P_pi invertible when gamma < 1?"
+    choices: ["P_pi is always invertible", "The rows of P_pi sum to 1, so every eigenvalue of gamma P_pi has absolute value at most gamma < 1", "Because P_pi is symmetric", "It is not always invertible"]
+    answer: 1
+    why: "A row-stochastic matrix has spectral radius 1, so 1 cannot be an eigenvalue of gamma P_pi. P_pi itself can be singular, and it is usually not symmetric."
+  - q: "q_pi(s, left) = -1 and q_pi(s, right) = -21 in some state. What does this tell you?"
+    choices: ["v_pi(s) = -1", "Taking left first and then following pi is worth 20 more than taking right first", "pi always goes left", "The optimal value is -21"]
+    answer: 1
+    why: "q fixes the first action and then follows pi. v_pi(s) is the pi-weighted average of the q values, not their max."
+  - q: "What does the Bellman optimality equation add to the expectation equation?"
+    choices: ["A max over actions instead of an average under pi", "A discount factor", "A terminal state", "Nothing, they are the same"]
+    answer: 0
+    why: "v*(s) = max_a [r(s,a) + gamma sum p v*(s')]. The max makes the system nonlinear, so it cannot be solved with one linear solve."
+cards:
+  - front: "Return G_t"
+    back: "G_t = R_{t+1} + gamma R_{t+2} + ... = R_{t+1} + gamma G_{t+1}."
+  - front: "State-value v_pi(s) and action-value q_pi(s, a)"
+    back: "v_pi(s) = E_pi[G_t | S_t = s]; q_pi(s, a) = E_pi[G_t | S_t = s, A_t = a]: take a first, then follow pi."
+  - front: "Bellman expectation equation"
+    back: "v_pi(s) = sum_a pi(a|s) [r(s,a) + gamma sum_s' p(s'|s,a) v_pi(s')]."
+  - front: "Exact policy evaluation"
+    back: "v_pi = (I - gamma P_pi)^-1 r_pi, with P_pi(s,s') = sum_a pi(a|s) p(s'|s,a) and r_pi(s) = sum_a pi(a|s) r(s,a)."
+  - front: "Bellman optimality equation for q*"
+    back: "q*(s,a) = r(s,a) + gamma sum_s' p(s'|s,a) max_a' q*(s',a')."
+  - front: "Relation between v_pi and q_pi"
+    back: "v_pi(s) = sum_a pi(a|s) q_pi(s,a); q_pi(s,a) = r(s,a) + gamma sum_s' p(s'|s,a) v_pi(s')."
+  - front: "Bound on the return with discounting"
+    back: "|G_t| <= R_max / (1 - gamma) when |rewards| <= R_max and gamma < 1."

@@ -1,0 +1,43 @@
+# Placement check for Part 0. Take it before reading 0.4-0.6. `answer` is the 0-based index.
+# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+  - q: "What does `print(len(\"data science\"[5:]))` print?"
+    choices: ["6", "7", "12", "5"]
+    answer: 1
+    why: "Slicing from index 5 gives \"science\" (index 4 is the space), which has 7 characters. 0.4, Step 3."
+  - q: "`a = {\"x\": 1}`; `b = a`; `b[\"y\"] = 2`. What is `len(a)`?"
+    choices: ["1", "2", "0", "An error"]
+    answer: 1
+    why: "b is another name for the same dict, so the new key appears in a too. 0.4, Step 5 (aliasing)."
+  - q: "Which expression gives `[1, 9, 25]`?"
+    choices: ["[n ** 2 for n in range(6) if n % 2]", "[n * 2 for n in range(1, 6, 2)]", "[n ** 2 for n in range(5) if n % 2 == 1]", "[n ** 2 for n in [1, 3, 5, 7]]"]
+    answer: 0
+    why: "range(6) is 0..5, `if n % 2` keeps the odd numbers 1, 3, 5, and their squares are 1, 9, 25. range(5) stops at 4, so it gives only [1, 9]. 0.4, Steps 6 and 8."
+  - q: "`def f(*args, scale=1): return sum(args) * scale`. What is `f(1, 2, 3, 2)`?"
+    choices: ["12", "8", "16", "An error"]
+    answer: 1
+    why: "All four positional values go into args, so the sum is 8 and scale keeps its default 1. scale can only be set by keyword, as in f(1, 2, 3, scale=2). 0.5, Step 3."
+  - q: "A class method is defined as `def add(x):` with no `self`. What happens on `obj.add(3)`?"
+    choices: ["It works and x is 3", "TypeError: Python passes obj as the first argument, so add receives two arguments but accepts one", "x becomes obj and 3 is ignored", "It works but returns None"]
+    answer: 1
+    why: "Calling a method passes the object as the first argument automatically. Without a parameter for it the call has one argument too many. 0.5, Step 7."
+  - q: "What is the shape of `np.arange(12).reshape(3, 4)[:, 1:3]`?"
+    choices: ["(3, 2)", "(2, 4)", "(3, 3)", "(1, 2)"]
+    answer: 0
+    why: "All 3 rows, columns 1 and 2 (the end index 3 is excluded): shape (3, 2). 0.6, Step 3."
+  - q: "X has shape (10, 3). Which line subtracts each row's mean from that row?"
+    choices: ["X - X.mean(axis=1)", "X - X.mean(axis=0)", "X - X.mean(axis=1, keepdims=True)", "X - X.mean()"]
+    answer: 2
+    why: "Row means have shape (10,), which does not broadcast against (10, 3); keepdims=True makes it (10, 1). axis=0 subtracts column means instead. 0.6, Steps 4 and 5."
+  - q: "You call `np.random.default_rng(3).normal(size=2)` twice in a row, creating the generator anew each time. Are the two results equal?"
+    choices: ["Yes: the same seed restarts the same sequence", "No: random numbers are never repeated", "Only on the same day", "Only if np.random.seed(3) is also called"]
+    answer: 0
+    why: "A new generator with the same seed produces the same stream. Drawing twice from the same generator object would give different numbers. 0.6, Step 7."
+  - q: "To compare two classifiers fairly, what should you NOT do?"
+    choices: ["Compare both with a majority-class baseline", "Pick the one with the best test-set score and report that score as its expected performance", "Use the same train/test split for both", "Look at their confusion matrices"]
+    answer: 1
+    why: "Choosing by test score makes that score optimistic; choose with validation data or cross-validation. The other three are good practice. 0.3, Use it."
+  - q: "In a quiz.yaml, a question has `answer: 0`. Which choice is correct?"
+    choices: ["The first choice", "The last choice", "None of them", "The second choice"]
+    answer: 0
+    why: "answer is a 0-based index, like Python list indexes. 0.1, Quizzes."

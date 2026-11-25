@@ -1,0 +1,39 @@
+# Self-check for chapter 6.15. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "The first principal component of centered data X is..."
+    choices: ["The column of X with the largest variance", "The unit vector w maximizing the variance of Xw, i.e. the top eigenvector of the covariance matrix", "The direction that best separates the classes", "The mean of the rows of X"]
+    answer: 1
+    why: "Maximizing w^T Sigma w with ||w|| = 1 gives Sigma w = lambda w, maximized by the largest eigenvalue. PCA ignores labels, so it need not separate classes, and it mixes columns rather than picking one."
+  - q: "The SVD of the centered n x d data is X = U S V^T. How do you get the explained variance of component j?"
+    choices: ["s_j", "s_j / n", "s_j^2 / (n - 1)", "U_jj"]
+    answer: 2
+    why: "Sigma = X^T X/(n-1) = V (S^2/(n-1)) V^T, so the eigenvalues of the covariance are s_j^2/(n-1)."
+  - q: "Two correct PCA implementations return components that are exact negatives of each other. What does this mean?"
+    choices: ["One of them has a bug", "Nothing: eigenvectors are defined only up to sign; the scores flip sign too and nothing else changes", "The data were not centered", "The explained variances must differ"]
+    answer: 1
+    why: "If v is an eigenvector, so is -v. scikit-learn fixes a convention (largest-magnitude entry positive), but other tools or versions may choose differently. Align signs before comparing."
+  - q: "You run PCA on raw features where one column is income in dollars and the others are ratios near 1. What will PC1 be?"
+    choices: ["A balanced mix of all features", "Almost exactly the income axis, because its variance dwarfs the others", "The ratio with the largest correlation to income", "Undefined"]
+    answer: 1
+    why: "PCA maximizes variance, which depends on units. Standardize features (PCA on the correlation matrix) when units differ."
+  - q: "You keep k = 10 of 64 components and they explain 74% of the variance. What is the total squared reconstruction error over the training set?"
+    choices: ["(n - 1) times the sum of the 54 discarded eigenvalues", "26% of the number of rows", "Zero, since PCA is lossless", "The sum of the 10 kept eigenvalues"]
+    answer: 0
+    why: "By Eckart-Young the error of the rank-k reconstruction is the sum of the discarded squared singular values, s_j^2 = (n - 1) lambda_j for j > k."
+  - q: "Why should PCA be fit inside a cross-validation pipeline rather than on the full dataset first?"
+    choices: ["PCA is too slow otherwise", "Fitting it on all rows lets the components use information from the validation folds, which makes the validation score optimistic", "PCA needs labels", "Pipelines change the explained variance"]
+    answer: 1
+    why: "Any step that learns from data (scaler, PCA, imputer) is part of the model and must be fit on training folds only."
+cards:
+  - front: "PCA as an optimization problem"
+    back: "Maximize w^T Sigma w subject to ||w|| = 1; the solution is the top eigenvector of the covariance Sigma, with variance equal to its eigenvalue."
+  - front: "PCA from the SVD"
+    back: "Center X, X = U S V^T. Directions: rows of V^T. Explained variances: s_j^2/(n-1). Scores: U S = X V."
+  - front: "Explained variance ratio"
+    back: "lambda_j / sum of all lambda: the fraction of total variance (trace of Sigma) captured by component j."
+  - front: "Eckart-Young theorem (for PCA)"
+    back: "The truncated SVD is the best rank-k approximation in squared error; the error equals the sum of the discarded s_j^2."
+  - front: "scikit-learn's PCA sign convention"
+    back: "Each component is flipped so its entry with the largest absolute value is positive. Components are otherwise defined only up to sign."
+  - front: "When to standardize before PCA"
+    back: "When features have different units or scales; otherwise the largest-variance column dominates the first components."

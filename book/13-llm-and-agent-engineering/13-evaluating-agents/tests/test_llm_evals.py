@@ -1,0 +1,144 @@
+import math
+
+import numpy as np
+import pytest
+from scipy.stats import binomtest
+from sklearn.metrics import cohen_kappa_score
+
+from llm_evals import (Criterion, bootstrap_ci, cohen_kappa, exact_match, extract_final_number,
+                       fake_model, fake_pairwise_judge, fake_pointwise_judge, make_golden_set, normal_ci,
+                       normalize_answer, paired_bootstrap_diff, regression_gate, rubric_score, run_eval,
+                       swap_consistency, token_f1, trajectory_metrics)
+from llm_evals_solutions import cluster_bootstrap_ci, debiased_pairwise, mcnemar_exact, required_n
+
+GOLD = make_golden_set()
+EXT = lambda p, r: exact_match(extract_final_number(p) or "", r)  # noqa: E731
+S1 = run_eval(fake_model("v1"), GOLD, EXT)
+S2 = run_eval(fake_model("v2"), GOLD, EXT)
+
+
+def test_normalization_and_em():
+    assert normalize_answer("  The  Eiffel Tower! ") == "eiffel tower"
+    assert exact_match("the eiffel tower.", ["Eiffel Tower"]) == 1.0
+    assert exact_match("Paris", ["London", "paris"]) == 1.0
+    assert exact_match("Paris, France", ["Paris"]) == 0.0
+
+
+def test_token_f1_hand_values():
+    assert token_f1("The answer is 57.", ["57"]) == pytest.approx(0.5)
+    assert token_f1("57", ["57"]) == 1.0
+    assert token_f1("red blue", ["blue green"]) == pytest.approx(0.5)
+    assert token_f1("a a b", ["a b b"]) == pytest.approx(2 / 3)
+    assert token_f1("", [""]) == 1.0 and token_f1("x", ["y"]) == 0.0
+
+
+def test_golden_set_and_models_are_deterministic():
+    assert make_golden_set() == GOLD and len(GOLD) == 200
+    assert all(str(eval(ex.question[8:-1])) == ex.references[0] for ex in GOLD)
+    assert np.array_equal(run_eval(fake_model("v2"), GOLD, EXT), S2)
+    assert extract_final_number("It costs 1,250 dollars") == "1250"
+
+
+def test_rubric():
+    r = [Criterion("x", 2, lambda a, e: True), Criterion("y", 1, lambda a, e: False)]
+    score, verdicts = rubric_score("ans", GOLD[0], r)
+    assert score == pytest.approx(2 / 3) and verdicts == {"x": True, "y": False}
+
+
+def test_judge_biases_are_detected():
+    pairs = [(e.question, fake_model("v1")(e.question), fake_model("v2")(e.question), e.references[0]) for e in GOLD]
+    r = swap_consistency(fake_pairwise_judge, pairs)
+    assert 0 < r["consistent"] < 1 and r["first_slot_won_both"] > 0
+    unbiased = lambda q, a, b, ref: fake_pairwise_judge(q, a, b, ref, position_bias=0, verbosity_bias=0, noise=0)  # noqa: E731
+    # Without biases or noise, a pair with exactly one correct answer is judged
+    # consistently; ties (both right or both wrong) still go to the first slot.
+    one_right = [p for p in pairs if (extract_final_number(p[1]) == p[3]) != (extract_final_number(p[2]) == p[3])]
+    assert one_right and swap_consistency(unbiased, one_right)["consistent"] == 1.0
+
+
+@pytest.mark.parametrize("a,b", [([1, 0, 1, 1, 0, 1], [1, 0, 0, 1, 0, 1]), ([0, 1, 2, 2, 1], [0, 2, 2, 1, 1]),
+                                 (["x", "y", "x"], ["x", "x", "x"])])
+def test_kappa_matches_sklearn(a, b):
+    assert cohen_kappa(a, b) == pytest.approx(cohen_kappa_score(a, b))
+
+
+def test_pointwise_judge_returns_binary():
+    v = [fake_pointwise_judge(e.question, fake_model("v2")(e.question), e.references[0]) for e in GOLD]
+    assert set(v) <= {0, 1}
+
+
+def test_bootstrap_ci_properties():
+    m, lo, hi = bootstrap_ci(S2, seed=1)
+    assert lo < m < hi and m == pytest.approx(0.9)
+    nm, nlo, nhi = normal_ci(S2)
+    assert abs(lo - nlo) < 0.01 and abs(hi - nhi) < 0.01
+    m, lo, hi = bootstrap_ci(np.ones(50))
+    assert m == lo == hi == 1.0
+
+
+def test_paired_ci_narrower_than_unpaired():
+    rng = np.random.default_rng(0)
+    hard = rng.random(500) < 0.3                        # shared difficulty makes errors correlated
+    old = (~hard | (rng.random(500) < 0.2)).astype(float)
+    new = (~hard | (rng.random(500) < 0.3)).astype(float)
+    _, plo, phi = paired_bootstrap_diff(new, old)
+    _, alo, ahi = bootstrap_ci(old)
+    _, blo, bhi = bootstrap_ci(new)
+    assert (phi - plo) < (ahi - alo) + (bhi - blo)
+
+
+def test_regression_gate():
+    ids = [e.id for e in GOLD]
+    g = regression_gate(S2, S1, ids)
+    assert not g.passed and len(g.regressions) == int(((S1 == 1) & (S2 == 0)).sum())
+    assert regression_gate(S1, S1, ids).passed
+    strict = regression_gate(S2, S1, ids, tolerance=1.0, max_regressions=0)
+    assert not strict.passed and "regressed" in strict.reason
+    better = np.ones(200)
+    assert regression_gate(better, S1, ids).passed
+
+
+def test_trajectory_metrics():
+    traces = [{"success": True, "cost": 1.0, "steps": [{"tool": "a", "valid_args": True}]},
+              {"success": False, "cost": 3.0, "steps": [{"tool": "zzz", "valid_args": True},
+                                                        {"tool": "a", "valid_args": False}]}]
+    m = trajectory_metrics(traces, {"a"})
+    assert m == {"success_rate": 0.5, "mean_steps": 1.5, "invalid_tool_rate": 1 / 3,
+                 "invalid_args_rate": 1 / 3, "mean_cost": 2.0}
+
+
+# ---------------------------------------------------------- solutions
+
+def test_required_n():
+    assert required_n(0.9, 0.02) == 865
+    n = required_n(0.9, 0.042)
+    assert abs(1.96 * math.sqrt(0.09 / n) - 0.042) < 0.001
+
+
+def test_mcnemar_matches_scipy():
+    b, c, p = mcnemar_exact(S2, S1)
+    assert b == int(((S1 == 1) & (S2 == 0)).sum()) and c == int(((S1 == 0) & (S2 == 1)).sum())
+    assert p == pytest.approx(binomtest(min(b, c), b + c, 0.5).pvalue)
+    assert mcnemar_exact(S1, S1) == (0, 0, 1.0)
+
+
+def test_debiased_judge_is_order_invariant():
+    flip = {"a": "b", "b": "a", "tie": "tie"}
+    for e in GOLD[:60]:
+        a, b = fake_model("v1")(e.question), fake_model("v2")(e.question)
+        r = e.references[0]
+        assert debiased_pairwise(fake_pairwise_judge, e.question, a, b, r) == \
+            flip[debiased_pairwise(fake_pairwise_judge, e.question, b, a, r)]
+
+
+def test_cluster_bootstrap_is_wider_for_correlated_clusters():
+    rng = np.random.default_rng(0)
+    easy = rng.random(40) < 0.5
+    clusters = np.repeat(np.arange(40), 5)
+    p = np.where(easy[clusters], 0.95, 0.5)
+    scores = (rng.random(200) < p).astype(float)
+    _, clo, chi = cluster_bootstrap_ci(scores, clusters)
+    _, lo, hi = bootstrap_ci(scores)
+    assert (chi - clo) > (hi - lo)
+    same = cluster_bootstrap_ci(scores, np.arange(200), seed=0)
+    assert same[0] == pytest.approx(scores.mean())

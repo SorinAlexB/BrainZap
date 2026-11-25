@@ -1,0 +1,353 @@
+# 13.13 Evaluating LLM apps and agents
+
+> Track: **Core** · Time: ~80 min · Prerequisites: [3.8 Sampling distributions and the bootstrap](../../03-probability-and-statistics/08-sampling-and-bootstrap/README.md), [3.10 Confidence intervals](../../03-probability-and-statistics/10-confidence-intervals/README.md), [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md)
+>
+> You will be able to: build a golden set, score answers with exact match, token F1 and rubrics, use an LLM judge while measuring its biases, put a bootstrap confidence interval on every score, and gate releases with a paired regression test.
+
+**Origin.** Exact match and token-level F1 became the standard reading-comprehension metrics with SQuAD ([Rajpurkar et al. 2016](#references)). Using a strong LLM to grade other models' answers, and measuring that judge's position, verbosity and self-preference biases, was popularized by MT-Bench and Chatbot Arena ([Zheng et al. 2023](#references)). The bootstrap, which puts error bars on almost any statistic by resampling the data, is due to Efron ([Efron 1979](#references)); Miller argued in 2024 that LLM eval results should routinely carry such error bars ([Miller 2024](#references)).
+
+## Why this matters
+
+A teammate changes the prompt, runs the eval set, and reports "accuracy went from 87% to 90%, ship it." Three questions decide whether that is good news. Is a 3-point change on 200 questions bigger than the noise? Did the new prompt break questions the old one got right? Is the grader itself trustworthy, or does it reward long answers? Without answers, teams ship regressions they cannot see and revert improvements they cannot prove. Huyen argues that evaluation is the hardest and most neglected part of building AI applications ([Huyen 2025](#references), chapters 3 and 4); this chapter turns it into code you can run in CI.
+
+## Intuition
+
+An eval has four parts:
+
+```mermaid
+flowchart LR
+  G[Golden set: inputs + references + tags] --> S[System under test]
+  S --> O[Outputs]
+  O --> M[Grader: exact, F1, rubric, judge]
+  G --> M
+  M --> R[Per-example scores]
+  R --> U[Mean + confidence interval, slices, regressions]
+```
+
+1. **A golden set**: inputs with known good answers, tagged by type so you can slice results. Start with 50 to 200 examples from real usage, add every bug you fix, and keep a held-out part you never tune on.
+2. **A grader**: the cheapest method that is reliable for the task. Exact match for short factual answers, F1 for spans, a rubric for structured requirements, an LLM judge for open-ended quality.
+3. **Per-example scores**, never only an average. Averages hide which examples changed.
+4. **Uncertainty**: a score from n examples is an estimate. Report an interval, and compare systems on the same examples.
+
+## The idea, precisely
+
+### Exact match and token F1
+
+Both compare a prediction with one or more references after **normalization**: lowercase, remove punctuation, remove the articles "a", "an", "the", collapse whitespace.
+
+- **Exact match (EM)** is 1 if the normalized strings are equal, else 0.
+- **Token F1** treats both as bags of tokens. With overlap = number of shared tokens (counted with multiplicity):
+
+```text
+precision = overlap / (tokens in prediction)
+recall    = overlap / (tokens in reference)
+F1        = 2 · precision · recall / (precision + recall)
+```
+
+Worked example: prediction "The answer is 57." normalizes to `answer is 57` (3 tokens); reference `57` (1 token). Overlap 1, precision 1/3, recall 1, F1 = 2 · (1/3) · 1 / (4/3) = 0.5. EM is 0. Both are fooled by format, which is why answers are often **extracted** (the final number, the chosen option letter) before scoring.
+
+### Rubrics and LLM judges
+
+A **rubric** lists checkable criteria with weights (cites a source, under 100 words, answers the question). The score is the weighted fraction met. Criteria that code can check should be checked by code.
+
+An **LLM judge** reads the question, the answer(s) and often a reference, and outputs a score or a preference. It scales to open-ended outputs, but it is a model with biases ([Zheng et al. 2023](#references); [Huyen 2025](#references), chapter 3):
+
+- **Position bias**: in pairwise comparisons, preferring the answer shown first (or second).
+- **Verbosity bias**: preferring longer answers regardless of correctness.
+- **Self-preference**: preferring answers written by itself or its model family.
+
+Two checks belong in every judge setup. **Swap consistency**: run each pair in both orders; a verdict that flips with the order is position bias, so count it as a tie or average the two. **Agreement with humans**: label a sample yourself and compute **Cohen's kappa**,
+
+```text
+κ = (p_o − p_e) / (1 − p_e)
+```
+
+where p_o is the observed agreement and p_e the agreement expected by chance from each rater's label frequencies. Raw agreement flatters a judge when one label dominates; κ corrects for that (κ = 0 is chance level, 1 is perfect).
+
+### Confidence intervals by bootstrap
+
+The mean of n per-example scores estimates the system's true score on the population the golden set was drawn from. The **percentile bootstrap**:
+
+1. Draw n examples from the golden set *with replacement*.
+2. Compute the mean score of that resample.
+3. Repeat B times (B = 10,000 is plenty); the 2.5th and 97.5th percentiles of the B means form a 95% interval.
+
+For a 0/1 score with mean p, the central limit theorem gives the shortcut p ± 1.96·√(p(1 − p)/n). At p = 0.9 and n = 200 that is ±1.96 · √(0.09/200) = ±0.042: **a 200-question eval cannot resolve differences much smaller than about 4 points.** Halving the interval needs four times the examples.
+
+**Comparing two systems: pair the examples.** Both systems answer the same questions, and their errors are correlated (hard questions are hard for both). Bootstrapping the per-example *difference* d_i = new_i − old_i keeps that correlation and gives a much narrower interval than comparing two separate intervals ([Miller 2024](#references)).
+
+### Regression testing
+
+A **regression gate** runs in CI on every change to a prompt, model, retriever or tool:
+
+- fail if the lower end of the 95% interval for the paired difference is below −tolerance (the new version is credibly worse);
+- list every example that passed before and fails now, and review them, because an average can rise while specific behaviours break;
+- report results per slice (tag), since a gain on one slice can hide a loss on another.
+
+### Agents
+
+For agents, score the outcome (did the task succeed?) and the trajectory: number of steps, invalid tool names, valid tools with invalid arguments, cost and time per task ([Huyen 2025](#references), chapter 6). Because agents are stochastic, run each task k times. pass@k (at least one success in k) measures capability; **pass^k** (all k succeed) measures reliability, which is what a user experiences ([Yao et al. 2024](#references)). If one run succeeds with probability p, pass^k = pᵏ, so an agent at 80% per run succeeds on all of 4 tries only 0.8⁴ ≈ 41% of the time.
+
+## Build it
+
+The code lives in [`src/llm_evals.py`](src/llm_evals.py). The systems under test are two stand-in "models" for two prompt versions, deterministic functions and not real LLMs, that answer two-digit addition questions with planted weaknesses: both sometimes forget to carry, v1 answers in full sentences, and v2 slips on a few easy questions that v1 always got right.
+
+### Step 1: a golden set and two systems
+
+```python
+from llm_evals import fake_model, make_golden_set
+
+golden = make_golden_set(n=200, seed=0)
+v1, v2 = fake_model("v1"), fake_model("v2")
+for ex in golden[:3]:
+    print(ex.id, ex.question, ex.references, ex.tags, "| v1:", v1(ex.question), "| v2:", v2(ex.question))
+print(sum("carry" in ex.tags for ex in golden), "of", len(golden), "questions need a carry")
+```
+
+Expected output:
+
+```text
+q000 What is 59 + 63? ('122',) ('carry',) | v1: The answer is 122. | v2: 122
+q001 What is 15 + 43? ('58',) ('no-carry',) | v1: The answer is 58. | v2: 57
+q002 What is 75 + 72? ('147',) ('no-carry',) | v1: The answer is 147. | v2: 147
+87 of 200 questions need a carry
+```
+
+Tags let us slice the results later.
+
+### Step 2: metrics, and why extraction matters
+
+```python
+import numpy as np
+from llm_evals import exact_match, extract_final_number, run_eval, token_f1
+
+print("F1 by hand example:", token_f1("The answer is 57.", ["57"]))
+extracted_em = lambda pred, refs: exact_match(extract_final_number(pred) or "", refs)
+
+for name, metric in [("exact match", exact_match), ("token F1", token_f1), ("extracted EM", extracted_em)]:
+    s1, s2 = run_eval(v1, golden, metric), run_eval(v2, golden, metric)
+    print(f"{name:13} v1 {s1.mean():.3f}   v2 {s2.mean():.3f}")
+```
+
+Expected output:
+
+```text
+F1 by hand example: 0.5
+exact match   v1 0.000   v2 0.900
+token F1      v1 0.435   v2 0.900
+extracted EM  v1 0.870   v2 0.900
+```
+
+Raw exact match says v1 is useless; it is right 87% of the time and merely chatty. Token F1 gives partial credit (0.5 for a correct sentence, 0 for a wrong one, so 0.87 × 0.5 = 0.435). Only after extracting the final number do we compare correctness. Choose the metric before looking at results, and check it on a few outputs by hand.
+
+From here on, `s1` and `s2` are the per-example extracted-EM scores:
+
+```python
+s1, s2 = run_eval(v1, golden, extracted_em), run_eval(v2, golden, extracted_em)
+ids = [ex.id for ex in golden]
+```
+
+### Step 3: a rubric grader
+
+When requirements are explicit, write them as code. This rubric rewards correctness most, then brevity and a plain format:
+
+```python
+from llm_evals import Criterion, rubric_score
+
+rubric = [
+    Criterion("correct", 3.0, lambda ans, ex: extract_final_number(ans) == ex.references[0]),
+    Criterion("at most 3 words", 1.0, lambda ans, ex: len(ans.split()) <= 3),
+    Criterion("digits only", 1.0, lambda ans, ex: ans.strip().isdigit()),
+]
+ex = golden[0]
+for model in (v1, v2):
+    print(rubric_score(model(ex.question), ex, rubric))
+```
+
+Expected output:
+
+```text
+(0.6, {'correct': True, 'at most 3 words': False, 'digits only': False})
+(1.0, {'correct': True, 'at most 3 words': True, 'digits only': True})
+```
+
+The per-criterion verdicts are as useful as the score: they say *what* to fix.
+
+### Step 4: an LLM judge, and its biases
+
+The stand-in pairwise judge perceives correctness, but, like real judges, it also favours the first slot and longer answers. Measure that instead of assuming it away:
+
+```python
+from llm_evals import fake_pairwise_judge, swap_consistency
+
+pairs = [(ex.question, v1(ex.question), v2(ex.question), ex.references[0]) for ex in golden]
+print(swap_consistency(fake_pairwise_judge, pairs))
+
+both_right = [p for p, a, b in zip(pairs, s1, s2) if a == b == 1]
+long_first = np.mean([fake_pairwise_judge(q, a, b, r) == "first" for q, a, b, r in both_right])
+long_second = np.mean([fake_pairwise_judge(q, b, a, r) == "second" for q, a, b, r in both_right])
+print(f"{len(both_right)} pairs where both are correct; verbose answer wins "
+      f"{long_first:.0%} when shown first, {long_second:.0%} when shown second")
+```
+
+Expected output:
+
+```text
+{'consistent': 0.83, 'first_slot_won_both': 0.165}
+158 pairs where both are correct; verbose answer wins 99% when shown first, 86% when shown second
+```
+
+On 17% of pairs the verdict flips when the order flips, almost always toward the first slot. When both answers are equally correct, the judge should be indifferent, yet it picks the verbose one 86% to 99% of the time. Both biases would make v1 look better than it is. (Even a judge with no bias at all has position bias if it breaks ties toward the first slot, as `>=` in the stand-in does.) Mitigations: judge both orders and count disagreements as ties, tell the judge that length is not a criterion, give it a reference answer, and prefer pointwise scoring against a rubric when possible.
+
+Now check a pass/fail judge against ground truth, which here we have for free (in real projects, a few hundred human labels):
+
+```python
+from llm_evals import cohen_kappa, fake_pointwise_judge
+
+for name, model, truth in [("v1", v1, s1), ("v2", v2, s2)]:
+    verdicts = [fake_pointwise_judge(ex.question, model(ex.question), ex.references[0]) for ex in golden]
+    agree = np.mean(np.array(verdicts) == truth)
+    print(f"{name}: judge pass rate {np.mean(verdicts):.2f} vs true {truth.mean():.2f}; "
+          f"raw agreement {agree:.2f}, kappa {cohen_kappa(list(truth.astype(int)), verdicts):.2f}")
+```
+
+Expected output:
+
+```text
+v1: judge pass rate 0.81 vs true 0.87; raw agreement 0.87, kappa 0.52
+v2: judge pass rate 0.82 vs true 0.90; raw agreement 0.91, kappa 0.63
+```
+
+Agreement of 87% sounds good, but because most answers are correct, two raters would agree often by chance; κ ≈ 0.5 says this judge is only moderately reliable. It also passes wrong answers more readily when they are written as sentences.
+
+### Step 5: confidence intervals
+
+```python
+from llm_evals import bootstrap_ci, normal_ci
+
+for name, s in [("v1", s1), ("v2", s2)]:
+    m, lo, hi = bootstrap_ci(s, seed=0)
+    _, nlo, nhi = normal_ci(s)
+    print(f"{name}: {m:.3f}  bootstrap 95% CI [{lo:.3f}, {hi:.3f}]   normal approx [{nlo:.3f}, {nhi:.3f}]")
+```
+
+Expected output:
+
+```text
+v1: 0.870  bootstrap 95% CI [0.820, 0.915]   normal approx [0.823, 0.917]
+v2: 0.900  bootstrap 95% CI [0.855, 0.940]   normal approx [0.858, 0.942]
+```
+
+The intervals overlap heavily: from these numbers alone you cannot claim v2 is better. The bootstrap and the normal approximation agree closely here; the bootstrap also works for statistics with no simple formula (a median latency, an F1 over a corpus, a judge's win rate).
+
+### Step 6: paired comparison and the regression gate
+
+```python
+from llm_evals import paired_bootstrap_diff, regression_gate
+
+d, lo, hi = paired_bootstrap_diff(s2, s1, seed=0)
+print(f"v2 - v1 = {d:+.3f}, paired 95% CI [{lo:+.3f}, {hi:+.3f}]")
+gate = regression_gate(s2, s1, ids, tolerance=0.0, seed=0)
+print("gate passed:", gate.passed, "|", gate.reason)
+print(len(gate.regressions), "regressed examples, e.g.", gate.regressions[:4])
+
+for tag in ["carry", "no-carry"]:
+    mask = np.array([tag in ex.tags for ex in golden])
+    print(f"{tag:9} n={mask.sum():3}  v1 {s1[mask].mean():.3f}  v2 {s2[mask].mean():.3f}")
+```
+
+Expected output:
+
+```text
+v2 - v1 = +0.030, paired 95% CI [-0.030, +0.090]
+gate passed: False | possible drop: 95% CI of the change reaches -0.030
+16 regressed examples, e.g. ['q001', 'q008', 'q018', 'q020']
+carry     n= 87  v1 0.701  v2 0.851
+no-carry  n=113  v1 1.000  v2 0.938
+```
+
+The gate refuses to call this release safe: the change might be anywhere from −3 to +9 points. Sixteen examples that v1 answered correctly now fail. The slice view explains the pattern: v2 is much better on carries (+15 points) and worse on easy no-carry questions that v1 never missed (−6 points). The right response is not to ship blindly or to discard v2, but to look at the regressed examples, fix what broke, and grow the golden set where the interval is too wide to decide.
+
+### Step 7: agent trajectories
+
+```python
+from llm_evals import trajectory_metrics
+
+traces = [
+    {"success": True,  "cost": 0.012, "steps": [{"tool": "search", "valid_args": True}, {"tool": "answer", "valid_args": True}]},
+    {"success": False, "cost": 0.031, "steps": [{"tool": "search", "valid_args": True}, {"tool": "bing_search", "valid_args": True},
+                                                 {"tool": "search", "valid_args": False}, {"tool": "answer", "valid_args": True}]},
+    {"success": True,  "cost": 0.015, "steps": [{"tool": "search", "valid_args": True}, {"tool": "search", "valid_args": True},
+                                                 {"tool": "answer", "valid_args": True}]},
+]
+print(trajectory_metrics(traces, tool_names={"search", "answer"}))
+p = 2 / 3
+print(f"per-run success {p:.2f}: pass^4 = {p**4:.3f}, pass@4 = {1 - (1 - p)**4:.3f}")
+```
+
+Expected output:
+
+```text
+{'success_rate': 0.6666666666666666, 'mean_steps': 3.0, 'invalid_tool_rate': 0.1111111111111111, 'invalid_args_rate': 0.1111111111111111, 'mean_cost': 0.01933333333333333}
+per-run success 0.67: pass^4 = 0.198, pass@4 = 0.988
+```
+
+The failed run called a tool that does not exist (`bing_search`) and then called a real tool with bad arguments: two distinct failure modes with distinct fixes (tool descriptions versus argument schemas). And an agent that succeeds two times in three is almost certain to succeed once in four tries, but succeeds on all four only one time in five.
+
+## Use it
+
+SciPy implements the bootstrap, including the bias-corrected and accelerated (BCa) interval, and scikit-learn implements Cohen's kappa. Both agree with our versions:
+
+```python
+from scipy.stats import bootstrap
+from sklearn.metrics import cohen_kappa_score
+
+res = bootstrap((s2,), np.mean, n_resamples=10_000, confidence_level=0.95,
+                method="percentile", random_state=0)
+print(f"scipy percentile CI for v2: [{res.confidence_interval.low:.3f}, {res.confidence_interval.high:.3f}]")
+res_bca = bootstrap((s2,), np.mean, n_resamples=10_000, random_state=0)
+print(f"scipy BCa CI for v2:        [{res_bca.confidence_interval.low:.3f}, {res_bca.confidence_interval.high:.3f}]")
+
+verdicts = [fake_pointwise_judge(ex.question, v2(ex.question), ex.references[0]) for ex in golden]
+truth = list(s2.astype(int))
+print(f"kappa: ours {cohen_kappa(truth, verdicts):.6f}, sklearn {cohen_kappa_score(truth, verdicts):.6f}")
+```
+
+Expected output:
+
+```text
+scipy percentile CI for v2: [0.855, 0.940]
+scipy BCa CI for v2:        [0.855, 0.935]
+kappa: ours 0.631148, sklearn 0.631148
+```
+
+The percentile interval matches ours to three decimals (different random draws, same method). For real LLM apps, eval frameworks such as OpenAI Evals, Inspect (UK AI Security Institute), promptfoo and DeepEval run golden sets, graders and judges for you and plug into CI. They do not decide for you which metric fits, whether the judge is biased, or how many examples you need; that is this chapter.
+
+## Common mistakes
+
+- **Reporting a single number.** "90%" from 200 examples is "somewhere around 86% to 94%". Always show the interval, and use paired comparisons between versions.
+- **Tuning on the eval set.** If you iterate prompts against the golden set, it stops measuring generalization. Keep a held-out split you look at rarely.
+- **Trusting the judge by default.** Measure swap consistency and agreement (κ) with human labels before using a judge, and re-check when you change judge model or prompt.
+- **Averages only.** A higher mean can hide regressions on important examples or slices. Review the regressed examples and per-tag scores on every change.
+- **Metric mismatch.** Exact match on chatty answers, F1 on numbers, a judge where a regex would do. Pick the cheapest grader that is right for the output format, and check it by hand on a sample.
+
+## Summary
+
+- An eval is a tagged golden set, a grader, per-example scores and an uncertainty estimate.
+- Exact match and token F1 need normalization and often answer extraction; rubrics turn explicit requirements into weighted, checkable criteria.
+- LLM judges scale but have position, verbosity and self-preference biases: check swap consistency and Cohen's κ against human labels.
+- The bootstrap gives a confidence interval for any score; for a 0/1 metric near 90% on 200 examples it is about ±4 points. Compare versions with a paired bootstrap of per-example differences.
+- A regression gate fails when the paired CI's lower end crosses −tolerance and lists every example that regressed; agents also need trajectory metrics and pass^k for reliability.
+
+Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
+
+## References
+
+- Rajpurkar, P., Zhang, J., Lopyrev, K., Liang, P. (2016). SQuAD: 100,000+ Questions for Machine Comprehension of Text. EMNLP 2016. arXiv:1606.05250. https://arxiv.org/abs/1606.05250
+- Zheng, L., Chiang, W.-L., Sheng, Y., et al. (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. NeurIPS 2023 Datasets and Benchmarks. arXiv:2306.05685. https://arxiv.org/abs/2306.05685
+- Efron, B. (1979). Bootstrap Methods: Another Look at the Jackknife. *The Annals of Statistics*, 7(1), 1–26. https://doi.org/10.1214/aos/1176344552
+- Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations. arXiv:2411.00640. https://arxiv.org/abs/2411.00640
+- Cohen, J. (1960). A Coefficient of Agreement for Nominal Scales. *Educational and Psychological Measurement*, 20(1), 37–46. https://doi.org/10.1177/001316446002000104
+- Yao, S., Shinn, N., Razavi, P., Narasimhan, K. (2024). τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains. arXiv:2406.12045 (pass^k). https://arxiv.org/abs/2406.12045
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 3 ("Evaluation Methodology": exact and lexical metrics, AI as a judge and its biases), Chapter 4 ("Evaluate AI Systems": evaluation sets, bootstrapping, slicing) and Chapter 6 (agent failure modes).
+- SciPy documentation: `scipy.stats.bootstrap`. https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html

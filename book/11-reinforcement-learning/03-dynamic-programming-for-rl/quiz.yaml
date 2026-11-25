@@ -1,0 +1,45 @@
+# Self-check for chapter 11.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Value iteration on an MDP with gamma = 0.9 starts from v_0 = 0, and the largest |v*(s)| is 10. After 22 sweeps, what is the guaranteed bound on the max error?"
+    choices: ["about 0.98", "about 9.0", "about 0.1", "There is no guarantee"]
+    answer: 0
+    why: "Error <= gamma^k * ||v_0 - v*|| = 0.9^22 * 10, and 0.9^22 is about 0.098, so the bound is about 0.98."
+  - q: "Value iteration stopped because the largest change in a sweep was below theta = 1e-4, with gamma = 0.99. What can you say about the error?"
+    choices: ["It is below 1e-4", "It is below about 0.0099", "It is exactly 0", "Nothing"]
+    answer: 1
+    why: "||v - v*|| <= gamma/(1 - gamma) * change = 99 * 1e-4 = 0.0099. A small change does not mean an equally small error when gamma is near 1."
+  - q: "What does the policy improvement theorem guarantee for the greedy policy pi' with respect to v_pi?"
+    choices: ["v_pi' = v*", "v_pi'(s) >= v_pi(s) in every state", "v_pi' >= v_pi in at least one state", "pi' is deterministic and therefore optimal"]
+    answer: 1
+    why: "Greedy improvement is never worse anywhere. It is optimal only if it no longer changes, which is when policy iteration stops."
+  - q: "Why does policy iteration stop after a finite number of rounds on a finite MDP?"
+    choices: ["Because gamma < 1", "There are finitely many deterministic policies and each round strictly improves unless the policy is already optimal", "Because value iteration does", "It does not; it only converges in the limit"]
+    answer: 1
+    why: "No policy can repeat (values strictly increase until optimal) and there are only |A|^|S| deterministic policies, so it must stop."
+  - q: "Policy iteration and value iteration on the same MDP both return a policy. How do their optimal values compare?"
+    choices: ["Policy iteration's are higher", "Value iteration's are higher", "They are the same v*, up to the stopping tolerance", "They can differ arbitrarily"]
+    answer: 2
+    why: "v* is the unique fixed point of the Bellman optimality operator. Both algorithms find it; the policies can differ only between actions that tie."
+  - q: "In policy iteration with ties broken by plain argmax, what can go wrong?"
+    choices: ["The values become wrong", "The policy can flip between equally good actions forever, so the 'policy unchanged' test never fires", "It becomes value iteration", "Nothing"]
+    answer: 1
+    why: "If two actions tie, a small numerical difference can flip which one argmax picks from round to round. Keeping the old action on ties fixes it."
+  - q: "What is the main practical limitation of dynamic programming for RL?"
+    choices: ["It only works for gamma = 1", "It needs the full model p(s'|s, a) and a sweep over all states", "It cannot find optimal policies", "It needs a neural network"]
+    answer: 1
+    why: "DP is planning with a known model. Learning methods (Monte Carlo, TD, Q-learning) replace the sums over the model with samples of experience."
+cards:
+  - front: "Iterative policy evaluation"
+    back: "v_{k+1} = r_pi + gamma P_pi v_k, repeated; converges to v_pi because the operator is a gamma-contraction."
+  - front: "Policy improvement theorem"
+    back: "If q_pi(s, pi'(s)) >= v_pi(s) for all s, then v_pi'(s) >= v_pi(s) for all s. The greedy policy satisfies the condition."
+  - front: "Policy iteration"
+    back: "Repeat: evaluate pi fully, then make pi greedy with respect to its values; stop when the policy is unchanged."
+  - front: "Value iteration update"
+    back: "v(s) <- max_a [r(s,a) + gamma sum_s' p(s'|s,a) v(s')], repeated until changes are tiny; then act greedily."
+  - front: "Stopping bound for value iteration"
+    back: "||v_{k+1} - v*||_inf <= gamma/(1 - gamma) * ||v_{k+1} - v_k||_inf."
+  - front: "Generalized policy iteration"
+    back: "Any interleaving of evaluation (move v toward v_pi) and improvement (make pi greedy in v); it settles only at v* and pi*."
+  - front: "LP formulation of an MDP"
+    back: "minimize sum_s v(s) subject to v(s) >= r(s,a) + gamma sum_s' p(s'|s,a) v(s') for all s, a. The solution is v*."

@@ -8,8 +8,18 @@ simply write `from bigo import count_steps`.
 Module names are unique across the whole book (enforced by tools/check_all.py),
 so putting several chapters on the path never causes a clash.
 """
+import os
 import sys
 from pathlib import Path
+
+# One BLAS/OpenMP thread per test process: avoids CPU oversubscription on CI.
+for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_k, "1")
+try:
+    from threadpoolctl import threadpool_limits
+    threadpool_limits(1)
+except ImportError:
+    pass
 
 ROOT = Path(__file__).parent
 

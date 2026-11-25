@@ -1,0 +1,343 @@
+# 6.6 Evaluation metrics
+
+> Track: **Core** · Time: ~90 min · Prerequisites: [6.5 Logistic regression](../05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
+>
+> You will be able to: compute a confusion matrix, precision, recall, F1, ROC and precision-recall curves, ROC-AUC, average precision, log-loss, the Brier score, and a calibration table from scratch, match scikit-learn on every one, choose a decision threshold from error costs, and say which metric fits which question.
+
+**Origin.** ROC curves come from signal detection theory, developed for radar and psychophysics in the 1950s; Green and Swets's 1966 book made them standard ([Green and Swets 1966](#references)). Hanley and McNeil showed in 1982 that the area under the ROC curve equals the probability that a random positive is ranked above a random negative, the Wilcoxon–Mann–Whitney statistic ([Hanley and McNeil 1982](#references)). Precision and recall come from information retrieval; the F-measure is derived from van Rijsbergen's effectiveness measure ([van Rijsbergen 1979](#references)). Glenn Brier proposed his score for weather forecasts in 1950 ([Brier 1950](#references)).
+
+## Why this matters
+
+A fraud model with 95% accuracy sounds good until you learn that 95% of transactions are legitimate, so predicting "not fraud" every time also scores 95%. Picking the wrong metric is one of the most common ways to ship a useless model, or to throw away a good one. The metric is the definition of "better" that every comparison, hyperparameter search, and A/B test in this part will optimize, so it must match the decision the model supports: who to investigate, what probability to quote, which ten results to show first.
+
+## Intuition
+
+A classifier that outputs a score can make two kinds of mistakes, and every metric is a way of counting or weighing them:
+
+| | predicted positive | predicted negative |
+| --- | --- | --- |
+| **actually positive** | true positive (TP) | false negative (FN), a miss |
+| **actually negative** | false positive (FP), a false alarm | true negative (TN) |
+
+For fraud: a miss lets a fraud through, a false alarm annoys a customer. Raise the threshold and you get fewer false alarms and more misses; lower it and the reverse. There is no threshold-free count of mistakes, which is why some metrics fix a threshold (precision, recall, F1), some sweep all of them (ROC-AUC, average precision), and some skip thresholds and judge the probabilities themselves (log-loss, Brier score, calibration).
+
+## The idea, precisely
+
+### Counts at one threshold
+
+With n = TP + FP + FN + TN examples:
+
+```text
+accuracy    = (TP + TN) / n
+precision   = TP / (TP + FP)      of the flagged cases, the fraction that are real
+recall      = TP / (TP + FN)      of the real cases, the fraction flagged  (also: sensitivity, true-positive rate)
+specificity = TN / (TN + FP)      of the negatives, the fraction left alone
+FPR         = FP / (FP + TN) = 1 − specificity      (false-positive rate)
+F_β         = (1 + β²) · P · R / (β² · P + R)
+F1          = 2PR / (P + R)       the harmonic mean of precision and recall
+```
+
+The harmonic mean is dominated by the smaller of the two, so F1 is high only when both are. F₂ weights recall more (missing a case is worse), F₀.₅ weights precision more. When a ratio is 0/0 (for example, precision when nothing is flagged), scikit-learn reports 0 and warns.
+
+**Base rates matter.** Precision depends on how common positives are. By Bayes' rule ([3.2](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)), precision = recall·π / (recall·π + FPR·(1 − π)) for prevalence π. A test with 90% recall and 5% FPR has precision 0.9·0.01 / (0.9·0.01 + 0.05·0.99) ≈ 15% when π = 1%. Recall and FPR do not depend on π; precision and accuracy do.
+
+**Several classes.** Compute per-class precision, recall, and F1 by treating each class in turn as "positive" against the rest, then average: **macro** (plain mean, every class counts equally, so rare classes matter), **weighted** (mean weighted by class frequency), or **micro** (pool all TP, FP, FN first; for single-label problems micro precision = micro recall = accuracy).
+
+### Choosing a threshold from costs
+
+If the probabilities are calibrated (next section) and a false positive costs c_FP while a false negative costs c_FN, flagging a case with probability p has expected cost (1 − p)·c_FP, and not flagging it costs p·c_FN. Flag when p·c_FN > (1 − p)·c_FP, that is when
+
+```text
+p > c_FP / (c_FP + c_FN)
+```
+
+With a miss ten times as costly as a false alarm, the threshold is 1/11 ≈ 0.09, not 0.5. The default 0.5 is only right when both errors cost the same.
+
+### Curves over all thresholds
+
+Sort examples by score, highest first, and lower the threshold one distinct score at a time. Each step moves some examples into "predicted positive" and gives a new (FPR, TPR) and (recall, precision) point.
+
+- **ROC curve**: TPR against FPR, from (0, 0) (flag nothing) to (1, 1) (flag everything). A random score gives the diagonal; a perfect one goes straight up to (0, 1).
+- **ROC-AUC**: the area under it. Its meaning, proved by Hanley and McNeil: AUC = P(s⁺ > s⁻) + ½P(s⁺ = s⁻) for a randomly chosen positive score s⁺ and negative score s⁻. So it measures *ranking* quality, ignores the threshold, does not change if you apply any increasing function to the scores, and is not affected by the base rate. It can be computed from ranks: if R⁺ is the sum of the positives' ranks (1 = lowest score, ties get the average rank), then AUC = (R⁺ − n⁺(n⁺ + 1)/2) / (n⁺n⁻).
+- **Precision-recall curve**: precision against recall. Unlike ROC it changes with the base rate, and that is its point: on rare-positive problems it shows how many false alarms come with each catch. **Average precision (AP)** summarizes it as AP = Σₖ (Rₖ − Rₖ₋₁)·Pₖ over thresholds k, a step-function area. (scikit-learn deliberately does not use the trapezoid rule here, which would be optimistic.) A random score has AP about equal to the prevalence π, not 0.5.
+
+### Judging probabilities
+
+A model can rank well and still quote bad probabilities. Three tools:
+
+- **Log-loss** (cross-entropy), −(1/n)Σ[yᵢ log pᵢ + (1 − yᵢ) log(1 − pᵢ)], the loss logistic regression minimizes. It punishes confident mistakes without bound.
+- **Brier score**, (1/n)Σ(pᵢ − yᵢ)², the mean squared error of the probabilities; bounded between 0 and 1.
+
+Both are **proper scoring rules**: in expectation they are minimized by reporting the true probability, so a model cannot game them by hedging or by overstating confidence.
+
+- **Calibration**: among all cases given p ≈ 0.3, about 30% should be positive. A **reliability table** bins predictions (say into [0, 0.1), [0.1, 0.2), ...) and compares each bin's mean prediction with its fraction of positives. The **expected calibration error (ECE)** is the size-weighted average gap. ECE depends on the binning and is a diagnostic, not a proper score.
+
+### Regression metrics, briefly
+
+MAE = mean |y − ŷ| (robust to outliers, in the units of y; minimized by the median), RMSE = √(mean (y − ŷ)²) (punishes big errors; minimized by the mean), and R² = 1 − SS_res/SS_tot from [6.2](../02-linear-regression/README.md). Report the one that matches the cost of errors in your application, and always next to a baseline such as predicting the training mean.
+
+## Build it
+
+The code is in [`src/metrics_scratch.py`](src/metrics_scratch.py). The data: 6,000 synthetic transactions, about 5% positive, from `make_classification`, split in half. We fit a logistic regression and use its probabilities as scores.
+
+```python
+import numpy as np
+from sklearn.datasets import make_classification
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+
+X, y = make_classification(n_samples=6000, n_features=10, n_informative=4, weights=[0.95],
+                           flip_y=0.01, class_sep=2.0, random_state=0)
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.5, random_state=0, stratify=y)
+model = LogisticRegression().fit(X_tr, y_tr)
+p = model.predict_proba(X_te)[:, 1]
+print("test class counts:", np.bincount(y_te), f"prevalence {y_te.mean():.3f}")
+```
+
+```text
+test class counts: [2836  164] prevalence 0.055
+```
+
+### Step 1: the accuracy paradox and the confusion matrix
+
+```python
+from metrics_scratch import confusion_matrix_scratch
+
+y_hat = (p >= 0.5).astype(int)
+print("accuracy, always predict 0:", round(np.mean(y_te == 0), 3))
+print("accuracy, model at 0.5:    ", round(np.mean(y_te == y_hat), 3))
+print(confusion_matrix_scratch(y_te, y_hat))
+```
+
+```text
+accuracy, always predict 0: 0.945
+accuracy, model at 0.5:     0.955
+[[2821   15]
+ [ 119   45]]
+```
+
+The model beats the trivial baseline by one percentage point of accuracy, which sounds like nothing. The confusion matrix (rows: truth, columns: prediction) tells the real story: of 164 positives it catches 45 and misses 119, with 15 false alarms.
+
+### Step 2: precision, recall, and the threshold
+
+```python
+from metrics_scratch import binary_counts, precision_recall_fbeta
+
+print(f"{'thr':>5} {'TP':>4} {'FP':>4} {'FN':>4} {'precision':>9} {'recall':>6} {'F1':>5}")
+for t in [0.05, 0.1, 0.2, 0.3, 0.5, 0.7]:
+    pred = (p >= t).astype(int)
+    tp, fp, fn, _ = binary_counts(y_te, pred)
+    prec, rec, f1 = precision_recall_fbeta(y_te, pred)
+    print(f"{t:>5} {tp:>4} {fp:>4} {fn:>4} {prec:>9.3f} {rec:>6.3f} {f1:>5.3f}")
+```
+
+```text
+  thr   TP   FP   FN precision recall    F1
+ 0.05  121  554   43     0.179  0.738 0.288
+  0.1   99  268   65     0.270  0.604 0.373
+  0.2   74   90   90     0.451  0.451 0.451
+  0.3   58   49  106     0.542  0.354 0.428
+  0.5   45   15  119     0.750  0.274 0.402
+  0.7   30    3  134     0.909  0.183 0.305
+```
+
+Lowering the threshold trades precision for recall, one row at a time. F1 peaks near 0.2 here. Which row is "best" is a business question. With misses costing ten times as much as false alarms, the cost rule says flag when p > 1/11:
+
+```python
+def total_cost(t, c_fp=1.0, c_fn=10.0):
+    tp, fp, fn, _ = binary_counts(y_te, (p >= t).astype(int))
+    return c_fp * fp + c_fn * fn
+
+for t in [1 / 11, 0.2, 0.5]:
+    print(f"threshold {t:.3f}: total cost {total_cost(t):.0f}")
+```
+
+```text
+threshold 0.091: total cost 927
+threshold 0.200: total cost 990
+threshold 0.500: total cost 1205
+```
+
+The threshold derived from the costs beats both the F1-optimal threshold and the default.
+
+### Step 3: the ROC curve and three ways to get its area
+
+```python
+from metrics_scratch import auc_trapezoid, roc_auc_pairs, roc_auc_rank, roc_curve_scratch
+
+fpr, tpr, thresholds = roc_curve_scratch(y_te, p)
+print(f"{len(thresholds)} points; first (fpr, tpr) = ({fpr[0]}, {tpr[0]}), last = ({fpr[-1]}, {tpr[-1]})")
+print(f"AUC, trapezoid under the curve: {auc_trapezoid(fpr, tpr):.6f}")
+print(f"AUC, from ranks (Mann-Whitney): {roc_auc_rank(y_te, p):.6f}")
+print(f"AUC, all {164 * 2836:,} pos-neg pairs: {roc_auc_pairs(y_te, p):.6f}")
+```
+
+```text
+3001 points; first (fpr, tpr) = (0.0, 0.0), last = (1.0, 1.0)
+AUC, trapezoid under the curve: 0.848688
+AUC, from ranks (Mann-Whitney): 0.848688
+AUC, all 465,104 pos-neg pairs: 0.848688
+```
+
+Three different computations, one number: a random fraud case gets a higher score than a random legitimate one 84.9% of the time. The rank formula is the efficient one, O(n log n); the pair count is the definition, O(n⁺n⁻).
+
+### Step 4: precision-recall and a metric disagreement
+
+A second model, Gaussian naive Bayes ([6.9](../09-naive-bayes/README.md)), on the same split:
+
+```python
+from sklearn.naive_bayes import GaussianNB
+from metrics_scratch import average_precision_scratch
+
+q = GaussianNB().fit(X_tr, y_tr).predict_proba(X_te)[:, 1]
+for name, s in [("logistic", p), ("naive Bayes", q)]:
+    print(f"{name:>11}: ROC-AUC {roc_auc_rank(y_te, s):.3f}, average precision {average_precision_scratch(y_te, s):.3f}")
+print(f"random scores would give AP about {y_te.mean():.3f}")
+```
+
+```text
+   logistic: ROC-AUC 0.849, average precision 0.475
+naive Bayes: ROC-AUC 0.744, average precision 0.527
+random scores would give AP about 0.055
+```
+
+The metrics disagree. Logistic regression ranks better overall (ROC-AUC), but naive Bayes is better at the very top of the ranking, where precision is computed over few flagged cases, so it wins on AP. If your team can only review the 50 highest-scored cases a day, the top of the ranking is what matters and AP is the better guide; if you need a good ranking everywhere, ROC-AUC is. Decide which question you are asking before you compare.
+
+### Step 5: are the probabilities honest?
+
+A common trick for imbalanced data is `class_weight="balanced"`, which upweights the rare class in the loss. It barely changes the ranking. Watch what it does to the probabilities.
+
+```python
+from metrics_scratch import brier_score_scratch, calibration_bins, expected_calibration_error, log_loss_scratch
+
+r = LogisticRegression(class_weight="balanced").fit(X_tr, y_tr).predict_proba(X_te)[:, 1]
+print(f"{'model':>11} {'AUC':>6} {'log-loss':>8} {'Brier':>6} {'ECE':>6} {'mean p':>6}")
+for name, s in [("logistic", p), ("naive Bayes", q), ("balanced", r)]:
+    print(f"{name:>11} {roc_auc_rank(y_te, s):>6.3f} {log_loss_scratch(y_te, s):>8.3f} "
+          f"{brier_score_scratch(y_te, s):>6.3f} {expected_calibration_error(y_te, s):>6.3f} {s.mean():>6.3f}")
+
+frac, mean_p, count = calibration_bins(y_te, r, n_bins=10)
+print("balanced model, mean predicted p per bin:", mean_p.round(2))
+print("balanced model, actual fraction positive:", frac.round(2))
+```
+
+```text
+      model    AUC log-loss  Brier    ECE mean p
+   logistic  0.849    0.153  0.038  0.010  0.051
+naive Bayes  0.744    0.189  0.040  0.034  0.061
+   balanced  0.851    0.404  0.129  0.233  0.288
+balanced model, mean predicted p per bin: [0.04 0.15 0.25 0.35 0.45 0.55 0.65 0.75 0.84 0.95]
+balanced model, actual fraction positive: [0.01 0.01 0.02 0.04 0.04 0.07 0.1  0.2  0.27 0.6 ]
+```
+
+The balanced model has the best AUC and by far the worst probabilities: it says 0.45 for cases that are positive 4% of the time, and its average prediction is 0.288 for a 5.5% base rate. Log-loss, Brier, and ECE all flag it; AUC cannot, because it only looks at the order. The plain logistic regression is well calibrated (ECE 0.010, mean p 0.051 against 0.055), as maximum likelihood with an intercept tends to be. If you quote probabilities or use the cost rule from Step 2, you need calibration, and class weighting breaks it.
+
+### Step 6: several classes
+
+```python
+y_true3 = np.array([0, 0, 0, 0, 1, 1, 2, 2, 2, 2])
+y_pred3 = np.array([0, 0, 1, 2, 1, 0, 2, 2, 2, 1])
+print(confusion_matrix_scratch(y_true3, y_pred3))
+for avg in ["macro", "weighted", "micro"]:
+    prec, rec, f1 = precision_recall_fbeta(y_true3, y_pred3, average=avg)
+    print(f"{avg:>8}: precision {prec:.3f}, recall {rec:.3f}, F1 {f1:.3f}")
+print("accuracy:", np.mean(y_true3 == y_pred3))
+```
+
+```text
+[[2 1 1]
+ [1 1 0]
+ [0 1 3]]
+   macro: precision 0.583, recall 0.583, F1 0.574
+weighted: precision 0.633, recall 0.600, F1 0.609
+   micro: precision 0.600, recall 0.600, F1 0.600
+accuracy: 0.6
+```
+
+Micro averages equal accuracy, as promised. Macro is lower than weighted because the small class 1 (two examples, one right) is the weakest and macro gives it a full third of the vote.
+
+## Use it
+
+Every metric above is one call in `sklearn.metrics`. We check them all against our versions on the same predictions.
+
+```python
+from sklearn import metrics as M
+from sklearn.calibration import calibration_curve
+
+checks = {
+    "confusion matrix": np.array_equal(confusion_matrix_scratch(y_te, y_hat), M.confusion_matrix(y_te, y_hat)),
+    "precision/recall/F1": np.allclose(precision_recall_fbeta(y_te, y_hat),
+                                       M.precision_recall_fscore_support(y_te, y_hat, average="binary")[:3]),
+    "F2": np.isclose(precision_recall_fbeta(y_te, y_hat, beta=2)[2], M.fbeta_score(y_te, y_hat, beta=2)),
+    "macro F1 (3 classes)": np.isclose(precision_recall_fbeta(y_true3, y_pred3, average="macro")[2],
+                                       M.f1_score(y_true3, y_pred3, average="macro")),
+    "ROC-AUC": np.isclose(roc_auc_rank(y_te, p), M.roc_auc_score(y_te, p)),
+    "ROC curve points": np.allclose(fpr, M.roc_curve(y_te, p, drop_intermediate=False)[0]),
+    "average precision": np.isclose(average_precision_scratch(y_te, p), M.average_precision_score(y_te, p)),
+    "log-loss": np.isclose(log_loss_scratch(y_te, p), M.log_loss(y_te, p)),
+    "Brier score": np.isclose(brier_score_scratch(y_te, p), M.brier_score_loss(y_te, p)),
+    "calibration bins": np.allclose(calibration_bins(y_te, r, 10)[0], calibration_curve(y_te, r, n_bins=10)[0]),
+}
+for name, ok in checks.items():
+    print(f"{name:>20}: {'match' if ok else 'MISMATCH'}")
+```
+
+```text
+    confusion matrix: match
+ precision/recall/F1: match
+                  F2: match
+macro F1 (3 classes): match
+             ROC-AUC: match
+    ROC curve points: match
+   average precision: match
+            log-loss: match
+         Brier score: match
+    calibration bins: match
+```
+
+Two practical notes. `roc_curve` drops points on straight segments by default (`drop_intermediate=True`), which does not change the area; we turned it off to compare point by point. And `M.classification_report(y_te, y_hat)` prints per-class precision, recall, F1, and the three averages in one table, which is the usual first look at a classifier.
+
+For regression, `mean_absolute_error`, `root_mean_squared_error`, and `r2_score` match `regression_report`:
+
+```python
+from metrics_scratch import regression_report
+
+rng = np.random.default_rng(0)
+yt, yp = rng.normal(size=200), rng.normal(size=200)
+ours = regression_report(yt, yp)
+print(np.allclose([ours["MAE"], ours["RMSE"], ours["R2"]],
+                  [M.mean_absolute_error(yt, yp), M.root_mean_squared_error(yt, yp), M.r2_score(yt, yp)]))
+```
+
+```text
+True
+```
+
+## Common mistakes
+
+- **Accuracy on imbalanced data.** Always compare with the majority-class baseline, and prefer precision/recall, AP, or a cost-based metric when positives are rare.
+- **Using 0.5 by default.** The threshold should come from costs or a target precision or recall, chosen on validation data, never on the test set.
+- **Treating ROC-AUC as a measure of probability quality.** It only sees the ranking. A model can have a great AUC and badly miscalibrated probabilities, as the balanced model shows.
+- **Comparing AP or precision across data sets with different base rates.** A random model's AP equals the prevalence; an AP of 0.3 is excellent at 1% prevalence and poor at 40%.
+- **Averaging per-fold metrics carelessly.** F1, precision, and AUC are not averages of per-example quantities, so the metric on pooled predictions differs from the mean of per-fold metrics. Be consistent and say which you report.
+
+## Summary
+
+- The confusion matrix counts TP, FP, FN, TN at one threshold; precision = TP/(TP+FP), recall = TP/(TP+FN), F1 is their harmonic mean.
+- With calibrated probabilities, the cost-optimal rule flags a case when p > c_FP/(c_FP + c_FN).
+- ROC-AUC = probability a random positive outscores a random negative; it measures ranking, ignores the base rate, and equals the Mann–Whitney statistic.
+- Average precision summarizes the precision-recall curve, depends on the base rate (random ≈ prevalence), and focuses on the top of the ranking.
+- Log-loss and the Brier score are proper scoring rules for probabilities; a reliability table and ECE show miscalibration, which ranking metrics cannot see.
+
+Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
+
+## References
+
+- Green, D. M., Swets, J. A. (1966). *Signal Detection Theory and Psychophysics*. Wiley.
+- Hanley, J. A., McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. *Radiology*, 143(1), 29–36. https://doi.org/10.1148/radiology.143.1.7063747
+- van Rijsbergen, C. J. (1979). *Information Retrieval*, 2nd ed. Butterworths. Chapter 7, "Evaluation".
+- Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. *Monthly Weather Review*, 78(1), 1–3. https://doi.org/10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2
+- Fawcett, T. (2006). An introduction to ROC analysis. *Pattern Recognition Letters*, 27(8), 861–874. https://doi.org/10.1016/j.patrec.2005.10.010
+- Gneiting, T., Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102(477), 359–378. https://doi.org/10.1198/016214506000001437
+- Niculescu-Mizil, A., Caruana, R. (2005). Predicting good probabilities with supervised learning. *Proceedings of the 22nd International Conference on Machine Learning (ICML)*, 625–632. https://doi.org/10.1145/1102351.1102430
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 3, "Classification" (performance measures).

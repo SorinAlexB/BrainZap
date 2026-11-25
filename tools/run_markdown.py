@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from bookutil import ROOT, blocks, chapters  # noqa: E402
+from bookutil import ROOT, SINGLE_THREAD_ENV, blocks, chapters  # noqa: E402
 
 RUNNER = r"""
 import json, sys, traceback, os
@@ -44,7 +44,7 @@ def run_file(readme: Path) -> bool:
         "src": str(readme.parent / "src"),
         "blocks": [{"code": b.code, "line": b.line} for b in bl],
     })
-    env = dict(os.environ, MPLBACKEND="Agg", PYTHONHASHSEED="0")
+    env = dict(os.environ, MPLBACKEND="Agg", PYTHONHASHSEED="0", **SINGLE_THREAD_ENV)
     r = subprocess.run([sys.executable, "-c", RUNNER], input=payload, text=True,
                        cwd=readme.parent, capture_output=True, env=env, timeout=900)
     if r.returncode != 0:

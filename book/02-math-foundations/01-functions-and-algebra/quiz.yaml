@@ -1,0 +1,51 @@
+# Self-check for chapter 2.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "With f(x) = x + 1 and g(x) = 3x, what is (g ∘ f)(2)?"
+    choices: ["7", "9", "6", "10"]
+    answer: 1
+    why: "g ∘ f applies f first: f(2) = 3, then g(3) = 9. The tempting 7 is f(g(2)) = 6 + 1, the other order."
+  - q: "Which of these equals ln(a·b²) for positive a, b?"
+    choices: ["ln a + 2 ln b", "2 ln a + ln b", "ln a · 2 ln b", "ln(a) + ln(b)²"]
+    answer: 0
+    why: "Product rule then power rule: ln a + ln b² = ln a + 2 ln b. Logs turn products into sums, not into products."
+  - q: "Why do models maximize the log-likelihood instead of the likelihood?"
+    choices: ["The log gives a different, better optimum", "The product of many probabilities underflows to 0, and ln turns it into a sum while keeping the same argmax", "Logs make every loss convex", "The likelihood can be negative"]
+    answer: 1
+    why: "ln is strictly increasing, so the argmax is unchanged, and Σ ln pᵢ stays a normal-sized number where Π pᵢ would underflow."
+  - q: "f(x) = 3x + 2. Is f linear in the strict sense f(x + y) = f(x) + f(y)?"
+    choices: ["Yes, it is a straight line", "No, it is affine: f(0) = 2, but a linear function must send 0 to 0", "Yes, because the slope is constant", "Only for x > 0"]
+    answer: 1
+    why: "f(x + y) = 3x + 3y + 2 while f(x) + f(y) = 3x + 3y + 4. A straight line with nonzero intercept is affine, which ML often loosely calls linear."
+  - q: "The logit is the inverse of the sigmoid. What is logit(0.5)?"
+    choices: ["0.5", "1", "0", "Undefined"]
+    answer: 2
+    why: "logit(p) = ln(p/(1 − p)) = ln(1) = 0, matching σ(0) = 1/2."
+  - q: "For f(x) = (x − 3)² + 1, what are min f and argmin f?"
+    choices: ["min 3, argmin 1", "min 1, argmin 3", "both 1", "both 3"]
+    answer: 1
+    why: "The smallest value is 1, reached at the input x = 3. argmin returns the input, min returns the value."
+  - q: "What is Σᵢ₌₁ⁿ (xᵢ − x̄), where x̄ is the mean of the xᵢ?"
+    choices: ["n·x̄", "0", "The variance", "It depends on the data"]
+    answer: 1
+    why: "Σ xᵢ − n·x̄ = n·x̄ − n·x̄ = 0 for every dataset."
+  - q: "Does f(x) = x² have an inverse as a function from ℝ to ℝ?"
+    choices: ["Yes, √x", "No, because f(3) = f(−3), so it is not one-to-one", "Yes, 1/x²", "No, because x² is not continuous"]
+    answer: 1
+    why: "Two inputs share each positive output, so no single rule can undo f. Restricting the domain to [0, ∞) gives the inverse √y."
+cards:
+  - front: "Domain, codomain, range of f: A → B"
+    back: "Domain A: allowed inputs. Codomain B: where outputs live. Range: the outputs f actually takes."
+  - front: "(g ∘ f)(x)"
+    back: "g(f(x)): apply f first, then g."
+  - front: "ln(xy), ln(x/y), ln(xᵏ)"
+    back: "ln x + ln y, ln x − ln y, k·ln x. There is no rule for ln(x + y)."
+  - front: "Sigmoid σ(z) and its inverse"
+    back: "σ(z) = 1/(1 + e⁻ᶻ) maps ℝ to (0, 1); logit(p) = ln(p/(1 − p)), the log-odds."
+  - front: "Σᵢ₌₁ⁿ i"
+    back: "n(n + 1)/2"
+  - front: "argmin vs. min"
+    back: "min f is the smallest value; argmin f is the input where it occurs."
+  - front: "Linear vs. affine function of one variable"
+    back: "Linear: f(x) = a·x (sends 0 to 0). Affine: f(x) = a·x + b."
+  - front: "Change of base for logarithms"
+    back: "log_b(x) = ln(x) / ln(b)"

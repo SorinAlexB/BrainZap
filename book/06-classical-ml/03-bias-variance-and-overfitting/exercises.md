@@ -1,0 +1,8 @@
+# Exercises: 6.3 Bias, variance, and overfitting
+
+Solutions are in [`solutions/bias_variance_solutions.py`](solutions/bias_variance_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: shrinking a mean.** You estimate a mean μ from n i.i.d. observations with variance σ². The sample mean ȳ is unbiased. Consider c·ȳ for a constant c. Derive its squared bias, variance, and MSE, write `shrinkage_mse(c, mu, sigma, n)`, and find the c that minimizes the MSE (`best_shrinkage`). Why is the best c below 1, and why can you not use it directly in practice?
+2. **Medium: the knob in k-nearest neighbours.** Write `knn_method(k)`, a `fit_predict` function that predicts the average y of the k training points closest to each x₀. Run `simulate` with 100 training points for k = 1, 5, 20, 50. How do bias² and variance move with k? Compare the variance with σ²/k, the variance of an average of k independent noisy targets.
+3. **Medium: where is the variance?** Write `pointwise_terms(result, x_eval)` returning squared bias and variance at each evaluation point. For degree 9 with 30 training points, is the variance larger at the ends of [0.05, 0.95] or in the middle? Why?
+4. **Hard: when does averaging cut variance?** Write `bagged_method(base_method, n_bags, seed)` that fits `base_method` on each of n_bags bootstrap resamples (n draws with replacement) of the training set and averages the predictions. With 60 training points, compare bias² and variance of 1-nearest neighbour against bagged 1-nearest neighbour, and of a degree-5 polynomial against its bagged version. Explain why bagging halves the variance of one and does nothing useful for the other. This is bagging, the subject of [6.11](../11-random-forests/README.md).

@@ -1,0 +1,45 @@
+# Self-check for chapter 2.15. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Gradient descent on f(x) = 2x^2 (so f'' = 4). Which learning rate makes the iterates oscillate in sign but still converge?"
+    choices: ["0.1", "0.25", "0.4", "0.6"]
+    answer: 2
+    why: "The error factor is 1 - 4 eta. eta = 0.4 gives -0.6: sign flips, shrinking. 0.1 gives 0.6 (no oscillation), 0.25 gives 0 (one step), 0.6 gives -1.4 (diverges)."
+  - q: "A quadratic loss has Hessian eigenvalues 0.5 and 50. What is the largest learning rate for which gradient descent converges?"
+    choices: ["4", "2/50.5", "0.04", "1/0.5"]
+    answer: 2
+    why: "The steepest direction sets the limit: eta < 2/L = 2/50 = 0.04. 2/(mu + L) = 2/50.5 is the best fixed rate, slightly below the limit."
+  - q: "Training loss goes to inf in the first ten steps. What is the most likely cause?"
+    choices: ["The learning rate is too small", "The learning rate exceeds about 2/L for the steepest direction", "The model has too few parameters", "Momentum is zero"]
+    answer: 1
+    why: "Above 2/L the error along the top eigenvector is multiplied by |1 - eta L| > 1 every step, an exponential blow-up."
+  - q: "One feature is in dollars (values around 10^5), another in fractions (around 0.1). Gradient descent on linear regression is very slow. Why?"
+    choices: ["Gradient descent cannot handle large numbers", "The Hessian (2/n) X^T X is badly conditioned, so the safe step is tiny for the flat direction", "The loss is not convex", "The gradient is zero"]
+    answer: 1
+    why: "The scale mismatch makes kappa enormous. The large-scale direction forces a tiny eta, and the other direction then barely moves. Standardizing features fixes it."
+  - q: "What does the condition number kappa = L/mu tell you about gradient descent at its best fixed learning rate?"
+    choices: ["Nothing", "The error shrinks by (kappa - 1)/(kappa + 1) per step, so steps grow roughly in proportion to kappa", "It converges in kappa steps exactly", "It diverges if kappa > 10"]
+    answer: 1
+    why: "For large kappa the factor is about 1 - 2/kappa, so reducing the error by a fixed amount takes about (kappa/2) ln(1/tolerance) steps."
+  - q: "Why does heavy-ball momentum help in a long narrow valley?"
+    choices: ["It computes second derivatives", "Consistent gradients along the valley floor accumulate in the velocity while gradients that flip across the valley cancel", "It uses a larger learning rate automatically", "It restarts from random points"]
+    answer: 1
+    why: "The velocity is a decaying sum of past gradients: aligned components add up (up to 1/(1 - beta) times), alternating ones cancel."
+  - q: "torch.optim.SGD with momentum uses v <- beta v + g, x <- x - lr v. Compared with this chapter's v <- beta v - lr g, x <- x + v, the iterates are:"
+    choices: ["Different, PyTorch's converges faster", "Identical, the two velocities differ only by the factor -lr", "Identical only when beta = 0", "Different, ours diverges"]
+    answer: 1
+    why: "Multiply PyTorch's velocity by -lr and you get ours exactly, for any constant lr and beta."
+cards:
+  - front: "Gradient descent update"
+    back: "x_{k+1} = x_k - eta grad f(x_k)"
+  - front: "Error recursion of GD on 0.5 x^T A x - b^T x"
+    back: "e_{k+1} = (I - eta A) e_k; along eigenvector i the factor is 1 - eta lambda_i."
+  - front: "Convergence condition for GD on a quadratic with largest eigenvalue L"
+    back: "0 < eta < 2/L"
+  - front: "Best fixed learning rate and its rate"
+    back: "eta = 2/(mu + L); error factor (kappa - 1)/(kappa + 1) per step, kappa = L/mu."
+  - front: "Heavy-ball momentum"
+    back: "v <- beta v - eta grad f(x); x <- x + v."
+  - front: "Tuned heavy-ball rate on a quadratic"
+    back: "About (sqrt(kappa) - 1)/(sqrt(kappa) + 1) per step, versus (kappa - 1)/(kappa + 1) for GD."
+  - front: "Why standardize features before gradient descent"
+    back: "It makes the Hessian X^T X better conditioned (smaller kappa), so GD needs far fewer steps."

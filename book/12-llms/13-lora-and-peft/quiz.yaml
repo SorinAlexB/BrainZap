@@ -1,0 +1,43 @@
+# Self-check for chapter 12.13. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "LoRA with rank r = 8 is applied to one 1024 x 1024 weight matrix. How many trainable parameters does it add?"
+    choices: ["8", "8,192", "16,384", "1,048,576"]
+    answer: 2
+    why: "A is 8 x 1024 and B is 1024 x 8: 8 x (1024 + 1024) = 16,384, about 1.6% of the 1,048,576 weights."
+  - q: "Why is B initialised to zero?"
+    choices: ["To save memory", "So that B A = 0 and the adapted model starts exactly as the pretrained model", "Because A must be orthogonal", "To make the update full rank"]
+    answer: 1
+    why: "Training starts from the pretrained function. One of the two factors must be zero; the other is random so that gradients can flow."
+  - q: "At the first training step with B = 0, which LoRA factor receives a non-zero gradient?"
+    choices: ["Only A", "Only B", "Both", "Neither, so training never starts"]
+    answer: 1
+    why: "dL/dA contains B^T, which is zero. dL/dB contains A x, which is not. After one step B is non-zero and both move."
+  - q: "What is the inference cost of a LoRA model after merging?"
+    choices: ["The same as the base model: W' = W + (alpha/r) B A has the original shape", "About r times slower", "Twice the base model", "It cannot be merged"]
+    answer: 0
+    why: "Merging replaces each adapted matrix by one matrix of the same shape, so the architecture and cost are unchanged."
+  - q: "Which statement about rank is true?"
+    choices: ["rank(B A) can exceed r after enough training", "rank(B A) <= r always, because its columns are combinations of B's r columns", "rank(B A) = d_in always", "Rank does not apply to products"]
+    answer: 1
+    why: "A product's rank is at most the smaller inner dimension, r. This is the restriction LoRA bets is harmless."
+  - q: "What does QLoRA add to LoRA?"
+    choices: ["A second adapter per layer", "Storing the frozen base weights in 4-bit (NormalFloat4) while training LoRA adapters in 16-bit", "Quantising the adapters to 1 bit", "Removing the need for a GPU"]
+    answer: 1
+    why: "The frozen weights dominate memory once gradients and optimizer state are gone; storing them in 4 bits cuts that part by about 4x relative to 16-bit."
+  - q: "In this chapter's experiment, does LoRA prevent forgetting of the pretraining domain?"
+    choices: ["Yes, completely", "No: it reduces how far weights can move, so it tends to learn less and forget less, but the old-domain loss still rises", "It makes forgetting worse than full fine-tuning in every case", "Forgetting does not happen in fine-tuning"]
+    answer: 1
+    why: "Every fine-tune raised the Shakespeare loss. Higher ranks fit the new domain better and forgot more, the trade-off Biderman et al. (2024) reported."
+cards:
+  - front: "LoRA forward pass"
+    back: "h = W0 x + (alpha / r) B A x, with W0 frozen, A (r x d_in), B (d_out x r)."
+  - front: "LoRA initialisation (Hu et al. 2022)"
+    back: "A random, B = 0, so the update B A starts at zero."
+  - front: "LoRA trainable parameters for a d_out x d_in matrix"
+    back: "r (d_in + d_out); 2r/d of the weights for a square d x d matrix."
+  - front: "Merged LoRA weight"
+    back: "W' = W0 + (alpha / r) B A, same shape as W0, no inference overhead."
+  - front: "Bytes per parameter for full fine-tuning with Adam in mixed precision"
+    back: "About 16: fp16 weight 2 + fp16 gradient 2 + fp32 master weight 4 + Adam moments 8 (ZeRO paper accounting)."
+  - front: "QLoRA in one line"
+    back: "LoRA adapters trained in 16-bit on top of a frozen base stored in 4-bit NormalFloat (Dettmers et al. 2023)."

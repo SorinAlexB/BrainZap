@@ -1,0 +1,51 @@
+# Self-check for chapter 0.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "X has shape (100, 5). What is the shape of `X.mean(axis=0)`?"
+    choices: ["(100,)", "(5,)", "(100, 5)", "(), a single number"]
+    answer: 1
+    why: "The named axis disappears: averaging over the 100 rows leaves one mean per column, 5 numbers. X.mean(axis=1) would give (100,), and X.mean() a single number."
+  - q: "Which pair of shapes can be broadcast together?"
+    choices: ["(3, 4) and (3,)", "(3, 4) and (4,)", "(2, 3) and (3, 2)", "(5,) and (4,)"]
+    answer: 1
+    why: "Compare from the right: 4 and 4 match, and the missing dimension counts as 1. (3, 4) with (3,) compares 4 with 3, neither is 1, so it fails; that is why a per-row value must be shaped (3, 1)."
+  - q: "`y_true` has shape (50,) and `y_pred` has shape (50, 1). What is the shape of `y_pred - y_true`?"
+    choices: ["(50,)", "(50, 1)", "(50, 50)", "An error"]
+    answer: 2
+    why: "(50, 1) with (50,) broadcasts to (50, 50): every prediction minus every true value. No error is raised, which makes this a silent bug. Flatten y_pred with .ravel() first."
+  - q: "`x = np.array([1, 2, 3])`, then `x[0] = 2.9`. What does x contain?"
+    choices: ["[2.9, 2, 3] as floats", "[2, 2, 3]", "[3, 2, 3]", "An error: wrong type"]
+    answer: 1
+    why: "x has an integer dtype, chosen when it was created. Assigning a float truncates it towards zero, without warning. It does not round to 3 and does not convert the array to float."
+  - q: "`col = X[:, 0]` followed by `col[:] = 0`. What happens to X?"
+    choices: ["Nothing, col is a copy", "Its first column becomes 0, because basic slicing returns a view", "X becomes all zeros", "An error is raised"]
+    answer: 1
+    why: "A basic slice shares memory with the original. Use X[:, 0].copy() for an independent array. Indexing with a boolean mask or an integer array, by contrast, returns a copy."
+  - q: "A and B are both 3 x 3 matrices. Which statement is true?"
+    choices: ["A * B and A @ B are the same", "A * B multiplies element by element; A @ B is the matrix product", "A @ B always equals B @ A", "@ only works on vectors"]
+    answer: 1
+    why: "* is elementwise; @ sums products over the inner dimension. Both run on square matrices without error, so mixing them up is silent. Matrix multiplication is not commutative in general."
+  - q: "Why prefer `rng = np.random.default_rng(0)` and drawing from rng over calling `np.random.seed(0)` once?"
+    choices: ["default_rng produces better-looking numbers", "An explicit generator is not affected by other code drawing from the hidden global generator, so results stay reproducible", "np.random.seed no longer works", "default_rng is only for integers"]
+    answer: 1
+    why: "The legacy functions share one global state that any library can advance, changing your numbers. np.random.seed still works; it is just fragile."
+  - q: "Why does the chapter's softmax subtract the maximum score before calling np.exp?"
+    choices: ["It makes the probabilities sum to 1", "It prevents exp from overflowing on large scores, and it does not change the result", "It sorts the scores", "It is required by NumPy"]
+    answer: 1
+    why: "exp(z - m) / sum(exp(z - m)) = exp(z) / sum(exp(z)) because the factor exp(-m) cancels. Dividing by the sum is what makes them sum to 1; the shift only keeps the numbers finite."
+cards:
+  - front: "What `axis=0` means in X.sum(axis=0) for X of shape (n, d)"
+    back: "Sum down the rows; axis 0 disappears, result shape (d,), one value per column."
+  - front: "NumPy broadcasting rule"
+    back: "Compare shapes from the right; each pair must be equal or contain a 1 (missing dims count as 1); the result takes the larger size."
+  - front: "Turn shape (n,) into a column (n, 1)"
+    back: "a[:, None] (or a[:, np.newaxis], or a.reshape(-1, 1))."
+  - front: "View vs. copy in NumPy"
+    back: "Basic slices (X[1:3], X[:, 0]) are views sharing memory; boolean-mask and integer-array indexing return copies."
+  - front: "`*` vs `@` on arrays"
+    back: "* is elementwise multiplication; @ is matrix multiplication."
+  - front: "Reproducible random numbers in NumPy"
+    back: "rng = np.random.default_rng(seed), then rng.normal, rng.integers, rng.permutation, ..."
+  - front: "Solve A x = b in NumPy"
+    back: "np.linalg.solve(A, b), not np.linalg.inv(A) @ b (slower and less accurate)."
+  - front: "Default float dtype and its precision"
+    back: "float64, about 16 significant decimal digits (eps ~ 2.2e-16); float32 has about 7 (eps ~ 1.2e-7)."

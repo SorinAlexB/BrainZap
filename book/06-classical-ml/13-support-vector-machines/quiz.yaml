@@ -1,0 +1,45 @@
+# Self-check for chapter 6.13. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A linear SVM has weight vector w with ||w|| = 0.5. How wide is the strip between f(x) = -1 and f(x) = +1?"
+    choices: ["0.5", "1", "2", "4"]
+    answer: 3
+    why: "The width is 2/||w|| = 2/0.5 = 4. The distance from the boundary to either edge is 1/||w|| = 2."
+  - q: "A training point has functional margin y*f(x) = 1.7 in a soft-margin SVM. What is its hinge loss and its dual variable alpha?"
+    choices: ["Loss 0, alpha = 0", "Loss 0.7, alpha = C", "Loss 0, alpha = C", "Loss -0.7, alpha between 0 and C"]
+    answer: 0
+    why: "Hinge loss max(0, 1 - 1.7) = 0, and complementary slackness forces alpha = 0 for points strictly outside the margin. Such points do not affect the solution."
+  - q: "You increase C in a soft-margin SVM. What typically happens?"
+    choices: ["The margin widens and more points become support vectors", "Violations get more expensive, so the margin narrows and the model can overfit", "Nothing changes for separable data or otherwise", "The kernel becomes smoother"]
+    answer: 1
+    why: "C multiplies the total hinge loss. Larger C means the optimizer accepts a smaller margin to reduce violations: lower bias, higher variance."
+  - q: "Why can SVMs use kernels at all?"
+    choices: ["Because hinge loss is convex", "Because in the dual problem and in the decision function the data appear only through inner products x_i . x_j", "Because support vectors are sparse", "Because the primal has no constraints"]
+    answer: 1
+    why: "Replacing every inner product by K(x, z) = phi(x).phi(z) is exactly training in feature space. Sparsity and convexity are nice properties, but not what makes the trick possible."
+  - q: "An RBF SVM gets 100% training accuracy and 80% test accuracy, and almost every training point is a support vector. What should you try first?"
+    choices: ["Increase gamma", "Decrease gamma (and/or C)", "Remove feature scaling", "Switch to a degree-10 polynomial kernel"]
+    answer: 1
+    why: "Large gamma makes each support vector's influence very local, so the boundary wraps individual points: overfitting. A smaller gamma gives a smoother boundary; smaller C also regularizes."
+  - q: "Which statement about scikit-learn's LinearSVC default settings is true?"
+    choices: ["It uses the RBF kernel", "It minimizes the squared hinge loss and also penalizes the intercept", "It is identical to SVC(kernel='linear')", "It outputs calibrated probabilities"]
+    answer: 1
+    why: "LinearSVC defaults to loss='squared_hinge' and treats the intercept as a regularized weight (intercept_scaling), so it differs slightly from SVC(kernel='linear'), which solves the standard hinge-loss problem."
+  - q: "In the SVM dual, a point has alpha = C. Where can it be?"
+    choices: ["Only exactly on the margin", "Only outside the margin on the correct side", "Inside the margin or misclassified (y*f(x) <= 1)", "Anywhere; alpha says nothing about position"]
+    answer: 2
+    why: "alpha = C means the slack may be positive: the point is on or inside the margin, possibly on the wrong side. Points exactly on the margin usually have 0 < alpha < C."
+cards:
+  - front: "Soft-margin SVM primal (hinge form)"
+    back: "minimize 0.5*||w||^2 + C * sum_i max(0, 1 - y_i (w.x_i + b))"
+  - front: "SVM dual problem"
+    back: "maximize sum alpha_i - 0.5 * sum_ij alpha_i alpha_j y_i y_j K(x_i, x_j), subject to 0 <= alpha_i <= C and sum alpha_i y_i = 0."
+  - front: "SVM decision function from the dual"
+    back: "f(x) = sum over support vectors of alpha_i y_i K(x_i, x) + b"
+  - front: "Support vector"
+    back: "A training point with alpha_i > 0: on the margin (0 < alpha < C) or inside it / misclassified (alpha = C). Only these determine the classifier."
+  - front: "RBF kernel and its gamma"
+    back: "K(x, z) = exp(-gamma ||x - z||^2). Large gamma: very local influence, wiggly boundary (overfit risk). Small gamma: nearly linear boundary."
+  - front: "Margin width of a linear SVM"
+    back: "2 / ||w|| between the hyperplanes f = -1 and f = +1."
+  - front: "Valid kernel (positive semidefinite kernel)"
+    back: "A symmetric K whose kernel matrix on any finite set of points is positive semidefinite; then K(x, z) = phi(x).phi(z) for some feature map phi."

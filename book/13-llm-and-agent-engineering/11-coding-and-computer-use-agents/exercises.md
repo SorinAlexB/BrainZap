@@ -1,0 +1,9 @@
+# Exercises: 13.11 Coding and computer-use agents
+
+Solutions are in [`solutions/coding_agent_solutions.py`](solutions/coding_agent_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: read a run.** Write `classify_run(result)` that labels a `RunResult` as `"ok"`, `"timeout"`, `"killed"` (ended by a signal, negative return code) or `"error"` (non-zero exit). Produce one of each with `run_python`. Which of them does a CPU-time limit (`cpu_seconds`) produce for `while True: pass` when the wall-clock timeout is longer?
+2. **Medium: pass@k.** Implement the unbiased estimator `pass_at_k(n, c, k) = 1 − C(n−c, k)/C(n, k)` and the naive plug-in `1 − (1 − c/n)^k`. For n = 10 attempts with c = 2 correct, compute both for k = 1, 5, 10. Why must pass@10 be exactly 1 here, and which estimator gets that right?
+3. **Medium: grade like SWE-bench.** Write `grade_patch(before, after, tests)` returning the tests in each of FAIL_TO_PASS, PASS_TO_PASS, PASS_TO_FAIL and FAIL_TO_FAIL. Grade the agent's fix of `count_in_range` and the cheating patch from the chapter on visible plus hidden tests. Which bucket exposes the cheat?
+4. **Hard: when greedy gets stuck.** The function `def midpoint(a, b): return (a - b) // 3` has two bugs. With tests `midpoint(2, 4) == 3`, `midpoint(0, 0) == 0`, `midpoint(1, 5) == 3` and `midpoint(10, 20) == 15`, show that no single edit from `candidate_edits` raises the score, so `fix_until_green` stops. Write `fix_with_pairs` that, when greedy is stuck, tries pairs of non-overlapping edits. How many test runs can pair search cost for E candidate edits?
+5. **Written: choose the isolation.** Your product lets users upload notebooks and asks an agent to fix and run them on your servers. Which isolation layers do you need and why is a timeout plus rlimits not enough?

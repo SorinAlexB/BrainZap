@@ -1,0 +1,45 @@
+# Self-check for chapter 7.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What is the responsibility r_nk in EM for a Gaussian mixture?"
+    choices: ["The weight pi_k", "The posterior probability p(z_n = k | x_n, theta) that component k generated x_n", "The distance from x_n to mu_k", "The derivative of the log-likelihood"]
+    answer: 1
+    why: "By Bayes' rule r_nk = pi_k N(x_n | k) / sum_j pi_j N(x_n | j). The prior weight pi_k is only one factor of it."
+  - q: "Why does the GMM log-likelihood have no closed-form maximizer?"
+    choices: ["Gaussians are not differentiable", "The log of a sum over components does not separate; setting the gradient to zero gives equations whose weights (the responsibilities) depend on the unknown parameters", "There are too many parameters", "The covariance must be diagonal"]
+    answer: 1
+    why: "For a single Gaussian the log turns the product into a sum of quadratics. With a mixture the sum sits inside the log, so mu_k = weighted mean only holds with weights that depend on mu_k."
+  - q: "Which step of the monotonicity proof uses KL(q || p(z | x, theta)) >= 0?"
+    choices: ["The E-step equality L(q, theta_old) = log p(X | theta_old)", "The inequality log p(X | theta_new) >= L(q, theta_new)", "The M-step inequality L(q, theta_new) >= L(q, theta_old)", "None"]
+    answer: 1
+    why: "log p = L + KL, so log p >= L for any q and theta. The E-step uses KL = 0 at the posterior; the M-step inequality holds because theta_new maximizes L."
+  - q: "Ten EM runs from different starts give final log-likelihoods of -2160.4 (nine times) and -2264.3 (once). What is the right conclusion?"
+    choices: ["The implementation is wrong because EM must be monotone", "EM reached a worse local optimum from one start; keep the best run", "The data have 10 clusters", "The run with -2264.3 is less overfit and should be preferred"]
+    answer: 1
+    why: "Monotone ascent only guarantees convergence to a stationary point. Different starts can reach different local optima; choose by likelihood (or held-out likelihood)."
+  - q: "During EM, one component's variance shrinks towards zero around a single point and the log-likelihood grows without bound. What is happening and what is the standard fix?"
+    choices: ["A bug in the E-step; recompute responsibilities", "The likelihood of a GMM is unbounded at degenerate spikes; add a small constant to each covariance's diagonal (reg_covar) or use a prior", "Convergence; stop and report it", "Too few iterations; run longer"]
+    answer: 1
+    why: "A component N(x | x_n, sigma^2) at a data point contributes -1/2 log sigma^2 -> infinity. The global maximum is degenerate, so regularization is needed."
+  - q: "Fitting K = 1 to 6 components, the training log-likelihood rises every time. How should K be chosen?"
+    choices: ["Take K = 6, the best likelihood", "Use BIC = -2 log L + p ln N, or held-out log-likelihood, and take the minimum BIC / maximum held-out score", "Take K = 1, the simplest", "Use the number of iterations to convergence"]
+    answer: 1
+    why: "More components never hurt the training likelihood (nested models). BIC penalizes the p free parameters; held-out likelihood measures generalization directly."
+  - q: "How is k-means related to EM for a GMM?"
+    choices: ["They are unrelated", "k-means is the limit of EM with equal weights and shared covariance sigma^2 I as sigma -> 0, where responsibilities become hard nearest-mean assignments", "k-means is EM with full covariances", "EM is k-means with more iterations"]
+    answer: 1
+    why: "With covariance sigma^2 I the responsibilities are a softmax of -distance^2 / (2 sigma^2); as sigma -> 0 they become one-hot, and the mean update becomes the k-means centroid update."
+cards:
+  - front: "Gaussian mixture density"
+    back: "p(x) = sum_k pi_k N(x | mu_k, Sigma_k), with pi_k >= 0 and sum_k pi_k = 1."
+  - front: "EM E-step for a GMM"
+    back: "r_nk = pi_k N(x_n | mu_k, Sigma_k) / sum_j pi_j N(x_n | mu_j, Sigma_j)."
+  - front: "EM M-step for a GMM"
+    back: "N_k = sum_n r_nk; pi_k = N_k / N; mu_k = sum_n r_nk x_n / N_k; Sigma_k = sum_n r_nk (x_n - mu_k)(x_n - mu_k)^T / N_k."
+  - front: "ELBO decomposition"
+    back: "log p(x | theta) = L(q, theta) + KL(q(z) || p(z | x, theta)), with L(q, theta) = E_q[log p(x, z | theta) - log q(z)]."
+  - front: "Why EM never decreases the likelihood"
+    back: "log p(theta_new) >= L(q, theta_new) >= L(q, theta_old) = log p(theta_old), with q the posterior under theta_old."
+  - front: "BIC"
+    back: "-2 log L + p ln N, lower is better; for a full-covariance GMM p = (K - 1) + K D + K D (D + 1) / 2."
+  - front: "Why work with log-densities in EM"
+    back: "Densities underflow to 0 in high dimension; log-sum-exp keeps responsibilities finite and accurate."

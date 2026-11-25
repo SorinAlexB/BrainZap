@@ -1,0 +1,41 @@
+# Self-check for chapter 10.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You have 30 labelled images per class and a backbone pretrained on ImageNet. Which plan is the usual best first try?"
+    choices: ["Train a new CNN from random weights", "Freeze the backbone and train a new head (linear probe), then try fine-tuning with a small backbone learning rate", "Fine-tune all layers with the same large learning rate used for pretraining", "Keep the original 1000-class head and map its classes to yours"]
+    answer: 1
+    why: "With very little data the probe is cheap and hard to overfit; fine-tuning with a small backbone learning rate often adds a few points. A large learning rate early on, driven by a random head, destroys pretrained features."
+  - q: "What exactly is a linear probe, mathematically?"
+    choices: ["Fine-tuning only the first layer", "Multinomial logistic regression on the frozen backbone's features", "A k-nearest-neighbour search in pixel space", "Training the backbone with the head frozen"]
+    answer: 1
+    why: "The features g(x) are fixed, and a linear layer plus softmax trained with cross-entropy is logistic regression on g(x). That is why sklearn's LogisticRegression on extracted features gives a comparable result."
+  - q: "In the chapter, from-scratch training beat the linear probe once there were 50 images per class. Why?"
+    choices: ["The probe overfits more than a full CNN", "The frozen features were learned for digits 0-4 and cannot adapt to 5-9; with enough data, learning task-specific features wins", "From-scratch models always win with more than 100 images", "The probe's learning rate was too small"]
+    answer: 1
+    why: "A probe is limited by the quality of fixed features. Once the target data can support learning its own features, a model that adapts them wins, and fine-tuning, which adapts the pretrained ones, did best of all."
+  - q: "Why use a smaller learning rate for the backbone than for the new head when fine-tuning?"
+    choices: ["The backbone has fewer parameters", "The head starts random and must move far; the backbone already starts near good values and large steps would undo them", "Smaller learning rates always generalise better", "PyTorch requires it for frozen layers"]
+    answer: 1
+    why: "Discriminative learning rates match the step size to how far each part needs to travel from its starting point."
+  - q: "You fine-tune an ImageNet model but feed it images scaled to 0-255 without the ImageNet mean/std normalisation. What happens?"
+    choices: ["Nothing, the first layer adapts instantly", "The backbone sees inputs far from its training distribution, so its features are poor and accuracy drops", "Training crashes with a shape error", "It only matters at test time"]
+    answer: 1
+    why: "Pretrained filters and normalisation statistics assume the original preprocessing. Mismatched inputs silently degrade the features."
+  - q: "Which layers of a CNN transfer best to a new vision task, according to Yosinski et al. (2014)?"
+    choices: ["The last layers, which encode class identity", "The early layers, which learn general edge- and blob-like filters", "All layers transfer equally", "None; features never transfer between datasets"]
+    answer: 1
+    why: "Early-layer features are general; later layers become increasingly specific to the source classes."
+cards:
+  - front: "Backbone vs. head"
+    back: "Backbone: the layers that map the input to a feature vector (transferable). Head: the final layer(s) mapping features to task outputs (replaced for a new task)."
+  - front: "Linear probe"
+    back: "Freeze the pretrained backbone and train only a new linear head on its features."
+  - front: "Fine-tuning"
+    back: "Start from pretrained weights and train the backbone and a new head on the target task, the backbone with a smaller learning rate."
+  - front: "Discriminative learning rates"
+    back: "Different learning rates for different parts of a network, e.g. 1e-4 for the backbone and 1e-3 for a new head."
+  - front: "Parameters of a k x k Conv2d layer"
+    back: "c_in * c_out * k^2 weights + c_out biases."
+  - front: "Confusion matrix entry C[i, j]"
+    back: "Number of examples whose true class is i and predicted class is j. The diagonal holds correct predictions."
+  - front: "When does transfer learning help most?"
+    back: "When target data is scarce and the source task shares low-level structure with the target. The gain shrinks as target data grows."

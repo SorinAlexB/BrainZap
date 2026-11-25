@@ -1,0 +1,47 @@
+# Self-check for chapter 9.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Queries and keys have independent entries with mean 0 and variance 1, and d_k = 256. What is the standard deviation of a raw score q . k?"
+    choices: ["1", "16", "256", "0.0625"]
+    answer: 1
+    why: "The variance of a sum of 256 independent unit-variance products is 256, so the standard deviation is sqrt(256) = 16. Dividing by sqrt(d_k) brings it back to 1."
+  - q: "What goes wrong if you drop the 1/sqrt(d_k) scaling in a model with large heads?"
+    choices: ["Nothing, the softmax normalizes anyway", "Scores become large, the softmax saturates to nearly one-hot, and its gradient nearly vanishes", "The output no longer sums to 1", "The attention matrix is no longer square"]
+    answer: 1
+    why: "The softmax output still sums to 1, but its Jacobian diag(p) - p p^T is near zero when p is nearly one-hot, so learning stalls."
+  - q: "In a causal self-attention layer over 5 tokens, which keys can query 3 (0-based) attend to?"
+    choices: ["0, 1, 2, 3", "Only 3", "0, 1, 2", "All five"]
+    answer: 0
+    why: "The causal mask allows keys j <= i, including the token itself."
+  - q: "You pass attn_mask=causal_mask (True on and below the diagonal) to nn.MultiheadAttention. What happens?"
+    choices: ["Correct causal attention", "The mask is inverted: each token may attend only to future tokens and the first row is fully blocked", "An error is raised", "The mask is ignored"]
+    answer: 1
+    why: "nn.MultiheadAttention's boolean mask means True = blocked, the opposite of scaled_dot_product_attention. Pass ~mask, or use is_causal."
+  - q: "Doubling the context length of a Transformer multiplies the attention-score computation by about:"
+    choices: ["2", "4", "8", "It stays the same"]
+    answer: 1
+    why: "Q K^T has T^2 entries, so the cost is 2 * T^2 * d per head: doubling T gives four times the work."
+  - q: "Why does a Transformer need positional encodings?"
+    choices: ["To make attention cheaper", "Self-attention is permutation-equivariant, so without them the model cannot tell the order of tokens", "To normalize the scores", "To mask padding"]
+    answer: 1
+    why: "Permuting the inputs only permutes the outputs; position information must be added to the inputs (or to the scores)."
+  - q: "Compared with single-head attention of width E, multi-head attention with h heads of width E/h has:"
+    choices: ["h times the parameters", "About the same parameters and compute, but h separate attention patterns", "Fewer parameters and no output projection", "h times the compute"]
+    answer: 1
+    why: "The h projections of size E/h together form one E x E matrix each for Q, K, V; each head attends independently and W_o mixes them."
+cards:
+  - front: "Scaled dot-product attention"
+    back: "softmax(Q K^T / sqrt(d_k)) V, softmax over keys (each row sums to 1)."
+  - front: "Why divide scores by sqrt(d_k)"
+    back: "q . k of d_k unit-variance terms has variance d_k; dividing by sqrt(d_k) restores variance 1 so the softmax does not saturate."
+  - front: "Causal mask"
+    back: "Query i may attend only to keys j <= i; blocked scores are set to -infinity before the softmax."
+  - front: "Mask convention: F.scaled_dot_product_attention vs nn.MultiheadAttention (boolean)"
+    back: "SDPA: True = may attend. nn.MultiheadAttention attn_mask and key_padding_mask: True = blocked."
+  - front: "Multi-head attention"
+    back: "Concat(head_1..head_h) W_o with head_j = Attention(X W_q^j, X W_k^j, X W_v^j), each head of width E/h."
+  - front: "Cost of self-attention over T tokens with head size d"
+    back: "About 2 T^2 d multiply-adds per head; T^2 weights if stored explicitly."
+  - front: "Self-attention vs cross-attention"
+    back: "Self: Q, K, V from the same sequence. Cross: Q from one sequence (decoder), K and V from another (encoder)."
+  - front: "Who introduced attention for neural machine translation"
+    back: "Bahdanau, Cho and Bengio (ICLR 2015), with additive scores w^T tanh(W_q q + W_k k)."

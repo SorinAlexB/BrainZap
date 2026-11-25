@@ -1,0 +1,45 @@
+# Self-check for chapter 6.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What is the gradient of the summed log-loss of logistic regression with respect to w?"
+    choices: ["X^T (p - y)", "X^T (y - p) p (1 - p)", "X^T X w - X^T y", "sum_i p_i (1 - p_i) x_i"]
+    answer: 0
+    why: "d loss_i / d z_i = p_i - y_i and d z_i / d w = x_i. The p(1-p) factor from the sigmoid's derivative cancels against the log; it appears in the Hessian, not the gradient."
+  - q: "A coefficient of a standardized feature is 0.7. What does a one-standard-deviation increase in that feature do, other features fixed?"
+    choices: ["Adds 0.7 to the probability", "Multiplies the odds by about 2", "Multiplies the probability by 0.7", "Adds 70 percentage points"]
+    answer: 1
+    why: "The log-odds rise by 0.7, so the odds are multiplied by e^0.7, about 2.01. The change in probability depends on where you start."
+  - q: "In scikit-learn, what does LogisticRegression(C=0.01) mean compared with C=100?"
+    choices: ["Weaker regularization", "Stronger regularization", "A different loss function", "Fewer iterations"]
+    answer: 1
+    why: "The objective is 0.5 ||w||^2 + C * sum of log-losses, so a small C makes the penalty relatively large."
+  - q: "Your training data are perfectly separable by a hyperplane and you fit without a penalty. What happens?"
+    choices: ["The fit converges to the maximum-margin weights", "The weights grow without bound and the log-likelihood never attains its supremum", "The loss gets stuck at log 2", "Newton's method converges in one step"]
+    answer: 1
+    why: "Scaling a separating w up always lowers the loss toward 0, so no finite minimizer exists. Only the direction converges. Adding an L2 penalty restores a unique finite solution."
+  - q: "Why compute the log-loss as logaddexp(0, z) - y*z instead of -log(sigmoid(z))?"
+    choices: ["It is a different loss", "For large |z|, sigmoid(z) rounds to exactly 0 or 1 and the log becomes infinite", "It is faster to differentiate", "It removes the need for an intercept"]
+    answer: 1
+    why: "The two are equal in exact arithmetic, but in floating point sigmoid(-800) is 0 and -log(0) is infinite; the logaddexp form returns 800."
+  - q: "Why is the logistic-regression negative log-likelihood convex?"
+    choices: ["The sigmoid is convex", "Its Hessian X^T diag(p(1-p)) X is positive semidefinite", "It is a quadratic", "Because the data are standardized"]
+    answer: 1
+    why: "All weights p(1-p) are positive, so v^T H v = sum_i p_i(1-p_i)(x_i^T v)^2 >= 0. The sigmoid itself is neither convex nor concave."
+  - q: "Newton's method for logistic regression is also called iteratively reweighted least squares because..."
+    choices: ["It refits on resampled data", "Each step solves a weighted least-squares problem with weights p(1-p) and a working response", "It reweights classes by frequency", "It is least squares on the labels"]
+    answer: 1
+    why: "Rearranging theta - H^{-1} g gives (X^T S X) theta_new = X^T S z with z = X theta + S^{-1}(y - p)."
+cards:
+  - front: "Logistic regression model"
+    back: "P(y=1 | x) = sigmoid(w^T x + b); the log-odds are linear in x."
+  - front: "Derivative of the sigmoid"
+    back: "sigmoid'(z) = sigmoid(z) * (1 - sigmoid(z))."
+  - front: "Log-loss written in terms of the logit z"
+    back: "log(1 + e^z) - y z."
+  - front: "Gradient and Hessian of the logistic NLL"
+    back: "Gradient X^T (p - y); Hessian X^T diag(p(1-p)) X."
+  - front: "scikit-learn LogisticRegression objective (L2)"
+    back: "0.5 ||w||^2 + C * sum_i logloss_i; intercept not penalized (lbfgs); C = inf means no penalty."
+  - front: "Effect of perfectly separable data on unpenalized logistic regression"
+    back: "The MLE does not exist: weights diverge while the loss approaches 0."
+  - front: "Softmax regression gradient for class k"
+    back: "sum_i (p_ik - [y_i = k]) x_i: predicted probability minus one-hot truth."

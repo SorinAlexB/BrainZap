@@ -1,0 +1,47 @@
+# Self-check for chapter 3.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "X and Y are dependent random variables with E[X] = 2 and E[Y] = 5. What is E[3X - Y]?"
+    choices: ["1", "It cannot be computed without the joint distribution", "11", "-1"]
+    answer: 0
+    why: "Linearity of expectation holds for any variables, dependent or not: 3*2 - 5 = 1. Only products and variances of sums need the joint distribution."
+  - q: "X takes values -1, 0, 1 with equal probability and Y = X^2. What is Corr[X, Y]?"
+    choices: ["1, because Y is a function of X", "0", "-1", "Undefined"]
+    answer: 1
+    why: "E[XY] = E[X^3] = 0 and E[X] = 0, so Cov = 0. Correlation measures only linear association; Y is completely determined by X yet uncorrelated with it."
+  - q: "Var[X] = 4, Var[Y] = 9 and Cov[X, Y] = -3. What is Var[X + Y]?"
+    choices: ["13", "7", "19", "10"]
+    answer: 1
+    why: "Var[X + Y] = 4 + 9 + 2(-3) = 7. Adding variances (13) is only right for uncorrelated variables."
+  - q: "Why is every covariance matrix positive semidefinite?"
+    choices: ["Because covariances are positive", "Because v^T Sigma v is the variance of v^T x, which cannot be negative", "Because it is symmetric", "Because its diagonal is positive"]
+    answer: 1
+    why: "Off-diagonal covariances can be negative, and symmetry or a positive diagonal alone do not imply PSD. The quadratic form equals Var[v^T x] >= 0 for every v."
+  - q: "You compute the variance of 5 numbers with np.var (default settings) and with pandas .var(). How do they differ?"
+    choices: ["They are equal", "np.var divides by n = 5, pandas by n - 1 = 4, so pandas is 5/4 times larger", "pandas divides by n", "np.var uses n - 1"]
+    answer: 1
+    why: "np.var and np.std default to ddof=0; pandas and np.cov default to ddof=1. With n = 5 the factor is 5/4."
+  - q: "x has covariance matrix Sigma. What is the covariance matrix of y = A x + b?"
+    choices: ["A Sigma", "A Sigma A^T", "A Sigma A^T + b b^T", "A^T Sigma A"]
+    answer: 1
+    why: "The shift b does not affect covariance. Centring gives y - E[y] = A(x - mu), so E[(y - E y)(y - E y)^T] = A Sigma A^T."
+  - q: "A column of timestamps near 1.7e9 seconds has a spread of a few seconds. Which variance computation is safest?"
+    choices: ["mean(x**2) - mean(x)**2", "Centre first (two-pass) or use Welford's update", "Either; float64 has 16 digits", "Divide by n - 1 instead of n"]
+    answer: 1
+    why: "The shortcut subtracts two nearly equal numbers around 3e18 and loses the small difference to rounding. Working with deviations from the mean avoids the cancellation; the divisor is a separate issue."
+cards:
+  - front: "Linearity of expectation"
+    back: "E[aX + bY] = a E[X] + b E[Y] for any random variables, independent or not."
+  - front: "Variance shortcut"
+    back: "Var[X] = E[X^2] - (E[X])^2 (exact in math, numerically fragile in floating point)."
+  - front: "Var[aX + b]"
+    back: "a^2 Var[X]."
+  - front: "Var[X + Y]"
+    back: "Var[X] + Var[Y] + 2 Cov[X, Y]."
+  - front: "Covariance matrix of a random vector"
+    back: "Sigma = E[(x - mu)(x - mu)^T]; symmetric, positive semidefinite, Sigma_ij = Cov[X_i, X_j]."
+  - front: "Cov[Ax + b]"
+    back: "A Sigma A^T."
+  - front: "Bessel's correction"
+    back: "Divide the sum of squared deviations from the sample mean by n - 1 to get an unbiased variance estimate; dividing by n has expectation (n-1)/n sigma^2."
+  - front: "Independent vs uncorrelated"
+    back: "Independent implies uncorrelated (Cov = 0); uncorrelated does not imply independent."

@@ -1,0 +1,380 @@
+# 6.13 Support vector machines and kernels
+
+> Track: **Deep** · Time: ~90 min · Prerequisites: [6.5 Logistic regression](../05-logistic-regression/README.md), [2.6 Norms, inner products, and projections](../../02-math-foundations/06-norms-inner-products-projections/README.md), [2.16 Convexity, Lagrange multipliers, KKT](../../02-math-foundations/16-convexity-and-constrained-optimization/README.md)
+>
+> You will be able to: state the hard- and soft-margin SVM problems, explain hinge loss and support vectors, derive the dual and see where the kernel trick enters, and train a linear SVM (subgradient descent) and a kernel SVM (SMO) from scratch that match scikit-learn.
+
+**Origin.** The maximum-margin classifier with kernels was introduced by Boser, Guyon and Vapnik at COLT 1992, and the soft margin that tolerates overlapping classes by Cortes and Vapnik in 1995, who named the method "support-vector networks" ([Boser et al. 1992; Cortes and Vapnik 1995](#references)). Platt's sequential minimal optimization (SMO) made training on large datasets practical ([Platt 1998](#references)).
+
+## Why this matters
+
+Before deep learning, SVMs with kernels were the strongest general-purpose classifiers for small and medium datasets, and they are still a good choice when you have a few thousand rows and many features (text, bioinformatics). More importantly, the ideas outlived the method: hinge loss, margins, the dual view where only inner products matter, and kernels as similarity functions reappear in kernel methods (chapter 7.3), Gaussian processes (chapter 7.7) and the analysis of wide neural networks. If you skip the derivation, `SVC(C=..., gamma=...)` is two magic numbers.
+
+## Intuition
+
+Two classes of points in the plane can usually be separated by many lines. Logistic regression picks the line that makes the training labels most probable. An SVM picks the line with the widest empty strip (the **margin**) around it.
+
+```mermaid
+flowchart LR
+    A["many separating lines"] --> B["keep the one with the widest margin"]
+    B --> C["only the points on the margin<br/>(support vectors) fix the line"]
+    C --> D["move any other point a little:<br/>the line does not change"]
+```
+
+Two consequences follow. First, the solution depends only on the few points closest to the boundary, the **support vectors**. Second, when the classes overlap, insisting on a perfectly empty margin is impossible or harmful, so the soft-margin SVM pays a penalty for every point that is inside the margin or on the wrong side, weighted by a constant C.
+
+When no line works at all (two interleaved half-moons), we could map each point to a richer feature space where a plane does work. The **kernel trick** lets us do that without ever computing the new features, because the SVM only ever needs inner products between points.
+
+## The idea, precisely
+
+### Hard margin
+
+Data: n points xᵢ ∈ ℝᵈ with labels yᵢ ∈ {−1, +1}. A linear classifier is f(x) = w·x + b, predicting sign(f(x)). The distance from xᵢ to the hyperplane f = 0 is |f(xᵢ)|/‖w‖. Scaling w and b by the same positive number changes nothing, so fix the scale by requiring yᵢ f(xᵢ) ≥ 1 for every point, with equality for the closest ones. Then the margin (distance from the boundary to the closest points) is 1/‖w‖, and the strip between f = −1 and f = +1 has width 2/‖w‖. Maximizing it is the same as
+
+```text
+minimize    ½‖w‖²
+subject to  y_i (w·x_i + b) ≥ 1    for i = 1..n
+```
+
+a convex quadratic program with one optimal solution when the data are separable.
+
+### Soft margin and hinge loss
+
+Add a slack ξᵢ ≥ 0 that lets point i violate its constraint, and pay C·ξᵢ for it:
+
+```text
+minimize    ½‖w‖² + C Σ ξ_i
+subject to  y_i (w·x_i + b) ≥ 1 - ξ_i,   ξ_i ≥ 0
+```
+
+At the optimum each slack is as small as allowed, ξᵢ = max(0, 1 − yᵢ f(xᵢ)). Substituting gives an unconstrained problem:
+
+```text
+minimize    ½‖w‖² + C Σ_i max(0, 1 - y_i f(x_i))
+```
+
+The term max(0, 1 − m) of the functional margin m = y·f(x) is the **hinge loss**. It is zero for points safely on the right side (m ≥ 1), and grows linearly as a point enters the margin or crosses the boundary. Compare logistic loss log(1 + e^(−m)): both punish small margins, but hinge loss is exactly zero beyond m = 1, which is why most points end up with no influence. Large C means "violations are expensive" (narrow margin, low bias, high variance); small C means a wide margin with more violations.
+
+**Subgradient.** Hinge loss has a kink at m = 1, so instead of a gradient we use a subgradient: for a point with m < 1 it is −yᵢxᵢ (and −yᵢ for b), otherwise 0. That is enough for subgradient descent, which is what our `LinearSVMScratch` does.
+
+### The dual
+
+Attach a multiplier αᵢ ≥ 0 to each margin constraint and μᵢ ≥ 0 to each ξᵢ ≥ 0. The Lagrangian (chapter 2.16) is
+
+```text
+L = ½‖w‖² + C Σ ξ_i - Σ α_i [ y_i (w·x_i + b) - 1 + ξ_i ] - Σ μ_i ξ_i
+```
+
+Setting the derivatives with respect to the primal variables to zero:
+
+```text
+∂L/∂w   = 0   =>   w = Σ_i α_i y_i x_i
+∂L/∂b   = 0   =>   Σ_i α_i y_i = 0
+∂L/∂ξ_i = 0   =>   C - α_i - μ_i = 0   =>   0 ≤ α_i ≤ C
+```
+
+Substituting w back in leaves a problem in α alone, the **dual**:
+
+```text
+maximize    Σ_i α_i  -  ½ Σ_i Σ_j α_i α_j y_i y_j (x_i·x_j)
+subject to  0 ≤ α_i ≤ C,    Σ_i α_i y_i = 0
+```
+
+and the classifier becomes f(x) = Σᵢ αᵢyᵢ (xᵢ·x) + b. The complementary slackness conditions sort the points into three groups:
+
+| α_i | where the point is | name |
+| --- | --- | --- |
+| 0 | outside the margin, yᵢf(xᵢ) ≥ 1 | ignored |
+| strictly between 0 and C | exactly on the margin, yᵢf(xᵢ) = 1 | free support vector |
+| C | inside the margin or misclassified, yᵢf(xᵢ) ≤ 1 | bounded support vector |
+
+Only support vectors (α > 0) appear in f, which is where the name comes from. The intercept follows from any free support vector: yᵢf(xᵢ) = 1 gives b = yᵢ − Σⱼ αⱼyⱼ(xⱼ·xᵢ).
+
+### The kernel trick
+
+The data enter the dual and the classifier *only* through inner products xᵢ·xⱼ. Replace every inner product by a kernel K(x, z) = φ(x)·φ(z) for some feature map φ, and you train a linear SVM in φ-space without ever computing φ. Example in two dimensions: for K(x, z) = (x·z + 1)²,
+
+```text
+φ(x) = (1, √2·x1, √2·x2, x1², x2², √2·x1·x2)
+```
+
+and expanding (x1z1 + x2z2 + 1)² gives exactly φ(x)·φ(z). A degree-p polynomial kernel in d dimensions corresponds to all monomials up to degree p, a number of features that grows like dᵖ, while K costs only one d-dimensional inner product. The Gaussian (RBF) kernel
+
+```text
+K(x, z) = exp(-γ ‖x - z‖²)
+```
+
+corresponds to an infinite-dimensional φ. Its γ sets how fast similarity decays with distance: large γ means each support vector influences only its close neighbourhood, so the boundary can wiggle around individual points. A symmetric function K is a valid kernel (some φ exists) exactly when every kernel matrix it produces, for any finite set of points, is positive semidefinite (chapter 7.3 proves this and builds the feature space).
+
+### Solving the dual: SMO in one paragraph
+
+The dual is a quadratic program with a box constraint and one equality constraint. Changing a single αᵢ would break Σαᵢyᵢ = 0, so SMO changes *two* at a time, αᵢ by +yᵢd and αⱼ by −yⱼd, which keeps the equality. Along that direction the objective is a one-dimensional quadratic with an exact minimizer, clipped to the box. Which pair? Write G = Qα − 1 for the gradient of the (minimized) dual, with Q_ij = yᵢyⱼK(xᵢ, xⱼ). The KKT conditions hold exactly when the largest value of −yₜGₜ over points that can move "up" is no bigger than the smallest over points that can move "down"; the **maximal violating pair** is the pair achieving these two extremes, and the algorithm stops when the gap is below a tolerance. This is the working-set rule used by LIBSVM, the library behind scikit-learn's `SVC` ([Keerthi et al. 2001; Chang and Lin 2011](#references)).
+
+## Build it
+
+The code is in [`src/svm_scratch.py`](src/svm_scratch.py).
+
+### Step 1: a hard margin you can check by hand
+
+Four points: (1, 1) and (2, 3) labelled +1, (−1, −1) and (−2, −1) labelled −1. The two closest opposite points are (1, 1) and (−1, −1), 2√2 apart, so the widest strip is the one perpendicular to (1, 1) through the origin: w = (0.5, 0.5), b = 0, margin width 2/‖w‖ = 2√2 ≈ 2.828. A very large C makes the soft-margin SVM behave like the hard-margin one.
+
+```python
+import numpy as np
+from sklearn.svm import SVC
+
+X4 = np.array([[1.0, 1.0], [2.0, 3.0], [-1.0, -1.0], [-2.0, -1.0]])
+y4 = np.array([1, 1, -1, -1])
+hard = SVC(kernel="linear", C=1e6).fit(X4, y4)
+w = hard.coef_[0]
+print("w =", w.round(4), " b =", round(float(hard.intercept_[0]), 4) + 0.0)  # + 0.0 turns -0.0 into 0.0
+print("margin width 2/||w|| =", round(2 / np.linalg.norm(w), 4))
+print("support vectors:", hard.support_vectors_.tolist())
+print("y * f(x):", (y4 * hard.decision_function(X4)).round(4))
+```
+
+Expected output:
+
+```text
+w = [0.5 0.5]  b = 0.0
+margin width 2/||w|| = 2.8284
+support vectors: [[-1.0, -1.0], [1.0, 1.0]]
+y * f(x): [1.  2.5 1.  1.5]
+```
+
+The two support vectors sit exactly on the margin (y·f = 1). The other two points have margins 2.5 and 1.5 and could be moved anywhere outside the strip without changing the answer.
+
+### Step 2: a linear soft-margin SVM by subgradient descent
+
+`LinearSVMScratch` minimizes (λ/2)‖w‖² + (1/n)Σ hinge with λ = 1/(nC). That is the C-form objective divided by nC, so it has the same minimizer, and the scaling lets us use the Pegasos step size ηₜ = 1/(λt) for λ-strongly convex objectives ([Shalev-Shwartz et al. 2011](#references)). Each iteration:
+
+```text
+active = rows with y_i (w·x_i + b) < 1
+grad_w = λ w - (1/n) Σ_active y_i x_i
+grad_b =     - (1/n) Σ_active y_i
+w, b  <- w - η_t grad_w,  b - η_t grad_b
+```
+
+SVMs depend on distances, so standardize features first.
+
+```python
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from svm_scratch import LinearSVMScratch, primal_objective
+
+X, y01 = load_breast_cancer(return_X_y=True)
+y = np.where(y01 == 1, 1, -1)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)
+scaler = StandardScaler().fit(X_train)
+X_train_s, X_test_s = scaler.transform(X_train), scaler.transform(X_test)
+
+C = 0.1
+svm = LinearSVMScratch(C=C, n_iter=5000).fit(X_train_s, y_train)
+for t in [1, 10, 100, 1000, 5000]:
+    print(f"iteration {t:>4}: objective {svm.objective_[t - 1]:10.4f}")
+print(f"test accuracy: {(svm.predict(X_test_s) == y_test).mean():.4f}")
+```
+
+Expected output:
+
+```text
+iteration    1: objective  7666.5305
+iteration   10: objective    83.8118
+iteration  100: objective     8.8186
+iteration 1000: objective     3.1967
+iteration 5000: objective     3.1473
+test accuracy: 0.9510
+```
+
+The first step is huge (η₁ = 1/λ = nC ≈ 43) and overshoots; after that the objective falls steadily. Subgradient methods converge slowly near the optimum, which is why libraries use dual coordinate methods instead.
+
+### Step 3: kernels and the feature map
+
+Check the degree-2 identity numerically, then build our kernels' matrices.
+
+```python
+from svm_scratch import polynomial_kernel, rbf_kernel
+
+def phi(x):
+    x1, x2 = x
+    r2 = np.sqrt(2)
+    return np.array([1, r2 * x1, r2 * x2, x1 ** 2, x2 ** 2, r2 * x1 * x2])
+
+a, z = np.array([0.5, -1.0]), np.array([2.0, 3.0])
+print("phi(a).phi(z)      =", round(float(phi(a) @ phi(z)), 6))
+print("(a.z + 1)^2        =", round(float((a @ z + 1) ** 2), 6))
+print("polynomial_kernel  =", round(float(polynomial_kernel(a[None], z[None], degree=2)[0, 0]), 6))
+K = rbf_kernel(X_train_s[:5], X_train_s[:5], gamma=0.05)
+print("RBF kernel matrix: symmetric", np.allclose(K, K.T), ", min eigenvalue", round(float(np.linalg.eigvalsh(K).min()), 6))
+```
+
+Expected output:
+
+```text
+phi(a).phi(z)      = 1.0
+(a.z + 1)^2        = 1.0
+polynomial_kernel  = 1.0
+RBF kernel matrix: symmetric True , min eigenvalue 0.189476
+```
+
+Here a·z = 1 − 3 = −2, so (a·z + 1)² = 1, and the six explicit features give the same number.
+
+### Step 4: a kernel SVM with SMO
+
+Two interleaved half-moons cannot be separated by a line. `KernelSVMScratch` solves the dual with the maximal-violating-pair SMO described above.
+
+```python
+from sklearn.datasets import make_moons
+from svm_scratch import KernelSVMScratch
+
+Xm, ym01 = make_moons(n_samples=200, noise=0.2, random_state=0)
+ym = np.where(ym01 == 1, 1, -1)
+ksvm = KernelSVMScratch(C=1.0, kernel="rbf", gamma=1.0, tol=1e-6).fit(Xm, ym)
+alpha = ksvm.alpha_
+print(f"SMO steps: {ksvm.n_iter_}, support vectors: {len(ksvm.support_)} of {len(ym)}")
+print(f"free (0 < alpha < C): {np.sum((alpha > 1e-8) & (alpha < 1 - 1e-8))}, at bound C: {np.sum(alpha >= 1 - 1e-8)}")
+print("sum alpha_i y_i is zero:", abs(alpha @ ym) < 1e-12)
+print(f"training accuracy: {(ksvm.predict(Xm) == ym).mean():.3f}")
+```
+
+Expected output:
+
+```text
+SMO steps: 124, support vectors: 51 of 200
+free (0 < alpha < C): 7, at bound C: 44
+sum alpha_i y_i is zero: True
+training accuracy: 0.950
+```
+
+Only about a quarter of the points carry the model. The 44 points at the bound α = C are inside the margin or misclassified; the 7 free ones lie exactly on it. The equality constraint Σαᵢyᵢ = 0 holds to rounding error because every SMO step preserves it.
+
+## Use it
+
+### SVC and LinearSVC
+
+`sklearn.svm.SVC` wraps LIBSVM (the dual with SMO, any kernel). `sklearn.svm.LinearSVC` wraps LIBLINEAR, a coordinate-descent solver for linear SVMs that scales to millions of rows ([Fan et al. 2008](#references)). Two defaults of `LinearSVC` differ from the textbook SVM: it uses the **squared** hinge loss unless you pass `loss="hinge"`, and it penalizes the intercept as if it were one more weight. So its solution is close to, but not exactly, the one above.
+
+```python
+from sklearn.svm import LinearSVC
+
+svc_lin = SVC(kernel="linear", C=C, tol=1e-6).fit(X_train_s, y_train)
+lsvc = LinearSVC(C=C, loss="hinge", max_iter=100_000, tol=1e-8).fit(X_train_s, y_train)
+print(f"{'model':<26} {'objective':>10} {'test acc':>9}")
+for name, wv, bv, pred in [
+    ("ours (subgradient)", svm.coef_, svm.intercept_, svm.predict(X_test_s)),
+    ("SVC linear (exact dual)", svc_lin.coef_[0], svc_lin.intercept_[0], svc_lin.predict(X_test_s)),
+    ("LinearSVC, hinge", lsvc.coef_[0], lsvc.intercept_[0], lsvc.predict(X_test_s)),
+]:
+    print(f"{name:<26} {primal_objective(wv, bv, X_train_s, y_train, C):>10.4f} {(pred == y_test).mean():>9.4f}")
+print(f"correlation of our w with SVC's w: {np.corrcoef(svm.coef_, svc_lin.coef_[0])[0, 1]:.4f}")
+```
+
+Expected output:
+
+```text
+model                       objective  test acc
+ours (subgradient)             3.1472    0.9510
+SVC linear (exact dual)        3.1453    0.9580
+LinearSVC, hinge               3.1490    0.9510
+correlation of our w with SVC's w: 0.9987
+```
+
+Our objective (the best iterate, slightly below the last one printed in Step 2) is within 0.1% of the exact optimum, and the weight vectors point in almost the same direction. `LinearSVC` is slightly higher on this objective because it optimizes a slightly different one (penalized intercept). The one-point difference in test accuracy (143 test rows) is within noise.
+
+Now compare our SMO solution with `SVC` on the moons. `SVC` stores αᵢyᵢ for the support vectors in `dual_coef_`, so we can also rebuild its decision function by hand from the dual formula f(x) = Σ αᵢyᵢK(xᵢ, x) + b.
+
+```python
+sk = SVC(C=1.0, kernel="rbf", gamma=1.0, tol=1e-6).fit(Xm, ym)
+print("same support vectors:", np.array_equal(np.sort(sk.support_), ksvm.support_))
+print(f"max |alpha y| difference: {np.abs(np.sort(sk.dual_coef_[0]) - np.sort(ksvm.dual_coef_)).max():.1e}")
+print(f"max decision-function difference: {np.abs(sk.decision_function(Xm) - ksvm.decision_function(Xm)).max():.1e}")
+by_hand = rbf_kernel(Xm, sk.support_vectors_, gamma=1.0) @ sk.dual_coef_[0] + sk.intercept_[0]
+print(f"SVC rebuilt from its dual: max difference {np.abs(by_hand - sk.decision_function(Xm)).max():.1e}")
+```
+
+Expected output:
+
+```text
+same support vectors: True
+max |alpha y| difference: 9.2e-07
+max decision-function difference: 3.7e-07
+SVC rebuilt from its dual: max difference 7.8e-15
+```
+
+### Choosing C and γ
+
+The two hyperparameters of an RBF SVM work together: C controls how much violations cost, γ how local each support vector's influence is. Tune both on a log grid with cross-validation.
+
+```python
+from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import make_pipeline
+
+Xm_test, ym_test01 = make_moons(n_samples=1000, noise=0.2, random_state=1)
+ym_test = np.where(ym_test01 == 1, 1, -1)
+print(f"{'gamma':>6} {'train acc':>9} {'test acc':>8} {'#SV':>4}")
+for g in [0.1, 1, 10, 100]:
+    m = SVC(C=1.0, gamma=g).fit(Xm, ym)
+    print(f"{g:>6} {m.score(Xm, ym):>9.3f} {m.score(Xm_test, ym_test):>8.3f} {len(m.support_):>4}")
+
+grid = GridSearchCV(SVC(), {"C": [0.1, 1, 10, 100], "gamma": [0.1, 1, 10]}, cv=5).fit(Xm, ym)
+print("best:", grid.best_params_, f"test acc {grid.score(Xm_test, ym_test):.3f}")
+```
+
+Expected output:
+
+```text
+ gamma train acc test acc  #SV
+   0.1     0.835    0.857   89
+     1     0.950    0.954   51
+    10     0.980    0.960   74
+   100     0.990    0.940  182
+best: {'C': 100, 'gamma': 1} test acc 0.967
+```
+
+At γ = 0.1 the kernel is so wide that the boundary is almost linear (underfit). At γ = 100 each support vector influences only a tiny neighbourhood: training accuracy 0.99, 182 of 200 points are support vectors, and test accuracy drops (overfit). The joint search picks γ = 1 with a large C.
+
+### Scaling is not optional
+
+```python
+raw = SVC().fit(X_train, y_train).score(X_test, y_test)
+scaled = make_pipeline(StandardScaler(), SVC()).fit(X_train, y_train).score(X_test, y_test)
+print(f"RBF SVC on raw features: {raw:.4f}, after StandardScaler: {scaled:.4f}")
+```
+
+Expected output:
+
+```text
+RBF SVC on raw features: 0.9161, after StandardScaler: 0.9580
+```
+
+In the raw breast cancer data, "worst area" is in the thousands while "smoothness" is around 0.1, so the RBF distance is almost entirely the area feature. Put the scaler inside a pipeline so cross-validation fits it on training folds only.
+
+## Common mistakes
+
+- **Forgetting to scale features.** Both the margin and the RBF kernel are distance based. One large-valued feature dominates, as the last example showed.
+- **Tuning C and γ separately.** Their effects interact; search them jointly on a log scale.
+- **Reading `decision_function` as a probability.** It is a signed, scaled distance to the boundary. `SVC(probability=True)` fits a separate calibration (Platt scaling with internal cross-validation), which is slow and can disagree with `predict`.
+- **Using kernel SVC on large n.** Training cost grows between quadratically and cubically in n and the kernel matrix alone is n². Beyond tens of thousands of rows use `LinearSVC`, `SGDClassifier(loss="hinge")`, or a kernel approximation (`Nystroem`, `RBFSampler`) plus a linear model.
+- **Assuming `LinearSVC` and `SVC(kernel="linear")` give the same model.** Different losses by default (squared hinge versus hinge) and a penalized intercept make them differ slightly.
+
+## Summary
+
+- Hard margin: minimize ½‖w‖² subject to yᵢ(w·xᵢ + b) ≥ 1; the margin width is 2/‖w‖.
+- Soft margin: minimize ½‖w‖² + C Σ max(0, 1 − yᵢf(xᵢ)), the hinge loss; C trades margin width against violations.
+- Dual: maximize Σαᵢ − ½ΣΣ αᵢαⱼyᵢyⱼ K(xᵢ, xⱼ) with 0 ≤ αᵢ ≤ C and Σαᵢyᵢ = 0; f(x) = Σ αᵢyᵢK(xᵢ, x) + b, and only support vectors (α > 0) matter.
+- Kernel trick: the dual needs only inner products, so replacing them by K(x, z) = φ(x)·φ(z) trains a linear classifier in a huge feature space at the cost of K.
+- In practice: scale features, tune C and γ jointly, use `LinearSVC` or SGD for large linear problems.
+
+Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
+
+## References
+
+- Boser, B. E., Guyon, I. M., Vapnik, V. N. (1992). A training algorithm for optimal margin classifiers. *Proceedings of the Fifth Annual Workshop on Computational Learning Theory (COLT)*, 144–152. https://doi.org/10.1145/130385.130401
+- Cortes, C., Vapnik, V. (1995). Support-vector networks. *Machine Learning*, 20(3), 273–297. https://doi.org/10.1007/BF00994018
+- Platt, J. C. (1998). Sequential minimal optimization: a fast algorithm for training support vector machines. Microsoft Research Technical Report MSR-TR-98-14.
+- Keerthi, S. S., Shevade, S. K., Bhattacharyya, C., Murthy, K. R. K. (2001). Improvements to Platt's SMO algorithm for SVM classifier design. *Neural Computation*, 13(3), 637–649. https://doi.org/10.1162/089976601300014493
+- Chang, C.-C., Lin, C.-J. (2011). LIBSVM: a library for support vector machines. *ACM Transactions on Intelligent Systems and Technology*, 2(3), 27. https://doi.org/10.1145/1961189.1961199
+- Fan, R.-E., Chang, K.-W., Hsieh, C.-J., Wang, X.-R., Lin, C.-J. (2008). LIBLINEAR: a library for large linear classification. *Journal of Machine Learning Research*, 9, 1871–1874.
+- Shalev-Shwartz, S., Singer, Y., Srebro, N., Cotter, A. (2011). Pegasos: primal estimated sub-gradient solver for SVM. *Mathematical Programming*, 127(1), 3–30. https://doi.org/10.1007/s10107-010-0420-4
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 9, "Support Vector Machines".
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Chapter 12, "Classification with Support Vector Machines".

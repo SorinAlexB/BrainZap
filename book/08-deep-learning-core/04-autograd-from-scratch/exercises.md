@@ -1,0 +1,9 @@
+# Exercises: 8.4 An autograd engine from scratch
+
+Solutions are in [`solutions/autograd_solutions.py`](solutions/autograd_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: new operations.** Without editing `Value`, write functions `sin_value(v)` and `abs_value(v)` that return a new `Value` with the right parents and backward rule. Check them against PyTorch on a few points (avoid 0 for `abs`). What should the derivative of |x| be at exactly 0, and what does PyTorch return there?
+2. **Easy: the overwrite bug.** Write `overwrite_bug_demo()` that builds f(a) = a · a + a with a version of addition and multiplication whose backward rules use `=` instead of `+=`, and returns `(correct_grad, buggy_grad)` at a = 3. Explain the wrong number.
+3. **Medium: Jacobians both ways.** For f(x₁, x₂, x₃) = (x₁x₂ + sin x₃, x₁²x₃), write `jacobian_forward(x)` (with dual numbers, one pass per input) and `jacobian_reverse(x)` (with `Value`, one backward pass per output). Both must return the 2 × 3 Jacobian. How many passes does each need, and which mode would you choose for a function ℝ¹⁰⁰⁰ → ℝ²?
+4. **Medium: a max reduction.** Write `tensor_max(t, axis)` for `Tensor`: the forward pass is `t.data.max(axis)`, and the backward pass sends each output's gradient to the position of the maximum (assume no ties). Check it against `torch.amax`.
+5. **Hard: step for step against PyTorch.** Using only `Tensor`, train a 64 → 16 → 10 ReLU network on 256 digit images with full-batch gradient descent (learning rate 0.5) for 10 steps. Do the same in PyTorch, starting from identical weights, with `nn.Linear`, `F.cross_entropy` and `torch.optim.SGD`, in float64. Write `compare_with_torch(steps)` that returns the largest absolute difference between the two sets of final weights. It should be below 10⁻¹².

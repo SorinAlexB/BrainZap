@@ -1,0 +1,9 @@
+# Exercises: 7.1 PAC learning
+
+Solutions are in [`solutions/pac_solutions.py`](solutions/pac_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: count a class.** A Boolean conjunction over n variables (for example x₁ ∧ ¬x₃ ∧ x₇) uses each variable positively, negatively, or not at all; add the one hypothesis that is always 0. Show |H| = 3ⁿ + 1. Write `conjunction_sample_size(n, eps, delta)` returning the realizable sample size from Theorem 1, and evaluate it for n = 10, ε = 0.1, δ = 0.01.
+2. **Easy: invert the bound.** Write `realizable_epsilon(h_size, m, delta)` and `agnostic_epsilon(h_size, m, delta)` that return the smallest ε each theorem guarantees after m examples. What do they give for |H| = 1001, m = 1000, δ = 0.05?
+3. **Medium: the inequality behind Theorem 1.** Prove that (1 − ε)^m ≤ e^(−εm) for ε ∈ [0, 1] and m ≥ 0. Then explain why the proof of Theorem 1 needs independence of the examples, and where.
+4. **Medium: how many models may share a test set?** A test set has m examples. Using Hoeffding plus a union bound, write `max_models(m, t, delta)`: the largest number of models you may evaluate on it so that, with probability at least 1 − δ, every model's test error is within t of its true error. Evaluate it for m = 10,000, t = 0.02, δ = 0.05.
+5. **Hard: an infinite class that is PAC learnable.** Let H be all intervals [a, b] ⊆ [0, 1], with h(x) = 1 inside. The *tightest-fit* learner returns [smallest positive x, largest positive x] (or an empty interval if no positives). (a) Prove that for every distribution, m ≥ (2/ε) ln(2/δ) examples suffice for error ≤ ε with probability ≥ 1 − δ. Hint: cut off a region of probability ε/2 at each end of the target interval. (b) Implement `tightest_interval(x, y)`, `interval_error(learned, target)` for x ~ U[0, 1], and `interval_failure_rate(m, eps, target, trials, seed)`, and check by simulation that the failure rate at the bound's m is below δ.

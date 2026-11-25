@@ -1,0 +1,404 @@
+# 6.12 Gradient boosting
+
+> Track: **Core** · Time: ~90 min · Prerequisites: [6.10 Decision trees](../10-decision-trees/README.md), [6.11 Bagging and random forests](../11-random-forests/README.md), [6.5 Logistic regression](../05-logistic-regression/README.md), [2.15 Optimization and gradient descent](../../02-math-foundations/15-gradient-descent/README.md)
+>
+> You will be able to: derive the pseudo-residuals for squared loss and log-loss, implement gradient boosting for regression and binary classification that matches scikit-learn's output, and tune learning rate, tree count and depth with a validation set.
+
+**Origin.** Boosting began as a question in learning theory (can many weak learners be combined into a strong one?) and its first widely used algorithm was AdaBoost ([Freund and Schapire 1997](#references)). Jerome Friedman recast boosting as gradient descent in function space and introduced the general gradient boosting machine in 2001, then added row subsampling ("stochastic gradient boosting") in 2002 ([Friedman 2001; 2002](#references)).
+
+## Why this matters
+
+On tabular data (rows of customers, transactions, sensor readings, with mixed numeric and categorical columns) gradient-boosted trees are the model to beat. They are the default first serious model in industry and the usual winner in tabular competitions. They also have more knobs than a random forest, and the knobs interact: a learning rate of 0.3 with 1,000 trees overfits, the same 1,000 trees at 0.01 may underfit. If you know only `model.fit`, you will tune blind. If you know that each tree is one gradient step, the knobs make sense.
+
+## Intuition
+
+A random forest grows many deep trees independently and averages them. Boosting grows many *shallow* trees *in sequence*, and each new tree is trained to fix what the ensemble so far still gets wrong.
+
+Take six houses with sizes x = 1..6 and prices y = 1, 2, 3, 10, 11, 12.
+
+1. Start with the dumbest model: predict the mean, 6.5, for every house.
+2. Compute the residuals y − 6.5: −5.5, −4.5, −3.5, 3.5, 4.5, 5.5.
+3. Fit a one-split tree (a stump) to the *residuals*. The best split is x ≤ 3, with leaf values −4.5 and +4.5.
+4. Add the stump to the model, but only a fraction of it, say half (the **learning rate**). The predictions move from 6.5 to 4.25 for the small houses and 8.75 for the big ones.
+5. Recompute residuals and repeat.
+
+Each round moves the predictions a step toward the targets. A small learning rate means small steps and more rounds, which tends to generalize better because no single tree can overcommit.
+
+```mermaid
+flowchart LR
+    F0["F0 = mean of y"] --> R1["residuals y - F0"]
+    R1 --> T1["fit tree h1 to residuals"]
+    T1 --> F1["F1 = F0 + lr * h1"]
+    F1 --> R2["residuals y - F1"]
+    R2 --> T2["fit tree h2"]
+    T2 --> F2["F2 = F1 + lr * h2"]
+    F2 --> More["... M rounds"]
+```
+
+"Fit the residuals" is exactly right for squared error. For other losses (log-loss for classification, absolute error, quantile loss) the residual is replaced by the **negative gradient** of the loss, which is why the method is called *gradient* boosting.
+
+## The idea, precisely
+
+**Setup.** We have n training pairs (xᵢ, yᵢ) and a differentiable loss L(y, F) that measures how bad a prediction F is for target y. The model is an additive function
+
+```text
+F_M(x) = F_0 + ν·h_1(x) + ν·h_2(x) + ... + ν·h_M(x)
+```
+
+where F_0 is a constant, each h_m is a small regression tree, and ν (nu, 0 < ν ≤ 1) is the learning rate, also called shrinkage.
+
+**Boosting as gradient descent over predictions.** Stack the current predictions into a vector F = (F(x₁), ..., F(xₙ)). The training loss Σᵢ L(yᵢ, Fᵢ) is a function of that vector, and gradient descent (chapter 2.15) would update each coordinate by
+
+```text
+F_i  <-  F_i - ν · ∂L(y_i, F_i)/∂F_i
+```
+
+That update only exists at the n training points. To get a function we can apply to *new* x, we fit a regression tree h_m to the targets rᵢ = −∂L(yᵢ, Fᵢ)/∂Fᵢ, called the **pseudo-residuals**, and step along the tree instead. The tree is a smooth-enough, generalizing approximation of the gradient direction.
+
+**Algorithm** ([Friedman 2001](#references), Algorithm 1, specialized to trees):
+
+```text
+1. F_0 = argmin_c  Σ_i L(y_i, c)                      (best constant)
+2. for m = 1..M:
+     r_i   = -∂L(y_i, F)/∂F  evaluated at F = F_{m-1}(x_i)    (pseudo-residuals)
+     fit a regression tree with leaves R_1m..R_Jm to the pairs (x_i, r_i)
+     for each leaf j:
+        γ_jm = argmin_γ  Σ_{x_i in R_jm} L(y_i, F_{m-1}(x_i) + γ)   (best leaf value)
+     F_m(x) = F_{m-1}(x) + ν · γ_jm  for x in leaf R_jm
+```
+
+The tree chooses the *regions* by least squares on the pseudo-residuals; the leaf values are then re-optimized for the real loss.
+
+### Squared loss: residuals are residuals
+
+L(y, F) = ½(y − F)². Then ∂L/∂F = −(y − F), so
+
+```text
+r_i = y_i - F_{m-1}(x_i)
+```
+
+the ordinary residual. The best constant F_0 minimizes Σ ½(yᵢ − c)², so F_0 = ȳ, the mean. The best leaf value γ minimizes Σ ½(rᵢ − γ)² over the leaf, so γ is the mean residual in the leaf, which is what a regression tree already stores. For squared loss, gradient boosting is literally "fit a tree to the residuals, add a shrunken copy, repeat".
+
+### Log-loss: residuals are y − p
+
+For binary labels y ∈ {0, 1}, let F be the **log-odds** of class 1 and p = σ(F) = 1/(1 + e^(−F)) the probability. The log-loss (binary cross-entropy, chapter 6.5) is
+
+```text
+L(y, F) = -[ y·log p + (1 - y)·log(1 - p) ]  =  log(1 + e^F) - y·F
+```
+
+The second form follows by substituting log p = F − log(1 + e^F) and log(1 − p) = −log(1 + e^F). Differentiate it:
+
+```text
+∂L/∂F   = e^F / (1 + e^F) - y  =  p - y
+∂²L/∂F² = p·(1 - p)
+```
+
+So the pseudo-residual is rᵢ = yᵢ − pᵢ: the gap between the label and the current predicted probability. A positive example predicted at p = 0.9 has residual 0.1; one predicted at 0.2 has residual 0.8 and pulls hard on the next tree.
+
+**Initial value.** Setting the derivative of Σᵢ L(yᵢ, c) to zero gives σ(c) = ȳ, so F_0 = log(ȳ / (1 − ȳ)), the log-odds of the base rate.
+
+**Leaf values.** The leaf problem has no closed form, so Friedman takes one Newton step from γ = 0. A second-order Taylor expansion (chapter 2.13) of the leaf loss is
+
+```text
+Σ L(y_i, F_i + γ) ≈ Σ [ L(y_i, F_i) + g_i·γ + ½·h_i·γ² ],   g_i = p_i - y_i,  h_i = p_i(1 - p_i)
+```
+
+and setting its derivative in γ to zero gives
+
+```text
+γ_j = -Σ g_i / Σ h_i  =  Σ_{i in leaf} (y_i - p_i)  /  Σ_{i in leaf} p_i(1 - p_i)
+```
+
+This is the leaf rule in Friedman's paper and in scikit-learn's `GradientBoostingClassifier`. XGBoost and LightGBM go one step further and use the same g and h to *choose the splits*, with an L2 penalty λ added to the denominator ([Chen and Guestrin 2016](#references)).
+
+### The knobs
+
+| Hyperparameter | What it controls | Typical starting range |
+| --- | --- | --- |
+| `n_estimators` (M) | number of trees, that is, gradient steps | 100 to several thousand, chosen by early stopping |
+| `learning_rate` (ν) | step size; smaller needs more trees | 0.01 to 0.3 |
+| `max_depth` or `max_leaf_nodes` | tree size; depth d allows interactions of up to d features | depth 2 to 8 |
+| `subsample` | fraction of rows each tree sees (stochastic gradient boosting) | 0.5 to 1.0 |
+| `min_samples_leaf`, L2 penalty | how small or extreme a leaf may be | data dependent |
+
+Unlike a random forest, more trees is not free: training loss keeps falling, and past some point validation loss rises. Learning rate and tree count trade off almost one for one, so fix ν, then pick M by early stopping on a validation set.
+
+## Build it
+
+The code lives in [`src/gboost_scratch.py`](src/gboost_scratch.py). It uses scikit-learn's `DecisionTreeRegressor` only to find the tree regions (chapter 6.10 builds that from scratch); everything that makes it *boosting* is ours.
+
+### Step 1: boosting by hand on six points
+
+A stump that minimizes squared error can be written in a few lines: try every threshold, keep the one with the smallest sum of squared errors.
+
+```python
+import numpy as np
+
+def fit_stump(x, r):
+    """Best single split of x for targets r. Returns (threshold, left value, right value)."""
+    best = None
+    for t in np.unique(x)[:-1]:
+        left, right = r[x <= t], r[x > t]
+        sse = ((left - left.mean()) ** 2).sum() + ((right - right.mean()) ** 2).sum()
+        if best is None or sse < best[0]:
+            best = (sse, t, left.mean(), right.mean())
+    return best[1:]
+
+x = np.arange(1, 7, dtype=float)
+y = np.array([1, 2, 3, 10, 11, 12], dtype=float)
+lr = 0.5
+f = np.full_like(y, y.mean())
+print(f"round 0: F = {f.round(3)}, SSE = {((y - f) ** 2).sum():.3f}")
+for m in range(1, 5):
+    r = y - f
+    t, vl, vr = fit_stump(x, r)
+    f = f + lr * np.where(x <= t, vl, vr)
+    print(f"round {m}: split x <= {t:.0f}, F = {f.round(3)}, SSE = {((y - f) ** 2).sum():.3f}")
+```
+
+Expected output:
+
+```text
+round 0: F = [6.5 6.5 6.5 6.5 6.5 6.5], SSE = 125.500
+round 1: split x <= 3, F = [4.25 4.25 4.25 8.75 8.75 8.75], SSE = 34.375
+round 2: split x <= 3, F = [3.125 3.125 3.125 9.875 9.875 9.875], SSE = 11.594
+round 3: split x <= 2, F = [ 2.312  2.312  3.531 10.281 10.281 10.281], SSE = 5.652
+round 4: split x <= 4, F = [ 2.008  2.008  3.227  9.977 10.891 10.891], SSE = 2.310
+```
+
+Check round 1 by hand: the residuals are ±5.5, ±4.5, ±3.5, the stump's leaf means are ∓4.5, and half of that moves 6.5 to 4.25 and 8.75. Each x ≤ 3 stump halves the gap between the two groups (4.5, then 2.25, then 1.125). After two rounds that gap is no longer the biggest remaining error, the spread inside each group is, so from round 3 the stumps split inside the groups instead. Boosting attacks whatever error is largest *now*.
+
+### Step 2: regression with squared loss
+
+`GradientBoostingRegressorScratch` is Steps 1 and 2 of the algorithm with a real tree. The core of `fit` is four lines:
+
+```text
+residual = y - f
+tree.fit(X, residual)
+f = f + self.learning_rate * tree.predict(X)
+```
+
+We train it on Friedman's synthetic benchmark #1, a nonlinear function of 5 informative inputs plus 5 pure-noise inputs, and hold out validation and test sets.
+
+```python
+import warnings
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from gboost_scratch import GradientBoostingRegressorScratch
+
+X, y = make_friedman1(n_samples=2000, n_features=10, noise=1.0, random_state=0)
+X_train, X_tmp, y_train, y_tmp = train_test_split(X, y, test_size=0.4, random_state=0)
+X_val, X_test, y_val, y_test = train_test_split(X_tmp, y_tmp, test_size=0.5, random_state=0)
+
+gbr = GradientBoostingRegressorScratch(n_estimators=300, learning_rate=0.1, max_depth=3)
+gbr.fit(X_train, y_train)
+for m in [1, 10, 100, 300]:
+    print(f"after {m:>3} trees: train loss {gbr.train_loss_[m - 1]:.3f}")
+rmse = lambda a, b: float(np.sqrt(np.mean((a - b) ** 2)))
+print(f"validation RMSE: {rmse(y_val, gbr.predict(X_val)):.3f}")
+```
+
+Expected output:
+
+```text
+after   1 trees: train loss 11.072
+after  10 trees: train loss 4.823
+after 100 trees: train loss 0.456
+after 300 trees: train loss 0.180
+validation RMSE: 1.373
+```
+
+The training loss (½·mean squared error) falls every round, as gradient descent on a convex loss should. Training loss alone never tells you when to stop.
+
+### Step 3: learning rate versus number of trees
+
+`staged_predict` yields the prediction after each tree, so one fit gives the whole validation curve.
+
+```python
+print(f"{'lr':>5} {'best M':>7} {'best val RMSE':>14} {'val RMSE at M=300':>18}")
+for lr in [1.0, 0.3, 0.1, 0.03]:
+    model = GradientBoostingRegressorScratch(n_estimators=300, learning_rate=lr, max_depth=3).fit(X_train, y_train)
+    curve = [rmse(y_val, p) for p in model.staged_predict(X_val)]
+    best = int(np.argmin(curve))
+    print(f"{lr:>5} {best + 1:>7} {curve[best]:>14.3f} {curve[-1]:>18.3f}")
+```
+
+Expected output:
+
+```text
+   lr  best M  best val RMSE  val RMSE at M=300
+  1.0      24          1.898              2.163
+  0.3      71          1.384              1.399
+  0.1     295          1.372              1.373
+ 0.03     300          1.562              1.562
+```
+
+Read the table row by row. With ν = 1 the model reaches its best validation error after 24 trees and then overfits: by 300 trees the error has grown from 1.90 to 2.16. With ν = 0.3 the best comes later (71 trees) and is much better. With ν = 0.1 the curve is still improving until tree 295 and gives the lowest error. With ν = 0.03, 300 trees are not enough: it is underfitting, and would need roughly three times as many trees. Smaller steps plus more trees usually win, at the cost of training time.
+
+### Step 4: binary classification with log-loss
+
+The classifier works in log-odds. Each round it fits a tree to y − p and then overwrites every leaf with the Newton value Σ(y − p) / Σ p(1 − p). Let us check the derivation numerically first: the pseudo-residual must equal minus the derivative of the loss.
+
+```python
+from gboost_scratch import log_loss_from_logits, sigmoid
+
+yy = np.array([1.0, 0.0, 1.0])
+F = np.array([0.3, -1.2, 2.0])
+eps = 1e-6
+numeric = np.array([(log_loss_from_logits(yy[i:i+1], F[i:i+1] + eps)
+                     - log_loss_from_logits(yy[i:i+1], F[i:i+1] - eps)) / (2 * eps) for i in range(3)])
+print("-dL/dF numeric :", (-numeric).round(6))
+print("y - sigmoid(F) :", (yy - sigmoid(F)).round(6))
+```
+
+Expected output:
+
+```text
+-dL/dF numeric : [ 0.425557 -0.231475  0.119203]
+y - sigmoid(F) : [ 0.425557 -0.231475  0.119203]
+```
+
+Now train it on the breast cancer dataset (569 tumours, 30 numeric features, label 1 = benign).
+
+```python
+from sklearn.datasets import load_breast_cancer
+from sklearn.metrics import accuracy_score, roc_auc_score
+from gboost_scratch import GradientBoostingClassifierScratch
+
+Xc, yc = load_breast_cancer(return_X_y=True)
+Xc_train, Xc_test, yc_train, yc_test = train_test_split(Xc, yc, test_size=0.25, random_state=0, stratify=yc)
+gbc = GradientBoostingClassifierScratch(n_estimators=100, learning_rate=0.1, max_depth=2).fit(Xc_train, yc_train)
+print(f"F_0 = {gbc.init_:.4f} = log-odds of base rate {yc_train.mean():.4f}")
+print(f"train log-loss after 1, 10, 100 trees: {gbc.train_loss_[0]:.4f}, {gbc.train_loss_[9]:.4f}, {gbc.train_loss_[99]:.4f}")
+print(f"test accuracy {accuracy_score(yc_test, gbc.predict(Xc_test)):.4f}, "
+      f"test AUC {roc_auc_score(yc_test, gbc.predict_proba(Xc_test)[:, 1]):.4f}")
+```
+
+Expected output:
+
+```text
+F_0 = 0.5183 = log-odds of base rate 0.6268
+train log-loss after 1, 10, 100 trees: 0.5818, 0.2411, 0.0095
+test accuracy 0.9371, test AUC 0.9871
+```
+
+## Use it
+
+### scikit-learn's GradientBoostingRegressor and GradientBoostingClassifier
+
+These implement the same algorithm, so with the same settings they should give the same model. scikit-learn passes one shared random number generator to all its trees (it only matters for breaking ties between equally good splits); our class does the same, so the regressor should match to the last bit.
+
+```python
+from sklearn.ensemble import GradientBoostingRegressor, GradientBoostingClassifier
+
+sk_reg = GradientBoostingRegressor(n_estimators=300, learning_rate=0.1, max_depth=3, random_state=0).fit(X_train, y_train)
+print("regressor, max |difference| on test:", np.abs(sk_reg.predict(X_test) - gbr.predict(X_test)).max())
+
+sk_clf = GradientBoostingClassifier(n_estimators=100, learning_rate=0.1, max_depth=2, random_state=0).fit(Xc_train, yc_train)
+print("classifier, max |difference| in log-odds on train: "
+      f"{np.abs(sk_clf.decision_function(Xc_train) - gbc.decision_function(Xc_train)).max():.1e}")
+print("classifier, test labels that agree:", (sk_clf.predict(Xc_test) == gbc.predict(Xc_test)).mean())
+```
+
+Expected output:
+
+```text
+regressor, max |difference| on test: 0.0
+classifier, max |difference| in log-odds on train: 3.6e-15
+classifier, test labels that agree: 1.0
+```
+
+On the classifier the training scores agree to rounding error, but a few test *probabilities* differ slightly. The reason is a tie: features such as "worst radius" and "worst area" are monotone functions of each other, so they split the training rows identically and score exactly the same. Which one a tree picks then depends on random draws, and the two thresholds disagree only on test points that fall between them. Same model on the training data, slightly different function elsewhere.
+
+### Histogram-based gradient boosting
+
+`HistGradientBoostingRegressor` and `HistGradientBoostingClassifier` first bucket each feature into at most 255 bins, then search splits over bins instead of sorted values. That makes them far faster on large data (the cost of finding a split no longer depends on the number of distinct values), and they handle missing values natively by learning which side of each split NaNs go to. Early stopping is on by default when there are more than 10,000 rows. They grow trees leaf by leaf, limited by `max_leaf_nodes` (default 31), in the style of LightGBM.
+
+```python
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.linear_model import LinearRegression
+
+models = {
+    "linear regression": LinearRegression(),
+    "random forest (300 trees)": RandomForestRegressor(n_estimators=300, random_state=0, n_jobs=1),
+    "GradientBoosting (sklearn)": sk_reg,
+    "HistGradientBoosting": HistGradientBoostingRegressor(max_iter=300, learning_rate=0.1, random_state=0),
+}
+for name, model in models.items():
+    if name != "GradientBoosting (sklearn)":
+        model.fit(X_train, y_train)
+    print(f"{name:<28} test RMSE {rmse(y_test, model.predict(X_test)):.3f}")
+
+X_missing = X_train.copy()
+rng = np.random.default_rng(0)
+X_missing[rng.random(X_missing.shape) < 0.1] = np.nan          # knock out 10% of the values
+hgb_nan = HistGradientBoostingRegressor(max_iter=300, random_state=0).fit(X_missing, y_train)
+print(f"{'HistGB with 10% NaN in train':<28} test RMSE {rmse(y_test, hgb_nan.predict(X_test)):.3f}")
+```
+
+Expected output:
+
+```text
+linear regression            test RMSE 2.584
+random forest (300 trees)    test RMSE 1.848
+GradientBoosting (sklearn)   test RMSE 1.234
+HistGradientBoosting         test RMSE 1.338
+HistGB with 10% NaN in train test RMSE 1.542
+```
+
+The relationship is nonlinear, so the linear model is worst. Boosting beats the random forest clearly here. A plausible reason: Friedman #1 is y = 10·sin(π·x₁·x₂) + 20·(x₃ − 0.5)² + 10·x₄ + 5·x₅ + noise, mostly a sum of one-feature effects, and a sum of shallow trees builds exactly that kind of function, while each deep random-forest tree must approximate the whole surface at once and averaging cannot remove their shared bias. HistGradientBoosting with default leaf-wise trees is not tuned for this small dataset; the point of the last line is that it trains on data with holes without any imputation step. Do not read a ranking of libraries into one dataset.
+
+### XGBoost, LightGBM, CatBoost
+
+Three libraries dominate production gradient boosting (as of 2026). They are not installed in this book's environment, so the code below is optional and not run.
+
+- **XGBoost** ([Chen and Guestrin 2016](#references)) uses the gradient g and Hessian h of the loss to score splits, adds L1/L2 penalties on leaf values, and handles sparse inputs.
+- **LightGBM** ([Ke et al. 2017](#references)) popularized histogram bins and leaf-wise tree growth, and samples rows by gradient size (GOSS) to train faster.
+- **CatBoost** ([Prokhorenkova et al. 2018](#references)) is built around categorical features: it encodes them with target statistics computed in an "ordered" way that avoids leaking a row's own label into its encoding.
+
+```python
+# no-run  (optional: pip install xgboost lightgbm catboost)
+import xgboost as xgb
+import lightgbm as lgb
+from catboost import CatBoostRegressor
+
+xgb.XGBRegressor(n_estimators=1000, learning_rate=0.05, max_depth=4,
+                 early_stopping_rounds=50).fit(X_train, y_train, eval_set=[(X_val, y_val)])
+lgb.LGBMRegressor(n_estimators=1000, learning_rate=0.05, num_leaves=31).fit(
+    X_train, y_train, eval_set=[(X_val, y_val)], callbacks=[lgb.early_stopping(50)])
+CatBoostRegressor(iterations=1000, learning_rate=0.05, depth=6, verbose=0).fit(
+    X_train, y_train, eval_set=(X_val, y_val), early_stopping_rounds=50)
+```
+
+All three expose the same ideas you built: a loss, a learning rate, a number of rounds chosen by early stopping on a validation set, and limits on tree size.
+
+## Common mistakes
+
+- **Tuning the number of trees on the test set.** Early stopping *is* tuning. Use a separate validation set (or cross-validation), and look at the test set once.
+- **Learning rate 1 by default.** It converges in few trees and overfits quickly, as Step 3 showed. Start at 0.1 or lower and let early stopping pick M.
+- **Deep trees by habit.** Random forests want deep trees; boosting wants shallow ones (depth 2 to 8). Depth sets the order of feature interactions each tree can express; depth 1 gives an additive model.
+- **Treating the output of a log-loss booster as probabilities without checking.** The raw score is a log-odds. `predict_proba` applies the sigmoid, but heavy boosting can still be overconfident; check calibration (chapter 6.6) before using probabilities as risks.
+- **Expecting bit-identical models across libraries.** XGBoost, LightGBM, HistGradientBoosting and GradientBoosting differ in split finding, binning, regularization and defaults. Compare them on validation metrics, not on parameters.
+
+## Summary
+
+- Gradient boosting builds F_M = F_0 + ν·Σ h_m, where each tree h_m is fit to the pseudo-residuals rᵢ = −∂L/∂F at the current predictions: gradient descent in function space.
+- Squared loss: F_0 = mean, rᵢ = yᵢ − Fᵢ, leaf value = mean residual.
+- Log-loss with F = log-odds: F_0 = log(ȳ/(1 − ȳ)), rᵢ = yᵢ − pᵢ, leaf value = Σ(y − p) / Σ p(1 − p), one Newton step.
+- Learning rate and number of trees trade off; use a small ν and choose M by early stopping on validation data. Keep trees shallow.
+- Histogram-based boosting (scikit-learn's HistGradientBoosting, LightGBM, XGBoost's `hist`) bins features for speed and handles missing values natively.
+
+Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
+
+## References
+
+- Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. *Journal of Computer and System Sciences*, 55(1), 119–139. https://doi.org/10.1006/jcss.1997.1504
+- Friedman, J. H. (2001). Greedy function approximation: a gradient boosting machine. *Annals of Statistics*, 29(5), 1189–1232. https://doi.org/10.1214/aos/1013203451
+- Friedman, J. H. (2002). Stochastic gradient boosting. *Computational Statistics & Data Analysis*, 38(4), 367–378. https://doi.org/10.1016/S0167-9473(01)00065-2
+- Chen, T., Guestrin, C. (2016). XGBoost: a scalable tree boosting system. *Proceedings of KDD 2016*, 785–794. https://doi.org/10.1145/2939672.2939785
+- Ke, G., et al. (2017). LightGBM: a highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems 30*.
+- Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., Gulin, A. (2018). CatBoost: unbiased boosting with categorical features. *Advances in Neural Information Processing Systems 31*.
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 8.2.3, "Boosting".
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 6, "Ensemble Learning and Random Forests".
+- scikit-learn developers. Gradient-boosted trees, user guide. https://scikit-learn.org/stable/modules/ensemble.html

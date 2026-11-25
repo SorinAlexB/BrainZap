@@ -1,0 +1,45 @@
+# Self-check for chapter 4.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A MAX node has three MIN children whose leaves are [4, 8, 6], [7, 2, 9] and [1, 5, 3]. What is the root's minimax value?"
+    choices: ["9", "4", "2", "1"]
+    answer: 1
+    why: "Each MIN node takes its smallest leaf: 4, 2, 1. MAX takes the largest of those: 4. Picking 9 assumes MIN cooperates."
+  - q: "At a MAX node during alpha-beta, a child returns v >= beta. Why can the node stop examining children?"
+    choices: ["MAX has found a win", "MIN, higher up, already has an alternative worth beta or less, so it will never allow play to reach this node", "The remaining children are all smaller", "beta is an upper bound on all utilities"]
+    answer: 1
+    why: "beta is what MIN can already guarantee elsewhere. This node is worth at least v >= beta to MAX, so MIN avoids it and its exact value is irrelevant."
+  - q: "Called at the root with alpha = -infinity and beta = +infinity, what does alpha-beta return?"
+    choices: ["An upper bound on the minimax value", "A lower bound", "Exactly the minimax value", "An approximation that improves with better move ordering"]
+    answer: 2
+    why: "Alpha-beta returns the exact value whenever it lies strictly inside the window, and every value lies inside (-inf, inf). Move ordering changes the work, never the result."
+  - q: "With perfect move ordering, alpha-beta on a uniform tree of branching b and depth d evaluates about how many leaves?"
+    choices: ["b^d", "b^(d/2), roughly: b^ceil(d/2) + b^floor(d/2) - 1", "b * d", "d^b"]
+    answer: 1
+    why: "Knuth and Moore's result. The square root of b^d means searching about twice as deep in the same time."
+  - q: "A depth-3 search picks a move that loses in four plies. What is this called?"
+    choices: ["Pruning error", "The horizon effect", "A transposition", "Zugzwang"]
+    answer: 1
+    why: "The consequence lies beyond the search horizon, so the evaluation function at the cut-off cannot see it. Quiescence search and deeper search reduce it."
+  - q: "Why does a transposition table help in tic-tac-toe?"
+    choices: ["It prunes losing moves", "Many move orders reach the same position, and a position's value does not depend on the path, so each position needs evaluating once", "It stores the best opening", "It makes the evaluation function admissible"]
+    answer: 1
+    why: "549,946 tree nodes collapse to 5,478 distinct positions (765 up to symmetry)."
+  - q: "How was the claim 'this tic-tac-toe player never loses' verified in the chapter?"
+    choices: ["By 200 games against a random opponent", "By exploring every possible opponent move sequence against the player's chosen moves and finding no loss", "By measuring its win rate", "By proving alpha-beta is correct"]
+    answer: 1
+    why: "Games against a random player are only evidence; the exhaustive check covers every opponent strategy and is a proof."
+cards:
+  - front: "Minimax recursion"
+    back: "utility(s) at terminal states; otherwise max over children at MAX's turn, min over children at MIN's turn."
+  - front: "alpha and beta in alpha-beta search"
+    back: "alpha: best value MAX can already guarantee on the path; beta: best value MIN can already guarantee. Prune when alpha >= beta."
+  - front: "Alpha-beta best case (Knuth and Moore 1975)"
+    back: "b^ceil(d/2) + b^floor(d/2) - 1 leaves for a perfectly ordered uniform tree, versus b^d for minimax."
+  - front: "Tic-tac-toe facts"
+    back: "Value 0 (draw); 255,168 games; 549,946 game-tree nodes; 5,478 distinct positions; 765 up to symmetry."
+  - front: "Evaluation function"
+    back: "A heuristic estimate of a position's minimax value, used at the depth limit (Shannon 1950)."
+  - front: "Horizon effect"
+    back: "A depth-limited search misjudges a move because the decisive consequence lies just beyond its depth limit."
+  - front: "Quiescence search"
+    back: "Extending the search past the depth limit in unstable positions (pending captures or threats) before applying the evaluation function."

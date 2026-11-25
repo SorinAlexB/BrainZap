@@ -1,0 +1,292 @@
+# 6.5 Logistic regression
+
+> Track: **Core** · Time: ~90 min · Prerequisites: [6.2 Linear regression](../02-linear-regression/README.md), [6.4 Regularization](../04-regularization/README.md), [3.9 Estimation: MLE and MAP](../../03-probability-and-statistics/09-mle-and-map/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md)
+>
+> You will be able to: derive the log-loss of logistic regression from maximum likelihood, derive its gradient and Hessian, fit it by gradient descent and by Newton's method, explain why perfectly separable data break the unpenalized model, and reproduce scikit-learn's `LogisticRegression` coefficients by matching its `C` parameter.
+
+**Origin.** The logistic curve comes from Pierre-François Verhulst's models of population growth in the 1830s and 1840s ([Cramer 2002](#references)). Joseph Berkson coined the word "logit" in 1944 for the log-odds transform used in bioassay ([Berkson 1944](#references)), and David Cox's 1958 paper set out logistic regression for binary outcomes in the form used today ([Cox 1958](#references)).
+
+## Why this matters
+
+Many decisions need a probability, not just a label: approve a loan if the default risk is under 3%, send a patient for a biopsy if the cancer risk is above 10%, show the ad with the highest expected click value. Logistic regression turns a linear score into a probability that is often reasonably well calibrated, trains in milliseconds, and has coefficients you can read as changes in log-odds. It is the default first classifier, the output layer of most neural networks for binary tasks, and the clearest place to learn cross-entropy loss, which you will minimize for the rest of the book.
+
+## Intuition
+
+A linear score z = w·x + b can be any number, but a probability must lie in [0, 1]. Logistic regression squashes the score with the **sigmoid** σ(z) = 1/(1 + e^(−z)):
+
+| z | −4 | −2 | 0 | 2 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| σ(z) | 0.018 | 0.119 | 0.5 | 0.881 | 0.982 |
+
+Score 0 means a coin flip; each step of +2 in the score moves you most of the way to certainty. Run backwards, the score is the **log-odds**: if p = σ(z) then z = log(p/(1 − p)). So the model says "the log-odds are linear in x": increasing feature xⱼ by one unit adds wⱼ to the log-odds, which multiplies the odds by e^(wⱼ). With wⱼ = 0.7, each unit roughly doubles the odds (e^0.7 ≈ 2.01).
+
+To train it, we ask the probabilities to be honest: when the label is 1 the model should have said a high p, when it is 0 a low p. The penalty for saying p when the truth was 1 is −log p: nearly 0 for p = 0.99, 2.3 for p = 0.1, and unbounded as p → 0. Confident and wrong is punished hardest.
+
+## The idea, precisely
+
+**Model.** For input x ∈ ℝᵖ, label y ∈ {0, 1}:
+
+```text
+P(y = 1 | x) = p(x) = σ(wᵀx + b),     σ(z) = 1 / (1 + e^(−z))
+```
+
+The **decision boundary** p = 0.5 is the hyperplane wᵀx + b = 0, so logistic regression is a linear classifier.
+
+**Loss from maximum likelihood.** Each label is a Bernoulli draw with probability pᵢ = p(xᵢ), so P(yᵢ | xᵢ) = pᵢ^(yᵢ) (1 − pᵢ)^(1−yᵢ). The negative log-likelihood of the data is
+
+```text
+NLL(w, b) = Σᵢ ℓᵢ,     ℓᵢ = −[ yᵢ log pᵢ + (1 − yᵢ) log(1 − pᵢ) ]
+```
+
+ℓᵢ is the **log-loss** or **binary cross-entropy**: the cross-entropy between the true label distribution and the predicted one ([3.14](../../03-probability-and-statistics/14-information-theory/README.md)). Writing it in terms of the score zᵢ = wᵀxᵢ + b, and using log σ(z) = −log(1 + e^(−z)) and log(1 − σ(z)) = −z − log(1 + e^(−z)), it simplifies to
+
+```text
+ℓᵢ = log(1 + e^(zᵢ)) − yᵢ zᵢ
+```
+
+which is how you should compute it: `np.logaddexp(0, z) - y * z` never takes the log of 0.
+
+**The gradient, derived.** Two facts. First, the sigmoid's derivative is σ'(z) = σ(z)(1 − σ(z)) (differentiate (1 + e^(−z))⁻¹: e^(−z)/(1 + e^(−z))², which factors as σ(z) · e^(−z)/(1 + e^(−z)) = σ(z)(1 − σ(z))). Second, from the simplified form, dℓᵢ/dzᵢ = e^(zᵢ)/(1 + e^(zᵢ)) − yᵢ = σ(zᵢ) − yᵢ = pᵢ − yᵢ. By the chain rule, with ∂zᵢ/∂w = xᵢ and ∂zᵢ/∂b = 1:
+
+```text
+∇_w NLL = Σᵢ (pᵢ − yᵢ) xᵢ = Xᵀ(p − y),        ∂NLL/∂b = Σᵢ (pᵢ − yᵢ)
+```
+
+This is the same shape as linear regression's gradient Xᵀ(ŷ − y), with predicted probabilities in place of predicted values. It is not a coincidence: both are generalized linear models with their "canonical" link.
+
+**Hessian and convexity.** Differentiating again, ∂pᵢ/∂w = pᵢ(1 − pᵢ) xᵢ, so
+
+```text
+H = Σᵢ pᵢ(1 − pᵢ) xᵢ xᵢᵀ = Xᵀ S X,      S = diag(pᵢ(1 − pᵢ))
+```
+
+All weights pᵢ(1 − pᵢ) are positive, so vᵀHv = Σ pᵢ(1 − pᵢ)(xᵢᵀv)² ≥ 0: the NLL is convex, and any local minimum is global. There is no closed form, because setting Xᵀ(σ(Xw) − y) = 0 is a nonlinear equation in w.
+
+**Two solvers.**
+
+- *Gradient descent*: θ ← θ − η∇. Since pᵢ(1 − pᵢ) ≤ 1/4, the Hessian is at most XᵀX/4, so η = 4/λ_max(XᵀX) is always a safe step.
+- *Newton's method*: θ ← θ − H⁻¹∇. It uses curvature, so near the optimum it converges quadratically (the number of correct digits roughly doubles each step). Rearranged, each Newton step solves a weighted least-squares problem, (XᵀSX)θ_new = XᵀS z̃ with "working response" z̃ = Xθ + S⁻¹(y − p), which is why statisticians call it **iteratively reweighted least squares (IRLS)**. Each step costs a p × p solve, cheap for tens or hundreds of features.
+
+**Separable data break maximum likelihood.** If some hyperplane separates the classes perfectly, scaling its weights up pushes every pᵢ toward its label and the NLL toward 0, without ever reaching it. The maximum likelihood estimate does not exist: the weights grow forever. This is common with many features and few rows. A penalty fixes it.
+
+**Regularization in scikit-learn's convention.** `LogisticRegression` with its default L2 penalty minimizes
+
+```text
+J(w, b) = ½ ‖w‖² + C · Σᵢ ℓᵢ
+```
+
+C is the *inverse* of the regularization strength: large C means little regularization, and C = ∞ (`C=np.inf`) means none. Equivalently it minimizes Σℓᵢ + (1/(2C))‖w‖², which is ridge-style regularization with strength λ = 1/C on the summed loss, or λ = 1/(nC) on the mean loss. The intercept is not penalized by the default `lbfgs` solver (the `liblinear` solver does penalize it, a source of surprising differences). The gradient and Hessian just pick up the penalty: ∇_w J = C·Xᵀ(p − y) + w and H_J = C·XᵀSX + I on the w block. As in 6.4, standardize features first so the penalty treats them alike.
+
+**More than two classes.** **Softmax regression** (multinomial logistic regression) gives each class k its own score zₖ = wₖᵀx + bₖ and sets P(y = k | x) = e^(zₖ) / Σⱼ e^(zⱼ). Its loss is the categorical cross-entropy −log P(y = true class | x), and its gradient with respect to wₖ is Σᵢ (pᵢₖ − [yᵢ = k]) xᵢ, the same "prediction minus truth" pattern. scikit-learn uses it for three or more classes (exercise 5 builds it).
+
+## Build it
+
+The code is in [`src/logreg_scratch.py`](src/logreg_scratch.py). The data: scikit-learn's breast cancer set, 569 tumours described by 30 measurements of cell nuclei from images, labelled malignant (0) or benign (1). We split once, stratified by label, and standardize using the training statistics only.
+
+```python
+import numpy as np
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+data = load_breast_cancer()
+X_tr, X_te, y_tr, y_te = train_test_split(data.data, data.target, test_size=0.25,
+                                          random_state=0, stratify=data.target)
+scaler = StandardScaler().fit(X_tr)
+X_tr, X_te = scaler.transform(X_tr), scaler.transform(X_te)
+print(X_tr.shape, X_te.shape, "class counts:", np.bincount(data.target), data.target_names)
+```
+
+```text
+(426, 30) (143, 30) class counts: [212 357] ['malignant' 'benign']
+```
+
+### Step 1: a sigmoid and a log-loss that do not overflow
+
+```python
+from logreg_scratch import log_loss_from_logits, sigmoid
+
+z = np.array([-800.0, -2.0, 0.0, 2.0, 800.0])
+print("sigmoid:", sigmoid(z).round(4))
+
+with np.errstate(over="ignore", divide="ignore"):
+    p_naive = 1 / (1 + np.exp(-np.array([-800.0, 800.0])))
+    print("naive log-loss for y=1 at z=-800, y=0 at z=800:", -np.log(p_naive[0]), -np.log(1 - p_naive[1]))
+print("stable log-loss:", log_loss_from_logits(np.array([1, 0]), np.array([-800.0, 800.0])))
+```
+
+```text
+sigmoid: [0.     0.1192 0.5    0.8808 1.    ]
+naive log-loss for y=1 at z=-800, y=0 at z=800: inf inf
+stable log-loss: [800. 800.]
+```
+
+A confidently wrong score of 800 should cost 800, not infinity. The naive version rounds p to exactly 0 or 1 and then takes log 0. The `logaddexp` form never forms p at all.
+
+### Step 2: check the gradient
+
+```python
+from logreg_scratch import gradient, objective
+
+theta = np.random.default_rng(0).normal(size=31) * 0.1      # (b, w)
+h = 1e-6
+numeric = np.array([(objective(theta + h * e, X_tr, y_tr, 1.0) - objective(theta - h * e, X_tr, y_tr, 1.0)) / (2 * h)
+                    for e in np.eye(31)])
+analytic = gradient(theta, X_tr, y_tr, 1.0)
+print(f"max relative difference: {np.abs(numeric - analytic).max() / np.abs(analytic).max():.0e}")
+```
+
+```text
+max relative difference: 3e-10
+```
+
+### Step 3: gradient descent versus Newton
+
+```python
+from logreg_scratch import fit_gradient_descent, fit_newton
+
+theta_newton, iters = fit_newton(X_tr, y_tr, C=1.0)
+print(f"Newton: {iters} iterations, objective {objective(theta_newton, X_tr, y_tr, 1.0):.6f}")
+
+theta_gd, hist = fit_gradient_descent(X_tr, y_tr, C=1.0, n_iter=5000)
+print("gradient descent objective after 0, 10, 100, 1000, 5000 steps:",
+      [round(hist[k], 3) for k in (0, 10, 100, 1000, 5000)])
+print(f"max |theta_gd - theta_newton| after 5000 steps: {np.abs(theta_gd - theta_newton).max():.4f}")
+```
+
+```text
+Newton: 10 iterations, objective 27.059159
+gradient descent objective after 0, 10, 100, 1000, 5000 steps: [295.281, 62.716, 32.681, 27.242, 27.059]
+max |theta_gd - theta_newton| after 5000 steps: 0.0065
+```
+
+The starting objective is 426 · log 2 = 295.28 (every p = 0.5). Newton reaches machine precision in 10 steps. Gradient descent with the safe step size gets the objective right to three decimals after 5,000 steps, but its weights are still off in the third decimal: the objective is flat along some directions, the correlated-feature problem again.
+
+### Step 4: what C does
+
+```python
+from logreg_scratch import LogisticRegressionScratch
+
+print(f"{'C':>6} {'||w||':>6} {'test acc':>8} {'Newton iters':>12}")
+for C in [0.001, 0.01, 0.1, 1, 10, 100]:
+    m = LogisticRegressionScratch(C=C).fit(X_tr, y_tr)
+    acc = (m.predict(X_te) == y_te).mean()
+    print(f"{C:>6} {np.linalg.norm(m.coef_):>6.2f} {acc:>8.3f} {m.n_iter_:>12}")
+```
+
+```text
+     C  ||w|| test acc Newton iters
+ 0.001   0.29    0.881            5
+  0.01   0.81    0.951            7
+   0.1   1.79    0.958            9
+     1   3.60    0.958           10
+    10   8.56    0.951           12
+   100  24.22    0.951           15
+```
+
+Small C shrinks the weights toward zero (all probabilities near the base rate), large C lets them grow. Accuracy on 143 test tumours is flat from C = 0.01 to 100: a difference of one tumour is 0.007. Choosing C properly needs cross-validation and a better metric than accuracy ([6.6](../06-evaluation-metrics/README.md), [6.7](../07-cross-validation-and-tuning/README.md)).
+
+### Step 5: separable data
+
+Forty points labelled by the sign of x₁ + x₂: a line separates them perfectly.
+
+```python
+rng = np.random.default_rng(1)
+X_sep = rng.normal(size=(40, 2))
+y_sep = (X_sep[:, 0] + X_sep[:, 1] > 0).astype(float)
+
+for n_iter in [10, 100, 1000, 10000]:
+    th, hist = fit_gradient_descent(X_sep, y_sep, C=np.inf, n_iter=n_iter)
+    print(f"no penalty, {n_iter:>5} steps: ||w|| = {np.linalg.norm(th[1:]):6.2f}, NLL = {hist[-1]:.3f}")
+th, _ = fit_newton(X_sep, y_sep, C=1.0)
+print("C = 1: w =", th[1:].round(3))
+```
+
+```text
+no penalty,    10 steps: ||w|| =   3.84, NLL = 7.406
+no penalty,   100 steps: ||w|| =   9.09, NLL = 3.511
+no penalty,  1000 steps: ||w|| =  20.41, NLL = 1.698
+no penalty, 10000 steps: ||w|| =  48.52, NLL = 0.635
+C = 1: w = [1.749 2.06 ]
+```
+
+Without a penalty the weights keep growing and the loss keeps shrinking toward 0; the direction converges (toward the maximum-margin separator, a fact connected to support vector machines in [6.13](../13-support-vector-machines/README.md)) but the length never does ([Soudry et al. 2018](#references)). Our `fit_newton` with C = ∞ fails outright on these data with a "singular matrix" error: after a few large steps every pᵢ(1 − pᵢ) underflows toward 0 and so does the Hessian. With C = 1 the solution is finite and unique.
+
+## Use it
+
+`LogisticRegression` minimizes the same J. Its default solver, L-BFGS, is a quasi-Newton method that stops at `tol=1e-4`; the `newton-cholesky` solver is our Newton method, so with a tight tolerance the two agree to rounding error.
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+ours = LogisticRegressionScratch(C=1.0).fit(X_tr, y_tr)
+for solver, tol in [("lbfgs", 1e-4), ("lbfgs", 1e-10), ("newton-cholesky", 1e-12)]:
+    sk = LogisticRegression(C=1.0, solver=solver, tol=tol, max_iter=10_000).fit(X_tr, y_tr)
+    diff = np.abs(sk.coef_[0] - ours.coef_).max()
+    print(f"{solver:>15} tol={tol:.0e}: max |coef diff| {'< 1e-12' if diff < 1e-12 else f'= {diff:.1e}'}, "
+          f"same test predictions: {np.array_equal(sk.predict(X_te), ours.predict(X_te))}")
+
+sk = LogisticRegression(C=1.0, solver="newton-cholesky", tol=1e-12).fit(X_tr, y_tr)
+print("max |predict_proba diff| < 1e-12:", np.abs(sk.predict_proba(X_te) - ours.predict_proba(X_te)).max() < 1e-12)
+```
+
+```text
+          lbfgs tol=1e-04: max |coef diff| = 8.6e-03, same test predictions: True
+          lbfgs tol=1e-10: max |coef diff| = 5.1e-07, same test predictions: True
+newton-cholesky tol=1e-12: max |coef diff| < 1e-12, same test predictions: True
+max |predict_proba diff| < 1e-12: True
+```
+
+With the default tolerance, coefficients agree to about 10⁻², plenty for prediction. If you compare implementations, match the objective (C, penalty, intercept handling) and tighten the tolerance before suspecting a bug.
+
+For unpenalized fits with standard errors and p-values, `statsmodels` maximizes the plain likelihood. On five features (too few to separate the classes), our Newton fit with C = ∞ matches it and scikit-learn with `C=np.inf`:
+
+```python
+import statsmodels.api as sm
+
+X5_tr = X_tr[:, :5]
+theta_ml, _ = fit_newton(X5_tr, y_tr, C=np.inf)
+sm_fit = sm.Logit(y_tr, sm.add_constant(X5_tr)).fit(disp=0)
+sk_ml = LogisticRegression(C=np.inf, tol=1e-12, max_iter=10_000).fit(X5_tr, y_tr)
+print("features:", [str(f) for f in data.feature_names[:5]])
+print("our MLE:", theta_ml.round(3))
+print("statsmodels agrees:", np.allclose(sm_fit.params, theta_ml, atol=1e-8),
+      "| sklearn C=inf agrees:", np.allclose(sk_ml.coef_[0], theta_ml[1:], atol=1e-4))
+```
+
+```text
+features: ['mean radius', 'mean texture', 'mean perimeter', 'mean area', 'mean smoothness']
+our MLE: [ -0.703  24.583  -1.581 -16.218 -16.467  -1.684]
+statsmodels agrees: True | sklearn C=inf agrees: True
+```
+
+Notice the coefficients: +24.6 for radius, −16.2 for perimeter, −16.5 for area. Radius, perimeter, and area of the same nucleus are almost deterministic functions of each other, so, as with s1 and s2 in 6.2, the individual unpenalized weights are unstable and should not be read as effects. Larger nuclei are *more* likely malignant; no single one of these signs says that cleanly.
+
+## Common mistakes
+
+- **Reading C as the regularization strength.** It is the inverse. `C=0.01` is strong regularization; `C=100` is weak. The default `C=1.0` is a real penalty, which surprises people who expect plain maximum likelihood.
+- **Computing log-loss as `-np.log(p)` after the sigmoid.** p rounds to 0 or 1 for large scores and the loss becomes infinite or NaN. Work with scores (logits) and `logaddexp`, which is what `torch.nn.BCEWithLogitsLoss` does too.
+- **Forgetting to scale.** Unscaled features make the penalty uneven and slow down gradient-based solvers; `lbfgs` then hits `max_iter` and warns about convergence.
+- **Treating 0.5 as the only threshold.** The model outputs probabilities; the right cut-off depends on the costs of each kind of error ([6.6](../06-evaluation-metrics/README.md)).
+- **Trusting huge coefficients.** Very large weights mean either separable data (the MLE does not exist) or strongly correlated features. Both call for regularization, not interpretation.
+
+## Summary
+
+- Logistic regression models P(y = 1 | x) = σ(wᵀx + b); the log-odds are linear in x, and the decision boundary is a hyperplane.
+- Maximum likelihood gives the log-loss ℓ = log(1 + e^z) − yz; its gradient is Xᵀ(p − y) and its Hessian XᵀSX with S = diag(p(1 − p)), so the problem is convex.
+- Newton's method (IRLS) converges in about ten steps on moderate problems; gradient descent is cheaper per step but slow on ill-conditioned data.
+- On separable data the unpenalized weights diverge; L2 regularization gives a unique finite solution.
+- scikit-learn minimizes ½‖w‖² + C·Σℓᵢ with an unpenalized intercept; C is the inverse strength, and C = ∞ means no penalty.
+
+Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
+
+## References
+
+- Berkson, J. (1944). Application of the logistic function to bio-assay. *Journal of the American Statistical Association*, 39(227), 357–365. https://doi.org/10.1080/01621459.1944.10500699
+- Cox, D. R. (1958). The regression analysis of binary sequences. *Journal of the Royal Statistical Society, Series B*, 20(2), 215–242. https://doi.org/10.1111/j.2517-6161.1958.tb00292.x
+- Cramer, J. S. (2002). The origins of logistic regression. Tinbergen Institute Discussion Paper.
+- Soudry, D., Hoffer, E., Nacson, M. S., Gunasekar, S., Srebro, N. (2018). The implicit bias of gradient descent on separable data. *Journal of Machine Learning Research*, 19(70), 1–57.
+- McCullagh, P., Nelder, J. A. (1989). *Generalized Linear Models*, 2nd ed. Chapman and Hall. Chapter 4 (binary data) and Section 2.5 (iteratively reweighted least squares).
+- Street, W. N., Wolberg, W. H., Mangasarian, O. L. (1993). Nuclear feature extraction for breast tumor diagnosis. *Proc. SPIE 1905, Biomedical Image Processing and Biomedical Visualization*, 861–870. https://doi.org/10.1117/12.148698 (source of the breast cancer data set).
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 4.3, "Logistic Regression".
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 4, section on logistic regression.

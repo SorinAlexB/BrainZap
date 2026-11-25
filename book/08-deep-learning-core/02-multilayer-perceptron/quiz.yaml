@@ -1,0 +1,45 @@
+# Self-check for chapter 8.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A batch X has shape (128, 20) and a dense layer has W of shape (20, 50) and b of shape (50,). What is the shape of X @ W + b?"
+    choices: ["(20, 50)", "(128, 50)", "(128, 20)", "It fails: b cannot be added to a matrix"]
+    answer: 1
+    why: "(128, 20) @ (20, 50) is (128, 50); b is broadcast, added to each of the 128 rows."
+  - q: "You stack five nn.Linear layers with no activation between them. What can the network represent?"
+    choices: ["Anything a five-layer MLP can", "Only affine (linear plus bias) functions of the input", "Only functions with five or fewer bends", "Nothing: it cannot be trained"]
+    answer: 1
+    why: "The composition of affine maps is affine: X W1 W2 ... + const. Depth without non-linearity adds parameters but no expressive power."
+  - q: "In the XOR network, the hidden layer maps (0,1) and (1,0) both to (1,1). Why does this help?"
+    choices: ["It reduces the number of parameters", "In the new coordinates the classes are linearly separable, so the output unit can finish the job", "It makes the gradient larger", "It removes the bias"]
+    answer: 1
+    why: "Hidden layers change the representation. After the change, one line separates (1,1) from (0,1) and (1,0)."
+  - q: "What does the universal approximation theorem guarantee?"
+    choices: ["Gradient descent finds a network within epsilon of any continuous function", "Some one-hidden-layer network is within epsilon of a given continuous function on a bounded set", "A network with n hidden units has error O(1/n)", "Deep networks generalise better than shallow ones"]
+    answer: 1
+    why: "It is an existence result about representation only. It says nothing about width, training or generalisation."
+  - q: "Logits for one example are [1000, 1001, 999]. What does a correct softmax implementation do?"
+    choices: ["Returns nan because exp(1000) overflows", "Subtracts the maximum first and returns about [0.245, 0.665, 0.090]", "Returns [1/3, 1/3, 1/3]", "Divides each logit by their sum"]
+    answer: 1
+    why: "softmax is unchanged by a constant shift, so compute it on [-1, 0, -2]: e^-1, 1, e^-2 normalised gives about 0.245, 0.665, 0.090."
+  - q: "You copy weights from scikit-learn's coefs_[0] (shape (64, 32)) into a PyTorch nn.Linear(64, 32). What must you do?"
+    choices: ["Copy it as is", "Transpose it, because nn.Linear.weight has shape (out, in) = (32, 64)", "Reshape it to (32, 64) with .reshape", "Negate it"]
+    answer: 1
+    why: "PyTorch computes x @ W.T + b with W of shape (out, in). reshape would scramble the entries instead of transposing."
+  - q: "For a binary classifier, why is one sigmoid output enough instead of two softmax outputs?"
+    choices: ["Softmax cannot handle two classes", "A two-class softmax equals sigmoid(z1 - z2): only the difference of the logits matters", "The sigmoid is more accurate", "It is not: two outputs are always better"]
+    answer: 1
+    why: "Dividing through by e^{z1} shows softmax([z1, z2])_1 = 1 / (1 + e^{-(z1 - z2)}). One logit carries all the information."
+cards:
+  - front: "Forward pass of a dense layer for a batch"
+    back: "H = phi(X W + b), with X (N, n_in), W (n_in, n_out), b (n_out,) broadcast over the N rows."
+  - front: "Why an MLP needs non-linear activations"
+    back: "Composed affine maps are affine, so without phi any depth collapses to one linear layer."
+  - front: "Softmax and its stability trick"
+    back: "softmax(z)_k = exp(z_k) / sum_j exp(z_j); subtract max(z) first, which leaves the result unchanged and prevents overflow."
+  - front: "Parameters of a dense layer"
+    back: "n_in * n_out weights plus n_out biases."
+  - front: "Universal approximation theorem (Cybenko 1989, Hornik et al. 1989)"
+    back: "One hidden layer of sigmoidal (or any non-polynomial) units can approximate any continuous function on a compact set to any accuracy, given enough units."
+  - front: "XOR as a two-layer threshold network"
+    back: "XOR(x1, x2) = AND(OR(x1, x2), NAND(x1, x2)): two hidden units, one output unit."
+  - front: "nn.Linear weight shape vs scikit-learn coefs_"
+    back: "PyTorch: (out, in), computes x @ W.T + b. scikit-learn: (in, out), computes X @ W + b."

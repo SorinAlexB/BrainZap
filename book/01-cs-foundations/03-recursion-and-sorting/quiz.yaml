@@ -1,0 +1,47 @@
+# Self-check for chapter 1.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A recursive function on a list of n items calls itself once on the list minus its first item. Apart from the time, what else grows with n?"
+    choices: ["Nothing; recursion is free", "The call stack: O(n) frames, and Python raises RecursionError near depth 1,000", "Only the heap memory used by the list", "The number of base cases"]
+    answer: 1
+    why: "Each active call keeps a stack frame until it returns, so depth n needs O(n) stack memory. CPython's default limit is 1,000 frames. Merge sort avoids the problem because its depth is only log2 n."
+  - q: "What does the master theorem give for T(n) = 2T(n/2) + n?"
+    choices: ["Theta(n)", "Theta(n log n)", "Theta(n^2)", "Theta(log n)"]
+    answer: 1
+    why: "a = 2, b = 2, d = 1 and log2 2 = 1 = d, the balanced case: every level of the recursion does n work and there are log2 n levels."
+  - q: "Quicksort that always uses the first item as pivot is given an already sorted list of n items. How many comparisons does it make?"
+    choices: ["About n log2 n", "n - 1", "n(n-1)/2", "About 1.39 n log2 n"]
+    answer: 2
+    why: "Every pivot is the smallest remaining item, so each partition removes only one item: (n-1) + (n-2) + ... + 1 = n(n-1)/2. A random pivot gives about 1.39 n log2 n expected on every input."
+  - q: "Why can no comparison-based sort guarantee fewer than about n log2 n comparisons?"
+    choices: ["Because merge sort is the best anyone has found so far", "Because k yes/no comparisons distinguish at most 2^k of the n! possible orderings, so k >= log2(n!) = Theta(n log n)", "Because each item must be moved log n times", "Because computers process one comparison per clock cycle"]
+    answer: 1
+    why: "This is a proof about every possible comparison algorithm, not a statement about the ones known today. Non-comparison sorts such as counting sort on small integers can beat it."
+  - q: "You sort customer records by signup date, then by country, and want customers within each country to stay in signup-date order. What property of the second sort do you need?"
+    choices: ["It must be in place", "It must be stable", "It must be O(n)", "It must be recursive"]
+    answer: 1
+    why: "A stable sort keeps equal keys (same country) in their existing order, which is the signup-date order from the first sort. Python's sorted is stable; np.sort is stable only with kind='stable'."
+  - q: "You need the median of 10 million floats. What is the cheapest correct approach?"
+    choices: ["np.sort then take the middle: O(n log n)", "np.partition (or np.median, which partitions internally): O(n) on average", "A Python for loop that tracks the middle value", "Binary search on the unsorted array"]
+    answer: 1
+    why: "Selection (quickselect, introselect) finds the k-th item without sorting everything, in linear expected time. Binary search needs sorted input."
+  - q: "On already sorted input, which of these makes the fewest comparisons?"
+    choices: ["Merge sort", "Random-pivot quicksort", "Insertion sort", "They all make n log2 n"]
+    answer: 2
+    why: "Insertion sort compares each new item with its left neighbour once and stops: n - 1 comparisons. That is why Timsort uses insertion sort on short runs and looks for existing sorted runs."
+cards:
+  - front: "The two parts every recursive function needs"
+    back: "A base case that returns without recursing, and a recursive case that calls itself on a strictly smaller input."
+  - front: "Master theorem for T(n) = a T(n/b) + Theta(n^d)"
+    back: "d > log_b a: Theta(n^d). d = log_b a: Theta(n^d log n). d < log_b a: Theta(n^(log_b a))."
+  - front: "Merge sort: time, extra memory, stability"
+    back: "Theta(n log n) in every case, O(n) extra memory, stable."
+  - front: "Quicksort: expected and worst-case time"
+    back: "Expected Theta(n log n) (about 1.39 n log2 n comparisons with a random pivot); worst case Theta(n^2)."
+  - front: "Lower bound for comparison sorting"
+    back: "ceil(log2(n!)) comparisons in the worst case, which is Theta(n log n)."
+  - front: "Stable sort"
+    back: "A sort that keeps items with equal keys in their original relative order."
+  - front: "CPython's default recursion limit"
+    back: "1000 frames (sys.getrecursionlimit()); deeper recursion raises RecursionError."
+  - front: "NumPy call for the k-th smallest element or a top-k without a full sort"
+    back: "np.partition / np.argpartition: O(n) on average."

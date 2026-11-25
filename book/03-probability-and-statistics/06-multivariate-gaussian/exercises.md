@@ -1,0 +1,10 @@
+# Exercises: 3.6 The multivariate Gaussian
+
+Solutions are in [`solutions/mvn_gaussian_solutions.py`](solutions/mvn_gaussian_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: Cholesky by hand.** Compute the Cholesky factor of Σ = [[4, 2], [2, 3]] with pencil and paper using the row-by-row formulas, then check with `cholesky`. What is det Σ, read off from L?
+2. **Easy: a conditional probability.** In the chapter's height–weight model, what is P(weight > 90 kg)? What is P(weight > 90 kg | height = 190 cm)? Use `conditional` and `scipy.stats.norm`.
+3. **Medium: outlier radius by dimension.** For d = 1, 2, 3 and 10, find the Mahalanobis radius r such that 95% of a d-dimensional Gaussian lies within distance r of the mean. Confirm the d = 3 value by sampling from a 3-D Gaussian with a non-diagonal covariance of your choice.
+4. **Medium: normal marginals, not jointly normal.** Let X ~ N(0, 1), S = ±1 with probability 1/2 each, independent of X, and Y = S·X. Show by simulation that Y looks standard normal (KS test) and that Corr[X, Y] ≈ 0, yet P(X + Y = 0) = 1/2. Explain why this does not contradict "uncorrelated Gaussians are independent".
+5. **Hard: conditioning is regression.** Take a 3-D Gaussian with a covariance of your choice. Compute the conditional mean coefficients K = Σ_ab Σ_bb⁻¹ for x_a = first coordinate and x_b = the other two. Draw 200,000 samples and fit a least-squares linear regression of x_a on x_b (with intercept, `np.linalg.lstsq`). Show that the fitted slopes approach K, the intercept approaches μ_a − Kμ_b, and the residual variance approaches Σ_a|b.
+6. **Hard: whitening.** Write `whiten(X)` that maps data with sample mean m and sample covariance S = LLᵀ to L⁻¹(x − m) for each row, using triangular solves rather than an inverse. Show that the result has mean 0 and identity sample covariance on the iris data. Show also that the squared Euclidean norm of each whitened row equals that row's squared Mahalanobis distance.

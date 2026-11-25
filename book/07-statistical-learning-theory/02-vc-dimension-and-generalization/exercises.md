@@ -1,0 +1,9 @@
+# Exercises: 7.2 VC dimension and generalization bounds
+
+Solutions are in [`solutions/vc_solutions.py`](solutions/vc_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: axis-aligned rectangles.** Let H be all rectangles [a₁, b₁] × [a₂, b₂] in the plane, labelling points inside as 1. Write `rectangle_realizable(X, y)` (hint: the smallest rectangle around the positives is the best candidate). Check by brute force that the four points (±1, 0), (0, ±1) are shattered. Then argue that no five points are: among five points, one is not the unique leftmost, rightmost, lowest or highest point.
+2. **Medium: unions of two intervals.** Let H be all sets [a, b] ∪ [c, d] on the real line. Write `two_intervals_realizable(x, y)` and use it to show that 4 points are shattered and 5 are not. What is the VC dimension of unions of k intervals?
+3. **Medium: a sample size from the VC bound.** Write `vc_sample_size(d, eps, delta)`, the smallest m ≥ d for which `vc_generalization_bound(m, d, delta) <= eps`. (The bound decreases in m for m ≥ d; say why.) Evaluate it for half-planes (d = 3), ε = 0.1, δ = 0.05, and compare with the 1/ε² scaling of the fundamental theorem by also evaluating ε = 0.05.
+4. **Medium: how tight is (em/d)^d?** Write `sauer_ratio(m, d)` returning (Σ_{i≤d} C(m, i)) / (em/d)^d. Confirm that it is at most 1 for all 1 ≤ d ≤ m ≤ 60, and print how far below 2^m the Sauer-Shelah bound is for d = 10 and m = 20, 50, 100.
+5. **Hard: one parameter, infinite VC dimension.** For H = {x ↦ 1[sin(θx) > 0] : θ > 0}, implement `sin_theta_for(labels)` that returns θ = π(1 + Σᵢ (1 − yᵢ) 10ⁱ) and `sin_labels(theta, x)`, and verify that the points xᵢ = 10⁻ⁱ, i = 1, ..., 5 are shattered. Then explain why the construction does not contradict the fundamental theorem's claim that finite VC dimension is necessary for learning.

@@ -1,0 +1,45 @@
+# Self-check for chapter 2.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why does partial pivoting pick the entry with the largest absolute value in the column?"
+    choices: ["It makes the answer exact", "It keeps every multiplier at most 1 in size, so rounding errors in one row are not amplified into others", "It is required for the matrix to be invertible", "It makes elimination O(n²)"]
+    answer: 1
+    why: "Multiplier = entry ÷ pivot; with the largest pivot, |multiplier| ≤ 1. A tiny pivot gives a huge multiplier that swamps the other row, as in the 1e-20 example."
+  - q: "You must solve Ax = b for 1,000 different right-hand sides b with the same 500×500 matrix A. What should you do?"
+    choices: ["Call np.linalg.solve 1,000 times", "Compute inv(A) once and multiply", "Factor A = LU once (lu_factor), then do two triangular solves per b", "Use Gauss–Jordan for each b"]
+    answer: 2
+    why: "The O(n³) work is in the factorization; each extra b costs O(n²). The inverse also costs O(n³) and gives less accurate solutions."
+  - q: "Elimination on a 3×3 matrix produces pivots 2, −1 and 4 with one row swap. What is det A?"
+    choices: ["−8", "8", "5", "0"]
+    answer: 1
+    why: "det = (−1)^swaps × product of pivots = (−1)·(2·(−1)·4) = (−1)(−8) = 8."
+  - q: "Which statement about a square matrix A is NOT equivalent to 'A is invertible'?"
+    choices: ["det A ≠ 0", "Ax = 0 only for x = 0", "All entries of A are nonzero", "Every column has a pivot during elimination"]
+    answer: 2
+    why: "The identity matrix has many zero entries and is invertible; [[1, 1], [1, 1]] has no zero entries and is singular."
+  - q: "What is the inverse of [[2, 1], [5, 3]]?"
+    choices: ["[[3, −1], [−5, 2]]", "[[1/2, 1], [1/5, 1/3]]", "[[−3, 1], [5, −2]]", "It has no inverse"]
+    answer: 0
+    why: "det = 6 − 5 = 1, so the inverse is [[3, −1], [−5, 2]] / 1. Taking reciprocals of entries is not an inverse."
+  - q: "On a badly conditioned matrix, x = inv(A) @ b and x = solve(A, b) differ. Which is more trustworthy, and why?"
+    choices: ["inv, because it is exact", "solve, because LU with pivoting leaves a residual at rounding level, while the inverse route does not", "They are always identical", "Neither can ever be used"]
+    answer: 1
+    why: "solve is backward stable in practice. Both may be far from the true x if κ(A) is huge, but solve's answer exactly fits a nearby problem."
+  - q: "One column of a regression design matrix X is an exact copy of another. What happens to the normal equations XᵀXw = Xᵀy?"
+    choices: ["They have a unique solution with both weights equal", "XᵀX is singular, so there are infinitely many solutions", "The solution is w = 0", "Nothing changes"]
+    answer: 1
+    why: "Dependent columns make XᵀX singular; any split of the weight between the two copies fits equally well."
+cards:
+  - front: "Three row operations that keep the solutions of Ax = b"
+    back: "Swap two rows; multiply a row by a nonzero number; add a multiple of one row to another."
+  - front: "Partial pivoting"
+    back: "At step k, swap up the row with the largest |entry| in column k, so |multipliers| ≤ 1."
+  - front: "PA = LU"
+    back: "Elimination with row swaps P: L holds the multipliers (unit lower triangular), U the eliminated upper-triangular matrix."
+  - front: "Cost of LU vs. each extra solve"
+    back: "About (2/3)n³ operations to factor; about 2n² per right-hand side."
+  - front: "Inverse of [[a, b], [c, d]]"
+    back: "(1/(ad − bc)) [[d, −b], [−c, a]], when ad − bc ≠ 0."
+  - front: "det A from elimination"
+    back: "(−1)^(row swaps) × product of the pivots."
+  - front: "(AB)⁻¹"
+    back: "B⁻¹A⁻¹"

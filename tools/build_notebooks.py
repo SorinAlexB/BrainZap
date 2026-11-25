@@ -17,7 +17,11 @@ from pathlib import Path
 import nbformat
 
 sys.path.insert(0, str(Path(__file__).parent))
-from bookutil import chapters, split_cells  # noqa: E402
+from bookutil import SINGLE_THREAD_ENV, chapters, split_cells  # noqa: E402
+
+import os  # noqa: E402
+
+os.environ.update(SINGLE_THREAD_ENV)  # inherited by notebook kernels
 
 SETUP = (
     "# Setup cell (generated): makes this chapter's src/ importable.\n"

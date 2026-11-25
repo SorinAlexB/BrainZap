@@ -1,0 +1,118 @@
+import warnings
+
+import numpy as np
+import pytest
+from scipy.stats import multivariate_normal
+from sklearn.exceptions import ConvergenceWarning
+from sklearn.mixture import GaussianMixture
+
+from gmm_em import (bic, e_step, fit_gmm, init_params, log_gaussian, log_likelihood, m_step,
+                    n_free_parameters)
+from gmm_solutions import (fit_bernoulli_mixture, responsibility_1d, sample_gmm,
+                           shared_sigma_responsibilities)
+
+rng = np.random.default_rng(0)
+X1 = np.concatenate([rng.normal(-2, 0.5, 150), rng.normal(1, 1.0, 250), rng.normal(5, 0.7, 100)])[:, None]
+X2 = np.vstack([rng.multivariate_normal([0, 0], [[1, 0.6], [0.6, 1]], 200),
+                rng.multivariate_normal([4, 1], [[0.6, -0.3], [-0.3, 0.5]], 150),
+                rng.multivariate_normal([1, 5], [[1.5, 0], [0, 0.3]], 150)])
+
+
+def test_log_gaussian_matches_scipy():
+    cov = np.array([[2.0, 0.3, 0.1], [0.3, 1.0, -0.2], [0.1, -0.2, 0.5]])
+    X = rng.normal(size=(20, 3))
+    np.testing.assert_allclose(log_gaussian(X, np.ones(3), cov),
+                               multivariate_normal(np.ones(3), cov).logpdf(X), rtol=1e-12)
+
+
+def test_responsibilities_are_posteriors():
+    w, m, c = init_params(X2, 3, seed=0)
+    resp, ll = e_step(X2, w, m, c)
+    np.testing.assert_allclose(resp.sum(1), 1.0)
+    dens = np.column_stack([w[k] * multivariate_normal(m[k], c[k]).pdf(X2) for k in range(3)])
+    np.testing.assert_allclose(resp, dens / dens.sum(1, keepdims=True), rtol=1e-9)
+    assert ll == pytest.approx(np.log(dens.sum(1)).sum())
+
+
+@pytest.mark.parametrize("X,K", [(X1, 3), (X2, 3), (X2, 5)])
+def test_log_likelihood_never_decreases(X, K):
+    for seed in range(4):
+        r = fit_gmm(X, K, seed=seed, tol=1e-12, max_iter=300, reg_covar=0.0)
+        assert np.all(np.diff(r.history) >= -1e-8 * abs(r.history[0]))
+
+
+def test_m_step_increases_expected_complete_loglik():
+    w, m, c = init_params(X2, 3, seed=1)
+    resp, _ = e_step(X2, w, m, c)
+
+    def q(w, m, c):
+        return float(np.sum(resp * np.column_stack([np.log(w[k]) + log_gaussian(X2, m[k], c[k]) for k in range(3)])))
+
+    w2, m2, c2 = m_step(X2, resp)
+    best = q(w2, m2, c2)
+    for eps in (1e-3, -1e-3):                                    # perturbations cannot do better
+        assert q(w2, m2 + eps, c2) <= best
+        assert q(w2, m2, c2 * (1 + eps)) <= best
+
+
+@pytest.mark.parametrize("X,K,seed", [(X1, 3, 1), (X2, 3, 0), (X2, 4, 2)])
+def test_matches_sklearn_gaussian_mixture(X, K, seed):
+    init = init_params(X, K, seed)
+    mine = fit_gmm(X, K, init=init, tol=1e-10, reg_covar=1e-6)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        sk = GaussianMixture(K, covariance_type="full", tol=1e-10, reg_covar=1e-6, max_iter=500,
+                             weights_init=init[0], means_init=init[1],
+                             precisions_init=np.linalg.inv(init[2])).fit(X)
+    assert mine.n_iter == sk.n_iter_
+    np.testing.assert_allclose(mine.weights, sk.weights_, atol=1e-8)
+    np.testing.assert_allclose(mine.means, sk.means_, atol=1e-8)
+    np.testing.assert_allclose(mine.covs, sk.covariances_, atol=1e-8)
+    assert mine.history[-1] == pytest.approx(sk.score(X) * len(X), rel=1e-10)
+    assert bic(X, mine) == pytest.approx(sk.bic(X), rel=1e-10)
+    np.testing.assert_array_equal(mine.predict(X), sk.predict(X))
+
+
+def test_parameter_count_and_bic_choice():
+    assert n_free_parameters(3, 2) == 2 + 6 + 9
+    bics = []
+    for K in (1, 2, 3, 4):
+        r = max((fit_gmm(X2, K, seed=s, tol=1e-8, reg_covar=1e-6) for s in range(4)),
+                key=lambda r: r.history[-1])
+        bics.append(bic(X2, r))
+    assert int(np.argmin(bics)) + 1 == 3
+
+
+def test_exercise_responsibilities():
+    r = responsibility_1d(0.5, [0.5, 0.5], [0.0, 2.0], [1.0, 1.0])
+    assert r[0] == pytest.approx(1 / (1 + np.exp(-1)))
+    assert responsibility_1d(1.0, [0.5, 0.5], [0.0, 2.0], [1.0, 1.0])[0] == pytest.approx(0.5)
+    means = np.array([[0.0, 0.0], [3.0, 0.0], [0.0, 3.0]])
+    pts = rng.normal(size=(50, 2)) * 2
+    hard = shared_sigma_responsibilities(pts, means, 0.01)
+    nearest = ((pts[:, None] - means[None]) ** 2).sum(-1).argmin(1)
+    np.testing.assert_allclose(hard, np.eye(3)[nearest], atol=1e-9)
+
+
+def test_exercise_sample_and_recover():
+    w = np.array([0.5, 0.3, 0.2])
+    mu = np.array([[0.0, 0.0], [5.0, 0.0], [0.0, 5.0]])
+    cov = np.array([np.eye(2), [[1.0, 0.5], [0.5, 1.0]], 0.5 * np.eye(2)])
+    X, z = sample_gmm(w, mu, cov, 3000, seed=1)
+    assert abs(np.mean(z == 0) - 0.5) < 0.03
+    r = max((fit_gmm(X, 3, seed=s, tol=1e-8, reg_covar=1e-6) for s in range(4)), key=lambda r: r.history[-1])
+    match = [int(np.argmin(((r.means - m) ** 2).sum(1))) for m in mu]   # fitted component nearest each true mean
+    assert sorted(match) == [0, 1, 2]
+    np.testing.assert_allclose(r.means[match], mu, atol=0.1)
+    np.testing.assert_allclose(r.weights[match], w, atol=0.03)
+
+
+def test_exercise_bernoulli_mixture_monotone():
+    rng2 = np.random.default_rng(3)
+    protos = np.array([[0.9] * 5 + [0.1] * 5, [0.1] * 5 + [0.9] * 5])
+    z = rng2.integers(0, 2, 400)
+    X = (rng2.random((400, 10)) < protos[z]).astype(float)
+    w, theta, hist = fit_bernoulli_mixture(X, 2, n_iter=60, seed=0)
+    assert np.all(np.diff(hist) >= -1e-9)
+    assert np.allclose(np.sort(theta[:, 0]), [0.1, 0.9], atol=0.06)
+    assert w.sum() == pytest.approx(1.0)
