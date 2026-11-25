@@ -8,78 +8,78 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 0.1 | How to use this book | Core |
-| 0.2 | Set up your machine: Python, Jupyter, git | Core |
-| 0.3 | Your first model in an hour | Core |
-| 0.4 | Python basics | Core |
-| 0.5 | Functions, classes, and modules | Core |
-| 0.6 | NumPy essentials | Core |
+| 0.1 | [How to use this book](book/00-start-here/01-how-to-use-this-book/README.md) | Core |
+| 0.2 | [Set up your machine: Python, Jupyter, git](book/00-start-here/02-setup/README.md) | Core |
+| 0.3 | [Your first model in an hour](book/00-start-here/03-your-first-model/README.md) | Core |
+| 0.4 | [Python basics](book/00-start-here/04-python-basics/README.md) | Core |
+| 0.5 | [Functions, classes, and modules](book/00-start-here/05-python-functions-classes-modules/README.md) | Core |
+| 0.6 | [NumPy essentials](book/00-start-here/06-numpy-essentials/README.md) | Core |
 
 ## [Part 1. CS foundations](book/01-cs-foundations/README.md)
 
 | # | Chapter | Track |
 | --- | --- | --- |
 | 1.1 | [Complexity and Big-O](book/01-cs-foundations/01-complexity-and-big-o/README.md) | Core |
-| 1.2 | Core data structures | Core |
-| 1.3 | Recursion, divide and conquer, sorting | Core |
-| 1.4 | Graphs, BFS, DFS, and shortest paths | Core |
-| 1.5 | Discrete math, sets, and logic | Core |
-| 1.6 | How computers work: CPU, memory, GPU, parallelism | Core |
-| 1.7 | Floating point and numerical precision | Core |
-| 1.8 | SQL and relational databases | Core |
-| 1.9 | Dynamic programming | Deep |
+| 1.2 | [Core data structures](book/01-cs-foundations/02-data-structures/README.md) | Core |
+| 1.3 | [Recursion, divide and conquer, sorting](book/01-cs-foundations/03-recursion-and-sorting/README.md) | Core |
+| 1.4 | [Graphs, BFS, DFS, and shortest paths](book/01-cs-foundations/04-graphs-and-search/README.md) | Core |
+| 1.5 | [Discrete math, sets, and logic](book/01-cs-foundations/05-discrete-math-and-logic/README.md) | Core |
+| 1.6 | [How computers work: CPU, memory, GPU, parallelism](book/01-cs-foundations/06-how-computers-work/README.md) | Core |
+| 1.7 | [Floating point and numerical precision](book/01-cs-foundations/07-floating-point/README.md) | Core |
+| 1.8 | [SQL and relational databases](book/01-cs-foundations/08-sql-and-databases/README.md) | Core |
+| 1.9 | [Dynamic programming](book/01-cs-foundations/09-dynamic-programming/README.md) | Deep |
 | 1.10 | Software engineering for ML: tests, types, debugging | Core |
 
 ## [Part 2. Math foundations](book/02-math-foundations/README.md)
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 2.1 | Functions, algebra, and notation | Core |
-| 2.2 | Vectors | Core |
-| 2.3 | Matrices and linear maps | Core |
-| 2.4 | Linear systems and inverses | Core |
-| 2.5 | Vector spaces, basis, and rank | Deep |
-| 2.6 | Norms, inner products, and projections | Core |
-| 2.7 | Eigenvalues and eigenvectors | Core |
-| 2.8 | Singular value decomposition | Core |
+| 2.1 | [Functions, algebra, and notation](book/02-math-foundations/01-functions-and-algebra/README.md) | Core |
+| 2.2 | [Vectors](book/02-math-foundations/02-vectors/README.md) | Core |
+| 2.3 | [Matrices and linear maps](book/02-math-foundations/03-matrices-and-linear-maps/README.md) | Core |
+| 2.4 | [Linear systems and inverses](book/02-math-foundations/04-linear-systems-and-inverses/README.md) | Core |
+| 2.5 | [Vector spaces, basis, and rank](book/02-math-foundations/05-vector-spaces-basis-rank/README.md) | Deep |
+| 2.6 | [Norms, inner products, and projections](book/02-math-foundations/06-norms-inner-products-projections/README.md) | Core |
+| 2.7 | [Eigenvalues and eigenvectors](book/02-math-foundations/07-eigenvalues-and-eigenvectors/README.md) | Core |
+| 2.8 | [Singular value decomposition](book/02-math-foundations/08-singular-value-decomposition/README.md) | Core |
 | 2.9 | Derivatives | Core |
-| 2.10 | Partial derivatives and gradients | Core |
-| 2.11 | The chain rule and Jacobians | Core |
-| 2.12 | Matrix calculus | Deep |
-| 2.13 | Taylor series and approximation | Deep |
-| 2.14 | Integrals and areas | Core |
-| 2.15 | Optimization and gradient descent | Core |
-| 2.16 | Convexity, Lagrange multipliers, KKT | Deep |
-| 2.17 | Numerical stability in practice | Core |
+| 2.10 | [Partial derivatives and gradients](book/02-math-foundations/10-partial-derivatives-and-gradients/README.md) | Core |
+| 2.11 | [The chain rule and Jacobians](book/02-math-foundations/11-chain-rule-and-jacobians/README.md) | Core |
+| 2.12 | [Matrix calculus](book/02-math-foundations/12-matrix-calculus/README.md) | Deep |
+| 2.13 | [Taylor series and approximation](book/02-math-foundations/13-taylor-series-and-approximation/README.md) | Deep |
+| 2.14 | [Integrals and areas](book/02-math-foundations/14-integrals/README.md) | Core |
+| 2.15 | [Optimization and gradient descent](book/02-math-foundations/15-gradient-descent/README.md) | Core |
+| 2.16 | [Convexity, Lagrange multipliers, KKT](book/02-math-foundations/16-convexity-and-constrained-optimization/README.md) | Deep |
+| 2.17 | [Numerical stability in practice](book/02-math-foundations/17-numerical-stability/README.md) | Core |
 
 ## [Part 3. Probability and statistics](book/03-probability-and-statistics/README.md)
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 3.1 | Probability basics | Core |
-| 3.2 | Conditional probability and Bayes' rule | Core |
-| 3.3 | Random variables and distributions | Core |
-| 3.4 | Expectation, variance, covariance | Core |
-| 3.5 | Common distributions | Core |
-| 3.6 | The multivariate Gaussian | Core |
-| 3.7 | Law of large numbers and the central limit theorem | Core |
-| 3.8 | Sampling distributions and the bootstrap | Core |
-| 3.9 | Estimation: MLE and MAP | Core |
-| 3.10 | Confidence intervals | Core |
-| 3.11 | Hypothesis testing and p-values | Core |
-| 3.12 | Statistical inference for regression | Deep |
-| 3.13 | Bayesian inference | Core |
-| 3.14 | Information theory: entropy, cross-entropy, KL | Core |
-| 3.15 | Causal inference | Deep |
+| 3.1 | [Probability basics](book/03-probability-and-statistics/01-probability-basics/README.md) | Core |
+| 3.2 | [Conditional probability and Bayes' rule](book/03-probability-and-statistics/02-conditional-probability-and-bayes/README.md) | Core |
+| 3.3 | [Random variables and distributions](book/03-probability-and-statistics/03-random-variables/README.md) | Core |
+| 3.4 | [Expectation, variance, covariance](book/03-probability-and-statistics/04-expectation-variance-covariance/README.md) | Core |
+| 3.5 | [Common distributions](book/03-probability-and-statistics/05-common-distributions/README.md) | Core |
+| 3.6 | [The multivariate Gaussian](book/03-probability-and-statistics/06-multivariate-gaussian/README.md) | Core |
+| 3.7 | [Law of large numbers and the central limit theorem](book/03-probability-and-statistics/07-lln-and-clt/README.md) | Core |
+| 3.8 | [Sampling distributions and the bootstrap](book/03-probability-and-statistics/08-sampling-and-bootstrap/README.md) | Core |
+| 3.9 | [Estimation: MLE and MAP](book/03-probability-and-statistics/09-mle-and-map/README.md) | Core |
+| 3.10 | [Confidence intervals](book/03-probability-and-statistics/10-confidence-intervals/README.md) | Core |
+| 3.11 | [Hypothesis testing and p-values](book/03-probability-and-statistics/11-hypothesis-testing/README.md) | Core |
+| 3.12 | [Statistical inference for regression](book/03-probability-and-statistics/12-regression-inference/README.md) | Deep |
+| 3.13 | [Bayesian inference](book/03-probability-and-statistics/13-bayesian-inference/README.md) | Core |
+| 3.14 | [Information theory: entropy, cross-entropy, KL](book/03-probability-and-statistics/14-information-theory/README.md) | Core |
+| 3.15 | [Causal inference](book/03-probability-and-statistics/15-causal-inference/README.md) | Deep |
 
 ## [Part 4. Roots of AI](book/04-roots-of-ai/README.md)
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 4.1 | Intelligent agents and uninformed search | Core |
-| 4.2 | Heuristic search and A* | Core |
-| 4.3 | Game playing: minimax and alpha-beta | Deep |
-| 4.4 | Monte Carlo tree search | Deep |
+| 4.1 | [Intelligent agents and uninformed search](book/04-roots-of-ai/01-agents-and-uninformed-search/README.md) | Core |
+| 4.2 | [Heuristic search and A*](book/04-roots-of-ai/02-heuristic-search/README.md) | Core |
+| 4.3 | [Game playing: minimax and alpha-beta](book/04-roots-of-ai/03-adversarial-search/README.md) | Deep |
+| 4.4 | [Monte Carlo tree search](book/04-roots-of-ai/04-monte-carlo-tree-search/README.md) | Deep |
 | 4.5 | Constraint satisfaction | Deep |
 | 4.6 | Logic and knowledge representation | Deep |
 | 4.7 | Classical planning | Deep |
@@ -90,13 +90,13 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 5.1 | pandas essentials | Core |
-| 5.2 | Data cleaning | Core |
-| 5.3 | Exploratory data analysis | Core |
-| 5.4 | Visualization that tells the truth | Core |
-| 5.5 | Feature engineering | Core |
-| 5.6 | Experiment design and A/B testing | Core |
-| 5.7 | File formats and data pipelines | Deep |
+| 5.1 | [pandas essentials](book/05-data-science/01-pandas-essentials/README.md) | Core |
+| 5.2 | [Data cleaning](book/05-data-science/02-data-cleaning/README.md) | Core |
+| 5.3 | [Exploratory data analysis](book/05-data-science/03-exploratory-data-analysis/README.md) | Core |
+| 5.4 | [Visualization that tells the truth](book/05-data-science/04-visualization/README.md) | Core |
+| 5.5 | [Feature engineering](book/05-data-science/05-feature-engineering/README.md) | Core |
+| 5.6 | [Experiment design and A/B testing](book/05-data-science/06-experiments-and-ab-testing/README.md) | Core |
+| 5.7 | [File formats and data pipelines](book/05-data-science/07-file-formats-and-pipelines/README.md) | Deep |
 | 5.8 | Big data tools: DuckDB and Spark | Deep |
 | 5.9 | Data quality and labeling | Deep |
 
@@ -104,22 +104,22 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 6.1 | What learning from data means | Core |
-| 6.2 | Linear regression | Core |
-| 6.3 | Bias, variance, and overfitting | Core |
-| 6.4 | Regularization: ridge, lasso, elastic net | Core |
-| 6.5 | Logistic regression | Core |
-| 6.6 | Evaluation metrics | Core |
+| 6.1 | [What learning from data means](book/06-classical-ml/01-what-is-learning/README.md) | Core |
+| 6.2 | [Linear regression](book/06-classical-ml/02-linear-regression/README.md) | Core |
+| 6.3 | [Bias, variance, and overfitting](book/06-classical-ml/03-bias-variance-and-overfitting/README.md) | Core |
+| 6.4 | [Regularization: ridge, lasso, elastic net](book/06-classical-ml/04-regularization/README.md) | Core |
+| 6.5 | [Logistic regression](book/06-classical-ml/05-logistic-regression/README.md) | Core |
+| 6.6 | [Evaluation metrics](book/06-classical-ml/06-evaluation-metrics/README.md) | Core |
 | 6.7 | Cross-validation and hyperparameter tuning | Core |
 | 6.8 | k-nearest neighbors | Core |
 | 6.9 | Naive Bayes | Deep |
 | 6.10 | Decision trees | Core |
 | 6.11 | Bagging and random forests | Core |
-| 6.12 | Gradient boosting | Core |
-| 6.13 | Support vector machines and kernels | Deep |
-| 6.14 | Clustering: k-means, hierarchical, DBSCAN | Core |
-| 6.15 | Principal component analysis | Core |
-| 6.16 | Manifold learning: t-SNE and UMAP | Deep |
+| 6.12 | [Gradient boosting](book/06-classical-ml/12-gradient-boosting/README.md) | Core |
+| 6.13 | [Support vector machines and kernels](book/06-classical-ml/13-support-vector-machines/README.md) | Deep |
+| 6.14 | [Clustering: k-means, hierarchical, DBSCAN](book/06-classical-ml/14-clustering/README.md) | Core |
+| 6.15 | [Principal component analysis](book/06-classical-ml/15-pca/README.md) | Core |
+| 6.16 | [Manifold learning: t-SNE and UMAP](book/06-classical-ml/16-manifold-learning/README.md) | Deep |
 | 6.17 | Anomaly detection | Deep |
 | 6.18 | Recommender systems | Deep |
 | 6.19 | Time series forecasting | Deep |
@@ -130,12 +130,12 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 7.1 | PAC learning | Deep |
-| 7.2 | VC dimension and generalization bounds | Deep |
-| 7.3 | Kernels and RKHS | Deep |
-| 7.4 | Probabilistic graphical models | Deep |
-| 7.5 | EM and Gaussian mixture models | Core |
-| 7.6 | Hidden Markov models | Deep |
+| 7.1 | [PAC learning](book/07-statistical-learning-theory/01-pac-learning/README.md) | Deep |
+| 7.2 | [VC dimension and generalization bounds](book/07-statistical-learning-theory/02-vc-dimension-and-generalization/README.md) | Deep |
+| 7.3 | [Kernels and RKHS](book/07-statistical-learning-theory/03-kernels-and-rkhs/README.md) | Deep |
+| 7.4 | [Probabilistic graphical models](book/07-statistical-learning-theory/04-probabilistic-graphical-models/README.md) | Deep |
+| 7.5 | [EM and Gaussian mixture models](book/07-statistical-learning-theory/05-em-and-gaussian-mixtures/README.md) | Core |
+| 7.6 | [Hidden Markov models](book/07-statistical-learning-theory/06-hidden-markov-models/README.md) | Deep |
 | 7.7 | Gaussian processes | Deep |
 | 7.8 | Markov chain Monte Carlo | Deep |
 | 7.9 | Variational inference | Deep |
@@ -144,12 +144,12 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 8.1 | The perceptron and artificial neurons | Core |
-| 8.2 | Multilayer perceptrons | Core |
-| 8.3 | Backpropagation by hand | Core |
-| 8.4 | An autograd engine from scratch | Core |
-| 8.5 | PyTorch essentials | Core |
-| 8.6 | Loss functions | Core |
+| 8.1 | [The perceptron and artificial neurons](book/08-deep-learning-core/01-perceptron/README.md) | Core |
+| 8.2 | [Multilayer perceptrons](book/08-deep-learning-core/02-multilayer-perceptron/README.md) | Core |
+| 8.3 | [Backpropagation by hand](book/08-deep-learning-core/03-backpropagation-by-hand/README.md) | Core |
+| 8.4 | [An autograd engine from scratch](book/08-deep-learning-core/04-autograd-from-scratch/README.md) | Core |
+| 8.5 | [PyTorch essentials](book/08-deep-learning-core/05-pytorch-essentials/README.md) | Core |
+| 8.6 | [Loss functions](book/08-deep-learning-core/06-loss-functions/README.md) | Core |
 | 8.7 | Activations and initialization | Core |
 | 8.8 | Optimizers: SGD, momentum, Adam | Core |
 | 8.9 | Batch norm and layer norm | Core |
@@ -160,16 +160,16 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 9.1 | Convolutional neural networks | Core |
-| 9.2 | Modern CNNs and residual networks | Core |
-| 9.3 | RNNs and LSTMs | Core |
-| 9.4 | Attention | Core |
+| 9.1 | [Convolutional neural networks](book/09-architectures/01-convolutional-networks/README.md) | Core |
+| 9.2 | [Modern CNNs and residual networks](book/09-architectures/02-modern-cnns-and-resnets/README.md) | Core |
+| 9.3 | [RNNs and LSTMs](book/09-architectures/03-rnns-and-lstms/README.md) | Core |
+| 9.4 | [Attention](book/09-architectures/04-attention/README.md) | Core |
 | 9.5 | The Transformer from scratch | Core |
 | 9.6 | Embeddings and representation learning | Core |
 | 9.7 | Autoencoders and VAEs | Core |
-| 9.8 | Generative adversarial networks | Deep |
-| 9.9 | Normalizing flows | Deep |
-| 9.10 | Diffusion models | Core |
+| 9.8 | [Generative adversarial networks](book/09-architectures/08-gans/README.md) | Deep |
+| 9.9 | [Normalizing flows](book/09-architectures/09-normalizing-flows/README.md) | Deep |
+| 9.10 | [Diffusion models](book/09-architectures/10-diffusion-models/README.md) | Core |
 | 9.11 | Flow matching | Deep |
 | 9.12 | Graph neural networks | Deep |
 | 9.13 | State-space models and Mamba | Deep |
@@ -179,9 +179,9 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 10.1 | Image classification and transfer learning | Core |
-| 10.2 | Object detection and segmentation | Deep |
-| 10.3 | Vision Transformers and CLIP | Core |
+| 10.1 | [Image classification and transfer learning](book/10-applied-domains/01-image-classification-and-transfer/README.md) | Core |
+| 10.2 | [Object detection and segmentation](book/10-applied-domains/02-detection-and-segmentation/README.md) | Deep |
+| 10.3 | [Vision Transformers and CLIP](book/10-applied-domains/03-vision-transformers-and-clip/README.md) | Core |
 | 10.4 | Classical NLP: n-grams, TF-IDF | Deep |
 | 10.5 | Word embeddings: word2vec and GloVe | Core |
 | 10.6 | Speech and audio | Deep |
@@ -191,10 +191,10 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 11.1 | Multi-armed bandits | Core |
-| 11.2 | Markov decision processes | Core |
-| 11.3 | Dynamic programming: value and policy iteration | Deep |
-| 11.4 | Monte Carlo and temporal-difference learning | Core |
+| 11.1 | [Multi-armed bandits](book/11-reinforcement-learning/01-bandits/README.md) | Core |
+| 11.2 | [Markov decision processes](book/11-reinforcement-learning/02-markov-decision-processes/README.md) | Core |
+| 11.3 | [Dynamic programming: value and policy iteration](book/11-reinforcement-learning/03-dynamic-programming-for-rl/README.md) | Deep |
+| 11.4 | [Monte Carlo and temporal-difference learning](book/11-reinforcement-learning/04-monte-carlo-and-td/README.md) | Core |
 | 11.5 | Q-learning and DQN | Core |
 | 11.6 | Policy gradients and REINFORCE | Core |
 | 11.7 | Actor-critic methods and PPO | Deep |
@@ -205,20 +205,20 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 12.1 | Language modeling from n-grams to neural nets | Core |
-| 12.2 | Tokenization and byte-pair encoding | Core |
-| 12.3 | Encoder models: BERT | Core |
+| 12.1 | [Language modeling from n-grams to neural nets](book/12-llms/01-language-modeling/README.md) | Core |
+| 12.2 | [Tokenization and byte-pair encoding](book/12-llms/02-tokenization/README.md) | Core |
+| 12.3 | [Encoder models: BERT](book/12-llms/03-encoder-models-bert/README.md) | Core |
 | 12.4 | Fine-tuning encoders for classification | Deep |
 | 12.5 | Training embedding models with contrastive learning | Deep |
 | 12.6 | Text clustering and topic modeling | Deep |
-| 12.7 | A GPT from scratch | Core |
+| 12.7 | [A GPT from scratch](book/12-llms/07-gpt-from-scratch/README.md) | Core |
 | 12.8 | Pretraining and scaling laws | Core |
 | 12.9 | Mixture of experts | Deep |
 | 12.10 | Long context and positional encodings | Deep |
-| 12.11 | Decoding and sampling | Core |
-| 12.12 | Instruction tuning (SFT) | Core |
-| 12.13 | LoRA and parameter-efficient fine-tuning | Core |
-| 12.14 | RLHF: reward models and PPO for LLMs | Core |
+| 12.11 | [Decoding and sampling](book/12-llms/11-decoding-and-sampling/README.md) | Core |
+| 12.12 | [Instruction tuning (SFT)](book/12-llms/12-instruction-tuning/README.md) | Core |
+| 12.13 | [LoRA and parameter-efficient fine-tuning](book/12-llms/13-lora-and-peft/README.md) | Core |
+| 12.14 | [RLHF: reward models and PPO for LLMs](book/12-llms/14-rlhf/README.md) | Core |
 | 12.15 | DPO and preference optimization | Deep |
 | 12.16 | Reasoning models and test-time compute | Core |
 | 12.17 | Knowledge distillation | Deep |
@@ -230,27 +230,27 @@ Every part and chapter of the book. **Core** chapters are the Fast track; the Fu
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 13.1 | Prompting | Core |
-| 13.2 | Structured output | Core |
-| 13.3 | Embeddings and vector search | Core |
-| 13.4 | Retrieval-augmented generation | Core |
-| 13.5 | Advanced RAG: reranking, hybrid search, chunking | Deep |
+| 13.1 | [Prompting](book/13-llm-and-agent-engineering/01-prompting/README.md) | Core |
+| 13.2 | [Structured output](book/13-llm-and-agent-engineering/02-structured-output/README.md) | Core |
+| 13.3 | [Embeddings and vector search](book/13-llm-and-agent-engineering/03-embeddings-and-vector-search/README.md) | Core |
+| 13.4 | [Retrieval-augmented generation](book/13-llm-and-agent-engineering/04-retrieval-augmented-generation/README.md) | Core |
+| 13.5 | [Advanced RAG: reranking, hybrid search, chunking](book/13-llm-and-agent-engineering/05-advanced-rag/README.md) | Deep |
 | 13.6 | Tool use and function calling | Core |
 | 13.7 | The agent loop | Core |
 | 13.8 | Memory and context engineering | Core |
-| 13.9 | The Model Context Protocol | Core |
-| 13.10 | Multi-agent systems | Deep |
-| 13.11 | Coding and computer-use agents | Deep |
-| 13.12 | Guardrails and prompt injection | Core |
-| 13.13 | Evaluating LLM apps and agents | Core |
-| 13.14 | Cost and latency | Deep |
+| 13.9 | [The Model Context Protocol](book/13-llm-and-agent-engineering/09-model-context-protocol/README.md) | Core |
+| 13.10 | [Multi-agent systems](book/13-llm-and-agent-engineering/10-multi-agent-systems/README.md) | Deep |
+| 13.11 | [Coding and computer-use agents](book/13-llm-and-agent-engineering/11-coding-and-computer-use-agents/README.md) | Deep |
+| 13.12 | [Guardrails and prompt injection](book/13-llm-and-agent-engineering/12-guardrails/README.md) | Core |
+| 13.13 | [Evaluating LLM apps and agents](book/13-llm-and-agent-engineering/13-evaluating-agents/README.md) | Core |
+| 13.14 | [Cost and latency](book/13-llm-and-agent-engineering/14-cost-and-latency/README.md) | Deep |
 | 13.15 | Capstone: a RAG agent with evals | Core |
 
 ## [Part 14. ML engineering and production](book/14-ml-production/README.md)
 
 | # | Chapter | Track |
 | --- | --- | --- |
-| 14.1 | Reproducibility | Core |
+| 14.1 | [Reproducibility](book/14-ml-production/01-reproducibility/README.md) | Core |
 | 14.2 | Data and model versioning | Core |
 | 14.3 | Experiment tracking | Deep |
 | 14.4 | GPU programming basics: CUDA and Triton concepts | Deep |

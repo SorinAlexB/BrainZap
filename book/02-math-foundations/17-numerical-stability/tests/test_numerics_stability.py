@@ -45,7 +45,10 @@ def test_sigmoid_softplus_log_sigmoid():
     # atol covers subnormals near z = -710, where expit flushes to 0 and ours keeps e^z
     assert np.allclose(s, expit(z), rtol=1e-13, atol=1e-300)
     assert np.allclose(ls, log_expit(z), rtol=1e-13, atol=0)
-    assert np.allclose(sp_, torch.nn.functional.softplus(torch.tensor(z), threshold=1e9).numpy())
+    # np.logaddexp(0, z) = log(e^0 + e^z) is NumPy's own stable softplus
+    assert np.allclose(sp_, np.logaddexp(0.0, z), rtol=1e-13, atol=0)
+    # torch switches to the identity above threshold=20, where log1p(e^-z) < 2.1e-9
+    assert np.allclose(sp_, torch.nn.functional.softplus(torch.tensor(z)).numpy(), rtol=1e-9, atol=1e-8)
 
 
 def test_bce_with_logits_matches_torch_and_naive_where_naive_works():

@@ -1,0 +1,49 @@
+# Self-check for chapter 6.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "On a data set with 2% positives, a model reaches 98% accuracy. What can you conclude?"
+    choices: ["The model is excellent", "Nothing yet: predicting 'negative' for everyone also scores 98%", "The model has 98% recall", "The model has 98% precision"]
+    answer: 1
+    why: "Accuracy must be compared with the majority-class baseline. On rare positives the baseline is already high, so look at the confusion matrix, precision and recall instead."
+  - q: "A screening test has 90% recall and a 5% false-positive rate. The condition affects 1% of people. The test's precision is closest to:"
+    choices: ["90%", "95%", "50%", "15%"]
+    answer: 3
+    why: "Precision = 0.9*0.01 / (0.9*0.01 + 0.05*0.99) = 0.009 / 0.0585 = 0.154. Recall and FPR do not depend on prevalence; precision does."
+  - q: "With calibrated probabilities, a false alarm costs 1 and a miss costs 4. Above which probability should you flag a case?"
+    choices: ["0.5", "0.25", "0.2", "0.8"]
+    answer: 2
+    why: "Flag when p*c_FN > (1 - p)*c_FP, that is p > c_FP / (c_FP + c_FN) = 1/5. 0.25 is the cost ratio 1/4, not the threshold."
+  - q: "You replace a model's scores s by s^3 (s can be negative). What happens to ROC-AUC?"
+    choices: ["It is unchanged, because cubing is strictly increasing and keeps the ranking", "It increases", "It becomes 1 - AUC", "It cannot be computed"]
+    answer: 0
+    why: "ROC-AUC depends only on the order of the scores. Any strictly increasing transformation preserves the order. Negating the scores, a decreasing map, gives 1 - AUC."
+  - q: "Model A has better ROC-AUC, model B better log-loss and Brier score. Which statement is most likely true?"
+    choices: ["B ranks cases better", "A ranks cases better, B's probabilities are closer to the observed frequencies", "A is better calibrated", "The metrics must have been computed on different data"]
+    answer: 1
+    why: "AUC measures ranking only. Log-loss and Brier are proper scoring rules that also reward calibration, as the class-weighted model in the chapter shows."
+  - q: "A model gives random scores on a problem with 3% positives. Its average precision is about:"
+    choices: ["0.5", "0.03", "0", "0.97"]
+    answer: 1
+    why: "With random scores, precision at every threshold is about the base rate, so AP is about the prevalence. A random model's ROC-AUC is about 0.5."
+  - q: "For a single-label multiclass problem, which average of precision equals accuracy?"
+    choices: ["Macro", "Weighted", "Micro", "None of them"]
+    answer: 2
+    why: "Micro pools TP and FP over all classes. Every prediction is a TP for one class or an FP for another, so the pooled precision is (correct predictions) / (all predictions)."
+  - q: "Why do log-loss and the Brier score count as proper scoring rules, while ECE does not?"
+    choices: ["They are bounded", "In expectation they are minimized by reporting the true probability; ECE can be zero for a useless model that always predicts the base rate", "They are differentiable", "ECE needs a threshold"]
+    answer: 1
+    why: "A constant prediction equal to the prevalence is perfectly calibrated (ECE near 0) but carries no information. Proper scores still penalize it compared with a sharper honest model."
+cards:
+  - front: "Precision and recall"
+    back: "Precision = TP/(TP+FP), the fraction of flagged cases that are real. Recall = TP/(TP+FN), the fraction of real cases that are flagged."
+  - front: "F1 score"
+    back: "The harmonic mean of precision and recall, 2PR/(P+R). It is high only when both are high."
+  - front: "Cost-optimal threshold for calibrated probabilities"
+    back: "Flag when p > c_FP / (c_FP + c_FN)."
+  - front: "Probabilistic meaning of ROC-AUC"
+    back: "P(score of a random positive > score of a random negative) + half the probability of a tie (the Mann-Whitney statistic)."
+  - front: "Average precision of a random scorer"
+    back: "About the prevalence of the positive class, not 0.5."
+  - front: "Brier score"
+    back: "Mean of (p_i - y_i)^2: the squared error of predicted probabilities. A proper scoring rule, between 0 and 1."
+  - front: "Reliability table"
+    back: "Bin predictions by predicted probability and compare each bin's mean prediction with its observed fraction of positives."

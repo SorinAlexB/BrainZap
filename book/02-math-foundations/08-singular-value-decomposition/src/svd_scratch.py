@@ -4,12 +4,15 @@ from __future__ import annotations
 import numpy as np
 
 
-def svd_via_eig(A: np.ndarray, rel_tol: float = 1e-12) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def svd_via_eig(A: np.ndarray, rel_tol: float = 1e-7) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Compact SVD A = U diag(s) Vt from the eigendecomposition of A^T A.
 
     Eigenvectors of A^T A are the right singular vectors v_i, eigenvalues are
     sigma_i^2, and u_i = A v_i / sigma_i. Only singular values above
-    rel_tol * sigma_1 are kept (u_i is undefined for sigma_i = 0).
+    rel_tol * sigma_1 are kept (u_i is undefined for sigma_i = 0). The default
+    1e-7 sits just above the rounding noise of this route: an exactly zero
+    singular value comes out as sqrt(about n * eps) * sigma_1, a few times 1e-8,
+    and a smaller threshold would keep that noise as a fake singular value.
 
     This is the textbook construction, NOT a good algorithm: forming A^T A squares
     the condition number, so singular values below about sqrt(machine eps) * sigma_1

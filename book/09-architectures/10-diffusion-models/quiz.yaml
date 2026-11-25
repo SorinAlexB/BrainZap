@@ -1,0 +1,47 @@
+# Self-check for chapter 9.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In DDPM, alpha_bar_t = 0.36 at some step t. Given x_0, what is the distribution of x_t?"
+    choices: ["N(0.6 x_0, 0.64 I)", "N(0.36 x_0, 0.64 I)", "N(0.6 x_0, 0.8 I)", "N(x_0, 0.36 I)"]
+    answer: 0
+    why: "x_t = sqrt(alpha_bar_t) x_0 + sqrt(1 - alpha_bar_t) eps, so the mean is 0.6 x_0 and the variance is 1 - 0.36 = 0.64. Using 0.36 for the mean confuses alpha_bar with its square root; 0.8 is the standard deviation, not the variance."
+  - q: "Why does a DDPM training step not need to run the forward chain t times?"
+    choices: ["Because t is always small during training", "Because a sum of independent Gaussian steps is Gaussian, x_t given x_0 has a closed form and needs one draw of eps", "Because the network learns to skip steps", "Because the forward process is deterministic"]
+    answer: 1
+    why: "By induction q(x_t | x_0) = N(sqrt(alpha_bar_t) x_0, (1 - alpha_bar_t) I), so any t is reached with x_t = sqrt(alpha_bar_t) x_0 + sqrt(1 - alpha_bar_t) eps."
+  - q: "Your trained DDPM's loss has plateaued at 0.4, far above 0. What is the most likely explanation?"
+    choices: ["The network is too small and must be enlarged", "The learning rate is too high", "At large t the noisy point carries almost no information about which eps was added, so even the optimal predictor has a high error there", "The noise schedule is wrong"]
+    answer: 2
+    why: "The simple loss has an irreducible floor: the best predictor is E[eps | x_t], whose error is close to the noise variance when alpha_bar_t is near 0. Judge the model by its samples."
+  - q: "The optimal noise predictor eps*(x_t, t) = E[eps | x_t] is related to the score grad log p_t(x_t) by:"
+    choices: ["eps* = grad log p_t", "eps* = -sqrt(1 - alpha_bar_t) grad log p_t", "eps* = sqrt(alpha_bar_t) grad log p_t", "They are unrelated"]
+    answer: 1
+    why: "Tweedie's formula. The minus sign: the score points towards higher density, i.e. against the added noise."
+  - q: "You sample with your own DDPM code from the exact Gaussian denoiser and get the right covariance but a mean of 1.7 instead of 2.0. What should you suspect first?"
+    choices: ["Too few training steps", "A bug in the sampler, such as an off-by-one in t or using alpha_t where alpha_bar_t belongs", "The data were not standardised", "This is normal sampling noise"]
+    answer: 1
+    why: "The exact denoiser involves no training at all, so a wrong mean can only come from the sampler or the schedule indexing. That is why the chapter tests the sampler with the oracle first."
+  - q: "Deterministic DDIM with the cosine schedule (alpha_bar_T about 2e-9) produces garbage, while ancestral DDPM with the same network works. What fixes DDIM?"
+    choices: ["Training for longer", "Clamping the x_0 estimate to the range of the data (or ending the schedule at a larger alpha_bar_T)", "Using more DDIM steps only", "Adding dropout"]
+    answer: 1
+    why: "x0_hat = (x_t - sqrt(1 - alpha_bar_t) eps)/sqrt(alpha_bar_t) divides by about 5e-5 at the first step, amplifying network error enormously. DDPM's injected noise washes this out; DDIM carries it to the end."
+  - q: "Classifier-free guidance with weight w uses eps_hat = (1 + w) eps(x_t, t, c) - w eps(x_t, t). What happens as w grows?"
+    choices: ["Samples become more diverse", "Samples match the condition c more strongly and become less diverse", "Sampling becomes faster", "The model forgets the condition"]
+    answer: 1
+    why: "The guided score corresponds to p(x | c) p(c | x)^w: it favours points that a classifier would confidently assign to c, trading diversity for fidelity."
+cards:
+  - front: "DDPM forward step q(x_t | x_{t-1})"
+    back: "N(sqrt(1 - beta_t) x_{t-1}, beta_t I); the scaling keeps unit variance."
+  - front: "DDPM closed-form jump q(x_t | x_0)"
+    back: "N(sqrt(alpha_bar_t) x_0, (1 - alpha_bar_t) I), with alpha_t = 1 - beta_t and alpha_bar_t = alpha_1 ... alpha_t."
+  - front: "DDPM simple loss (Ho et al. 2020)"
+    back: "E || eps - eps_theta(sqrt(alpha_bar_t) x_0 + sqrt(1 - alpha_bar_t) eps, t) ||^2 with t uniform in 1..T."
+  - front: "DDPM ancestral sampling step"
+    back: "x_{t-1} = (x_t - beta_t / sqrt(1 - alpha_bar_t) eps_theta(x_t, t)) / sqrt(alpha_t) + sigma_t z, no noise at t = 1."
+  - front: "DDIM update (eta = 0)"
+    back: "x0_hat = (x_t - sqrt(1 - alpha_bar_t) eps)/sqrt(alpha_bar_t); x_s = sqrt(alpha_bar_s) x0_hat + sqrt(1 - alpha_bar_s) eps. Deterministic, can skip steps."
+  - front: "Tweedie's formula for diffusion"
+    back: "E[eps | x_t] = -sqrt(1 - alpha_bar_t) grad_x log p_t(x_t): a noise predictor is a scaled score model."
+  - front: "Cosine noise schedule (Nichol and Dhariwal 2021)"
+    back: "alpha_bar_t = f(t)/f(0) with f(t) = cos^2(((t/T) + s)/(1 + s) pi/2), s = 0.008; signal fades more gently than the linear schedule."
+  - front: "Classifier-free guidance"
+    back: "Train with the condition sometimes dropped; sample with (1 + w) eps(x, t, c) - w eps(x, t)."

@@ -1,0 +1,51 @@
+# Self-check for chapter 2.17. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Logits are z = (1000, 1000). What does the stable log-sum-exp return, and what does the naive formula return?"
+    choices: ["Both return 1000", "Stable: 1000 + log 2; naive: inf", "Stable: inf; naive: 1000 + log 2", "Both return nan"]
+    answer: 1
+    why: "m + log(sum exp(z - m)) with m = 1000 gives 1000 + log(1 + 1). The naive formula computes exp(1000), which overflows to inf."
+  - q: "Why does subtracting max(z) from every logit not change the softmax?"
+    choices: ["Because max(z) is usually 0", "Because the factor exp(-max z) appears in the numerator and the denominator and cancels", "It does change it, slightly", "Because softmax is linear"]
+    answer: 1
+    why: "exp(z_i - m) / sum_j exp(z_j - m) = exp(-m) exp(z_i) / (exp(-m) sum_j exp(z_j)). Softmax is shift-invariant, not linear."
+  - q: "A logit is z = 50 and the label is y = 0. You compute BCE as -log(1 - sigmoid(z)) in float64. What happens?"
+    choices: ["You get about 50, the right answer", "sigmoid(50) rounds to exactly 1, so you get log(0) and an infinite loss", "You get a negative loss", "You get 0"]
+    answer: 1
+    why: "1 - sigmoid(50) is about 2e-22, far below the gap between 1 and the next smaller float (about 1.1e-16), so sigmoid(50) is stored as 1. softplus(z) - y z = 50 avoids forming 1 - sigmoid(z)."
+  - q: "Which expression equals binary cross-entropy for logit z and label y in {0, 1}?"
+    choices: ["softplus(z) - y z", "sigmoid(z) - y", "log(1 + z) - y", "softplus(-z) + y z"]
+    answer: 0
+    why: "y softplus(-z) + (1 - y) softplus(z), with softplus(-z) = softplus(z) - z, simplifies to softplus(z) - y z. sigmoid(z) - y is its derivative, not the loss."
+  - q: "Data have mean 1e9 and standard deviation 1. Why does mean(x^2) - mean(x)^2 give a wrong variance in float64?"
+    choices: ["NumPy's mean is inaccurate", "Both terms are about 1e18, their rounding errors are about 1e2, and the true difference is only 1", "Squaring overflows", "The formula is mathematically wrong"]
+    answer: 1
+    why: "The formula is correct on paper. Catastrophic cancellation subtracts two huge, nearly equal numbers and keeps only their rounding noise. Subtract the mean first (two-pass or Welford)."
+  - q: "A matrix has condition number 1e10. Roughly how many correct significant digits should you expect from solving A x = b in float64?"
+    choices: ["16", "About 6", "About 10", "None"]
+    answer: 1
+    why: "float64 starts with about 16 digits and a solve can lose about log10(kappa) = 10 of them. In float32 (about 7 digits) none would be left."
+  - q: "Least squares through the normal equations (X^T X) w = X^T y loses more accuracy than np.linalg.lstsq because:"
+    choices: ["X^T X is not symmetric", "kappa(X^T X) = kappa(X)^2, so the digits lost double", "lstsq uses higher precision", "The normal equations give a different minimizer"]
+    answer: 1
+    why: "Both target the same w. Forming X^T X squares the condition number; QR- and SVD-based solvers work with kappa(X)."
+  - q: "Why does float16 mixed-precision training need loss scaling while bfloat16 usually does not?"
+    choices: ["float16 has fewer significant digits than bfloat16", "float16's range is small (max 65,504, smallest normal about 6e-5), so small gradients underflow; bfloat16 keeps float32's exponent range", "bfloat16 is exact", "Loss scaling only matters on CPUs"]
+    answer: 1
+    why: "float16 actually has more significant bits (11 vs 8) but a much narrower exponent range. Scaling the loss up shifts gradients into the representable range."
+cards:
+  - front: "Machine epsilon of float64 and float32"
+    back: "float64: 2^-52, about 2.2e-16 (about 16 digits). float32: 2^-23, about 1.2e-7 (about 7 digits)."
+  - front: "Stable log-sum-exp"
+    back: "log sum exp(z_i) = m + log sum exp(z_i - m) with m = max z."
+  - front: "Stable log-softmax"
+    back: "log softmax(z)_i = z_i - logsumexp(z)."
+  - front: "Stable softplus"
+    back: "softplus(z) = log(1 + e^z) = max(z, 0) + log1p(e^-|z|)."
+  - front: "Binary cross-entropy from a logit"
+    back: "softplus(z) - y z, which is what BCEWithLogitsLoss computes."
+  - front: "Catastrophic cancellation"
+    back: "Subtracting nearly equal numbers cancels their correct leading digits, leaving mostly rounding error. Fix by rewriting the formula (two-pass variance, 1 - cos x = 2 sin^2(x/2))."
+  - front: "Condition number and lost digits"
+    back: "kappa(A) = sigma_max / sigma_min; a linear solve loses roughly log10(kappa) significant digits."
+  - front: "Ill-conditioned problem vs unstable algorithm"
+    back: "Ill-conditioned: the problem itself amplifies input errors (large kappa). Unstable: the algorithm loses more accuracy than the conditioning forces."

@@ -8,6 +8,7 @@ can be copied across and the outputs compared.
 from __future__ import annotations
 
 import math
+import warnings
 
 import torch
 from torch import nn
@@ -66,7 +67,9 @@ class MultiHeadAttention(nn.Module):
             scores = scores.masked_fill(blocked, float("-inf"))
         if key_padding_mask is not None:
             scores = scores.masked_fill(key_padding_mask[:, None, None, :], float("-inf"))
-        out = torch.softmax(scores, dim=-1) @ v                              # (B, h, Tq, d)
+        weights = torch.softmax(scores, dim=-1)
+        self.last_weights = weights.detach()                                 # kept for inspection
+        out = weights @ v                                                    # (B, h, Tq, d)
         return self.out_proj(out.transpose(1, 2).reshape(B, Tq, E))
 
 
@@ -184,7 +187,7 @@ def reversal_batch(batch: int, length: int, generator: torch.Generator):
     return src, tgt_in, tgt
 
 
-def train_reversal(steps: int = 600, length: int = 8, batch: int = 64, lr: float = 1e-3, seed: int = 0,
+def train_reversal(steps: int = 1000, length: int = 8, batch: int = 64, lr: float = 2e-3, seed: int = 0,
                    **model_kwargs) -> tuple[Seq2SeqTransformer, list[float]]:
     """Train with teacher forcing and cross-entropy on fresh random batches. Returns (model, losses)."""
     torch.manual_seed(seed)
@@ -214,3 +217,27 @@ def reversal_accuracy(model: Seq2SeqTransformer, n: int = 1000, length: int = 8,
 def count_parameters(model: nn.Module) -> int:
     """Trainable parameters."""
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+
+def to_torch_transformer(model: Seq2SeqTransformer) -> nn.Transformer:
+    """An nn.Transformer (pre-LN, no dropout) holding exactly the weights of our encoder and decoder stacks.
+
+    nn.Transformer always applies a final LayerNorm after each stack, so only norm_first=True models map.
+    """
+    if not isinstance(model.enc_norm, LayerNorm):
+        raise ValueError("only pre-LN (norm_first=True) models have the final norms nn.Transformer uses")
+    first = model.encoder[0]
+    with warnings.catch_warnings():   # nn.Transformer warns that its nested-tensor fast path is off for pre-LN
+        warnings.simplefilter("ignore")
+        ref = nn.Transformer(d_model=model.d_model, nhead=first.self_attn.h,
+                             num_encoder_layers=len(model.encoder), num_decoder_layers=len(model.decoder),
+                             dim_feedforward=first.linear1.out_features, dropout=0.0,
+                             batch_first=True, norm_first=True)
+    state = {}
+    for name, value in model.state_dict().items():
+        for ours, theirs in (("encoder.", "encoder.layers."), ("decoder.", "decoder.layers."),
+                             ("enc_norm.", "encoder.norm."), ("dec_norm.", "decoder.norm.")):
+            if name.startswith(ours):
+                state[theirs + name[len(ours):]] = value
+    ref.load_state_dict(state)
+    return ref.to(next(model.parameters()).dtype)

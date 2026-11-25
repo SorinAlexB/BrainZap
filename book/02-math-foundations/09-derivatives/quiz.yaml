@@ -1,0 +1,51 @@
+# Self-check for chapter 2.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "For f(x) = x^2, the secant slope from x = 3 to 3 + h is (f(3 + h) - f(3))/h. What is it exactly, and what is f'(3)?"
+    choices: ["6 + h, and f'(3) = 6", "6, and f'(3) = 6 + h", "9 + h, and f'(3) = 9", "6h, and f'(3) = 0"]
+    answer: 0
+    why: "((3 + h)^2 - 9)/h = (6h + h^2)/h = 6 + h, which tends to 6 as h tends to 0. The derivative is the limit, not any single secant slope."
+  - q: "Why is f(x) = |x| not differentiable at 0?"
+    choices: ["It is not continuous at 0", "The difference quotient |h|/h is +1 for h > 0 and -1 for h < 0, so the limit does not exist", "Its derivative is 0 at 0", "Absolute values cannot be differentiated anywhere"]
+    answer: 1
+    why: "|x| is continuous at 0; it has a kink. The two one-sided limits differ, so there is no single tangent slope. Libraries pick a value there (PyTorch uses 0)."
+  - q: "What is the derivative of sin(3x)?"
+    choices: ["cos(3x)", "3 cos(3x)", "cos(3)", "-3 cos(3x)"]
+    answer: 1
+    why: "Chain rule: outer function sin with derivative cos, evaluated at the inner 3x, times the inner derivative 3. Forgetting the inner factor is the most common slip."
+  - q: "Which expression is the derivative of the sigmoid sigma(z) = 1/(1 + e^-z)?"
+    choices: ["sigma(z)(1 + sigma(z))", "sigma(z)(1 - sigma(z))", "e^-z", "1 - sigma(z)^2"]
+    answer: 1
+    why: "sigma'(z) = e^-z/(1 + e^-z)^2 = sigma(z) * e^-z/(1 + e^-z) = sigma(z)(1 - sigma(z)), at most 1/4 at z = 0. 1 - tanh^2 is the derivative of tanh."
+  - q: "You fit y = w x through the origin by minimizing the mean squared error. Setting the derivative to zero gives:"
+    choices: ["w = mean(y) / mean(x)", "w = sum(x y) / sum(x^2)", "w = sum(y) / sum(x^2)", "w = sum(x^2) / sum(x y)"]
+    answer: 1
+    why: "L'(w) = (2/n) sum x_i (w x_i - y_i) = 0 gives w sum x_i^2 = sum x_i y_i. mean(y)/mean(x) is a different line that does not minimize the squared error in general."
+  - q: "You shrink h by a factor of 10. How do the truncation errors of forward and central differences change?"
+    choices: ["Both drop by 10", "Forward drops by 10, central by 100", "Forward drops by 100, central by 10", "Neither changes"]
+    answer: 1
+    why: "Taylor's theorem gives errors f''(xi) h/2 (forward, O(h)) and f'''(xi) h^2/6 (central, O(h^2)), as long as rounding error is still negligible."
+  - q: "In float64, why does h = 1e-12 give a worse central-difference derivative than h = 1e-5?"
+    choices: ["The Taylor expansion fails for small h", "f(x + h) and f(x - h) are nearly equal, so their difference is dominated by rounding error of about eps |f|, which is then divided by 2h", "Python cannot represent 1e-12", "The central difference is only valid for h > 1e-6"]
+    answer: 1
+    why: "Rounding error grows like eps|f|/h while truncation error shrinks like h^2. The total is smallest near h = (3 eps)^(1/3), about 1e-5 for well-scaled functions."
+  - q: "A gradient check of your backward pass in float32 reports relative errors around 1e-4. What is the most likely explanation?"
+    choices: ["The backward pass is certainly wrong", "float32's eps is about 1.2e-7, so the best a central difference can do is roughly eps^(2/3), about 1e-5 to 1e-4; recheck in float64", "The step h is too large", "Gradient checks only work for linear functions"]
+    answer: 1
+    why: "In float32 a correct derivative can look wrong at the 1e-4 level. In float64 a correct derivative agrees to about 1e-9 or better, and a wrong one disagrees in the first digits."
+cards:
+  - front: "Definition of the derivative f'(x)"
+    back: "lim as h -> 0 of [f(x + h) - f(x)] / h, when the limit exists: the slope of the tangent line."
+  - front: "Linear approximation from the derivative"
+    back: "f(x + h) is about f(x) + f'(x) h for small h."
+  - front: "Product rule"
+    back: "(f g)' = f' g + f g'."
+  - front: "Chain rule"
+    back: "(f(g(x)))' = f'(g(x)) * g'(x)."
+  - front: "Derivatives of e^x and ln x"
+    back: "(e^x)' = e^x; (ln x)' = 1/x for x > 0."
+  - front: "Derivatives of sigmoid and tanh"
+    back: "sigma' = sigma(1 - sigma), at most 1/4; tanh' = 1 - tanh^2."
+  - front: "Forward vs central difference: error order"
+    back: "Forward (f(x+h) - f(x))/h: O(h). Central (f(x+h) - f(x-h))/(2h): O(h^2)."
+  - front: "Good step sizes for numerical derivatives in float64"
+    back: "Forward: h about sqrt(eps), 1e-8. Central: h about eps^(1/3), 1e-5 to 1e-6. Scale by |x| when |x| is large."

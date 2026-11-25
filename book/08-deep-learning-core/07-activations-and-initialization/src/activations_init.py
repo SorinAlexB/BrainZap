@@ -146,36 +146,108 @@ def torch_default_linear_bound(fan_in: int) -> float:
     return 1.0 / math.sqrt(fan_in)
 
 
-INITS: dict[str, Callable[[int, int, np.random.Generator], Array]] = {
-    "small N(0, 0.01^2)": lambda m, n, r: r.normal(0.0, 0.01, size=(m, n)),
-    "N(0, 1)": lambda m, n, r: r.normal(0.0, 1.0, size=(m, n)),
-    "glorot": lambda m, n, r: glorot_normal(m, n, r),
-    "he": lambda m, n, r: he_normal(m, n, r),
-}
+def signal_propagation(activation: str, weight_std: float, depth: int = 50, width: int = 256,
+                       batch: int = 512, seed: int = 0) -> tuple[Array, Array]:
+    """Push a standard-normal batch through a deep bias-free MLP with N(0, weight_std^2)
+    weights, then backpropagate a standard-normal upstream gradient.
 
-
-def deep_stats(activation: str, init: str, depth: int = 50, width: int = 256,
-               batch: int = 512, seed: int = 0) -> tuple[Array, Array]:
-    """Push a random batch through a deep bias-free MLP, backpropagate a random
-    upstream gradient, and return per-layer (activation std, gradient std).
-
-    gradient std[l] is the std of dL/dW for layer l (index 0 = first layer).
+    Returns (rms of the activations h_l, rms of the gradients dL/dh_{l-1}), one value
+    per layer l = 1..depth. rms(a) = sqrt(mean(a^2)), the quantity the variance
+    derivation tracks. grad_rms[0] is the gradient that reaches the input.
     """
     rng = np.random.default_rng(seed)
     act, dact = ACTIVATIONS[activation]
-    Ws = [INITS[init](width, width, rng) for _ in range(depth)]
+    Ws = [rng.normal(0.0, weight_std, size=(width, width)) for _ in range(depth)]
     H = rng.normal(size=(batch, width))
-    Hs, Zs = [H], []
-    for W in Ws:
+    Zs, act_rms = [], np.zeros(depth)
+    for l, W in enumerate(Ws):
         Z = H @ W
         H = act(Z)
         Zs.append(Z)
-        Hs.append(H)
-    G = rng.normal(size=H.shape) / batch          # upstream gradient dL/dH_out
-    grad_std = np.zeros(depth)
+        act_rms[l] = np.sqrt(np.mean(H ** 2))
+    G = rng.normal(size=H.shape)                      # upstream gradient dL/dh_depth
+    grad_rms = np.zeros(depth)
     for l in range(depth - 1, -1, -1):
-        dZ = G * dact(Zs[l])
-        grad_std[l] = (Hs[l].T @ dZ).std()
-        G = dZ @ Ws[l].T
-    act_std = np.array([h.std() for h in Hs[1:]])
-    return act_std, grad_std
+        G = (G * dact(Zs[l])) @ Ws[l].T               # dL/dh_{l-1}
+        grad_rms[l] = np.sqrt(np.mean(G ** 2))
+    return act_rms, grad_rms
+
+
+def second_moment_gain(activation: str, n_samples: int = 1_000_000, seed: int = 0) -> tuple[float, float]:
+    """Monte Carlo E[phi(z)^2] and E[phi'(z)^2] for z ~ N(0, 1)."""
+    act, dact = ACTIVATIONS[activation]
+    z = np.random.default_rng(seed).normal(size=n_samples)
+    return float(np.mean(act(z) ** 2)), float(np.mean(dact(z) ** 2))
+
+
+def dead_fraction(H: Array) -> float:
+    """Fraction of units (columns) that output exactly 0 for every row of the batch."""
+    return float(np.mean(np.all(np.asarray(H) == 0, axis=0)))
+
+
+# --- a deep network in PyTorch ------------------------------------------------------
+
+def deep_relu_mlp(depth: int, width: int, init: str, n_in: int = 64, n_out: int = 10, seed: int = 0):
+    """`depth` hidden Linear+ReLU layers, then a Linear output layer.
+
+    init: "small" (N(0, 0.01^2)), "default" (PyTorch's nn.Linear init, left as is),
+    "xavier" (Glorot normal) or "he" (Kaiming normal, fan_in, ReLU gain).
+    Biases are zero except for "default", which keeps PyTorch's own bias init.
+    """
+    import torch
+    from torch import nn
+
+    torch.manual_seed(seed)
+    sizes = [n_in] + [width] * depth + [n_out]
+    layers: list = []
+    for i, (m, n) in enumerate(zip(sizes[:-1], sizes[1:])):
+        lin = nn.Linear(m, n)
+        if init != "default":
+            if init == "small":
+                nn.init.normal_(lin.weight, 0.0, 0.01)
+            elif init == "xavier":
+                nn.init.xavier_normal_(lin.weight)
+            elif init == "he":
+                nn.init.kaiming_normal_(lin.weight, nonlinearity="relu")
+            else:
+                raise ValueError(f"unknown init {init!r}")
+            nn.init.zeros_(lin.bias)
+        layers.append(lin)
+        if i < len(sizes) - 2:
+            layers.append(nn.ReLU())
+    return nn.Sequential(*layers)
+
+
+def digits_standardized(seed: int = 0):
+    """Digits, stratified 75/25 split, features standardized with training statistics.
+    Returns float32 / int64 tensors X_tr, X_te, y_tr, y_te."""
+    import torch
+    from sklearn.datasets import load_digits
+    from sklearn.model_selection import train_test_split
+
+    X, y = load_digits(return_X_y=True)
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=seed, stratify=y)
+    mu, sd = X_tr.mean(0), X_tr.std(0) + 1e-8
+    f = lambda a: torch.tensor((a - mu) / sd, dtype=torch.float32)
+    return f(X_tr), f(X_te), torch.tensor(y_tr), torch.tensor(y_te)
+
+
+def train_sgd(model, X, y, epochs: int = 15, lr: float = 0.01, momentum: float = 0.9,
+              batch_size: int = 64, seed: int = 0) -> list[float]:
+    """Mini-batch SGD with cross-entropy; returns the full-training-set loss after each epoch."""
+    import torch
+    import torch.nn.functional as F
+
+    opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=momentum)
+    g = torch.Generator().manual_seed(seed)
+    history = []
+    for _ in range(epochs):
+        perm = torch.randperm(len(y), generator=g)
+        for i in range(0, len(y), batch_size):
+            idx = perm[i:i + batch_size]
+            opt.zero_grad()
+            F.cross_entropy(model(X[idx]), y[idx]).backward()
+            opt.step()
+        with torch.no_grad():
+            history.append(F.cross_entropy(model(X), y).item())
+    return history

@@ -1,0 +1,51 @@
+# Self-check for chapter 2.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A is a 5x3 matrix. Which matrices does the full SVD A = U Sigma V^T use?"
+    choices: ["U 5x5, Sigma 5x3, V 3x3", "U 3x3, Sigma 3x3, V 5x5", "U 5x3, Sigma 3x3, V 3x5", "U 5x5, Sigma 3x3, V 3x3"]
+    answer: 0
+    why: "U is m x m, Sigma has the shape of A, V is n x n. The thin SVD keeps only the first min(m, n) = 3 columns of U: U 5x3, Sigma 3x3, V 3x3."
+  - q: "The singular values of A are the square roots of the eigenvalues of which matrix?"
+    choices: ["A itself", "A^T A (or A A^T, which has the same nonzero eigenvalues)", "A + A^T", "A^{-1}"]
+    answer: 1
+    why: "A^T A = V Sigma^T Sigma V^T, so its eigenvalues are sigma_i^2. The eigenvalues of A itself can be negative or complex, and A need not even be square."
+  - q: "A = diag(2, -3). What are its singular values?"
+    choices: ["2 and -3", "3 and 2", "4 and 9", "1 and 1"]
+    answer: 1
+    why: "Singular values are never negative and are sorted in decreasing order. The minus sign moves into U (or V)."
+  - q: "A has singular values 10, 4, 1, 0.5. What is the spectral-norm error ||A - A_2||_2 of the best rank-2 approximation?"
+    choices: ["0.5", "1", "sqrt(1 + 0.25)", "4"]
+    answer: 1
+    why: "Eckart-Young: the spectral error of the rank-k truncation is sigma_{k+1} = 1. The Frobenius error would be sqrt(1^2 + 0.5^2), choice 3."
+  - q: "A square matrix has condition number 10^5. What is the condition number of A^T A?"
+    choices: ["10^5", "10^10", "sqrt(10^5)", "1"]
+    answer: 1
+    why: "A^T A has singular values sigma_i^2, so kappa(A^T A) = kappa(A)^2. This squaring is why the normal equations and the A^T A route to the SVD lose accuracy."
+  - q: "You compute PCA on a data matrix X. Which recipe matches scikit-learn's PCA?"
+    choices: ["SVD of the raw X; directions are the columns of U", "SVD of the centred X; directions are the rows of V^T; variances are sigma_i^2/(n-1)", "Eigenvalues of X itself", "SVD of the centred X; variances are sigma_i"]
+    answer: 1
+    why: "Centring removes the mean; then X^T X/(n-1) = V (Sigma^2/(n-1)) V^T is the covariance. Without centring the first component mostly captures the mean."
+  - q: "A x = b has infinitely many exact solutions. Which one does x = A^+ b (the pseudo-inverse) return?"
+    choices: ["A random one", "The one with the smallest Euclidean norm", "The one with the most zero entries", "None, the pseudo-inverse needs A invertible"]
+    answer: 1
+    why: "In the basis of right singular vectors, the coefficients along directions with sigma_i = 0 do not change A x, and A^+ sets them to 0, which minimizes ||x||. It works for any matrix."
+  - q: "Why does computing singular values as sqrt(eig(A^T A)) fail for a singular value of 1e-9 when sigma_1 = 1?"
+    choices: ["Square roots are inaccurate in floating point", "sigma^2 = 1e-18 is far below the rounding error, about 1e-16, made when forming A^T A", "Eigenvalue routines cannot find small eigenvalues of any matrix", "It does not fail; the two methods are equivalent"]
+    answer: 1
+    why: "A^T A has entries near 1 stored with relative error about 1e-16, which swamps 1e-18. A library SVD works on A directly and gets absolute error near 1e-16 in sigma, enough to see 1e-9."
+cards:
+  - front: "Singular value decomposition"
+    back: "A = U Sigma V^T with U and V orthogonal and Sigma diagonal with sigma_1 >= sigma_2 >= ... >= 0. Every real matrix has one."
+  - front: "Geometric meaning of A = U Sigma V^T"
+    back: "Rotate or reflect (V^T), stretch axis i by sigma_i (Sigma), rotate or reflect again (U). The unit sphere maps to an ellipsoid with half-axes sigma_i."
+  - front: "Relation between A v_i and u_i"
+    back: "A v_i = sigma_i u_i."
+  - front: "Rank from the SVD"
+    back: "The number of nonzero singular values."
+  - front: "Spectral norm and Frobenius norm in terms of singular values"
+    back: "||A||_2 = sigma_1. ||A||_F = sqrt(sigma_1^2 + ... + sigma_r^2)."
+  - front: "Eckart-Young theorem"
+    back: "Truncating the SVD to k terms gives the best rank-k approximation in the spectral and Frobenius norms; spectral error sigma_{k+1}."
+  - front: "Moore-Penrose pseudo-inverse"
+    back: "A^+ = V Sigma^+ U^T, inverting the nonzero singular values. A^+ b is the minimum-norm least-squares solution."
+  - front: "Condition number from the SVD"
+    back: "kappa(A) = sigma_max / sigma_min; kappa(A^T A) = kappa(A)^2."
