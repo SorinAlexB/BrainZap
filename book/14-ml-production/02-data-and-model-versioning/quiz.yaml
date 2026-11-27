@@ -1,0 +1,41 @@
+# Self-check for chapter 14.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You copy train.csv to backup/train_old.csv without changing a byte. What happens to its content address?"
+    choices: ["It changes, because the path changed", "It stays the same, because only the bytes are hashed", "It changes, because the modification time changed", "It depends on the operating system"]
+    answer: 1
+    why: "A content address is the hash of the bytes. The path appears only in the directory manifest, so renaming changes the tree digest of the folder but not the file's own digest."
+  - q: "A 10,000-file dataset is tracked, then one file is edited and the dataset is tracked again. Roughly how much does the content store grow?"
+    choices: ["By the size of the whole dataset", "By one edited file plus a new manifest", "By nothing, because the names are the same", "By half the dataset on average"]
+    answer: 1
+    why: "Unchanged files hash to the same digests and are already stored. Only the new version of the edited file and the new manifest are new objects."
+  - q: "Why do teams commit a small pointer file to git instead of the data itself?"
+    choices: ["Git cannot store binary files at all", "Git keeps every version of every file in every clone forever, so large data bloats every clone; the pointer pins the exact data while the bytes live in a separate store", "Pointer files compress the data", "So that the data can be edited in place"]
+    answer: 1
+    why: "Git can store binaries but is built for small files: each clone carries the full history. A pointer with the digest gives the same exact pinning at a few hundred bytes."
+  - q: "Production holds version 4 of a model. You promote version 5 to Production. In this chapter's registry, what happens to version 4?"
+    choices: ["It is deleted", "It stays in Production too", "It moves to Archived, and can later be rolled back to Production", "It is overwritten by version 5"]
+    answer: 2
+    why: "Production is exclusive. Versions are immutable and kept, so a rollback moves the label back to version 4."
+  - q: "An incident review asks which data trained the model that was in production last Tuesday. Which record answers it?"
+    choices: ["The model's accuracy", "The pickle file name", "The registry's audit log (who was in Production when) plus the version's lineage (data digest, code commit, parameters)", "The latest git commit"]
+    answer: 2
+    why: "The audit log says which version held the Production stage at a given time; its lineage names the exact data by digest. The latest commit says nothing about what was deployed last week."
+  - q: "DVC uses MD5 checksums by default. MD5 is broken for deliberate collisions. What does that mean in practice?"
+    choices: ["DVC cannot detect accidental corruption", "MD5 detects accidental changes reliably, but should not be trusted to prove that an adversary did not swap the data", "Any two files may collide by chance", "MD5 is slower than SHA-256"]
+    answer: 1
+    why: "Accidental MD5 collisions are as unlikely as for any 128-bit hash; the weakness is that an attacker can construct two files with the same MD5. For tamper evidence use SHA-256."
+cards:
+  - front: "Content addressing"
+    back: "Naming a stored object by the hash of its bytes, so identical content is stored once, any edit gives a new name, and any copy can be verified."
+  - front: "Tree digest of a directory"
+    back: "Hash of the canonical (sorted) manifest that maps each relative path to its file digest; changes on any add, remove, rename or edit."
+  - front: "Birthday bound for digest collisions"
+    back: "P(collision among n objects with b-bit digests) ≤ n(n − 1)/2^(b+1)."
+  - front: "Pointer file (DVC .dvc file)"
+    back: "A small committed file holding the digest of tracked data; git versions the pointer, a content store holds the bytes."
+  - front: "Model lineage record"
+    back: "Artifact digest, code commit, data digest, hyperparameters, metrics and environment for one model version."
+  - front: "Model registry stages"
+    back: "None, Staging, Production, Archived; Staging and Production hold one version each. Newer MLflow uses aliases such as @champion instead."
+  - front: "Rollback in a registry"
+    back: "Move the Production label back to the previously deployed (now Archived) version; possible only because versions are immutable and kept."

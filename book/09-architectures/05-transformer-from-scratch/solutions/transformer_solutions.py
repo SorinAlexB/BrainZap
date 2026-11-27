@@ -12,6 +12,16 @@ Exercise 3 (numbers). For d_model = 512 and warmup = 4000 the learning rate rise
 linearly to its peak 512^-0.5 * 4000^-0.5 = 7.0e-4 at step 4000, then decays like
 1/sqrt(step): 3.5e-4 at step 16,000.
 
+Exercise 2. M_k is block diagonal with 2 x 2 rotation blocks, so M_k^T M_k = I:
+moving k positions turns every clock hand by k * w_i and keeps every length.
+
+Exercise 3. The rate is largest at step = warmup.
+
+Exercise 4 (numbers). The loss is the cross-entropy H(q, p) = H(q) + KL(q || p) against
+the smoothed target q, which is smallest (KL = 0) when p = q. With eps = 0.1 and K = 11,
+H(q) = 0.514 nats. The model is pushed not to put all its mass on one class, which keeps
+logits from growing without bound.
+
 Exercise 5 (numbers). With train_addition(steps=3000) (batch 128, Adam, lr 1e-3,
 seed 0, about 85 s on one CPU thread) the model adds two 3-digit numbers with
 91.6% of 1,000 held-out sums exactly right. Writing the sum least significant

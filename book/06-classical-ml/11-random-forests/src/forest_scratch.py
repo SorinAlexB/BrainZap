@@ -14,7 +14,8 @@ import numpy as np
 
 class RandomizedTree:
     """CART tree (Gini for classification, squared error for regression) that
-    considers only `max_features` randomly chosen features at each split.
+    considers only `max_features` randomly chosen features at each split
+    (more only if none of them allows a valid split).
 
     Nodes are stored in flat arrays: feature[i] == -1 marks a leaf, and
     value[i] holds the class proportions or the mean target of node i.
@@ -41,14 +42,17 @@ class RandomizedTree:
         best = None
         n_left = np.arange(1, n)
         n_right = n - n_left
-        for f in self.rng.permutation(p)[:k]:
+        # Draw features in random order. Like scikit-learn, keep drawing past k
+        # until at least one valid split has been found.
+        for tried, f in enumerate(self.rng.permutation(p)):
+            if tried >= k and best is not None:
+                break
             order = np.argsort(X[:, f], kind="stable")
             xs = X[order, f]
             if self.task == "classification":
+                # class counts left of each of the n - 1 cut positions, and right of them
                 left = np.cumsum(np.eye(self.n_classes)[y[order]], axis=0)[:-1]
-                right = left[-1] + (left[1] - left[0] if n > 2 else 0) * 0  # placeholder, fixed below
-                total = np.bincount(y, minlength=self.n_classes)
-                right = total - left
+                right = np.bincount(y, minlength=self.n_classes) - left
                 gl = 1.0 - ((left / n_left[:, None]) ** 2).sum(1)
                 gr = 1.0 - ((right / n_right[:, None]) ** 2).sum(1)
                 child = (n_left * gl + n_right * gr) / n

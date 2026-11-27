@@ -60,7 +60,7 @@ We need text where we can check what the model learned, so we use a small synthe
 ```python
 import math
 import torch
-from toy_topics import corpus, WordVocab, TOPIC_NAMES, WORD_TOPIC, CONTENT_WORDS, TOPICS
+from toy_topics import corpus, WordVocab, TOPIC_NAMES, WORD_TOPIC, CONTENT_WORDS, TOPICS, SYNONYM
 from bert_mini import BertConfig, MaskedLM, mask_tokens, train_mlm
 
 vocab = WordVocab()
@@ -77,7 +77,12 @@ print(train_ids[0].tolist())
 ```
 
 ```text
-DATA_PLACEHOLDER
+   music: the tune tapes near the quiet album
+ weather: the chilly sky freezes the forecast
+ weather: the sky chills near the dark heavens here
+ weather: the dark tempest drops the wind
+vocabulary: 119 ids, of which 5 special: ['[PAD]', '[CLS]', '[SEP]', '[MASK]', '[UNK]']
+[1, 103, 111, 99, 62, 103, 79, 6, 2, 0, 0, 0]
 ```
 
 Every sequence is `[CLS]` (id 1), the words, `[SEP]` (id 2), then `[PAD]` (id 0) up to 12 positions. No labels are used for pretraining; the topic ids are kept only to evaluate later.
@@ -102,10 +107,17 @@ print(f"of the chosen: [MASK] {(corrupted[chosen] == vocab.mask).float().mean():
 ```
 
 ```text
-MASK_PLACEHOLDER
+original : [CLS] the tune tapes near the quiet album [SEP]
+corrupted: [CLS] the [MASK] [MASK] near the quiet album [SEP]
+targets  : ['tune', 'tapes']
+original : [CLS] the chilly sky freezes the forecast [SEP]
+corrupted: [CLS] the chilly sky freezes the forecast [SEP]
+targets  : []
+chosen 4052 of 27280 word positions = 0.149
+of the chosen: [MASK] 0.811, unchanged 0.093
 ```
 
-About 15% of word positions are targets; about 80% of those become [MASK]. The "unchanged" share is a little above 10% because a random replacement sometimes draws the original word.
+About 15% of word positions are targets (the second sentence happens to get none); about 80% of those become [MASK]. The expected "unchanged" share is 0.1 + 0.1/114 ≈ 0.101, slightly above 10% because a random replacement is drawn from all 114 ordinary ids and sometimes draws the original word. With 4,052 targets the standard error of that share is about 0.005, so 0.093 is ordinary sampling noise.
 
 ### Step 3: a tiny encoder and its starting loss
 
@@ -124,7 +136,8 @@ print(f"ln V = {math.log(len(vocab)):.2f}, context-free (unigram) loss = {unigra
 ```
 
 ```text
-PARAMS_PLACEHOLDER
+parameters: 112,887
+ln V = 4.78, context-free (unigram) loss = 3.82
 ```
 
 An untrained model sits near ln V. A model that has learned only word frequencies, and nothing about context, would reach the unigram loss. Anything below that comes from using the context.
@@ -137,7 +150,7 @@ print(f"MLM loss: first 50 steps {sum(losses[:50]) / 50:.2f}, last 100 steps {su
 ```
 
 ```text
-TRAIN_PLACEHOLDER
+MLM loss: first 50 steps 3.60, last 100 steps 1.47
 ```
 
 The loss ends far below the unigram baseline, so the model uses context. (Numbers in this chapter's training steps can differ slightly in the last digit on other machines.)
@@ -156,15 +169,17 @@ def fill_mask(words, k=5):
     top = probs.topk(k)
     return [(vocab.itos[i], round(p, 2)) for p, i in zip(top.values.tolist(), top.indices.tolist())]
 
-for s in ["the hot [MASK] boils the pan", "the [MASK] kicks the game today", "the singer [MASK] the catchy tune"]:
+for s in ["the hot [MASK] boils the pan", "the fast [MASK] kicks the game today", "the singer [MASK] near the catchy tune"]:
     print(f"{s:38s} -> {fill_mask(s.split())}")
 ```
 
 ```text
-FILL_PLACEHOLDER
+the hot [MASK] boils the pan           -> [('pastry', 0.16), ('meal', 0.12), ('soup', 0.1), ('cake', 0.09), ('pan', 0.09)]
+the fast [MASK] kicks the game today   -> [('squad', 0.12), ('coach', 0.11), ('player', 0.1), ('game', 0.1), ('athlete', 0.08)]
+the singer [MASK] near the catchy tune -> [('plays', 0.3), ('chants', 0.15), ('composes', 0.12), ('records', 0.11), ('sings', 0.1)]
 ```
 
-The predictions are words of the right topic and the right part of speech. Now measure that on the 500 validation sentences: mask one content word per sentence and check whether the top prediction has the same topic.
+Every prediction is a word of the right topic and the right part of speech: food nouns after "the hot", sport nouns before "kicks", music verbs between "singer" and "near". The probabilities are spread over several candidates because the language really does allow all of them. Now measure that on the 500 validation sentences: mask one content word per sentence and check whether the top prediction has the same topic.
 
 ```python
 @torch.no_grad()
@@ -186,7 +201,7 @@ print(f"top prediction has the right topic: {topic_acc:.3f} (chance 0.25); exact
 ```
 
 ```text
-ACC_PLACEHOLDER
+top prediction has the right topic: 1.000 (chance 0.25); exact word: 0.112
 ```
 
 The topic is almost always right, but the exact word much less often. That is not a failure: in this language every adjective of a topic fits every sentence of that topic equally well, so from the context alone the best possible exact accuracy is low. MLM learns what *could* go in a slot, which is exactly the kind of knowledge that transfers.
@@ -195,22 +210,30 @@ Second, the input embeddings. Words used in the same contexts should get similar
 
 ```python
 E = torch.nn.functional.normalize(mlm.encoder.tok.weight.detach(), dim=1)
-sims = E @ E.T
-for w in ["bread", "storm", "sings", "fast"]:
+sims = (E @ E.T).fill_diagonal_(-1)        # a word is not its own neighbour
+for w in ["soup", "wind", "song", "fast"]:
     i = vocab.stoi[w]
-    sims[i, i] = -1
     nearest = [vocab.itos[j] for j in sims[i].topk(4).indices]
     print(f"{w:>6}: {nearest}")
 
-same = sum(WORD_TOPIC.get(vocab.itos[int(sims[vocab.stoi[w]].argmax())]) == WORD_TOPIC[w] for w in CONTENT_WORDS)
-print(f"nearest neighbour in the same topic for {same} of {len(CONTENT_WORDS)} content words")
+POS = {w: pos for parts in TOPICS.values() for pos, pairs in parts.items() for pair in pairs for w in pair}
+nn_of = {w: vocab.itos[int(sims[vocab.stoi[w]].argmax())] for w in CONTENT_WORDS}
+same = sum(WORD_TOPIC.get(nn_of[w]) == WORD_TOPIC[w] and POS.get(nn_of[w]) == POS[w] for w in CONTENT_WORDS)
+print(f"nearest neighbour has the same topic and part of speech for {same} of {len(CONTENT_WORDS)} content words")
+syn = sum(nn_of[w] == SYNONYM[w] for w in CONTENT_WORDS)
+print(f"nearest neighbour is the synonym for {syn} of {len(CONTENT_WORDS)}")
 ```
 
 ```text
-NN_PLACEHOLDER
+  soup: ['loaf', 'dinner', 'broth', 'cook']
+  wind: ['rain', 'sky', 'mist', 'tempest']
+  song: ['group', 'record', 'piano', 'vocalist']
+  fast: ['skilled', 'quick', 'talented', 'powerful']
+nearest neighbour has the same topic and part of speech for 104 of 104 content words
+nearest neighbour is the synonym for 17 of 104
 ```
 
-Nobody told the model about topics or parts of speech. It discovered both from co-occurrence alone. Note what it did *not* learn: the nearest neighbour is rarely the word's synonym, because in this corpus a synonym and any other same-topic word of the same part of speech appear in identical contexts. Distributional similarity gives relatedness, not synonymy; [12.5](../05-training-embedding-models/README.md) adds pairs to teach the finer notion.
+Nobody told the model about topics or parts of speech. It discovered both from co-occurrence alone. Note what it did *not* learn: the nearest neighbour is the synonym for only 17 of 104 words. Picking a random other word of the same topic and part of speech would hit the synonym for about 14 (1/11 of the 48 nouns, 1/7 of the 32 verbs, 1/5 of the 24 adjectives), so 17 is about chance. That is expected: in this corpus a synonym and any other same-topic word of the same part of speech appear in identical contexts. Distributional similarity gives relatedness, not synonymy; [12.5](../05-training-embedding-models/README.md) adds pairs to teach the finer notion.
 
 ### Step 6: bidirectional, not causal
 
@@ -230,10 +253,10 @@ print("change per position ([CLS], words, [SEP]):", output_change(mlm, a, b).num
 ```
 
 ```text
-BIDIR_PLACEHOLDER
+change per position ([CLS], words, [SEP]): [0.18 0.43 0.7  0.61 1.92 0.25 1.2  0.23]
 ```
 
-Every position changes, including [CLS] and the first word: information flows both ways. In the GPT of 12.7 the same edit could only change the last positions.
+Every position changes, including [CLS] and the first word: information flows both ways. In the causal GPT of 12.7 the same edit could only change the edited position and the ones after it (exercise 3 checks this).
 
 ## Use it
 
@@ -297,5 +320,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Devlin, J., Chang, M.-W., Lee, K., Toutanova, K. (2019). BERT: pre-training of deep bidirectional Transformers for language understanding. *NAACL-HLT 2019*. https://doi.org/10.18653/v1/N19-1423
 - Liu, Y., Ott, M., Goyal, N., Du, J., Joshi, M., Chen, D., Levy, O., Lewis, M., Zettlemoyer, L., Stoyanov, V. (2019). RoBERTa: a robustly optimized BERT pretraining approach. https://arxiv.org/abs/1907.11692
 - Harris, Z. S. (1954). Distributional structure. *Word*, 10(2–3), 146–162. https://doi.org/10.1080/00437956.1954.11659520
+- Salazar, J., Liang, D., Nguyen, T. Q., Kirchhoff, K. (2020). Masked language model scoring. *ACL 2020*. https://doi.org/10.18653/v1/2020.acl-main.240 (exercise 4)
 - Vaswani, A., et al. (2017). Attention is all you need. *NeurIPS 2017*. https://arxiv.org/abs/1706.03762
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapters 1, 4 and 11.

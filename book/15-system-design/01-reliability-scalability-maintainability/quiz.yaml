@@ -1,0 +1,47 @@
+# Self-check for chapter 15.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "One disk in a three-way replicated storage cluster dies and users notice nothing. In DDIA's terms, what happened?"
+    choices: ["A failure that was tolerated", "A fault that did not become a failure", "A failure caused by a software fault", "Nothing; a disk dying is neither"]
+    answer: 1
+    why: "A fault is one component deviating from its spec; a failure is the whole system stopping serving users. Fault tolerance is exactly keeping faults from becoming failures."
+  - q: "Three replicas each have 99% availability. When does 1 - 0.01^3 = 99.9999% describe the system's real availability?"
+    choices: ["Always, it is a law of probability", "Only if the replicas fail independently", "Only if they run on the same machine", "Only if traffic is evenly balanced"]
+    answer: 1
+    why: "The product of failure probabilities assumes independence. A bad config push or a shared dependency takes all replicas down together, and then redundancy buys nothing."
+  - q: "Each backend call is slow with probability 1%, independently. A page calls 50 backends in parallel and waits for all of them. Roughly what fraction of pages are slow?"
+    choices: ["1%", "5%", "40%", "50%"]
+    answer: 2
+    why: "1 - 0.99^50 = 0.395. A page is fast only if all 50 calls are fast. Choice 50% treats the probabilities as adding (50 x 1%), which overestimates; 1% ignores the fan-out."
+  - q: "Four servers report p99 latencies of 25, 26, 25 and 270 ms with equal traffic. What is the p99 of all traffic?"
+    choices: ["86.5 ms, the average", "270 ms, the maximum", "It cannot be computed from these four numbers; merge the histograms", "25.5 ms, the median"]
+    answer: 2
+    why: "Percentiles do not combine by averaging or any other formula on the percentiles alone. In the chapter's simulation the true value was 162 ms. Keep per-server histograms and add the counts."
+  - q: "Why do DDIA and Amazon care about p99.9 rather than the mean response time?"
+    choices: ["The mean is hard to compute", "The slowest requests often belong to the most valuable users and the mean hides how many users suffer", "p99.9 is always lower than the mean", "SLAs are legally required to use p99.9"]
+    answer: 1
+    why: "The customers with the most data (often the best customers) tend to have the slowest requests, and the mean says nothing about the tail."
+  - q: "A load generator sends a new request only after the previous response arrives. What goes wrong when the server has occasional 100 ms stalls?"
+    choices: ["Nothing, it measures exactly what users see", "It overestimates the tail because it sends too much", "It underestimates the tail because it stops sending while the server stalls, so no queue builds up", "It cannot measure p50"]
+    answer: 2
+    why: "Real users keep arriving during a stall and queue behind it (head-of-line blocking). A closed-loop client waits politely and so never sees that queueing. In exercise 5 it reported p95 = 1 ms when users saw over 100 ms."
+  - q: "Precomputing recommendations nightly for every user and serving them from a key-value store is the ML analogue of which DDIA design?"
+    choices: ["Fan-out on read", "Fan-out on write: do the work at write time so reads are cheap lookups", "Leaderless replication", "Scaling up"]
+    answer: 1
+    why: "Like copying tweets into each follower's timeline cache, batch prediction pays work up front (even for users who never come back) so that reads are a lookup."
+cards:
+  - front: "Fault vs. failure (DDIA)"
+    back: "Fault: one component deviates from its spec. Failure: the system as a whole stops providing service. Fault-tolerant systems keep faults from becoming failures."
+  - front: "Availability in series and in parallel (independent parts)"
+    back: "Series: A1*A2*...*Ak. Parallel: 1 - (1-A1)(1-A2)...(1-Ak)."
+  - front: "Tail latency amplification formula"
+    back: "With n parallel calls each slow with probability p: P(request slow) = 1 - (1-p)^n."
+  - front: "How to combine latency percentiles from many servers"
+    back: "Never average them. Add the per-server histograms (bucket counts) and read the percentile from the sum."
+  - front: "Load parameter"
+    back: "A number that describes the load on a system, such as requests/s, read/write ratio, or the distribution of followers per user."
+  - front: "DDIA's three maintainability principles"
+    back: "Operability (easy to run), simplicity (remove accidental complexity, via abstraction), evolvability (easy to change)."
+  - front: "Downtime per year at 99.9% availability"
+    back: "About 526 minutes, under 9 hours. Each extra nine divides it by ten."
+  - front: "Fan-out on write vs. fan-out on read"
+    back: "Write: copy each post to every follower's cached timeline (cheap reads, expensive writes). Read: store once, merge at read time (cheap writes, expensive reads)."

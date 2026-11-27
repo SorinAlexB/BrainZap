@@ -1,7 +1,8 @@
 """A content-addressed store for data and model files: a mini DVC for chapter 14.2.
 
 file_digest      hash a file in chunks (constant memory)
-tree_digest      hash a directory from the sorted list of (relative path, file digest)
+manifest         map every file of a directory to its digest
+tree_digest      one digest for a whole directory: the hash of its canonical manifest
 ContentStore     objects stored under their own digest: add, get, has, verify
 track / checkout write a small pointer file to commit to git; restore the data from it
 diff_manifests   which files were added, removed or modified between two versions
@@ -33,14 +34,18 @@ def manifest(directory: str | os.PathLike, algo: str = "sha256") -> dict[str, st
             for p in sorted(root.rglob("*")) if p.is_file()}
 
 
+def manifest_bytes(man: dict[str, str]) -> bytes:
+    """Canonical serialisation of a manifest: sorted keys, no whitespace."""
+    return json.dumps(man, sort_keys=True, separators=(",", ":")).encode()
+
+
 def tree_digest(man: dict[str, str], algo: str = "sha256") -> str:
-    """Digest of a directory: hash of its manifest serialised in sorted order.
+    """Digest of a directory: the hash of its canonical manifest.
 
     Renaming, adding, removing or editing any file changes it; the order in which
     the operating system lists files does not.
     """
-    payload = json.dumps(sorted(man.items()), separators=(",", ":")).encode()
-    return hashlib.new(algo, payload).hexdigest()
+    return hashlib.new(algo, manifest_bytes(man)).hexdigest()
 
 
 class ContentStore:
@@ -57,23 +62,24 @@ class ContentStore:
     def has(self, digest: str) -> bool:
         return self.path_of(digest).exists()
 
+    def _write(self, digest: str, write_tmp) -> None:
+        dest = self.path_of(digest)
+        if dest.exists():
+            return                      # already stored: deduplication for free
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_suffix(".tmp")
+        write_tmp(tmp)
+        os.replace(tmp, dest)           # atomic: a crash never leaves a half-written object
+
     def add_file(self, path: str | os.PathLike) -> str:
         """Store a copy of the file (once, however often it is added) and return its digest."""
         d = file_digest(path, self.algo)
-        dest = self.path_of(d)
-        if not dest.exists():
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            tmp = dest.with_suffix(".tmp")
-            shutil.copyfile(path, tmp)
-            os.replace(tmp, dest)  # atomic: a crash never leaves a half-written object
+        self._write(d, lambda tmp: shutil.copyfile(path, tmp))
         return d
 
     def add_bytes(self, data: bytes) -> str:
         d = hashlib.new(self.algo, data).hexdigest()
-        dest = self.path_of(d)
-        if not dest.exists():
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(data)
+        self._write(d, lambda tmp: tmp.write_bytes(data))
         return d
 
     def get_bytes(self, digest: str) -> bytes:
@@ -85,7 +91,8 @@ class ContentStore:
 
     def digests(self) -> set[str]:
         objs = self.root / "objects"
-        return {p.parent.name + p.name for p in objs.glob("??/*") if p.is_file() and p.suffix != ".tmp"}
+        return {p.parent.name + p.name for p in objs.glob("??/*")
+                if p.is_file() and p.suffix != ".tmp"}
 
     def size_bytes(self) -> int:
         return sum(self.path_of(d).stat().st_size for d in self.digests())
@@ -102,14 +109,13 @@ def track(path: str | os.PathLike, store: ContentStore) -> dict:
         man = manifest(p, store.algo)
         for rel in man:
             store.add_file(p / rel)
-        tree = store.add_bytes(json.dumps(man, sort_keys=True).encode())
-        assert tree == hashlib.new(store.algo, json.dumps(man, sort_keys=True).encode()).hexdigest()
-        ptr = {"path": p.name, "kind": "dir", "digest": tree_digest(man, store.algo),
-               "manifest_object": tree, "files": len(man)}
+        ptr = {"path": p.name, "kind": "dir", "digest": store.add_bytes(manifest_bytes(man)),
+               "files": len(man)}
     else:
-        ptr = {"path": p.name, "kind": "file", "digest": store.add_file(p), "size": p.stat().st_size}
+        ptr = {"path": p.name, "kind": "file", "digest": store.add_file(p),
+               "size": p.stat().st_size}
     ptr["algo"] = store.algo
-    Path(str(p) + ".ptr.json").write_text(json.dumps(ptr, indent=2, sort_keys=True))
+    Path(str(p) + ".ptr.json").write_text(json.dumps(ptr, indent=2, sort_keys=True) + "\n")
     return ptr
 
 
@@ -119,9 +125,10 @@ def checkout(pointer: dict, store: ContentStore, dest: str | os.PathLike) -> Non
     if pointer["kind"] == "file":
         store.get_file(pointer["digest"], dest)
         return
-    man = json.loads(store.get_bytes(pointer["manifest_object"]))
+    man = json.loads(store.get_bytes(pointer["digest"]))
     if dest.exists():
         shutil.rmtree(dest)
+    dest.mkdir(parents=True)
     for rel, d in man.items():
         store.get_file(d, dest / rel)
 

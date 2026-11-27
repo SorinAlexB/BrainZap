@@ -1,0 +1,45 @@
+# Self-check for chapter 12.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can BERT not be trained with GPT's next-token objective?"
+    choices: ["Next-token prediction needs a larger vocabulary", "Without a causal mask every position can see the token it should predict, so the task is trivial", "Encoders have no output layer", "Next-token prediction cannot use cross-entropy"]
+    answer: 1
+    why: "Bidirectional attention lets position t read token t+1 directly. Hiding the targets ([MASK]) restores a real prediction problem."
+  - q: "A sequence has 40 ordinary tokens. Under BERT's rule, about how many positions contribute to the MLM loss?"
+    choices: ["40", "6", "4.8", "34"]
+    answer: 1
+    why: "15% of 40 = 6 targets. 4.8 is the number shown as [MASK] (80% of 6); the other targets are random or unchanged but still graded."
+  - q: "Why are 10% of the targets left unchanged instead of all becoming [MASK]?"
+    choices: ["To speed up training", "Because [MASK] never occurs at fine-tuning time, and the model must build useful vectors for tokens it can see", "To regularise the embedding table", "It makes the loss smaller"]
+    answer: 1
+    why: "If only [MASK] positions were graded, the model could ignore the representation of visible tokens; any visible token might be a target, so it cannot."
+  - q: "You forget the padding mask. What goes wrong?"
+    choices: ["Nothing, [PAD] vectors are zero", "A sentence's outputs depend on how much padding its batch needed", "Training crashes with a shape error", "Only the [CLS] vector changes"]
+    answer: 1
+    why: "[PAD] embeddings are learned vectors, not zeros; real tokens would attend to them, so the same sentence gets different vectors in different batches."
+  - q: "The trained toy model's top fill-in is the exact hidden word only 11% of the time but has the right topic 100% of the time. What does this show?"
+    choices: ["The model is underfitting badly", "The context determines which words fit, not which one was used; MLM learns the set of plausible fillers", "The masking rate is too low", "The vocabulary is too large"]
+    answer: 1
+    why: "In this language every same-topic word of the right part of speech fits the slot equally well, so no model can do much better on the exact word."
+  - q: "Which task should you NOT pick an encoder-only model for?"
+    choices: ["Classifying support tickets", "Finding near-duplicate documents", "Writing a long reply to an email", "Tagging person names in text"]
+    answer: 2
+    why: "Generation needs a left-to-right model of P(text). Encoders excel at representing a given text for classification, tagging and retrieval."
+  - q: "What did RoBERTa find about next-sentence prediction (NSP)?"
+    choices: ["It is essential for downstream accuracy", "Removing it does not hurt and can help, given longer training on more data", "It should replace MLM", "It only helps with segment embeddings removed"]
+    answer: 1
+    why: "Liu et al. 2019 dropped NSP and trained longer with dynamic masking, matching or beating BERT."
+cards:
+  - front: "BERT's masking rule"
+    back: "Choose 15% of ordinary tokens as targets; replace 80% of them with [MASK], 10% with a random token, keep 10%. Loss only on the targets."
+  - front: "Encoder vs decoder Transformer: the one architectural difference"
+    back: "The encoder has no causal mask: every token attends to every token. (Plus a padding mask in both.)"
+  - front: "BERT input format for a sentence pair"
+    back: "[CLS] A [SEP] B [SEP], with token, position and segment (A/B) embeddings added."
+  - front: "BERT-base size"
+    back: "12 layers, d = 768, 12 heads, about 110 million parameters; 30k WordPiece vocabulary; up to 512 tokens."
+  - front: "Distributional hypothesis"
+    back: "Words that occur in similar contexts have similar meanings (Harris 1954); MLM embeddings exploit it."
+  - front: "Dynamic masking"
+    back: "Draw a fresh random mask each time a sequence is used, instead of fixing the masks once (RoBERTa)."
+  - front: "Pseudo-log-likelihood (PLL)"
+    back: "Score a sentence with an MLM by masking each token in turn and summing log P(token | rest). Not a normalised probability; costs n passes."

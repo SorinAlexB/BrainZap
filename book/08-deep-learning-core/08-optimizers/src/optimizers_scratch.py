@@ -218,3 +218,60 @@ def train_mlp(make_opt: Callable[[list[Array]], Optimizer], X: Array, y: Array, 
             opt.step(grads)
             losses.append(loss)
     return params, losses
+
+
+# --- step-for-step comparison with torch.optim -------------------------------------
+
+def digits_data(n: int = 512, seed: int = 0) -> tuple[Array, Array]:
+    """The first n digits images (standardized, float64) and labels, in a fixed shuffled order."""
+    from sklearn.datasets import load_digits
+
+    X, y = load_digits(return_X_y=True)
+    idx = np.random.default_rng(seed).permutation(len(y))[:n]
+    X = (X - X.mean(0)) / (X.std(0) + 1e-8)
+    return X[idx], y[idx]
+
+
+def compare_with_torch(make_scratch: Callable[[list[Array]], Optimizer], make_torch: Callable[[list], object],
+                       steps: int = 100, sizes: Sequence[int] = (64, 32, 10), batch_size: int = 64,
+                       seed: int = 0) -> float:
+    """Train the same MLP twice from the same start, once with a scratch optimizer and once with
+    a torch.optim optimizer, on the same mini-batches. Returns the largest absolute difference
+    between the two sets of parameters after `steps` steps (float64)."""
+    import torch
+
+    X, y = digits_data(seed=seed)
+    ours = init_mlp_params(sizes, seed)
+    theirs = [torch.tensor(p.copy(), requires_grad=True) for p in ours]
+    opt_ours, opt_theirs = make_scratch(ours), make_torch(theirs)
+    n_batches = len(y) // batch_size
+    for k in range(steps):
+        idx = slice((k % n_batches) * batch_size, (k % n_batches + 1) * batch_size)
+        _, grads = mlp_loss_and_grads(ours, X[idx], y[idx])
+        opt_ours.step(grads)
+        _, grads_t = mlp_loss_and_grads([t.detach().numpy() for t in theirs], X[idx], y[idx])
+        for t, g in zip(theirs, grads_t):
+            t.grad = torch.tensor(g)
+        opt_theirs.step()
+    return max(float(np.abs(p - t.detach().numpy()).max()) for p, t in zip(ours, theirs))
+
+
+def weight_decay_demo(decoupled: bool, steps: int = 1000, lr: float = 1e-2, weight_decay: float = 0.1,
+                      size: float = 10.0) -> Array:
+    """Two weights start at 1. The data loss gives weight 0 a gradient that alternates
+    +size, -size, ... (zero on average) and weight 1 no gradient at all. Returns both
+    weights after `steps` steps of Adam with L2 (decoupled=False) or AdamW (decoupled=True)."""
+    w = np.array([1.0, 1.0])
+    opt = Adam([w], lr=lr, weight_decay=weight_decay, decoupled=decoupled)
+    for k in range(steps):
+        opt.step([np.array([size * (-1.0) ** k, 0.0])])
+    return w
+
+
+def rotated_quadratic(scales: Sequence[float], angle: float) -> tuple[Callable[[Array], float],
+                                                                    Callable[[Array], Array]]:
+    """f(x) = 0.5 x^T A x in 2D with eigenvalues `scales`, eigenvectors rotated by `angle` radians."""
+    c, s = np.cos(angle), np.sin(angle)
+    R = np.array([[c, -s], [s, c]])
+    A = R @ np.diag(np.asarray(scales, dtype=float)) @ R.T
+    return (lambda x: float(0.5 * x @ A @ x)), (lambda x: A @ x)

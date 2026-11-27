@@ -1,0 +1,45 @@
+# Self-check for chapter 6.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You fit a 1-nearest-neighbor classifier and report 100% training accuracy. What does this tell you about its test accuracy?"
+    choices: ["It will be close to 100%", "Nothing: each training point is its own nearest neighbor, so training accuracy is always 100% (barring duplicate points with different labels)", "The model underfits", "The data are linearly separable"]
+    answer: 1
+    why: "With k = 1 every training point votes for itself. Training accuracy measures memorization, not generalization; use cross-validation."
+  - q: "Which change makes a kNN classifier a SIMPLER (lower-variance) model?"
+    choices: ["Decreasing k", "Increasing k", "Adding more features", "Using distance weights with k = 1"]
+    answer: 1
+    why: "Larger k averages over more points, smoothing the boundary; the effective number of parameters is about n/k. Decreasing k does the opposite."
+  - q: "Two features: income (std 20,000) and age (std 12). You run kNN on the raw values. What happens?"
+    choices: ["Both features count equally", "Age dominates because it has fewer distinct values", "Income dominates the distance and age is almost ignored", "kNN rescales features automatically"]
+    answer: 2
+    why: "Euclidean distance adds squared gaps; income gaps are about 1,000 times larger than age gaps. Standardize (with training statistics) unless you want that weighting."
+  - q: "Why does a k-d tree speed up nearest-neighbor search in 3 dimensions but not in 100?"
+    choices: ["It is built incorrectly in high dimensions", "In high dimensions the splitting planes are rarely farther away than the current k-th distance, so almost no branch can be skipped", "Trees cannot store 100-dimensional points", "Euclidean distance is undefined in 100 dimensions"]
+    answer: 1
+    why: "Pruning a branch needs the query to be farther from the plane than from its k-th best neighbor. Distances concentrate in high dimensions, so that almost never happens and the search visits everything."
+  - q: "With infinitely many training points, what did Cover and Hart prove about the 1-NN error R relative to the Bayes error R*?"
+    choices: ["R = R*", "R* <= R <= 2R* (more precisely R*(2 - K R*/(K-1)))", "R <= R*/2", "R can be arbitrarily larger than R*"]
+    answer: 1
+    why: "The nearest neighbor's label is asymptotically an independent draw from P(y|x), giving error 2 eta(1 - eta) at x for two classes, at most twice the Bayes error. Reaching R* needs k to grow with n."
+  - q: "You standardize all of the data with StandardScaler and then cross-validate a kNN model. What is wrong?"
+    choices: ["Nothing, scaling is unsupervised", "The scaler saw the validation folds, a mild leak; put the scaler in a Pipeline so each fold fits its own", "kNN must not be scaled", "You should scale only the target"]
+    answer: 1
+    why: "The fold means and stds include information from the held-out rows. The leak is usually small for scaling, but the pipeline habit prevents the large leaks (feature selection, target encoding) of chapter 6.7."
+  - q: "In 1,000 dimensions with uniform data, the farthest point from a query is only about 12% farther than the nearest. What does this mean for kNN?"
+    choices: ["kNN becomes more accurate", "The k nearest neighbors are barely nearer than random points, so they carry little information about the query", "You should use k = 1", "Nothing; only relative order matters and it is unchanged"]
+    answer: 1
+    why: "When distances concentrate, which points are 'nearest' is decided by small fluctuations in many irrelevant coordinates. Feature selection, dimension reduction or a learned embedding is needed first."
+cards:
+  - front: "kNN classification rule"
+    back: "Find the k training points closest to x; predict the majority class, with p-hat(c|x) = share of class c among them."
+  - front: "Why kNN is called a lazy learner"
+    back: "fit only stores the training data; all computation (distances to every stored point) happens at prediction time."
+  - front: "Minkowski distance d_p(a, b)"
+    back: "(sum_j |a_j - b_j|^p)^(1/p). p = 2 Euclidean, p = 1 Manhattan, p -> infinity Chebyshev (max coordinate gap)."
+  - front: "Effective number of parameters of kNN"
+    back: "About n/k: larger k means a simpler, smoother model."
+  - front: "Cover-Hart bound (asymptotic 1-NN error)"
+    back: "R* <= R_1NN <= R*(2 - K R*/(K-1)) <= 2R*, where R* is the Bayes error and K the number of classes."
+  - front: "Edge of a sub-cube holding a fraction r of uniform data in [0,1]^d"
+    back: "r^(1/d): 0.63 for 1% of the data in 10 dimensions, 0.955 in 100."
+  - front: "Distance-weighted kNN"
+    back: "Each neighbor votes with weight 1/distance; a query equal to a training point gets that point's label. Training accuracy is then always 100%."

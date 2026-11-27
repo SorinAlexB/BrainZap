@@ -63,6 +63,7 @@ def _place_sentence(rng: np.random.Generator, noise: float) -> list[str]:
         ["we", "ate", lang, "food", "in", capital],
         ["the", lang, "flag", "flies", "over", country],
         ["the", "mayor", "of", capital, "speaks", lang],
+        [capital, "is", "the", "capital", "of", country],
     ]
     return templates[rng.integers(len(templates))]
 
@@ -78,7 +79,7 @@ def _mixed_sentence(rng: np.random.Generator, noise: float) -> list[str]:
     return templates[rng.integers(len(templates))]
 
 
-def make_corpus(n_sentences: int = 8000, seed: int = 0, mixed: float = 0.2, noise: float = 0.1) -> list[list[str]]:
+def make_corpus(n_sentences: int = 20000, seed: int = 0, mixed: float = 0.2, noise: float = 0.1) -> list[list[str]]:
     """Synthetic sentences: a fraction `mixed` link a person and a place, the rest split evenly.
 
     With probability `noise` each attribute word is drawn from the "wrong" value
@@ -185,13 +186,14 @@ def sgns_loss_and_grads(V: np.ndarray, U: np.ndarray, centers: np.ndarray, conte
 
 
 def train_sgns(encoded: list[np.ndarray], vocab_size: int, counts: np.ndarray, dim: int = 16,
-               window: int = 2, k: int = 5, epochs: int = 3, batch: int = 64, lr: float = 0.05,
+               window: int = 5, k: int = 5, epochs: int = 5, batch: int = 64, lr: float = 0.1,
                t: float | None = 1e-3, seed: int = 0) -> tuple[np.ndarray, np.ndarray, list[float]]:
     """Train SGNS with minibatch SGD and a linearly decaying learning rate.
 
     Pairs are regenerated each epoch (random window sizes, fresh subsampling).
-    Each batch's summed gradient is divided by the batch size. Returns (V, U,
-    mean loss per pair for each epoch).
+    The batch's gradient is the sum over its pairs, so each pair takes one SGD
+    step of size `lr` as in word2vec, only applied together. `t=None` turns
+    subsampling off. Returns (V, U, mean loss per pair for each epoch).
     """
     rng = np.random.default_rng(seed)
     V = (rng.random((vocab_size, dim)) - 0.5) / dim
@@ -209,12 +211,24 @@ def train_sgns(encoded: list[np.ndarray], vocab_size: int, counts: np.ndarray, d
             neg = rng.choice(vocab_size, size=(batch, k), p=pn)
             loss, dV, dU = sgns_loss_and_grads(V, U, cen, ctx, neg)
             rate = lr * max(1e-4, 1 - step / total)
-            V -= rate * dV / batch
-            U -= rate * dU / batch
+            V -= rate * dV
+            U -= rate * dU
             losses.append(loss / batch)
             step += 1
         history.append(float(np.mean(losses)))
     return V, U, history
+
+
+def sgns_optimum(X: np.ndarray, counts: np.ndarray, k: int = 5) -> np.ndarray:
+    """The dot products u_c . v_w that minimize the expected SGNS loss (Levy and Goldberg 2014).
+
+    X[w, c] is the expected number of (w, c) training pairs. Setting the derivative
+    of X[w,c] log s(x) + k X[w,:].sum() P_n(c) log s(-x) to zero gives
+    x = log(X[w, c] / (k X[w, :].sum() P_n(c))). Pairs never seen give -inf.
+    """
+    pn = noise_distribution(counts)
+    with np.errstate(divide="ignore"):
+        return np.log(X) - np.log(X.sum(axis=1, keepdims=True)) - np.log(pn)[None, :] - np.log(k)
 
 
 # --------------------------------------------------------------------------- evaluation
@@ -277,15 +291,22 @@ def analogy_accuracy(E: np.ndarray, vocab: Vocab, questions=None) -> float:
 
 # --------------------------------------------------------------------------- count-based
 
-def cooccurrence_matrix(encoded: list[np.ndarray], vocab_size: int, window: int = 2,
+def cooccurrence_matrix(encoded: list[np.ndarray], vocab_size: int, window: int = 5,
                         weighting: str = "count") -> np.ndarray:
-    """Symmetric co-occurrence counts within `window`; weighting "count" adds 1, "harmonic" adds 1/distance."""
+    """Symmetric co-occurrence counts within `window`.
+
+    weighting "count" adds 1 per pair, "harmonic" adds 1/distance (GloVe), and
+    "dynamic" adds (window - distance + 1) / window, the expected number of times
+    word2vec's random window size produces the pair.
+    """
     X = np.zeros((vocab_size, vocab_size))
     for sent in encoded:
         for i, w in enumerate(sent):
             for j in range(max(0, i - window), min(len(sent), i + window + 1)):
                 if j != i:
-                    X[w, sent[j]] += 1.0 if weighting == "count" else 1.0 / abs(i - j)
+                    d = abs(i - j)
+                    X[w, sent[j]] += {"count": 1.0, "harmonic": 1.0 / d,
+                                      "dynamic": (window - d + 1) / window}[weighting]
     return X
 
 
@@ -329,7 +350,7 @@ def glove_loss_and_grads(W, Wt, b, bt, X, x_max: float = 100.0, alpha: float = 0
     return J, dW, dWt, db, dbt
 
 
-def train_glove(X: np.ndarray, dim: int = 16, epochs: int = 300, lr: float = 0.05, x_max: float = 100.0,
+def train_glove(X: np.ndarray, dim: int = 16, epochs: int = 500, lr: float = 0.2, x_max: float = 100.0,
                 alpha: float = 0.75, seed: int = 0) -> tuple[np.ndarray, list[float]]:
     """Full-batch AdaGrad on the GloVe objective. Returns (W + W~, loss history)."""
     rng = np.random.default_rng(seed)

@@ -1,0 +1,53 @@
+# Self-check for chapter 10.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why do one-hot or TF-IDF vectors fail to show that 'hotel' and 'motel' are related?"
+    choices: ["Their vectors are too long to compare", "Each word is its own axis, so two different words always have orthogonal vectors", "TF-IDF down-weights rare words", "They ignore word frequency"]
+    answer: 1
+    why: "Distinct one-hot vectors have dot product 0 whatever the words mean. Length and weighting are not the issue: any word-per-axis representation has no notion of similarity between words."
+  - q: "In skip-gram with negative sampling, what replaces the softmax over the whole vocabulary?"
+    choices: ["A softmax over the k + 1 sampled words", "A binary logistic regression: real (word, context) pair versus k noise pairs", "Hierarchical clustering of the vocabulary", "A least-squares fit to the counts"]
+    answer: 1
+    why: "Each real pair should score high, σ(u_c · v_w) → 1, and each noise pair low. Cost per step drops from O(n d) to O(k d). (Hierarchical softmax is a different trick from the same papers; least squares is GloVe.)"
+  - q: "All of U is zero and V is random. What is the SGNS loss of one pair with k = 5 negatives?"
+    choices: ["0", "log 2", "6 log 2 ≈ 4.16", "It is undefined"]
+    answer: 2
+    why: "Every score is 0, σ(0) = 1/2, and each of the 1 + k terms is −log(1/2) = log 2."
+  - q: "word2vec draws negatives with probability proportional to count^(3/4) instead of count. What is the effect?"
+    choices: ["Frequent words are sampled more often than their frequency", "Rare words are sampled more often than their frequency, frequent ones less", "Every word is sampled equally", "Only words outside the window are sampled"]
+    answer: 1
+    why: "A power below 1 flattens the distribution: in the chapter 'the' is 12.5% of tokens but 7.3% of negatives. Uniform sampling would be power 0."
+  - q: "Levy and Goldberg showed that at its optimum SGNS sets u_c · v_w to what (with unigram noise)?"
+    choices: ["The co-occurrence count", "PMI(w, c) − log k", "The cosine similarity of w and c", "log P(c | w)"]
+    answer: 1
+    why: "Setting the derivative of the expected loss to zero gives e^x = #(w,c) / (k #(w) P_n(c)), so x = PMI − log k. With the 3/4 noise distribution P(c) is replaced by P_n(c)."
+  - q: "What does GloVe's weighting function f(X_ij) do?"
+    choices: ["Gives zero weight to frequent pairs", "Down-weights rare, noisy pairs and caps the weight of very frequent pairs at 1", "Normalizes each row of X to sum to 1", "Turns counts into PPMI"]
+    answer: 1
+    why: "f(x) = (x / x_max)^0.75 below x_max and 1 above. Zero counts are skipped entirely, which also avoids log 0."
+  - q: "Your analogy code returns 'king' for king − man + woman. What is most likely wrong?"
+    choices: ["The embeddings are untrained", "It does not exclude the three question words from the candidates", "It uses cosine instead of the dot product", "The window is too small"]
+    answer: 1
+    why: "b − a + c is usually closest to b itself. 3CosAdd, as used in the benchmarks, excludes a, b and c."
+  - q: "Which problem do static word embeddings like word2vec NOT solve?"
+    choices: ["Similar words getting similar vectors", "Different senses of one word ('river bank', 'savings bank') getting different vectors", "Representing a word in 100 numbers instead of 100,000", "Learning from unlabeled text"]
+    answer: 1
+    why: "Each word gets one vector, a blend of its senses. Contextual embeddings from Transformers give a different vector in each sentence."
+cards:
+  - front: "Distributional hypothesis"
+    back: "Words that occur in similar contexts tend to have similar meanings (Harris 1954; Firth 1957: 'you shall know a word by the company it keeps')."
+  - front: "SGNS loss for one pair (w, c) with negatives n_1..n_k"
+    back: "−log σ(u_c · v_w) − Σ_i log σ(−u_{n_i} · v_w)"
+  - front: "Gradient of the SGNS loss with respect to v_w"
+    back: "(σ(u_c·v_w) − 1) u_c + Σ_i σ(u_{n_i}·v_w) u_{n_i}"
+  - front: "word2vec noise distribution"
+    back: "P_n(w) proportional to count(w)^(3/4)."
+  - front: "word2vec subsampling rule (paper)"
+    back: "Drop each occurrence of w with probability 1 − sqrt(t / f(w)); t ≈ 1e-5 on large corpora."
+  - front: "What SGNS implicitly factorizes (Levy and Goldberg 2014)"
+    back: "The shifted PMI matrix: u_c · v_w → log[#(w,c) / (#(w) P_n(c))] − log k."
+  - front: "GloVe objective"
+    back: "Σ over X_ij > 0 of f(X_ij) (w_i · w̃_j + b_i + b̃_j − log X_ij)², with f(x) = min(1, (x/100)^0.75)."
+  - front: "PPMI"
+    back: "max(0, log[P(w,c) / (P(w) P(c))]): PMI with negative and undefined (unseen) values set to 0."
+  - front: "3CosAdd analogy rule"
+    back: "For a : b :: c : ?, return argmax over d not in {a, b, c} of cos(d, b̂ − â + ĉ)."

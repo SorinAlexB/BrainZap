@@ -1,0 +1,45 @@
+# Self-check for chapter 15.13. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A shortener must hold 7.3 x 10^10 links. 62^6 is about 5.7 x 10^10 and 62^7 about 3.5 x 10^12. How many base62 characters do the codes need?"
+    choices: ["6", "7", "8", "10"]
+    answer: 1
+    why: "Six characters give fewer codes than links. Seven give 48 times more than needed, which leaves room to grow."
+  - q: "You mint 7-character codes by truncating a hash of the URL. Roughly when do collisions become likely?"
+    choices: ["Only when the 3.5 x 10^12 codes are nearly used up", "Around the square root of the space, a few million links", "Never, because SHA-256 has no known collisions", "After exactly half the codes are used"]
+    answer: 1
+    why: "The birthday bound: with N codes, n random picks collide with probability about 1 - exp(-n^2 / 2N), which is 13% at a million links. SHA-256 being collision resistant does not help once you keep only 7 characters."
+  - q: "A fixed-window limiter allows 100 requests per minute. What is the most it can allow in some 2-second span?"
+    choices: ["100", "200", "101", "It depends on the token refill rate"]
+    answer: 1
+    why: "100 at the very end of one window and 100 at the start of the next. Sliding windows close this gap."
+  - q: "A token bucket has capacity 20 and refills 5 tokens per second. At most how many unit-cost requests can it allow in any 10-second interval?"
+    choices: ["50", "70", "20", "100"]
+    answer: 1
+    why: "Up to C = 20 already in the bucket plus r*T = 5*10 = 50 refilled during the interval."
+  - q: "Which rate limiter enforces 'at most L requests in every window of W seconds' exactly?"
+    choices: ["Fixed window", "Sliding window counter", "Sliding window log", "Token bucket with capacity L"]
+    answer: 2
+    why: "It stores the time of every allowed request and counts those inside (t - W, t]. The counter is an approximation, and a token bucket with capacity L can allow L + rate*W."
+  - q: "Timeline reads outnumber posts 65 to 1, and a few accounts have tens of millions of followers. Which feed design fits?"
+    choices: ["Pull for everyone", "Push for everyone", "Push for most accounts, pull for the few huge ones", "Recompute all timelines nightly"]
+    answer: 2
+    why: "Push makes the frequent operation (reads) cheap; excluding celebrities from push caps the cost of a single post. This is the hybrid Twitter moved to."
+  - q: "Why does a top-k cache per trie node stay exact when counts only increase?"
+    choices: ["Because the trie is sorted", "Any word outside a node's top k is beaten by k words whose counts did not drop, so only the updated word can enter the list", "Because k is small", "It does not; the cache must be rebuilt after every insert"]
+    answer: 1
+    why: "The new top k is among the old top k plus the updated word. With decreasing counts (for example time decay) this argument fails and the cache must be rebuilt."
+cards:
+  - front: "Six steps of a system design"
+    back: "Requirements, estimates, API and data model, high-level design, deep dive, bottlenecks and trade-offs."
+  - front: "Birthday bound for n random codes from N"
+    back: "P(collision) = 1 - prod_{i<n}(1 - i/N), about 1 - exp(-n^2 / 2N); collisions become likely near n = sqrt(N)."
+  - front: "Token bucket guarantee"
+    back: "In any interval of length T it allows at most C + r*T unit requests (capacity C, refill rate r)."
+  - front: "Fixed window rate limiter weakness"
+    back: "Up to 2L requests in a short span around a window boundary."
+  - front: "Fan-out on write vs fan-out on read"
+    back: "Write (push): copy each post to every follower's inbox, cheap reads. Read (pull): merge followees' posts at read time, cheap writes."
+  - front: "HTTP status for 'rate limited'"
+    back: "429 Too Many Requests, ideally with a Retry-After header."
+  - front: "301 vs 302 for a URL shortener"
+    back: "301 is permanent and cached by browsers (less load, lost analytics); 302 is temporary, so every click reaches the shortener."
