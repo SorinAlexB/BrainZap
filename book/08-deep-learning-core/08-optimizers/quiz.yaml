@@ -1,0 +1,47 @@
+# Self-check for chapter 8.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Adam with beta1 = 0.9 and beta2 = 0.999 is run with lr = 0.01 on a coordinate whose first gradient is g = 1000. How large is the first update, ignoring epsilon?"
+    choices: ["10, because the step is lr * g", "About 0.01, because the bias-corrected m / sqrt(v) is g/|g| = 1", "About 0.0001, because the EMAs start at 0", "Exactly 0, because m and v start at 0"]
+    answer: 1
+    why: "With bias correction m_hat = g and v_hat = g^2 at t = 1, so the step is lr * g / (|g| + eps), about lr in size whatever the scale of g. Without the correction the first step would be lr * 0.1 g / (0.0316 |g|), about 3.2 lr."
+  - q: "Why do Adam's m and v need a bias correction?"
+    choices: ["The gradients are biased estimates of the true gradient", "Both EMAs start at 0, so early on they underestimate by the factor 1 - beta^t", "Epsilon biases the denominator", "Mini-batches are sampled without replacement"]
+    answer: 1
+    why: "For a constant gradient g, the EMA after t steps is (1 - beta^t) g. Dividing by 1 - beta^t removes that. The effect lasts about 1/(1 - beta) steps, so it matters most for v, whose beta2 = 0.999."
+  - q: "PyTorch's SGD with momentum = 0.9 is run at learning rate 0.01 on a smooth problem. About which plain-SGD learning rate does its long-run behaviour along a flat direction resemble?"
+    choices: ["0.001", "0.01", "0.1", "0.9"]
+    answer: 2
+    why: "Along a direction where gradients agree, the buffer b converges to g/(1 - mu), so each step is lr * g / (1 - 0.9) = 10 * lr * g."
+  - q: "You call torch.optim.Adam(params, lr=1e-3, weight_decay=1e-2) hoping for decoupled weight decay. What do you get?"
+    choices: ["AdamW", "An L2 penalty added to the gradient, which Adam then divides by sqrt(v_hat)", "A decay applied only to biases", "An error, since Adam has no weight_decay argument"]
+    answer: 1
+    why: "In Adam the weight_decay term is added to the gradient (L2). It passes through the adaptive scaling, so weights with large gradients are decayed little. AdamW applies theta <- (1 - lr * lambda) theta outside the adaptive step."
+  - q: "For plain SGD, how do L2 regularization with coefficient lambda and weight decay with coefficient lambda relate?"
+    choices: ["They differ by a factor of 2 in the loss only", "They give identical updates: theta - lr (g + lambda theta) = (1 - lr lambda) theta - lr g", "L2 is always stronger", "Weight decay needs momentum to work"]
+    answer: 1
+    why: "Adding lambda * theta to the gradient and shrinking theta by 1 - lr * lambda are the same algebraic update. They separate only once the gradient is rescaled per coordinate, as in Adam."
+  - q: "On a long narrow valley whose axes are rotated 45 degrees from the coordinate axes, which statement is right?"
+    choices: ["RMSprop fixes the conditioning completely because it is per-coordinate", "Per-coordinate scaling helps little here, because every coordinate sees both steep and flat directions; momentum still helps", "Momentum cannot help, because it also works per coordinate", "AdaGrad is exactly rotation invariant"]
+    answer: 1
+    why: "Diagonal scaling can only undo ill-conditioning aligned with the axes. Momentum accumulates agreeing gradient components along the floor and cancels alternating ones across the walls in any orientation."
+  - q: "When does Adam's invariance to rescaling the loss by a constant c break down?"
+    choices: ["For c < 1 only", "When sqrt(v_hat) becomes comparable to epsilon, i.e. for tiny gradients, so the update turns into lr * m_hat / epsilon", "When beta1 > 0.5", "Never, it is exact"]
+    answer: 1
+    why: "The update is lr * m_hat / (sqrt(v_hat) + eps). Scaling the gradient by c scales both m_hat and sqrt(v_hat) by c, which cancels only while eps is negligible next to c * sqrt(v_hat)."
+cards:
+  - front: "SGD with momentum, PyTorch form"
+    back: "b <- mu b + g; theta <- theta - lr * b. Long-run step along a consistent gradient is lr * g / (1 - mu)."
+  - front: "Nesterov momentum in PyTorch"
+    back: "Same buffer b <- mu b + g, but the step uses g + mu * b instead of b."
+  - front: "RMSprop update"
+    back: "v <- rho v + (1 - rho) g^2; theta <- theta - lr * g / (sqrt(v) + eps). Presented by Tieleman and Hinton in a 2012 lecture, never published as a paper."
+  - front: "Adam update"
+    back: "m <- b1 m + (1-b1) g; v <- b2 v + (1-b2) g^2; m_hat = m/(1-b1^t); v_hat = v/(1-b2^t); theta <- theta - lr * m_hat / (sqrt(v_hat) + eps). Defaults 1e-3, 0.9, 0.999, 1e-8."
+  - front: "Why bias-correct Adam's moments?"
+    back: "They start at 0, so after t steps a constant gradient is underestimated by the factor 1 - beta^t. Dividing by that factor fixes it."
+  - front: "AdamW update"
+    back: "theta <- (1 - lr * lambda) theta - lr * m_hat / (sqrt(v_hat) + eps), with m and v computed from the data gradient only."
+  - front: "L2 penalty versus weight decay"
+    back: "Identical for SGD. Different for Adam, where the L2 term is divided by sqrt(v_hat) with the rest of the gradient."
+  - front: "Optimizer state memory per parameter"
+    back: "SGD with momentum: one extra number (the buffer). Adam and AdamW: two (m and v)."

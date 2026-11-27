@@ -210,3 +210,58 @@ def vv_merge(a: dict[str, int], b: dict[str, int]) -> dict[str, int]:
 def lww(writes: list[tuple[float, object]]) -> object:
     """Last write wins: keep the value with the largest timestamp, drop the rest."""
     return max(writes, key=lambda tw: tw[0])[1]
+
+
+# ------------------------------------------------------ multi-leader conflicts
+
+class MultiLeaderRegister:
+    """Several leaders each accept writes to one register and later exchange them.
+
+    Each leader keeps every write it has seen as (timestamp, leader id, write
+    id, value). `sync()` is all-to-all: afterwards every leader has every
+    write. Two conflict policies turn that set into a value: last write wins
+    (keep one, silently drop the rest) or keep every concurrent value for the
+    application to merge (here: the union of the list items written)."""
+
+    def __init__(self, n_leaders: int):
+        self.seen: list[dict[int, tuple[float, int, object]]] = [{} for _ in range(n_leaders)]
+        self.next_id = 0
+
+    def write(self, leader: int, t: float, value: object) -> None:
+        self.seen[leader][self.next_id] = (t, leader, value)
+        self.next_id += 1
+
+    def sync(self) -> None:
+        merged: dict[int, tuple[float, int, object]] = {}
+        for s in self.seen:
+            merged.update(s)
+        self.seen = [dict(merged) for _ in self.seen]
+
+    def value_lww(self, leader: int) -> object:
+        """Highest (timestamp, leader id) wins; the leader id breaks ties."""
+        return max(self.seen[leader].values(), key=lambda x: (x[0], x[1]))[2]
+
+    def value_union(self, leader: int) -> list[object]:
+        """Keep every written item (values are lists of items): no write lost."""
+        return sorted({item for _, _, v in self.seen[leader].values() for item in v})
+
+
+# ----------------------------------------------------- consistent prefix reads
+
+def prefix_violations(lag_question: float, lag_answer: float, n_pairs: int,
+                      rng: np.random.Generator, gap: float = 0.1) -> float:
+    """Fraction of reader snapshots that show an answer without its question.
+
+    A question is written at time t and its answer at t + gap. Question and
+    answer live on two partitions whose replicas lag by `lag_question` and
+    `lag_answer` seconds. A reader looks at a random time; it sees a write once
+    that write's replica has applied it. Making both lags equal models storing
+    causally related writes in one partition (one replication order)."""
+    bad = 0
+    for _ in range(n_pairs):
+        t = rng.uniform(0, 10)
+        look = rng.uniform(t, t + 3)
+        saw_q = look >= t + lag_question
+        saw_a = look >= t + gap + lag_answer
+        bad += saw_a and not saw_q
+    return bad / n_pairs

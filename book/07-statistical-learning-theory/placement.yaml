@@ -1,0 +1,83 @@
+# Placement check for Part 7. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+- q: Given a joint table with P(A, B) = 0.2, P(A, not B) = 0.3, P(not A, B) = 0.1, P(not A, not B) = 0.4, what is P(B)?
+  choices:
+  - '0.1'
+  - '0.2'
+  - '0.3'
+  - '0.5'
+  answer: 2
+  why: 'Marginalize over A: P(B) = 0.2 + 0.1. 3.1.'
+- q: Which equation says A and B are independent?
+  choices:
+  - P(A, B) = P(A) + P(B)
+  - P(A | B) = P(B | A)
+  - P(A) = 1 - P(B)
+  - P(A, B) = P(A) P(B)
+  answer: 3
+  why: Independence means the joint factorizes. 3.2.
+- q: What is the maximum likelihood estimate of the mean of a Gaussian from data x_1, ..., x_n?
+  choices:
+  - The sample median
+  - The sample mean
+  - Zero
+  - The sample maximum
+  answer: 1
+  why: Setting the derivative of the log-likelihood to zero gives the average. 3.9.
+- q: Why do we maximize the log-likelihood instead of the likelihood?
+  choices:
+  - The log-likelihood is always positive
+  - The likelihood is not defined
+  - It turns a product over iid samples into a sum and is numerically stable; the maximizer is the same
+  - It changes the maximizer
+  answer: 2
+  why: log is monotonic. 3.9.
+- q: A covariance matrix is symmetric positive semi-definite. What follows for its eigenvalues?
+  choices:
+  - They sum to 1
+  - They are real and non-negative
+  - They are all positive
+  - They are integers
+  answer: 1
+  why: Symmetric gives real; PSD gives non-negative. 2.7 and 3.4.
+- q: 'In Bayes'' rule, the posterior is proportional to:'
+  choices:
+  - Prior divided by likelihood
+  - Likelihood alone
+  - Likelihood times prior
+  - Likelihood plus prior
+  answer: 2
+  why: p(theta | x) is proportional to p(x | theta) p(theta). 3.13.
+- q: The log is concave. What does Jensen's inequality give for a positive random variable X?
+  choices:
+  - E[log X] >= log E[X]
+  - No relation
+  - E[log X] = log E[X]
+  - E[log X] <= log E[X]
+  answer: 3
+  why: For concave f, E[f(X)] <= f(E[X]). 3.14.
+- q: What are the properties of KL(p || q)?
+  choices:
+  - It is a true distance
+  - Non-negative, and zero exactly when p = q
+  - It can be negative
+  - It is symmetric
+  answer: 1
+  why: Gibbs' inequality; KL is not symmetric. 3.14.
+- q: 'The mean of n = 100 observations with standard deviation 5 has standard error:'
+  choices:
+  - '5'
+  - '0.05'
+  - '0.5'
+  - '50'
+  answer: 2
+  why: 5/sqrt(100) = 0.5. 3.7.
+- q: A model reaches zero training error but a high test error. What is this called?
+  choices:
+  - Underfitting
+  - Convergence
+  - Regularization
+  - Overfitting
+  answer: 3
+  why: Capacity that fits noise generalizes poorly. 6.3.

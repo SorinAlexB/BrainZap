@@ -1,0 +1,55 @@
+# Self-check for chapter 15.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A user saves a setting, reloads, and sees the old value because the page was read from a lagging follower. Which guarantee was violated?"
+    choices: ["Monotonic reads", "Read-your-writes", "Consistent prefix reads", "Linearizability of the leader"]
+    answer: 1
+    why: "The user failed to see their own write. Monotonic reads is about not seeing newer data and then older data; consistent prefix is about the order of causally related writes from different users."
+  - q: "To give each user monotonic reads from asynchronous followers, what is a simple fix?"
+    choices: ["Always read from a random follower", "Always read from the leader", "Route each user to the same replica, for example by hashing the user id", "Make every follower synchronous"]
+    answer: 2
+    why: "A single replica only moves forward in time, so a user never sees newer data then older. Random routing causes the violation; reading from the leader also works but gives up read scaling; synchronous followers are unnecessary and fragile."
+  - q: "An asynchronous leader with write rate 200/s crashes and a follower lagging 0.5 s is promoted. About how many confirmed writes are lost?"
+    choices: ["0, the follower has everything", "About 100", "About 200", "About 400"]
+    answer: 1
+    why: "Lost writes are about write rate times the lag of the promoted follower: 200 x 0.5 = 100. They are lost only because replication was asynchronous."
+  - q: "With n = 5 replicas, what is the smallest w that guarantees every read quorum of r = 2 overlaps the latest write?"
+    choices: ["2", "3", "4", "5"]
+    answer: 2
+    why: "Quorum overlap needs w + r > n, so w > 3 and w = 4. With w = 3 a write set can miss a read set (the 2 replicas outside it)."
+  - q: "Why is last write wins dangerous with clocks that are slightly out of sync?"
+    choices: ["It makes writes slower", "It can discard a write that happened causally later because its timestamp is smaller", "It requires an odd number of replicas", "It stores too many siblings"]
+    answer: 1
+    why: "LWW trusts timestamps. A client whose clock runs behind can write later in real time, yet lose to an earlier write with a bigger timestamp. Even with perfect clocks it drops concurrent writes."
+  - q: "Two version vectors {A: 2, B: 1} and {A: 1, B: 2} are compared. What is the relationship?"
+    choices: ["The first happened before the second", "The second happened before the first", "They are concurrent", "They are equal"]
+    answer: 2
+    why: "Neither vector is greater than or equal to the other in every entry, so neither write knew about the other. Both must be kept as siblings until a write that merges them."
+  - q: "Why does statement-based replication break with `UPDATE t SET arm = random()`?"
+    choices: ["SQL statements are too large to ship", "Each replica evaluates random() itself and gets a different value", "Followers cannot parse UPDATE", "It cannot ship inserts"]
+    answer: 1
+    why: "Nondeterministic functions give different results on each replica, so the copies diverge. Row-based (logical) logs ship the resulting values instead."
+  - q: "A reader sees an answer to a question before the question itself. The question and answer were written to different partitions. Which fix does DDIA suggest?"
+    choices: ["Send causally related writes to the same partition", "Use last write wins", "Increase w", "Add more followers"]
+    answer: 0
+    why: "A single partition has one replication order, so the answer can never be applied before the question it replies to. More followers or a larger w do not order writes across partitions."
+cards:
+  - front: "Read-your-writes consistency"
+    back: "After you write, your later reads see your write (others may not yet). Fix: read your own data from the leader, or only from replicas that have reached your last write's log position."
+  - front: "Monotonic reads"
+    back: "If you read newer data, you will not later read older data. Fix: each user always reads from the same replica."
+  - front: "Consistent prefix reads"
+    back: "Readers see writes in an order that respects causality (never an answer before its question). Fix: put causally related writes in the same partition."
+  - front: "Quorum condition"
+    back: "w + r > n guarantees every read set overlaps every write set in at least one replica."
+  - front: "Probability a random read of r replicas misses a write on w random replicas (n total)"
+    back: "C(n-w, r) / C(n, r), which is 0 exactly when r > n - w."
+  - front: "Semi-synchronous replication"
+    back: "One follower is synchronous and the rest asynchronous, so at least two nodes hold every confirmed write."
+  - front: "Split brain"
+    back: "Two nodes both believe they are the leader and accept writes. Guarded by fencing, shutting one down."
+  - front: "Statement-based vs logical replication log"
+    back: "Statement-based ships SQL and breaks on nondeterminism (random(), NOW(), auto-increment); a logical (row-based) log ships the new row values."
+  - front: "When are two writes concurrent?"
+    back: "When neither knew about the other (neither happens before the other), regardless of wall-clock time."
+  - front: "Read repair vs anti-entropy"
+    back: "Read repair fixes a stale replica when a read notices it; anti-entropy is a background process comparing replicas, needed for rarely read data."

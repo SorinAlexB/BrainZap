@@ -1,0 +1,83 @@
+# Placement check for Part 2. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+- q: Solve 3x + 7 = 22 for x.
+  choices:
+  - x = 15
+  - x = 3
+  - x = 29/3
+  - x = 5
+  answer: 3
+  why: Subtract 7 to get 3x = 15, then divide by 3. 2.1.
+- q: What are the roots of x^2 - 5x + 6 = 0?
+  choices:
+  - 5 and 6
+  - -2 and -3
+  - 2 and 3
+  - 1 and 6
+  answer: 2
+  why: x^2 - 5x + 6 = (x - 2)(x - 3). The roots sum to 5 and multiply to 6. 2.1.
+- q: If log(x) = 2 and log(y) = 3 (same base), what is log(x * y^2)?
+  choices:
+  - '12'
+  - '8'
+  - '7'
+  - '18'
+  answer: 1
+  why: log(x y^2) = log x + 2 log y = 2 + 6 = 8. Logarithms turn products into sums and powers into multipliers. 2.1.
+- q: What is the slope of the line through (1, 3) and (4, 12)?
+  choices:
+  - 1/3
+  - '15'
+  - '9'
+  - '3'
+  answer: 3
+  why: Slope = (12 - 3)/(4 - 1) = 3. The slope is the rate of change that derivatives generalize. 2.1 and 2.9.
+- q: What is the sum of i^2 for i = 1 to 4?
+  choices:
+  - '30'
+  - '10'
+  - '16'
+  - '100'
+  answer: 0
+  why: 1 + 4 + 9 + 16 = 30. Sigma notation is used throughout the book. 2.1.
+- q: What is the dot product of (1, 2, 3) and (4, -5, 6)?
+  choices:
+  - '12'
+  - '32'
+  - '-12'
+  - '0'
+  answer: 0
+  why: 1*4 + 2*(-5) + 3*6 = 4 - 10 + 18 = 12. 2.2.
+- q: Expand (x + 3)^2.
+  choices:
+  - x^2 + 9
+  - x^2 + 6x + 6
+  - x^2 + 6x + 9
+  - x^2 + 3x + 9
+  answer: 2
+  why: (x + 3)^2 = x^2 + 2*3x + 9; the cross term is not dropped. 2.1.
+- q: Let f(x) = 2x + 1 and g(x) = x^2. What is f(g(3))?
+  choices:
+  - '19'
+  - '10'
+  - '49'
+  - '13'
+  answer: 0
+  why: g(3) = 9, then f(9) = 19. The order of composition matters; g(f(3)) = 49. 2.1 and 2.11.
+- q: What is 2^(-3)?
+  choices:
+  - '-6'
+  - 1/8
+  - '-8'
+  - 1/6
+  answer: 1
+  why: 'A negative exponent is the reciprocal: 1/2^3 = 1/8. 2.1.'
+- q: Solve the system x + y = 5 and x - y = 1.
+  choices:
+  - x = 3, y = 3
+  - x = 4, y = 1
+  - x = 3, y = 2
+  - x = 2, y = 3
+  answer: 2
+  why: Adding the equations gives 2x = 6, so x = 3 and y = 2. This is the smallest linear system; 2.4 solves them in general.

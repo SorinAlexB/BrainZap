@@ -1,0 +1,83 @@
+# Checkpoint for Part 4. Take it from memory after the part. `answer` is the 0-based index.
+# 8 or more right: go on. Fewer: reread the chapters named in each `why`.
+quiz:
+- q: Every edge of a graph costs 1. Which uninformed search is guaranteed to return a path with the fewest steps?
+  choices:
+  - Depth-first search
+  - Greedy best-first search
+  - Random walk
+  - Breadth-first search
+  answer: 3
+  why: BFS expands in order of depth, so the first time it reaches the goal the path is shortest. DFS may find a longer path first. 4.1.
+- q: Compare BFS and depth-first search memory use for branching factor b and depth d.
+  choices:
+  - BFS stores O(d); DFS stores O(b^d)
+  - BFS stores O(b^d) nodes; DFS stores O(b d)
+  - Both store O(d)
+  - Both store O(b^d)
+  answer: 1
+  why: BFS must hold a whole level; DFS holds one path and its siblings. 4.1.
+- q: What does iterative deepening do?
+  choices:
+  - Uses a heuristic to prune nodes
+  - Runs BFS from both ends
+  - Runs depth-limited DFS with limits 0, 1, 2, ... to get BFS's optimality with DFS's memory
+  - Doubles the branching factor each step
+  answer: 2
+  why: Repeated shallow work is cheap because most nodes are at the deepest level. 4.1.
+- q: A fully observable, deterministic, single-agent environment is easiest to search. Which one is NOT fully observable?
+  choices:
+  - Chess
+  - The 8-puzzle
+  - A maze with a known map
+  - Poker
+  answer: 3
+  why: In poker the other players' cards are hidden, so the agent works with beliefs rather than states. 4.1.
+- q: About how many reachable states does the 8-puzzle have?
+  choices:
+  - '9'
+  - 362,880 (that is 9!)
+  - 40,320
+  - 181,440 (that is 9!/2)
+  answer: 3
+  why: Only half of the 9! arrangements are reachable because of a parity invariant. 4.1.
+- q: In A*, a node has path cost g = 4 and heuristic h = 3. What is the priority f?
+  choices:
+  - '1'
+  - '7'
+  - '4'
+  - '12'
+  answer: 1
+  why: f(n) = g(n) + h(n). 4.2.
+- q: What does it mean for a heuristic to be admissible?
+  choices:
+  - It never overestimates the true remaining cost to the goal
+  - It equals the true cost everywhere
+  - It is always zero at non-goal nodes
+  - It never underestimates the true cost
+  answer: 0
+  why: Admissibility is what makes A* with tree search return an optimal path. 4.2.
+- q: On a grid with 4-directional unit moves, what is the Manhattan distance from (0, 0) to (3, 4)?
+  choices:
+  - '12'
+  - '7'
+  - '5'
+  - '3.5'
+  answer: 1
+  why: '|3| + |4| = 7; it is admissible here because each move changes one coordinate by 1. 4.2.'
+- q: How does greedy best-first search order the frontier?
+  choices:
+  - Randomly
+  - By h(n) alone, so it is fast but not guaranteed optimal
+  - By g(n) alone
+  - By g(n) + h(n)
+  answer: 1
+  why: Ignoring the cost already paid can lead it down an expensive path. 4.2.
+- q: Which statement about Dijkstra's algorithm and A* is right?
+  choices:
+  - Dijkstra uses a heuristic and A* does not
+  - Dijkstra is A* with h(n) = 0
+  - A* is Dijkstra with negative weights
+  - They are unrelated
+  answer: 1
+  why: With h = 0 the priority is g(n), which is exactly Dijkstra's ordering. 4.2.

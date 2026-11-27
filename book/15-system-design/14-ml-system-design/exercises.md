@@ -1,0 +1,10 @@
+# Exercises: 15.14 ML system design
+
+Solutions are in [`solutions/mlsysdesign_solutions.py`](solutions/mlsysdesign_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: the cost threshold.** Write `expected_cost_threshold(c_fp, c_fn)`. A blocked genuine purchase costs 5 and a missed fraud costs 200. At what probability should you flag? What happens to the threshold if missed fraud costs 400, and what assumption about the model's probabilities does the rule need?
+2. **Easy: servers.** A service receives 50 million requests a day, with peak four times the average, 25 ms per request, on 4-core servers kept at 50% utilisation. Use `capacity_plan` through a function `servers_for_peak` to get the server count, then check the in-flight number by hand with Little's law. How many servers if you allowed 80% utilisation, and why is that risky?
+3. **Medium: how long to wait for labels.** Chargebacks confirm fraud after an exponentially distributed delay with mean 10 days. Write `window_needed(true_rate, mean_delay_days, target_share)` returning the smallest window W such that the freshest W days show at least the target share (say 90%) of the true positives. What does the answer say about retraining on fresh data?
+4. **Medium: funnel economics.** Retrieval costs 1 unit per item and the ranker costs 50 units per item. Write `two_stage_cost_ratio(n_items, n_candidates)` and compute the ratio for 20,000 items and 1,000 candidates. Then use the chapter's `funnel_recall` to say what recall you pay for that saving.
+5. **Hard: how much exploration?** In the feedback-loop simulation each slot is replaced by a random item with probability ε. Write `exploration_share_needed(n_new, rounds, slots, p)` giving the ε at which a given new item is shown at least once with probability p. Why is this a lower bound on the exploration you need?
+6. **Hard: a better parity check.** `feature_parity` returns only the share of rows that differ. Write `parity_report` that also returns the mean and maximum absolute difference. Construct two cases with the same share but different severity, and say which one you would page someone for.

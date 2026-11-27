@@ -1,0 +1,51 @@
+# Self-check for chapter 17.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Approximately how many floating-point operations does it take to train a dense transformer with N parameters on D tokens?"
+    choices: ["N + D", "6 * N * D", "N * D squared", "2 * N"]
+    answer: 1
+    why: "About 2 operations per parameter per token forward and 4 backward, so about 6 N D. It ignores attention over long contexts."
+  - q: "Under the compute-optimal rule D = r * N with C = 6 N D, how does the best model size N change if the compute budget grows 100 times?"
+    choices: ["It grows 100 times", "It grows 10 times", "It stays the same", "It grows 1,000 times"]
+    answer: 1
+    why: "N = sqrt(C / (6 r)), so a 100-fold increase in C gives a 10-fold increase in N and in D."
+  - q: "Hoffmann et al. (2022) trained Chinchilla with 70 billion parameters. What was the main comparison?"
+    choices: ["It used a new architecture and beat Gopher", "With a similar compute budget it was trained on far more tokens than the 280B-parameter Gopher and performed better", "It was trained on less data than Gopher", "It proved scaling laws are exact"]
+    answer: 1
+    why: "Chinchilla used 1.4 trillion tokens against Gopher's 300 billion, at similar compute, and the study argued models of the time were too large for their data."
+  - q: "What does the KV cache of a decoder-only transformer scale with?"
+    choices: ["Only the number of parameters", "Layers, key-value heads, head size, context length and batch size", "Only the vocabulary size", "Only the number of experts"]
+    answer: 1
+    why: "Two vectors are stored per layer per token per sequence, so memory grows linearly with context and batch. Fewer key-value heads shrink it."
+  - q: "A model solves 20 of 100 sampled attempts at a problem. What is the unbiased pass@5 estimate (Chen et al., 2021)?"
+    choices: ["0.2", "About 0.68", "1.0", "0.04"]
+    answer: 1
+    why: "1 - C(80,5)/C(100,5) is about 0.681. Pass@1 is 0.2; pass@k grows with k."
+  - q: "Why can majority voting over samples fail to raise overall accuracy?"
+    choices: ["Voting never changes accuracy", "It amplifies the more likely answer on each question, so it helps questions the model usually gets right and hurts those it usually gets wrong", "Samples are always independent", "It lowers accuracy on every question"]
+    answer: 1
+    why: "With per-question probability above 0.5 voting helps; below 0.5 it hurts. The average depends on the mix of difficulties."
+  - q: "Which statement about reasoning models is best supported by the evidence discussed in the chapter?"
+    choices: ["Extra inference-time compute and RL on checkable rewards improved accuracy on verifiable tasks in results from several labs; transfer to other tasks is contested", "They have been proven to reason like humans", "They are cheaper to run than standard models", "They no longer hallucinate"]
+    answer: 0
+    why: "Longer reasoning costs latency and money per query, and what it shows about general reasoning is debated."
+  - q: "How should you treat a claim about when a given AI capability will arrive?"
+    choices: ["As an established result if a famous person makes it", "As a forecast, which belongs in the 'unknown' bin until evidence exists", "As false", "As true if it appears on a leaderboard"]
+    answer: 1
+    why: "Predictions are not measurements. Check the track record and the evidence, and keep the claim dated."
+cards:
+  - front: "Training compute approximation"
+    back: "C is about 6 * N * D FLOPs for N parameters and D tokens (dense transformer)."
+  - front: "Compute-optimal split (rule of thumb)"
+    back: "About 20 tokens per parameter (Hoffmann et al. 2022); N = sqrt(C / (6 r)). An approximation, not a law."
+  - front: "Chinchilla vs Gopher"
+    back: "70B parameters on 1.4T tokens vs 280B on 300B tokens at similar compute; the smaller model did better."
+  - front: "KV cache size"
+    back: "2 * layers * kv_heads * head_dim * seq_len * batch * bytes per value."
+  - front: "pass@k estimator"
+    back: "1 - C(n - c, k) / C(n, k) from n samples with c correct (Chen et al. 2021)."
+  - front: "Self-consistency"
+    back: "Sample several reasoning paths and take the most common final answer (Wang et al. 2022)."
+  - front: "Three bins for frontier claims"
+    back: "Established (independently shown), contested (setup-dependent), unknown (forecast or no evidence)."
+  - front: "o1 and DeepSeek-R1 dates"
+    back: "OpenAI announced o1 on 12 September 2024; DeepSeek published R1 with a technical report in January 2025."

@@ -1,0 +1,9 @@
+# Exercises: 15.5 Replication
+
+Solutions are in [`solutions/replication_solutions.py`](solutions/replication_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: choosing w.** Write `min_write_quorum(n, r)`, the smallest w with w + r > n. For n = 5 which w do you need for r = 1, 2, 3? Then write `quorum_availability(n, w, r, p_up)`, the probability that a write quorum and a read quorum are reachable when every replica is independently up with probability p_up, and compare (n = 5, w = 5, r = 1) with (n = 5, w = 3, r = 3) at p_up = 0.99.
+2. **Easy: failover loss.** Write `lost_writes_sync_vs_async(write_rate, lag)`. A leader takes 200 writes per second and the follower you promote lags 0.5 s. How many confirmed writes can you lose with asynchronous replication, and with synchronous? Why do few systems make every follower synchronous?
+3. **Medium: consistent prefix.** Write `causal_order_is_respected(applied_order, depends_on)` that checks every write appears after the write it replies to. Use it to show that a replica which applies the answer before the question fails the check. Then explain why putting causally related writes on one partition makes the check pass on every replica.
+4. **Medium: counting concurrency.** Write `count_concurrent_pairs(vectors)`, the number of unordered pairs of version vectors that are concurrent. For {A:1}, {A:1,B:1}, {A:2}, {B:2} how many pairs are concurrent, and what must a client do to resolve them?
+5. **Hard: the write that "failed".** Write `failed_write_visibility(n, w, r, reached)`: after a write that reached only `reached` < w replicas (reported as failed), what fraction of the possible read sets of size r return the new value? For n = 3, w = 2, r = 2 and reached = 1, what is it, and why is this a problem for a client that was told the write failed?

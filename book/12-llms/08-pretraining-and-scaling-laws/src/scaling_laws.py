@@ -17,6 +17,11 @@ from scipy.optimize import curve_fit
 CHINCHILLA = {"E": 1.69, "A": 406.4, "B": 410.7, "alpha": 0.34, "beta": 0.28}
 
 
+# Besiroglu et al. (2024), "Chinchilla scaling: a replication attempt": a refit of the same form to the
+# data of Hoffmann et al. Its optimum is consistent with the paper's other two approaches.
+REPLICATION = {"E": 1.8172, "A": 482.01, "B": 2085.43, "alpha": 0.3478, "beta": 0.3658}
+
+
 def training_flops(n_params: float, n_tokens: float) -> float:
     """Approximate training compute: 2 N D for the forward pass, 4 N D for the backward pass."""
     return 6.0 * n_params * n_tokens

@@ -6,10 +6,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 
 from context_memory import (BUDGET_UPDATE, FACTS, QUESTIONS, ArtifactStore, ContextBudget,
                             ExtractiveSummarizer, FakeMemoryReader, MemoryItem, MemoryStore,
-                            RollingSummaryMemory, Turn, content_words, context_for, count_tokens,
+                            RollingSummaryMemory, Scratchpad, Turn, content_words, context_for, count_tokens,
                             evaluate_strategy, fact_slot, make_conversation, message_tokens,
                             messages_tokens, offload, order_for_attention, rate_importance,
-                            sentences, sliding_window, tfidf_vectors)
+                            sentences, sliding_window, tfidf_vectors, build_messages, SYSTEM_PROMPT)
 from context_memory_solutions import (compact_transcript, decay_for_half_life, fixed_tokens,
                                       half_life, latest_per_slot, pinned_window)
 
@@ -229,3 +229,29 @@ def test_ex5_compact_transcript():
     assert store.read("art_1", 0, 1000) == "a" * 400 and len(store.blobs) == 3
     assert messages_tokens(out) < messages_tokens(msgs) - 3 * 90
     assert compact_transcript(msgs, 10, ArtifactStore()) == msgs
+
+
+def test_scratchpad_overwrites_and_renders():
+    pad = Scratchpad(max_tokens=100)
+    assert pad.render() == ""
+    pad.write("a", "1")
+    pad.write("b", "2")
+    pad.write("a", "3")
+    assert pad.render() == "Notes so far:\n- b: 2\n- a: 3"
+
+
+def test_scratchpad_evicts_oldest_within_budget():
+    pad = Scratchpad(max_tokens=15)
+    assert pad.write("first", "x" * 20) == []
+    evicted = pad.write("second", "y" * 20)
+    assert evicted == ["first"] and list(pad.notes) == ["second"]
+    assert pad.write("third", "z" * 200) == ["second"]       # a single oversized note is kept, not dropped
+    assert list(pad.notes) == ["third"]
+
+
+def test_scratchpad_survives_history_trimming():
+    pad = Scratchpad()
+    pad.write("budget", "300 dollars")
+    msgs = build_messages(SYSTEM_PROMPT, pad.render(), [], sliding_window(TURNS, 50), "What is my budget?")
+    assert "budget: 300 dollars" in msgs[0]["content"]
+    assert FakeMemoryReader()(msgs) == "budget: 300 dollars"

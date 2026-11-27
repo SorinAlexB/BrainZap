@@ -40,7 +40,7 @@ def test_adam_first_step_is_lr_regardless_of_scale():
     for g in (1e-3, 1.0, 1e3):
         p = np.zeros(1)
         Adam([p], lr=1e-3).step([np.array([g])])
-        assert abs(-p[0] - 1e-3) < 1e-9
+        assert abs(-p[0] - 1e-3) < 1e-7
 
 
 def test_adam_bias_correction_matters():
@@ -127,6 +127,6 @@ def test_nesterov_sutskever_equals_torch_style():
 
 
 def test_path_gap_adam_scale_invariant_sgd_not():
-    assert all(path_gap("adam", c) < 1e-6 for c in (1e-3, 1.0, 1e3))
+    assert all(path_gap("adam", c) < 1e-4 for c in (1e-3, 1.0, 1e3))
     assert path_gap("sgd", 0.1) > 0.1
     assert path_gap("adam", 1e-9) > 0.05

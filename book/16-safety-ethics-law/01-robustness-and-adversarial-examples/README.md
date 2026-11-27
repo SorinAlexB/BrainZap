@@ -59,7 +59,7 @@ and the linearised loss increases by δ·g = ε Σ|gᵢ| = ε‖g‖₁. The ℓ
 ```text
 x⁰ = x + uniform(−ε, ε)          (random start, then project)
 x^{t+1} = Π( x^t + α · sign(∇ₓ L(θ, x^t, y)) )
-Π(z) = clip_[0,1]( clip_[x−ε, x+ε](z) )
+Π(z) = clip(clip(z, x−ε, x+ε), 0, 1)
 ```
 
 Projection onto an ℓ∞ ball intersected with a box is just elementwise clipping, because both constraints act on each pixel separately. A common choice is α = 2.5ε/T, so the steps can cross the ball and still reach a corner.

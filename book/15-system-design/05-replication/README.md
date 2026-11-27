@@ -124,9 +124,10 @@ import itertools
 
 import numpy as np
 
-from replication_sim import (LEADER, LeaderFollower, LeaderlessStore, VersionedKeyStore,
-                             failover_loss, lww, quorums_always_overlap, run_sessions,
-                             stale_read_probability, vv_compare, vv_merge)
+from replication_sim import (LEADER, LeaderFollower, LeaderlessStore, MultiLeaderRegister,
+                             VersionedKeyStore, failover_loss, lww, prefix_violations,
+                             quorums_always_overlap, run_sessions, stale_read_probability,
+                             vv_compare, vv_merge)
 
 print(f"{'strategy':<11} {'RYW violations':>14} {'monotonic':>10} {'reads on leader':>16}")
 for strategy in ["random", "sticky", "min_offset", "leader"]:
@@ -307,6 +308,52 @@ merge(y, z) = {'A': 3, 'B': 2} -> before and before
 ```
 
 y and z each saw a write the other did not, so both are kept until a write that has seen both (vector {A: 3, B: 2} or higher) supersedes them.
+
+### Step 6: multi-leader write conflicts
+
+Two datacenters each have a leader, and a user's shopping cart is edited in both within a fraction of a second. Each leader accepts its write at once (that is the point of multi-leader), and they exchange writes afterwards. Until then the two leaders disagree; after the exchange they must converge to one value, and the conflict policy decides which.
+
+```python
+reg = MultiLeaderRegister(2)
+reg.write(0, 10.0, ["milk"])            # leader in datacenter A
+reg.write(1, 10.2, ["eggs"])            # leader in datacenter B, neither has seen the other
+print("before sync:", reg.value_lww(0), reg.value_lww(1))
+reg.sync()
+print("after sync, LWW:  ", reg.value_lww(0), reg.value_lww(1))
+print("after sync, union:", reg.value_union(0), reg.value_union(1))
+```
+
+Expected output:
+
+```text
+before sync: ['milk'] ['eggs']
+after sync, LWW:   ['eggs'] ['eggs']
+after sync, union: ['eggs', 'milk'] ['eggs', 'milk']
+```
+
+Last write wins converged, but only by throwing the milk away: the two writes were concurrent (neither leader had seen the other), and the policy kept the one with the later timestamp. Keeping both and merging them by union loses nothing, at the price of an application-defined merge, and removals need tombstones. Every conflict policy must give the same answer on every leader, whatever order the writes arrive in; that is what "converge" means.
+
+### Step 7: consistent prefix reads
+
+A question is written, and 0.1 s later the answer to it. In a partitioned store the two may live on different partitions, each replicated with its own lag. A reader looks at a random moment up to 3 s after the question was written and sees each write once its replica has applied it.
+
+```python
+rng = np.random.default_rng(0)
+for name, lag_q, lag_a in [("two partitions, question replica slow", 2.0, 0.05),
+                           ("two partitions, answer replica slow", 0.05, 2.0),
+                           ("one partition (one replication order)", 1.0, 1.0)]:
+    print(f"{name:<38} answer seen without question: {prefix_violations(lag_q, lag_a, 20_000, rng):.1%}")
+```
+
+Expected output:
+
+```text
+two partitions, question replica slow  answer seen without question: 61.4%
+two partitions, answer replica slow    answer seen without question: 0.0%
+one partition (one replication order)  answer seen without question: 0.0%
+```
+
+When the question's replica is slower than the answer's, the reader sees the answer first in about 61% of the snapshots (the window from 0.15 s to 2 s out of 3 s, 1.85 / 3 = 0.617). When the lag is the other way round, or both writes go through one replication order, a reader can never see an answer without its question. That is why DDIA's fix is to send causally related writes to the same partition.
 
 ## Use it
 

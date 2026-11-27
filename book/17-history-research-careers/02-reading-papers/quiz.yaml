@@ -1,0 +1,51 @@
+# Self-check for chapter 17.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In Keshav's three-pass method, what is the aim of the first pass?"
+    choices: ["Verify every proof", "A bird's-eye view in about five to ten minutes: category, context, correctness, contributions, clarity", "Re-implement the paper", "Read the appendix"]
+    answer: 1
+    why: "The first pass reads the title, abstract, introduction, headings and conclusions to decide whether the paper deserves more time. Re-creating the paper is the third pass."
+  - q: "Two classifiers are scored on the same test set. Which comparison uses the pairing between them?"
+    choices: ["Checking whether their separate confidence intervals overlap", "McNemar's test on the examples where they disagree", "Comparing the bold numbers in the table", "Averaging the two accuracies"]
+    answer: 1
+    why: "McNemar's test looks only at b (A right, B wrong) and c (A wrong, B right). Separate intervals ignore that both models saw the same examples."
+  - q: "A model gains 0.6 accuracy points over a baseline on a test set of 2,000 examples, with 60 examples where only the baseline is right and 72 where only the new model is right. What is the right reading?"
+    choices: ["Clearly significant, since the new model is higher", "Compatible with no real difference: the exact McNemar p-value is about 0.34", "The baseline is better", "Impossible to say anything without the training code"]
+    answer: 1
+    why: "Only 132 examples disagree, and a 72 to 60 split is easily produced by chance when each disagreement is a fair coin."
+  - q: "What does peer review at a conference most reliably provide?"
+    choices: ["Independent re-running of all experiments", "A judgement by a few experts that the work is worth publishing", "A guarantee that the result is correct", "A guarantee of released code"]
+    answer: 1
+    why: "Reviewers rarely re-run experiments, so a published result can still be wrong, and an unreviewed arXiv paper can be sound."
+  - q: "Why is reporting the best of several seeds for a new method, while reporting a single or average run for the baseline, misleading?"
+    choices: ["The best seed always has lower variance", "Selecting the maximum adds an upward bias that grows with the number of seeds", "Seeds do not affect results", "It makes the test set smaller"]
+    answer: 1
+    why: "Even when all seeds come from one distribution, the maximum of k draws exceeds the mean, by about 1.16 standard deviations for k = 5."
+  - q: "What should a good ablation do?"
+    choices: ["Change several components at once to save time", "Remove or replace one component at a time and re-measure under the same conditions", "Only show the best configuration", "Compare on a different dataset each time"]
+    answer: 1
+    why: "Only a one-factor change lets you attribute the gain or loss to that component."
+  - q: "Which statement about arXiv is accurate?"
+    choices: ["Every arXiv paper has been peer reviewed", "It hosts preprints that are not refereed, and papers may be revised in later versions", "It only hosts papers already accepted at conferences", "Papers cannot be updated"]
+    answer: 1
+    why: "arXiv posts preprints; later versions (v2, v3, ...) can correct errors, so note which version you read."
+  - q: "Why does the Wilson interval often beat the plain p-hat plus or minus z times the standard error for accuracies?"
+    choices: ["It is narrower in every case", "It behaves better for small n or for proportions near 0 or 1", "It does not need the test set size", "It accounts for seed variance"]
+    answer: 1
+    why: "The plain interval can fall outside [0, 1] and covers less than nominal for small n or extreme p; Wilson's does not. Neither accounts for seed variance."
+cards:
+  - front: "Keshav's three passes"
+    back: "Pass 1: 5 to 10 min bird's-eye view. Pass 2: up to an hour, content without details. Pass 3: re-create the paper."
+  - front: "Keshav's five Cs"
+    back: "Category, context, correctness, contributions, clarity."
+  - front: "McNemar's exact test"
+    back: "Paired test for two classifiers on one test set: min(b, c) ~ Binomial(b + c, 1/2) under no difference."
+  - front: "Paired bootstrap for an accuracy difference"
+    back: "Resample whole test examples with replacement, recompute the difference each time, take percentiles."
+  - front: "Wilson interval"
+    back: "Confidence interval for a proportion k/n that behaves well for small n and extreme proportions."
+  - front: "Ablation study"
+    back: "Remove or replace one component at a time and re-measure, to show which part causes the gain."
+  - front: "arXiv"
+    back: "Preprint server begun by Paul Ginsparg in 1991. Not refereed; papers have versions."
+  - front: "Why best-of-k seed reporting misleads"
+    back: "The maximum of k noisy runs is biased upward even when the method is not better."

@@ -3,6 +3,8 @@ detection, alert budgets, a two-stage recommender, feedback loops, and the
 cost of batch versus online prediction."""
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -211,5 +213,45 @@ def prediction_workload(n_users: float, daily_active: float, requests_per_active
     used = n_users * daily_active                 # users who show up and see a prediction
     online = used * requests_per_active
     return {"batch_predictions": batch, "online_predictions": online,
-            "batch_wasted_fraction": 1 - used / batch * min(refresh_per_day, 1),
+            "batch_wasted_fraction": 1 - min(used, batch) / batch,
             "batch_max_staleness_h": 24 / refresh_per_day}
+
+
+# ---------------------------------------------------------------------------
+# Capacity estimates
+# ---------------------------------------------------------------------------
+
+
+def capacity_plan(daily_requests: float, peak_to_average: float, service_time_s: float,
+                  cores_per_server: int, target_utilisation: float = 0.5) -> dict[str, float]:
+    """Servers needed for an online model.
+
+    average QPS = daily_requests / 86,400; peak QPS = average * peak_to_average.
+    Little's law: requests in flight = peak QPS * service time. Each server can keep
+    cores_per_server * target_utilisation of them busy at once (headroom, see 15.11).
+    """
+    avg_qps = daily_requests / 86_400
+    peak_qps = avg_qps * peak_to_average
+    in_flight = peak_qps * service_time_s
+    usable_per_server = cores_per_server * target_utilisation
+    return {"avg_qps": avg_qps, "peak_qps": peak_qps, "in_flight": in_flight,
+            "servers": float(math.ceil(in_flight / usable_per_server))}
+
+
+def embedding_table_bytes(n_items: float, dim: int, bytes_per_value: int = 4) -> float:
+    """Memory for one dense float table: n_items * dim * bytes_per_value."""
+    return n_items * dim * bytes_per_value
+
+
+def observed_positive_rate(true_rate: float, mean_delay_days: float, age_days: float) -> float:
+    """Share of events that are labelled positive so far, for events `age_days` old,
+    when each true positive is confirmed after an exponentially distributed delay
+    (mean `mean_delay_days`), for example a chargeback. Young events look cleaner than they are."""
+    return true_rate * (1.0 - math.exp(-age_days / mean_delay_days))
+
+
+def window_positive_rate(true_rate: float, mean_delay_days: float, window_days: float) -> float:
+    """Average of observed_positive_rate over event ages uniform on [0, window_days]:
+    the label rate of the freshest `window_days` of data, in closed form."""
+    d, w = mean_delay_days, window_days
+    return true_rate * (1.0 - d / w * (1.0 - math.exp(-w / d)))

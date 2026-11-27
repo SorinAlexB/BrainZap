@@ -1,0 +1,83 @@
+# Placement check for Part 4. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+- q: Which data structure makes breadth-first search visit nodes level by level?
+  choices:
+  - A hash set only
+  - A queue (first in, first out)
+  - A max-heap
+  - A stack
+  answer: 1
+  why: The oldest discovered node is expanded first; a stack gives depth-first search. 1.4.
+- q: What is the running time of BFS on a graph with V vertices and E edges (adjacency lists)?
+  choices:
+  - O(V^2) always
+  - O(V + E)
+  - O(V * E)
+  - O(log V)
+  answer: 1
+  why: Each vertex and each edge is handled a constant number of times. 1.1 and 1.4.
+- q: A search tree has branching factor 3. How many nodes are at depth 4?
+  choices:
+  - '12'
+  - '64'
+  - '243'
+  - '81'
+  answer: 3
+  why: 3^4 = 81. The exponential growth of the frontier is the central problem of search. 1.1.
+- q: The statement 'A implies B' is false in exactly which case?
+  choices:
+  - A true and B false
+  - A false and B true
+  - Both false
+  - Both true
+  answer: 0
+  why: An implication is only violated by a true premise with a false conclusion. 1.5.
+- q: 'By De Morgan''s law, not (A and B) is equivalent to:'
+  choices:
+  - A or B
+  - (not A) and (not B)
+  - not A
+  - (not A) or (not B)
+  answer: 3
+  why: Negating a conjunction turns it into a disjunction of the negations. 1.5.
+- q: A min-heap priority queue supports pop-minimum in what time?
+  choices:
+  - O(1)
+  - O(n log n)
+  - O(log n)
+  - O(n)
+  answer: 2
+  why: Removing the root and sifting down touches one root-to-leaf path. 1.2.
+- q: Which algorithm gives shortest paths in an unweighted graph?
+  choices:
+  - Depth-first search
+  - Binary search
+  - Breadth-first search
+  - Sorting the edges
+  answer: 2
+  why: BFS reaches every node by the fewest edges. 1.4.
+- q: 'Dijkstra''s algorithm requires edge weights to be:'
+  choices:
+  - Sorted
+  - Non-negative
+  - All equal
+  - Integers
+  answer: 1
+  why: A negative edge can invalidate the claim that a popped node has its final distance. 1.4.
+- q: You flip a fair coin twice. What is the probability of two heads?
+  choices:
+  - 1/4
+  - 1/3
+  - 2/3
+  - 1/2
+  answer: 0
+  why: 'The flips are independent: 1/2 * 1/2. 3.1.'
+- q: Why does graph search keep a set of visited nodes?
+  choices:
+  - To lower the branching factor to zero
+  - To sort the nodes
+  - To avoid re-expanding nodes and looping forever on cycles
+  - To compute the heuristic
+  answer: 2
+  why: Without it a cycle makes the search revisit states indefinitely, and a hash set gives O(1) average lookups. 1.2 and 1.4.

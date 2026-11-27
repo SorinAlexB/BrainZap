@@ -290,6 +290,37 @@ def offload(observation: str, store: ArtifactStore, max_chars: int = 300, previe
             f"read more with read_artifact(handle, start, length)]")
 
 
+# ------------------------------------------------------------------ scratchpad
+
+class Scratchpad:
+    """A small notes area the agent writes to and the loop re-inserts into every prompt.
+
+    Notes live outside the message history, so trimming or summarising the history cannot
+    delete them. Writing a key again replaces its value. When the rendered notes exceed
+    `max_tokens`, the oldest notes are dropped first and returned so the caller can see what was lost.
+    """
+
+    def __init__(self, max_tokens: int = 120):
+        self.max_tokens = max_tokens
+        self.notes: dict[str, str] = {}
+
+    def write(self, key: str, value: str) -> list[str]:
+        """Store a note; return the keys that were evicted to stay within the budget."""
+        self.notes.pop(key, None)                    # re-insert at the end: newest last
+        self.notes[key] = value
+        evicted: list[str] = []
+        while len(self.notes) > 1 and count_tokens(self.render()) > self.max_tokens:
+            oldest = next(iter(self.notes))
+            del self.notes[oldest]
+            evicted.append(oldest)
+        return evicted
+
+    def render(self) -> str:
+        if not self.notes:
+            return ""
+        return "Notes so far:\n" + "\n".join(f"- {k}: {v}" for k, v in self.notes.items())
+
+
 # ------------------------------------------------------------------ a synthetic conversation
 
 FILLER = [

@@ -1,0 +1,47 @@
+# Self-check for chapter 14.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A service's latencies in ms are 12, 11, 13, 12, 14, 11, 12, 250, 13, 12. The mean is 36. What does that number tell you?"
+    choices: ["The typical latency a user sees", "Almost nothing: no request took about 36 ms, and one outlier tripled it", "The p99 latency", "The latency of the slowest request"]
+    answer: 1
+    why: "The mean mixes nine fast requests with one very slow one and describes neither. The median (12 ms) shows the typical case and p99 exposes the outlier."
+  - q: "A server is slow on 1% of calls. A page waits for 100 independent parallel calls to it. About what fraction of pages are slow?"
+    choices: ["1%", "10%", "63%", "99%"]
+    answer: 2
+    why: "P(slow) = 1 − 0.99^100 ≈ 0.63. With fan-out, the per-call p99 becomes the typical experience."
+  - q: "Little's law says an average of 8 requests are in flight at 800 requests/s. What is the mean time each spends inside?"
+    choices: ["1 ms", "10 ms", "100 ms", "It depends on the arrival pattern"]
+    answer: 1
+    why: "L = λW gives W = 8 / 800 = 10 ms. The law holds for any arrival pattern and service order in a stable system, so the last choice is wrong."
+  - q: "For an M/M/1 queue, how does the mean time in the system at 90% utilisation compare with the bare service time?"
+    choices: ["About 1.1 times", "About 2 times", "About 10 times", "About 90 times"]
+    answer: 2
+    why: "W = (1/μ) · 1 / (1 − ρ), so ρ = 0.9 gives 10 times the service time, and 0.5 gives 2 times. The wait grows without bound as ρ approaches 1."
+  - q: "Arrivals are 800/s. Each model call costs 2 ms plus 0.1 ms per row. Why does serving one row per call fail?"
+    choices: ["The model is too inaccurate", "Capacity is 1 / 2.1 ms ≈ 476 requests/s, below the load, so the queue grows without bound", "HTTP cannot carry 800 requests/s", "Latency percentiles cannot be computed"]
+    answer: 1
+    why: "Utilisation is above 1, so the queue never drains. Batching spreads the 2 ms fixed cost over several rows and raises capacity toward 1/b = 10,000 rows/s."
+  - q: "In the chapter's simulation, waiting 5 ms for a bigger batch (versus taking whatever is already waiting) did what to the p99 latency with one worker?"
+    choices: ["Lowered it a lot", "Raised it, because every request pays part of the wait", "Left it unchanged", "Made the queue unstable"]
+    answer: 1
+    why: "With one worker, opportunistic batching already gives most of the capacity gain. Extra waiting adds to every request's latency; it pays only when the number of model calls is itself the cost."
+  - q: "Why should the scaler be inside the model artifact rather than in each client?"
+    choices: ["It makes the model smaller", "Different preprocessing in training and serving (training-serving skew) silently degrades predictions", "HTTP requires it", "It makes percentiles more accurate"]
+    answer: 1
+    why: "If each client reimplements preprocessing, any mismatch means the model sees differently prepared inputs than in training, with no error raised."
+cards:
+  - front: "Latency vs throughput"
+    back: "Latency is the time for one request; throughput is requests completed per second. A system can have high throughput and terrible latency."
+  - front: "Percentile p (interpolated)"
+    back: "Position h = (n − 1)·p/100 in the sorted values, interpolating linearly between the floor and ceiling neighbours; NumPy's default."
+  - front: "Tail at fan-out"
+    back: "P(page slow) = 1 − (1 − p)^n for n parallel calls each slow with probability p; 1% slow calls make 63% of 100-way pages slow."
+  - front: "Little's law"
+    back: "L = λ · W: average requests in flight equals arrival rate times average time in the system; holds for any arrival pattern."
+  - front: "M/M/1 mean time in system"
+    back: "W = 1 / (μ − λ) = (1/μ) / (1 − ρ), with utilisation ρ = λ/μ; unbounded as ρ approaches 1."
+  - front: "Batching cost model"
+    back: "A batch of n rows costs a + b·n, so throughput n / (a + b·n) approaches 1/b as n grows."
+  - front: "Dynamic batching"
+    back: "Send a batch when it reaches max_batch_size or when its oldest request has waited max_wait, whichever comes first."
+  - front: "Training-serving skew"
+    back: "The model seeing differently prepared inputs in production than in training; avoid by shipping preprocessing inside the model artifact."

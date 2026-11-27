@@ -1,0 +1,42 @@
+# Part 5: Data science and data engineering
+
+This part is about working with real data before any model sees it. You learn pandas, clean messy tables, explore them, plot them without misleading, engineer features, and run controlled experiments such as A/B tests. Deep chapters cover file formats and pipelines, big-data tools such as DuckDB and Spark, and data quality and labeling. Six chapters are Core; three are Deep.
+
+## What you will be able to do
+
+- Load, filter, group, join and reshape tables with pandas, and avoid its common traps.
+- Find and handle missing values, duplicates, outliers and inconsistent types without leaking test information.
+- Explore a dataset systematically and draw charts that do not exaggerate or hide.
+- Create and encode features (scaling, categorical, cyclic, text-derived) inside a leakage-safe pipeline.
+- Design and analyze an A/B test, including sample size, significance and the cost of peeking.
+
+## Chapters
+
+| # | Chapter | Track | Time |
+| --- | --- | --- | --- |
+| 5.1 | [pandas essentials](01-pandas-essentials/README.md) | Core | ~75 min |
+| 5.2 | [Data cleaning](02-data-cleaning/README.md) | Core | ~80 min |
+| 5.3 | [Exploratory data analysis](03-exploratory-data-analysis/README.md) | Core | ~75 min |
+| 5.4 | [Visualization that tells the truth](04-visualization/README.md) | Core | ~60 min |
+| 5.5 | [Feature engineering](05-feature-engineering/README.md) | Core | ~80 min |
+| 5.6 | [Experiment design and A/B testing](06-experiments-and-ab-testing/README.md) | Core | ~90 min |
+| 5.7 | [File formats and data pipelines](07-file-formats-and-pipelines/README.md) | Deep | ~75 min |
+| 5.8 | [Big data tools: DuckDB and Spark](08-big-data-tools/README.md) | Deep | ~80 min |
+| 5.9 | [Data quality and labeling](09-data-quality-and-labeling/README.md) | Deep | ~80 min |
+
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (5.7, 5.8, 5.9); nothing in a Core chapter depends on them.
+
+## Placement check
+
+This part assumes Part 1 (data structures, SQL), Part 3 (basic statistics) and Part 0 (Python). If you use pandas daily and have analyzed an A/B test, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
+
+- **8 or more right:** read 5.6 anyway if power, sample-size planning or sequential peeking are new, then take the checkpoint. The `why` of a missed question names the chapter that covers it.
+- **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
+
+## Checkpoint
+
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (10 questions covering the Core chapters) from memory. With 8 or more right, go on to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+
+## After this part
+
+[Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md) models the tables you prepared here. The pipelines and quality ideas return in [Part 14](../14-ml-production/01-reproducibility/README.md).

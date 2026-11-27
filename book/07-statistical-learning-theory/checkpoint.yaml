@@ -1,0 +1,67 @@
+# Checkpoint for Part 7. Take it from memory after the part. `answer` is the 0-based index.
+# 7 or more right: go on. Fewer: reread the chapters named in each `why`.
+quiz:
+- q: A two-component 1-D Gaussian mixture has weights (0.5, 0.5), means (0, 2) and variances (1, 1). What is the responsibility of component 1 for x = 0?
+  choices:
+  - About 0.88
+  - '1.0'
+  - About 0.12
+  - '0.5'
+  answer: 0
+  why: The densities are proportional to exp(0) = 1 and exp(-2) = 0.135, so r = 1/1.135 = 0.881. 7.5.
+- q: In the M-step, three points 0, 1, 4 have responsibilities 1, 1, 0 for component 1. What is its new mean?
+  choices:
+  - '1'
+  - '0.5'
+  - '1.67'
+  - '0'
+  answer: 1
+  why: mu = sum(r x)/sum(r) = (0 + 1 + 0)/2. 7.5.
+- q: What does EM guarantee for the log-likelihood?
+  choices:
+  - It always reaches the global maximum
+  - It never decreases, but it may converge to a local optimum
+  - It increases the likelihood only in the E-step
+  - It decreases at every step
+  answer: 1
+  why: Each iteration maximizes a lower bound that touches the likelihood at the current parameters. 7.5.
+- q: Why can the likelihood of a Gaussian mixture become unbounded?
+  choices:
+  - K-means is not used
+  - A component can collapse onto one data point, variance goes to 0 and its density to infinity
+  - The weights can exceed 1
+  - The data have to be normalized
+  answer: 1
+  why: Fix it with a variance floor, a prior, or restarts. 7.5.
+- q: 'K-means is the limiting case of a Gaussian mixture when:'
+  choices:
+  - The data are one-dimensional
+  - Covariances are equal and spherical and shrink toward zero, so assignments become hard
+  - All weights are zero
+  - K = 1
+  answer: 1
+  why: Responsibilities become 0/1 and the M-step becomes the cluster mean. 7.5 and 6.14.
+- q: Why can't you choose the number of components K by the highest training log-likelihood?
+  choices:
+  - It always picks K = 1
+  - It never decreases as K grows; use BIC, AIC or validation likelihood
+  - It is undefined for K > 2
+  - It decreases with K
+  answer: 1
+  why: More components can only fit the training data better. 7.5.
+- q: BIC = p ln n - 2 ln L. With p = 8 parameters, n = 1000 and ln L = -1500, what is BIC (nearest integer)?
+  choices:
+  - '2945'
+  - '3055'
+  - '1555'
+  - '3000'
+  answer: 1
+  why: 8 * 6.908 + 3000 = 3055.3. Lower BIC is better. 7.5.
+- q: How many free parameters does a 3-component Gaussian mixture in 2-D with full covariances have?
+  choices:
+  - '20'
+  - '17'
+  - '18'
+  - '15'
+  answer: 1
+  why: 'Means 3*2 = 6, covariances 3*3 = 9, weights 3 - 1 = 2: total 17. 7.5.'
