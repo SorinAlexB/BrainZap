@@ -1,0 +1,45 @@
+# Self-check for chapter 16.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model never receives the protected attribute as a feature. Which statement is correct?"
+    choices: ["Its decisions cannot differ across groups", "Its decisions can still differ, because other features may encode the attribute", "Demographic parity is guaranteed", "Equalized odds is guaranteed"]
+    answer: 1
+    why: "Proxies such as postcode carry the information. Without the attribute you also cannot measure the disparity."
+  - q: "Which pair of quantities does equalized odds require to be equal across groups?"
+    choices: ["Selection rate and accuracy", "TPR and FPR", "PPV and NPV", "Base rate and selection rate"]
+    answer: 1
+    why: "Equalized odds is Y-hat independent of A given Y: equal true positive and equal false positive rates. Equal opportunity asks only for equal TPR."
+  - q: "Two groups have different base rates and the classifier has equal PPV and equal TPR in both. What follows for the false positive rates?"
+    choices: ["They are equal", "They differ, unless PPV = 1 or TPR = 0", "They are both zero", "Nothing can be said"]
+    answer: 1
+    why: "FPR = p/(1-p) * (1-PPV)/PPV * TPR, so with PPV and TPR fixed the FPR scales with the odds p/(1-p), which differ."
+  - q: "In the COMPAS dispute, ProPublica and the vendor both quoted correct numbers. How?"
+    choices: ["One of them made an arithmetic error", "They measured different criteria: false positive rates versus calibration", "The data were different", "Fairness criteria are never in conflict"]
+    answer: 1
+    why: "With different base rates, calibration within groups and equal error rates cannot both hold, so each side could be right about its own criterion."
+  - q: "Group-specific thresholds are fitted on the test set to equalize TPR. What is wrong?"
+    choices: ["Nothing, TPR is a test metric", "The thresholds are fitted parameters, so the test TPRs are optimistic", "Thresholds cannot differ by group", "TPR cannot be estimated from a test set"]
+    answer: 1
+    why: "Fit parameters on training or validation data and report on held-out data, or the equality is an artefact of the fitting."
+  - q: "The four-fifths rule flags adverse impact when the ratio of selection rates between groups is below what value?"
+    choices: ["0.5", "0.8", "0.95", "1.25"]
+    answer: 1
+    why: "Selection rate of the lower-rate group divided by that of the higher-rate group, compared with 0.8 (29 CFR 1607.4(D))."
+  - q: "A hospital model predicts future cost to decide who needs extra care. Why can it be biased even with a perfect optimiser?"
+    choices: ["Cost is a biased proxy for need if some groups receive less care at equal need", "Costs are not numbers", "Gradient descent favours majority groups", "Logistic regression cannot predict costs"]
+    answer: 0
+    why: "The label measured spending, not health. Less spending on a group at equal illness makes that group look healthier (Obermeyer et al. 2019)."
+cards:
+  - front: "Demographic parity"
+    back: "Equal selection rate P(decision = 1) in every group (decision independent of group)."
+  - front: "Equalized odds vs. equal opportunity"
+    back: "Equalized odds: equal TPR and equal FPR across groups. Equal opportunity: equal TPR only."
+  - front: "Calibration within groups"
+    back: "P(Y = 1 | score = s, group) = s for every s and every group."
+  - front: "Chouldechova identity"
+    back: "FPR = p/(1-p) * (1-PPV)/PPV * TPR, where p is the group's base rate."
+  - front: "Why can't predictive parity and equalized odds both hold?"
+    back: "With equal PPV and TPR the FPRs are in the ratio of the base-rate odds, so they differ when base rates differ (unless PPV = 1 or TPR = 0)."
+  - front: "Reweighing (Kamiran and Calders)"
+    back: "Weight each (group, label) cell by P(a)P(y)/P(a, y) so that label and group are independent in the weighted training data."
+  - front: "Fairness through unawareness"
+    back: "Dropping the protected attribute. It fails when proxies encode the attribute and it prevents measuring disparity."

@@ -1,0 +1,83 @@
+# Placement check for Part 10. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+- q: A convolutional layer has 64 input channels, 128 output channels, 3x3 kernels and a bias per output channel. How many parameters does it have?
+  choices:
+  - 589,824
+  - 8,192
+  - 73,728
+  - 73,856
+  answer: 3
+  why: 'Weights: 3 x 3 x 64 x 128 = 73,728, plus 128 biases = 73,856. The weight count does not depend on the image size. 9.1.'
+- q: A 32x32 image goes through one 5x5 convolution with stride 1 and no padding. What is the output height and width?
+  choices:
+  - 27x27
+  - 32x32
+  - 30x30
+  - 28x28
+  answer: 3
+  why: Output size = (32 - 5)/1 + 1 = 28. 9.1.
+- q: A 10-class classifier is initialized so that it predicts the uniform distribution on every input. What is its cross-entropy loss in nats?
+  choices:
+  - '0'
+  - ln 10, about 2.30
+  - '10'
+  - '1'
+  answer: 1
+  why: The loss is -ln(1/10) = ln 10 for every example. It is the sanity check for the loss at step 0. 8.6.
+- q: Training loss keeps falling while validation loss rises after epoch 12. What does this show?
+  choices:
+  - The model is underfitting
+  - The learning rate is too small
+  - The validation set is too small to say anything
+  - The model is overfitting, so stop early or regularize
+  answer: 3
+  why: A growing gap between training and validation loss is the signature of overfitting; early stopping, weight decay, dropout, augmentation and more data all address it. 6.3 and 8.10.
+- q: A detector makes 10 predictions, 8 of which are correct, and misses 4 real objects. What are its precision and recall?
+  choices:
+  - Precision 0.67, recall 0.80
+  - Precision 8/14 = 0.57, recall 0.80
+  - Precision 0.80, recall 8/12 = 0.67
+  - Precision 0.80, recall 0.80
+  answer: 2
+  why: Precision = TP/(TP + FP) = 8/10. Recall = TP/(TP + FN) = 8/(8 + 4). 6.6.
+- q: In self-attention over n tokens, how does the cost of forming the attention score matrix grow with n?
+  choices:
+  - It does not depend on n
+  - Linearly in n
+  - 'Quadratically: every token is scored against every token, n x n scores'
+  - Logarithmically in n
+  answer: 2
+  why: Scores QK^T form an n x n matrix, which is why long sequences and many image patches get expensive. 9.4 and 9.5.
+- q: What does multiplying a one-hot vector by an embedding matrix E (V x d) compute?
+  choices:
+  - The row of E for the hot index, so an embedding layer is a table lookup
+  - A softmax over the vocabulary
+  - The column of E for the hot index
+  - The sum of all rows of E
+  answer: 0
+  why: x^T E with x = e_i selects row i. Frameworks implement it as indexing instead of a matrix product. 9.6.
+- q: What is the cosine similarity of the vectors (1, 0) and (1, 1)?
+  choices:
+  - 1/sqrt(2), about 0.71
+  - '1'
+  - '0.5'
+  - '0'
+  answer: 0
+  why: cos = (1 x 1 + 0 x 1)/(1 x sqrt 2) = 0.707, the cosine of a 45 degree angle. 2.6.
+- q: You tuned hyperparameters on the validation set. How should you report final performance?
+  choices:
+  - The validation score averaged with the training score
+  - On a separate test set that was used once, after all choices were made
+  - The best validation score
+  - The training score
+  answer: 1
+  why: Any set used to make choices is optimistically biased for the final estimate. 6.7.
+- q: What does a softmax output layer guarantee about its outputs?
+  choices:
+  - They are positive and sum to 1
+  - They are all below 0.5
+  - They are integers
+  - They sum to the number of classes
+  answer: 0
+  why: softmax(z)_i = exp(z_i)/sum_j exp(z_j), so every entry is positive and the entries add to 1. 8.6.

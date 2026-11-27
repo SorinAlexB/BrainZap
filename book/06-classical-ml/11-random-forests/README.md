@@ -108,6 +108,12 @@ print("one bootstrap sample of 10 rows:", sorted(idx.tolist()), "-> OOB rows:", 
 Expected output:
 
 ```text
+n=    5: OOB fraction simulated 0.3251, (1 - 1/n)^n = 0.3277
+n=   50: OOB fraction simulated 0.3624, (1 - 1/n)^n = 0.3642
+n=  500: OOB fraction simulated 0.3678, (1 - 1/n)^n = 0.3675
+n= 5000: OOB fraction simulated 0.3677, (1 - 1/n)^n = 0.3678
+limit e^-1 = 0.3679
+one bootstrap sample of 10 rows: [0, 0, 0, 1, 1, 2, 5, 8, 8, 8] -> OOB rows: [3, 4, 6, 7, 9]
 ```
 
 ### Step 2: averaging, measured
@@ -138,6 +144,11 @@ for m in [None, 6, 3, 1]:
 Expected output:
 
 ```text
+max_features   tree MSE M   correlation rho   M(rho + (1-rho)/B)   forest MSE
+        None        12.61             0.387                 5.04         5.04
+           6        13.83             0.328                 4.72         4.72
+           3        18.21             0.283                 5.42         5.42
+           1        28.85             0.298                 9.00         9.00
 ```
 
 Read the bagging row first. Each tree has MSE 12.6, the forest of 50 has 5.0: averaging removed 60% of the error. It could not remove more because the trees' errors have correlation 0.39, so the floor is ρM ≈ 4.9 however many trees you add. With 6 of 10 features per split the trees get slightly worse (13.8) but less correlated (0.33), and the forest improves to 4.7. With 3 features the trees get much worse and the gain in correlation no longer pays. With 1 feature, each split is on a random feature, the trees are poor, and correlation even rises again: their errors are now dominated by the same bias (all of them underfit the same structure). The best `max_features` is a balance, and here it is above Breiman's p/3 default.
@@ -165,9 +176,12 @@ for name, acc in curves.items():
 Expected output:
 
 ```text
+trees            1      5     10     25     50    100
+bagging        0.912  0.918  0.912  0.918  0.924  0.930
+random forest  0.906  0.912  0.936  0.930  0.942  0.936
 ```
 
-One tree (the first column) is a single bootstrap-trained CART tree, a bit worse than the 0.918 of the tree trained on all rows. Averaging gets bagging to about 0.93 and the random forest (√30 → 5 features per split) to about 0.94, with most of the gain in the first 10 to 25 trees. With 171 test tumours, one tumour is 0.6 points, so the gap between bagging and the forest here is two or three tumours; Step 5 uses a less noisy judge.
+One tree (the first column) is a single bootstrap-trained CART tree, a bit worse than the 0.918 of the tree trained on all rows. Averaging gets bagging to about 0.93 and the random forest (√30 → 5 features per split) to about 0.94, with most of the gain in the first 10 to 25 trees. With 171 test tumours, one tumour is 0.6 points, so the gap between bagging and the forest here is one to three tumours, too small to rank them. Steps 4 and 5 use the out-of-bag rows as a second judge.
 
 ### Step 4: out-of-bag error
 
@@ -184,9 +198,12 @@ print(f"trees per OOB prediction: min {n_oob.min()}, mean {n_oob.mean():.1f}, ma
 Expected output:
 
 ```text
+bagging      : OOB accuracy 0.952, test accuracy 0.930
+random forest: OOB accuracy 0.960, test accuracy 0.936
+trees per OOB prediction: min 23, mean 36.6, max 49 (of 100)
 ```
 
-The OOB accuracies, computed from the 398 training rows alone, are within about two points of the test accuracies, and each OOB prediction averaged about 37 trees, as the bootstrap arithmetic says. OOB accuracy is an estimate with its own noise (here it is a little optimistic), as good as one round of cross-validation and free.
+The OOB accuracies, computed from the 398 training rows alone, are within two or three points of the test accuracies, and each OOB prediction averaged about 37 trees, as the bootstrap arithmetic says. OOB accuracy is an estimate with its own noise (here it is a little optimistic), as good as one round of cross-validation and free.
 
 ### Step 5: choosing max_features with OOB
 
@@ -202,6 +219,12 @@ for m in [1, 2, 5, 10, 30]:
 Expected output:
 
 ```text
+max_features   OOB acc   test acc
+           1   0.965     0.953
+           2   0.967     0.947
+           5   0.960     0.936
+          10   0.957     0.942
+          30   0.952     0.930
 ```
 
 `max_features=30` is bagging. The curve is flat over a wide range: small values work well on this dataset because many of its 30 features are strongly correlated measurements of the same cells (radius, perimeter and area, each as mean, standard error and "worst" value), so a random subset almost always contains a good one. That flatness is typical, which is why forests rarely need much tuning.
@@ -219,9 +242,15 @@ print("sum of importances:", round(mdi.sum(), 6))
 Expected output:
 
 ```text
+worst radius           0.146
+worst perimeter        0.134
+worst area             0.118
+worst concave points   0.087
+mean concave points    0.086
+sum of importances: 1.0
 ```
 
-The top features are all size and concavity measurements of the worst cells, the same features the pruned tree of [6.10](../10-decision-trees/README.md) used. Remember that these numbers rank features by how much training impurity their splits removed, not by how much the test error would suffer without them.
+The top features are size (radius, perimeter, area) and concave-points measurements, mostly of the "worst" cells; the pruned tree of [6.10](../10-decision-trees/README.md) also split on worst perimeter and worst concave points. Remember that these numbers rank features by how much training impurity their splits removed, not by how much the test error would suffer without them.
 
 ## Use it
 
@@ -248,6 +277,9 @@ print(f"test accuracy over 10 seeds: ours {np.mean(ours):.3f} ± {np.std(ours):.
 Expected output:
 
 ```text
+OOB probabilities, our formula vs sklearn, max gap: 0.0
+sklearn: OOB 0.970, test 0.953
+test accuracy over 10 seeds: ours 0.942 ± 0.006, sklearn RF 0.944 ± 0.005, extra trees 0.939 ± 0.006
 ```
 
 Our OOB formula reproduces scikit-learn's OOB probabilities exactly when given its trees and bootstrap samples (`estimators_samples_`). The two forests reach the same accuracy up to seed-to-seed noise. **Extremely randomized trees** ([Geurts et al. 2006](#references)) go one step further: they draw the threshold of each candidate feature at random instead of searching for the best one, and by default use no bootstrap. That lowers correlation further and makes fitting faster.

@@ -17,7 +17,7 @@ import json
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable
 
 Message = dict[str, str]
@@ -155,7 +155,7 @@ def system_prompt(tools: list[AgentTool]) -> str:
 @dataclass
 class AgentResult:
     answer: str | None
-    stop_reason: str              # final_answer | max_steps | repeated_action | format_errors
+    stop_reason: str              # final_answer | max_steps | repeated_action | format_errors | token_budget
     trace: list[dict]
     messages: list[Message]
 
@@ -192,24 +192,30 @@ def execute(tools: dict[str, AgentTool], name: str, args: Any, retries: int, bac
 def run_agent(model: Callable[[list[Message]], str], task: str, tools: list[AgentTool],
               max_steps: int = 8, repeat_limit: int | None = 2, max_format_errors: int = 2,
               retries: int = 2, backoff_s: float = 0.5, max_observation_chars: int = 300,
+              max_total_tokens: int | None = None,
               sleep: Callable[[float], None] = lambda s: None) -> AgentResult:
     """Run the ReAct loop until a final answer or a guard stops it.
 
     repeat_limit: stop when the same (action, arguments) pair is requested more
-    than this many times (None disables the check). Every step is recorded in
-    the trace with its token counts.
+    than this many times (None disables the check). max_total_tokens: stop before
+    a model call when the tokens used so far plus the next prompt would pass this
+    budget. Every step is recorded in the trace with its token counts.
     """
     registry = {t.name: t for t in tools}
     messages = [{"role": "system", "content": system_prompt(tools)}, {"role": "user", "content": task}]
     trace: list[dict] = []
     seen: Counter = Counter()
     format_errors = 0
+    spent = 0
     for step in range(1, max_steps + 1):
         input_tokens = sum(estimate_tokens(m["content"]) for m in messages)
+        if max_total_tokens is not None and spent + input_tokens > max_total_tokens:
+            return AgentResult(None, "token_budget", trace, messages)
         reply = model(messages)
         messages.append({"role": "assistant", "content": reply})
         record = {"step": step, "input_tokens": input_tokens, "output_tokens": estimate_tokens(reply)}
         trace.append(record)
+        spent += record["input_tokens"] + record["output_tokens"]
         try:
             parsed = parse_reply(reply)
         except FormatError as e:
@@ -226,7 +232,9 @@ def run_agent(model: Callable[[list[Message]], str], task: str, tools: list[Agen
             return AgentResult(parsed.final_answer, "final_answer", trace, messages)
         key = (parsed.action, json.dumps(parsed.action_input, sort_keys=True))
         seen[key] += 1
-        record.update(kind="tool", tool=parsed.action, args=parsed.action_input)
+        tool = registry.get(parsed.action)
+        record.update(kind="tool", tool=parsed.action, args=parsed.action_input,
+                      valid_args=tool is None or not check_args(tool, parsed.action_input))
         if repeat_limit is not None and seen[key] > repeat_limit:
             record["observation"] = "stopped: repeated action"
             return AgentResult(None, "repeated_action", trace, messages)
@@ -238,10 +246,9 @@ def run_agent(model: Callable[[list[Message]], str], task: str, tools: list[Agen
     return AgentResult(None, "max_steps", trace, messages)
 
 
-def to_eval_trace(result: AgentResult, success: bool, tool_names: set[str]) -> dict:
+def to_eval_trace(result: AgentResult, success: bool) -> dict:
     """The trace shape that chapter 13.13's trajectory metrics read; cost is in tokens."""
-    steps = [{"tool": s["tool"], "valid_args": not s.get("is_error", False) or s["tool"] not in tool_names}
-             for s in result.trace if s.get("kind") == "tool"]
+    steps = [{"tool": s["tool"], "valid_args": s["valid_args"]} for s in result.trace if s.get("kind") == "tool"]
     return {"success": success, "steps": steps, "cost": result.input_tokens + result.output_tokens}
 
 
@@ -330,6 +337,20 @@ TASKS = [
     ("What is the total of orders 1001, 1002 and 1004 in GBP?", "58.20 GBP"),
     ("What is the total of orders 1003 and 1009 in USD?", "could not find order 1009"),
 ]
+
+
+def format_trace(result: AgentResult) -> str:
+    """One line per step: number, kind, what was asked, what came back, tokens in/out."""
+    lines = []
+    for s in result.trace:
+        if s["kind"] == "tool":
+            what = f'{s["tool"]}({json.dumps(s["args"])}) -> {s.get("observation", "")}'
+        elif s["kind"] == "final":
+            what = f'FINAL {s["answer"]}'
+        else:
+            what = f'FORMAT ERROR {s["observation"]}'
+        lines.append(f'{s["step"]:>2} {s["input_tokens"]:>4}/{s["output_tokens"]:<3} {what}')
+    return "\n".join(lines)
 
 
 def is_success(result: AgentResult, gold: str) -> bool:

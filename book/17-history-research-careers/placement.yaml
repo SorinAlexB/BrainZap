@@ -1,0 +1,67 @@
+# Placement check for Part 17. Take it before reading the part. `answer` is the 0-based index.
+# 7 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+- q: Why must a new method be compared with a strong, well-tuned baseline?
+  choices:
+  - Otherwise an improvement may just reflect a weak baseline
+  - Baselines make training faster
+  - Baselines are required by journals
+  - A baseline guarantees statistical significance
+  answer: 0
+  why: A gain over a poorly tuned reference says little. 6.1 and 6.7.
+- q: You train with 5 different random seeds and get test accuracies 90.1, 89.8, 90.4, 90.0 and 90.2. Which summary is best?
+  choices:
+  - The seed with the highest training accuracy
+  - The best seed, 90.4
+  - The mean (about 90.1) with the spread across seeds
+  - The first seed, 90.1
+  answer: 2
+  why: Report central tendency and variability, not the luckiest run. 3.8.
+- q: A 95% confidence interval for an accuracy gain is [-0.5, +1.5] points. What can you say?
+  choices:
+  - The gain is exactly 0.5 points
+  - The method is better with 95% probability
+  - The method is worse
+  - The data are consistent with no gain, a small loss or a modest gain
+  answer: 3
+  why: An interval that contains 0 does not establish an effect. 3.10.
+- q: What is an ablation study?
+  choices:
+  - Removing or changing one component at a time to measure its contribution
+  - Training a larger model
+  - Collecting more labelled data
+  - Averaging several models
+  answer: 0
+  why: It shows which parts of a method matter. 6.7.
+- q: Why should the test set be used only once at the end?
+  choices:
+  - Repeated peeking turns it into a tuning set and makes the final number optimistic
+  - It wears out
+  - Tests are only allowed after deployment
+  - The test set has no labels
+  answer: 0
+  why: Every choice informed by test results leaks information. 6.7.
+- q: What does self-attention let a token do?
+  choices:
+  - Read from disk
+  - Skip the softmax
+  - Compute a weighted mixture of the other tokens' representations, with weights from query-key similarity
+  - Change the sequence length
+  answer: 2
+  why: Attention is a learned, content-based lookup. 9.4.
+- q: What does the learning curve of a model (error versus training set size) tell you?
+  choices:
+  - Nothing about generalization
+  - The number of layers to use
+  - Whether more data is likely to help, or whether the model is limited by bias
+  - The best learning rate
+  answer: 2
+  why: A large gap between training and validation error suggests variance and more data may help. 6.3.
+- q: In 'Attention Is All You Need', which sequence-modelling component did the Transformer remove?
+  choices:
+  - Embeddings
+  - 'Recurrence: it relies on attention instead of RNNs or convolutions'
+  - Softmax
+  - Attention
+  answer: 1
+  why: Hence the title. 9.5.

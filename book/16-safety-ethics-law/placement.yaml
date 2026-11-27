@@ -1,0 +1,75 @@
+# Placement check for Part 16. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+- q: A classifier gives TP = 40, FN = 10, FP = 20, TN = 130. What are its true positive rate and false positive rate?
+  choices:
+  - TPR = 0.80, FPR = 20/150 = 0.13
+  - TPR = 0.80, FPR = 0.33
+  - TPR = 0.67, FPR = 0.80
+  - TPR = 0.13, FPR = 0.80
+  answer: 0
+  why: TPR = TP/(TP + FN) = 40/50; FPR = FP/(FP + TN) = 20/150. 6.6.
+- q: A disease has 1% prevalence. A test has 90% sensitivity and a 9% false positive rate. Given a positive result, about how likely is disease?
+  choices:
+  - About 1%
+  - About 9%
+  - About 90%
+  - About 50%
+  answer: 1
+  why: P(D | +) = 0.009 / (0.009 + 0.0891) = 0.092. The low base rate dominates. 3.2.
+- q: A dataset is 99% negative. A model that always predicts 'negative' has what accuracy?
+  choices:
+  - 1%
+  - 50%
+  - 99%
+  - 0%
+  answer: 2
+  why: Accuracy rewards the majority class, so imbalanced problems need other metrics. 6.6.
+- q: For the vector (3, -5, 2), what is the L-infinity norm?
+  choices:
+  - '10'
+  - '0'
+  - '5'
+  - sqrt(38) = 6.2
+  answer: 2
+  why: The L-infinity norm is the largest absolute entry. 2.6.
+- q: The gradient of a loss with respect to the input x, grad_x L, points in which direction?
+  choices:
+  - The direction of the weights
+  - The direction orthogonal to x
+  - The direction in which the loss decreases fastest
+  - The direction in which a small change to x increases the loss the fastest
+  answer: 3
+  why: A gradient points uphill; gradient descent moves the opposite way. 2.10.
+- q: A model is calibrated. Among all examples where it predicts 0.7 for the positive class, about what fraction are actually positive?
+  choices:
+  - 50%
+  - 70%
+  - 30%
+  - 100%
+  answer: 1
+  why: Calibration means predicted probabilities match observed frequencies. 6.6.
+- q: What does sign(x) return for x = -3.2, 0 and 7?
+  choices:
+  - -3.2, 0 and 7
+  - 0, 0 and 1
+  - -1, 0 and 1
+  - 1, 1 and 1
+  answer: 2
+  why: sign keeps only the direction. 2.1.
+- q: A model scores 95% on its training distribution but 60% on data collected next year. What is this called?
+  choices:
+  - Underfitting
+  - Label smoothing
+  - Distribution shift
+  - Overflow
+  answer: 2
+  why: Test data that differs from training data breaks the i.i.d. assumption behind the validation estimate. 6.1.
+- q: A model's ROC AUC is 0.5. What does it mean?
+  choices:
+  - It has 50% precision
+  - It is perfectly calibrated
+  - It is correct half the time on every class
+  - It ranks positives above negatives no better than chance
+  answer: 3
+  why: AUC is the probability that a random positive is scored above a random negative; 0.5 is chance. 6.6.

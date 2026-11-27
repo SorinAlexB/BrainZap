@@ -1,0 +1,56 @@
+"""Solutions to the exercises of chapter 14.8."""
+from __future__ import annotations
+
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import cross_val_predict
+
+from drift_monitor import kl_divergence, ks_pvalue, ks_statistic, psi_from_proportions
+
+
+def exercise1_psi_by_hand() -> float:
+    """Reference shares (0.5, 0.3, 0.2), new shares (0.4, 0.3, 0.3).
+    PSI = (0.4-0.5) ln(0.4/0.5) + 0 + (0.3-0.2) ln(0.3/0.2)
+        = 0.1 * 0.22314 + 0.1 * 0.40547 = 0.06286, which is "stable" (< 0.1)."""
+    return psi_from_proportions(np.array([0.5, 0.3, 0.2]), np.array([0.4, 0.3, 0.3]))
+
+
+def psi_as_symmetric_kl(p_ref: np.ndarray, p_new: np.ndarray) -> float:
+    """PSI equals KL(new || ref) + KL(ref || new).
+
+    Proof: (a - e) ln(a/e) = a ln(a/e) + e ln(e/a); sum over bins."""
+    return kl_divergence(p_new, p_ref) + kl_divergence(p_ref, p_new)
+
+
+def chi2_drift(ref_counts: np.ndarray, new_counts: np.ndarray) -> tuple[float, int]:
+    """Pearson chi-square statistic and degrees of freedom for the 2 x k table
+    of category counts (reference row, new row), without continuity correction.
+    Expected count of a cell = row total * column total / grand total."""
+    table = np.vstack([ref_counts, new_counts]).astype(float)
+    expected = table.sum(1, keepdims=True) * table.sum(0, keepdims=True) / table.sum()
+    stat = float(((table - expected) ** 2 / expected).sum())
+    return stat, table.shape[1] - 1
+
+
+def drifted_features(ref: np.ndarray, new: np.ndarray, alpha: float = 0.05) -> list[int]:
+    """Columns whose two-sample KS test rejects at the Bonferroni level alpha / d.
+
+    With d independent no-drift features and a per-feature level alpha, the chance
+    of at least one false alarm is 1 - (1 - alpha)^d (0.64 for d = 20); dividing
+    alpha by d keeps it at most alpha (union bound)."""
+    d = ref.shape[1]
+    return [j for j in range(d)
+            if ks_pvalue(ks_statistic(ref[:, j], new[:, j]), len(ref), len(new)) < alpha / d]
+
+
+def domain_classifier_auc(ref: np.ndarray, new: np.ndarray, seed: int = 0) -> float:
+    """Train a classifier to tell reference rows (label 0) from new rows (label 1)
+    and return its cross-validated AUC. About 0.5 means the two samples look alike;
+    near 1 means a model can tell them apart, so the inputs have drifted."""
+    X = np.vstack([ref, new])
+    y = np.r_[np.zeros(len(ref)), np.ones(len(new))]
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(y))
+    p = cross_val_predict(LogisticRegression(), X[order], y[order], cv=5, method="predict_proba")[:, 1]
+    return float(roc_auc_score(y[order], p))

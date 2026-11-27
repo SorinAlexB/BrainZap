@@ -1,0 +1,43 @@
+# Part 14: ML engineering and production
+
+This part is about getting models to run reliably outside a notebook. You make runs reproducible, version data and models, track experiments, learn how GPU code and distributed training work, serve models online and in batch, ship to edge devices, monitor for drift, and automate it all in MLOps pipelines with governance over the model lifecycle. Five chapters are Core; five are Deep.
+
+## What you will be able to do
+
+- Make a training run repeatable: seeds, deterministic kernels, environment records and weight fingerprints.
+- Version data by content hash, and register models as immutable versions with movable stages.
+- Choose batch or online serving, size a service with Little's law and percentiles, and use dynamic batching.
+- Detect input, prediction and concept drift, and choose what to monitor when labels arrive late.
+- Design a CI/CD pipeline with automated evaluation gates, and (Deep) read GPU, distributed-training, edge and governance material.
+
+## Chapters
+
+| # | Chapter | Track | Time |
+| --- | --- | --- | --- |
+| 14.1 | [Reproducibility](01-reproducibility/README.md) | Core | ~60 min |
+| 14.2 | [Data and model versioning](02-data-and-model-versioning/README.md) | Core | ~60 min |
+| 14.3 | [Experiment tracking](03-experiment-tracking/README.md) | Deep | ~80 min |
+| 14.4 | [GPU programming basics: CUDA and Triton concepts](04-gpu-programming-basics/README.md) | Deep | ~80 min |
+| 14.5 | [Distributed training](05-distributed-training/README.md) | Deep | ~80 min |
+| 14.6 | [Model serving](06-model-serving/README.md) | Core | ~75 min |
+| 14.7 | [Edge deployment and ONNX](07-edge-deployment/README.md) | Deep | ~80 min |
+| 14.8 | [Monitoring and drift](08-monitoring-and-drift/README.md) | Core | ~75 min |
+| 14.9 | [MLOps pipelines and CI/CD for models](09-mlops-pipelines-and-ci-cd/README.md) | Core | ~75 min |
+| 14.10 | [Governance and the model lifecycle](10-governance-and-model-lifecycle/README.md) | Deep | ~80 min |
+
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (14.3, 14.4, 14.5, 14.7, 14.10); nothing in a Core chapter depends on them.
+
+## Placement check
+
+This part assumes Part 1 (software engineering for ML, floating point) and Part 8 (training recipes). If you already run models in production and version, monitor and deploy them with a pipeline, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
+
+- **8 or more right:** read 14.1 and 14.6 anyway if you have not wrestled with non-determinism or tail latency, then take the checkpoint. The `why` of a missed question names the chapter that covers it.
+- **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
+
+## Checkpoint
+
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (10 questions covering the Core chapters) from memory. With 8 or more right, go on to [Part 15: System design and architecture](../15-system-design/01-reliability-scalability-maintainability/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+
+## After this part
+
+[Part 15: System design and architecture](../15-system-design/01-reliability-scalability-maintainability/README.md) generalizes the serving and monitoring ideas to whole systems, and [Part 16](../16-safety-ethics-law/01-robustness-and-adversarial-examples/README.md) covers risks that governance must handle.

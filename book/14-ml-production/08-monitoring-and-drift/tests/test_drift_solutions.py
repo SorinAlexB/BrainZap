@@ -1,0 +1,47 @@
+import numpy as np
+import pytest
+import scipy.stats as st
+
+from drift_monitor import bin_proportions, quantile_edges
+from drift_solutions import (chi2_drift, domain_classifier_auc, drifted_features, exercise1_psi_by_hand,
+                             psi_as_symmetric_kl)
+
+
+def test_exercise1():
+    assert exercise1_psi_by_hand() == pytest.approx(0.1 * np.log(0.4 / 0.5) * -1 + 0.1 * np.log(1.5))
+    assert exercise1_psi_by_hand() == pytest.approx(0.06286, abs=1e-4)
+
+
+def test_symmetric_kl_identity():
+    rng = np.random.default_rng(0)
+    ref, new = rng.normal(size=3000), rng.normal(0.4, 1.2, 3000)
+    e = quantile_edges(ref)
+    p, q = bin_proportions(ref, e), bin_proportions(new, e)
+    from drift_monitor import psi_from_proportions
+    assert psi_as_symmetric_kl(p, q) == pytest.approx(psi_from_proportions(p, q), rel=1e-3)
+
+
+def test_chi2_matches_scipy():
+    a, b = np.array([50, 30, 20]), np.array([30, 30, 40])
+    stat, dof = chi2_drift(a, b)
+    s, p, d, _ = st.chi2_contingency(np.vstack([a, b]), correction=False)
+    assert stat == pytest.approx(s) and dof == d == 2
+
+
+def test_bonferroni_controls_false_alarms_and_finds_drift():
+    rng = np.random.default_rng(1)
+    false = sum(bool(drifted_features(rng.normal(size=(500, 20)), rng.normal(size=(500, 20))))
+                for _ in range(200))
+    assert false / 200 < 0.12
+    ref = rng.normal(size=(1000, 5))
+    new = rng.normal(size=(1000, 5))
+    new[:, 3] += 0.5
+    assert drifted_features(ref, new) == [3]
+
+
+def test_domain_classifier_auc():
+    rng = np.random.default_rng(2)
+    ref = rng.normal(size=(1000, 3))
+    assert domain_classifier_auc(ref, rng.normal(size=(1000, 3))) == pytest.approx(0.5, abs=0.05)
+    shifted = rng.normal(size=(1000, 3)) + np.array([1.0, 0, 0])
+    assert domain_classifier_auc(ref, shifted) > 0.75

@@ -1,0 +1,47 @@
+# Self-check for chapter 13.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why does an agent's input-token cost per run grow faster than its number of steps?"
+    choices: ["Later steps use bigger models", "Each step resends the whole transcript, so the prompt at step k contains everything added in steps 1 to k - 1", "Tool results are always longer than the model's replies", "Providers charge more for repeated tool names"]
+    answer: 1
+    why: "The model is stateless, so the application resends the system prompt, the task and every earlier reply and observation. With a roughly constant addition a per step, n steps cost about n·P + a·n(n - 1)/2 input tokens, which grows like n²."
+  - q: "A tool call fails with a timeout. How should the executor treat it compared with 'no order with id 1009'?"
+    choices: ["Both are retried three times with backoff", "Neither is retried: the model should always decide", "The timeout is transient and may be retried by the executor with a growing delay; the missing order is permanent and is reported to the model at once", "The timeout is raised as an exception so the run ends"]
+    answer: 2
+    why: "A transient failure may succeed if repeated, and the model gains nothing by seeing it. A permanent failure will fail again, so retrying wastes time and steps. The model needs the message to decide what to do."
+  - q: "A model keeps requesting lookup_order with the same arguments and keeps getting the same error. Which guard stops it cheapest?"
+    choices: ["The step budget, because it is the only guard that exists", "Repeated-action detection on (tool, arguments)", "A higher temperature", "A larger context window"]
+    answer: 1
+    why: "Counting identical (tool, arguments) pairs ends the loop after a few wasted steps. The step budget would also stop it, but only after all its steps (and their growing transcripts) were paid for."
+  - q: "Your agent stops with stop_reason 'max_steps' and answer None. What is the right thing for the calling code to do?"
+    choices: ["Show result.answer anyway", "Treat it as a failed run: report the failure, escalate, or retry with a changed input or budget", "Silently rerun until it succeeds", "Increase max_steps to 1000"]
+    answer: 1
+    why: "A budget stop means no answer was produced. Code must branch on the stop reason. Blind reruns repeat the cost, and a huge budget removes the protection the limit exists to give."
+  - q: "What is the main job of a trace with one record per step?"
+    choices: ["It lets the model remember earlier steps", "It makes the run deterministic", "It lets you debug one run and compute success rate, steps, invalid-call rate and cost over many runs", "It replaces the step budget"]
+    answer: 2
+    why: "The model's memory is the transcript, not the trace. The trace is for the people and programs that inspect the agent, both for reading one run and for aggregating many."
+  - q: "A run needs 10 steps and each step is correct with probability 0.95, independently. About how likely is the whole run to be correct?"
+    choices: ["95%", "About 60%", "About 5%", "About 90%"]
+    answer: 1
+    why: "0.95 to the power 10 is about 0.60. Errors compound across steps, which is why short runs, validated arguments and recoverable errors matter."
+  - q: "The model's reply is 'Action: lookup_order(1001)', not the required format. What should the loop do?"
+    choices: ["Raise an exception and end the run", "Guess the arguments and run the tool anyway", "Append an observation that says what is wrong with the format and let the model try again, within a limit on format errors", "Ignore the reply and call the model again with the same transcript"]
+    answer: 2
+    why: "A format error is information the model can use. Without a limit, a model that cannot follow the format would loop; without feedback, calling again with the same transcript repeats the same mistake."
+cards:
+  - front: "ReAct"
+    back: "A prompting pattern in which the model alternates Thought, Action and Observation until it writes a Final Answer (Yao et al. 2023)."
+  - front: "Why is an agent model 'stateless'?"
+    back: "It remembers nothing between calls; the application resends the whole transcript every step, so the transcript is the agent's only memory."
+  - front: "Five ways a loop can stop"
+    back: "Final answer, step budget, token budget, repeated action, too many format errors (real systems add a wall-clock deadline and a dollar budget)."
+  - front: "Transient vs permanent tool error"
+    back: "Transient (timeout, rate limit) may succeed on retry, so the executor retries with backoff. Permanent (no such order) will fail again, so report it to the model at once."
+  - front: "Exponential backoff"
+    back: "Wait b, 2b, 4b, ... seconds between retries, usually with random jitter so many clients do not retry together."
+  - front: "Input tokens of an n-step run with constant a tokens added per step"
+    back: "n·P + a·n(n - 1)/2, where P is the first prompt: grows like n²."
+  - front: "Why return tool errors as observations instead of raising?"
+    back: "An exception ends the run; an error message lets the model fix the call or stop gracefully."
+  - front: "What does a stopped run return?"
+    back: "No answer (None) and a stop reason; the caller must check the reason before using the result."

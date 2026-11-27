@@ -1,0 +1,53 @@
+# Self-check for chapter 15.15. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why must a hashed feature use a fixed hash algorithm instead of Python's built-in hash()?"
+    choices: ["The built-in hash is too slow", "The built-in hash of a string changes between processes, so training and serving would disagree", "The built-in hash cannot return small numbers", "The built-in hash has too many collisions"]
+    answer: 1
+    why: "String hashing in Python is salted per process. Features must be the same wherever the model is trained or served."
+  - q: "1,000 distinct values are hashed into 1,000 buckets. About what fraction of values share a bucket with at least one other value?"
+    choices: ["0.1%", "About 10%", "About 63%", "100%"]
+    answer: 2
+    why: "1 - (1 - 1/1000)^999 is about 1 - 1/e = 0.63. Many buckets stay empty while others hold several values."
+  - q: "A label is the XOR of two binary features. Why does adding a feature cross help a linear model?"
+    choices: ["It lowers the learning rate", "It gives each combination of the two features its own weight, which an additive score cannot do", "It removes noise from the label", "It makes the data linearly separable by scaling"]
+    answer: 1
+    why: "An additive score w1*a + w2*b cannot represent XOR. A column that is 1 for exactly one combination can."
+  - q: "You downsample the majority class to a 50/50 training set. What happens to the model's predicted probabilities on real data?"
+    choices: ["They stay calibrated", "They are inflated: the odds are multiplied by a constant factor", "They become exactly 0 or 1", "They are halved"]
+    answer: 1
+    why: "Resampling changes the prior. By Bayes' rule the odds of the positive class are multiplied by a known constant, which you can divide out."
+  - q: "After rebalancing, average precision on an untouched test set barely changes but recall jumps. What does this show?"
+    choices: ["The model learned much better features", "Rebalancing mainly moves the operating point along the same ranking", "The test set leaked", "Average precision is broken for imbalanced data"]
+    answer: 1
+    why: "Average precision depends only on the ranking. Recall at a fixed 0.5 threshold changes because the scores shifted upward."
+  - q: "You checkpoint only the weights of a model trained with momentum and shuffled batches, then resume. What is wrong?"
+    choices: ["Nothing, weights are the model", "The run will not match an uninterrupted run, because momentum and data-order state were lost", "The checkpoint file is too small to load", "Training cannot resume at all"]
+    answer: 1
+    why: "The model is usable, but optimizer state and RNG state shape the later updates. Exact resumption needs them."
+  - q: "Why recompute the mean and standard deviation at serving time is a bug when using a Transform pattern?"
+    choices: ["It is slower", "The statistics of one request differ from the training statistics the model expects", "Means cannot be computed on one row", "It changes the model weights"]
+    answer: 1
+    why: "The model learned on inputs standardised with training statistics. They must be stored and reused."
+  - q: "A training job joins each labelled event to the latest value in the feature table. What is the risk?"
+    choices: ["The join is slow", "Feature values written after the event leak the future into training", "Features become too old", "Labels are lost"]
+    answer: 1
+    why: "A point-in-time join takes the newest value at or before the event time. The latest value may include information the model will not have at prediction time."
+cards:
+  - front: "Hashed Feature pattern"
+    back: "Bucket a deterministic, portable hash of the category's string: no vocabulary, unseen values handled, at the price of collisions."
+  - front: "Collision probability for n values in B buckets"
+    back: "1 - (1 - 1/B)^(n-1) for a given value to share its bucket with at least one other."
+  - front: "Embeddings pattern"
+    back: "Learn a map from a high-cardinality input to a short dense vector so that relevant closeness is preserved."
+  - front: "Feature Cross pattern"
+    back: "Make each combination of values of several features its own feature, so a simple model can learn interactions; columns multiply."
+  - front: "Prior correction after resampling"
+    back: "odds_true = odds_model * [pi/(1-pi)] / [pi'/(1-pi')], with true rate pi and training rate pi'."
+  - front: "What must a checkpoint contain to resume exactly?"
+    back: "Weights, optimizer state, step or epoch counter, learning-rate schedule position and the data-order random state."
+  - front: "Repeatable Splitting pattern"
+    back: "Assign each row to train, validation or test from a hash of a key column, so the split is stable and keeps correlated rows together."
+  - front: "Point-in-time join"
+    back: "Join each event with the feature value that was latest at or before the event time, so training never sees the future."
+  - front: "Model Versioning pattern"
+    back: "Serve a changed model as a new version beside the old one, split traffic between them, and let clients pin a version."

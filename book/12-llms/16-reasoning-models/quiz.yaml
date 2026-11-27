@@ -1,0 +1,51 @@
+# Self-check for chapter 12.16. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A solver answers a yes/no question correctly with probability 0.7, independently each time. What is the accuracy of a majority vote of 3 samples?"
+    choices: ["0.70", "0.784", "0.847", "0.973"]
+    answer: 1
+    why: "The vote is right if at least 2 of 3 are right: 0.7^3 + 3 * 0.7^2 * 0.3 = 0.343 + 0.441 = 0.784. 0.973 would be pass@3 (at least one right), which needs an oracle that knows which sample to pick."
+  - q: "A solver is correct only 30% of the time, but its mistakes are spread evenly over 9 different wrong answers (about 7.8% each). What happens to its plurality vote as n grows?"
+    choices: ["It stays at 30%", "It gets worse, since most samples are wrong", "It rises towards 100%", "It rises to 50% and stops"]
+    answer: 2
+    why: "Voting picks the most common answer, not an answer with more than half the votes. The correct answer is the most likely single outcome (0.30 against 0.078), so by the law of large numbers it wins the plurality with probability tending to 1."
+  - q: "A model makes the same wrong mistake in 70% of its samples (one specific wrong answer) and is correct in 30%. What does majority voting do?"
+    choices: ["Fixes it, because the errors average out", "Makes it worse, because the systematic mistake wins the vote", "Changes nothing", "Depends only on the temperature"]
+    answer: 1
+    why: "Voting removes independent, scattered noise. It amplifies whatever answer is most likely, correct or not. Here the wrong answer is most likely, so more votes push accuracy towards 0."
+  - q: "What is the difference between an outcome reward and a process reward?"
+    choices: ["Outcome rewards use a human, process rewards use a program", "An outcome reward scores only the final answer; a process reward scores each reasoning step", "An outcome reward is used at inference, a process reward at training", "There is no difference when the answer is a number"]
+    answer: 1
+    why: "Outcome supervision gives one signal per full solution, so a correct answer reached by a wrong step is rewarded. Process supervision labels steps, which localises mistakes but needs step labels or a learned process reward model."
+  - q: "In group-relative policy optimization (GRPO), G answers are sampled per prompt and each answer's advantage is its reward minus the group mean (divided by the group standard deviation). What does this replace?"
+    choices: ["The reward function", "The learned value network used as a baseline in PPO", "The KL penalty", "Sampling at temperature above 0"]
+    answer: 1
+    why: "A baseline reduces the variance of the policy gradient. GRPO gets it from the other samples of the same prompt, so no separate value model has to be trained."
+  - q: "Which reward is verifiable in the sense used for RL with verifiable rewards?"
+    choices: ["A reward model's score of how helpful a reply is", "Whether the generated code passes a fixed set of unit tests", "A human's thumbs-up on the answer", "Another LLM's opinion of whether the proof looks right"]
+    answer: 1
+    why: "A verifiable reward is computed by a program from the output alone, with no learned judge that can be flattered or drift. Unit tests, exact match on a numeric answer and a proof checker qualify."
+  - q: "You have an imperfect verifier that accepts correct answers 60% of the time and also accepts wrong answers 60% of the time. What does best-of-n selection with it achieve?"
+    choices: ["The same accuracy as a single sample", "pass@n", "Majority-vote accuracy", "Worse than a single sample"]
+    answer: 0
+    why: "Acceptance is independent of correctness, so the selected sample is just a random sample. The verifier is only useful when its true positive rate exceeds its false positive rate."
+cards:
+  - front: "Chain-of-thought prompting"
+    back: "Prompt the model to write intermediate reasoning steps before the final answer (Wei et al. 2022, with worked examples in the prompt). More tokens are generated, so more computation is spent per question."
+  - front: "Self-consistency"
+    back: "Sample several reasoning paths at temperature above 0, extract each final answer, and return the most common one (Wang et al. 2022)."
+  - front: "When does majority voting over n samples help?"
+    back: "When the correct answer is the single most likely answer and mistakes are not all the same one. It removes scattered noise and amplifies a systematic error."
+  - front: "Majority vote of n samples, two answers, correct with probability p"
+    back: "P(Binomial(n, p) > n/2). It tends to 1 if p > 0.5, stays at 0.5 if p = 0.5 and tends to 0 if p < 0.5."
+  - front: "pass@n versus majority-vote accuracy"
+    back: "pass@n = 1 - (1 - p)^n needs an oracle to pick the right sample. Voting and verifiers must find the right answer without knowing it."
+  - front: "Outcome reward versus process reward"
+    back: "Outcome: one score for the final answer. Process: a score for each reasoning step, which says where a solution went wrong."
+  - front: "RL with verifiable rewards (RLVR)"
+    back: "Reinforcement learning where the reward is computed by a program (an answer check, unit tests, a proof checker) instead of a learned reward model."
+  - front: "GRPO advantage"
+    back: "For G samples of one prompt: (r_i - mean(r)) / std(r). The group is its own baseline, so no value network is needed (Shao et al. 2024)."
+  - front: "REINFORCE gradient for a Bernoulli policy with logit theta"
+    back: "Advantage times (a - sigmoid(theta)): the score d log pi(a) / d theta is a minus the probability of action 1."
+  - front: "What does test-time compute scaling mean?"
+    back: "Spending more computation per question at inference (longer reasoning, more samples, search with a verifier) to get higher accuracy without changing the weights."

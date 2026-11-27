@@ -1,0 +1,51 @@
+# Self-check for chapter 17.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Which paper first described a neuron as a threshold logic unit and showed that networks of them compute logical functions?"
+    choices: ["Rosenblatt (1958)", "McCulloch and Pitts (1943)", "Turing (1950)", "Rumelhart, Hinton and Williams (1986)"]
+    answer: 1
+    why: "McCulloch and Pitts (1943) is the threshold-unit model of logic. Rosenblatt added a learning rule in 1958, and the 1986 paper is about training hidden layers."
+  - q: "Where does the term 'artificial intelligence' come from?"
+    choices: ["Turing's 1950 paper", "The 1955 proposal for the Dartmouth summer workshop", "Minsky and Papert's Perceptrons", "The Lighthill report"]
+    answer: 1
+    why: "McCarthy, Minsky, Rochester and Shannon used it in their 1955 proposal for the 1956 workshop. Turing's paper asks whether machines can think and proposes the imitation game."
+  - q: "Why can a single threshold unit not compute XOR?"
+    choices: ["XOR needs more than two inputs", "No linear boundary w.x + b = 0 separates (0,1) and (1,0) from (0,0) and (1,1)", "The learning rule is too slow", "XOR is not a Boolean function"]
+    answer: 1
+    why: "The four inequalities for XOR contradict each other, so no weights exist. A hidden layer removes the obstruction."
+  - q: "What does the perceptron convergence theorem guarantee?"
+    choices: ["Convergence on any data set", "A finite number of mistakes on linearly separable data, at most (R/gamma)^2 in the usual setting", "The best possible margin", "Convergence for XOR with enough epochs"]
+    answer: 1
+    why: "It needs linearly separable data. The mistake count depends on the largest point norm R and the margin gamma, not on the number of points."
+  - q: "What is the most accurate description of the book Perceptrons (Minsky and Papert, 1969)?"
+    choices: ["It proved that all neural networks are useless", "It proved limits of single-layer perceptrons; how much it affected the field is debated", "It introduced backpropagation", "It introduced the Turing test"]
+    answer: 1
+    why: "The results concern single-layer perceptrons. Claims that the book alone stopped neural network research are contested."
+  - q: "Rumelhart, Hinton and Williams (1986) is best credited with"
+    choices: ["Inventing reverse-mode differentiation", "Showing that backpropagation learns useful hidden representations, bringing it wide attention", "Inventing the convolutional network", "Inventing the Transformer"]
+    answer: 1
+    why: "Reverse-mode differentiation was described earlier (Linnainmaa 1970) and applied to neural networks by Werbos (1974). The 1986 paper in Nature demonstrated the method's power on learning representations."
+  - q: "What is the best summary of why AlexNet's 2012 ImageNet result mattered?"
+    choices: ["It invented convolutional networks", "It combined older ideas with large labelled data and GPU training and won by a large margin", "It was the first neural network", "It used no learning"]
+    answer: 1
+    why: "Convolutional networks and backpropagation date from 1989. AlexNet's top-5 error was 15.3% against 26.2% for the runner-up."
+  - q: "On what date was ChatGPT released?"
+    choices: ["14 March 2023", "30 November 2022", "1 August 2024", "20 January 2025"]
+    answer: 1
+    why: "OpenAI released ChatGPT on 30 November 2022. The other dates are GPT-4 (March 2023), the EU AI Act entering into force (August 2024) and DeepSeek-R1 (January 2025, roughly)."
+cards:
+  - front: "McCulloch and Pitts (1943)"
+    back: "Threshold-unit model of a neuron; networks of them compute logical functions. No learning rule."
+  - front: "Origin of the term 'artificial intelligence'"
+    back: "The 1955 proposal for the 1956 Dartmouth workshop (McCarthy, Minsky, Rochester, Shannon)."
+  - front: "Perceptron learning rule"
+    back: "On a mistake, w += lr * (y - output) * x and b += lr * (y - output)."
+  - front: "Perceptron mistake bound"
+    back: "At most (R/gamma)^2 mistakes on linearly separable data with margin gamma and ||x|| <= R."
+  - front: "Why XOR needs a hidden layer"
+    back: "XOR is not linearly separable, and a single threshold unit draws one linear boundary."
+  - front: "Backpropagation history"
+    back: "Reverse-mode differentiation (Linnainmaa 1970), applied to neural networks (Werbos 1974), popularised (Rumelhart, Hinton, Williams 1986)."
+  - front: "AlexNet result"
+    back: "2012 ImageNet challenge: top-5 error 15.3% versus 26.2% for the runner-up."
+  - front: "Release date of ChatGPT"
+    back: "30 November 2022."

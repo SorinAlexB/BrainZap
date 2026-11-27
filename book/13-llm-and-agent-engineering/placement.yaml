@@ -1,0 +1,83 @@
+# Placement check for Part 13. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+- q: An LLM is called twice with the same prompt and temperature 0. In general, what do you expect?
+  choices:
+  - The second call remembers the first
+  - The same or nearly the same output, since greedy decoding picks the most likely token each step
+  - A different answer every time
+  - An error on the second call
+  answer: 1
+  why: Temperature 0 means argmax decoding, although batching and hardware can still cause rare differences. 12.11.
+- q: Which of these strings is valid JSON?
+  choices:
+  - '{a: [1, 2]}'
+  - '{"a": [1, 2]}'
+  - '{"a": [1, 2],}'
+  - '{''a'': [1, 2]}'
+  answer: 1
+  why: JSON requires double-quoted keys and strings and forbids trailing commas. 5.7.
+- q: What is the cosine similarity of (3, 4) and (6, 8)?
+  choices:
+  - '10'
+  - '1'
+  - '0.5'
+  - '0'
+  answer: 1
+  why: The vectors point in the same direction; cosine ignores length. 2.6.
+- q: A retriever returns 5 documents, 3 of them relevant, and there are 6 relevant documents in total. What are its precision and recall?
+  choices:
+  - Precision 3/6, recall 3/6
+  - Precision 0.6, recall 0.6
+  - Precision 3/5 = 0.6, recall 3/6 = 0.5
+  - Precision 0.5, recall 0.6
+  answer: 2
+  why: Precision = relevant retrieved / retrieved; recall = relevant retrieved / all relevant. 6.6.
+- q: A pipeline has 5 steps, each independently correct with probability 0.9. What is the probability that all 5 are correct?
+  choices:
+  - '0.5'
+  - '0.9'
+  - About 0.59
+  - About 0.95
+  answer: 2
+  why: 0.9^5 = 0.59049. 3.1.
+- q: 'Brute-force nearest-neighbour search over N vectors of dimension d, for one query, costs about:'
+  choices:
+  - O(N^2)
+  - O(N d)
+  - O(d)
+  - O(log N)
+  answer: 1
+  why: Each of the N vectors needs a d-term distance or dot product. 1.1 and 6.8.
+- q: In TF-IDF, what happens to the weight of a word that appears in every document?
+  choices:
+  - Its idf is highest
+  - Its idf is negative infinity
+  - Its idf is lowest, so it contributes little
+  - It is removed from the vocabulary
+  answer: 2
+  why: idf shrinks as document frequency grows (in scikit-learn's form it stays at 1, the minimum). 10.4 and 5.5.
+- q: You measure 90% accuracy on 100 test items. What is the standard error of that estimate?
+  choices:
+  - '0.03'
+  - '0.9'
+  - '0.09'
+  - '0.3'
+  answer: 0
+  why: sqrt(p(1 - p)/n) = sqrt(0.09/100) = 0.03. 3.10.
+- q: An LLM API is stateless. What follows for a chat application?
+  choices:
+  - The application must send the relevant conversation history with every request
+  - Each request must be sent from the same IP address
+  - Conversation history cannot be used
+  - The model remembers earlier requests by itself
+  answer: 0
+  why: 'Any memory is the application''s job: whatever the model should know has to be in the prompt. 13.8 develops this.'
+- q: 'In Python, what does `json.loads(text)` return for the text ''{"x": 1}''?'
+  choices:
+  - 'A dict, {''x'': 1}'
+  - A list
+  - A tuple
+  - A string
+  answer: 0
+  why: JSON objects become dicts and arrays become lists. 0.4.

@@ -14,9 +14,10 @@ Cosine similarity divides the length out. Frequent items and tokens often get lo
 embeddings, which is why retrieval usually normalizes first.
 
 Exercise 5 (numbers, see embeddings_repr_solutions.alignment / uniformity). On the test
-digits, with two views per image drawn by `augment` (generator seed 0): the random encoder
-has alignment 0.53 and uniformity -0.75, the contrastive encoder alignment 0.38 and
-uniformity -0.91. Lower is better for both:
+digits, with two views per image drawn by `augment` (generator seed 0) and uniformity
+computed on all 2 x 540 views together: the random encoder has alignment 0.53 and
+uniformity -1.12, the contrastive encoder alignment 0.38 and uniformity -1.25. Lower is
+better for both:
 training pulls the two views of an image together and spreads different images over the
 sphere, which is what the NT-Xent loss rewards (Wang and Isola 2020 show its two parts
 approach these two terms as the number of negatives grows).

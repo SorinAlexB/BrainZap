@@ -1,0 +1,83 @@
+# Placement check for Part 15. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+quiz:
+- q: What does a database index (for example a B-tree on a column) trade away to make lookups fast?
+  choices:
+  - 'Nothing: it is free'
+  - The ability to join tables
+  - Extra storage and slower writes, because the index must be updated too
+  - Correctness of queries
+  answer: 2
+  why: Reads get O(log n) lookups; every insert or update must also maintain the index. 1.8.
+- q: Which is the slowest of these operations?
+  choices:
+  - Reading 4 KB from an SSD
+  - Reading from an L1 cache
+  - A network round trip between continents
+  - Reading from main memory
+  answer: 2
+  why: Cache is about a nanosecond, memory about 100 ns, an SSD read tens of microseconds, an intercontinental round trip about 100 ms. 1.6.
+- q: A system must handle 8,640,000 requests per day, spread evenly. About how many requests per second is that?
+  choices:
+  - '10'
+  - 8,640
+  - 1,000
+  - '100'
+  answer: 3
+  why: 'A day has 86,400 seconds: 8,640,000 / 86,400 = 100. 1.1.'
+- q: Two servers each fail independently with probability 0.01 in an hour. What is the probability both fail?
+  choices:
+  - '0.02'
+  - '0.0002'
+  - '0.0001'
+  - '0.01'
+  answer: 2
+  why: 'For independent events, multiply: 0.01 x 0.01 = 10^-4. 3.1.'
+- q: What does atomicity mean in an ACID transaction?
+  choices:
+  - All of its writes take effect, or none of them do
+  - Other transactions can see its half-finished state
+  - It runs faster than other transactions
+  - It is stored in memory only
+  answer: 0
+  why: A failure midway rolls the transaction back. 1.8.
+- q: A hash table lookup is O(1) on average and a balanced search tree lookup is O(log n). What does a hash table not support efficiently?
+  choices:
+  - Ordered range queries, such as all keys between a and b
+  - Deleting a key
+  - Inserting new keys
+  - Looking up a key
+  answer: 0
+  why: A hash function scatters neighbouring keys, so ranges need a full scan. 1.2.
+- q: Which describes a least-recently-used (LRU) cache?
+  choices:
+  - It evicts the newest entry
+  - It evicts a random half
+  - When full, it evicts the entry that has gone unused the longest
+  - It never evicts anything
+  answer: 2
+  why: LRU bets that recently used data will be used again soon. 1.2.
+- q: A SQL JOIN between orders and customers on customer_id does what?
+  choices:
+  - Copies all orders into the customers table
+  - Combines each order row with the customer row that has the same id
+  - Deletes unmatched customers
+  - Sorts both tables
+  answer: 1
+  why: An inner join returns the pairs of rows that match on the key. 1.8.
+- q: Which data structure gives you first-in, first-out order?
+  choices:
+  - A queue
+  - A stack
+  - A heap
+  - A hash table
+  answer: 0
+  why: A queue serves items in arrival order, which underlies message queues and task queues. 1.2.
+- q: Alice writes a value, then reads it back a second later from a different copy of the data, and sees the old value. Which is the most likely explanation?
+  choices:
+  - The copy had not yet received the update
+  - The data was compressed
+  - Hash functions are not deterministic
+  - The value was never written
+  answer: 0
+  why: Copies of data are updated over a network and can lag behind. Part 15 develops this. 15.1 and 15.5.

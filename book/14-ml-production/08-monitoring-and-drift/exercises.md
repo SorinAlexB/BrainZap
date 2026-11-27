@@ -1,0 +1,9 @@
+# Exercises: 14.8 Monitoring and drift
+
+Solutions are in [`solutions/drift_solutions.py`](solutions/drift_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: PSI by hand.** Reference shares over three bins are (0.5, 0.3, 0.2) and new shares are (0.4, 0.3, 0.3). Compute the PSI with a calculator, then say which of the three bins contributes most and what the usual rule of thumb says.
+2. **Medium: PSI is two KLs.** Write `psi_as_symmetric_kl(p_ref, p_new)` that computes PSI as KL(new ‖ ref) + KL(ref ‖ new) using `kl_divergence`, and show on binned data that it equals `psi_from_proportions`. Write the one-line algebraic proof in the docstring.
+3. **Medium: categorical drift.** Write `chi2_drift(ref_counts, new_counts)` that returns the Pearson chi-square statistic and degrees of freedom for the 2 × k table of category counts, from the expected counts row total × column total / grand total. Check it against `scipy.stats.chi2_contingency(..., correction=False)`.
+4. **Hard: many features.** Write `drifted_features(ref, new, alpha)` that runs the KS test on every column and returns the columns flagged at the Bonferroni level alpha / d. Show by simulation that with 20 drift-free columns it raises a false alarm in at most about 5 percent of windows, where the uncorrected test does so about 64 percent of the time, and that it still finds a real shift of 0.5 standard deviations in one column.
+5. **Hard: a drift detector made of a classifier.** Write `domain_classifier_auc(ref, new)` that labels reference rows 0 and new rows 1, fits a logistic regression, and returns its 5-fold cross-validated AUC. Show that it is about 0.5 without drift and well above 0.75 when one column is shifted by one standard deviation. Explain why this detector can catch a change in the *correlation* between two features that no single-column KS test can.

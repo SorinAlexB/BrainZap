@@ -135,7 +135,7 @@ for g, r in group_rates(y_te, yhat, a_te).items():
 
 ```text
 group 0: measured FPR 0.3738, implied by p, PPV, TPR 0.3738
-group 1: measured FPR 0.1725, implied by p, PPV, TPR 0.1725
+group 1: measured FPR 0.1720, implied by p, PPV, TPR 0.1720
 ```
 
 The identity is exact because it is just algebra on the confusion matrix.
@@ -152,9 +152,9 @@ show(y_te, yhat_np, a_te)
 ```text
 accuracy with postcode 0.7408, without 0.7392
 group  base   select  TPR    FPR    PPV    acc
-    0  0.598  0.598   0.772  0.339  0.771  0.726
-    1  0.409  0.394   0.698  0.198  0.700  0.757
-DP difference 0.203, impact ratio 0.660, EO difference 0.141
+    0  0.598  0.608   0.782  0.350  0.768  0.729
+    1  0.409  0.406   0.697  0.204  0.703  0.756
+DP difference 0.203, impact ratio 0.667, EO difference 0.147
 ```
 
 Removing the proxy costs 0.16 points of accuracy and shrinks the gaps, but does not close them: the skill features themselves differ by group, because u does. With many weak proxies (postcode, first name, shopping history), removing them one by one is hopeless, which is why "we do not use the protected attribute" is not a fairness argument. You need the attribute to *measure* fairness, even when you do not use it to decide.
@@ -173,15 +173,15 @@ show(y_te, yhat_eo, a_te)
 ```
 
 ```text
-thresholds: {0: 0.559, 1: 0.434}
-accuracy 0.7372
+thresholds: {0: 0.559, 1: 0.403}
+accuracy 0.7358
 group  base   select  TPR    FPR    PPV    acc
-    0  0.598  0.570   0.751  0.307  0.785  0.727
-    1  0.409  0.453   0.748  0.247  0.678  0.751
-DP difference 0.117, impact ratio 0.794, EO difference 0.060
+    0  0.598  0.567   0.746  0.300  0.787  0.728
+    1  0.409  0.486   0.786  0.278  0.662  0.748
+DP difference 0.081, impact ratio 0.858, EO difference 0.040
 ```
 
-TPRs now match (0.751 versus 0.748) and the selection-rate gap halves, for a 0.36-point accuracy cost. As the identity predicts, PPV has split (0.785 versus 0.678): an approved applicant from group 1 is now less likely to repay than one from group 0. Group-specific thresholds use the protected attribute at decision time, which some laws forbid in some domains (for example US employment law restricts adjusting scores by race or sex); always check what applies.
+By construction the training TPRs are both 0.75. On the test set they are 0.746 and 0.786: the thresholds are estimated from finite samples, so equality holds only up to sampling noise of a few points. The EO difference falls from 0.202 to 0.040 and the selection-rate gap from 0.259 to 0.081, for a 0.5-point accuracy cost. As the identity predicts, PPV has split (0.787 versus 0.662): an approved applicant from group 1 is now less likely to repay than one from group 0. Group-specific thresholds use the protected attribute at decision time, which some laws forbid in some domains (for example US employment law restricts adjusting scores by race or sex); always check what applies.
 
 ### Step 6: pre-processing by reweighing
 

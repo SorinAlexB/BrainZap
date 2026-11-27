@@ -1,0 +1,99 @@
+# Checkpoint for Part 12. Take it from memory after the part. `answer` is the 0-based index.
+# 10 or more right: go on. Fewer: reread the chapters named in each `why`.
+quiz:
+- q: A language model's held-out cross-entropy is ln 8 (about 2.08 nats) per token. What is its perplexity?
+  choices:
+  - '8'
+  - '2.08'
+  - '64'
+  - '3'
+  answer: 0
+  why: 'Perplexity = e^H = e^(ln 8) = 8: it is as uncertain as a uniform choice among 8 tokens. 12.1.'
+- q: Why do bigram, trigram and larger n-gram models eventually overfit as n grows?
+  choices:
+  - Counts become negative
+  - The number of possible contexts explodes, so most contexts are seen rarely or never in training
+  - Larger n makes the vocabulary smaller
+  - They stop being valid probability models
+  answer: 1
+  why: Held-out perplexity is U-shaped in n. Neural models share parameters across contexts. 12.1.
+- q: A byte-level BPE tokenizer starts from the 256 byte values and learns 1,000 merges. How many tokens are in its vocabulary, excluding special tokens?
+  choices:
+  - 1,024
+  - 1,000
+  - 1,256
+  - '256'
+  answer: 2
+  why: Each merge adds one new token to the 256 base tokens. 12.2.
+- q: In BERT's masked language modelling, 15% of tokens are chosen. What fraction of all tokens is replaced by the [MASK] token?
+  choices:
+  - 80%
+  - 1.5%
+  - 15%
+  - 12%
+  answer: 3
+  why: 'Of the chosen tokens, 80% become [MASK]: 0.15 x 0.8 = 0.12. 10% become a random token and 10% stay unchanged. 12.3.'
+- q: Using the formula parameters ~ 12 d^2 per layer, a stack of 24 layers with d = 1,024 has about how many parameters, ignoring embeddings?
+  choices:
+  - 300 million
+  - 3 billion
+  - 25 million
+  - 24 billion
+  answer: 0
+  why: 12 x 1,024^2 x 24 = 12 x 1,048,576 x 24 = 301,989,888. 12.7.
+- q: You train a 7-billion-parameter model on 1.4 trillion tokens. With C ~ 6 N D, how many training FLOPs is that?
+  choices:
+  - About 5.9 x 10^19
+  - About 9.8 x 10^12
+  - About 5.9 x 10^22
+  - About 1.0 x 10^22
+  answer: 2
+  why: 6 x 7 x 10^9 x 1.4 x 10^12 = 5.88 x 10^22. 12.8.
+- q: Logits are (2, 0) and you sample with temperature T = 2. What is the probability of the first token?
+  choices:
+  - About 0.73
+  - About 0.98
+  - '0.5'
+  - About 0.88
+  answer: 0
+  why: Dividing by T gives (1, 0); softmax is e/(1 + e) = 0.731. Without temperature it would be 0.88. 12.11.
+- q: When fine-tuning on (prompt, response) pairs, why are the prompt tokens usually given label -100?
+  choices:
+  - So the loss is averaged over response tokens only and the model is not trained to reproduce the prompt
+  - To increase the learning rate on the prompt
+  - Because -100 is the end-of-text id
+  - To make the batch shorter
+  answer: 0
+  why: cross_entropy ignores label -100, so only the response (and end token) contribute. 12.12.
+- q: A LoRA adapter of rank r = 8 is added to a 4,096 x 4,096 weight matrix. How many trainable parameters does the adapter add?
+  choices:
+  - 16,777,216
+  - 32,768
+  - 65,536
+  - 8,192
+  answer: 2
+  why: 'A is 8 x 4,096 and B is 4,096 x 8: r(d_in + d_out) = 8 x 8,192 = 65,536, about 0.4% of the 16.8 million in the full matrix. 12.13.'
+- q: A reward model gives the preferred answer a score 1.0986 (= ln 3) higher than the rejected one. Under Bradley-Terry, what probability does it assign to the preferred answer being better?
+  choices:
+  - '0.67'
+  - '1.0'
+  - '0.95'
+  - '0.75'
+  answer: 3
+  why: sigma(ln 3) = 3/(1 + 3) = 0.75. 12.14.
+- q: Why can a reasoning model improve on hard problems when it is allowed a longer thinking budget?
+  choices:
+  - The model is retrained during inference
+  - It spends more generated tokens on intermediate steps, which is more sequential computation per problem (test-time compute)
+  - The extra tokens add parameters to the model
+  - A longer budget lowers the sampling temperature
+  answer: 1
+  why: Test-time compute scaling trades inference cost for accuracy without changing the weights. 12.16.
+- q: A model has 32 layers, 8 KV heads, head size 128, and stores the KV cache in 16-bit (2 bytes) for one sequence of 4,096 tokens. How big is the cache?
+  choices:
+  - 64 MiB
+  - 4 GiB
+  - 16 MiB
+  - 512 MiB
+  answer: 3
+  why: 2 (K and V) x 32 x 8 x 128 x 4,096 x 2 bytes = 536,870,912 bytes = 512 MiB. 12.18.

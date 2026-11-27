@@ -1,0 +1,63 @@
+# Self-check for chapter 15.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A table is key-range partitioned by event timestamp. Every write is for the current second. What happens?"
+    choices: ["Writes spread evenly because timestamps are unique", "All writes hit the one partition that covers the present, a hot spot, while the others idle", "Reads become slower than writes", "The database rebalances so nothing happens"]
+    answer: 1
+    why: "Range partitioning sends nearby keys to the same partition, and 'now' is always one range. Prefix the key with something high-cardinality (a sensor id) or hash it."
+  - q: "What do you give up by hash partitioning instead of key-range partitioning?"
+    choices: ["Even spread of keys", "Efficient range scans, because neighbouring keys land on different partitions", "The ability to look up by key", "Fault tolerance"]
+    answer: 1
+    why: "A good hash scatters similar keys, so a range query has to ask every partition. Lookup by exact key and balance of keys are the strengths, not the weaknesses."
+  - q: "A Cassandra-style table has primary key (user_id, timestamp), with only user_id hashed. Which query is cheap?"
+    choices: ["All events in the last hour across all users", "One user's events between two times", "All users whose timestamp is odd", "A random sample of users"]
+    answer: 1
+    why: "The hash of user_id picks one partition and the timestamps are sorted inside it, so one user's time range is a single-partition range scan. A cross-user time query is a scatter-gather over everything."
+  - q: "One key receives 10% of all traffic and you have 100 hash partitions. What is the best possible ratio of the busiest partition's load to the mean load, even if every other key is spread perfectly?"
+    choices: ["1.0, hashing balances everything", "About 10.9 (hot partition at least 10% + 0.9% of the rest, against a mean of 1%)", "About 0.1", "Exactly 100"]
+    answer: 1
+    why: "The hot key's partition holds at least 0.10 + 0.90/100 = 0.109 of the load, against a fair share of 0.01. A hash cannot split one key; only application-level key splitting (random suffixes) helps, at the price of reads that fan out."
+  - q: "You go from 10 nodes to 11 with partition = hash(key) mod number_of_nodes. Roughly what fraction of keys changes node?"
+    choices: ["1/11, about 9%", "About 50%", "10/11, about 91%", "None, only the new node's keys"]
+    answer: 2
+    why: "k mod 10 equals k mod 11 only for 1 key in 11, so 10 in 11 keys move, almost all between old nodes. Consistent hashing or a fixed partition count moves about 1/11."
+  - q: "Why do consistent-hashing rings give each machine many virtual nodes?"
+    choices: ["To make lookups O(1)", "A single random point per machine gives very uneven arcs; the share of a machine with v points varies like 1/sqrt(v)", "Virtual nodes make replication unnecessary", "Hash collisions otherwise lose data"]
+    answer: 1
+    why: "With one point per machine the busiest machine owns about three times its fair share in our simulation. More points average the arcs out, let stronger machines take more, and spread a failed machine's load over many others."
+  - q: "In a fixed-partition design with 1,000 partitions on 10 nodes, an eleventh node joins. What moves?"
+    choices: ["Every key is rehashed", "About 90 whole partitions are reassigned to the new node, and no key changes partition", "The 1,000 partitions are re-split into 1,100", "Only the partitions of one old node"]
+    answer: 1
+    why: "The key to partition mapping (hash mod 1000) never changes. Only the partition to node table does, and the newcomer takes its fair share of 1000 // 11 = 90 partitions from the others."
+  - q: "A local (document-partitioned) secondary index, compared with a global (term-partitioned) one:"
+    choices: ["Writes touch one partition but an attribute query must contact all partitions", "Writes touch many partitions but an attribute query contacts one", "Both need distributed transactions for every write", "Local indexes cannot answer attribute queries"]
+    answer: 0
+    why: "Local indexes keep each partition's index with its documents (cheap, single-partition writes, scatter-gather reads). Global indexes are partitioned by term (single-partition reads, multi-partition and often asynchronous writes)."
+  - q: "Each of 4 index shards returns its own top-5 results and a coordinator merges them. Why is the merged top-5 exact?"
+    choices: ["It is only approximate", "Any global top-5 item must be in the top 5 of its own shard, since fewer than 5 items beat it anywhere", "The shards share their scores first", "Because scores are normalised"]
+    answer: 1
+    why: "If an item were not among its own shard's top 5, five items would beat it, so it could not be globally top 5. This is why sharded vector and search indexes can merge small partial lists."
+  - q: "You want a train/test split that stays the same as new rows are appended. Which works?"
+    choices: ["Shuffle the row indices with a fixed seed each time", "Assign each row by a stable hash of its id", "Use Python's built-in hash() of the id", "Take the last 20% of rows"]
+    answer: 1
+    why: "A stable hash of the id decides the side by the row alone. A seeded shuffle of a growing table reshuffles old rows, built-in hash() of strings changes between processes, and the last 20% changes as rows arrive."
+cards:
+  - front: "Partitioning vs replication"
+    back: "Replication: copies of the same data on several nodes. Partitioning: split the data so each record lives in one partition. They are combined, each partition replicated."
+  - front: "Key-range partitioning: strength and weakness"
+    back: "Strength: sorted keys, efficient range scans. Weakness: hot spots when access follows key order (timestamps)."
+  - front: "Hash partitioning: strength and weakness"
+    back: "Strength: spreads keys evenly. Weakness: loses key order, range queries must hit all partitions."
+  - front: "Compound key (Cassandra style)"
+    back: "Hash only the first column to choose the partition, keep the remaining columns sorted inside it."
+  - front: "Why hashing does not fix a hot key"
+    back: "A hash balances keys, not traffic: all requests for one key still go to one partition. Split the key with random suffixes; reads must then query all sub-keys."
+  - front: "Fraction of keys moved by mod N, a to a+1 nodes"
+    back: "a/(a+1), almost all. A ring or fixed partitions move about 1/(a+1)."
+  - front: "Virtual nodes"
+    back: "Each machine places many points on a hash ring. A machine's share is a sum of many arcs, so its relative variation falls as 1/sqrt(v)."
+  - front: "Fixed-partition rebalancing"
+    back: "Many more partitions than nodes. Keys keep their partition (hash mod P); only whole partitions move between nodes."
+  - front: "Local vs global secondary index"
+    back: "Local: each partition indexes its own documents; cheap write, scatter-gather read. Global: partitioned by term; one-partition read, multi-partition write."
+  - front: "Scatter-gather top-k"
+    back: "Each shard returns its own top k; the coordinator merges them. Exact, because a global top-k item is in the top k of its shard."
