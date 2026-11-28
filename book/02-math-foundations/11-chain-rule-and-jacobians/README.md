@@ -4,7 +4,7 @@
 >
 > You will be able to: write down the Jacobian of a vector function, compose Jacobians with the chain rule, use the Hessian to classify a stationary point, and compute every gradient of a small neural network by hand, matching PyTorch.
 
-**Origin.** The Jacobian is named after Carl Jacobi, who studied determinants of such matrices in 1841 ([Jacobi 1841](#references)). Computing derivatives of a long chain of operations from the output backwards, now called reverse-mode automatic differentiation, was described by Seppo Linnainmaa in 1970 ([Griewank and Walther 2008](#references)); Werbos proposed it for training neural networks in his 1974 thesis ([Werbos 1982](#references)), and Rumelhart, Hinton and Williams popularized it under the name backpropagation ([Rumelhart et al. 1986](#references)).
+**Origin.** The Jacobian is named after Carl Jacobi, who studied determinants of such matrices in 1841 ([Jacobi 1841](#references)). Computing derivatives of a long chain of operations from the output backwards, now called reverse-mode automatic differentiation, was described by Seppo Linnainmaa in 1970 ([Griewank and Walther 2008](#references)); Werbos described it in his 1974 thesis and spelled out its use for training neural networks in 1982 ([Werbos 1982](#references)), and Rumelhart, Hinton and Williams popularized it under the name backpropagation ([Rumelhart et al. 1986](#references)).
 
 ## Why this matters
 
