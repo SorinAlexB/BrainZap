@@ -1,0 +1,352 @@
+# 16.3 Privacy, differential privacy, federated learning
+
+> Track: **Deep** · Time: ~80 min · Prerequisites: [6.5 Logistic regression](../../06-classical-ml/05-logistic-regression/README.md), [3.5 Common distributions](../../03-probability-and-statistics/05-common-distributions/README.md), [8.8 Optimizers](../../08-deep-learning-core/08-optimizers/README.md)
+>
+> You will be able to: state the definition of differential privacy, calibrate and empirically check the Laplace and Gaussian mechanisms, train a model with DP-SGD (per-example clipping plus noise) and track its privacy budget, run a membership-inference attack and see what it measures, and simulate federated averaging against centralized training.
+
+**Origin.** Dwork, McSherry, Nissim and Smith (2006) defined differential privacy and the Laplace mechanism; Dwork, Kenthapadi, McSherry, Mironov and Naor (2006) added the relaxed (ε, δ) form. Abadi et al. (2016) applied it to deep learning as DP-SGD. Shokri et al. (2017) showed that membership in a training set can be inferred from a model's outputs. McMahan et al. (2017) introduced federated averaging ([references](#references)).
+
+## Why this matters
+
+A trained model is a compressed copy of its training data, and the copy is leaky. Carlini et al. (2021) extracted verbatim training sequences from GPT-2 by sampling from it. Shokri et al. (2017) built attackers that guess whether a given record was in a model's training set. Removing names does not fix this: Sweeney (2000), using 1990 US census data, estimated that about 87% of Americans were unique on the combination of 5-digit ZIP code, gender and date of birth, and Narayanan and Shmatikov (2008) re-identified users in the anonymised Netflix Prize data by matching against public IMDb ratings. Differential privacy is the one definition of privacy that gives a mathematical guarantee for the output of an algorithm, whatever other information an attacker holds. Federated learning is a different tool: it keeps raw data on the user's device, and by itself it gives no formal guarantee. This chapter builds both from scratch, checks the guarantees numerically, and says plainly what each one does not do.
+
+## Intuition
+
+Ask a classroom: "Have you ever cheated on a test?" Nobody will answer truthfully if the answer is recorded. **Randomized response** (Warner, 1965; the coin-flip version here is the common textbook "forced response" form) fixes this: each person flips a coin in private. On heads they answer truthfully. On tails they flip again and answer "yes" for heads and "no" for tails. Anyone who sees "yes" cannot tell whether it was truth or coin, so each person has deniability. Yet the analyst can still estimate the overall rate: a true "yes" is reported as "yes" with probability 3/4, a true "no" with probability 1/4.
+
+The ratio 3 is the whole idea. Whatever the report, the probability that it came from a "yes" person is at most 3 times the probability that it came from a "no" person. Differential privacy generalises that bound from one yes/no answer to any algorithm: **changing one person's data may change the probability of any output by at most a factor e^ε**. The constant ε is the privacy loss; small ε means strong privacy. Here ε = ln 3 ≈ 1.1.
+
+```mermaid
+flowchart LR
+    D["dataset D"] --> M["randomized algorithm M"]
+    D2["D' = D with one<br/>record changed"] --> M2["same algorithm M"]
+    M --> O["output distribution P(M(D) ∈ S)"]
+    M2 --> O2["output distribution P(M(D') ∈ S)"]
+    O -. "ratio at most e^ε (plus δ)" .- O2
+```
+
+## The idea, precisely
+
+### Definition
+
+Two datasets are **neighbours** if they differ in one person's record. In this chapter a record is added or removed, which is the convention of DP-SGD; for the toy queries below we say instead "one value changes by at most Δ", which is what the sensitivity measures. A randomized algorithm M is **(ε, δ)-differentially private** if for all neighbours D, D' and every set S of outputs:
+
+```text
+P[ M(D) ∈ S ]  ≤  e^ε · P[ M(D') ∈ S ] + δ
+```
+
+With δ = 0 it is **pure ε-DP**. Think of δ as a small probability that the guarantee fails; it should be far below 1 / (number of records). Three properties make DP usable:
+
+- **Post-processing:** any function of M's output, computed without looking at the data again, is as private as M. Training a model on noisy statistics and then using the model costs no further privacy.
+- **Composition:** running an (ε₁, δ₁) algorithm and an (ε₂, δ₂) algorithm on the same data is (ε₁ + ε₂, δ₁ + δ₂)-DP. Tighter accounting exists and is what makes DP-SGD practical (below).
+- **Group privacy:** for groups of k records the guarantee degrades to roughly kε (for pure DP, at most kε).
+
+The **sensitivity** of a query f is Δ = max |f(D) − f(D')| over neighbours (L1 norm for the Laplace mechanism, L2 for the Gaussian). A counting query has Δ = 1.
+
+### The Laplace mechanism
+
+Release f(D) + Lap(b), where Lap(b) has density (1/2b) e^(−|z|/b). The output densities for D and D' are p(x) ∝ e^(−|x − f(D)|/b) and p'(x) ∝ e^(−|x − f(D')|/b). By the triangle inequality |x − f(D')| − |x − f(D)| ≤ |f(D) − f(D')| ≤ Δ, so the density ratio is at most e^(Δ/b). Choosing **b = Δ / ε** makes it ε-DP (Dwork et al., 2006). The ratio is exactly e^ε for outputs outside the interval between f(D) and f(D'), so the bound is tight, which is what the empirical check below exploits.
+
+### The Gaussian mechanism
+
+Release f(D) + N(0, σ²) with Δ the L2 sensitivity. The **privacy loss** at an output x is the log-ratio ln p(x) / p'(x). With f(D) = 0 and f(D') = Δ, it equals (Δ² − 2xΔ) / (2σ²). When x is drawn from p it is itself Gaussian, with mean Δ² / (2σ²) and variance Δ² / σ². A Gaussian has unbounded tails, so the loss is sometimes large and pure ε-DP is impossible; that is where δ comes from. The exact trade-off is (Balle and Wang, 2018, Theorem 8, with Φ the standard normal CDF):
+
+```text
+δ(ε) = Φ( Δ/(2σ) − εσ/Δ )  −  e^ε · Φ( −Δ/(2σ) − εσ/Δ )
+```
+
+The classic textbook calibration (Dwork and Roth, 2014, Appendix A) is the simpler but looser sufficient condition **σ ≥ Δ · sqrt(2 ln(1.25/δ)) / ε for 0 < ε < 1**.
+
+### DP-SGD
+
+To train with DP you must bound each record's influence on every update, then hide it in noise. Abadi et al. (2016) do this per step t:
+
+1. Sample a lot of examples: each example joins independently with probability q (**Poisson sampling**), so the expected lot size is L = qN.
+2. Compute each example's gradient g_i separately.
+3. **Clip**: g_i ← g_i · min(1, C / ‖g_i‖₂), so every example has norm at most C.
+4. Sum, add Gaussian noise N(0, σ²C²) to every coordinate, divide by L.
+5. Take an ordinary gradient step with this noisy average.
+
+Adding or removing one example changes the clipped sum by at most C in L2 norm, so step 4 is a Gaussian mechanism with sensitivity C and noise σC, which means noise multiplier σ relative to sensitivity. Poisson subsampling amplifies privacy: an example that is in the lot only with probability q is less exposed. The total over T steps needs an **accountant**. We use Rényi differential privacy (Mironov, 2017): for order α > 1, a mechanism is (α, ε_α)-RDP if the Rényi divergence of order α between its output distributions on neighbours is at most ε_α. RDP composes by simply adding ε_α over steps, and converts to (ε, δ)-DP by
+
+```text
+ε  =  ε_α(total)  +  ln(1/δ) / (α − 1),         minimised over α
+```
+
+For the sampled Gaussian mechanism with integer α ≥ 2, Mironov, Talwar and Zhang (2019) give
+
+```text
+ε_α  =  1/(α − 1) · ln  Σ_{k=0..α}  C(α, k) (1 − q)^(α−k) q^k  exp( (k² − k) / (2σ²) )
+```
+
+and for q = 1 this reduces to α / (2σ²), the RDP of the plain Gaussian mechanism with Δ = 1. The tests check that formula against a numerical integral of the Rényi divergence, and check that the final ε is never below the exact composition when q = 1.
+
+### What ε says about attackers
+
+Take any membership test with true-positive rate TPR and false-positive rate FPR. Pure ε-DP forces TPR ≤ e^ε · FPR and, applying the definition to the complement, 1 − FPR ≤ e^ε (1 − TPR). The largest gap TPR − FPR under both is (e^ε − 1) / (e^ε + 1) = tanh(ε/2). So ε is a worst-case cap on attacker **advantage**, and it only becomes informative for small ε.
+
+### Federated averaging
+
+Federated learning trains one model across K clients (phones, hospitals) whose data never leaves them. In **FederatedAveraging** (McMahan et al., 2017) each round the server picks a fraction C of the clients and sends them the global weights w. Each chosen client k runs E epochs of minibatch SGD on its n_k local examples, producing w_k. The server sets
+
+```text
+w_new = Σ_k (n_k / n) · w_k,           n = Σ_k n_k over the chosen clients
+```
+
+With E = 1 and one full-batch step per client, this equals one gradient-descent step on the pooled data (**FedSGD**), because the weighted average of the client gradients is the pooled gradient. More local epochs save communication but let each client drift toward its own data. When clients are not IID (each holds only a few classes), drift is the main difficulty (Zhao et al., 2018; Li et al., 2020 for one remedy). Federated learning also does not make updates private: an update is a function of the client's data and can be inverted in some settings (Zhu et al., 2019). Practical systems combine it with secure aggregation, so the server sees only a sum (Bonawitz et al., 2017), and with DP on the aggregate (McMahan et al., 2018). See Kairouz et al. (2021) for a survey.
+
+## Build it
+
+The code lives in [`src/dp_mechanisms.py`](src/dp_mechanisms.py) (mechanisms and accountant) and [`src/private_learning.py`](src/private_learning.py) (softmax regression, DP-SGD, membership inference, FedAvg).
+
+### Step 1: randomized response
+
+```python
+import math
+import numpy as np
+from dp_mechanisms import (dp_sgd_epsilon, empirical_delta, empirical_epsilon,
+                           gaussian_delta, gaussian_epsilon, gaussian_mechanism,
+                           gaussian_sigma_classic, laplace_mechanism,
+                           randomized_response, randomized_response_estimate)
+
+rng = np.random.default_rng(0)
+truth = rng.random(100_000) < 0.30
+reports = randomized_response(truth, rng)
+print(round(float(truth.mean()), 3), round(float(reports.mean()), 3),
+      round(randomized_response_estimate(reports), 3))
+```
+
+```text
+0.299 0.4 0.3
+```
+
+The true rate is 0.299, the reported rate is 0.400 (it equals 1/4 + 0.30/2 in expectation), and inverting that relation recovers 0.300. Each person is protected, yet the aggregate survives. The price is variance: the estimate is noisier than a direct survey of the same size.
+
+### Step 2: check the Laplace mechanism empirically
+
+We cannot test "for every set S", but the tail sets {x ≤ t} and {x > t} are where Laplace noise attains its worst ratio. Run the mechanism on two neighbouring counts, 0 and 1, many times, and compute the largest log-ratio of probabilities over those sets:
+
+```python
+for eps in (0.5, 1.0, 2.0):
+    a = laplace_mechanism(0.0, 1.0, eps, rng, 400_000)
+    b = laplace_mechanism(1.0, 1.0, eps, rng, 400_000)
+    print(eps, round(empirical_epsilon(a, b, np.linspace(-1, 2, 13)), 3))
+```
+
+```text
+0.5 0.499
+1.0 1.0
+2.0 2.014
+```
+
+The measured privacy loss matches the ε used to set the scale, to within Monte Carlo error. This is a lower bound on the true loss in general, because it inspects only some sets; here the proof says it is tight. If you set the scale to Δ/(2ε) by mistake, the same check reports about 2ε, which is how you catch an off-by-a-factor bug in a mechanism you did not derive yourself.
+
+### Step 3: check the Gaussian mechanism
+
+For an (ε, δ) guarantee the empirical quantity is max over sets S of P[M(D') ∈ S] − e^ε P[M(D) ∈ S], which for this mechanism is attained on a half-line {x > t}. Compare it with the closed form:
+
+```python
+sigma, eps = 1.5, 1.0
+a = gaussian_mechanism(0.0, sigma, rng, 400_000)
+b = gaussian_mechanism(1.0, sigma, rng, 400_000)
+print(round(gaussian_delta(eps, sigma), 4),
+      round(empirical_delta(b, a, eps, np.linspace(-3, 5, 161)), 4))
+```
+
+```text
+0.0309 0.0307
+```
+
+Closed form and simulation agree: this mechanism is (1, 0.031)-DP, and no better. Now the classic calibration for ε = 0.5, δ = 10⁻⁵:
+
+```python
+sigma_classic = gaussian_sigma_classic(1.0, 0.5, 1e-5)
+print(round(sigma_classic, 2), round(gaussian_epsilon(1e-5, sigma_classic), 3))
+print([round(math.tanh(e / 2), 3) for e in (0.1, 1.0, 3.0, 8.0)])
+```
+
+```text
+9.69 0.353
+[0.05, 0.462, 0.905, 0.999]
+```
+
+The classic formula asks for σ = 9.69, but at that noise level the exact analysis shows the mechanism is already (0.353, 10⁻⁵)-DP. The classic rule is safe and loose, so for serious accounting use the exact formula or an accountant. The second line is the attacker-advantage cap tanh(ε/2) for ε = 0.1, 1, 3, 8: meaningful at ε = 1, nearly vacuous at ε = 8.
+
+### Step 4: a membership-inference attack
+
+The attack of Yeom et al. (2018) is a loss threshold: models fit their training examples better, so a small loss suggests "member". We measure it with the AUC of the score −loss (0.5 = no leak). To make overfitting visible we use digits with 40 extra random-noise features, which a model can memorise but cannot generalise from, and train on 200 examples:
+
+```python
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from private_learning import (accuracy, add_bias, membership_advantage,
+                              membership_auc, train_dpsgd, train_sgd)
+
+X, y = load_digits(return_X_y=True)
+X = add_bias(np.hstack([X / 16, np.random.default_rng(5).normal(0, 0.5, (len(X), 40))]))
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.5, random_state=0, stratify=y)
+Xm, ym = Xtr[:200], ytr[:200]            # the 200 training members
+
+W = train_sgd(Xm, ym, 10, epochs=300, lr=0.5, batch=20, rng=np.random.default_rng(1))
+print("plain  train", accuracy(W, Xm, ym), "test", round(accuracy(W, Xte, yte), 3),
+      "AUC", round(membership_auc(W, Xm, ym, Xte, yte), 3),
+      "advantage", round(membership_advantage(W, Xm, ym, Xte, yte), 3))
+```
+
+```text
+plain  train 1.0 test 0.852 AUC 0.782 advantage 0.581
+```
+
+The model is perfect on its training set and 85% on new data, and the attack separates members from non-members with AUC 0.78. Now train the same model with DP-SGD (200 steps, lots of about 20, clip C = 1) at two noise levels, and report ε from the accountant at δ = 10⁻⁵:
+
+```python
+for sigma in (1.0, 3.0):
+    W = train_dpsgd(Xm, ym, 10, steps=200, lr=2.0, lot_size=20, clip=1.0,
+                    sigma=sigma, rng=np.random.default_rng(1))
+    eps = dp_sgd_epsilon(20 / 200, sigma, 200, 1e-5)
+    print(f"sigma={sigma}  train {accuracy(W, Xm, ym):.3f}  test {accuracy(W, Xte, yte):.3f}"
+          f"  AUC {membership_auc(W, Xm, ym, Xte, yte):.3f}  epsilon {eps:.1f}")
+```
+
+```text
+sigma=1.0  train 0.750  test 0.489  AUC 0.665  epsilon 12.1
+sigma=3.0  train 0.290  test 0.226  AUC 0.581  epsilon 2.6
+```
+
+Noise lowers the attack's AUC (0.78 to 0.67 to 0.58) and also wrecks utility: with 200 examples, the model at σ = 1 reaches 49% test accuracy, against 85% without DP. The reported ε values, 12.1 and 2.6, are weak guarantees: by the tanh(ε/2) cap an attacker's advantage at ε = 12 is essentially unbounded. The measured AUC is far below the worst case, but a worst-case bound is what DP promises, and an attack that is stronger than a loss threshold (Carlini et al., 2022) may do better than we measured. The lesson is about scale: DP needs many records, because noise of fixed size per step is relatively smaller when the signal is summed over a large lot.
+
+### Step 5: the privacy-utility trade-off at a larger lot
+
+With the clean digits (898 training examples, lots of 64, 150 steps) the same code gives a usable model. We average the test accuracy over five seeds:
+
+```python
+Xd, yd = load_digits(return_X_y=True)
+Xd = add_bias(Xd / 16)
+A, B, ya, yb = train_test_split(Xd, yd, test_size=0.5, random_state=0, stratify=yd)
+W = train_sgd(A, ya, 10, 20, 0.5, 64, np.random.default_rng(0))
+print("no DP", round(accuracy(W, B, yb), 3))
+q = 64 / len(A)
+for sigma in (0.8, 1.5, 2.5):
+    accs = [accuracy(train_dpsgd(A, ya, 10, 150, 2.0, 64, 1.0, sigma,
+                                 np.random.default_rng(s)), B, yb) for s in range(5)]
+    print(f"sigma={sigma}  acc {np.mean(accs):.3f} +- {np.std(accs):.3f}"
+          f"  epsilon {dp_sgd_epsilon(q, sigma, 150, 1e-5):.1f}")
+```
+
+```text
+no DP 0.935
+sigma=0.8  acc 0.917 +- 0.002  epsilon 12.4
+sigma=1.5  acc 0.902 +- 0.006  epsilon 3.9
+sigma=2.5  acc 0.855 +- 0.008  epsilon 2.0
+```
+
+More noise buys a smaller ε and costs accuracy, smoothly: from 93.5% with no DP to 91.7% at ε ≈ 12, 90.2% at ε ≈ 4 and 85.5% at ε ≈ 2. Treat these ε as indicative. They assume Poisson sampling (our code does it), add-or-remove neighbours, and a conversion from RDP that is looser than the best known. The data are tiny; the same method on millions of examples reaches small ε at a much smaller accuracy cost.
+
+### Step 6: federated averaging against centralized training
+
+Twenty clients share the 898 training digits. In the **IID** split each client gets a random 1/20. In the **label-skew** split we follow McMahan et al.'s pathological split: sort by label, cut into 40 shards, give each client two random shards, so a client sees only a few digits.
+
+```python
+from private_learning import fedavg, partition_iid, partition_label_skew
+
+ev = lambda W: accuracy(W, B, yb)
+W = train_sgd(A, ya, 10, epochs=30, lr=0.1, batch=10, rng=np.random.default_rng(0))
+print("centralized, 30 epochs:", round(ev(W), 3))
+for name in ("iid", "label-skew"):
+    for E, frac in ((1, 1.0), (5, 1.0), (5, 0.3)):
+        rng = np.random.default_rng(0)
+        parts = (partition_iid(len(A), 20, rng) if name == "iid"
+                 else partition_label_skew(ya, 20, 2, rng))
+        _, hist = fedavg(A, ya, parts, 10, rounds=30, epochs=E, lr=0.1, batch=10,
+                         frac=frac, rng=rng, eval_fn=ev)
+        r90 = next((i + 1 for i, a in enumerate(hist) if a >= 0.9), None)
+        print(f"{name:10s} E={E} clients/round={round(frac * 20):2d}  "
+              f"acc@10 {hist[9]:.3f}  acc@30 {hist[29]:.3f}  first round >= 0.90: {r90}")
+```
+
+```text
+centralized, 30 epochs: 0.951
+iid        E=1 clients/round=20  acc@10 0.877  acc@30 0.900  first round >= 0.90: None
+iid        E=5 clients/round=20  acc@10 0.902  acc@30 0.927  first round >= 0.90: 8
+iid        E=5 clients/round= 6  acc@10 0.908  acc@30 0.928  first round >= 0.90: 8
+label-skew E=1 clients/round=20  acc@10 0.884  acc@30 0.901  first round >= 0.90: 27
+label-skew E=5 clients/round=20  acc@10 0.899  acc@30 0.922  first round >= 0.90: 13
+label-skew E=5 clients/round= 6  acc@10 0.659  acc@30 0.851  first round >= 0.90: None
+```
+
+Read it as follows. FedAvg with IID data and E = 5 reaches 90% in 8 rounds and ends at 92.7%, a little below the centralized model (95.1%), which has taken many more sequential steps. Label skew slows convergence (13 rounds to 90% instead of 8) and sampling only 6 clients per round makes it erratic (65.9% after 10 rounds, 85.1% after 30), because each round's average is dominated by clients that saw few classes. One epoch per round (E = 1) is slower per round but communicates the same amount: local epochs trade computation for communication. These are single runs with one seed; the pattern, not the exact figures, is what to trust.
+
+## Use it
+
+Per-example gradients are the expensive part of DP-SGD. In PyTorch they are computed in one call with `torch.func` (function transforms: `grad` differentiates a function, `vmap` maps it over a batch dimension). Check our closed-form per-example gradient against it, and our AUC against scikit-learn:
+
+```python
+import torch
+from sklearn.metrics import roc_auc_score
+from private_learning import auc_from_scores, example_losses, per_example_grads
+
+Xt = torch.tensor(A[:5]); yt = torch.tensor(ya[:5])
+Wt = torch.tensor(np.random.default_rng(0).normal(size=(10, A.shape[1])) * 0.1)
+
+def loss_one(W, x, label):
+    return torch.nn.functional.cross_entropy((x @ W.T)[None], label[None])
+
+G_torch = torch.func.vmap(torch.func.grad(loss_one), in_dims=(None, 0, 0))(Wt, Xt, yt)
+G_ours = per_example_grads(Wt.numpy(), A[:5], ya[:5])
+print("max |difference| in per-example gradients:", float(np.abs(G_torch.numpy() - G_ours).max()))
+
+lm = -example_losses(W, A, ya)
+ln = -example_losses(W, B, yb)
+labels = np.r_[np.ones(len(lm)), np.zeros(len(ln))]
+print(round(auc_from_scores(lm, ln), 6), round(roc_auc_score(labels, np.r_[lm, ln]), 6))
+```
+
+```text
+max |difference| in per-example gradients: 1.1102230246251565e-16
+0.529144 0.529144
+```
+
+The gradients agree to rounding error and the AUCs are identical (this model, trained on the clean digits, leaks little: AUC 0.53). In production use a maintained library for DP-SGD (for example Opacus for PyTorch, or TensorFlow Privacy; neither is installed here, so we show no code for them). They vectorise per-example gradients, handle sampling and accounting, and are widely reviewed, which a from-scratch implementation is not.
+
+## Common mistakes
+
+- **Treating ε as a dial with a universal safe value.** A guarantee of ε = 10 may be vacuous (the tanh(ε/2) cap is almost 1) while ε = 1 is strong. Always report ε together with δ, the neighbour definition (add/remove or replace), the sampling scheme and the number of steps, and the unit being protected (one record or one user).
+- **Skipping clipping or clipping the averaged gradient.** The noise is calibrated to the sensitivity C of each example's contribution. If you clip the batch gradient instead of each per-example gradient, one example can still move the sum by a lot and the guarantee is void.
+- **Accounting with the wrong sampling.** The accountant assumes Poisson sampling at rate q. Shuffling and cutting fixed-size batches is a different mechanism, so the ε you compute does not describe it.
+- **Tuning on private data for free.** Choosing σ, C or the learning rate by looking at test results on the same data spends privacy that no accountant counts. Use public data for tuning or account for the search.
+- **Assuming "federated" means "private".** Raw data stay on the device, but updates reveal information. Privacy comes from secure aggregation and DP on top, not from the architecture.
+- **Averaging when clients differ wildly.** FedAvg with skewed clients can stall or oscillate. Check the per-client label distributions before blaming the learning rate.
+
+## Summary
+
+- (ε, δ)-DP: for neighbouring datasets, every output set has probability ratio at most e^ε, up to an additive δ. It is a property of the algorithm, holds against any attacker, and is preserved by post-processing.
+- Laplace noise with scale Δ/ε gives ε-DP for a query with L1 sensitivity Δ; Gaussian noise gives (ε, δ)-DP and has an exact δ(ε) formula; the classic σ rule is valid only for ε < 1 and is loose.
+- DP-SGD = per-example clipping to norm C, sum, Gaussian noise σC, Poisson sampling, and an accountant (RDP) to turn steps into (ε, δ).
+- Privacy costs accuracy, and costs more on small datasets. ε bounds attacker advantage by tanh(ε/2) in the worst case; measured attacks are weaker than that.
+- Federated averaging replaces data sharing with weight sharing; it trades communication for local computation, suffers under non-IID data, and needs secure aggregation and DP to be private.
+
+Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
+
+## References
+
+- Dwork, C., McSherry, F., Nissim, K., Smith, A. (2006). Calibrating noise to sensitivity in private data analysis. TCC 2006. https://doi.org/10.1007/11681878_14
+- Dwork, C., Kenthapadi, K., McSherry, F., Mironov, I., Naor, M. (2006). Our data, ourselves: privacy via distributed noise generation. EUROCRYPT 2006.
+- Dwork, C., Roth, A. (2014). The Algorithmic Foundations of Differential Privacy. Foundations and Trends in Theoretical Computer Science 9(3-4), 211-407.
+- Balle, B., Wang, Y.-X. (2018). Improving the Gaussian mechanism for differential privacy: analytical calibration and optimal denoising. ICML 2018. https://arxiv.org/abs/1805.06530
+- Abadi, M., Chu, A., Goodfellow, I., McMahan, H. B., Mironov, I., Talwar, K., Zhang, L. (2016). Deep learning with differential privacy. ACM CCS 2016. https://arxiv.org/abs/1607.00133
+- Mironov, I. (2017). Rényi differential privacy. IEEE CSF 2017. https://arxiv.org/abs/1702.07476
+- Mironov, I., Talwar, K., Zhang, L. (2019). Rényi differential privacy of the sampled Gaussian mechanism. https://arxiv.org/abs/1908.10530
+- Warner, S. L. (1965). Randomized response: a survey technique for eliminating evasive answer bias. Journal of the American Statistical Association 60(309), 63-69.
+- Shokri, R., Stronati, M., Song, C., Shmatikov, V. (2017). Membership inference attacks against machine learning models. IEEE S&P 2017. https://arxiv.org/abs/1610.05820
+- Yeom, S., Giacomelli, I., Fredrikson, M., Jha, S. (2018). Privacy risk in machine learning: analyzing the connection to overfitting. IEEE CSF 2018. https://arxiv.org/abs/1709.01604
+- Carlini, N., Chien, S., Nasr, M., Song, S., Terzis, A., Tramèr, F. (2022). Membership inference attacks from first principles. IEEE S&P 2022. https://arxiv.org/abs/2112.03570
+- Carlini, N., et al. (2021). Extracting training data from large language models. USENIX Security 2021. https://arxiv.org/abs/2012.07805
+- Sweeney, L. (2000). Simple demographics often identify people uniquely. Carnegie Mellon University, Data Privacy Working Paper 3.
+- Narayanan, A., Shmatikov, V. (2008). Robust de-anonymization of large sparse datasets. IEEE S&P 2008.
+- McMahan, H. B., Moore, E., Ramage, D., Hampson, S., Agüera y Arcas, B. (2017). Communication-efficient learning of deep networks from decentralized data. AISTATS 2017. https://arxiv.org/abs/1602.05629
+- McMahan, H. B., Ramage, D., Talwar, K., Zhang, L. (2018). Learning differentially private recurrent language models. ICLR 2018. https://arxiv.org/abs/1710.06963
+- Bonawitz, K., et al. (2017). Practical secure aggregation for privacy-preserving machine learning. ACM CCS 2017.
+- Zhu, L., Liu, Z., Han, S. (2019). Deep leakage from gradients. NeurIPS 2019. https://arxiv.org/abs/1906.08935
+- Zhao, Y., et al. (2018). Federated learning with non-IID data. https://arxiv.org/abs/1806.00582
+- Li, T., Sahu, A. K., Zaheer, M., Sanjabi, M., Talwalkar, A., Smith, V. (2020). Federated optimization in heterogeneous networks. MLSys 2020. https://arxiv.org/abs/1812.06127
+- Kairouz, P., et al. (2021). Advances and open problems in federated learning. Foundations and Trends in Machine Learning 14(1-2), 1-210.

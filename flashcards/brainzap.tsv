@@ -1089,6 +1089,34 @@ BERT-base size	12 layers, d = 768, 12 heads, about 110 million parameters; 30k W
 Distributional hypothesis	Words that occur in similar contexts have similar meanings (Harris 1954); MLM embeddings exploit it.	brainzap::12-llms::03-encoder-models-bert
 Dynamic masking	Draw a fresh random mask each time a sequence is used, instead of fixing the masks once (RoBERTa).	brainzap::12-llms::03-encoder-models-bert
 Pseudo-log-likelihood (PLL)	Score a sentence with an MLM by masking each token in turn and summing log P(token | rest). Not a normalised probability; costs n passes.	brainzap::12-llms::03-encoder-models-bert
+Parameters of a classification head (width d, K classes)	K*d + K: one weight matrix and a bias vector.	brainzap::12-llms::04-fine-tuning-encoders
+Frozen features / linear probe	Encoder fixed, only the head trains. Cheap, stable, cannot damage the encoder.	brainzap::12-llms::04-fine-tuning-encoders
+Partial unfreezing	Train the head and the top few encoder blocks; keep the lower, more general blocks fixed.	brainzap::12-llms::04-fine-tuning-encoders
+Catastrophic forgetting in fine-tuning	A large learning rate rewrites the pretrained weights, so the model fits the labelled data but loses general knowledge.	brainzap::12-llms::04-fine-tuning-encoders
+Relative weight drift	||w - w0|| / ||w0||, the distance moved from the pretrained weights as a fraction of their norm.	brainzap::12-llms::04-fine-tuning-encoders
+Discriminative learning rates	Lower layers get smaller learning rates than upper layers (Howard and Ruder 2018).	brainzap::12-llms::04-fine-tuning-encoders
+Gradual unfreezing	Train the head first, then unfreeze one more block per epoch from the top down.	brainzap::12-llms::04-fine-tuning-encoders
+Typical fine-tuning learning rate for a BERT-sized encoder	Of order 2e-5 to 5e-5, far smaller than a from-scratch rate.	brainzap::12-llms::04-fine-tuning-encoders
+Mean pooling	Average the vectors of the non-padding tokens; a stronger frozen feature than an untuned [CLS] vector.	brainzap::12-llms::04-fine-tuning-encoders
+Multiple-negatives ranking loss (InfoNCE) for B pairs	Row-wise cross-entropy of the B x B cosine table divided by temperature T, with the diagonal as the correct class: L = -(1/B) sum_i log( exp(s_ii/T) / sum_j exp(s_ij/T) ).	brainzap::12-llms::05-training-embedding-models
+Loss value when all embeddings are identical (batch B)	ln B (uniform softmax).	brainzap::12-llms::05-training-embedding-models
+Gradient of the ranking loss w.r.t. s_ij	(p_ij - delta_ij) / (B T), with p_ij the softmax over each row.	brainzap::12-llms::05-training-embedding-models
+Effect of a small temperature	Sharper softmax: the few hardest negatives dominate the gradient. A very small T makes training unstable; 0.05 is a common default.	brainzap::12-llms::05-training-embedding-models
+Hard negative	A wrong candidate that the model finds similar to the anchor. Helps when random negatives are too easy; dangerous when it is an unlabelled correct answer (false negative).	brainzap::12-llms::05-training-embedding-models
+False negative in contrastive training	A candidate treated as wrong that is actually a correct match. With k identical copies of the positive the row loss floor is ln k.	brainzap::12-llms::05-training-embedding-models
+recall@k	Fraction of queries whose correct document is among the k nearest documents.	brainzap::12-llms::05-training-embedding-models
+Mean reciprocal rank (MRR)	Average over queries of 1 / (rank of the correct document).	brainzap::12-llms::05-training-embedding-models
+Siamese network	One network with shared weights applied to both inputs of a pair, trained so that matching pairs end up close.	brainzap::12-llms::05-training-embedding-models
+Triplet loss	max(0, ||a - p|| - ||a - n|| + margin): one negative per anchor, versus B - 1 for the ranking loss.	brainzap::12-llms::05-training-embedding-models
+LDA generative process	phi_k ~ Dirichlet(beta) per topic; theta_d ~ Dirichlet(alpha) per document; each token draws z ~ Categorical(theta_d) and then w ~ Categorical(phi_z).	brainzap::12-llms::06-topic-modeling
+Collapsed Gibbs conditional for LDA	P(z = k | rest) proportional to (n_dk + alpha)(n_kw + beta)/(n_k + V beta), counts excluding the current token.	brainzap::12-llms::06-topic-modeling
+Estimates after Gibbs sampling	phi_kw = (n_kw + beta)/(n_k + V beta); theta_dk = (n_dk + alpha)/(n_d + K alpha).	brainzap::12-llms::06-topic-modeling
+c-TF-IDF	W_ct = tf_ct * log(1 + A / f_t): tf is the count of t in cluster c, f_t its total over clusters, A the average words per cluster.	brainzap::12-llms::06-topic-modeling
+BERTopic pipeline	Embed documents, reduce dimension (UMAP), cluster (HDBSCAN), describe clusters with c-TF-IDF; each stage is replaceable.	brainzap::12-llms::06-topic-modeling
+NPMI(a, b)	log(p(a,b)/(p(a)p(b))) / -log p(a,b), in [-1, 1]; topic coherence is its mean over pairs of top words.	brainzap::12-llms::06-topic-modeling
+What HDBSCAN adds over k-means	No preset number of clusters, and low-density points can be labelled noise (-1).	brainzap::12-llms::06-topic-modeling
+When hard clusters fit worse than LDA	When documents mix several topics: a single vector per document falls between clusters.	brainzap::12-llms::06-topic-modeling
+Why topic indexes must be matched across runs	Topic labels are exchangeable; compare topic-word distributions with the Hungarian algorithm.	brainzap::12-llms::06-topic-modeling
 Causal self-attention formula	softmax(Q K^T / sqrt(d_h) + M) V, with M = -inf above the diagonal and 0 elsewhere.	brainzap::12-llms::07-gpt-from-scratch
 Pre-norm Transformer block	x = x + Attn(LN(x)); x = x + FF(LN(x)).	brainzap::12-llms::07-gpt-from-scratch
 GPT feed-forward block	Linear d -> 4d, GELU, linear 4d -> d, applied to each position separately.	brainzap::12-llms::07-gpt-from-scratch
@@ -1104,6 +1132,25 @@ Kaplan vs Hoffmann	Kaplan et al. 2020: N_opt ~ C^0.73, grow the model faster. Ho
 Chinchilla vs Gopher	Same compute budget: Chinchilla 70B parameters on 1.4T tokens beat Gopher, 280B parameters on 300B tokens.	brainzap::12-llms::08-pretraining-and-scaling-laws
 Standard pretraining recipe	Deduped, filtered, packed data; AdamW with weight decay on matrices only; linear warmup then cosine decay to 10% sized to the run; gradient-norm clipping at 1.0.	brainzap::12-llms::08-pretraining-and-scaling-laws
 Packing	Concatenate documents with an end-of-text token and cut into fixed blocks, so no padding is computed.	brainzap::12-llms::08-pretraining-and-scaling-laws
+Sparse MoE layer	E parallel experts plus a router; each token is processed by the top-k experts and the outputs are summed with gate weights.	brainzap::12-llms::09-mixture-of-experts
+Total versus active parameters of an MoE layer	Total = E * expert + router (memory). Active = k * expert + router (FLOPs per token).	brainzap::12-llms::09-mixture-of-experts
+Gate rules: Shazeer / Mixtral versus Switch	Softmax over the k chosen logits (gates sum to 1) versus the full-softmax probability of the chosen expert (used for k = 1 so the router gets a gradient).	brainzap::12-llms::09-mixture-of-experts
+Switch load-balancing loss	E * sum_i f_i P_i; f_i = fraction of tokens routed to expert i, P_i = mean router probability. Equals 1 when uniform, E when collapsed.	brainzap::12-llms::09-mixture-of-experts
+Gradient of the balancing loss w.r.t. a router probability	dL/dp_i(x) = E f_i / N: lowers the probability of heavily loaded experts in proportion to their load.	brainzap::12-llms::09-mixture-of-experts
+Expert capacity	ceil(capacity_factor * k * N / E) tokens per expert per batch; overflow tokens skip the expert and pass through the residual.	brainzap::12-llms::09-mixture-of-experts
+Importance loss (Shazeer 2017)	Squared coefficient of variation of the total gate weight each expert receives: Var(Importance) / Mean(Importance)^2.	brainzap::12-llms::09-mixture-of-experts
+Router z-loss (Zoph 2022)	Mean over tokens of (logsumexp of router logits)^2; keeps logits small for numerical stability.	brainzap::12-llms::09-mixture-of-experts
+Expert-choice routing	Each expert picks its top-c tokens, giving perfect balance but variable experts per token; hard to use for autoregressive decoding.	brainzap::12-llms::09-mixture-of-experts
+Mixtral 8x7B numbers	8 experts, top-2; 46.7B total parameters, 12.9B active per token; only feed-forward layers are replicated.	brainzap::12-llms::09-mixture-of-experts
+Attention vs other FLOPs per block	Attention ≈ 4n²d, projections and feed-forward ≈ 24nd². Equal at n = 6d.	brainzap::12-llms::10-long-context
+RoPE in one sentence	Rotate each pair of query and key coordinates by an angle position · θ_i, with θ_i = base^(−2i/d); the score then depends on the distance between positions.	brainzap::12-llms::10-long-context
+Why does a RoPE model degrade beyond its trained length?	Pairs with wavelength longer than the trained length reach angles never seen in training.	brainzap::12-llms::10-long-context
+Position interpolation	Feed positions scaled by L/L′ so they stay inside the trained range; fine-tune briefly. Chen et al. 2023.	brainzap::12-llms::10-long-context
+Sliding-window attention: cost and reach	Cost about 4nWd per layer, linear in n. Information reaches ℓ(W − 1) tokens back after ℓ layers; the cache is a ring buffer of W entries.	brainzap::12-llms::10-long-context
+KV cache bytes	2 · layers · kv_heads · head_dim · tokens · batch · bytes per value.	brainzap::12-llms::10-long-context
+Grouped-query attention and the cache	Several query heads share one key-value head, so the cache shrinks by heads / kv_heads.	brainzap::12-llms::10-long-context
+What FlashAttention changes	It computes exact attention without storing the n × n score matrix (memory linear in n); FLOPs stay quadratic.	brainzap::12-llms::10-long-context
+Lost in the middle	Liu et al. 2023: for the tested models, accuracy was highest when the evidence was at the start or end of the input, lowest in the middle.	brainzap::12-llms::10-long-context
 Softmax with temperature T	P_T(i) = exp(z_i / T) / sum_j exp(z_j / T). T -> 0 gives greedy (arg-max), T -> infinity gives uniform.	brainzap::12-llms::11-decoding-and-sampling
 Top-p (nucleus) sampling rule	Keep the smallest set of most likely tokens whose total probability is >= p, renormalise, sample. Token kept iff mass ranked above it < p.	brainzap::12-llms::11-decoding-and-sampling
 Min-p sampling rule	Keep tokens with probability >= p_base times the largest probability, renormalise, sample.	brainzap::12-llms::11-decoding-and-sampling
@@ -1129,6 +1176,15 @@ Optimal policy of the KL-regularised RLHF objective	pi*(y) = pi_ref(y) exp(r(y)/
 PPO clipped surrogate	-E[min(rho A, clip(rho, 1 - eps, 1 + eps) A)], rho = pi_new / pi_old for the taken action.	brainzap::12-llms::14-rlhf
 GAE advantage	A_t = sum_k (gamma lambda)^k delta_{t+k}, delta_t = r_t + gamma V(s_{t+1}) - V(s_t). lambda=1: MC return minus V; lambda=0: TD error.	brainzap::12-llms::14-rlhf
 Three stages of InstructGPT	SFT on demonstrations, reward model on ranked comparisons, PPO against the reward model with a KL penalty (plus a pretraining mix, PPO-ptx).	brainzap::12-llms::14-rlhf
+RLHF optimal policy	π*(y|x) = π_ref(y|x) · exp(r(x,y)/β) / Z(x) for the objective E[r] − β·KL(π ‖ π_ref).	brainzap::12-llms::15-dpo-and-preference-optimization
+Implicit reward in DPO	r̂(x,y) = β · log(π_θ(y|x) / π_ref(y|x)), known up to a function of x alone.	brainzap::12-llms::15-dpo-and-preference-optimization
+DPO loss	−log σ(β[log π(y_w)/π_ref(y_w) − log π(y_l)/π_ref(y_l)]), averaged over preference pairs.	brainzap::12-llms::15-dpo-and-preference-optimization
+Why does Z(x) cancel in DPO?	The Bradley-Terry probability uses the reward difference of two answers to the same prompt; both rewards contain β·log Z(x).	brainzap::12-llms::15-dpo-and-preference-optimization
+DPO loss at initialisation	ln 2, because the policy equals the reference and the margin is 0.	brainzap::12-llms::15-dpo-and-preference-optimization
+DPO gradient weight	σ(r̂_l − r̂_w): large for pairs ranked wrongly, small for pairs already ranked correctly.	brainzap::12-llms::15-dpo-and-preference-optimization
+IPO	Squared loss (h − 1/(2β))² on the log-ratio margin h; the finite target avoids unbounded margins with deterministic labels.	brainzap::12-llms::15-dpo-and-preference-optimization
+GRPO	Online RL: sample a group of responses per prompt, advantage = reward standardised within the group, no value network.	brainzap::12-llms::15-dpo-and-preference-optimization
+Limits of DPO	Offline (pairs fixed, near the reference), assumes Bradley-Terry labels, can overfit, can lower the chosen probability, may favour longer answers.	brainzap::12-llms::15-dpo-and-preference-optimization
 Chain-of-thought prompting	Prompt the model to write intermediate reasoning steps before the final answer (Wei et al. 2022, with worked examples in the prompt). More tokens are generated, so more computation is spent per question.	brainzap::12-llms::16-reasoning-models
 Self-consistency	Sample several reasoning paths at temperature above 0, extract each final answer, and return the most common one (Wang et al. 2022).	brainzap::12-llms::16-reasoning-models
 When does majority voting over n samples help?	When the correct answer is the single most likely answer and mistakes are not all the same one. It removes scattered noise and amplifies a systematic error.	brainzap::12-llms::16-reasoning-models
@@ -1139,6 +1195,15 @@ RL with verifiable rewards (RLVR)	Reinforcement learning where the reward is com
 GRPO advantage	For G samples of one prompt: (r_i - mean(r)) / std(r). The group is its own baseline, so no value network is needed (Shao et al. 2024).	brainzap::12-llms::16-reasoning-models
 REINFORCE gradient for a Bernoulli policy with logit theta	Advantage times (a - sigmoid(theta)): the score d log pi(a) / d theta is a minus the probability of action 1.	brainzap::12-llms::16-reasoning-models
 What does test-time compute scaling mean?	Spending more computation per question at inference (longer reasoning, more samples, search with a verifier) to get higher accuracy without changing the weights.	brainzap::12-llms::16-reasoning-models
+Hinton distillation loss	α·T²·KL(softmax(v/T) ‖ softmax(z/T)) + (1 − α)·CE(y, softmax(z)); v teacher logits, z student logits.	brainzap::12-llms::17-distillation
+Gradient of the soft term	∂KL/∂z_i = (q_i − p_i)/T; at high T about (z_i − v_i)/(K·T²), i.e. logit matching.	brainzap::12-llms::17-distillation
+Why T²?	It cancels the 1/T² shrinkage of the soft gradient so T can change without rebalancing against the hard loss.	brainzap::12-llms::17-distillation
+KL vs cross-entropy to the teacher	H(p, q) = H(p) + KL(p ‖ q); same gradient for the student, values differ by the teacher's entropy.	brainzap::12-llms::17-distillation
+Dark knowledge	The teacher's probabilities on wrong classes, which say how classes relate; hidden at T = 1 for a confident teacher.	brainzap::12-llms::17-distillation
+Sequence-level KL, chain rule	KL(p_T ‖ p_S) = E over y ~ p_T of Σ_t KL(p_T(·|y_<t) ‖ p_S(·|y_<t)); prefixes come from the teacher.	brainzap::12-llms::17-distillation
+Sequence-level distillation (Kim and Rush 2016)	Train the student on the teacher's generated outputs (beam search in the paper) instead of the data's targets.	brainzap::12-llms::17-distillation
+Greedy-text distillation: cost	The student matches the teacher's mode but loses diversity and likelihood on real text.	brainzap::12-llms::17-distillation
+Limit of distillation	The student's capacity and the teacher's quality bound the result; distillation does not create capacity.	brainzap::12-llms::17-distillation
 KV cache	Stored keys and values of all earlier positions, so each new token computes its own q, k, v once and attends over the cache. Logits are identical to full recomputation.	brainzap::12-llms::18-inference-optimization
 KV cache size formula	2 · n_layers · n_kv · d_h · T · B · bytes per number (the 2 is keys and values).	brainzap::12-llms::18-inference-optimization
 MQA and GQA	Multi-query attention shares one key-value head across all query heads; grouped-query attention shares each among a group. Both shrink the KV cache.	brainzap::12-llms::18-inference-optimization
@@ -1190,6 +1255,15 @@ Mean reciprocal rank	Average over queries of 1 / rank of the first relevant resu
 Faithfulness (groundedness)	Every claim in the answer is supported by the sources it cites. Not the same as correctness.	brainzap::13-llm-and-agent-engineering::04-retrieval-augmented-generation
 Retrieval error vs generation error	Retrieval error: no relevant chunk reached the prompt. Generation error: it did, and the answer is still wrong.	brainzap::13-llm-and-agent-engineering::04-retrieval-augmented-generation
 Lost in the middle	Models use information at the start and end of a long context better than in the middle (Liu et al. 2024). Put the best sources first.	brainzap::13-llm-and-agent-engineering::04-retrieval-augmented-generation
+BM25 score of a term	idf · f(k1 + 1) / (f + k1(1 − b + b|d|/avgdl)); k1 sets saturation, b sets length normalisation.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+Lucene idf	ln(1 + (N − n + 0.5)/(n + 0.5)); never negative.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+Reciprocal rank fusion	score(d) = Σ over rankings of 1/(k + rank), k = 60 in the original paper; uses ranks only.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+Bi-encoder versus cross-encoder	A bi-encoder embeds query and chunk separately (precomputable, fast); a cross-encoder reads them together (more accurate, slow, used on a shortlist).	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+nDCG@k	DCG@k / ideal DCG@k, with DCG = Σ rel_i / log2(i + 1).	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+Why cross-validate a reranker by query	Pairs from one query must not be split between train and test.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+Contextual chunk headers	Prefix each chunk with its title or document context so that the chunk is understandable and findable on its own.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+Why rewrite follow-up questions	A bare follow-up like 'And on buses?' retrieves poorly; make it standalone before retrieval.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+HyDE	Have an LLM write a hypothetical answer and retrieve with that text (Gao et al. 2023).	brainzap::13-llm-and-agent-engineering::05-advanced-rag
 The three parts of a tool definition the model sees	Name, description, and a JSON Schema (type object) for the arguments.	brainzap::13-llm-and-agent-engineering::06-tool-use
 What a tool call in a model reply contains	An id, a tool name, and the arguments as JSON (a string or an already parsed object, depending on the API).	brainzap::13-llm-and-agent-engineering::06-tool-use
 The executor's contract	Never raise: unknown tool, bad JSON, schema errors, tool exceptions and unapproved side effects all become error results the model can read.	brainzap::13-llm-and-agent-engineering::06-tool-use
@@ -1252,6 +1326,15 @@ Three biases of LLM judges	Position bias, verbosity bias, self-preference (Zheng
 Cohen's kappa	(p_o - p_e) / (1 - p_e): agreement beyond what chance predicts from each rater's label frequencies.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 pass@k vs pass^k	pass@k: at least one of k attempts succeeds (capability). pass^k: all k succeed (reliability), p^k for independent runs.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 Regression gate	CI check that fails when the paired CI of (new - old) goes below -tolerance, and lists every example that regressed.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
+Token cost formula	cost = (input · p_in + output · p_out) / 10⁶, plus cache writes and reads at their own multipliers.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Agent loop input tokens over n steps	n·S + s·n(n + 1)/2 + o·n(n − 1)/2: quadratic in n.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+TTFT and TPOT	Time to first token (prefill, grows with input length) and time per output token (decode).	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Little's law	L = λ · W: requests in flight = arrival rate × time in system.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Why percentiles	Latency has a long right tail; p95 and p99 show what slow requests feel like, the mean hides it.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Cascade cost	c_small + e · c_large, with e the escalation probability; cheaper than always-large when e < 1 − c_small/c_large.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Prompt-cache layout rule	Stable content first, variable content last; caching matches exact prefixes.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Semantic cache risk	False hits: similar-looking but different questions get the stored answer. Evaluate on labelled pairs.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Batch API	Asynchronous requests, results within hours, about half price at major providers (as of 2025-2026).	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
 Document-level recall@k	|gold documents found in the top-k chunks| / |gold documents|, averaged over answerable questions.	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
 Why report accuracy per question kind	An average hides which kind broke; kinds (fact, calc, unanswerable) can move in opposite directions.	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
 Abstention rate	On unanswerable questions, the share where the system declined instead of answering.	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
@@ -1274,6 +1357,30 @@ Pointer file (DVC .dvc file)	A small committed file holding the digest of tracke
 Model lineage record	Artifact digest, code commit, data digest, hyperparameters, metrics and environment for one model version.	brainzap::14-ml-production::02-data-and-model-versioning
 Model registry stages	None, Staging, Production, Archived; Staging and Production hold one version each. Newer MLflow uses aliases such as @champion instead.	brainzap::14-ml-production::02-data-and-model-versioning
 Rollback in a registry	Move the Production label back to the previously deployed (now Archived) version; possible only because versions are immutable and kept.	brainzap::14-ml-production::02-data-and-model-versioning
+Five parts of a run record	Parameters, seed, metric history, artifacts with digests, and the environment (versions, code version).	brainzap::14-ml-production::03-experiment-tracking
+Why compare configurations by mean and std over seeds, not by best run	The minimum over noisy runs is biased low; the mean and spread over several seeds describe the setting.	brainzap::14-ml-production::03-experiment-tracking
+Why claim run ids with os.mkdir	mkdir either creates the directory or fails, so two processes can never get the same run id.	brainzap::14-ml-production::03-experiment-tracking
+Atomic file replace pattern	Write to a temporary file, then os.replace it over the target; readers see the old or new file, never half of one.	brainzap::14-ml-production::03-experiment-tracking
+What a context manager adds to a tracked run	The run is always closed: FINISHED on success, FAILED with the error text on exception, and the exception is not swallowed.	brainzap::14-ml-production::03-experiment-tracking
+Reproducing a recorded run	Re-run the training function with the recorded parameters and seed, then compare metrics: exact on one machine, within a tolerance elsewhere.	brainzap::14-ml-production::03-experiment-tracking
+Pareto front	The runs not dominated by any other: no other run is at least as good on every metric and strictly better on one.	brainzap::14-ml-production::03-experiment-tracking
+Arithmetic intensity	FLOP performed divided by bytes moved to and from main memory (FLOP/byte).	brainzap::14-ml-production::04-gpu-programming-basics
+Roofline bound	time >= max(F / peak_FLOPs, B / bandwidth); attainable FLOP/s = min(peak, bandwidth x intensity).	brainzap::14-ml-production::04-gpu-programming-basics
+Ridge point	peak FLOP/s divided by bandwidth: the intensity above which a kernel can be compute-bound (about 200 for the chapter's A100 figures).	brainzap::14-ml-production::04-gpu-programming-basics
+Global thread index in 1-D CUDA	i = blockIdx.x * blockDim.x + threadIdx.x, usually guarded by if (i < n).	brainzap::14-ml-production::04-gpu-programming-basics
+Warp	A group of 32 threads that execute one instruction together; divergent branches inside a warp run one after the other.	brainzap::14-ml-production::04-gpu-programming-basics
+Global-load reduction from tiling with T x T tiles	2n^3 loads become 2n^3 / T, because each loaded element is reused T times from shared memory.	brainzap::14-ml-production::04-gpu-programming-basics
+Why fuse kernels	Each unfused stage writes and re-reads its tensor from global memory; fusing s memory-bound stages cuts traffic by up to s.	brainzap::14-ml-production::04-gpu-programming-basics
+float16 vs bfloat16	float16: 5 exponent, 10 mantissa bits, max 65504, needs loss scaling. bfloat16: 8 exponent, 7 mantissa bits, float32 range, coarser.	brainzap::14-ml-production::04-gpu-programming-basics
+Mixed precision recipe	Compute in 16 bits, accumulate in fp32, keep fp32 master weights, and (float16) scale the loss dynamically, skipping steps with inf/NaN.	brainzap::14-ml-production::04-gpu-programming-basics
+Why gradient averaging equals large-batch SGD	The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average.	brainzap::14-ml-production::05-distributed-training
+Ring all-reduce traffic	Each worker sends 2(P-1)/P * N bytes (reduce-scatter then all-gather), tending to 2N; time = 2(P-1)*latency + 2(P-1)/P * N / bandwidth.	brainzap::14-ml-production::05-distributed-training
+Bytes per parameter in mixed-precision Adam	2 (fp16 weights) + 2 (fp16 gradients) + 12 (fp32 master weights, momentum, variance) = 16.	brainzap::14-ml-production::05-distributed-training
+ZeRO stages in bytes per parameter (Nd ranks, K = 12)	Stage 1: 4 + 12/Nd. Stage 2: 2 + 14/Nd. Stage 3 (FSDP): 16/Nd. Activations not included.	brainzap::14-ml-production::05-distributed-training
+Pipeline bubble fraction	(p - 1) / (m + p - 1) for p stages and m micro-batches with equal stage times.	brainzap::14-ml-production::05-distributed-training
+1F1B versus GPipe schedule	Same bubble and total time; 1F1B starts backward passes early so it stores at most p micro-batches of activations instead of m.	brainzap::14-ml-production::05-distributed-training
+Tensor-parallel MLP split	First matrix by columns, second by rows: each rank computes GELU(X A_r) B_r; one all-reduce sums the partial outputs.	brainzap::14-ml-production::05-distributed-training
+Why BatchNorm breaks data-parallel equivalence	Its statistics are computed on the local shard, so outputs depend on the shard; use SyncBatchNorm or a per-example norm.	brainzap::14-ml-production::05-distributed-training
 Latency vs throughput	Latency is the time for one request; throughput is requests completed per second. A system can have high throughput and terrible latency.	brainzap::14-ml-production::06-model-serving
 Percentile p (interpolated)	Position h = (n − 1)·p/100 in the sorted values, interpolating linearly between the floor and ceiling neighbours; NumPy's default.	brainzap::14-ml-production::06-model-serving
 Tail at fan-out	P(page slow) = 1 − (1 − p)^n for n parallel calls each slow with probability p; 1% slow calls make 63% of 100-way pages slow.	brainzap::14-ml-production::06-model-serving
@@ -1282,6 +1389,15 @@ M/M/1 mean time in system	W = 1 / (μ − λ) = (1/μ) / (1 − ρ), with utilis
 Batching cost model	A batch of n rows costs a + b·n, so throughput n / (a + b·n) approaches 1/b as n grows.	brainzap::14-ml-production::06-model-serving
 Dynamic batching	Send a batch when it reaches max_batch_size or when its oldest request has waited max_wait, whichever comes first.	brainzap::14-ml-production::06-model-serving
 Training-serving skew	The model seeing differently prepared inputs in production than in training; avoid by shipping preprocessing inside the model artifact.	brainzap::14-ml-production::06-model-serving
+Affine quantization formulas	q = clamp(round(x/s) + z, qmin, qmax); x_hat = s (q - z). Asymmetric: s = (xmax - xmin)/(qmax - qmin); symmetric: s = max|x| / qmax, z = 0.	brainzap::14-ml-production::07-edge-deployment
+Quantization error of one value, and its mean square	At most s/2 for in-range values; MSE about s^2/12 when errors are spread evenly. Each extra bit gains about 6 dB SQNR.	brainzap::14-ml-production::07-edge-deployment
+Why make sure 0.0 is exactly representable	Padding and ReLU outputs are exact zeros; the range is widened to include 0 so they stay exactly zero.	brainzap::14-ml-production::07-edge-deployment
+Per-channel quantization	One scale per output row of a weight matrix, so small-magnitude rows are not erased by the scale of a large row.	brainzap::14-ml-production::07-edge-deployment
+Integer linear layer	y_j = s_x s_j (sum_k Wq[j,k] xq[k] - z_x sum_k Wq[j,k]) + b_j, with int32 accumulation and one float scale per output.	brainzap::14-ml-production::07-edge-deployment
+PTQ versus QAT	PTQ rounds a trained model using calibration data; QAT trains with rounding in the forward pass and straight-through gradients.	brainzap::14-ml-production::07-edge-deployment
+Structured versus unstructured pruning	Unstructured removes single weights (needs sparse kernels or formats); structured removes whole units or heads, leaving a smaller dense matrix.	brainzap::14-ml-production::07-edge-deployment
+When is CSR smaller than dense?	Below density v / (v + index_bytes): 50 percent for float32 values with 4-byte indices, 20 percent for int8 values.	brainzap::14-ml-production::07-edge-deployment
+What an exported model graph contains	A list of operator nodes naming their input and output tensors, plus the named weight arrays (initializers); a runtime only needs to implement the operators.	brainzap::14-ml-production::07-edge-deployment
 Covariate shift	P(x) changes while P(y given x) stays the same.	brainzap::14-ml-production::08-monitoring-and-drift
 Label shift (prior shift)	P(y) changes while P(x given y) stays the same.	brainzap::14-ml-production::08-monitoring-and-drift
 Concept drift	P(y given x) changes, so the same input now deserves a different prediction. Input tests may not see it.	brainzap::14-ml-production::08-monitoring-and-drift
@@ -1303,6 +1419,14 @@ Why gate on a bootstrap interval	A test-set metric is noisy. Require the lower e
 Continuous training (CT)	Automatically running the training pipeline on a trigger (schedule, new data, drift, metric drop) to produce a candidate.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
 Shadow deployment	The candidate sees live traffic but its predictions are not returned; compare with the stable model at no user risk.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
 Canary release	Serve a small share of real traffic with the candidate, raise it in stages, roll back automatically on significant degradation.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
+Sections of a model card (Mitchell et al. 2019)	Model details, intended use (and out of scope), factors, metrics, evaluation data, training data, quantitative analyses (disaggregated), ethical considerations, caveats and recommendations.	brainzap::14-ml-production::10-governance-and-model-lifecycle
+Datasheet for a dataset (Gebru et al. 2021)	A structured document of why the data was created, what it contains, how it was collected and labelled, recommended and discouraged uses, and maintenance.	brainzap::14-ml-production::10-governance-and-model-lifecycle
+Separation of duties	The author or requester of a change cannot approve it, and approvals must come from distinct people holding the right role.	brainzap::14-ml-production::10-governance-and-model-lifecycle
+Hash-chained audit entry	hash = SHA-256 of the entry's canonical JSON including prev, where prev is the previous entry's hash; edits, deletions and reordering break the chain.	brainzap::14-ml-production::10-governance-and-model-lifecycle
+Limit of a hash chain and the fix	A truncated or fully recomputed chain still verifies; store the head hash outside the log writers' control and compare.	brainzap::14-ml-production::10-governance-and-model-lifecycle
+Why index lineage by data digest	To answer which model versions were trained on a dataset that must be withdrawn, and what action each needs by stage.	brainzap::14-ml-production::10-governance-and-model-lifecycle
+Staged retirement	Announce date and replacement, deprecate (no new consumers), migrate consumers, retire after the date with no consumers; keep the record.	brainzap::14-ml-production::10-governance-and-model-lifecycle
+Matching governance to risk (Treveil et al. 2020)	Weigh the audience of the model, the lifetime of the model and its outcomes, and the impact of the outcomes; scale the controls accordingly.	brainzap::14-ml-production::10-governance-and-model-lifecycle
 Fault vs. failure (DDIA)	Fault: one component deviates from its spec. Failure: the system as a whole stops providing service. Fault-tolerant systems keep faults from becoming failures.	brainzap::15-system-design::01-reliability-scalability-maintainability
 Availability in series and in parallel (independent parts)	Series: A1*A2*...*Ak. Parallel: 1 - (1-A1)(1-A2)...(1-Ak).	brainzap::15-system-design::01-reliability-scalability-maintainability
 Tail latency amplification formula	With n parallel calls each slow with probability p: P(request slow) = 1 - (1-p)^n.	brainzap::15-system-design::01-reliability-scalability-maintainability
@@ -1311,6 +1435,30 @@ Load parameter	A number that describes the load on a system, such as requests/s,
 DDIA's three maintainability principles	Operability (easy to run), simplicity (remove accidental complexity, via abstraction), evolvability (easy to change).	brainzap::15-system-design::01-reliability-scalability-maintainability
 Downtime per year at 99.9% availability	About 526 minutes, under 9 hours. Each extra nine divides it by ten.	brainzap::15-system-design::01-reliability-scalability-maintainability
 Fan-out on write vs. fan-out on read	Write: copy each post to every follower's cached timeline (cheap reads, expensive writes). Read: store once, merge at read time (cheap writes, expensive reads).	brainzap::15-system-design::01-reliability-scalability-maintainability
+Normalisation	Storing each fact once and referring to it by id, so a change is made in one place. Costs a join at read time.	brainzap::15-system-design::02-data-models-and-query-languages
+Denormalisation	Copying data into the records that use it. Reads become simpler and faster; updates must touch every copy.	brainzap::15-system-design::02-data-models-and-query-languages
+Impedance mismatch	The awkward translation between objects in application code and rows in tables. Documents reduce it for self-contained records.	brainzap::15-system-design::02-data-models-and-query-languages
+Schema-on-read vs schema-on-write	Document stores check structure when data is read, relational stores when it is written. Both have a schema; the check happens at a different time.	brainzap::15-system-design::02-data-models-and-query-languages
+Declarative vs imperative query	Declarative says what result you want and lets the engine choose how; imperative spells out the steps.	brainzap::15-system-design::02-data-models-and-query-languages
+Property graph	Vertices and edges, each with properties; an edge has a label, a tail and a head. Any vertex can link to any other.	brainzap::15-system-design::02-data-models-and-query-languages
+WITH RECURSIVE	A SQL common table expression that refers to itself, to follow paths or hierarchies of unknown depth. Use UNION or a depth counter to stop on cycles.	brainzap::15-system-design::02-data-models-and-query-languages
+Data locality	Storing the data a query needs together (an embedded document) so one read gets it all.	brainzap::15-system-design::02-data-models-and-query-languages
+Write amplification	Bytes actually written to storage divided by the bytes the application wrote. Raised by compaction, page rewrites and logs.	brainzap::15-system-design::03-storage-engines
+SSTable	Sorted string table: an immutable file of entries sorted by key, with a sparse index so a lookup reads one block.	brainzap::15-system-design::03-storage-engines
+LSM tree write path	Write to the write-ahead log and the in-memory memtable; flush the memtable as a new SSTable when full; merge SSTables in the background (compaction).	brainzap::15-system-design::03-storage-engines
+Bloom filter	A bit array plus k hashes that answers 'definitely absent' or 'probably present'. No false negatives; p is about (1 - e^(-kn/m))^k.	brainzap::15-system-design::03-storage-engines
+Tombstone	A deletion marker written as a record. It hides older values and is dropped only when no older data can remain below it.	brainzap::15-system-design::03-storage-engines
+B-tree page split	When a full page receives a new key it is split into two half-full pages and a separator key is added to the parent, which may split in turn.	brainzap::15-system-design::03-storage-engines
+Why a B-tree needs a write-ahead log	Pages are overwritten in place, so a crash during a split can leave the tree inconsistent; the log lets the tree be repaired.	brainzap::15-system-design::03-storage-engines
+Column storage	Each column stored in its own file: scans read only needed columns, similar values compress well (run-length encoding, bitmaps). Row writes are slower.	brainzap::15-system-design::03-storage-engines
+Backward vs forward compatibility	Backward: new code reads old data. Forward: old code reads new data (it must ignore what it does not understand).	brainzap::15-system-design::04-encoding-and-evolution
+Varint	Variable-length integer: 7 data bits per byte, low bits first, top bit set when more bytes follow. 127 takes one byte, 128 two.	brainzap::15-system-design::04-encoding-and-evolution
+Zigzag encoding	Maps signed to unsigned so small magnitudes stay small: 0, -1, 1, -2 become 0, 1, 2, 3. Avoids the 10-byte cost of negative varints.	brainzap::15-system-design::04-encoding-and-evolution
+Protocol Buffers tag	(field number << 3) | wire type. The field number identifies the field on the wire; never reuse or change it.	brainzap::15-system-design::04-encoding-and-evolution
+Avro writer's vs reader's schema	The writer's schema is the one used to encode; the reader's is the one the code expects. Resolution matches fields by name: extra writer fields ignored, missing reader fields take defaults.	brainzap::15-system-design::04-encoding-and-evolution
+Safe schema evolution rule	Add only optional fields or fields with defaults; remove only optional fields; never reuse a retired field number or name for a different meaning.	brainzap::15-system-design::04-encoding-and-evolution
+Schema registry	A service mapping schema ids to schemas. Messages carry the id so readers can find the writer's schema; it can reject incompatible new schemas.	brainzap::15-system-design::04-encoding-and-evolution
+Why JSON ids above 2^53 are risky	Many parsers read JSON numbers as 64-bit doubles, which cannot represent every integer above 2^53. Send big ids as strings.	brainzap::15-system-design::04-encoding-and-evolution
 Read-your-writes consistency	After you write, your later reads see your write (others may not yet). Fix: read your own data from the leader, or only from replicas that have reached your last write's log position.	brainzap::15-system-design::05-replication
 Monotonic reads	If you read newer data, you will not later read older data. Fix: each user always reads from the same replica.	brainzap::15-system-design::05-replication
 Consistent prefix reads	Readers see writes in an order that respects causality (never an answer before its question). Fix: put causally related writes in the same partition.	brainzap::15-system-design::05-replication
@@ -1331,6 +1479,42 @@ Virtual nodes	Each machine places many points on a hash ring. A machine's share 
 Fixed-partition rebalancing	Many more partitions than nodes. Keys keep their partition (hash mod P); only whole partitions move between nodes.	brainzap::15-system-design::06-partitioning
 Local vs global secondary index	Local: each partition indexes its own documents; cheap write, scatter-gather read. Global: partitioned by term; one-partition read, multi-partition write.	brainzap::15-system-design::06-partitioning
 Scatter-gather top-k	Each shard returns its own top k; the coordinator merges them. Exact, because a global top-k item is in the top k of its shard.	brainzap::15-system-design::06-partitioning
+ACID	Atomicity (abort discards all writes), Consistency (application invariants), Isolation (concurrent transactions do not interfere), Durability (committed data survives crashes).	brainzap::15-system-design::07-transactions
+Dirty read vs dirty write	Dirty read: reading another transaction's uncommitted write. Dirty write: overwriting it. Read committed prevents both.	brainzap::15-system-design::07-transactions
+Read skew (non-repeatable read)	A transaction sees parts of different committed states in two reads. Fixed by snapshot isolation (MVCC).	brainzap::15-system-design::07-transactions
+MVCC	Multi-version concurrency control: keep several versions of each object, each tagged with its creator, so a transaction reads the versions committed before its snapshot.	brainzap::15-system-design::07-transactions
+Lost update: four fixes	Atomic operation, explicit lock (SELECT FOR UPDATE), automatic detection (first committer wins), compare-and-set.	brainzap::15-system-design::07-transactions
+Write skew	Two transactions read the same data and write different objects, jointly breaking an invariant. Needs serializability, locks on the premise, or a constraint.	brainzap::15-system-design::07-transactions
+Phantom	A write changes the result of another transaction's search query, for example a new row appears. Makes checks for absence unsafe below serializable.	brainzap::15-system-design::07-transactions
+Three ways to get serializability	Actual serial execution (one thread), two-phase locking (pessimistic), serializable snapshot isolation (optimistic, aborts when a read premise changed).	brainzap::15-system-design::07-transactions
+Linearizability	Each operation appears to take effect at one instant between its call and response, in an order that is a legal single-copy run and respects real time (after a write completes, reads see it).	brainzap::15-system-design::08-consistency-and-consensus
+Serializability vs linearizability	Serializability: transactions on many objects behave like some serial order, no real-time rule. Linearizability: recency guarantee on one object. Both together: strict serializability.	brainzap::15-system-design::08-consistency-and-consensus
+CAP theorem, precisely	In a network that can partition, a read/write register cannot be both linearizable and available (every request to a live node answered). The choice only arises during a partition.	brainzap::15-system-design::08-consistency-and-consensus
+Lamport clock	One counter per process; increment per event, stamp messages, on receive set to max(own, stamp) + 1. If a happened before b then L(a) < L(b); the converse does not hold.	brainzap::15-system-design::08-consistency-and-consensus
+Vector clock	One counter per process, merged by componentwise max. a happened before b exactly when V(a) <= V(b) componentwise and V(a) != V(b); otherwise they are concurrent.	brainzap::15-system-design::08-consistency-and-consensus
+Total order broadcast	Reliable delivery of every message to every node in the same order. Equivalent to consensus; the basis of replicated state machines.	brainzap::15-system-design::08-consistency-and-consensus
+Two-phase commit: the blocking problem	A participant that voted yes is in doubt until it hears the decision. If the coordinator dies first, it keeps its locks and waits; atomic but not live.	brainzap::15-system-design::08-consistency-and-consensus
+FLP result	No deterministic algorithm can guarantee consensus terminates in a fully asynchronous system if one process may crash. Practical algorithms stay safe always and rely on timeouts or randomness for liveness.	brainzap::15-system-design::08-consistency-and-consensus
+Raft vote rule	One vote per term, and only for a candidate whose log is at least as up to date (higher last term, or equal last term and not shorter). Guarantees leaders hold all committed entries.	brainzap::15-system-design::08-consistency-and-consensus
+Raft commit rule	The leader marks an entry committed once it is stored on a majority and belongs to the leader's current term; earlier-term entries commit indirectly.	brainzap::15-system-design::08-consistency-and-consensus
+MapReduce in one line	map emits (key, value) pairs; the shuffle partitions by key hash and sorts; reduce sees each key with all of its values.	brainzap::15-system-design::09-batch-processing
+Combiner	A pre-aggregation inside each map task that shrinks the shuffle. It must not change the final result: sums and counts yes, means no (combine sum and count instead).	brainzap::15-system-design::09-batch-processing
+Sort-merge (reduce-side) join	Tag records by side, key them by (join key, tag), shuffle both inputs; each reducer sees one key with the left records first, buffers them and streams the right side past them.	brainzap::15-system-design::09-batch-processing
+Broadcast hash join	Load the small table into a hash table in every map task and stream the large input; no shuffle, no reduce phase. Requires the small side to fit in memory.	brainzap::15-system-design::09-batch-processing
+Partitioned hash join	Both inputs bucketed by the same hash of the join key; each bucket is joined independently with a hash table. Needs co-partitioned inputs.	brainzap::15-system-design::09-batch-processing
+Hot key and salting	A hot join key overloads one reducer. Spread the big side's records for it over s sub-keys and replicate the other side's records s times.	brainzap::15-system-design::09-batch-processing
+Batch job philosophy	Immutable input, no side effects, output written only on success, so any bug can be fixed by rerunning; the cost is latency.	brainzap::15-system-design::09-batch-processing
+Dataflow engine vs chained MapReduce	One DAG for the whole workflow: narrow steps fused into stages, shuffle only at wide steps, intermediates not replicated to the file system, recovery by lineage.	brainzap::15-system-design::09-batch-processing
+Lineage	The record of which parent datasets and which deterministic functions produced a dataset; used to recompute a lost partition.	brainzap::15-system-design::09-batch-processing
+Log-based broker	Partitioned append-only logs; per-key order within a partition; consumer groups keep committed offsets; many readers, replay by rewinding, lag instead of loss.	brainzap::15-system-design::10-stream-processing
+Log compaction	Keep only the latest record per key (a null value deletes the key). The compacted topic is a complete copy of the current table: stream-table duality.	brainzap::15-system-design::10-stream-processing
+Event time vs processing time	Event time: when it happened (producer clock). Processing time: when the processor handles it. They differ by variable delay and reorder events.	brainzap::15-system-design::10-stream-processing
+Tumbling, hopping, session windows	Tumbling: fixed, non-overlapping. Hopping: fixed length, new window every hop, so size/hop windows per event. Session: grouped by activity with an inactivity gap; can merge.	brainzap::15-system-design::10-stream-processing
+Watermark	Estimate that no event with event time below W will arrive; typically max event time seen minus a bound. Fires windows ending before W. Larger bound: fewer late events, more latency.	brainzap::15-system-design::10-stream-processing
+Late event options	Drop and count it, send it to a side output, or keep window state for an allowed lateness and emit an updated result.	brainzap::15-system-design::10-stream-processing
+Stream-table join pitfall	Looking up the current row depends on the race between the two streams. Keep row versions and join as of event time (point-in-time join) to be deterministic.	brainzap::15-system-design::10-stream-processing
+Exactly-once, honestly	Effects happen once, via idempotent writes or atomic commit of state and offset (checkpoints, transactions). External side effects need idempotency keys.	brainzap::15-system-design::10-stream-processing
+At-most-once vs at-least-once	Advance the offset before processing: a crash loses events. Process before advancing: a crash repeats events.	brainzap::15-system-design::10-stream-processing
 The six steps of the design method	Requirements (with numbers), estimates, API, data model, high-level design, bottlenecks and trade-offs; feed what you learn back into the estimates.	brainzap::15-system-design::11-system-design-method
 Little's law	L = lambda x W: average number in the system = arrival rate x average time in the system. Valid for any stable system.	brainzap::15-system-design::11-system-design-method
 M/M/1 mean response time	W = 1 / (mu - lambda). It diverges as utilisation rho = lambda/mu approaches 1.	brainzap::15-system-design::11-system-design-method
@@ -1340,6 +1524,16 @@ Storage estimate formula	records per day x bytes per record x days retained x re
 Zipf cache hit rate	Caching the c most popular of n items: H_c / H_n with harmonic numbers H_k = 1 + 1/2 + ... + 1/k, roughly ln k + 0.577.	brainzap::15-system-design::11-system-design-method
 Why not plan for 100% utilisation?	Queueing delay grows without bound as utilisation nears 1; provision for 50 to 70% at peak plus spare machines.	brainzap::15-system-design::11-system-design-method
 Idempotent API call	Repeating it has the same effect as doing it once, for example by sending a client-generated event_id that lets the server drop duplicates.	brainzap::15-system-design::11-system-design-method
+Cost of a service boundary	Availability multiplies across serial calls, latency adds, cross-service ACID transactions disappear. It must buy independent deployment, scaling, isolation or team autonomy.	brainzap::15-system-design::12-architecture-styles
+Saga	A business transaction as a sequence of local transactions, each with a compensating action run in reverse on failure. Atomic in outcome, not isolated.	brainzap::15-system-design::12-architecture-styles
+Outbox pattern	Write the event to a table in the same local transaction as the state change; a relay publishes it afterwards. Avoids dual writes.	brainzap::15-system-design::12-architecture-styles
+Event notification vs event-carried state transfer vs event sourcing	Notification: 'something happened, ask me'. State transfer: the event carries the data. Sourcing: the events are the system of record and state is derived.	brainzap::15-system-design::12-architecture-styles
+CQRS	Separate write model (validates commands) from read models (denormalised views built from events). The read side is eventually consistent.	brainzap::15-system-design::12-architecture-styles
+Optimistic concurrency in an event store	Append with the expected stream version; if the stream changed, the append fails and the command is re-decided on fresh state.	brainzap::15-system-design::12-architecture-styles
+Upcasting	Converting an old event payload to the current schema when it is read, because events are immutable and old shapes live forever.	brainzap::15-system-design::12-architecture-styles
+Dual-write problem	Writing to two stores from application code: concurrent clients can apply them in different orders and the stores diverge silently. Fix: one log, derived views.	brainzap::15-system-design::12-architecture-styles
+Integrity vs timeliness	A derived view may be late (timeliness eventual) but must not violate constraints (integrity). Enforce e.g. uniqueness by routing all requests for a key through one log partition.	brainzap::15-system-design::12-architecture-styles
+Serverless cold start	A request that finds no warm instance waits for one to start; with Poisson arrivals and keep-warm time T the cold share is exp(-rate * T) for one instance.	brainzap::15-system-design::12-architecture-styles
 Six steps of a system design	Requirements, estimates, API and data model, high-level design, deep dive, bottlenecks and trade-offs.	brainzap::15-system-design::13-system-design-case-studies
 Birthday bound for n random codes from N	P(collision) = 1 - prod_{i<n}(1 - i/N), about 1 - exp(-n^2 / 2N); collisions become likely near n = sqrt(N).	brainzap::15-system-design::13-system-design-case-studies
 Token bucket guarantee	In any interval of length T it allows at most C + r*T unit requests (capacity C, refill rate r).	brainzap::15-system-design::13-system-design-case-studies
@@ -1390,6 +1584,29 @@ Chouldechova identity	FPR = p/(1-p) * (1-PPV)/PPV * TPR, where p is the group's 
 Why can't predictive parity and equalized odds both hold?	With equal PPV and TPR the FPRs are in the ratio of the base-rate odds, so they differ when base rates differ (unless PPV = 1 or TPR = 0).	brainzap::16-safety-ethics-law::02-fairness
 Reweighing (Kamiran and Calders)	Weight each (group, label) cell by P(a)P(y)/P(a, y) so that label and group are independent in the weighted training data.	brainzap::16-safety-ethics-law::02-fairness
 Fairness through unawareness	Dropping the protected attribute. It fails when proxies encode the attribute and it prevents measuring disparity.	brainzap::16-safety-ethics-law::02-fairness
+Differential privacy, definition	M is (epsilon, delta)-DP if for all neighbouring D, D' and all output sets S: P[M(D) in S] <= e^epsilon * P[M(D') in S] + delta.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Laplace mechanism calibration	Add Laplace noise with scale b = Delta_1 / epsilon, where Delta_1 is the L1 sensitivity. This is epsilon-DP.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Why Gaussian noise needs delta	Its privacy loss is Gaussian and unbounded, so a small-probability tail can exceed epsilon; pure epsilon-DP is impossible.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Post-processing property	Any computation on a DP output that does not touch the data again is at least as private; no extra privacy cost.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Basic composition	Running mechanisms with (eps_i, delta_i) on the same data is (sum eps_i, sum delta_i)-DP.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+DP-SGD step	Poisson-sample a lot, clip each per-example gradient to norm C, sum, add N(0, sigma^2 C^2) per coordinate, divide by the expected lot size, step.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Why DP-SGD needs an accountant	Privacy loss accumulates over steps and is amplified by subsampling; RDP or similar accounting converts steps, q and sigma into (epsilon, delta).	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Cap on membership-inference advantage under epsilon-DP	TPR - FPR <= (e^eps - 1) / (e^eps + 1) = tanh(eps / 2).	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Loss-threshold membership inference	Guess 'member' when the model's loss on an example is small; works because models fit training data better (Yeom et al., 2018).	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+FederatedAveraging update	Each chosen client runs E local epochs from the global weights; the server sets w = sum_k (n_k / n) w_k.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+FedSGD equivalence	With E = 1 and one full-batch step per client, n_k-weighted averaging equals one gradient step on the pooled data.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Does federated learning guarantee privacy?	No. Updates can leak data; add secure aggregation and differential privacy for actual guarantees.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Residual stream decomposition	In a transformer, the final residual = embeddings + sum of every head's (and MLP's) output; logits = that sum times W_U.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+QK vs OV circuit of a head	QK (Wq Wk^T) decides where a head looks; OV (Wv Wo) decides what it writes into the stream.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+Logit lens	Apply the final unembedding to an intermediate residual stream to see what the model would predict at that point.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+Direct logit attribution	Project each component's output onto the direction W_U[:, correct] - W_U[:, rival]; the terms add up to the logit difference (exactly without layer norm). Counts only direct effects.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+What a linear probe shows and does not show	Shows that a property is linearly decodable at a layer; does not show that the model uses it.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+Activation patching: restored fraction	(LD_patched - LD_corrupt) / (LD_clean - LD_corrupt) for the logit difference LD between clean and corrupt answers; 0 = no effect, 1 = full restoration.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+Denoising vs noising	Denoising: clean activation into a corrupted run (sufficiency). Noising: corrupted activation into a clean run (necessity).	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+Why zero ablation misleads	Zeros are off-distribution; downstream parts may break for unrelated reasons. Mean or resample ablation is gentler.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+Superposition	Storing more than m sparse features in m dimensions using non-orthogonal directions, tolerating rare interference.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+Sparse autoencoder objective	Minimise reconstruction error of activations plus lambda times the L1 norm of latent activations, over an over-complete dictionary with unit-norm decoder columns.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
+SAE trade-off	Stronger sparsity penalty gives cleaner features but larger reconstruction error (shrinkage); real models have no ground truth to check recovery.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
 Specification gaming	A system satisfying the literal objective while missing the designer's intent.	brainzap::16-safety-ethics-law::05-alignment
 Goodhart's law, short form	When a measure becomes a target, it ceases to be a good measure (Strathern's wording of Goodhart's observation).	brainzap::16-safety-ethics-law::05-alignment
 Bradley-Terry preference model	P(a preferred to b) = sigmoid(r(a) - r(b)).	brainzap::16-safety-ethics-law::05-alignment
@@ -1399,6 +1616,17 @@ Optimal policy of the KL-regularised objective	pi*(y) proportional to pi_ref(y) 
 Rule of three	With 0 failures in n independent tests, the 95% upper bound on the failure rate is about 3/n.	brainzap::16-safety-ethics-law::05-alignment
 Constitutional AI, two phases	Supervised critique-and-revision against written principles, then RL from AI-generated preference labels.	brainzap::16-safety-ethics-law::05-alignment
 Scalable oversight	Research on supervising outputs that are hard for the supervisor to check directly, e.g. debate, amplification, weak-to-strong training.	brainzap::16-safety-ethics-law::05-alignment
+EU AI Act: legal reference and key dates	Regulation (EU) 2024/1689; in force 1 Aug 2024; prohibitions and AI literacy from 2 Feb 2025; GPAI obligations from 2 Aug 2025; most of the rest from 2 Aug 2026; Annex I product-safety high-risk from 2 Aug 2027 (as adopted; check for amendments).	brainzap::16-safety-ethics-law::06-ai-regulation
+AI Act risk tiers	Prohibited (Art. 5), high-risk (Art. 6, Annexes I and III), transparency duties (Art. 50), minimal risk; plus a separate track for general-purpose AI models.	brainzap::16-safety-ethics-law::06-ai-regulation
+AI Act regulates by ...	Intended use (what the system is used for), not by architecture; GPAI models are the exception, with a compute-based presumption of systemic risk.	brainzap::16-safety-ethics-law::06-ai-regulation
+High-risk provider duties (headline list)	Risk management (Art. 9), data governance (10), technical documentation (11), logging (12), instructions (13), human oversight (14), accuracy/robustness/cybersecurity (15), quality management (17), conformity assessment, CE marking, registration, post-market monitoring.	brainzap::16-safety-ethics-law::06-ai-regulation
+GPAI systemic-risk presumption	Training compute above 10^25 FLOPs (Art. 51(2)); extra duties include adversarial testing, systemic-risk mitigation, incident reporting, cybersecurity.	brainzap::16-safety-ethics-law::06-ai-regulation
+AI Act fine ceilings (Art. 99)	Higher of fixed amount or % of worldwide turnover: EUR 35M / 7% prohibited practices; EUR 15M / 3% other obligations; EUR 7.5M / 1% incorrect information. SMEs: the lower of the two.	brainzap::16-safety-ethics-law::06-ai-regulation
+Pseudonymised vs anonymous data (GDPR)	Pseudonymised data is still personal data if re-identification is possible with additional information. Anonymous data (no identification by means reasonably likely to be used) is outside the GDPR.	brainzap::16-safety-ethics-law::06-ai-regulation
+GDPR Art. 22	Right not to be subject to a decision based solely on automated processing with legal or similarly significant effects, with exceptions and safeguards (human intervention, contest the decision).	brainzap::16-safety-ethics-law::06-ai-regulation
+GDPR fine ceilings (Art. 83)	Up to EUR 20M or 4% of worldwide annual turnover (most serious); up to EUR 10M or 2% (others).	brainzap::16-safety-ethics-law::06-ai-regulation
+k-anonymity	Every combination of quasi-identifier values is shared by at least k records. k = 1 means someone is unique. Weak against homogeneity and linkage attacks.	brainzap::16-safety-ethics-law::06-ai-regulation
+Why date-stamp regulatory facts	Regulations are amended and phased in; state the date and the primary source, and check for later changes.	brainzap::16-safety-ethics-law::06-ai-regulation
 McCulloch and Pitts (1943)	Threshold-unit model of a neuron; networks of them compute logical functions. No learning rule.	brainzap::17-history-research-careers::01-history-of-ai
 Origin of the term 'artificial intelligence'	The 1955 proposal for the 1956 Dartmouth workshop (McCarthy, Minsky, Rochester, Shannon).	brainzap::17-history-research-careers::01-history-of-ai
 Perceptron learning rule	On a mistake, w += lr * (y - output) * x and b += lr * (y - output).	brainzap::17-history-research-careers::01-history-of-ai
@@ -1415,6 +1643,15 @@ Wilson interval	Confidence interval for a proportion k/n that behaves well for s
 Ablation study	Remove or replace one component at a time and re-measure, to show which part causes the gain.	brainzap::17-history-research-careers::02-reading-papers
 arXiv	Preprint server begun by Paul Ginsparg in 1991. Not refereed; papers have versions.	brainzap::17-history-research-careers::02-reading-papers
 Why best-of-k seed reporting misleads	The maximum of k noisy runs is biased upward even when the method is not better.	brainzap::17-history-research-careers::02-reading-papers
+Re-run vs re-implement vs generalise	Re-run: authors' code and data. Re-implement: rebuild from the description. Generalise: test the claim elsewhere. Say which one you did.	brainzap::17-history-research-careers::03-reproducing-a-paper
+Plan before running	Write hypotheses, metrics, protocol and success criterion first; disclose any later change to the protocol.	brainzap::17-history-research-careers::03-reproducing-a-paper
+Fair baseline	Give every method the same tuning budget, tune on validation data, evaluate once on test data.	brainzap::17-history-research-careers::03-reproducing-a-paper
+Paired comparison	Run conditions with the same seeds and data, take per-seed differences, report their mean, 95% interval and the number of wins.	brainzap::17-history-research-careers::03-reproducing-a-paper
+Sources of variance in a benchmark	Seed (init, order, dropout), data split, test-set sampling, hyperparameter choice, hardware nondeterminism. Report what you varied.	brainzap::17-history-research-careers::03-reproducing-a-paper
+Seeds needed for a half-width h	n = ceil((1.96 * s / h)^2) with s the seed-to-seed standard deviation (normal approximation).	brainzap::17-history-research-careers::03-reproducing-a-paper
+Inverted dropout	Divide kept activations by the retention probability during training so no scaling is needed at test time; equals the paper's weight scaling in expectation.	brainzap::17-history-research-careers::03-reproducing-a-paper
+Holm-Bonferroni	Sort p-values; multiply the i-th smallest by (m - i + 1), enforce monotonicity, cap at 1. Controls the family-wise error rate.	brainzap::17-history-research-careers::03-reproducing-a-paper
+Deviation log columns	Item, paper's setup, your setup, why, expected effect on the result.	brainzap::17-history-research-careers::03-reproducing-a-paper
 Training compute approximation	C is about 6 * N * D FLOPs for N parameters and D tokens (dense transformer).	brainzap::17-history-research-careers::04-the-frontier
 Compute-optimal split (rule of thumb)	About 20 tokens per parameter (Hoffmann et al. 2022); N = sqrt(C / (6 r)). An approximation, not a law.	brainzap::17-history-research-careers::04-the-frontier
 Chinchilla vs Gopher	70B parameters on 1.4T tokens vs 280B on 300B tokens at similar compute; the smaller model did better.	brainzap::17-history-research-careers::04-the-frontier
@@ -1423,3 +1660,12 @@ pass@k estimator	1 - C(n - c, k) / C(n, k) from n samples with c correct (Chen e
 Self-consistency	Sample several reasoning paths and take the most common final answer (Wang et al. 2022).	brainzap::17-history-research-careers::04-the-frontier
 Three bins for frontier claims	Established (independently shown), contested (setup-dependent), unknown (forecast or no evidence).	brainzap::17-history-research-careers::04-the-frontier
 o1 and DeepSeek-R1 dates	OpenAI announced o1 on 12 September 2024; DeepSeek published R1 with a technical report in January 2025.	brainzap::17-history-research-careers::04-the-frontier
+Reservoir sampling (Algorithm R)	Keep the first k items; for item i >= k draw j in 0..i and replace slot j if j < k. Every item ends in the sample with probability k/n.	brainzap::17-history-research-careers::05-careers-and-interviews
+Top-k frequent with a heap	Count in O(n), keep a heap of size k over the u distinct items: O(u log k).	brainzap::17-history-research-careers::05-careers-and-interviews
+A/B sample size per group	n = (z_(1-a/2) sqrt(2 pbar (1-pbar)) + z_power sqrt(p1(1-p1) + p2(1-p2)))^2 / (p2-p1)^2; 10% to 12% at alpha 0.05, power 0.8 needs 3841 per group.	brainzap::17-history-research-careers::05-careers-and-interviews
+Why halving the lift quadruples the sample	n is proportional to 1 / (p2 - p1)^2.	brainzap::17-history-research-careers::05-careers-and-interviews
+Expected tosses to HH vs HT	6 vs 4. HH overlaps itself so occurrences clump; a miss on HH loses all progress, a miss on HT leaves you holding an H.	brainzap::17-history-research-careers::05-careers-and-interviews
+DENSE_RANK vs RANK vs ROW_NUMBER	DENSE_RANK: ties share a rank, no gaps. RANK: ties share a rank, then skips. ROW_NUMBER: unique numbers, ties broken arbitrarily.	brainzap::17-history-research-careers::05-careers-and-interviews
+Coding interview routine	Restate, ask about edge cases, work an example, brute force and its cost, improve, code, test, state time and space complexity.	brainzap::17-history-research-careers::05-careers-and-interviews
+ML design template	Goal and users, metric, data and labels, baseline, model, training and serving, evaluation, monitoring and feedback loops, failure modes.	brainzap::17-history-research-careers::05-careers-and-interviews
+What makes a portfolio project strong	A real question, a baseline, variance, error analysis, a one-command rerun, tests, honest limitations, no secrets.	brainzap::17-history-research-careers::05-careers-and-interviews
