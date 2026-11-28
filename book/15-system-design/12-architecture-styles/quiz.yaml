@@ -1,0 +1,56 @@
+# Self-check for chapter 15.12. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A request passes through 10 services in series, each available 99.9% of the time, independently. What is the availability of the request?"
+    choices: ["99.9%", "About 99.0%", "About 99.99%", "It depends only on the slowest service"]
+    answer: 1
+    why: "Independent serial availabilities multiply: 0.999^10 is about 0.990. Retries of idempotent calls improve it, correlated failures worsen it."
+  - q: "Which is the best default for a small team starting a new product?"
+    choices: ["Microservices, one per table", "A modular monolith with clear module boundaries", "Serverless functions for everything", "Event sourcing for all data"]
+    answer: 1
+    why: "In-process calls and local transactions are cheap, and clean module boundaries let you split off a service later if a part has a real need (scaling, team, failure domain). The others add costs before they buy anything."
+  - q: "What does a saga guarantee after a failure in step 3 of 3?"
+    choices: ["Isolation: nobody ever sees steps 1 and 2", "Steps 1 and 2 are compensated, so the outcome is all-or-nothing, but others may have seen the intermediate state", "The failed step is retried until it succeeds", "A distributed lock is held until compensation finishes"]
+    answer: 1
+    why: "Sagas are atomic in outcome through compensating transactions but not isolated. A step that cannot be undone has to come after the point where the saga can only go forward."
+  - q: "A function instance stays warm for 60 s after a request; requests arrive as a Poisson process at 0.01 per second. About what fraction of requests find it cold?"
+    choices: ["About 1%", "About 55%", "About 99%", "0%"]
+    answer: 1
+    why: "The gap since the previous request exceeds 60 s with probability exp(-0.01 * 60) = exp(-0.6), about 0.55."
+  - q: "In event sourcing, what does the 'expected version' on append protect against?"
+    choices: ["Events being delivered twice", "A command deciding on stale state: the append fails if another event was appended to the stream since it was read", "Schema changes in old events", "Projections lagging"]
+    answer: 1
+    why: "It is optimistic concurrency control. The loser re-reads the stream, decides again on fresh state, and the invariant holds without locks."
+  - q: "A user clicks 'promote' and the page immediately queries the CQRS read model, which still shows the old stage. What is happening?"
+    choices: ["The write failed", "The read model is eventually consistent: the projection has not yet processed the new event", "The event store lost the event", "The command was applied twice"]
+    answer: 1
+    why: "Projections consume the log asynchronously. Return the result from the command, read from the write side, or wait until the projection has passed the event's log position."
+  - q: "Why do dual writes to a database and a search index leave them permanently inconsistent in some interleavings?"
+    choices: ["Search indexes ignore updates", "Two concurrent clients may apply their writes in different orders at the two stores, and nothing reconciles them", "The network always drops one of the writes", "Databases cannot store the same value as indexes"]
+    answer: 1
+    why: "There is no single order. Enumerating the interleavings shows a third of them end with different final values. A single log gives one order that every derived store applies."
+  - q: "What is the 'end-to-end argument' as used for exactly-once behaviour?"
+    choices: ["A message broker with exactly-once delivery is sufficient", "Reliability must be ensured at the application level, e.g. with idempotency keys checked by the receiver, because a lower layer cannot see client retries", "Every service must use the same database", "Services should be tested end to end only"]
+    answer: 1
+    why: "A client that times out and resubmits creates a second request that no lower-layer guarantee can recognise as a duplicate; only an application-level request id can."
+
+cards:
+  - front: "Cost of a service boundary"
+    back: "Availability multiplies across serial calls, latency adds, cross-service ACID transactions disappear. It must buy independent deployment, scaling, isolation or team autonomy."
+  - front: "Saga"
+    back: "A business transaction as a sequence of local transactions, each with a compensating action run in reverse on failure. Atomic in outcome, not isolated."
+  - front: "Outbox pattern"
+    back: "Write the event to a table in the same local transaction as the state change; a relay publishes it afterwards. Avoids dual writes."
+  - front: "Event notification vs event-carried state transfer vs event sourcing"
+    back: "Notification: 'something happened, ask me'. State transfer: the event carries the data. Sourcing: the events are the system of record and state is derived."
+  - front: "CQRS"
+    back: "Separate write model (validates commands) from read models (denormalised views built from events). The read side is eventually consistent."
+  - front: "Optimistic concurrency in an event store"
+    back: "Append with the expected stream version; if the stream changed, the append fails and the command is re-decided on fresh state."
+  - front: "Upcasting"
+    back: "Converting an old event payload to the current schema when it is read, because events are immutable and old shapes live forever."
+  - front: "Dual-write problem"
+    back: "Writing to two stores from application code: concurrent clients can apply them in different orders and the stores diverge silently. Fix: one log, derived views."
+  - front: "Integrity vs timeliness"
+    back: "A derived view may be late (timeliness eventual) but must not violate constraints (integrity). Enforce e.g. uniqueness by routing all requests for a key through one log partition."
+  - front: "Serverless cold start"
+    back: "A request that finds no warm instance waits for one to start; with Poisson arrivals and keep-warm time T the cold share is exp(-rate * T) for one instance."

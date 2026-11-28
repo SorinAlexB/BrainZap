@@ -1,0 +1,9 @@
+# Exercises: 15.10 Stream processing
+
+Solutions are in [`solutions/stream_solutions.py`](solutions/stream_solutions.py) and are checked by the tests. Try each one before you look. They use the code in [`src/`](src/).
+
+1. **Easy: hopping counts.** Write `hopping_counts(events, size, hop)` returning the event-time count per `(key, window)` for hopping windows. Check that for `hop` dividing `size` the counts add up to `n * size / hop`, and explain why. What is the special case `hop == size`?
+2. **Easy: catching up.** A consumer is down for `outage` seconds while the producer writes `produce_rate` records per second; afterwards the consumer reads `consume_rate` per second. Write `catch_up_time(produce_rate, consume_rate, outage)` as a formula, and `simulate_catch_up(...)` with the `Broker` that counts the seconds until `lag` reaches zero. They must agree. What happens when `consume_rate <= produce_rate`?
+3. **Medium: merging sessions.** Write `add_event_to_sessions(sessions, t, gap)` that inserts one event, possibly late, into a sorted list of sessions `(first, last, count)`, merging neighbours when the event bridges them. Check that adding events one at a time in random order gives the same sessions as `sessions(times, gap)`.
+4. **Medium: bounded deduplication.** Write `dedupe_by_id(ids, capacity)` that drops an id if it was among the last `capacity` distinct ids seen. Show a stream with duplicates that it misses. Why does this not give exactly-once by itself, and what must the sink add?
+5. **Hard: choose the watermark.** Write `smallest_bound(events, size, target_error, candidates)` that finds, by binary search over the sorted candidate bounds, the smallest watermark bound whose window-count error is at most `target_error`. Why is binary search valid (what property of the error in the bound do you rely on), and what does the answer cost in latency?

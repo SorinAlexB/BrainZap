@@ -1,0 +1,56 @@
+# Self-check for chapter 15.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Alice's write of x = 1 has returned. Afterwards Bob's read of x, sent to another replica, returns the old value. Which guarantee is broken?"
+    choices: ["Atomicity of transactions", "Linearizability", "Durability", "Isolation level read committed"]
+    answer: 1
+    why: "Linearizability requires that a read starting after a write completed sees that write or a later one. The other properties concern all-or-nothing, crash survival and concurrent transactions, not recency of a single object."
+  - q: "A database is serializable. Can a client still read a value older than a write that another client has already seen complete?"
+    choices: ["No, serializability implies real-time order", "Yes, serializability allows any serial order, with no real-time constraint", "No, but only for read-only transactions", "Yes, but only after a crash"]
+    answer: 1
+    why: "Serializability only demands that the outcome equals some serial order. Adding the real-time rule gives strict serializability. A read-only transaction may be ordered before a write that finished earlier."
+  - q: "Which statement of the CAP theorem is precise?"
+    choices: ["Every distributed database must give up one of consistency, availability and partition tolerance", "When the network partitions, a replicated read/write register cannot be both linearizable and answer every request", "A system with a healthy network cannot be both consistent and available", "CP systems never return errors"]
+    answer: 1
+    why: "The theorem concerns linearizability and availability during a partition. Partitions are not optional, so it is not a free choice of two of three, and when the network is healthy you can have both. CP systems do return errors on the minority side."
+  - q: "Lamport timestamps satisfy L(a) < L(b). What can you conclude?"
+    choices: ["a happened before b", "a and b are concurrent", "Either a happened before b or they are concurrent; b did not happen before a", "b happened before a"]
+    answer: 2
+    why: "Causality implies a smaller timestamp, so b -> a would give L(b) < L(a). A smaller stamp does not prove causality, since concurrent events also get ordered. Vector clocks distinguish the two cases."
+  - q: "Why does two-phase commit block?"
+    choices: ["Participants lock the whole database during phase 1", "A participant that voted yes cannot commit or abort alone, and if the coordinator dies before the decision reaches it, it must wait", "The coordinator waits for a majority vote", "The protocol requires synchronised clocks"]
+    answer: 1
+    why: "A yes vote is a promise to obey the decision. Without the coordinator, a prepared participant cannot know whether the decision was commit or abort. Cooperative termination helps unless every participant is merely prepared."
+  - q: "In Raft, why does a node refuse to vote for a candidate whose log is behind its own?"
+    choices: ["To keep election timeouts short", "So that every leader contains all committed entries: a committed entry is on a majority, and a majority of voters includes one that has it", "Because candidates must have the highest term", "To reduce network traffic"]
+    answer: 1
+    why: "Committed entries are stored on a majority; any winning candidate needs a majority of votes; the two majorities overlap in a node that holds the entry and will not vote for a candidate missing it. This is leader completeness."
+  - q: "Five Raft nodes have identical election timeouts and identical message delays. What happens?"
+    choices: ["The lowest id always wins", "Nodes time out together, split the vote and repeat forever; safety holds but no leader is elected", "Two leaders are elected in the same term", "The cluster elects a leader in one round trip"]
+    answer: 1
+    why: "Everyone votes for itself and refuses the others, so no one gets a majority. Randomised timeouts make simultaneous candidacies rare. Two leaders in one term is impossible because each node votes once per term."
+  - q: "How does total order broadcast relate to consensus?"
+    choices: ["It is weaker and can be built without agreement", "It is equivalent: a log of agreed values gives total order, and agreeing on the first delivered message gives consensus", "It only orders messages from one sender", "It requires synchronised physical clocks"]
+    answer: 1
+    why: "Both require agreement on one outcome that every node sees. Replicated state machines use the total order to apply the same commands everywhere, and a compare-and-set is just one more command in the log."
+
+cards:
+  - front: "Linearizability"
+    back: "Each operation appears to take effect at one instant between its call and response, in an order that is a legal single-copy run and respects real time (after a write completes, reads see it)."
+  - front: "Serializability vs linearizability"
+    back: "Serializability: transactions on many objects behave like some serial order, no real-time rule. Linearizability: recency guarantee on one object. Both together: strict serializability."
+  - front: "CAP theorem, precisely"
+    back: "In a network that can partition, a read/write register cannot be both linearizable and available (every request to a live node answered). The choice only arises during a partition."
+  - front: "Lamport clock"
+    back: "One counter per process; increment per event, stamp messages, on receive set to max(own, stamp) + 1. If a happened before b then L(a) < L(b); the converse does not hold."
+  - front: "Vector clock"
+    back: "One counter per process, merged by componentwise max. a happened before b exactly when V(a) <= V(b) componentwise and V(a) != V(b); otherwise they are concurrent."
+  - front: "Total order broadcast"
+    back: "Reliable delivery of every message to every node in the same order. Equivalent to consensus; the basis of replicated state machines."
+  - front: "Two-phase commit: the blocking problem"
+    back: "A participant that voted yes is in doubt until it hears the decision. If the coordinator dies first, it keeps its locks and waits; atomic but not live."
+  - front: "FLP result"
+    back: "No deterministic algorithm can guarantee consensus terminates in a fully asynchronous system if one process may crash. Practical algorithms stay safe always and rely on timeouts or randomness for liveness."
+  - front: "Raft vote rule"
+    back: "One vote per term, and only for a candidate whose log is at least as up to date (higher last term, or equal last term and not shorter). Guarantees leaders hold all committed entries."
+  - front: "Raft commit rule"
+    back: "The leader marks an entry committed once it is stored on a majority and belongs to the leader's current term; earlier-term entries commit indirectly."
