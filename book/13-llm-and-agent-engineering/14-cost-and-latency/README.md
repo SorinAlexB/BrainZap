@@ -270,7 +270,7 @@ route    accuracy 0.929   $2.66 per 1k queries
 cascade  accuracy 0.958   $1.73 per 1k queries
 ```
 
-Routing keeps most of the large model's accuracy at about a third of its cost. The cascade does even better here, at a quarter of the cost, and slightly beats "always large": in this simulation the two models' errors are independent, so the small model's correct answers on queries the large one would miss are kept. With real models, errors are more correlated and checks are less reliable; measure both on your own eval set ([13.13](../13-evaluating-agents/README.md)) before trusting the numbers.
+Routing keeps most of the large model's accuracy at about a third of its cost. The cascade matches "always large" here (0.958 against 0.950: with 1,000 queries that difference is noise) at a quarter of the cost. Worked out from the stand-in probabilities, the cascade's expected accuracy is about 0.4 points above the large model's, because in this simulation the two models' errors are independent, so the small model's correct answers on queries the large one would miss are kept. With real models, errors are more correlated and checks are less reliable; measure both on your own eval set ([13.13](../13-evaluating-agents/README.md)) before trusting the numbers.
 
 ### Step 7: the calculator
 
@@ -348,7 +348,7 @@ With a real API, read the counts from the response instead of estimating them. W
 import anthropic
 
 client = anthropic.Anthropic()
-MODEL = "claude-opus-5-5"          # a current model id as of late 2026; check the docs
+MODEL = "<a current Claude model id>"   # look up the current id in the provider's docs
 n = client.messages.count_tokens(model=MODEL, messages=[{"role": "user", "content": "Hello"}])
 print(n.input_tokens)              # count before you send
 

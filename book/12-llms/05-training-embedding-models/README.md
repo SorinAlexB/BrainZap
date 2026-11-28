@@ -132,11 +132,11 @@ T = 0.5
 loss = torch.nn.functional.cross_entropy(scores / T, torch.arange(6))
 loss.backward()
 manual = (torch.softmax(scores.detach() / T, dim=1) - torch.eye(6)) / (6 * T)
-print("max |autograd - formula| =", (scores.grad - manual).abs().max().item() < 1e-6)
+print("autograd matches the formula:", (scores.grad - manual).abs().max().item() < 1e-6)
 ```
 
 ```text
-max |autograd - formula| = True
+autograd matches the formula: True
 ```
 
 ### Step 3: train with in-batch negatives
@@ -257,7 +257,7 @@ hard negatives   mean recall@1   min .. max over 4 seeds
           True           0.528   0.35 .. 0.61
 ```
 
-On average the hard negatives raise recall@1 at batch 8, but the ranges of the individual runs overlap: a single run of this small experiment cannot tell the two apart, and the table is a hint, not a proof. In other settings we tried (batch 16, longer training) the average gain was absent or the sign flipped, with the occasional run that trained badly. So treat mined negatives as a tool for when negatives are scarce, and measure them with several seeds on your own data. Hard negatives are not free: mining costs a pass over the corpus, and a "hard negative" that is in fact a second correct answer (a *false negative*) pushes the model away from the truth. We built the data so this cannot happen. With real data you must filter, for example by excluding candidates that are too similar to the positive.
+On average the hard negatives raise recall@1 at batch 8, but the ranges of the individual runs overlap: a single run of this small experiment cannot tell the two apart, and the table is a hint, not a proof. So treat mined negatives as a tool for when negatives are scarce, and measure them with several seeds on your own data before relying on them. Hard negatives are not free: mining costs a pass over the corpus, and a "hard negative" that is in fact a second correct answer (a *false negative*) pushes the model away from the truth. We built the data so this cannot happen. With real data you must filter, for example by excluding candidates that are too similar to the positive.
 
 A false negative has a measurable floor. If a batch contains the true positive twice for an anchor, the best the loss can do for that row is split the probability evenly:
 
@@ -293,7 +293,7 @@ temperature  recall@1  recall@10
        0.01     0.829      0.999
 ```
 
-Both extremes are worse: at T = 0.5 the softmax is flat, so close candidates are only weakly separated in 100 steps, and at T = 0.01 it is so sharp that the gradient concentrates on one or two negatives. The middle, 0.05 to 0.2, works best here, and 0.05 is the common default. Sentence-transformers uses T = 0.05 (a scale of 20) in its default ranking loss, and the same value works here.
+Both extremes are worse than the middle. A flat softmax (T = 0.5) gives close candidates only weak separation within 100 steps, and a very sharp one (T = 0.01) puts almost all of the gradient on the one or two hardest negatives; we did not run an ablation to confirm these mechanisms. The middle, 0.05 to 0.2, works best here, and 0.05 is the common default. Sentence-transformers uses T = 0.05 (a scale of 20) in its default ranking loss, and the same value works here.
 
 ## Use it
 

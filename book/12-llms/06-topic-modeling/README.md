@@ -379,7 +379,7 @@ Our version replaced the three pieces as follows: the embedder by the encoder we
 
 ## Common mistakes
 
-- **Leaving stop words in an LDA run.** Function words are frequent in every document and form their own meaningless topic. (c-TF-IDF is much more tolerant, as step 6 shows, but removing them still helps.)
+- **Leaving stop words in an LDA run.** Function words are frequent in every document and form their own meaningless topic. (c-TF-IDF down-weights them but, as step 6 shows, still ranks them first, so remove them there too.)
 - **Reading topic indexes as meaning.** Topic 2 in one run is topic 0 in another. Compare topics by their words, and match them before comparing anything else.
 - **Choosing K by perplexity alone.** Held-out likelihood tends to keep improving with K, while humans find the topics less useful. Look at coherence and, above all, read the topics.
 - **Trusting the cluster count of HDBSCAN.** It depends on `min_cluster_size` and on the reduction step. Plot the clusters (UMAP or t-SNE in two dimensions) and read some documents of each.
@@ -390,7 +390,7 @@ Our version replaced the three pieces as follows: the embedder by the encoder we
 
 - LDA: each topic is a distribution over words, each document a mixture of topics. Collapsed Gibbs sampling resamples every token's topic with probability proportional to (n_dk + α)(n_kw + β)/(n_k + Vβ); our implementation recovers the same four themes as scikit-learn's variational LDA.
 - BERTopic-style pipeline: embed documents, reduce dimension, cluster, then describe each cluster by c-TF-IDF, W = tf · log(1 + A/f). The weighting needs only the cluster assignment, so every stage can be swapped.
-- c-TF-IDF suppresses words that every cluster uses, even without a stop-word list; plain term frequency does not.
+- c-TF-IDF down-weights words that every cluster uses (`near`, `with`), which plain term frequency does not; it does not remove the most frequent ones (`the`), so a stop-word list is still needed.
 - Evaluate with coherence (NPMI) when you have no labels and with purity or ARI when you do; coherence helps choose K but does not replace reading the topics.
 - Hard clusters are accurate when documents are about one thing; mixtures of topics favour LDA or splitting documents into smaller units. The embedding model decides what "similar" means.
 

@@ -1,0 +1,49 @@
+# Self-check for chapter 13.14. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "An agent resends its whole history at every step. How does the total number of input tokens grow with the number of steps n?"
+    choices: ["Linearly in n", "Quadratically in n", "Logarithmically in n", "It stays constant"]
+    answer: 1
+    why: "Request i sends S + i·s + (i − 1)·o tokens, so the sum over n steps contains n(n + 1)/2 and n(n − 1)/2 terms: quadratic."
+  - q: "Anthropic's default cache charges 1.25× the input price to write a prefix and 0.1× to read it. For one request that never reuses its prefix, caching:"
+    choices: ["Saves 90%", "Costs 25% more on the cached part and saves nothing", "Has no effect", "Doubles the output cost"]
+    answer: 1
+    why: "The prefix is written (1.25×) and never read. Caching pays when the prefix is reused: with these multipliers, from the second request on."
+  - q: "A prompt starts with the current timestamp, then the long fixed instructions. What is the effect on prompt caching?"
+    choices: ["None", "Every request is a cache miss, because caching matches exact prefixes and the timestamp changes the prefix", "The instructions are cached anyway", "Caching only works for the first request of the day"]
+    answer: 1
+    why: "Put stable content first and variable content last."
+  - q: "Which statement about TTFT and TPOT is correct?"
+    choices: ["A long prompt mostly raises TPOT", "A long prompt mostly raises TTFT (prefill), a long answer mostly raises total time through decode", "TTFT is independent of prompt length", "TPOT is measured before the first token"]
+    answer: 1
+    why: "Prefill processes the input in parallel and sets the time to first token; decode produces the output one token at a time, TPOT apart."
+  - q: "Why report p95 and p99 latency instead of the mean?"
+    choices: ["Percentiles are cheaper to compute", "A few slow requests drag the mean up, and the tail is what the unluckiest users experience", "The mean is always equal to the median", "Providers only publish percentiles"]
+    answer: 1
+    why: "Latency distributions have long right tails. In the chapter's sample, p99 was four times the median."
+  - q: "A service handles 20 requests per second, each taking 6 s in the system on average. About how many requests are in flight?"
+    choices: ["About 3", "About 120", "About 26", "About 6"]
+    answer: 1
+    why: "Little's law: L = λW = 20 × 6 = 120."
+  - q: "A semantic cache with threshold 0.8 answers 'How do I reset my router?' with the stored answer to 'How do I reset my password?'. What is this and how do you detect it?"
+    choices: ["A cache miss, detected by logging", "A false hit, detected by evaluating the cache on labelled pairs of same/different questions", "A feature of semantic caches", "An eviction"]
+    answer: 1
+    why: "The two questions are close in word space. The threshold trades hit rate against wrong answers, so measure precision and recall of the cache on labelled pairs."
+cards:
+  - front: "Token cost formula"
+    back: "cost = (input · p_in + output · p_out) / 10⁶, plus cache writes and reads at their own multipliers."
+  - front: "Agent loop input tokens over n steps"
+    back: "n·S + s·n(n + 1)/2 + o·n(n − 1)/2: quadratic in n."
+  - front: "TTFT and TPOT"
+    back: "Time to first token (prefill, grows with input length) and time per output token (decode)."
+  - front: "Little's law"
+    back: "L = λ · W: requests in flight = arrival rate × time in system."
+  - front: "Why percentiles"
+    back: "Latency has a long right tail; p95 and p99 show what slow requests feel like, the mean hides it."
+  - front: "Cascade cost"
+    back: "c_small + e · c_large, with e the escalation probability; cheaper than always-large when e < 1 − c_small/c_large."
+  - front: "Prompt-cache layout rule"
+    back: "Stable content first, variable content last; caching matches exact prefixes."
+  - front: "Semantic cache risk"
+    back: "False hits: similar-looking but different questions get the stored answer. Evaluate on labelled pairs."
+  - front: "Batch API"
+    back: "Asynchronous requests, results within hours, about half price at major providers (as of 2025-2026)."

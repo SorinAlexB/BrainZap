@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-Models cannot multiply words, user ids or product codes; they need numbers. Every Transformer starts with an embedding table ([9.5](../05-transformer-from-scratch/README.md)), every recommender stores one vector per user and item, and every retrieval system ([Part 13](../../13-llm-and-agent-engineering/05-reranking-and-hybrid-search/README.md)) ranks documents by the cosine between vectors. You need to know what these vectors are, why only a few rows of a 50,000-row table get a gradient each step, why similarity in an embedding space means only what the training objective made it mean, and how to tell whether a representation is any good before building on it. The last point is where real projects fail: features that are excellent for the task they were trained on can be worse than random ones for the next task.
+Models cannot multiply words, user ids or product codes; they need numbers. Every Transformer starts with an embedding table ([9.5](../05-transformer-from-scratch/README.md)), every recommender stores one vector per user and item, and every retrieval system ([Part 13](../../13-llm-and-agent-engineering/05-advanced-rag/README.md)) ranks documents by the cosine between vectors. You need to know what these vectors are, why only a few rows of a 50,000-row table get a gradient each step, why similarity in an embedding space means only what the training objective made it mean, and how to tell whether a representation is any good before building on it. The last point is where real projects fail: features that are excellent for the task they were trained on can be worse than random ones for the next task.
 
 ## Intuition
 

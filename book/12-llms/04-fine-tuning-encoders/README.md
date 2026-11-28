@@ -213,7 +213,7 @@ encoder lr  train   seen  unseen  drift
      1e-01   0.68   0.41    0.24   6.48
 ```
 
-Below about 10⁻³ everything is perfect. At 10⁻² the drift jumps to 0.7: the encoder has moved 70% of its own norm. The model still fits the training sentences, but accuracy on the unseen synonyms falls before accuracy on seen words does, a plausible reason is that the representations of `broth` and its relatives were never trained on a labelled example, so nothing in the loss protects them while the rest of the encoder moves. At 3·10⁻² the encoder has been rewritten (drift above 1) and generalisation is poor; at 10⁻¹ it cannot even fit the training set. The same pattern, with different numbers, is why published recipes use tiny learning rates for large encoders.
+Below about 10⁻³ everything is perfect. At 10⁻² the drift jumps to 0.7: the encoder has moved 70% of its own norm. The model still fits the training sentences, but accuracy on the unseen synonyms falls before accuracy on seen words does. A plausible reason is that the representations of `broth` and its relatives were never trained on a labelled example, so nothing in the loss protects them while the rest of the encoder moves. At 3·10⁻² the encoder has been rewritten (drift above 1) and generalisation is poor; at 10⁻¹ it cannot even fit the training set. The same pattern, with different numbers, is why published recipes use tiny learning rates for large encoders.
 
 ### Step 7: which vector to pool, and how many labels
 
@@ -285,7 +285,7 @@ args = TrainingArguments(output_dir="out", learning_rate=2e-5, num_train_epochs=
 # Trainer(model=model, args=args, train_dataset=..., eval_dataset=...).train()
 ```
 
-Leave the freezing loop out for full fine-tuning. Note the learning rate: 2·10⁻⁵ is a typical value for a 110-million-parameter encoder, and 10³ times smaller than the head rate we used on our toy, in line with the table in step 6.
+Leave the freezing loop out for full fine-tuning. Note the learning rate: 2·10⁻⁵ is a typical value for a 110-million-parameter encoder, and 500 times smaller than the head rate (10⁻²) we used on our toy, in line with the table in step 6.
 
 ## Common mistakes
 

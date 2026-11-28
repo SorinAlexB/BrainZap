@@ -107,7 +107,7 @@ k=1 renormalize=False  experts [[0], [3], [2], [1]]  gates [[0.644], [0.829], [0
 full softmax of token 0: [0.644, 0.237, 0.087, 0.032]
 ```
 
-With `renormalize=True` the two gates of a token sum to 1 and, for k = 1, the gate is exactly 1. With `renormalize=False` the gate is the plain softmax probability (0.64 for token 0 with k = 1, because the other three experts together hold the remaining 36% of the probability). The tie in token 2 is broken by `topk` (lowest index first), which is why the router should have a little noise or a deterministic tie rule in a real system.
+With `renormalize=True` the two gates of a token sum to 1 and, for k = 1, the gate is exactly 1. With `renormalize=False` the gate is the plain softmax probability (0.64 for token 0 with k = 1, because the other three experts together hold the remaining 36% of the probability). The tie in token 2 is broken arbitrarily by `topk` (here it picked experts 2 and 3, not 0 and 1), which is why a real system needs a deterministic tie rule or a little noise in the router.
 
 ### Step 2: why Switch scales by the probability
 
@@ -222,7 +222,7 @@ capacity factor  capacity  dropped (random routing)  dropped (skewed)
 skewed load shares: [0.547, 0.068, 0.07, 0.061, 0.067, 0.043, 0.068, 0.075]
 ```
 
-Even with perfectly *random* routing, a capacity factor of 1 drops several per cent of the tokens, because chance fluctuations push some experts above the average. A factor around 1.25 to 1.5 removes most of that. The skewed router needs a factor of 4 or more to drop little: this is the practical reason for the balancing loss, since a collapsed router forces either big buffers or many dropped tokens.
+Even with perfectly *random* routing, a capacity factor of 1 drops a few per cent of the tokens, because chance fluctuations push some experts above the average. A factor around 1.25 to 1.5 removes most of that. The skewed router needs a factor of 4 or more to drop little: this is the practical reason for the balancing loss, since a collapsed router forces either big buffers or many dropped tokens.
 
 ### Step 6: counting parameters
 
@@ -251,7 +251,7 @@ one expert: 18672  active per token with k = 2 : 37536 (50% of the layer)
 Mixtral 8x7B  total 46.70 B parameters, active per token 12.88 B
 ```
 
-These match the 46.7 billion total and 12.9 billion active parameters reported in the Mixtral paper (norm weights, about 0.5 million in all, are left out here). The model is called "8x7B" but is not eight 7B models: the attention and embeddings are shared, and only the feed-forward layers are replicated. To serve it, all 46.7 billion parameters must be in memory (about 93 GB in 16-bit precision), while each token costs the compute of a model of about 13 billion.
+These match the 46.7 billion total and 12.9 billion active parameters reported in the Mixtral paper (norm weights, about 0.27 million in all, are left out here). The model is called "8x7B" but is not eight 7B models: the attention and embeddings are shared, and only the feed-forward layers are replicated. To serve it, all 46.7 billion parameters must be in memory (about 93 GB in 16-bit precision), while each token costs the compute of a model of about 13 billion.
 
 ### Step 7: train a dense model and two MoE models
 
@@ -285,7 +285,7 @@ MoE 4 experts, top-1                  173,280     2.145  1.028
 MoE 4 experts, top-2, d_ff=96          98,784     2.106  1.025
 ```
 
-Both MoE models reach a lower validation loss than the dense model with the same active feed-forward size, and the balance loss stays close to its floor of 1, meaning the load is spread. They have more total parameters (the MoE layers are 4 times larger), which is the capacity the router lets them use at no extra compute per token. This is one seed on a tiny model: the gap is a real effect in direction, but do not read its size as a general result. In the literature the advantage appears at equal *training compute* and grows with scale ([Fedus et al. 2022](#references)).
+Both MoE models reach a lower validation loss than the dense model with the same active feed-forward size, and the balance loss stays close to its floor of 1, meaning the load is spread. They have more total parameters (the feed-forward layers hold 4 times as many weights in the top-1 model and 2 times as many in the top-2 model), which is the capacity the router lets them use at no extra compute per token. This is one seed on a tiny model: the gap is a real effect in direction, but do not read its size as a general result. In the literature the advantage appears at equal *training compute* and grows with scale ([Fedus et al. 2022](#references)).
 
 ### Step 8: what the balancing weight does
 

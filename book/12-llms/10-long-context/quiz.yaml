@@ -1,0 +1,49 @@
+# Self-check for chapter 12.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In RoPE, a query at position m and a key at position n are each rotated before the dot product. What does the resulting score depend on?"
+    choices: ["m and n separately", "Only m − n (together with the query and key vectors)", "Only n", "Only the vector lengths"]
+    answer: 1
+    why: "Rotating by m·θ and n·θ and taking the dot product leaves a rotation by (m − n)·θ in each pair, so absolute positions cancel."
+  - q: "A model with d_model = 2048 is run on a 4,000-token input. Roughly how do its attention FLOPs (4n²d) compare with the feed-forward and projection FLOPs (24nd²)?"
+    choices: ["Attention is about 10 times larger", "Attention is about one third of the other FLOPs (n / 6d is about 0.33)", "They are equal", "Attention is negligible, below 1%"]
+    answer: 1
+    why: "The ratio is 4n²d / 24nd² = n / (6d) = 4000 / 12288, about 0.33. Attention only dominates beyond n = 6d."
+  - q: "A RoPE model trained on 4,096 tokens is run on 16,384 tokens with no change. Why does quality typically drop?"
+    choices: ["The slow-rotating pairs reach angles never seen in training", "RoPE has no parameters, so it cannot learn longer text", "Softmax overflows beyond 4,096 tokens", "The rotation changes the vector norms at long distances"]
+    answer: 0
+    why: "Pairs whose wavelength exceeds the trained length have covered only part of a turn; beyond it they reach new angles. Rotations preserve norms, and softmax does not care about length."
+  - q: "Position interpolation with a trained length L and a target length L′ feeds the model which positions?"
+    choices: ["p · L′ / L", "p · L / L′", "p mod L", "p − L"]
+    answer: 1
+    why: "Positions are scaled down by L/L′ so that the largest position presented is about L, inside the trained range. A short fine-tune is normally needed to recover quality."
+  - q: "A sliding window of W = 512 tokens is used in each of 12 layers. What is the largest distance information can travel from the input to the last position's output?"
+    choices: ["512", "12 · 511 = 6,132", "512²", "12 · 512 · 512"]
+    answer: 1
+    why: "Each layer extends the reach by W − 1 tokens, so after 12 layers the reach is 12 · (W − 1). It is a bound on where information can come from, not a guarantee of recall."
+  - q: "A model has 64 query heads, 8 key-value heads, 80 layers and head dimension 128. If you size its KV cache using 64 heads, by what factor do you overestimate?"
+    choices: ["1 (no error)", "8", "64", "80"]
+    answer: 1
+    why: "Cache size is proportional to the number of key-value heads. With grouped-query attention it is 8, so using 64 gives 64 / 8 = 8 times too much."
+  - q: "Which statement about 'lost in the middle' (Liu et al.) is supported?"
+    choices: ["Every long-context model forgets the middle of its input", "For the models and tasks tested, accuracy was highest when the relevant passage was at the start or end of the input and lower in the middle", "The effect is caused by RoPE", "Longer-window models were clearly better at using long inputs"]
+    answer: 1
+    why: "The paper reports a U-shaped dependence on position for the tested models in multi-document QA and key-value retrieval. It does not identify RoPE as the cause, and it found longer-window models were not clearly better on these tasks."
+cards:
+  - front: "Attention vs other FLOPs per block"
+    back: "Attention ≈ 4n²d, projections and feed-forward ≈ 24nd². Equal at n = 6d."
+  - front: "RoPE in one sentence"
+    back: "Rotate each pair of query and key coordinates by an angle position · θ_i, with θ_i = base^(−2i/d); the score then depends on the distance between positions."
+  - front: "Why does a RoPE model degrade beyond its trained length?"
+    back: "Pairs with wavelength longer than the trained length reach angles never seen in training."
+  - front: "Position interpolation"
+    back: "Feed positions scaled by L/L′ so they stay inside the trained range; fine-tune briefly. Chen et al. 2023."
+  - front: "Sliding-window attention: cost and reach"
+    back: "Cost about 4nWd per layer, linear in n. Information reaches ℓ(W − 1) tokens back after ℓ layers; the cache is a ring buffer of W entries."
+  - front: "KV cache bytes"
+    back: "2 · layers · kv_heads · head_dim · tokens · batch · bytes per value."
+  - front: "Grouped-query attention and the cache"
+    back: "Several query heads share one key-value head, so the cache shrinks by heads / kv_heads."
+  - front: "What FlashAttention changes"
+    back: "It computes exact attention without storing the n × n score matrix (memory linear in n); FLOPs stay quadratic."
+  - front: "Lost in the middle"
+    back: "Liu et al. 2023: for the tested models, accuracy was highest when the evidence was at the start or end of the input, lowest in the middle."
