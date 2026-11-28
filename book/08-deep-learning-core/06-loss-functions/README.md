@@ -73,13 +73,13 @@ dCE/dz   = p − onehot(y)
 
 Compute ln Σ exp(zₖ) as m + ln Σ exp(zₖ − m) with m = max z (the log-sum-exp trick), so nothing overflows. PyTorch's `F.cross_entropy` takes logits and does exactly this; `F.nll_loss` takes log-probabilities you computed yourself.
 
-More generally, if the target is a distribution q over classes rather than one label, CE(q, p) = −Σₖ qₖ ln pₖ, and ([3.14](../../03-probability-and-statistics/14-information-theory/README.md))
+More generally, if the target is a distribution t over classes rather than one label, H(t, p) = −Σₖ tₖ ln pₖ, and ([3.14](../../03-probability-and-statistics/14-information-theory/README.md))
 
 ```text
-CE(q, p) = H(q) + KL(q ‖ p)
+H(t, p) = H(t) + KL(t ‖ p)
 ```
 
-where H(q) = −Σ qₖ ln qₖ is the entropy of the target and KL(q ‖ p) = Σ qₖ ln(qₖ/pₖ) ≥ 0. The targets are fixed, so minimising cross-entropy is minimising the KL divergence from the target distribution to the model's. With one-hot targets H(q) = 0 and the two are equal.
+where H(t) = −Σ tₖ ln tₖ is the entropy of the target and KL(t ‖ p) = Σ tₖ ln(tₖ/pₖ) ≥ 0. The targets are fixed, so minimising cross-entropy is minimising the KL divergence from the target distribution to the model's. With one-hot targets H(t) = 0 and the two are equal. Notation: chapter [3.14](../../03-probability-and-statistics/14-information-theory/README.md) writes the cross-entropy H(p, q) with p the data or target and q the model; here the model's softmax output is p, as in PyTorch, and the target is t, so the same quantity is H(t, p). Read the first slot as the target in both.
 
 **A sanity check worth memorising.** A freshly initialised classifier with small logits predicts nearly uniform probabilities 1/K, so its cross-entropy should start near ln K: 0.693 for 2 classes, 2.303 for 10, 6.908 for 1,000. A first loss far from ln K means a bug or a bad initialisation ([8.11](../11-training-recipes-and-debugging/README.md)).
 
@@ -88,10 +88,10 @@ where H(q) = −Σ qₖ ln qₖ is the entropy of the target and KL(q ‖ p) = �
 With one-hot targets, CE keeps decreasing as z_y − z_k grows, so a network that classifies the training set perfectly is still pushed to make its logits ever larger and its probabilities ever more extreme. **Label smoothing** with parameter ε replaces the one-hot target by
 
 ```text
-q = (1 − ε) · onehot(y) + ε / K
+t = (1 − ε) · onehot(y) + ε / K
 ```
 
-Now the loss is minimised when p = q exactly, which needs only a finite logit gap: ln[(1 − ε + ε/K) / (ε/K)]. For K = 10 and ε = 0.1 that is ln(0.91/0.01) = ln 91 ≈ 4.51. The gradient becomes p − q.
+Now the loss is minimised when p = t exactly, which needs only a finite logit gap: ln[(1 − ε + ε/K) / (ε/K)]. For K = 10 and ε = 0.1 that is ln(0.91/0.01) = ln 91 ≈ 4.51. The gradient becomes p − t.
 
 ## Build it
 
@@ -175,20 +175,20 @@ logits0 = 0.01 * rng.normal(size=(1000, 10))       # a fresh classifier: tiny lo
 labels = rng.integers(0, 10, size=1000)
 print(f"CE at initialisation: {cross_entropy(logits0, labels):.4f}  vs ln 10 = {np.log(10):.4f}")
 
-q = np.array([[0.7, 0.2, 0.1]])                    # a soft target
+t = np.array([[0.7, 0.2, 0.1]])                    # a soft target
 logits = np.array([[2.0, 0.5, -1.0]])
 p = np.exp(log_softmax(logits))
-ce_soft = -(q * log_softmax(logits)).sum()
-print(f"CE(q, p) = {ce_soft:.6f}")
-print(f"H(q) + KL(q||p) = {entropy(q)[0] + kl_divergence(q, p)[0]:.6f}")
+ce_soft = -(t * log_softmax(logits)).sum()
+print(f"H(t, p) = {ce_soft:.6f}")
+print(f"H(t) + KL(t||p) = {entropy(t)[0] + kl_divergence(t, p)[0]:.6f}")
 ```
 
 Expected output:
 
 ```text
 CE at initialisation: 2.3025  vs ln 10 = 2.3026
-CE(q, p) = 0.841311
-H(q) + KL(q||p) = 0.841311
+H(t, p) = 0.841311
+H(t) + KL(t||p) = 0.841311
 ```
 
 ### Step 5: label smoothing keeps the logits finite
@@ -213,7 +213,7 @@ eps=0.1: logit gap after 5000 steps 4.511, loss 0.5003
 predicted optimal gap for eps=0.1: ln(0.91/0.01) = 4.511
 ```
 
-Without smoothing the gap keeps growing (run longer and it grows further, roughly like the log of the number of steps). With smoothing it settles at the predicted value. The smoothed loss does not go to 0: its minimum is the entropy of q, here 0.5003.
+Without smoothing the gap keeps growing (run longer and it grows further, roughly like the log of the number of steps). With smoothing it settles at the predicted value. The smoothed loss does not go to 0: its minimum is the entropy of t, here 0.5003.
 
 ## Use it
 

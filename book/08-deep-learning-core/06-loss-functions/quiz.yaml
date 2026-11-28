@@ -20,10 +20,10 @@ quiz:
     choices: ["A softmax applied before nn.CrossEntropyLoss, which applies log-softmax again", "Learning rate too low", "Label smoothing of 0.1", "Too few epochs"]
     answer: 0
     why: "With probabilities fed as logits the best achievable loss is -1 + ln(e + 9) = 1.461. Label smoothing 0.1 would plateau near 0.50 instead."
-  - q: "Cross-entropy CE(q, p) equals H(q) + KL(q || p). Why does minimising CE over the model p minimise the KL divergence?"
-    choices: ["Because H(q) is always zero", "Because H(q) depends only on the fixed targets, not on the model", "Because KL is always smaller than CE", "It does not"]
+  - q: "Cross-entropy H(t, p) equals H(t) + KL(t || p). Why does minimising CE over the model p minimise the KL divergence?"
+    choices: ["Because H(t) is always zero", "Because H(t) depends only on the fixed targets, not on the model", "Because KL is always smaller than CE", "It does not"]
     answer: 1
-    why: "The entropy of the targets is a constant with respect to the model parameters, so CE and KL differ by a constant. For one-hot targets H(q) = 0."
+    why: "The entropy of the targets is a constant with respect to the model parameters, so CE and KL differ by a constant. For one-hot targets H(t) = 0."
   - q: "What does label smoothing with eps = 0.1 and K = 10 change about the optimum?"
     choices: ["Nothing", "The optimum is the uniform distribution", "It removes the need for softmax", "The optimal predicted probabilities become 0.91 for the true class and 0.01 for the others, so logits stop growing"]
     answer: 3
@@ -32,7 +32,7 @@ cards:
   - front: "Stable binary cross-entropy from a logit z"
     back: "max(z, 0) - y z + ln(1 + exp(-|z|)); gradient sigmoid(z) - y."
   - front: "Gradient of softmax cross-entropy w.r.t. logits"
-    back: "softmax(z) - onehot(y) (minus the smoothed target q with label smoothing)."
+    back: "softmax(z) - onehot(y) (minus the smoothed target t with label smoothing)."
   - front: "MSE vs MAE: what they estimate"
     back: "MSE -> conditional mean; MAE -> conditional median."
   - front: "Huber loss"
@@ -40,8 +40,8 @@ cards:
   - front: "Expected initial cross-entropy for K classes"
     back: "About ln K (2.303 for K = 10)."
   - front: "Cross-entropy decomposition"
-    back: "CE(q, p) = H(q) + KL(q || p)."
+    back: "H(t, p) = H(t) + KL(t || p)."
   - front: "Label smoothing target"
-    back: "q = (1 - eps) onehot(y) + eps / K."
+    back: "t = (1 - eps) onehot(y) + eps / K."
   - front: "F.kl_div argument convention"
     back: "input = model log-probabilities, target = probabilities; computes KL(target || model); use reduction='batchmean'."

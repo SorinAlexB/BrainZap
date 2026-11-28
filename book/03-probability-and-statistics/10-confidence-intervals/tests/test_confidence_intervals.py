@@ -44,7 +44,7 @@ def test_t_interval_coverage_is_nominal():
 def test_bootstrap_interval_close_to_scipy_percentile():
     x = rng.exponential(2.0, size=40)
     ours = bootstrap_percentile_interval(x, n_boot=20_000)
-    res = stats.bootstrap((x,), np.mean, method="percentile", n_resamples=20_000, random_state=3)
+    res = stats.bootstrap((x,), np.mean, method="percentile", n_resamples=20_000, rng=np.random.default_rng(3))
     assert ours == pytest.approx((res.confidence_interval.low, res.confidence_interval.high), abs=0.05)
     assert ours[0] < x.mean() < ours[1]
 

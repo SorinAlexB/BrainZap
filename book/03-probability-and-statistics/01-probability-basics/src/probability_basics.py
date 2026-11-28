@@ -96,7 +96,7 @@ def smallest_group_for(p_target: float, days: int = 365) -> int:
     return k
 
 
-def union_prob(probs_of_intersections: dict) -> float:
+def union_prob(probs_of_intersections: dict) -> Fraction | float:
     """Inclusion-exclusion: P(A1 or ... or An) from P of every non-empty intersection.
 
     Keys are frozensets of event labels; the value is P(intersection of those events).

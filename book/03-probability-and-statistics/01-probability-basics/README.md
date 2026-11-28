@@ -112,6 +112,8 @@ P(at least one 6) = 11/36
 
 Check the last one with the rules instead of counting. Let A = "red die is 6", B = "blue die is 6". Inclusion-exclusion gives 1/6 + 1/6 − 1/36 = 11/36. The tempting answer 1/6 + 1/6 = 12/36 counts (6, 6) twice.
 
+The same rule for any number of events is `union_prob` in [`src/probability_basics.py`](src/probability_basics.py) (exercise 1 uses it). It takes a dict whose keys are `frozenset`s of event labels and whose values are the probability of that intersection, for example `{frozenset("A"): pa, frozenset("B"): pb, frozenset("AB"): pab}`, and adds and subtracts them with alternating signs.
+
 ### Step 2: the same answers by simulation
 
 Now roll the dice on a computer. `rng.integers(1, 7, size=(n, 2))` draws n rows of two dice; the upper limit 7 is excluded.

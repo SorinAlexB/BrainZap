@@ -229,7 +229,7 @@ symmetric: True
 eigenvalues: [0.0238 0.0782 0.2427 4.2282]
 ```
 
-All eigenvalues are non-negative, as the proof vᵀSv = (sample variance of Xv) ≥ 0 requires. The large off-diagonal entry between petal length and petal width (columns 3 and 4) says they rise together.
+All eigenvalues are non-negative, as the proof vᵀSv = (sample variance of Xv) ≥ 0 requires. The large off-diagonal entry between petal length and petal width (columns 3 and 4) says they rise together. Covariance size depends on units; the unit-free strength is the correlation, 0.96 here (computed in Use it).
 
 ### Step 5: covariance under a linear map
 

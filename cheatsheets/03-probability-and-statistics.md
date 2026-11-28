@@ -3,17 +3,17 @@
 ## Formulas (all symbols defined)
 - **Probability rules**: P(Aᶜ) = 1 − P(A); P(A ∪ B) = P(A) + P(B) − P(A ∩ B); P(∪ Aᵢ) ≤ Σ P(Aᵢ). Monte Carlo standard error for a probability: √(p(1−p)/n).
 - **Conditional and Bayes**: P(A | B) = P(A ∩ B)/P(B); total probability P(E) = Σ P(E | Hᵢ) P(Hᵢ); posterior = likelihood × prior / evidence; posterior odds = prior odds × likelihood ratio. Independence: P(A ∩ B) = P(A) P(B).
-- **CDF** F(x) = P(X ≤ x); F′ = f; P(a < X ≤ b) = F(b) − F(a). Inverse transform: F⁻¹(U) has CDF F for U ~ Uniform(0, 1).
+- **CDF** F(x) = P(X ≤ x); F′ = f (continuous X); P(a < X ≤ b) = F(b) − F(a). Inverse transform: F⁻¹(U) has CDF F for U ~ Uniform(0, 1).
 - **Moments**: E[X] = Σ x p(x); Var[X] = E[X²] − μ²; Var[aX + b] = a² Var[X]; Cov[X, Y] = E[(X − μₓ)(Y − μ_y)]; Corr = Cov/(sd·sd) ∈ [−1, 1]; Σ = E[(x − μ)(x − μ)ᵀ], Cov[Ax + b] = AΣAᵀ. Sample variance divides by n − 1 (unbiased); the MLE divides by n.
 - **Distributions**: binomial mean np, variance np(1 − p); Poisson mean = variance = λ; exponential mean 1/λ, memoryless; normal z = (x − μ)/σ, 68.3/95.4/99.7% within 1/2/3 σ, 95% within ±1.96σ.
 - **Multivariate Gaussian**: N(x | μ, Σ) = (2π)^(−d/2) det(Σ)^(−1/2) exp(−½ Δ²), Δ² = (x − μ)ᵀΣ⁻¹(x − μ); sample with μ + Lz where Σ = LLᵀ and z ~ N(0, I); conditional mean μ_a + Σ_ab Σ_bb⁻¹(x_b − μ_b), covariance Σ_aa − Σ_ab Σ_bb⁻¹ Σ_ba.
 - **LLN and CLT**: sd[X̄ₙ] = σ/√n; Markov P(X ≥ a) ≤ E[X]/a; Chebyshev P(|X − μ| ≥ kσ) ≤ 1/k²; CLT √n(X̄ₙ − μ)/σ → N(0, 1). Approximate 95% interval X̄ₙ ± 1.96·s/√n.
 - **Intervals**: σ unknown, x̄ ± t₁₋α/₂, n−1 · s/√n; width ∝ 1/√n. Bootstrap: B resamples with replacement, each holds about 63.2% of distinct points.
-- **MLE/MAP**: L(θ) = Π p(xᵢ | θ); Bernoulli p̂ = k/n; Beta(2, 2) prior gives (k + 1)/(n + 2); ridge is MAP with w ~ N(0, b²I) and λ = σ²/b²; Laplace prior gives the lasso.
+- **MLE/MAP**: L(θ) = Π p(xᵢ | θ); Bernoulli p̂ = k/n; Beta(2, 2) prior gives (k + 1)/(n + 2); ridge is MAP with w ~ N(0, τ²I) and λ = σ²/τ² (sklearn `Ridge(alpha=λ)`, objective ‖y − Xw‖² + λ‖w‖²); Laplace prior gives the lasso.
 - **Testing**: chi-square Σ(O − E)²/E, df (r − 1)(c − 1); permutation p = (b + 1)/(B + 1); n per group ≈ 2(z₁₋α/₂ + z_power)²/d² (about 64 for d = 0.5 at 80% power); Bonferroni p ≤ α/m.
 - **Regression inference**: β̂ = (XᵀX)⁻¹Xᵀy, Cov(β̂) = σ²(XᵀX)⁻¹, σ̂² = RSS/(n − p); R² = 1 − RSS/TSS; VIF = 1/(1 − Rⱼ²).
 - **Bayes with Beta**: Beta(a, b) prior + k of n successes → Beta(a + k, b + n − k).
-- **Information**: H(p) = −Σ p log p; H(p, q) = −Σ p log q; KL(p‖q) = H(p, q) − H(p) ≥ 0; perplexity = exp(cross-entropy); I(X; Y) = H(X) − H(X | Y).
+- **Information**: H(p) = −Σ p log p; H(p, q) = −Σ p log q (p = data/target, q = model); KL(p‖q) = H(p, q) − H(p) ≥ 0; perplexity = exp(cross-entropy); I(X; Y) = H(X) − H(X | Y).
 - **Causal**: ATE = E[Y(1) − Y(0)]; backdoor: P(y | do(t)) = Σ_z P(y | t, z) P(z); propensity e(x) = P(T = 1 | x).
 
 ## Use X when

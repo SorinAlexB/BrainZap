@@ -110,19 +110,19 @@ Linear regression with Gaussian noise: yᵢ = wᵀxᵢ + εᵢ with εᵢ ~ N(0,
 ℓ(w) = −(1/(2σ²)) ‖y − Xw‖² + const
 ```
 
-so the MLE minimizes ‖y − Xw‖²: ordinary least squares, solved by w = (XᵀX)⁻¹Xᵀy. Now add the prior w ~ N(0, b²I), whose log-density is −‖w‖²/(2b²) + const. The MAP minimizes
+so the MLE minimizes ‖y − Xw‖²: ordinary least squares, solved by w = (XᵀX)⁻¹Xᵀy. Now add the prior w ~ N(0, τ²I), whose log-density is −‖w‖²/(2τ²) + const. The MAP minimizes
 
 ```text
-(1/(2σ²)) ‖y − Xw‖² + (1/(2b²)) ‖w‖²
+(1/(2σ²)) ‖y − Xw‖² + (1/(2τ²)) ‖w‖²
 ```
 
 Multiply by 2σ² (which does not move the minimum):
 
 ```text
-‖y − Xw‖² + λ ‖w‖²       with   λ = σ² / b²
+‖y − Xw‖² + λ ‖w‖²       with   λ = σ² / τ²
 ```
 
-That is **ridge regression** ([6.4](../../06-classical-ml/04-regularization/README.md)). Setting the gradient to zero gives w = (XᵀX + λI)⁻¹Xᵀy. A tight prior (small b²) means a large penalty λ; a flat prior (b² → ∞) means λ → 0 and back to least squares. The same argument with a Laplace prior, density ∝ exp(−|w|/s), gives an L1 penalty: the lasso.
+That is **ridge regression** ([6.4](../../06-classical-ml/04-regularization/README.md)); scikit-learn's `Ridge` and chapter 6.4 call the penalty α instead of λ, with the same objective ‖y − Xw‖² + α‖w‖². (`Lasso` and `ElasticNet` divide the squared error by 2n, so their α is on a different scale.) Setting the gradient to zero gives w = (XᵀX + λI)⁻¹Xᵀy. A tight prior (small τ²) means a large penalty λ; a flat prior (τ² → ∞) means λ → 0 and back to least squares. These formulas have no intercept. With an intercept, give it a flat prior (do not penalise it), which is what `Ridge(fit_intercept=True)` does by centring X and y. The same argument with a Laplace prior, density ∝ exp(−|w|/s), gives an L1 penalty: the lasso.
 
 ## Build it
 
@@ -241,17 +241,17 @@ w_true = np.array([3.0, -2.0, 0.0, 0.0, 1.0])
 y = X @ w_true + rng.normal(0, np.sqrt(sigma2), size=n)
 
 print("MLE (OLS):      ", np.round(linreg_mle(X, y), 3))
-for b2 in [10.0, 1.0, 0.1]:
-    print(f"MAP b^2={b2:<5}:", np.round(linreg_map(X, y, sigma2, b2), 3), f" lambda={sigma2 / b2:g}")
+for tau2 in [10.0, 1.0, 0.1]:
+    print(f"MAP tau^2={tau2:<5}:", np.round(linreg_map(X, y, sigma2, tau2), 3), f" lambda={sigma2 / tau2:g}")
 ```
 
 Expected output:
 
 ```text
 MLE (OLS):       [ 2.831 -2.415 -0.096  0.139  0.687]
-MAP b^2=10.0 : [ 2.776 -2.343 -0.068  0.109  0.669]  lambda=0.4
-MAP b^2=1.0  : [ 2.363 -1.868  0.084 -0.075  0.534]  lambda=4
-MAP b^2=0.1  : [ 0.986 -0.697  0.168 -0.267  0.158]  lambda=40
+MAP tau^2=10.0 : [ 2.776 -2.343 -0.068  0.109  0.669]  lambda=0.4
+MAP tau^2=1.0  : [ 2.363 -1.868  0.084 -0.075  0.534]  lambda=4
+MAP tau^2=0.1  : [ 0.986 -0.697  0.168 -0.267  0.158]  lambda=40
 ```
 
 The tighter the prior around zero, the smaller the weight vector: its length ‖w‖ falls as λ grows. Individual weights need not shrink one by one (the third and fourth even grow in size at λ = 40), because ridge shrinks w along the principal directions of X, not coordinate by coordinate. The large true weights 3 and −2 are pulled hardest in absolute terms.
@@ -275,10 +275,10 @@ def gaussian_nll(theta, x):
 res = optimize.minimize(gaussian_nll, x0=[150.0, 1.0], args=(heights,))
 print(f"optimize: mu={res.x[0]:.3f}, sigma^2={np.exp(res.x[1])**2:.3f}")
 
-# 3. Ridge with alpha = sigma^2 / b^2 and no intercept equals our MAP.
-for b2 in [10.0, 1.0, 0.1]:
-    sk = Ridge(alpha=sigma2 / b2, fit_intercept=False).fit(X, y).coef_
-    assert np.allclose(sk, linreg_map(X, y, sigma2, b2))
+# 3. Ridge with alpha = sigma^2 / tau^2 and no intercept equals our MAP.
+for tau2 in [10.0, 1.0, 0.1]:
+    sk = Ridge(alpha=sigma2 / tau2, fit_intercept=False).fit(X, y).coef_
+    assert np.allclose(sk, linreg_map(X, y, sigma2, tau2))
 print("sklearn Ridge matches linreg_map for all three priors")
 ```
 
@@ -298,14 +298,14 @@ Notice the trick in part 2: we optimized log σ instead of σ. The MLE does not 
 - **Reading the likelihood as a probability of θ.** L(θ) = p(data | θ) is a function of θ but not a distribution over it. Only the posterior p(θ | data) is, and that needs a prior.
 - **Trusting the MLE on tiny samples.** Zero events gives p̂ = 0, which makes log-loss infinite on the first test event. Smoothing (a MAP estimate) or more data fixes it.
 - **Forgetting that MAP depends on the parameterization.** The mode of a density moves when you change variables (for example, from σ to log σ), because densities pick up a Jacobian factor. The MLE does not have this problem. MAP is also a single point: it throws away the uncertainty that the full posterior in [3.13](../13-bayesian-inference/README.md) keeps.
-- **Applying ridge without scaling features.** The prior N(0, b²I) says every weight has the same scale. If one feature is in metres and another in millimetres, that is false, and the penalty hits them unevenly. Standardize first.
+- **Applying ridge without scaling features.** The prior N(0, τ²I) says every weight has the same scale. If one feature is in metres and another in millimetres, that is false, and the penalty hits them unevenly. Standardize first.
 
 ## Summary
 
 - Likelihood L(θ) = Π p(xᵢ | θ) is a function of the parameter with data fixed; maximize its log.
 - Bernoulli MLE: p̂ = k/n. Gaussian MLE: μ̂ = x̄ and σ̂² = (1/n)Σ(xᵢ − x̄)², which is biased by a factor (n − 1)/n.
 - MAP maximizes log-likelihood + log-prior. A Beta(a, b) prior adds a − 1 and b − 1 pseudo-counts; Beta(2, 2) gives Laplace smoothing (k + 1)/(n + 2).
-- Least squares is Gaussian MLE; ridge regression is MAP with prior w ~ N(0, b²I) and λ = σ²/b². A Laplace prior gives the lasso.
+- Least squares is Gaussian MLE; ridge regression is MAP with prior w ~ N(0, τ²I) and λ = σ²/τ². A Laplace prior gives the lasso.
 - With lots of data the prior's influence fades and MAP approaches MLE.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).

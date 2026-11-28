@@ -84,7 +84,7 @@ def test_permutation_test_any_statistic():
     med = lambda a, b: np.median(a) - np.median(b)
     obs, p = permutation_test_stat(x, y, med, n_perm=3000)
     assert obs == pytest.approx(np.median(x) - np.median(y))
-    ref = stats.permutation_test((x, y), med, n_resamples=3000, random_state=1).pvalue
+    ref = stats.permutation_test((x, y), med, n_resamples=3000, rng=np.random.default_rng(1)).pvalue
     assert p == pytest.approx(ref, abs=0.02)
 
 

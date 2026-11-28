@@ -1,5 +1,6 @@
 # Checkpoint for Part 3. Take it after the part, from memory. `answer` is the 0-based index.
-# 10 or more right: go on. Fewer: reread the chapters named in the `why` of your misses.
+# 15 questions, one per chapter; the two marked (Deep track) test the Deep chapters 3.12 and 3.15.
+# Full path: 12 or more right of 15. Fast track: 10 or more right of the 13 unmarked questions. Fewer: reread the chapters named in the `why` of your misses.
 quiz:
   - q: "You simulate an event 40,000 times and it happens in half of the runs. What is the standard error of your estimate of its probability?"
     choices: ["0.0025", "0.025", "0.000125", "0.5"]
@@ -37,15 +38,27 @@ quiz:
     choices: ["(k + 1)/(n + 2)", "k/n", "1/2", "k/(n - 1)"]
     answer: 1
     why: "Maximising k log p + (n - k) log(1 - p) gives p = k/n. (k + 1)/(n + 2) is the posterior mean under a uniform Beta(1, 1) prior. Chapters 3.9 and 3.13."
+  - q: "You observe 0 failures in 50 independent trials. The Wald interval p_hat +/- 1.96 sqrt(p_hat (1 - p_hat)/n) for the failure rate is:"
+    choices: ["[0, 0.06], the rule of three", "[0, 0.5]", "[0, 0], zero width, although a failure rate of 0 is not certain", "Undefined, because p_hat = 0"]
+    answer: 2
+    why: "With p_hat = 0 the standard error is 0, so the Wald interval collapses to a single point. The Wilson interval, which inverts the score test, gives about [0, 0.071] here. Chapter 3.10."
   - q: "You run 20 independent tests, all with true null hypotheses, at alpha = 0.05. What is the probability of at least one false positive?"
     choices: ["About 0.64", "0.05", "1.0", "0.95"]
     answer: 0
     why: "1 - 0.95^20 = 0.64. This is why multiple-testing corrections such as Bonferroni (use alpha/20) exist. Chapter 3.11."
-  - q: "In a regression of y on x, the residual spread grows with x (heteroscedasticity). What goes wrong with the default OLS output?"
+  - q: "A Beta(2, 2) prior on P(heads) is updated with 3 heads and 1 tail, and then with 1 head and 3 tails. What is the posterior?"
+    choices: ["Beta(4, 4)", "Beta(6, 6)", "Beta(8, 8)", "It depends on the order of the two batches"]
+    answer: 1
+    why: "Each head adds 1 to the first parameter and each tail adds 1 to the second, so the totals are 2 + 4 = 6 and 2 + 4 = 6. Sequential and batch updating agree and the order does not matter. Chapter 3.13."
+  - q: "A binary classifier gives probability 0.5 to the true label on every example. Its average log loss, with the natural logarithm, is:"
+    choices: ["0.5", "0.25", "1", "0.693"]
+    answer: 3
+    why: "-ln(0.5) = ln 2 = 0.693 nats on every example. It equals 1 bit if you use log base 2 instead, the entropy of a fair coin. Chapter 3.14."
+  - q: "(Deep track) In a regression of y on x, the residual spread grows with x (heteroscedasticity). What goes wrong with the default OLS output?"
     choices: ["The coefficient estimates become biased", "The default standard errors, and so the t-tests and intervals, can be wrong", "R^2 becomes negative", "Nothing"]
     answer: 1
-    why: "OLS coefficients stay unbiased, but the classical standard-error formula assumes constant variance; use robust (sandwich) standard errors. Chapter 3.12."
-  - q: "Treatment is more often given to sicker patients, and sicker patients do worse. The raw comparison shows treated patients doing worse. What is the right move?"
+    why: "OLS coefficients stay unbiased, but the classical standard-error formula assumes constant variance; use robust (sandwich) standard errors. Chapter 3.12 (Deep)."
+  - q: "(Deep track) Treatment is more often given to sicker patients, and sicker patients do worse. The raw comparison shows treated patients doing worse. What is the right move?"
     choices: ["Conclude the treatment harms", "Increase the sample size", "Report the p-value of the raw difference", "Adjust for severity (a confounder) or randomise treatment"]
     answer: 3
-    why: "Severity causes both treatment and outcome, so it confounds the comparison. More data only makes the biased estimate more precise. Chapter 3.15."
+    why: "Severity causes both treatment and outcome, so it confounds the comparison. More data only makes the biased estimate more precise. Chapter 3.15 (Deep)."

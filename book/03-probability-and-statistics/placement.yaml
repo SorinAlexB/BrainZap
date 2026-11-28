@@ -1,26 +1,26 @@
 # Placement check for Part 3. Take it before reading the part. `answer` is the 0-based index.
-# 8 or more right: read the Summaries behind your misses, then take checkpoint.yaml. Fewer: read the part.
+# 10 or more right: read the Summaries behind your misses, then take checkpoint.yaml. Fewer: read the part.
 quiz:
-  - q: "Among 23 people with uniformly random birthdays (365 days), the probability that at least two share a birthday is closest to:"
-    choices: ["0.06", "0.23", "0.51", "0.94"]
-    answer: 2
-    why: "1 - (365/365)(364/365)...(343/365) = 0.507. The 23 people form 253 pairs. 0.06 is the chance that one of 22 others shares YOUR birthday. Chapter 3.1."
+  - q: "A coin has an unknown P(heads) = p with a Beta(2, 8) prior. You flip it 20 times and see 7 heads. What is the posterior mean of p?"
+    choices: ["0.35", "0.30", "0.20", "0.29"]
+    answer: 1
+    why: "The posterior is Beta(2 + 7, 8 + 13) = Beta(9, 21), whose mean is 9/30 = 0.30. 0.35 is the maximum likelihood estimate 7/20, 0.20 is the prior mean, and 0.29 is close to the posterior mode 8/28. Chapter 3.13."
   - q: "A disease has prevalence 1%. A test has sensitivity 90% and specificity 91%. P(disease | positive) is closest to:"
     choices: ["0.90", "0.50", "0.09", "0.01"]
     answer: 2
     why: "0.9 * 0.01 / (0.9 * 0.01 + 0.09 * 0.99) = 10/109 = 0.092. 0.90 confuses P(+ | disease) with P(disease | +). Chapter 3.2."
   - q: "U is Uniform(0, 1). Which variable has the Exponential distribution with rate 3?"
-    choices: ["3U", "-ln(1 - U)/3", "-3 ln(1 - U)", "exp(-3U)"]
-    answer: 1
+    choices: ["3U", "-3 ln(1 - U)", "exp(-3U)", "-ln(1 - U)/3"]
+    answer: 3
     why: "Inverse transform: F(x) = 1 - exp(-3x) inverts to -ln(1 - u)/3. Chapter 3.3."
   - q: "Var[X] = 4, Var[Y] = 1, Cov[X, Y] = 1. What is Var[X - 2Y]?"
-    choices: ["8", "4", "0", "12"]
-    answer: 1
+    choices: ["4", "8", "0", "12"]
+    answer: 0
     why: "Var[X] + 4 Var[Y] - 2*2*Cov[X, Y] = 4 + 4 - 4 = 4. Chapter 3.4."
-  - q: "Counts per minute have mean 5 and variance 20. What does this say about a Poisson model?"
-    choices: ["It fits: Poisson counts are skewed", "It is underdispersed", "It is overdispersed: a Poisson has variance equal to its mean", "Use a normal instead"]
+  - q: "Counts per minute have mean 5 and variance 20. What does this say about a Poisson model of the counts?"
+    choices: ["Consistent: Poisson counts are skewed, so a large variance is normal", "Underdispersed relative to a Poisson", "Overdispersed relative to a Poisson", "Equidispersed, so the Poisson fits"]
     answer: 2
-    why: "Poisson forces Var = mean. Excess variance suggests a varying rate, for example a negative binomial. Chapter 3.5."
+    why: "A Poisson forces variance = mean, so a variance four times the mean is overdispersion. It suggests a varying rate, for example a negative binomial. Chapter 3.5."
   - q: "x = (X1, X2) is jointly Gaussian with unit variances and correlation 0.5. What is Var[X2 | X1 = 2]?"
     choices: ["0.75", "1", "0.5", "It depends on the observed value 2"]
     answer: 0
@@ -29,15 +29,23 @@ quiz:
     choices: ["It is divided by 4", "It stays the same", "It is divided by 16", "It is divided by 2"]
     answer: 3
     why: "Standard errors of averages scale as 1/sqrt(n). Chapters 3.7 and 3.8."
-  - q: "What does a 95% confidence interval procedure guarantee?"
-    choices: ["The parameter is in this particular interval with probability 0.95", "Over repeated samples, 95% of the intervals it produces contain the true parameter", "95% of the data lie in the interval", "The p-value is below 0.05"]
-    answer: 1
-    why: "Coverage is a property of the procedure across repeated samples. The first choice describes a Bayesian credible interval. Chapters 3.10 and 3.13."
-  - q: "A test gives p = 0.03. Which statement is correct?"
-    choices: ["The null hypothesis has a 3% chance of being true", "The effect is large", "If the null hypothesis were true, data at least this extreme would occur about 3% of the time", "There is a 97% chance the alternative is true"]
-    answer: 2
-    why: "A p-value is computed assuming the null; it is not the probability of the null, and it says nothing about effect size. Chapter 3.11."
-  - q: "A classifier outputs probabilities q for labels drawn from p. Minimising the average cross-entropy H(p, q) over q is the same as minimising:"
-    choices: ["KL(p || q)", "The entropy H(p)", "KL(q || p)", "The accuracy"]
+  - q: "You draw a bootstrap resample of size n (with replacement) from n distinct data points, for large n. On average, what fraction of the distinct original points appears in the resample?"
+    choices: ["63.2%", "50%", "36.8%", "100%"]
     answer: 0
+    why: "A given point is missed with probability (1 - 1/n)^n, which tends to 1/e = 0.368, so 1 - 1/e = 0.632 of the points appear. 36.8% is the fraction left out. Chapter 3.8."
+  - q: "You see 0 heads in 4 flips. With a Beta(2, 2) prior on P(heads), what is the MAP estimate?"
+    choices: ["1/4", "1/2", "0", "1/6"]
+    answer: 3
+    why: "The posterior is Beta(2, 6), whose mode is (2 - 1)/(2 + 6 - 2) = 1/6. The MLE is 0, and 1/4 is the posterior mean 2/8. Chapters 3.9 and 3.13."
+  - q: "A classifier outputs probabilities q for labels drawn from p. Minimising the average cross-entropy H(p, q) over q is the same as minimising:"
+    choices: ["The entropy H(p)", "KL(p || q)", "KL(q || p)", "The accuracy"]
+    answer: 1
     why: "H(p, q) = H(p) + KL(p || q), and H(p) does not depend on q. That is why log loss training is maximum likelihood. Chapters 3.9 and 3.14."
+  - q: "In 100 trials you see 60 successes. The 95% normal-approximation (Wald) interval for the success probability has half-width closest to:"
+    choices: ["0.049", "0.096", "0.196", "0.0096"]
+    answer: 1
+    why: "1.96 * sqrt(0.6 * 0.4 / 100) = 1.96 * 0.049 = 0.096. 0.049 is the standard error without the factor 1.96. Chapter 3.10."
+  - q: "You run 100 independent tests at alpha = 0.05 and every null hypothesis is true. How many rejections do you expect?"
+    choices: ["0.05", "1", "5", "0"]
+    answer: 2
+    why: "Each true null is rejected with probability alpha = 0.05, so the expected count is 100 * 0.05 = 5. A valid test does not mean zero false positives. Chapter 3.11."

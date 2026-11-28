@@ -63,9 +63,9 @@ def test_linreg_mle_and_map_vs_numpy_and_sklearn():
     X = rng.normal(size=(30, 4))
     y = X @ np.array([1.0, 2.0, -1.0, 0.5]) + rng.normal(size=30)
     assert np.allclose(linreg_mle(X, y), np.linalg.lstsq(X, y, rcond=None)[0])
-    for sigma2, b2 in [(1.0, 1.0), (4.0, 0.5), (0.5, 100.0)]:
-        sk = Ridge(alpha=sigma2 / b2, fit_intercept=False).fit(X, y).coef_
-        assert np.allclose(linreg_map(X, y, sigma2, b2), sk)
+    for sigma2, tau2 in [(1.0, 1.0), (4.0, 0.5), (0.5, 100.0)]:
+        sk = Ridge(alpha=sigma2 / tau2, fit_intercept=False).fit(X, y).coef_
+        assert np.allclose(linreg_map(X, y, sigma2, tau2), sk)
 
 
 def test_poisson_and_exponential_mle():
@@ -110,5 +110,5 @@ def test_logistic_mle_and_map_match_sklearn():
     # sklearn's L2 objective 0.5*|w|^2 + C*sum(logloss) is MAP with prior N(0, C I) (intercept unpenalized).
     C = 0.05
     sk2 = LogisticRegression(C=C, max_iter=10_000, tol=1e-10, fit_intercept=False).fit(X, y)
-    ours2 = logistic_map(X, y, b2=C, steps=30_000, lr=0.5)
+    ours2 = logistic_map(X, y, tau2=C, steps=30_000, lr=0.5)
     assert np.allclose(ours2, sk2.coef_[0], atol=1e-3)

@@ -140,7 +140,7 @@ KL(p||q) = 0.3381 nats, KL(q||p) = 0.3923 nats
 KL(p||r) with r missing an outcome p uses: inf
 ```
 
-A model that assigns probability 0 to something that happens is infinitely wrong in KL and in log loss. That is why classifiers clip probabilities and why language models never assign exactly zero to any token.
+A model that assigns probability 0 to something that happens is infinitely wrong in KL and in log loss. That is why classifiers clip probabilities. Softmax never assigns exactly zero in exact arithmetic, which is why losses are computed from logits (log-softmax) rather than from probabilities.
 
 ### Step 3: log loss on a real classifier
 
@@ -277,13 +277,14 @@ torch kl_div(log q, p): 0.3381  = KL(p||q): 0.3381
 - **Mixing bits and nats.** Libraries use natural logs. A "loss of 0.69" for a binary classifier is ln 2: it is guessing 50/50. Divide by ln 2 to get bits.
 - **Feeding probabilities where logits are expected.** `torch.nn.functional.cross_entropy` and `nn.CrossEntropyLoss` apply softmax internally. Passing softmax outputs applies it twice, and training quietly gets worse.
 - **Getting the KL argument order wrong.** `scipy.stats.entropy(p, q)` is KL(p‖q); `F.kl_div(log_q, p)` is also KL(p‖q), with the arguments the other way round. The directions are different quantities.
+- **Assuming every book uses the same letters for cross-entropy.** Here H(p, q) has p as the data or target and q as the model. Some books and libraries swap the letters (the PyTorch-style loss in [8.6](../../08-deep-learning-core/06-loss-functions/README.md) calls the model p and the target t, and writes H(t, p)). Always read the first slot as the distribution you average over, which is the data for a training loss.
 - **Judging probabilistic models by accuracy alone.** Step 4: one overconfident error moved log loss a lot and accuracy not at all. Report log loss (or the Brier score) when the probabilities will be used.
 - **Trusting small-sample mutual information.** Plug-in MI is biased upward and is never exactly zero on finite data. Compare with a shuffled baseline before calling a feature informative.
 
 ## Summary
 
 - Surprisal −log p; entropy H(p) = −Σ p log p is average surprisal and the minimum average code length. Uniform maximizes it at log K.
-- Cross-entropy H(p, q) = −Σ p log q ≥ H(p); KL(p‖q) = H(p, q) − H(p) ≥ 0 by Jensen, zero only if p = q, asymmetric, possibly infinite.
+- Cross-entropy H(p, q) = −Σ p log q ≥ H(p), with p the data or target and q the model; KL(p‖q) = H(p, q) − H(p) ≥ 0 by Jensen, zero only if p = q, asymmetric, possibly infinite.
 - Log loss is cross-entropy against the empirical labels; minimizing it is maximum likelihood and minimizes KL(data‖model). Perplexity = exp(cross-entropy).
 - Mutual information I(X; Y) = H(X) − H(X | Y) = KL(p(x, y)‖p(x)p(y)) measures any dependence; it is information gain in decision trees.
 - Conventions: libraries use nats; PyTorch's cross-entropy takes logits; `kl_div` takes log q first.

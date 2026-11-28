@@ -140,7 +140,7 @@ n=  1000  p=0.0040  TV(binomial, Poisson) = 0.00100
 n= 10000  p=0.0004  TV(binomial, Poisson) = 0.00010
 ```
 
-The distance falls roughly tenfold for each tenfold increase in n, as Le Cam's inequality predicts: the total variation distance is at most np² = λp = λ²/n ([Le Cam 1960](#references)).
+The distance falls roughly tenfold for each tenfold increase in n, consistent with Le Cam's inequality, which guarantees that the total variation distance is at most np² = λp = λ²/n ([Le Cam 1960](#references)). That bound is 0.16 at n = 100; the true distance, 0.010, is smaller still.
 
 ### Step 3: Poisson counts from exponential waiting times
 

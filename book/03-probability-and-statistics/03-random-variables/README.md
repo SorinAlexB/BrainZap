@@ -36,7 +36,7 @@ P(a ≤ X ≤ b) = ∫_a^b f(x) dx
 
 A density is not a probability. It can exceed 1 (the density of a variable spread uniformly over [0, 0.5] is 2 there), and P(X = x) = 0 for every single x. Only areas are probabilities.
 
-**Cumulative distribution function.** For any random variable, F(x) = P(X ≤ x). It rises from 0 at −∞ to 1 at +∞, never decreases, and is right-continuous. For a discrete X it is a staircase with a jump of p(x) at each value x. For a continuous X it is smooth and F′(x) = f(x), so P(a < X ≤ b) = F(b) − F(a).
+**Cumulative distribution function.** For any random variable, F(x) = P(X ≤ x). It rises from 0 at −∞ to 1 at +∞, never decreases, and is right-continuous. For a discrete X it is a staircase with a jump of p(x) at each value x. For a continuous X it is continuous (no jumps) and F′(x) = f(x) wherever f is continuous, so P(a < X ≤ b) = F(b) − F(a).
 
 **Quantile function.** The inverse of the CDF, F⁻¹(u) for 0 < u < 1, answers "below which value does a fraction u of the probability lie?". The median is F⁻¹(0.5). When F has flat parts or jumps, use the *generalised inverse* F⁻¹(u) = min{x : F(x) ≥ u}.
 

@@ -337,7 +337,7 @@ Gaussian MLE of mu and sigma^2	mu_hat = sample mean; sigma2_hat = (1/n) sum (x_i
 MAP estimate definition	argmax over theta of [log-likelihood + log-prior]; the posterior mode.	brainzap::03-probability-and-statistics::09-mle-and-map
 Bernoulli MAP with Beta(a, b) prior	(k + a - 1) / (n + a + b - 2), for a, b > 1. The prior adds a - 1 and b - 1 pseudo-counts.	brainzap::03-probability-and-statistics::09-mle-and-map
 Laplace smoothing as MAP	(k + 1)/(n + 2): the Bernoulli MAP under a Beta(2, 2) prior.	brainzap::03-probability-and-statistics::09-mle-and-map
-Ridge regression as MAP	Gaussian noise sigma^2 plus prior w ~ N(0, b^2 I) gives |y - Xw|^2 + lambda |w|^2 with lambda = sigma^2 / b^2.	brainzap::03-probability-and-statistics::09-mle-and-map
+Ridge regression as MAP	Gaussian noise sigma^2 plus prior w ~ N(0, tau^2 I) gives |y - Xw|^2 + lambda |w|^2 with lambda = sigma^2 / tau^2 (scikit-learn and chapter 6.4 call this penalty alpha).	brainzap::03-probability-and-statistics::09-mle-and-map
 Prior that gives the lasso (L1 penalty)	A Laplace (double-exponential) prior, density proportional to exp(-|w| / s).	brainzap::03-probability-and-statistics::09-mle-and-map
 Invariance property of the MLE	If theta_hat is the MLE of theta and g is one-to-one, then g(theta_hat) is the MLE of g(theta). MAP does not have this property.	brainzap::03-probability-and-statistics::09-mle-and-map
 Coverage of a confidence interval method	The long-run fraction of intervals, over repeated experiments, that contain the fixed true parameter. A correct 95% method has 95% coverage.	brainzap::03-probability-and-statistics::10-confidence-intervals
@@ -797,12 +797,12 @@ How an nn.Module finds its parameters	Every nn.Parameter or sub-module assigned 
 Reproducible DataLoader shuffling	Pass generator=torch.Generator().manual_seed(seed) (and seed torch for model init).	brainzap::08-deep-learning-core::05-pytorch-essentials
 What to save to checkpoint a model	model.state_dict() (a name -> tensor map) with torch.save; restore with load_state_dict.	brainzap::08-deep-learning-core::05-pytorch-essentials
 Stable binary cross-entropy from a logit z	max(z, 0) - y z + ln(1 + exp(-|z|)); gradient sigmoid(z) - y.	brainzap::08-deep-learning-core::06-loss-functions
-Gradient of softmax cross-entropy w.r.t. logits	softmax(z) - onehot(y) (minus the smoothed target q with label smoothing).	brainzap::08-deep-learning-core::06-loss-functions
+Gradient of softmax cross-entropy w.r.t. logits	softmax(z) - onehot(y) (minus the smoothed target t with label smoothing).	brainzap::08-deep-learning-core::06-loss-functions
 MSE vs MAE: what they estimate	MSE -> conditional mean; MAE -> conditional median.	brainzap::08-deep-learning-core::06-loss-functions
 Huber loss	0.5 r^2 for |r| <= delta, delta (|r| - delta/2) beyond; gradient clip(r, -delta, delta).	brainzap::08-deep-learning-core::06-loss-functions
 Expected initial cross-entropy for K classes	About ln K (2.303 for K = 10).	brainzap::08-deep-learning-core::06-loss-functions
-Cross-entropy decomposition	CE(q, p) = H(q) + KL(q || p).	brainzap::08-deep-learning-core::06-loss-functions
-Label smoothing target	q = (1 - eps) onehot(y) + eps / K.	brainzap::08-deep-learning-core::06-loss-functions
+Cross-entropy decomposition	H(t, p) = H(t) + KL(t || p).	brainzap::08-deep-learning-core::06-loss-functions
+Label smoothing target	t = (1 - eps) onehot(y) + eps / K.	brainzap::08-deep-learning-core::06-loss-functions
 F.kl_div argument convention	input = model log-probabilities, target = probabilities; computes KL(target || model); use reduction='batchmean'.	brainzap::08-deep-learning-core::06-loss-functions
 Variance of a pre-activation z = sum_i h_i w_i at initialization	Var(z) = n_in * Var(w) * E[h^2], for independent zero-mean weights.	brainzap::08-deep-learning-core::07-activations-and-initialization
 Glorot (Xavier) initialization variance	Var(w) = 2 / (n_in + n_out); uniform version U(-a, a) with a = sqrt(6 / (n_in + n_out)).	brainzap::08-deep-learning-core::07-activations-and-initialization

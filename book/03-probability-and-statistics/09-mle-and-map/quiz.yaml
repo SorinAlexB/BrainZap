@@ -12,10 +12,10 @@ quiz:
     choices: ["sigma^2", "n sigma^2 / (n - 1)", "sigma^2 / n", "(n - 1) sigma^2 / n"]
     answer: 3
     why: "The MLE underestimates the variance on average by the factor (n - 1)/n, because the deviations are measured from the sample mean, which is fitted to the same data. Dividing by n - 1 removes the bias."
-  - q: "Linear regression with Gaussian noise variance sigma^2 and prior w ~ N(0, b^2 I). The MAP estimate is ridge regression with which lambda (penalty lambda * |w|^2 added to the sum of squared errors)?"
-    choices: ["lambda = sigma^2 / b^2", "lambda = b^2 / sigma^2", "lambda = sigma^2 * b^2", "lambda = 1 / b^2"]
+  - q: "Linear regression with Gaussian noise variance sigma^2 and prior w ~ N(0, tau^2 I). The MAP estimate is ridge regression with which lambda (penalty lambda * |w|^2 added to the sum of squared errors)?"
+    choices: ["lambda = sigma^2 / tau^2", "lambda = tau^2 / sigma^2", "lambda = sigma^2 * tau^2", "lambda = 1 / tau^2"]
     answer: 0
-    why: "The negative log-posterior is |y - Xw|^2/(2 sigma^2) + |w|^2/(2 b^2). Multiplying by 2 sigma^2 gives |y - Xw|^2 + (sigma^2/b^2)|w|^2. A tighter prior (small b^2) means a bigger penalty."
+    why: "The negative log-posterior is |y - Xw|^2/(2 sigma^2) + |w|^2/(2 tau^2). Multiplying by 2 sigma^2 gives |y - Xw|^2 + (sigma^2/tau^2)|w|^2. A tighter prior (small tau^2) means a bigger penalty."
   - q: "You have one million observations and a mild prior. How do MAP and MLE compare?"
     choices: ["MAP equals the prior mean", "MAP is always more accurate", "They are nearly identical: the likelihood term grows with n while the prior term stays fixed", "MLE is undefined for large n"]
     answer: 2
@@ -42,7 +42,7 @@ cards:
   - front: "Laplace smoothing as MAP"
     back: "(k + 1)/(n + 2): the Bernoulli MAP under a Beta(2, 2) prior."
   - front: "Ridge regression as MAP"
-    back: "Gaussian noise sigma^2 plus prior w ~ N(0, b^2 I) gives |y - Xw|^2 + lambda |w|^2 with lambda = sigma^2 / b^2."
+    back: "Gaussian noise sigma^2 plus prior w ~ N(0, tau^2 I) gives |y - Xw|^2 + lambda |w|^2 with lambda = sigma^2 / tau^2 (scikit-learn and chapter 6.4 call this penalty alpha)."
   - front: "Prior that gives the lasso (L1 penalty)"
     back: "A Laplace (double-exponential) prior, density proportional to exp(-|w| / s)."
   - front: "Invariance property of the MLE"

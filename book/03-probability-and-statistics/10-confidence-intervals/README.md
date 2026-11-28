@@ -231,7 +231,7 @@ print("statsmodels normal:", np.round(proportion_confint(174, 200, method="norma
       " ours:", np.round(wald_interval(174, 200), 4))
 
 res = stats.bootstrap((skewed,), np.mean, confidence_level=0.95, method="percentile",
-                      n_resamples=10_000, random_state=0)
+                      n_resamples=10_000, rng=np.random.default_rng(0))
 print("scipy bootstrap percentile:", np.round([res.confidence_interval.low, res.confidence_interval.high], 3))
 ```
 
@@ -241,10 +241,10 @@ Expected output:
 scipy t-interval:   [44.08 52.25]  ours: [44.08 52.25]
 statsmodels wilson: [0.8163 0.9097]  ours: [0.8163 0.9097]
 statsmodels normal: [0.8234 0.9166]  ours: [0.8234 0.9166]
-scipy bootstrap percentile: [1.11 2.64]
+scipy bootstrap percentile: [1.112 2.628]
 ```
 
-The bootstrap results differ slightly from ours (1.112, 2.628) because the resamples are random; both are estimates of the same interval. `scipy.stats.bootstrap` defaults to `method="BCa"` (bias-corrected and accelerated), which usually covers better than the plain percentile method for skewed statistics.
+The bootstrap interval matches ours (1.112, 2.628) to three decimals here; with a different random generator the resamples differ and so would the last digits, since both are estimates of the same interval. `scipy.stats.bootstrap` defaults to `method="BCa"` (bias-corrected and accelerated), which usually covers better than the plain percentile method for skewed statistics.
 
 ## Common mistakes
 

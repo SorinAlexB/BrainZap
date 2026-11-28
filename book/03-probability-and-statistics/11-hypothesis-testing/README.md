@@ -66,6 +66,8 @@ Welch:        t = (x̄ − ȳ) / √(s_x²/n_x + s_y²/n_y)          df from the
 
 Welch's two-sample test does not assume equal variances. The older "Student" two-sample test pools the variances and assumes they are equal; Welch's version loses almost nothing when they are equal and is much safer when they are not, so use it by default. Use the paired test when each unit is measured twice (the same queries under two settings, the same patients before and after): pairing removes the between-unit variation and gives far more power.
 
+Tests and intervals are two views of the same statistic: a two-sided test at level α rejects H₀: θ = θ₀ exactly when θ₀ lies outside the 1 − α confidence interval built from the same statistic. So the Welch interval for μ_x − μ_y excludes 0 exactly when the Welch test rejects at level α.
+
 ### The chi-square test of independence
 
 For a table of counts with r rows and c columns (for example, email variant × clicked or not), H₀ says row and column are independent. Under H₀ the expected count in cell (i, j) is
@@ -281,7 +283,7 @@ chi = stats.chi2_contingency(table, correction=False)
 print(f"chi2_contingency: chi2={chi.statistic:.3f}, df={chi.dof}, p={chi.pvalue:.4f}")
 
 perm = stats.permutation_test((new, old), lambda a, b: a.mean() - b.mean(), permutation_type="independent",
-                              n_resamples=10_000, alternative="two-sided", random_state=0)
+                              n_resamples=10_000, alternative="two-sided", rng=np.random.default_rng(0))
 print(f"scipy permutation_test p = {perm.pvalue:.4f}")
 
 for method, ours in [("bonferroni", bonferroni(pvals)), ("fdr_bh", benjamini_hochberg(pvals)[0])]:
@@ -299,14 +301,14 @@ Expected output:
 ttest_ind Welch: [2.0201 0.06  ]
 ttest_rel:       t=-6.96, p=0.000007
 chi2_contingency: chi2=9.729, df=2, p=0.0077
-scipy permutation_test p = 0.0556
+scipy permutation_test p = 0.0502
 bonferroni: statsmodels agrees with ours: True
 fdr_bh: statsmodels agrees with ours: True
 adjusted p-values agree: True
 statsmodels n per group (exact t): 63.77
 ```
 
-SciPy's permutation p (0.056) is a little higher than ours (0.048) for two reasons: its shuffles are different random draws, and its two-sided p-value is defined as twice the smaller one-sided tail, while ours counts |difference| ≥ |observed|. Both are valid; they agree when the null distribution is symmetric and B is large. `chi2_contingency` applies Yates' continuity correction by default for 2 × 2 tables; we passed `correction=False` to match the plain formula (for a 3 × 2 table it has no effect anyway). statsmodels' exact t-based answer, 63.77, rounds up to 64 per group.
+SciPy's permutation p (0.050) is a little higher than ours (0.048) for two reasons: its shuffles are different random draws, and its two-sided p-value is defined as twice the smaller one-sided tail, while ours counts |difference| ≥ |observed|. Both are valid; they agree when the null distribution is symmetric and B is large. `chi2_contingency` applies Yates' continuity correction by default for 2 × 2 tables; we passed `correction=False` to match the plain formula (for a 3 × 2 table it has no effect anyway). statsmodels' exact t-based answer, 63.77, rounds up to 64 per group.
 
 ## Common mistakes
 

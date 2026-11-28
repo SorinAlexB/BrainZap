@@ -43,19 +43,20 @@ flowchart LR
     E --> F["3.12 regression inference (Deep)"]
     E --> G["3.13 Bayesian inference"]
     B --> H["3.14 information theory"]
+    E --> H
     E --> I["3.15 causal inference (Deep)"]
 ```
 
 ## Placement check
 
-If you have taken a university course in probability and statistics, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
+If you have taken a university course in probability and statistics, take [placement.yaml](placement.yaml) (12 questions, no preparation, answers are 0-based indexes) before reading:
 
-- **8 or more right:** read the Summary of each chapter behind a question you missed, skim the "Common mistakes" sections, then take the checkpoint.
-- **Fewer than 8:** read the part in order. The `why` of each question you missed names the chapter to focus on.
+- **10 or more right:** read the Summary of each chapter behind a question you missed, skim the "Common mistakes" sections, then take the checkpoint.
+- **Fewer than 10:** read the part in order. The `why` of each question you missed names the chapter to focus on.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering all fifteen chapters) from memory. With 10 or more right, go on to [Part 4: Roots of AI](../04-roots-of-ai/01-agents-and-uninformed-search/README.md) or straight to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (15 questions, one per chapter) from memory. Two questions are marked *Deep track* because they test the Deep chapters 3.12 and 3.15. On the full path, 12 or more right of 15 means go on; on the Fast track, 10 or more right of the 13 unmarked questions means go on to [Part 4: Roots of AI](../04-roots-of-ai/01-agents-and-uninformed-search/README.md) or straight to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Below that, reread the chapters named in the `why` of the questions you missed.
 
 ## Sources
 

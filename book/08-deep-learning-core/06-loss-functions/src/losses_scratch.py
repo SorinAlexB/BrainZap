@@ -74,18 +74,18 @@ def cross_entropy(logits: Array, y: Array, label_smoothing: float = 0.0) -> floa
     """
     logp = log_softmax(logits)
     N, K = logp.shape
-    q = np.full((N, K), label_smoothing / K)
-    q[np.arange(N), y] += 1.0 - label_smoothing
-    return float(-(q * logp).sum(axis=1).mean())
+    t = np.full((N, K), label_smoothing / K)
+    t[np.arange(N), y] += 1.0 - label_smoothing
+    return float(-(t * logp).sum(axis=1).mean())
 
 
 def cross_entropy_grad(logits: Array, y: Array, label_smoothing: float = 0.0) -> Array:
-    """d(mean CE)/d logits = (softmax - q) / N."""
+    """d(mean CE)/d logits = (softmax - t) / N."""
     logp = log_softmax(logits)
     N, K = logp.shape
-    q = np.full((N, K), label_smoothing / K)
-    q[np.arange(N), y] += 1.0 - label_smoothing
-    return (np.exp(logp) - q) / N
+    t = np.full((N, K), label_smoothing / K)
+    t[np.arange(N), y] += 1.0 - label_smoothing
+    return (np.exp(logp) - t) / N
 
 
 def nll(log_probs: Array, y: Array) -> float:

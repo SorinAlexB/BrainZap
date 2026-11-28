@@ -51,7 +51,7 @@ The sample mean *converges in probability* to μ. The *strong* law says more, th
 Zn = √n (X̄n − μ) / σ
 ```
 
-satisfies P(Zn ≤ z) → Φ(z) for every z, where Φ is the standard normal CDF. In words: for large n, X̄n is approximately N(μ, σ²/n), and the sum X1 + ... + Xn is approximately N(nμ, nσ²).
+satisfies P(Zn ≤ z) → Φ(z) for every z, where Φ is the standard normal CDF. This kind of limit, of the CDFs, is called *convergence in distribution*. In words: for large n, X̄n is approximately N(μ, σ²/n), and the sum X1 + ... + Xn is approximately N(nμ, nσ²).
 
 **How large is large?** The Berry–Esseen theorem bounds the error. With ρ = E|X − μ|³,
 

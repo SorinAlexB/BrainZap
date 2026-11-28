@@ -4,7 +4,7 @@
 >
 > You will be able to: compute conditional probabilities, apply the product rule, the law of total probability and Bayes' rule, test events for independence, and get the medical-test and Monty Hall problems right with exact answers and simulations.
 
-**Origin.** Thomas Bayes's "An Essay towards solving a Problem in the Doctrine of Chances" was published in 1763, two years after his death, when Richard Price sent it to the Royal Society ([Bayes 1763](#references)). Pierre-Simon Laplace stated the rule in its general modern form independently in 1774 and used it throughout his later work on probability.
+**Origin.** Thomas Bayes's "An Essay towards solving a Problem in the Doctrine of Chances" was published in 1763, two years after his death, when Richard Price sent it to the Royal Society ([Bayes 1763](#references)). Pierre-Simon Laplace stated the rule independently in 1774, for equally likely causes, and gave the general form in his *Théorie analytique des probabilités* (1812).
 
 ## Why this matters
 
@@ -32,7 +32,7 @@ Conditioning means *shrinking the sample space*. "Given a positive test" throws 
 P(A | B) = P(A ∩ B) / P(B)
 ```
 
-read "the probability of A given B". With equally likely outcomes it is |A ∩ B| / |B|: count inside B only. P(A | B) and P(B | A) are different numbers. P(positive | sick) = 0.90 is the test's sensitivity; P(sick | positive) ≈ 0.09 is what the patient wants to know. Swapping them is the *base-rate fallacy* (in court, the *prosecutor's fallacy*).
+read "the probability of A given B". With equally likely outcomes it is |A ∩ B| / |B|: count inside B only. P(A | B) and P(B | A) are different numbers. P(positive | sick) = 0.90 is the test's sensitivity; P(sick | positive) ≈ 0.09 is what the patient wants to know. Swapping them is the *confusion of the inverse* (in court, the *prosecutor's fallacy*); it usually comes from ignoring the base rate.
 
 **Product rule.** Multiply the definition out: P(A ∩ B) = P(A | B) P(B) = P(B | A) P(A). Applied repeatedly it is the *chain rule*:
 
@@ -298,7 +298,7 @@ specificity from confusion matrix = 0.9102
 two positives: sequential = 0.5025, binomial likelihood = 0.5025
 ```
 
-Updating one test at a time and updating once with the joint likelihood of both results give the same posterior. That consistency is a general property of Bayes' rule under conditional independence.
+Updating one test at a time and updating once with the joint likelihood of both results give the same posterior. That consistency holds for Bayes' rule in general, because P(H | E1, E2) ∝ P(E2 | H, E1) P(H | E1). Conditional independence of the tests is what lets each step use the single-test likelihood P(E2 | H) alone.
 
 ## Common mistakes
 
@@ -321,6 +321,7 @@ Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exer
 ## References
 
 - Bayes, T. (1763). An essay towards solving a problem in the doctrine of chances. *Philosophical Transactions of the Royal Society of London*, 53, 370–418. https://doi.org/10.1098/rstl.1763.0053
+- Laplace, P.-S. (1812). *Théorie analytique des probabilités*. Paris: Courcier.
 - Laplace, P.-S. (1774). Mémoire sur la probabilité des causes par les événements. *Mémoires de l'Académie royale des sciences de Paris*, 6, 621–656.
 - Casscells, W., Schoenberger, A., Graboys, T. B. (1978). Interpretation by physicians of clinical laboratory results. *New England Journal of Medicine*, 299(18), 999–1001. https://doi.org/10.1056/NEJM197811022991808
 - Gigerenzer, G., Hoffrage, U. (1995). How to improve Bayesian reasoning without instruction: frequency formats. *Psychological Review*, 102(4), 684–704. https://doi.org/10.1037/0033-295X.102.4.684

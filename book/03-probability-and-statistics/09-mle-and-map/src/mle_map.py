@@ -67,10 +67,10 @@ def linreg_mle(X, y) -> np.ndarray:
     return np.linalg.solve(X.T @ X, X.T @ y)
 
 
-def linreg_map(X, y, sigma2: float, b2: float) -> np.ndarray:
-    """MAP of w with noise variance sigma2 and prior w ~ N(0, b2 I): ridge with lambda = sigma2 / b2."""
+def linreg_map(X, y, sigma2: float, tau2: float) -> np.ndarray:
+    """MAP of w with noise variance sigma2 and prior w ~ N(0, tau2 I): ridge with lambda = sigma2 / tau2."""
     X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
-    lam = sigma2 / b2
+    lam = sigma2 / tau2
     return np.linalg.solve(X.T @ X + lam * np.eye(X.shape[1]), X.T @ y)
 
 

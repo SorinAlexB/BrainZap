@@ -52,16 +52,16 @@ def laplace_prior_mean_map(x, sigma2: float, s: float) -> float:
     return float(np.sign(xbar) * max(abs(xbar) - t, 0.0))
 
 
-def logistic_map(X, y, b2: float | None = None, lr: float = 0.1, steps: int = 20_000) -> np.ndarray:
+def logistic_map(X, y, tau2: float | None = None, lr: float = 0.1, steps: int = 20_000) -> np.ndarray:
     """Logistic regression weights by gradient ascent on the log-likelihood
-    (plus a N(0, b2 I) log-prior when b2 is given). No intercept: add a column of ones."""
+    (plus a N(0, tau2 I) log-prior when tau2 is given). No intercept: add a column of ones."""
     X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
     w = np.zeros(X.shape[1])
     n = len(y)
     for _ in range(steps):
         p = 1.0 / (1.0 + np.exp(-(X @ w)))
         grad = X.T @ (y - p)                      # gradient of the Bernoulli log-likelihood
-        if b2 is not None:
-            grad -= w / b2                         # gradient of the Gaussian log-prior
+        if tau2 is not None:
+            grad -= w / tau2                         # gradient of the Gaussian log-prior
         w += lr * grad / n
     return w

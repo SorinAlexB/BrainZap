@@ -25,7 +25,7 @@ quiz:
     answer: 3
     why: "The marginal posterior of mu is a t distribution with n - 1 df centred at x_bar with scale s/sqrt(n), exactly the pivot of the t-interval."
   - q: "After A: 120/1000 and B: 145/1000 with flat priors, P(B > A) is about 0.95. What does that NOT tell you?"
-    choices: ["That B is more likely better than worse", "How large the improvement probably is", "Anything under the model", "That the posterior used the data"]
+    choices: ["That B is more likely better than worse", "How large the improvement probably is", "Whether B is better than A, given this model and prior", "That the posterior used the data"]
     answer: 1
     why: "P(B > A) ignores magnitude: a 0.01-point lift and a 5-point lift can give the same probability. Report the posterior of the lift too."
 cards:

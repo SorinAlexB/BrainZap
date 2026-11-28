@@ -294,6 +294,7 @@ DuckDB can spill intermediate results to a temporary directory when a query need
 ```python
 con2 = duckdb.connect()
 con2.execute("SET memory_limit = '100MB'")
+con2.execute("SET threads = 1")  # fewer threads, fewer buffers held at once
 con2.execute(f"SET temp_directory = '{work}/spill'")
 check = f"""SELECT max(rn), sum(length(status)), round(sum(amount), 2)
             FROM (SELECT *, row_number() OVER (ORDER BY latency_ms, user_id, amount) AS rn FROM {src})"""
@@ -303,6 +304,7 @@ print("in memory (pandas)   :", len(full), int(full["status"].str.len().sum()), 
 
 con3 = duckdb.connect()
 con3.execute("SET memory_limit = '30MB'")
+con3.execute("SET threads = 1")
 try:
     con3.execute(check).fetchone()
     print("30 MB: ok")
