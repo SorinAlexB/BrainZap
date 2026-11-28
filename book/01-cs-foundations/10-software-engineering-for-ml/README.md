@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-Most bugs in ordinary programs crash. Most bugs in ML code produce a number. A target column of shape (n, 1) minus predictions of shape (n,) broadcasts to an (n, n) matrix, and the "mean squared error" that comes out is a perfectly plausible float. A gradient missing a factor 1/n still trains, just badly. A scaler that divides by zero on a constant feature fills a column with NaN, and the model quietly ignores it or the loss turns into NaN three hours into training. Nothing tells you. The only defence is to make the code tell you: tests that compare with a trusted answer, checks that fail loudly, logs that record what happened, and a profiler that says where the time goes. Every later chapter of this book is tested this way.
+Most bugs in ordinary programs crash. Most bugs in ML code produce a number. A target column of shape (n, 1) minus predictions of shape (n,) broadcasts to an (n, n) matrix, and the "mean squared error" that comes out is a perfectly plausible float. A gradient missing a factor 1/n still trains, just badly. A scaler that divides by zero on a constant feature fills a column with NaN; depending on the library the model raises an error, treats the column as missing, or the loss turns into NaN three hours into training. Nothing tells you. The only defence is to make the code tell you: tests that compare with a trusted answer, checks that fail loudly, logs that record what happened, and a profiler that says where the time goes. Every later chapter of this book is tested this way.
 
 ## Intuition
 
@@ -298,7 +298,7 @@ correct: True
 buggy:   0.96
 ```
 
-The buggy gradient is n = 50 times too large, so each relative error is (50 − 1)/(50 + 1) ≈ 0.96. Gradient descent with it still lowers the loss, which is why the bug survives without a check. [8.4](../../08-deep-learning-core/04-autograd-from-scratch/README.md) checks a whole autograd engine this way.
+The buggy gradient is n = 50 times too large, so each relative error is (50 − 1)/(50 + 1) ≈ 0.96. The buggy gradient points in the right direction, just 50 times too far, so with a small enough learning rate training still lowers the loss, which is why the bug survives without a check. [8.4](../../08-deep-learning-core/04-autograd-from-scratch/README.md) checks a whole autograd engine this way.
 
 ### Step 7: type hints, checked at run time
 
@@ -549,6 +549,7 @@ The rules behind it: code you reuse lives in an importable package, not in noteb
 - **Wrong tolerance.** `==` on computed floats fails at random; `rtol` alone fails on values that should be 0 (Step 9); a tolerance of 1e-2 lets a missing factor of 1.01 through. Choose it from what a real bug would change.
 - **Unseeded random tests.** A test that fails once in fifty runs and cannot be reproduced is worse than no test. Seed every generator and print the failing input.
 - **A bare `except:` or `except Exception: pass`.** It turns a loud failure back into a silent one. Catch the specific exception you expect, and only where you can do something about it.
+- **Validating inputs with `assert`.** `python -O` strips `assert` statements, so a check that guards user input silently disappears. Use `if ...: raise ValueError(...)` at boundaries, as this chapter's `mse` does, and keep `assert` for tests and internal invariants.
 - **Optimizing before profiling.** Rewriting the function you suspect, when 90% of the time is in data loading, wastes the afternoon. Measure, change one thing, test, measure again.
 
 ## Summary

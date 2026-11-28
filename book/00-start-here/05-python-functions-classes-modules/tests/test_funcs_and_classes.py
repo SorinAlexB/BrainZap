@@ -1,3 +1,4 @@
+import itertools
 import statistics
 
 import numpy as np
@@ -84,6 +85,12 @@ def test_windows():
     assert len(list(windows(range(100), 7))) == 94
     with pytest.raises(ValueError):
         list(windows([1], 0))
+
+
+def test_windows_streams_from_iterators():
+    assert list(windows(iter(range(5)), 2)) == [(0, 1), (1, 2), (2, 3), (3, 4)]
+    first = list(itertools.islice(windows(itertools.count(), 3), 3))
+    assert first == [(0, 1, 2), (1, 2, 3), (2, 3, 4)]
 
 
 def test_min_max_scaler_matches_sklearn():

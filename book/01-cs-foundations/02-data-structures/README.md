@@ -2,7 +2,7 @@
 
 > Track: **Core** · Time: ~75 min · Prerequisites: [1.1 Complexity and Big-O](../01-complexity-and-big-o/README.md), [0.5 Functions, classes, and modules](../../00-start-here/05-python-functions-classes-modules/README.md)
 >
-> You will be able to: build a growable array, a queue, a hash table and a heap from scratch, state the cost of each operation, and pick the right built-in (`list`, `deque`, `dict`, `set`, `heapq`) for a job.
+> You will be able to: build a growable array, a queue, a hash table, a heap and a binary search tree from scratch, state the cost of each operation, and pick the right built-in (`list`, `deque`, `dict`, `set`, `heapq`, `bisect`) for a job.
 
 **Origin.** The hash table goes back to an internal IBM memorandum by Hans Peter Luhn in 1953 ([Knuth 1998, §6.4](#references)). The binary heap was published by J. W. J. Williams in 1964 as the data structure behind heapsort ([Williams 1964](#references)).
 
@@ -35,13 +35,13 @@ Let n be the number of items stored.
 1 + 2 + 4 + ... + 2^k  =  2^(k+1) - 1  <  2n      (where 2^k < n)
 ```
 
-So n appends cost fewer than n writes plus 2n copies: O(n) total, O(1) amortized per append. Any growth factor r > 1 works; the copies then total about n / (r − 1).
+So n appends cost fewer than n writes plus 2n copies: O(n) total, O(1) amortized per append. Any growth factor r > 1 works; the copies then total at most n·r/(r − 1) (2n for r = 2, 3n for r = 1.5).
 
 **Linked list.** Each item lives in a separate *node* holding the value and a pointer to the next node. With pointers to both the first and last node, adding at the end and removing at the front are O(1). Reaching item i takes i pointer hops, O(n).
 
 **Stack and queue.** These are interfaces, not layouts. A *stack* is last-in, first-out (LIFO): push and pop at the same end. A *queue* is first-in, first-out (FIFO): push at the back, pop from the front. A Python list is a good stack (`append`, `pop`) and a bad queue: `list.pop(0)` shifts every remaining item, O(n). A linked list or `collections.deque` gives a queue with O(1) at both ends.
 
-**Hash table.** An array of m *buckets* plus a *hash function* h that maps a key to an integer. Key k goes in bucket `h(k) mod m`. With *separate chaining*, each bucket holds a small list of (key, value) pairs, and a lookup scans only one bucket. The *load factor* is α = n / m. If h spreads keys like a uniformly random function, the expected chain length is α. Keep α below a constant (we grow m when α > 0.75) and lookups, inserts and deletes are O(1) on average. If many keys collide, one chain holds them all and every operation degrades to O(n). Python's `dict` and `set` use *open addressing* instead of chains (a colliding key probes other slots of the same array) but make the same average-case promise.
+**Hash table.** An array of m *buckets* plus a *hash function* h that maps a key to an integer. Key k goes in bucket `h(k) mod m`. With *separate chaining*, each bucket holds a small list of (key, value) pairs, and a lookup scans only one bucket. The *load factor* is α = n / m. If h spreads keys like a uniformly random function, the expected chain length is α. Keep α below a constant (we grow m when α > 0.75) and lookups, inserts and deletes are O(1) on average. If many keys collide, one chain holds them all and every operation degrades to O(n). Python's `dict` and `set` use *open addressing* instead of chains (a colliding key probes other slots of the same array) but make the same average-case promise. Deleting a key from an open-addressing table cannot simply empty its slot, because a later probe sequence may need to pass through it; the slot gets a "dummy" marker instead.
 
 Only *hashable* keys may be used: the hash must never change while the key is stored. That is why Python lets you use a tuple as a dict key but not a list.
 
@@ -59,13 +59,16 @@ A *min-heap* keeps the invariant "every parent ≤ its children", so the minimum
 - **pop**: move the last item to the root and *sift it down* (swap with the smaller child while larger): O(log n).
 - **heapify** a whole list bottom-up: O(n), not O(n log n), because most nodes are near the bottom and sift down only a short way. About n/4 nodes can move one level, n/8 two levels, and so on, and Σ h/2^(h+1) over h ≥ 1 equals 1, so the total work is at most about n swaps.
 
-| Operation | dynamic array (`list`) | linked list / `deque` | hash table (`dict`, `set`) | binary heap (`heapq`) |
-| --- | --- | --- | --- | --- |
-| access item i | O(1) | O(n) | n/a | n/a |
-| append at end | O(1) amortized | O(1) | n/a | push: O(log n) |
-| remove from front | O(n) | O(1) | n/a | pop min: O(log n) |
-| find by value / key | O(n) | O(n) | O(1) average | O(n) |
-| smallest item | O(n) | O(n) | O(n) | O(1) |
+**Binary search tree (BST).** Each node holds a key, a left subtree whose keys are all smaller, and a right subtree whose keys are all larger. To find a key, compare it with the root and go left or right: each comparison discards a whole subtree, so a search costs O(height). Insert works the same way and attaches a new leaf. Reading the keys left, node, right (an *in-order* walk) lists them in sorted order. If the keys arrive in random order the height is about O(log n); if they arrive already sorted every key goes to the right, the tree becomes a linked list of height n, and every operation costs O(n). *Balanced* trees (red-black trees, AVL trees) re-arrange nodes on insert to guarantee height O(log n). A **B-tree** is the balanced tree built for disks: each node holds many keys (hundreds), so the tree is very shallow and a lookup reads only a few disk pages; database indexes ([1.8](../08-sql-and-databases/README.md)) are B-trees. A **trie** (prefix tree) stores strings one character per level, so the cost of a lookup depends on the length of the string, not on the number of strings; tokenizers and autocomplete use it. Compared with a hash table, a search tree also answers *ordered* questions: the smallest key, the next larger key, and "all keys between a and b" (a range query). In Python the practical ordered structure is a sorted `list` plus the `bisect` module.
+
+| Operation | dynamic array (`list`) | linked list / `deque` | hash table (`dict`, `set`) | binary heap (`heapq`) | balanced search tree |
+| --- | --- | --- | --- | --- | --- |
+| access item i | O(1) | O(n) | n/a | n/a | n/a |
+| append at end | O(1) amortized | O(1) | n/a | push: O(log n) | insert: O(log n) |
+| remove from front | O(n) | O(1) | n/a | pop min: O(log n) | O(log n) |
+| find by value / key | O(n) | O(n) | O(1) average | O(n) | O(log n) |
+| smallest item | O(n) | O(n) | O(n) | O(1) | O(log n) |
+| all keys in a range | O(n) | O(n) | O(n) | O(n) | O(log n + output size) |
 
 ## Build it
 
@@ -157,7 +160,7 @@ The core of `HashMap` is one line: the bucket for a key is `hash(key) % n_bucket
 from dstructs import HashMap
 
 vocab = HashMap()
-for token_id, token in enumerate(["the", "cat", "sat", "on", "the", "mat"]):
+for token in ["the", "cat", "sat", "on", "the", "mat"]:
     if token not in vocab:
         vocab[token] = len(vocab)
 print(len(vocab), vocab["the"], vocab["mat"], "dog" in vocab)
@@ -199,7 +202,7 @@ chains of length 2:  1666   (random-hash model:  1657.6)
 chains of length 3:   351   (random-hash model:   337.2)
 ```
 
-When keys land in buckets independently and uniformly, the chain lengths follow a Poisson distribution with mean α, and the counts match it closely. A lookup scans on average about one item. A bad hash function breaks this. Give every key the same hash and the table becomes one long list:
+When keys land in buckets independently and uniformly, the chain lengths follow a Poisson distribution with mean α, and the counts match it closely. With α = 0.61 here, a successful lookup scans on average about 1 + α/2 ≈ 1.3 items and an unsuccessful one about α ≈ 0.6. A bad hash function breaks this. Give every key the same hash and the table becomes one long list:
 
 ```python
 class BadKey:
@@ -257,7 +260,7 @@ valid heap: True  min: 1
 popped in order: [0, 1, 2, 3, 5, 8, 9]
 ```
 
-To keep the k *largest* of a stream, keep a min-heap of size k. Its root is the smallest of the current top k, the one to evict when a bigger item arrives. Each of the n items costs at most O(log k), so the total is O(n log k), and memory is O(k), not O(n). This is how a nearest-neighbour search keeps its k best candidates.
+To keep the k *largest* of a stream, keep a min-heap of size k. Its root is the smallest of the current top k, the one to evict when a bigger item arrives. Each of the n items costs at most O(log k), so the total is O(n log k), and memory is O(k), not O(n). This is the pattern a nearest-neighbour search uses to keep its k best candidates. For the k *smallest* distances, flip it: a max-heap of size k, for example by pushing `-distance` into `heapq`.
 
 ```python
 from dstructs import top_k
@@ -271,6 +274,32 @@ Expected output:
 ```text
 [0.99, 0.93, 0.88]
 ```
+
+### Step 5: a binary search tree
+
+`BinarySearchTree` in `src/dstructs.py` implements insert, membership, `height` and an in-order walk with loops (no recursion, so a tall tree cannot hit Python's recursion limit). We insert the same 1,000 keys twice, once shuffled and once already sorted:
+
+```python
+from dstructs import BinarySearchTree
+
+keys = list(range(1000))
+random.Random(0).shuffle(keys)
+for name, order in [("random order", keys), ("sorted order", sorted(keys))]:
+    tree = BinarySearchTree()
+    for k in order:
+        tree.insert(k)
+    print(f"{name:13s} n={len(tree)} height={tree.height()} "
+          f"sorted={tree.inorder() == sorted(keys)} 500 in tree: {500 in tree}, 1000 in tree: {1000 in tree}")
+```
+
+Expected output:
+
+```text
+random order  n=1000 height=21 sorted=True 500 in tree: True, 1000 in tree: False
+sorted order  n=1000 height=1000 sorted=True 500 in tree: True, 1000 in tree: False
+```
+
+Both trees hold the same keys and give the same answers, but searching the sorted-order tree can take 1,000 comparisons and the shuffled one about 21 at most. That is why production code uses balanced trees, or a B-tree, and not this plain version.
 
 ## Use it
 
@@ -313,8 +342,31 @@ Which built-in to reach for:
 | queue (FIFO), sliding window, fixed-size buffer | `collections.deque` (with `maxlen=` for a buffer) | `list.pop(0)` |
 | look up by key, count things | `dict`, `collections.Counter`, `collections.defaultdict` | a list of pairs |
 | membership tests, deduplication | `set` | `x in list` in a loop |
+| ordered lookup, "how many keys between a and b" | sorted `list` with `bisect` | scanning the whole list |
 | repeatedly take the smallest, top-k | `heapq` (`heappush`, `heappop`, `nlargest`) | sorting the whole list each time |
 | large arrays of numbers | NumPy arrays ([0.6 NumPy essentials](../../00-start-here/06-numpy-essentials/README.md)) | a list of Python floats |
+
+`bisect` finds a position in a sorted list by binary search (O(log n)), which gives ordered lookups and range counts without writing a tree:
+
+```python
+import bisect
+
+sorted_ids = [3, 8, 15, 21, 34, 55, 89]
+print(bisect.bisect_left(sorted_ids, 21), bisect.bisect_left(sorted_ids, 22))
+print(bisect.bisect_right(sorted_ids, 60) - bisect.bisect_left(sorted_ids, 10))   # keys in [10, 60]
+bisect.insort(sorted_ids, 40)                                                    # insert, keeping order
+print(sorted_ids)
+```
+
+Expected output:
+
+```text
+3 4
+4
+[3, 8, 15, 21, 34, 40, 55, 89]
+```
+
+(`insort` still shifts items, so one insert is O(n); use it when lookups far outnumber inserts.)
 
 The queue row is worth seeing once. Draining a queue of 100,000 items:
 
@@ -368,6 +420,7 @@ Expected output:
 - A hash table gives O(1) average lookup, insert and delete by keeping the load factor bounded; a bad hash turns it into O(n).
 - A binary heap in an array (children at 2i+1, 2i+2) gives O(1) peek at the minimum, O(log n) push and pop, and O(n) heapify.
 - Top-k of n items: a size-k min-heap, O(n log k) time and O(k) memory.
+- A binary search tree answers ordered queries in O(height): O(log n) when balanced or randomly built, O(n) when keys arrive sorted. B-trees (database indexes) and tries (prefix search) are the same idea shaped for disks and strings.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -376,4 +429,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Knuth, D. E. (1998). *The Art of Computer Programming, Vol. 3: Sorting and Searching*, 2nd ed. Addison-Wesley. §5.2.3 (heaps and heapsort) and §6.4 (hashing, including its history).
 - Williams, J. W. J. (1964). Algorithm 232: Heapsort. *Communications of the ACM*, 7(6), 347–348. https://doi.org/10.1145/512274.512284
 - Cormen, T. H., Leiserson, C. E., Rivest, R. L., Stein, C. (2022). *Introduction to Algorithms*, 4th ed. MIT Press. Chapters 6 (heaps), 10 (elementary data structures), 11 (hash tables), 16 (amortized analysis).
-- Python Software Foundation. `collections`, `heapq` documentation. https://docs.python.org/3/library/collections.html, https://docs.python.org/3/library/heapq.html
+- Cormen et al. (2022), chapters 12 (binary search trees), 13 (red-black trees) and 18 (B-trees).
+- Python Software Foundation. `collections`, `heapq`, `bisect` documentation. https://docs.python.org/3/library/collections.html, https://docs.python.org/3/library/heapq.html, https://docs.python.org/3/library/bisect.html

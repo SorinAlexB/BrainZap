@@ -115,6 +115,7 @@ def test_kmeans_step_matches_loop_and_converges():
         expected = pts.mean(axis=0) if len(pts) else C[j]
         assert np.allclose(new[j], expected)
     assert np.allclose(new[2], [100, 100])
+    assert (labels == cdist(X, C, "sqeuclidean").argmin(axis=1)).all()   # independent check
     for _ in range(10):
         labels, C = kmeans_step(X, C)
     assert np.allclose(sorted(C[:2, 0]), [X[:50, 0].mean(), X[50:, 0].mean()])

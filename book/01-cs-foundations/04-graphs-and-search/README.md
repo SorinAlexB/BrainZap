@@ -35,7 +35,7 @@ Three questions, three algorithms:
 
 ## The idea, precisely
 
-A **graph** G = (V, E) is a set of *vertices* (nodes) V and a set of *edges* E, each edge joining two vertices. In an *undirected* graph an edge {u, v} goes both ways; in a *directed* graph an edge (u, v) goes from u to v. A *weighted* graph gives each edge a number w(u, v). We write V = |V| and E = |E| for the counts. A *path* is a sequence of vertices joined by edges; a *cycle* is a path that returns to its start; a *DAG* is a directed acyclic graph.
+A **graph** G = (V, E) is a set of *vertices* (nodes) V and a set of *edges* E, each edge joining two vertices. In an *undirected* graph an edge {u, v} goes both ways; in a *directed* graph an edge (u, v) goes from u to v. A *weighted* graph gives each edge a number w(u, v). We write V = |V| and E = |E| for the counts. A *path* is a sequence of vertices joined by edges; a *cycle* is a path of at least one edge that returns to its start without reusing an edge (in an undirected graph, at least three vertices); a *DAG* is a directed acyclic graph.
 
 **Representations.**
 
@@ -52,9 +52,9 @@ Real graphs are usually *sparse*, E much smaller than V². A social network with
 
 **DFS.** The same loop with a stack (LIFO) instead of a queue, or written recursively: visit u, then recursively visit each unvisited neighbour. Also Θ(V + E). DFS does not find shortest paths, but it is the natural tool for reachability, connected components, cycle detection and topological sorting.
 
-**Topological order.** An ordering of the vertices of a directed graph in which every edge (u, v) has u before v. One exists exactly when the graph is a DAG. **Kahn's algorithm**: count each vertex's in-degree (incoming edges); repeatedly output a vertex with in-degree 0 and delete its outgoing edges. If vertices remain but none has in-degree 0, there is a cycle. Θ(V + E).
+**Topological order.** An ordering of the vertices of a directed graph in which every edge (u, v) has u before v. One exists exactly when the graph is a DAG. **Kahn's algorithm**: count each vertex's in-degree (incoming edges); repeatedly output a vertex with in-degree 0 and delete its outgoing edges. If vertices remain but none has in-degree 0, there is a cycle. Θ(V + E). Alternatively, run DFS and list the vertices in reverse order of when they finish (when all their descendants are done); the result is also a topological order.
 
-**Dijkstra's algorithm.** For non-negative weights. Keep a tentative distance d[v] (initially ∞, and 0 for s) and a min-heap of (d[v], v). Pop the vertex u with the smallest tentative distance; it is now *settled*. *Relax* each edge (u, v): if d[u] + w(u, v) < d[v], lower d[v] and push the new pair. Why the popped distance is final: every other path to u leaves the settled set through some unsettled vertex x with d[x] ≥ d[u], and the remaining edges add w ≥ 0, so no other path can be shorter. A negative edge breaks exactly this step. With a binary heap the cost is **O((V + E) log V)**. For negative weights use Bellman–Ford, O(V·E).
+**Dijkstra's algorithm.** For non-negative weights. Keep a tentative distance d[v] (initially ∞, and 0 for s) and a min-heap of (d[v], v). Pop the vertex u with the smallest tentative distance; it is now *settled*. *Relax* each edge (u, v): if d[u] + w(u, v) < d[v], lower d[v] and push the new pair. Why the popped distance is final: take any other path from s to u and let x be its first unsettled vertex. The predecessor of x on the path is settled, so its edge into x was relaxed and d[x] ≤ (length of the path up to x). Since u was popped first, d[u] ≤ d[x]. The rest of the path adds weights w ≥ 0, so the whole path is at least d[u] long. A negative edge breaks exactly this step. With a binary heap the cost is **O((V + E) log V)**. For negative weights use Bellman–Ford, O(V·E).
 
 | Problem | Algorithm | Time |
 | --- | --- | --- |
@@ -251,7 +251,7 @@ Unreachable vertices get distance ∞, the textbook initial value that never got
 - **Marking a vertex visited when it is popped instead of when it is pushed (BFS).** The search is still correct but the same vertex can enter the queue many times, and on dense graphs the queue grows far beyond V. Mark it when you first see it, as `bfs` does.
 - **Using a list as the BFS queue.** `queue.pop(0)` is O(V) per pop, making BFS quadratic. Use `collections.deque`.
 - **Running Dijkstra with negative weights.** It returns wrong distances without any error, because a settled vertex could later be reached more cheaply. Our version raises an error when it meets a negative edge; NetworkX also raises `ValueError` when it detects a contradictory path. Use Bellman–Ford.
-- **Recursive DFS on a large graph.** A path graph with 10,000 vertices is 10,000 calls deep and raises `RecursionError` in Python. Use an explicit stack.
+- **Recursive DFS on a large graph.** A recursive DFS started at one end of a 10,000-vertex path graph is 10,000 calls deep and raises `RecursionError` in Python. Use an explicit stack.
 - **Testing for one exact topological order or one exact shortest path.** When ties exist, several answers are correct. Test properties: edges point forward, path length equals the reference distance.
 
 ## Summary

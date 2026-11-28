@@ -32,6 +32,11 @@ quiz:
     choices: ["Add LIMIT", "Create an index on orders(customer_id)", "Use SELECT * instead of named columns", "Run the query twice"]
     answer: 1
     why: "Without an index the database reads every row. A B-tree index finds matching rows in O(log n) plus the output, and the plan changes to SEARCH ... USING INDEX."
+  - q: "Table a has the rows 1, 2, 2 and table b has the rows 2, 3. How many rows do `SELECT x FROM a UNION SELECT x FROM b` and `SELECT x FROM a UNION ALL SELECT x FROM b` return?"
+    choices: ["3 and 5", "5 and 5", "3 and 3", "5 and 3"]
+    answer: 0
+    why: "UNION removes duplicates and leaves {1, 2, 3}: 3 rows. UNION ALL keeps every row: 3 + 2 = 5 rows. UNION ALL is also cheaper because it skips the de-duplication."
+
 cards:
   - front: "Primary key vs. foreign key"
     back: "Primary key: unique, non-NULL row identifier of a table. Foreign key: a column whose values must exist as a key in another table."

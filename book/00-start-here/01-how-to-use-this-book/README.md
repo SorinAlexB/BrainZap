@@ -94,6 +94,7 @@ A quiz file has two lists. `quiz:` holds questions:
 
 [tools/build_flashcards.py](../../../tools/build_flashcards.py) collects the `cards:` of every chapter into one tab-separated file, `flashcards/brainzap.tsv`, with three columns: front, back, and a tag such as `brainzap::00-start-here::01-how-to-use-this-book`. To use it:
 
+0. If `flashcards/brainzap.tsv` does not exist in your copy, create it with `python tools/build_flashcards.py`.
 1. Install [Anki](https://apps.ankiweb.net/), a free flashcard program for Windows, macOS and Linux (AnkiMobile for iOS is paid; AnkiDroid for Android is free).
 2. In Anki, choose **File > Import** and pick `flashcards/brainzap.tsv`. The first lines of the file tell Anki that the separator is a tab, that the text is not HTML, and that column 3 holds tags.
 3. Choose the **Basic** note type and a deck, for example "BrainZap". Check that field 1 maps to Front, field 2 to Back, and column 3 to Tags. Import.
@@ -107,8 +108,8 @@ Review a little every day. Ten to twenty minutes daily keeps each card on the sc
 
 Three findings shape the book:
 
-- **Retrieval practice.** Roediger and Karpicke (2006) had students read short prose passages. Some reread them; others took recall tests instead. Five minutes later the rereaders did better. One week later the tested group remembered clearly more. Rereading *feels* effective because the text becomes familiar; recalling is what builds memory. This is why every chapter ends with a quiz you should take with the book closed.
-- **Spacing.** In a large review of ten study techniques, Dunlosky and colleagues (2013) rated only two as high utility: **practice testing** and **distributed practice** (spreading study out over time). Highlighting and rereading were rated low utility.
+- **Retrieval practice.** Roediger and Karpicke (2006) had students read short prose passages. Some reread them; others took recall tests instead. Five minutes later the rereaders did better. After two days and after one week the tested group remembered clearly more. Rereading *feels* effective because the text becomes familiar; recalling is what builds memory. This is why every chapter ends with a quiz you should take with the book closed.
+- **Spacing.** In a large review of ten study techniques (see also the meta-analysis by [Cepeda et al., 2006](#references)), Dunlosky and colleagues (2013) rated only two as high utility: **practice testing** and **distributed practice** (spreading study out over time). Highlighting and rereading were rated low utility.
 - **Worked examples, then fading.** Sweller and Cooper (1985) found that algebra students who studied worked examples solved similar problems faster and with fewer errors than students who had solved the same problems themselves. So each chapter shows one fully worked example, then a partly worked one, then leaves the rest to the exercises.
 
 A **spaced-repetition** scheduler combines the first two: it quizzes you on each card around the time you would otherwise start to forget it, and waits longer each time you remember. You will build one now.
@@ -232,22 +233,22 @@ deep = sum(1 for ch in chapters if ch[2] == "D")
 print(f"Core: {core}, Deep: {deep}")
 
 HOURS_PER_CHAPTER = 2.0  # rough: one careful read plus exercises
-for per_week in [5, 10, 15]:
+for per_week in [4, 8, 12]:  # reading hours per week (sessions only, not review)
     fast = weeks_needed(core, HOURS_PER_CHAPTER, per_week)
     full = weeks_needed(core + deep, HOURS_PER_CHAPTER, per_week)
-    print(f"{per_week:>2} h/week: Fast track ~{fast} weeks, Full track ~{full} weeks")
+    print(f"{per_week:>2} reading h/week: Fast track ~{fast} weeks, Full track ~{full} weeks")
 ```
 
 Expected output (the counts change if the roadmap changes):
 
 ```text
 Core: 136, Deep: 73
- 5 h/week: Fast track ~55 weeks, Full track ~84 weeks
-10 h/week: Fast track ~28 weeks, Full track ~42 weeks
-15 h/week: Fast track ~19 weeks, Full track ~28 weeks
+ 4 reading h/week: Fast track ~68 weeks, Full track ~105 weeks
+ 8 reading h/week: Fast track ~34 weeks, Full track ~53 weeks
+12 reading h/week: Fast track ~23 weeks, Full track ~35 weeks
 ```
 
-Two hours per chapter is an average. Part 0 chapters go faster for many readers; some math and deep learning chapters take longer. Treat these as planning numbers, not deadlines.
+The loop uses reading hours, the time in chapter sessions; the daily review comes on top (see the schedule table below). Two hours per chapter is an average. Part 0 chapters go faster for many readers; some math and deep learning chapters take longer. Treat these as planning numbers, not deadlines.
 
 ## Use it
 
@@ -257,9 +258,9 @@ Pick the row that matches your week. "Review" means Anki plus retaking a quiz or
 
 | Pace | Weekly plan | Fast track |
 | --- | --- | --- |
-| 5 h/week | 2 sessions of 2 h (one chapter each), plus 10 min of review on 6 days | about a year |
-| 10 h/week | 4 sessions of 2 h, plus 15 min of review daily | about 6 to 7 months |
-| 15 h/week (intensive) | 6 sessions of 2 h, plus 20 min of review daily, one day off | about 4 to 5 months |
+| 5 h/week | 2 sessions of 2 h (one chapter each), plus 10 min of review on 6 days | about 16 months |
+| 10 h/week | 4 sessions of 2 h, plus 15 min of review daily | about 8 months |
+| 15 h/week (intensive) | 6 sessions of 2 h, plus 20 min of review daily, one day off | about 5 months |
 
 Within a session:
 
@@ -298,6 +299,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
+- Woźniak, P. A. (1990). *Optimization of learning* (master's thesis, University of Technology in Poznań); the SM-2 algorithm is described at https://super-memory.com/english/ol/sm2.htm
 - Ebbinghaus, H. (1885). *Über das Gedächtnis*. Duncker & Humblot. English translation: *Memory: A Contribution to Experimental Psychology* (1913), Teachers College, Columbia University.
 - Leitner, S. (1972). *So lernt man lernen*. Herder.
 - Roediger, H. L., Karpicke, J. D. (2006). Test-enhanced learning: Taking memory tests improves long-term retention. *Psychological Science*, 17(3), 249–255. https://doi.org/10.1111/j.1467-9280.2006.01693.x

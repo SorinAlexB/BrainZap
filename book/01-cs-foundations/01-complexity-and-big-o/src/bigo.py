@@ -1,7 +1,12 @@
 """Step-counting search functions from chapter 1.1 (Complexity and Big-O)."""
+from __future__ import annotations
+
+from typing import Sequence, TypeVar
+
+T = TypeVar("T")
 
 
-def linear_search(items, target):
+def linear_search(items: Sequence[T], target: T) -> tuple[int, int]:
     """Return (index or -1, number of comparisons)."""
     steps = 0
     for i, x in enumerate(items):
@@ -11,7 +16,7 @@ def linear_search(items, target):
     return -1, steps
 
 
-def binary_search(sorted_items, target):
+def binary_search(sorted_items: Sequence[T], target: T) -> tuple[int, int]:
     """Items must be sorted ascending. Return (index or -1, comparisons)."""
     lo, hi, steps = 0, len(sorted_items) - 1, 0
     while lo <= hi:
@@ -26,7 +31,7 @@ def binary_search(sorted_items, target):
     return -1, steps
 
 
-def count_duplicate_pairs(items):
+def count_duplicate_pairs(items: Sequence[T]) -> tuple[int, int]:
     """Compare every pair once. Return (number of equal pairs, comparisons)."""
     pairs, steps = 0, 0
     for i in range(len(items)):

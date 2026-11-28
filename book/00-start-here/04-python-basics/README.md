@@ -22,11 +22,11 @@ Everything below is one of these three ideas in a different costume. You will le
 
 ## The idea, precisely
 
-- A **value** is a piece of data: `42`, `3.5`, `"cat"`, `True`. Every value has a **type**: `int` (whole number), `float` (number with a fractional part), `str` (text, a *string* of characters), `bool` (`True` or `False`), and collection types such as `list` and `dict`.
+- A **value** is a piece of data: `42`, `3.5`, `"cat"`, `True`. Every value has a **type**: `int` (whole number), `float` (number with a fractional part), `str` (text, a *string* of characters), `bool` (`True` or `False`), `None` (Python's value for "nothing here", of type `NoneType`), and collection types such as `list` and `dict`.
 - An **expression** is code that produces a value: `2 + 3`, `x > 0`, `name.upper()`.
 - A **variable** is a name that refers to a value. `x = 5` makes the name `x` refer to the value 5. `=` means "make this name refer to", not "is equal to"; equality is tested with `==`.
 - A **statement** is a complete instruction: an assignment, an `if`, a `for` loop, a function call on its own line.
-- A **block** is a group of statements that belong together, for example the body of a loop. Python marks blocks by **indentation**: the lines of a block start four spaces further right than the line that opens it, which ends with a colon `:`.
+- A **block** is a group of statements that belong together, for example the body of a loop. Python marks blocks by **indentation**: the lines of a block start further right than the line that opens it, which ends with a colon `:`. By convention (PEP 8) that is four spaces; whatever you choose, be consistent inside a block.
 - A **function** is a named piece of code you call with parentheses: `print("hi")`, `len([1, 2, 3])`. You will write your own in this chapter and learn them properly in [0.5](../05-python-functions-classes-modules/README.md).
 - Text after `#` on a line is a **comment**, ignored by Python and written for humans.
 
@@ -202,6 +202,18 @@ True False
 [61, 75, 79, 88, 95]
 398 61 95
 ```
+Multiplying a list or a string by an integer repeats it:
+
+```python
+print([0] * 3, "ab" * 2)
+```
+
+Expected output:
+
+```text
+[0, 0, 0] abab
+```
+
 Lists can be changed in place (they are **mutable**), which brings the most common surprise in Python. Assignment never copies; it gives a second name to the *same* list:
 
 ```python
@@ -556,6 +568,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
+- van Rossum, G., Warsaw, B., Coghlan, N. (2001). PEP 8: Style Guide for Python Code. https://peps.python.org/pep-0008/
 - Python Software Foundation. The Python Tutorial, sections 3 to 5 and 8. https://docs.python.org/3/tutorial/
 - Python Software Foundation. History and License. https://docs.python.org/3/license.html
 - Python Software Foundation. General Python FAQ, "Why is it called Python?". https://docs.python.org/3/faq/general.html

@@ -27,6 +27,9 @@ Exercise 5.
 ways). The cases do not overlap and cover everything, so the counts add.
 (c) Base n = 0: C(0, 0) = 1 = 2^0. Step: assume sum_k C(n, k) = 2^n. By Pascal's
 rule, sum_k C(n+1, k) = sum_k C(n, k-1) + sum_k C(n, k) = 2^n + 2^n = 2^(n+1).
+Part (a) proved Pascal's rule for 1 <= k <= n-1 only; with the convention
+C(n, -1) = C(n, n+1) = 0 it also holds at the ends: k = 0 gives 1 = 0 + 1 and
+k = n + 1 gives 1 = 1 + 0. So it applies to every term of the sum.
 (Equivalently: each subset of an (n+1)-set is a subset of the first n
 elements, with or without the last one.)
 """

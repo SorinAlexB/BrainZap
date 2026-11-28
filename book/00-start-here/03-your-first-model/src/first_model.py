@@ -27,9 +27,16 @@ def nearest_neighbor_predict(X_train: np.ndarray, y_train: np.ndarray,
     """
     X_train = np.asarray(X_train, dtype=float)
     X_new = np.asarray(X_new, dtype=float)
-    # distances[i, j] = squared distance between new row i and training row j
-    distances = ((X_new[:, None, :] - X_train[None, :, :]) ** 2).sum(axis=2)
-    return np.asarray(y_train)[distances.argmin(axis=1)]
+    # The idea: distances[i, j] = squared distance between new row i and
+    # training row j, i.e. ((X_new[:, None, :] - X_train[None, :, :]) ** 2).sum(axis=2).
+    # Done in chunks of 100 rows so the 3-D intermediate stays small (about 70 MB
+    # instead of hundreds of MB for the whole test set at once).
+    labels = np.empty(len(X_new), dtype=np.asarray(y_train).dtype)
+    for start in range(0, len(X_new), 100):
+        chunk = X_new[start:start + 100]
+        distances = ((chunk[:, None, :] - X_train[None, :, :]) ** 2).sum(axis=2)
+        labels[start:start + 100] = np.asarray(y_train)[distances.argmin(axis=1)]
+    return labels
 
 
 def accuracy(y_true: np.ndarray, y_pred: np.ndarray) -> float:

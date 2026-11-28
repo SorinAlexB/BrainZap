@@ -4,7 +4,7 @@
 >
 > You will be able to: decode a float64, float32, float16 or bfloat16 bit pattern by hand, state each format's range and precision, explain why 0.1 + 0.2 ≠ 0.3, recognize catastrophic cancellation, and compute log-sum-exp and softmax without overflow.
 
-**Origin.** The IEEE 754 standard for binary floating-point arithmetic was published in 1985, with William Kahan as its principal architect; Kahan received the 1989 Turing Award largely for this work. The standard was revised in 2008 (adding, among other things, the 16-bit format) and in 2019 ([IEEE 2019](#references)). The bfloat16 ("brain floating point") format was introduced by Google Brain and first used in Google's TPUs; [Kalamkar et al. (2019)](#references) evaluated it for deep-learning training.
+**Origin.** The IEEE 754 standard for binary floating-point arithmetic was published in 1985, with William Kahan as its principal architect; Kahan received the 1989 Turing Award largely for this work. The standard was revised in 2008 (adding the 16-bit format, decimal formats and the fused multiply-add) and in 2019 ([IEEE 2019](#references)). The bfloat16 ("brain floating point") format was introduced by Google Brain and first used in Google's TPUs; [Kalamkar et al. (2019)](#references) evaluated it for deep-learning training.
 
 ## Why this matters
 
@@ -35,14 +35,14 @@ The leading 1 is not stored (the *hidden bit*), so the **significand** 1.f has F
 
 The four formats used in ML:
 
-| Format | Bits: sign / exponent / fraction | Bias | Machine epsilon 2^−F | Largest finite | Smallest normal | Decimal digits (about) |
-| --- | --- | --- | --- | --- | --- | --- |
-| float64 (double) | 1 / 11 / 52 | 1023 | 2⁻⁵² ≈ 2.22 × 10⁻¹⁶ | ≈ 1.80 × 10³⁰⁸ | ≈ 2.23 × 10⁻³⁰⁸ | 15 to 16 |
-| float32 (single) | 1 / 8 / 23 | 127 | 2⁻²³ ≈ 1.19 × 10⁻⁷ | ≈ 3.40 × 10³⁸ | ≈ 1.18 × 10⁻³⁸ | 7 |
-| float16 (half) | 1 / 5 / 10 | 15 | 2⁻¹⁰ ≈ 9.77 × 10⁻⁴ | 65,504 | ≈ 6.10 × 10⁻⁵ | 3 |
-| bfloat16 | 1 / 8 / 7 | 127 | 2⁻⁷ = 7.81 × 10⁻³ | ≈ 3.39 × 10³⁸ | ≈ 1.18 × 10⁻³⁸ | 2 to 3 |
+| Format | Bits: sign / exponent / stored fraction | Bias | Precision (bits, F + 1) | Machine epsilon 2^−F | Largest finite | Smallest normal | Decimal digits (about) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| float64 (double) | 1 / 11 / 52 | 1023 | 53 | 2⁻⁵² ≈ 2.22 × 10⁻¹⁶ | ≈ 1.80 × 10³⁰⁸ | ≈ 2.23 × 10⁻³⁰⁸ | 15 to 16 |
+| float32 (single) | 1 / 8 / 23 | 127 | 24 | 2⁻²³ ≈ 1.19 × 10⁻⁷ | ≈ 3.40 × 10³⁸ | ≈ 1.18 × 10⁻³⁸ | 7 |
+| float16 (half) | 1 / 5 / 10 | 15 | 11 | 2⁻¹⁰ ≈ 9.77 × 10⁻⁴ | 65,504 | ≈ 6.10 × 10⁻⁵ | 3 |
+| bfloat16 | 1 / 8 / 7 | 127 | 8 | 2⁻⁷ = 7.81 × 10⁻³ | ≈ 3.39 × 10³⁸ | ≈ 1.18 × 10⁻³⁸ | 2 to 3 |
 
-bfloat16 is the top 16 bits of a float32: the same 8-bit exponent and so the same range, but only 7 fraction bits. float16 has 3 more bits of precision but overflows above 65,504. That trade is why bfloat16 is popular for training (gradients rarely overflow) and why float16 training needs *loss scaling*.
+bfloat16 is the top 16 bits of a float32: the same 8-bit exponent and so the same range, but only 7 stored fraction bits (8 bits of precision counting the hidden bit). float16 stores 10 fraction bits (11 bits of precision), 3 more than bfloat16, but has a far narrower range: it overflows above 65,504 and underflows: the smallest positive value is about 6 × 10⁻⁸, and anything below half of that (about 3 × 10⁻⁸) becomes zero, which is where small gradients end up. bfloat16 has float32's range, so it rarely overflows or underflows, which is why it is popular for training. float16 training needs *loss scaling*: multiply the loss (and so every gradient) by a large factor such as 2¹⁶ before backpropagation so that small gradients stay representable, then divide the gradients by it before the update ([Micikevicius et al. 2018](#references)).
 
 ### Machine epsilon and rounding
 
@@ -237,7 +237,7 @@ loop: 0.9999999999999999   kahan: 1.0   sum(): 1.0   fsum: 1.0
 float32, 10^7 x 0.1: sequential 1087937.0   pairwise 1000000.1   exact 1000000.0
 ```
 
-The running float32 total is off by almost 9%. Once the total is large, each added 0.1 is rounded to a multiple of the total's own spacing: 0.0625 between 2¹⁹ and 2²⁰, 0.125 above 2²⁰, so in the last stretch every addition adds 0.125 instead of 0.1. Pairwise summation keeps partial sums of similar size and stays accurate to float32's 7 digits. (The float32 value of 0.1 is 0.10000000149..., so the exact sum of 10⁷ copies is about 1,000,000.15.)
+The running float32 total is off by almost 9%. Once the total is large, each added 0.1 is rounded to a multiple of the total's own spacing: 0.09375 (3 × 2⁻⁵) between 2¹⁸ and 2¹⁹, and 0.125 above 2¹⁹. From 2¹⁹ on, every addition adds 0.125 instead of 0.1, which outweighs the earlier undercount. Pairwise summation keeps partial sums of similar size and stays accurate to float32's 7 digits. (The float32 value of 0.1 is 0.10000000149..., so the exact sum of 10⁷ copies is about 1,000,000.15.)
 
 ### Step 6: log-sum-exp and softmax
 
@@ -320,7 +320,7 @@ Expected output:
 log1p(1e-10): 9.999999999500001e-11   log(1 + 1e-10): 1.000000082690371e-10
 ```
 
-`1 + 1e-10` is rounded before the log sees it, which costs 7 of the 16 digits; `log1p` never forms the sum.
+`1 + 1e-10` is rounded before the log sees it, which leaves only about 7 of the 16 digits correct (relative error 8 × 10⁻⁸); `log1p` never forms the sum.
 
 ## Common mistakes
 

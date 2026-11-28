@@ -4,7 +4,7 @@
 >
 > You will be able to: explain why the same O(n) loop can run 100 times faster in NumPy than in Python, reason about memory access patterns and the memory hierarchy, say when a GPU helps, and choose between threads and processes for parallel Python code.
 
-**Origin.** Almost every computer today follows the stored-program design described by John von Neumann in the *First Draft of a Report on the EDVAC* (1945): one memory holds both instructions and data, and a processor fetches and executes instructions one after another ([von Neumann 1945](#references)). The limit on parallel speedup was stated by Gene Amdahl in 1967 ([Amdahl 1967](#references)).
+**Origin.** Almost every computer today follows the stored-program design described in John von Neumann's *First Draft of a Report on the EDVAC* (1945), which summarised the design work of the ENIAC/EDVAC team at the Moore School: one memory holds both instructions and data, and a processor fetches and executes instructions one after another ([von Neumann 1945](#references)). The limit on parallel speedup was stated by Gene Amdahl in 1967 ([Amdahl 1967](#references)).
 
 ## Why this matters
 
@@ -57,7 +57,7 @@ A NumPy 2-D array is stored **row-major** by default ("C order"): `a[i, j]` and 
 
 ### CPU versus GPU
 
-A CPU has a few powerful cores optimized for **latency**: finish one complicated, branchy instruction stream as fast as possible, with big caches and clever prediction. A GPU has thousands of simple arithmetic lanes (an H100 has more than 16,000 FP32 lanes) optimized for **throughput**: run the same small program on huge numbers of data elements at once, hiding memory latency by switching between thousands of threads. Recent GPUs add **tensor cores**, units that multiply small matrices in low precision (float16, bfloat16, 8-bit formats) at many times the plain floating-point rate.
+A CPU has a few powerful cores optimized for **latency**: finish one complicated, branchy instruction stream as fast as possible, with big caches and clever prediction. A GPU has thousands of simple arithmetic lanes (an H100 SXM has 16,896 FP32 lanes) optimized for **throughput**: run the same small program on huge numbers of data elements at once, hiding memory latency by switching between thousands of threads. Recent GPUs add **tensor cores**, units that multiply small matrices in low precision (float16, bfloat16, 8-bit formats) at many times the plain floating-point rate.
 
 A GPU wins when the work is large, regular and data-parallel: matrix multiplications, convolutions, elementwise operations on big tensors. It loses when the work is small, sequential or branchy, or when data must cross the PCIe bus between CPU memory and GPU memory (tens of GB/s, far below the GPU's internal bandwidth). Rule of thumb: move data to the GPU once, do a lot of work there, bring back only results.
 
@@ -173,7 +173,7 @@ The ratios depend on the machine and the NumPy build, typically from about 5× t
 
 ### Step 4: memory order matters
 
-Summing a 4,000 × 4,000 row-major array one row at a time reads memory sequentially. Summing it one column at a time jumps 32,000 bytes between consecutive elements, so each 64-byte cache line delivers one useful number instead of eight.
+Summing a 4,000 × 4,000 row-major array one row at a time reads memory sequentially. Summing it one column at a time jumps 32,000 bytes between consecutive elements: the CPU cannot use SIMD on neighbouring values or prefetch ahead as well, and each cache line is fetched to deliver one value now and the other seven only later, if the line survives in cache. On arrays larger than the cache, most of each line is wasted.
 
 ```python
 a = rng.random((4_000, 4_000))          # 128 MB, row-major (C order)
@@ -302,7 +302,7 @@ assert torch.allclose(At @ Bt, torch.from_numpy(A @ B))
 print("torch CPU threads:", torch.get_num_threads(), " GPU available:", torch.cuda.is_available())
 ```
 
-A matrix multiply of two n × n matrices needs about 2n³ floating-point operations (n³ multiplies and n³ adds). Expect tens of GFLOP/s on a laptop CPU in float64 and several hundred on a large server; a Python triple loop manages roughly 0.01 to 0.1 GFLOP/s. A data-center GPU reaches hundreds of TFLOP/s in low precision on tensor cores. The thread count and GPU line depend on your machine.
+A matrix multiply of two n × n matrices needs about 2n³ floating-point operations (n³ multiplies and n³ adds). Expect tens of GFLOP/s on a laptop CPU in float64 and hundreds of GFLOP/s to a few TFLOP/s on a large multi-core server; a Python triple loop manages roughly 0.01 to 0.1 GFLOP/s. A data-center GPU reaches hundreds of TFLOP/s in low precision on tensor cores. The thread count and GPU line depend on your machine.
 
 ## Common mistakes
 
@@ -314,7 +314,7 @@ A matrix multiply of two n × n matrices needs about 2n³ floating-point operati
 
 ## Summary
 
-- Memory is a hierarchy: registers, L1/L2/L3 caches, DRAM, SSD, disk, network, each roughly 10 to 1,000 times slower than the one above (approximate orders of magnitude). Data moves in 64-byte (sometimes 128-byte) cache lines.
+- Memory is a hierarchy: registers, L1/L2/L3 caches, DRAM, SSD, disk, network, each slower than the one above, from a few times (between cache levels) to about 1,000 times (DRAM to SSD) (approximate orders of magnitude). Data moves in 64-byte (sometimes 128-byte) cache lines.
 - Contiguous, sequential access is fast; strided or random access wastes cache lines. NumPy arrays are row-major by default.
 - NumPy beats Python loops by avoiding per-element interpreter overhead and boxed objects and by using SIMD; same Big-O, far smaller constant.
 - GPUs trade latency for throughput: thousands of lanes and TB/s memory bandwidth for large, regular work such as matrix multiplication; moving data over PCIe is comparatively slow.

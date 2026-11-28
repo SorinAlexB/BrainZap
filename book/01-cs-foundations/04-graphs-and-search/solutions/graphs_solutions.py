@@ -33,7 +33,9 @@ def to_matrix(g: Graph, nodes: list[Node]) -> np.ndarray:
 def maze_distance(maze: list[str]) -> int:
     """Fewest up/down/left/right moves from S to E, or -1. BFS on an implicit grid graph."""
     rows, cols = len(maze), len(maze[0]) if maze else 0
-    start = next((r, c) for r in range(rows) for c in range(cols) if maze[r][c] == "S")
+    start = next(((r, c) for r in range(rows) for c in range(cols) if maze[r][c] == "S"), None)
+    if start is None:
+        raise ValueError("maze has no S")
     dist = {start: 0}
     queue = deque([start])
     while queue:

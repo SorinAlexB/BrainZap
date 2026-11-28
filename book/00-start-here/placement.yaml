@@ -20,7 +20,7 @@ quiz:
   - q: "A class method is defined as `def add(x):` with no `self`. What happens on `obj.add(3)`?"
     choices: ["It works and x is 3", "TypeError: Python passes obj as the first argument, so add receives two arguments but accepts one", "x becomes obj and 3 is ignored", "It works but returns None"]
     answer: 1
-    why: "Calling a method passes the object as the first argument automatically. Without a parameter for it the call has one argument too many. 0.5, Step 7."
+    why: "Calling a method passes the object as the first argument automatically. Without a parameter for it the call has one argument too many. 0.5, Step 7 and Common mistakes."
   - q: "What is the shape of `np.arange(12).reshape(3, 4)[:, 1:3]`?"
     choices: ["(3, 2)", "(2, 4)", "(3, 3)", "(1, 2)"]
     answer: 0

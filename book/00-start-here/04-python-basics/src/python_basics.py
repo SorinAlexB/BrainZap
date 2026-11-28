@@ -37,6 +37,7 @@ def letter_grade(score: float) -> str:
 def summarize_scores(scores: dict[str, float]) -> dict:
     """Mean, median, best and worst student, and how many got each letter grade."""
     values = list(scores.values())
+    # key=scores.get: compare the names by their score (0.5 explains passing functions)
     best = max(scores, key=scores.get)
     worst = min(scores, key=scores.get)
     grades: dict[str, int] = {}

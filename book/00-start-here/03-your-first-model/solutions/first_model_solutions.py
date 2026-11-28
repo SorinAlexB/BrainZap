@@ -45,8 +45,12 @@ def k_nearest_predict(X_train, y_train, X_new, k: int) -> np.ndarray:
         raise ValueError("k must be at least 1")
     X_train, X_new = np.asarray(X_train, float), np.asarray(X_new, float)
     y_train = np.asarray(y_train)
-    d = ((X_new[:, None, :] - X_train[None, :, :]) ** 2).sum(axis=2)
-    nearest = np.argsort(d, axis=1, kind="stable")[:, :k]
+    kk = min(k, len(X_train))
+    nearest = np.empty((len(X_new), kk), dtype=int)
+    for start in range(0, len(X_new), 100):  # chunks keep the 3-D intermediate small
+        chunk = X_new[start:start + 100]
+        d = ((chunk[:, None, :] - X_train[None, :, :]) ** 2).sum(axis=2)
+        nearest[start:start + 100] = np.argsort(d, axis=1, kind="stable")[:, :kk]
     out = []
     for row in y_train[nearest]:
         labels, counts = np.unique(row, return_counts=True)  # labels come sorted

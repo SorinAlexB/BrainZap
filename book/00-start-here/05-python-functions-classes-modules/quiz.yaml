@@ -46,4 +46,4 @@ cards:
   - front: "`if __name__ == \"__main__\":`"
     back: "Code under it runs when the file is executed as a script, not when the file is imported."
   - front: "Welford's running mean update"
-    back: "delta = x - mean; mean += delta / n; m2 += delta * (x - mean); variance = m2 / n."
+    back: "delta = x - mean; mean += delta / n; m2 += delta * (x - mean); variance = m2 / n (population) or m2 / (n - 1) (sample)."

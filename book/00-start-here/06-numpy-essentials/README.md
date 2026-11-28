@@ -12,7 +12,7 @@ A dataset is a table of numbers; an image is a grid of numbers; a neural network
 
 ## Intuition
 
-An **array** is a block of numbers, all of the same type, laid out in one contiguous piece of memory, plus a **shape** that says how to read it as a grid.
+An **array** is a block of numbers, all of the same type, stored in a block of memory, plus a **shape** and **strides** that say how to read it as a grid. A freshly created array is contiguous; a slice may skip over elements.
 
 | Object | Example | Shape |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Two ideas make arrays fast and short to write:
 (3, 2)  and  (3, 1)   ->  (3, 2)      one value per row
 ```
 
-- **Views and copies.** Basic slicing (`X[1:3]`, `X[:, 0]`) returns a **view**: a new array object that shares the original memory, so writing to it changes the original. Indexing with a boolean mask or an integer array returns a **copy**.
+- **Views and copies.** Basic indexing (integers and slices, e.g. `X[1:3]`, `X[:, 0]`) returns a **view**: a new array object that shares the original memory, so writing to it changes the original. Indexing with a boolean mask or an integer array returns a **copy**.
 
 ## Build it
 
@@ -228,6 +228,52 @@ Expected output:
 ```
 Read `axis=0` as "the axis that disappears": summing a `(2, 3)` array over axis 0 removes the 2 and leaves 3 column sums. `argmax` returns the *position* of the maximum; with a row of class scores it is the predicted class. `keepdims=True` keeps the reduced axis with size 1, which is exactly what you need to broadcast the result back against `X`.
 
+### Step 4b: joining and sorting
+
+Arrays are often built from pieces: a column of ones next to the features, several batches stacked into one. `np.concatenate` joins arrays along an *existing* axis; `np.stack` creates a *new* axis. `np.vstack` (vertical) and `np.hstack` (horizontal) are shortcuts, and `np.column_stack` turns 1-D arrays into columns.
+
+```python
+u = np.array([1, 2, 3])
+v = np.array([4, 5, 6])
+print(np.concatenate([u, v]), np.concatenate([u, v]).shape)
+print(np.stack([u, v]), np.stack([u, v]).shape)
+print(np.vstack([u, v]).shape, np.hstack([u, v]).shape)
+print(np.stack([u, v], axis=1).shape)
+
+feat = np.array([0.5, 1.5, 2.5])
+design = np.column_stack([np.ones(len(feat)), feat])   # bias column, then the feature
+print(design)
+
+grid = np.array([[1, 2], [3, 4]])
+print(np.concatenate([grid, grid], axis=0).shape, np.concatenate([grid, grid], axis=1).shape)
+
+class_scores = np.array([0.2, 0.9, 0.4, 0.7, 0.1])
+top3 = np.argsort(class_scores)[::-1][:3]   # argsort gives positions, smallest first
+print(np.sort(class_scores), top3, class_scores[top3])
+
+votes = np.array([2, 0, 2, 1, 2, 0])
+values, counts = np.unique(votes, return_counts=True)
+print(values, counts)
+```
+
+Expected output:
+
+```text
+[1 2 3 4 5 6] (6,)
+[[1 2 3]
+ [4 5 6]] (2, 3)
+(2, 3) (6,)
+(3, 2)
+[[1.  0.5]
+ [1.  1.5]
+ [1.  2.5]]
+(4, 2) (2, 4)
+[0.1 0.2 0.4 0.7 0.9] [1 3 2] [0.9 0.7 0.4]
+[0 1 2] [2 1 3]
+```
+
+`concatenate` of two `(3,)` arrays stays 1-D with 6 entries; `stack` of the same two gives `(2, 3)`. `np.sort` returns a sorted copy and `np.argsort` returns the positions that would sort the array; reversing it with `[::-1]` and cutting `[:3]` gives the positions of the three largest. `np.unique(..., return_counts=True)` lists the distinct values and how often each occurs, the quickest way to count class labels.
+
 ### Step 5: broadcasting
 
 Standardizing the columns of a data table (subtract the mean, divide by the standard deviation, per column) is the canonical example:
@@ -329,7 +375,7 @@ print("same result:", np.allclose(slow, fast))
 print(f"loops {t_loop:.3f} s, NumPy {t_np:.5f} s, about {t_loop / t_np:,.0f}x faster")
 ```
 
-The first line prints `same result: True`. The timings vary by machine; on the machine used to test this chapter NumPy was about 15 times faster here. Larger arrays and heavier per-element work (such as the distances of Step 5 or a matrix product) often gain 100 times or more. The loop version spends its time on Python bookkeeping: looking up each element, checking its type, creating a new float object for every result. The NumPy version does the same arithmetic in compiled code over a contiguous block of memory.
+The first line prints `same result: True`. The timings vary by machine; on the machine used to test this chapter NumPy was about 15 times faster here. Larger arrays and heavier per-element work (such as the distances of Step 5 or a matrix product) often gain 100 times or more. The loop version spends its time on Python bookkeeping: looking up each element, checking its type, creating a new float object for every result. The NumPy version does the same arithmetic in compiled code over a block of memory.
 
 The rule of thumb: **no Python loops over the elements of an array.** Loops over a handful of things (epochs, models, files) are fine.
 
@@ -405,7 +451,7 @@ True [0 1 1 0 1]
 Row `i` of `X` starts with `2 * i`, so `X_shuf[:, 0] // 2` recovers which original row landed where: exactly `order`. Features and labels moved together.
 ### Step 8: linear algebra basics
 
-`@` is matrix multiplication. For `A` of shape `(n, k)` and `B` of shape `(k, m)`, `A @ B` has shape `(n, m)` and entry `[i, j]` equal to the sum over `k` of `A[i, k] * B[k, j]`. `*` is *elementwise* multiplication, a different operation.
+`@` is matrix multiplication. For `A` of shape `(n, k)` and `B` of shape `(k, m)`, `A @ B` has shape `(n, m)` and entry `[i, j]` equal to the sum over `p = 0, ..., k - 1` of `A[i, p] * B[p, j]`. `*` is *elementwise* multiplication, a different operation.
 
 ```python
 from numpy_essentials import matmul_loops
@@ -499,7 +545,7 @@ All four agree. In real work use the library versions; they handle edge cases (a
 
 ## Summary
 
-- An array has a shape, a dtype and contiguous data; `reshape` re-reads the data, `.T` transposes, slicing returns views.
+- An array has a shape, a dtype and a data buffer; `reshape` re-reads the data, `.T` transposes, slicing returns views.
 - Reductions take `axis=`: the named axis disappears; `keepdims=True` keeps it with size 1 for broadcasting back.
 - Broadcasting compares shapes from the right; sizes must be equal or 1; `[:, None]` turns a `(n,)` array into a column.
 - Vectorize: no Python loops over elements; speed-ups of 10 to 100 times or more are common.

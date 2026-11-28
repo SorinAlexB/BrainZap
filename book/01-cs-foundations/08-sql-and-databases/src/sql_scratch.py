@@ -95,13 +95,22 @@ def inner_join(left: list[Row], right: list[Row], left_key: str, right_key: str,
 
 
 def left_join(left: list[Row], right: list[Row], left_key: str, right_key: str,
-              right_prefix: str = "r_") -> list[Row]:
-    """Like inner_join, but a left row with no match is kept once, with right columns None."""
+              right_prefix: str = "r_", right_columns: list[str] | None = None) -> list[Row]:
+    """Like inner_join, but a left row with no match is kept once, with right columns None.
+
+    The right-hand column names come from `right_columns`, or from the first right row.
+    With an empty right table you must pass `right_columns` (SQL still returns
+    those columns, filled with NULL); otherwise a ValueError is raised.
+    """
     index: dict[Any, list[Row]] = defaultdict(list)
     for r in right:
         if r[right_key] is not None:
             index[r[right_key]].append(r)
-    right_cols = list(right[0]) if right else []
+    if right_columns is None:
+        if not right:
+            raise ValueError("right table is empty: pass right_columns")
+        right_columns = list(right[0])
+    right_cols = right_columns
     out = []
     for l in left:
         matches = index.get(l[left_key], [])

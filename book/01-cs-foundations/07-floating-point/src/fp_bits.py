@@ -47,7 +47,12 @@ FORMATS = {f.name: f for f in (FLOAT64, FLOAT32, FLOAT16, BFLOAT16)}
 
 
 def float_to_bits(x: float, fmt: Format) -> int:
-    """The bit pattern (as an unsigned int) of x rounded to `fmt` (round to nearest even)."""
+    """The bit pattern (as an unsigned int) of x rounded to `fmt` (round to nearest even).
+
+    For bfloat16 a float64 input is rounded twice (float64 -> float32 -> bfloat16),
+    exactly as frameworks do when they cast float32 tensors; a direct round can
+    differ in rare halfway cases.
+    """
     if fmt is FLOAT64:
         return struct.unpack(">Q", struct.pack(">d", x))[0]
     if fmt in (FLOAT32, FLOAT16):

@@ -54,7 +54,7 @@ T(n) = 2 T(n/2) + c·n,     T(1) = c
 
 Unroll it. Level 0 does cn work. Level 1 has 2 subproblems of size n/2: 2 · c(n/2) = cn. Level k has 2^k subproblems of size n/2^k: again cn. There are log₂ n levels before size 1, so T(n) = c·n·log₂ n + c·n = Θ(n log n).
 
-The general pattern T(n) = a·T(n/b) + Θ(n^d), with a ≥ 1 subproblems of size n/b, is solved by the **master theorem** ([Cormen et al. 2022, §4.5](#references)):
+The general pattern T(n) = a·T(n/b) + Θ(n^d), with a ≥ 1 subproblems of size n/b, b > 1, d ≥ 0, is solved by the **master theorem** ([Cormen et al. 2022, §4.5](#references)):
 
 ```text
 if d > log_b(a):   T(n) = Θ(n^d)              the top-level work dominates
@@ -68,7 +68,7 @@ Merge sort: a = 2, b = 2, d = 1, log₂ 2 = 1, the middle case: Θ(n log n). Bin
 
 - **Insertion sort.** Grow a sorted prefix; insert each new item by shifting larger ones right. Worst case (reversed input) n(n−1)/2 comparisons, Θ(n²). Best case (already sorted) n − 1 comparisons. Excellent on tiny or nearly sorted inputs, which is why real libraries use it for short runs.
 - **Merge sort.** Θ(n log n) in every case. Needs O(n) extra memory for merging. **Stable**: equal items keep their original order, as long as the merge takes from the left half on ties.
-- **Quicksort.** Pick a *pivot*, partition the items into those less than, equal to, and greater than it, then sort the outer parts recursively. If the pivot always lands near the middle, T(n) = 2T(n/2) + Θ(n) = Θ(n log n). If it is always the smallest item (first-item pivot on sorted input), T(n) = T(n−1) + Θ(n) = Θ(n²). A **random** pivot makes the expected number of comparisons 2(n+1)H_n − 4n ≈ 2n ln n ≈ 1.39 n log₂ n on *every* input, where H_n = 1 + 1/2 + ... + 1/n ([Sedgewick and Wayne 2011, §2.3](#references)). In-place partitioning needs no extra array, which is why quicksort variants are fast in practice.
+- **Quicksort.** Pick a *pivot*, partition the items into those less than, equal to, and greater than it, then sort the outer parts recursively. If the pivot always lands near the middle, T(n) = 2T(n/2) + Θ(n) = Θ(n log n). If it is always the smallest item (first-item pivot on sorted input), T(n) = T(n−1) + Θ(n) = Θ(n²). A **random** pivot makes the expected number of comparisons 2(n+1)H_n − 4n ≈ 2n ln n ≈ 1.39 n log₂ n on *every* input, where H_n = 1 + 1/2 + ... + 1/n ([Sedgewick and Wayne 2011, §2.3](#references)). In-place partitioning needs no extra array, which is why quicksort variants are fast in practice (our version builds new lists for clarity; library versions partition in place, for example with Lomuto or Hoare partitioning). For quicksort we count one comparison per item per partition, the textbook convention behind 2(n+1)H_n − 4n; our three-way split actually performs up to two.
 
 ### The n log n lower bound
 
@@ -161,7 +161,7 @@ Three things to read off the table:
 
 - Insertion sort on random data does about n²/4 comparisons (243,341 ≈ 1000²/4); going from 100 to 1,000 multiplied the work by 93, close to 100.
 - Merge sort sits just above the lower bound log₂(n!) at every size. No comparison sort can do much better.
-- Random-pivot quicksort does about 25 to 35% more comparisons than merge sort, close to the predicted 2(n+1)H_n − 4n ≈ 10,986 for n = 1,000. In compiled code it is still usually faster, because partitioning in place moves less memory.
+- Random-pivot quicksort does from about 13% more comparisons than merge sort at n = 10 to 36% more at n = 10,000; the ratio grows towards 1.39. It is close to the predicted 2(n+1)H_n − 4n ≈ 10,986 for n = 1,000. In compiled code it is still usually faster, because partitioning in place moves less memory.
 
 ### Step 4: the worst case of quicksort
 
@@ -230,7 +230,7 @@ The guarantees of the tools you will use:
 | `np.sort(x, kind="stable")` | radix sort or Timsort, depending on the dtype | O(n log n) | yes |
 | `np.argsort(x)` | the indices that would sort x | as above | as above |
 | `np.partition(x, k)`, `np.argpartition` | introselect: k-th item in place, smaller ones before it | O(n) | no |
-| `pandas.DataFrame.sort_values` | NumPy sort under the hood | O(n log n) | single-column sorts only with `kind="stable"` |
+| `pandas.DataFrame.sort_values` | NumPy sort under the hood | O(n log n) | single column: only with `kind="stable"` (the default quicksort is not); several columns: always stable |
 
 Stability lets you sort by several keys: sort by the secondary key first, then stably by the primary key. And when you only need the k-th smallest item (a median) or the top-k, `np.partition` avoids the full sort:
 
@@ -250,7 +250,7 @@ Expected output:
 ## Common mistakes
 
 - **A missing or unreachable base case.** `def f(n): return n * f(n - 1)` never stops (and with a float n the check `n == 0` may never be true). Make the base case cover every smallest input, and make each call strictly smaller.
-- **Deep recursion on big inputs in Python.** A recursive linked-list walk or DFS over 10,000 nodes raises `RecursionError`. Rewrite it with an explicit stack (a list) or a loop. Raising the limit with `sys.setrecursionlimit` can crash the interpreter if the C stack runs out.
+- **Deep recursion on big inputs in Python.** A recursive linked-list walk, or a recursive DFS down a path longer than about 1,000 nodes (for example a 10,000-node chain), raises `RecursionError`. Rewrite it with an explicit stack (a list) or a loop. Raising the limit with `sys.setrecursionlimit` can crash the interpreter if the C stack runs out.
 - **Assuming NumPy's default sort is stable.** If ties carry meaning (ranks, multi-key sorts), pass `kind="stable"`.
 - **Sorting to get a median or a top-k.** That is O(n log n) where O(n) suffices: use `np.partition`, `np.argpartition`, or `heapq.nlargest` for small k.
 - **Comparing floats with NaN.** NaN is not less than, greater than, or equal to anything, so a comparison sort can silently produce garbage order on a list with NaNs. NumPy puts NaNs at the end; Python's `sorted` does not handle them. Remove or fill NaNs first.
@@ -268,7 +268,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 ## References
 
 - Hoare, C. A. R. (1962). Quicksort. *The Computer Journal*, 5(1), 10–16. https://doi.org/10.1093/comjnl/5.1.10
-- Knuth, D. E. (1998). *The Art of Computer Programming, Vol. 3: Sorting and Searching*, 2nd ed. Addison-Wesley. §5.2 (internal sorting, including the history of merge sort), §5.3.1 (the comparison lower bound).
+- Knuth, D. E. (1998). *The Art of Computer Programming, Vol. 3: Sorting and Searching*, 2nd ed. Addison-Wesley. §5.5 (summary, history and bibliography, including von Neumann's 1945 merge sort), §5.2 (internal sorting), §5.3.1 (the comparison lower bound).
 - Cormen, T. H., Leiserson, C. E., Rivest, R. L., Stein, C. (2022). *Introduction to Algorithms*, 4th ed. MIT Press. Chapters 2 (merge sort), 4 (recurrences and the master theorem), 7 (quicksort), 8 (lower bounds for sorting), 9 (selection in linear time).
 - Sedgewick, R., Wayne, K. (2011). *Algorithms*, 4th ed. Addison-Wesley. §2.3 (quicksort analysis).
 - Peters, T. (2002). listsort.txt: description of Timsort in the CPython source. https://github.com/python/cpython/blob/main/Objects/listsort.txt

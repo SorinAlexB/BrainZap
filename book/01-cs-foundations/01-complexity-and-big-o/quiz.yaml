@@ -20,15 +20,17 @@ quiz:
     choices: ["That f is faster", "That g is also a lower bound, up to constants", "That the bound holds for every n", "Nothing, they are the same"]
     answer: 1
     why: "O is only an upper bound; Theta says f is bounded above and below by constant multiples of g for large n."
-  - q: "An O(n^2) function is faster than an O(n log n) function on your 50-item test. What can you conclude?"
-    choices: ["Big-O is wrong here", "The O(n^2) one will stay faster", "Constants dominate at small n; the O(n log n) one wins for large enough n", "They have the same complexity"]
+  - q: "A Theta(n^2) function is faster than a Theta(n log n) function on your 50-item test. What can you conclude?"
+    choices: ["Big-O is wrong here", "The Theta(n^2) one will stay faster", "Constants dominate at small n; the Theta(n log n) one wins for large enough n", "They have the same complexity"]
     answer: 2
-    why: "Big-O describes growth. Small inputs are decided by constant factors."
+    why: "Theta bounds growth from above and below, so for large enough n the n log n function must be cheaper. Small inputs are decided by constant factors. (With only O(n^2) and O(n log n) upper bounds nothing follows: an O(n^2) function may also be O(n).)"
 cards:
   - front: "Definition of f(n) = O(g(n))"
     back: "There exist c > 0 and n0 such that f(n) <= c*g(n) for all n >= n0."
-  - front: "Omega vs. Theta"
-    back: "Omega: lower bound (f >= c*g for large n). Theta: both upper and lower bound, a tight bound."
+  - front: "Definition of f(n) = Omega(g(n))"
+    back: "There exist c > 0 and n0 such that f(n) >= c*g(n) for all n >= n0: a lower bound."
+  - front: "Definition of f(n) = Theta(g(n))"
+    back: "Both f = O(g) and f = Omega(g): a tight bound, f is within constant multiples of g for large n."
   - front: "Number of pairs among n items"
     back: "n(n-1)/2, which is Theta(n^2)."
   - front: "Worst-case comparisons for binary search on n sorted items"

@@ -28,11 +28,18 @@ quiz:
     choices: ["It is a bug kept for compatibility", "A 'for all' statement over an empty collection has no counterexample, so it is vacuously true", "Empty lists are truthy", "all() ignores its argument when it is empty"]
     answer: 1
     why: "not all(xs) would mean some element is false, and there is no element. Matching this, any([]) is False: there is no element that is true."
+  - q: "Over the integers, which statement is true?"
+    choices: ["There is a y such that for all x, x < y", "For all x there is a y such that x < y", "Both statements are true, since the quantifiers can be swapped", "Neither statement is true"]
+    answer: 1
+    why: "In 'for all x there is a y' the y may depend on x: take y = x + 1. In 'there is a y for all x' one y must beat every integer, and there is no largest integer. Swapping a for-all and a there-exists changes the meaning."
+
 cards:
   - front: "Inclusion-exclusion for two sets"
     back: "|A u B| = |A| + |B| - |A n B|"
-  - front: "De Morgan's laws"
-    back: "not(p and q) = (not p) or (not q); not(p or q) = (not p) and (not q). For sets: complement of a union is the intersection of complements, and vice versa."
+  - front: "De Morgan's laws for logic"
+    back: "not(p and q) = (not p) or (not q); not(p or q) = (not p) and (not q)."
+  - front: "De Morgan's laws for sets"
+    back: "The complement of a union is the intersection of the complements; the complement of an intersection is the union of the complements."
   - front: "p -> q is equivalent to ..."
     back: "(not p) or q, and its contrapositive (not q) -> (not p). Not to its converse q -> p."
   - front: "Negating quantifiers"

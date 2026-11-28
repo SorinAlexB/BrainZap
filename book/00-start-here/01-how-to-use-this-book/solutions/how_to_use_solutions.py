@@ -7,15 +7,17 @@ Exercise 1 (by hand). 2026-03-01 wrong -> box 0, due 03-02.
 Exercise 3 (why the load grows slowly). Each card's gaps double (2, 4, 8, 16,
 ... days), so a card added k days ago is reviewed only about log2(k) times so
 far. The deck grows linearly, but on a given day only the cards whose doubling
-schedule lands on that day are due.
+schedule lands on that day are due. Because the gaps stop growing at 32 days,
+in the long run the load still grows, but only by about 1/32 of the new cards
+per day.
 
 Exercise 4 (quality 4). With q = 4, 5 - q = 1 and the change is
 0.1 - 1 * (0.08 + 0.02) = 0. Quality 5 adds 0.1, quality 3 subtracts 0.14.
 Five answers of quality 4 from (0, 0, 2.5) give intervals 1, 6, 15, 38, 95.
 
 Exercise 5 (example plan). Fast track, 10 h/week: Monday, Tuesday, Thursday
-and Saturday, 2 h each, plus 15 min of Anki every morning. Parts 0 to 2 hold
-6 + 9 + 13 = 28 Core chapters: weeks_needed(28, 2, 10) = 6 weeks.
+and Saturday, 2 h each (8 h of reading), plus 15 min of Anki every morning.
+Parts 0 to 2 hold 6 + 9 + 13 = 28 Core chapters: weeks_needed(28, 2, 8) = 7 weeks.
 """
 from __future__ import annotations
 

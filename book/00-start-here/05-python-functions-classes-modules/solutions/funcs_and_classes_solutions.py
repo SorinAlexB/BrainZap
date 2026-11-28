@@ -11,9 +11,14 @@ Exercise 4 (why fit on training data only). The test set stands in for data
 you have not seen yet. Computing min and max on it leaks information about it
 into preprocessing, and in production you will not have it at all; and the
 model was trained on inputs scaled with the training min and max, so new inputs
-must be scaled the same way.
+must be scaled the same way. For a constant training column this solution maps
+every value to 0.0; scikit-learn instead uses a span of 1 for constant features
+and returns x - min (so 7 becomes 2.0 after fitting on [5, 5]). Either choice
+is fine, as long as it is deliberate.
 """
 from __future__ import annotations
+
+from collections import deque
 
 from funcs_and_classes import RunningStats
 
@@ -40,9 +45,11 @@ def windows(seq, size: int):
     """Yield each run of `size` consecutive items as a tuple."""
     if size < 1:
         raise ValueError("size must be at least 1")
-    items = list(seq)
-    for start in range(len(items) - size + 1):
-        yield tuple(items[start:start + size])
+    window: deque = deque(maxlen=size)   # keeps only the last `size` items, so it streams
+    for item in seq:
+        window.append(item)
+        if len(window) == size:
+            yield tuple(window)
 
 
 class MinMaxScaler:

@@ -5,7 +5,7 @@ This part gives you the computer-science toolkit that every later chapter leans 
 ## What you will be able to do
 
 - Count the steps an algorithm takes, state its growth with Big-O, and predict run time on a much larger input.
-- Build and choose between arrays, queues, hash tables and heaps; write recursive and divide-and-conquer algorithms and sort in Θ(n log n).
+- Build and choose between arrays, queues, hash tables, heaps and search trees; write recursive and divide-and-conquer algorithms and sort in Θ(n log n).
 - Represent graphs, run BFS, DFS, topological sort and Dijkstra's algorithm.
 - Use set notation, counting rules, propositional logic and induction.
 - Explain caches, vectorization, GPUs and the GIL well enough to make code fast, and avoid the traps of float64, float32, float16 and bfloat16.
@@ -38,7 +38,7 @@ If you have taken an algorithms or data-structures course, or program profession
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering all ten chapters) from memory. With 10 or more right, go on to [Part 2: Math foundations](../02-math-foundations/01-functions-and-algebra/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed. On the Fast track, the one question on 1.9 does not count; 9 of the other 11 is a pass.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering all ten chapters) from memory. With 10 or more right, go on to [Part 2: Math foundations](../02-math-foundations/README.md) and start with its placement check. Otherwise, reread the chapters named in the `why` of the questions you missed. On the Fast track, the one question on 1.9 does not count; 9 of the other 11 is a pass.
 
 ## After this part
 

@@ -66,6 +66,40 @@ def brute_edit(a, b):
     return go(len(a), len(b))
 
 
+def bfs_edit_distances(a, alphabet="abc", max_len=4):
+    """True edit distances from a to every string of length <= max_len, by breadth-first search."""
+    dist, frontier = {a: 0}, [a]
+    while frontier:
+        nxt = []
+        for s in frontier:
+            neighbours = [s[:i] + s[i + 1:] for i in range(len(s))]
+            neighbours += [s[:i] + ch + s[i:] for i in range(len(s) + 1) for ch in alphabet]
+            neighbours += [s[:i] + ch + s[i + 1:] for i in range(len(s)) for ch in alphabet]
+            for t in neighbours:
+                if len(t) <= max_len and t not in dist:
+                    dist[t] = dist[s] + 1
+                    nxt.append(t)
+        frontier = nxt
+    return dist
+
+
+def test_edit_distance_against_breadth_first_search():
+    # An optimal script can be reordered (substitutions, deletions, then insertions)
+    # so that it never leaves length <= max(len(a), len(b)): a cap of 4 is enough here.
+    words = ["".join(w) for k in range(5) for w in itertools.product("abc", repeat=k)]
+    for a in words[::7]:
+        dist = bfs_edit_distances(a)
+        for b in words:
+            assert edit_distance(a, b) == dist[b]
+
+
+def test_edit_distance_textbook_pairs():
+    assert edit_distance("intention", "execution") == 5
+    assert edit_distance("flaw", "lawn") == 2
+    assert edit_distance("sunday", "saturday") == 3
+    assert edit_distance("kitten", "sitting") == 3
+
+
 def test_edit_distance_and_script():
     rng = random.Random(2)
     for _ in range(100):

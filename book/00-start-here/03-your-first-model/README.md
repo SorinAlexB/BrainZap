@@ -4,7 +4,7 @@
 >
 > You will be able to: load a dataset, split it into training and test sets, train a classifier, measure its accuracy against a baseline, and inspect its mistakes, explaining each step in plain words.
 
-**Origin.** The handwritten digits used here were collected by Ethem Alpaydın and Cenk Kaynak and published in the UCI Machine Learning Repository in 1998 ([Alpaydın and Kaynak 1998](#references)). The model, "find the most similar example you have seen and copy its answer", is the nearest-neighbour rule, first described by Fix and Hodges in 1951 and analysed by Cover and Hart in 1967 ([Cover and Hart 1967](#references)).
+**Origin.** The handwritten digits used here were collected by Ethem Alpaydın and Cenk Kaynak and published in the UCI Machine Learning Repository in 1998 ([Alpaydın and Kaynak 1998](#references)). The model, "find the most similar example you have seen and copy its answer", is the nearest-neighbour rule, first described by Fix and Hodges in 1951 and analysed by Cover and Hart in 1967 ([Fix and Hodges 1951](#references); [Cover and Hart 1967](#references)).
 
 ## Why this matters
 
@@ -160,7 +160,7 @@ Expected output:
 ```text
 accuracy: 0.982  (8 mistakes out of 450)
 ```
-98% on pictures the model has never seen, against 10% for the baseline. For this small, clean dataset a very simple idea already works well. Real data is rarely this kind, and most of the book is about what to do when it is not.
+98% on pictures the model has never seen, against 10% for the baseline. For this small, clean dataset a very simple idea already works well. Real data is rarely this clean, and most of the book is about what to do when it is not.
 
 ### Step 6: look at the mistakes
 
@@ -195,6 +195,7 @@ The errors cluster: 7 of the 8 mistakes are true 8s or 9s, and 4 of them were ca
 ```python
 wrong = np.flatnonzero(y_pred != y_test)
 i = wrong[0]
+# the same distance as inside nearest_neighbor_predict; 0.6 explains .sum(axis=1)
 distances = ((X_train - X_test[i]) ** 2).sum(axis=1)
 j = distances.argmin()
 print(f"test picture: true {y_test[i]}, predicted {y_pred[i]}    nearest training picture: label {y_train[j]}")
@@ -280,7 +281,7 @@ A warning that the rest of the book takes seriously: we just compared three mode
 
 ## Common mistakes
 
-- **Testing on the training data.** A 1-nearest-neighbour model scores 100% on its own training set, because every picture's nearest neighbour is itself. That number says nothing about new pictures. Always measure on held-out data.
+- **Testing on the training data.** A 1-nearest-neighbour model scores 100% on its own training set, because every picture's nearest neighbour is itself (as long as no two identical pictures have different labels, which holds for this dataset). That number says nothing about new pictures. Always measure on held-out data.
 - **Skipping the baseline.** "95% accuracy" is excellent with ten balanced classes and useless when 95% of examples belong to one class. Compute the baseline first.
 - **Tuning on the test set.** Trying many models or settings and keeping the best test score turns the test set into training data for your choices. Use a validation set or cross-validation.
 - **Forgetting `random_state`.** Without it the split changes on every run, and so do your numbers. Fix it while developing, and check later that conclusions hold across several seeds.

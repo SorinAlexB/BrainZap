@@ -116,3 +116,11 @@ def test_spend_prev_30d():
              for i in range(30)]
     con.executemany("INSERT INTO orders VALUES (?, ?, ?, ?)", extra)
     assert con.execute(SPEND_PREV_30D).fetchall() == spend_prev_30d_python(ORDERS + extra)
+
+
+def test_left_join_with_empty_right_table_needs_column_names():
+    left = [{"k": 1}, {"k": 2}]
+    with pytest.raises(ValueError):
+        left_join(left, [], "k", "k")
+    out = left_join(left, [], "k", "k", right_prefix="r_", right_columns=["k", "v"])
+    assert out == [{"k": 1, "r_k": None, "r_v": None}, {"k": 2, "r_k": None, "r_v": None}]

@@ -11,7 +11,7 @@ quiz:
   - q: "a is a large NumPy array in the default C (row-major) order. Which loop is faster?"
     choices: ["for i in range(rows): a[i, :].sum()", "for j in range(cols): a[:, j].sum()", "They are always equally fast", "Neither works"]
     answer: 0
-    why: "A row is contiguous, so each 64-byte cache line delivers 8 useful float64 values. A column jumps a whole row between elements and wastes most of each cache line."
+    why: "A row is contiguous, so each 64-byte cache line delivers 8 useful float64 values at once and the CPU can use SIMD and prefetching. A column jumps a whole row between elements, which defeats both and, on an array larger than the cache, wastes most of each cache line."
   - q: "You must make 500 HTTP requests to an API, each taking about 200 ms mostly spent waiting. What is the simplest effective way to speed this up in standard CPython?"
     choices: ["A ProcessPoolExecutor with 500 processes", "A ThreadPoolExecutor (or asyncio): waiting on the network releases the GIL", "Nothing helps because of the GIL", "Vectorize the requests with NumPy"]
     answer: 1

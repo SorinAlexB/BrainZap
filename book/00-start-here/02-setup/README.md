@@ -132,13 +132,15 @@ git config --global user.name "Your Name"        # once per machine
 git config --global user.email "you@example.com"
 
 git switch -c my-work          # create a branch named my-work and move to it
-git status                     # what changed since the last commit
+mkdir my-work                  # a folder for your own notes
+echo "# Notes" > my-work/notes.md   # create a first file (or use your editor)
+git status                     # my-work/ shows up as untracked
 git add my-work/notes.md       # choose the files for the next commit
 git commit -m "Notes for 0.2"  # record the snapshot
 git log --oneline              # list commits, newest first
 ```
 
-`git switch -c` needs git 2.23 or newer; with older git use `git checkout -b my-work`. To get new chapters later: `git switch main`, then `git pull`, then `git switch my-work` and `git merge main`.
+`git switch -c` needs git 2.23 or newer; with older git use `git checkout -b my-work`. To get new chapters later: `git switch main`, then `git pull`, then `git switch my-work` and `git merge main`. If `git merge` reports a conflict in a book file, you edited that file on your branch: run `git merge --abort`, keep your notes in `my-work/` instead, and restore the book's version with `git checkout main -- <file>`.
 
 ### Step 7: prove it works
 
@@ -154,9 +156,9 @@ python tools/check_all.py book/00-start-here          # structure, notebooks, co
 
 ## Build it
 
-The environment checker is in [`src/env_check.py`](src/env_check.py). You ran it as a script in Step 7; here it is in pieces.
+The environment checker is in [`src/env_check.py`](src/env_check.py). You ran it as a script in setup Step 7; here it is in three pieces.
 
-### Step 1: read requirements.txt
+### Piece 1: read requirements.txt
 
 ```python
 from env_check import parse_requirements
@@ -175,7 +177,7 @@ Expected output:
 {'numpy': '2.5.5', 'torch': '2.15.0'}
 ```
 
-### Step 2: compare with what is installed
+### Piece 2: compare with what is installed
 
 `check_requirements` asks a `lookup` function for each installed version. By default that is `importlib.metadata.version`, which reads the metadata pip writes for every package it installs. Here we pass a fake lookup to see every possible outcome:
 
@@ -200,11 +202,11 @@ duckdb   2.0.1       -               missing
 
 The CPU build of PyTorch counts as a match because the local label `+cpu` is ignored, exactly as pip ignores it.
 
-### Step 3: check your real machine
+### Piece 3: check your real machine
 
 ```python
 from pathlib import Path
-from env_check import check_python, installed_version
+from env_check import check_python, check_requirements, parse_requirements
 
 ok, version = check_python()
 print("Python", version, "ok" if ok else "TOO OLD: install 3.13")
@@ -246,7 +248,7 @@ Note that the name you install is not always the name you import: `pip install s
 
 - **Installing outside the environment.** If `(.venv)` is not in your prompt, `pip install` goes to another Python, or fails with `externally-managed-environment` on recent Linux and Homebrew Pythons, which protect the system interpreter (PEP 668). Activate the environment first.
 - **`python` means a different program.** On macOS and Linux `python` may be missing or be an old version; on Windows typing `python` can open the Microsoft Store. Inside an active venv, `python` is always the right one. Check with `python --version` and, in Python, `sys.executable`.
-- **The notebook kernel is not your venv.** Packages "missing" in Jupyter but present in the terminal means two different Pythons. Register the kernel (Step 5).
+- **The notebook kernel is not your venv.** Packages "missing" in Jupyter but present in the terminal means two different Pythons. Register the kernel (setup Step 5).
 - **Committing `.venv` or large data.** The `.gitignore` already excludes `.venv/`; keep it that way. An environment is rebuilt from requirements.txt, not copied.
 - **Editing the generated notebooks.** Changes to `notebook.ipynb` are overwritten by `tools/build_notebooks.py`. Experiment in a copy, or in your own `my-work/` folder.
 

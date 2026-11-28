@@ -6,11 +6,11 @@ Exercise 2 (written), with T(n) = a T(n/b) + Theta(n^d):
 (c) a=3, b=2, d=1: log2 3 ~ 1.585 > 1: Theta(n^log2(3)) ~ Theta(n^1.585).
 (d) a=2, b=2, d=2: log2 2 = 1 < 2: Theta(n^2).
 
-Exercise 4 (written). With a random pivot, the part we recurse into has expected
-size at most 3n/4 (the pivot lands in the middle half with probability 1/2,
-and then the larger part has at most 3n/4 items). The expected work is then at
-most a geometric series n + (3/4)n + (3/4)^2 n + ... = 4n = O(n). Quicksort is
-n log n because it recurses into *both* parts; quickselect follows only one.
+Exercise 4 (written). With a random pivot of uniform rank U in [0, 1], the part
+we recurse into has at most max(U, 1 - U) * n items, and E[max(U, 1 - U)] = 3/4.
+So the expected size after k rounds is at most (3/4)^k n, and the expected total
+work is at most n + (3/4)n + (3/4)^2 n + ... = 4n = O(n). Quicksort is n log n
+because it recurses into *both* parts; quickselect follows only one.
 """
 from __future__ import annotations
 

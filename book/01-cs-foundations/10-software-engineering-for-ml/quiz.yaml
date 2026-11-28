@@ -35,8 +35,10 @@ quiz:
 cards:
   - front: "NumPy's closeness rule (isclose, assert_allclose)"
     back: "|actual - desired| <= atol + rtol * |desired|. desired is the reference, so it is not symmetric."
-  - front: "Default tolerances: numpy.testing.assert_allclose vs pytest.approx"
-    back: "assert_allclose: rtol 1e-7, atol 0. pytest.approx: rel 1e-6, abs 1e-12."
+  - front: "Default tolerances of numpy.testing.assert_allclose"
+    back: "rtol 1e-7 and atol 0, so a comparison against 0 needs an explicit atol."
+  - front: "Default tolerances of pytest.approx"
+    back: "rel 1e-6 and abs 1e-12."
   - front: "Central-difference derivative and its error order"
     back: "(f(x + h) - f(x - h)) / (2h), error O(h^2)."
   - front: "Relative error of a gradient that is c times too large"

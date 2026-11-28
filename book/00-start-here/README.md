@@ -25,14 +25,14 @@ Times are for a first careful read with the code; exercises take about as long a
 
 ## Placement check
 
-Everyone should read [0.1](01-how-to-use-this-book/README.md) and do the setup in [0.2](02-setup/README.md): later chapters assume both. If you already program in Python, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) to decide whether you can skip 0.4 to 0.6:
+Everyone should read [0.1](01-how-to-use-this-book/README.md) and do the setup in [0.2](02-setup/README.md): later chapters assume both. If you already program in Python, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) to decide whether you can skip 0.4 to 0.6 (questions 9 and 10 check 0.1 and 0.3, which you will read or run anyway, so a miss there tells you less about Python):
 
 - **8 or more right:** skim the Summary of each chapter behind a question you missed, run [0.3](03-your-first-model/README.md) as a warm-up, then take the checkpoint.
 - **Fewer than 8:** read the part. The `why` of each question you missed names the topic to focus on.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (10 questions covering all six chapters) from memory. With 8 or more right, go on to [Part 1: CS foundations](../01-cs-foundations/01-complexity-and-big-o/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (10 questions covering all six chapters) from memory. With 8 or more right, go on to [Part 1: CS foundations](../01-cs-foundations/README.md) and start with its placement check. Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

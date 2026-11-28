@@ -131,3 +131,13 @@ def test_kendall_tau_matches_scipy():
         assert kendall_tau(x, y) == pytest.approx(kendalltau(x, y).statistic, abs=1e-12)
     assert kendall_tau([1, 2, 3], [10, 20, 30]) == 1.0
     assert kendall_tau([1, 2, 3], [3, 2, 1]) == -1.0
+
+
+def test_random_pivot_quicksort_matches_expected_comparisons():
+    n = 200
+    h_n = sum(1 / k for k in range(1, n + 1))
+    expected = 2 * (n + 1) * h_n - 4 * n
+    data = list(range(n))
+    random.Random(0).shuffle(data)
+    mean = sum(quicksort(data, random.Random(s))[1] for s in range(200)) / 200
+    assert mean == pytest.approx(expected, rel=0.03)

@@ -7,7 +7,7 @@ quiz:
   - q: "bfloat16 and float16 both use 16 bits. What is the key difference?"
     choices: ["bfloat16 has float32's 8-bit exponent (same range, about 3.4e38) but only 7 fraction bits; float16 has a 5-bit exponent (max 65,504) and 10 fraction bits", "bfloat16 is more precise than float16", "They are the same format with different names", "bfloat16 cannot represent negative numbers"]
     answer: 0
-    why: "Exponent bits set the range, fraction bits the precision. bfloat16 rarely overflows, which makes training easier; float16 is more precise but needs loss scaling to avoid overflow and underflow."
+    why: "Exponent bits set the range, fraction bits the precision. bfloat16 has float32's range, so it rarely overflows or underflows, which makes training easier; float16 is more precise but needs loss scaling to keep small gradients from underflowing to zero."
   - q: "What is machine epsilon for float32?"
     choices: ["2^-23, about 1.19e-7", "2^-52, about 2.22e-16", "1e-38", "2^-10, about 9.77e-4"]
     answer: 0
@@ -35,10 +35,18 @@ quiz:
 cards:
   - front: "Value of a normal IEEE 754 binary float"
     back: "(-1)^s * (1 + f / 2^F) * 2^(e - bias), with bias = 2^(E-1) - 1."
-  - front: "Bit layouts: float64, float32, float16, bfloat16"
-    back: "sign/exponent/fraction = 1/11/52, 1/8/23, 1/5/10, 1/8/7."
-  - front: "Machine epsilon of float64, float32, float16, bfloat16"
-    back: "2^-52 ~ 2.2e-16, 2^-23 ~ 1.2e-7, 2^-10 ~ 9.8e-4, 2^-7 ~ 7.8e-3."
+  - front: "Bit layout of float64 and float32"
+    back: "sign/exponent/stored fraction = 1/11/52 (53 bits of precision) and 1/8/23 (24 bits)."
+  - front: "Bit layout of float16"
+    back: "sign/exponent/stored fraction = 1/5/10: 11 bits of precision counting the hidden bit."
+  - front: "Bit layout of bfloat16"
+    back: "sign/exponent/stored fraction = 1/8/7: 8 bits of precision, with float32's exponent range."
+  - front: "Machine epsilon of float64 and float32"
+    back: "2^-52 ~ 2.2e-16 and 2^-23 ~ 1.2e-7."
+  - front: "Machine epsilon of float16"
+    back: "2^-10 ~ 9.8e-4."
+  - front: "Machine epsilon of bfloat16"
+    back: "2^-7 ~ 7.8e-3."
   - front: "Largest finite float16"
     back: "65,504 = (2 - 2^-10) * 2^15."
   - front: "Correct rounding"

@@ -1,11 +1,12 @@
 import heapq
+import math
 import random
 from collections import deque
 
 import pytest
 
-from dstructs import DynamicArray, HashMap, LinkedQueue, MinHeap, top_k
-from dstructs_solutions import (LRUCache, RunningMedian, balanced, growth_copies,
+from dstructs import BinarySearchTree, DynamicArray, HashMap, LinkedQueue, MinHeap, top_k
+from dstructs_solutions import (LRUCache, PrefixCounter, RunningMedian, balanced, growth_copies,
                                 merge_sorted)
 
 
@@ -117,6 +118,23 @@ def test_growth_copies_linear():
         assert growth_copies(n, 1.5) < 3 * n
         assert growth_copies(n, 2.0) < 2 * n
     assert growth_copies(1000, 2.0) == 1023
+    assert growth_copies(1000, 1.5) == 2120      # the 2.12n quoted in the solutions
+
+
+def test_growth_copies_matches_explicit_array_simulation():
+    for factor in (1.5, 2.0):
+        capacity, slots, size, copies = 1, [None], 0, 0
+        for i in range(1000):
+            if size == capacity:
+                new_capacity = max(capacity + 1, math.ceil(capacity * factor))
+                new_slots = [None] * new_capacity
+                for j in range(size):
+                    new_slots[j] = slots[j]
+                    copies += 1
+                slots, capacity = new_slots, new_capacity
+            slots[size] = i
+            size += 1
+        assert copies == growth_copies(1000, factor)
 
 
 def test_lru_cache():
@@ -180,3 +198,39 @@ def test_running_median():
         assert rm.median() == expected
     with pytest.raises(ValueError):
         RunningMedian().median()
+
+
+def test_binary_search_tree_matches_sorted_set():
+    rng = random.Random(3)
+    data = [rng.randint(0, 200) for _ in range(300)]
+    t = BinarySearchTree()
+    for x in data:
+        t.insert(x)
+    assert t.inorder() == sorted(set(data))
+    assert len(t) == len(set(data))
+    assert all(x in t for x in data)
+    assert 201 not in t and -1 not in t
+
+
+def test_binary_search_tree_height_and_edge_cases():
+    t = BinarySearchTree()
+    assert t.height() == 0 and t.inorder() == [] and 1 not in t
+    for k in range(500):                     # sorted input: a chain
+        t.insert(k)
+    assert t.height() == 500
+    keys = list(range(500))
+    random.Random(1).shuffle(keys)
+    r = BinarySearchTree()
+    for k in keys:
+        r.insert(k)
+    assert r.height() < 40                   # about 2 log2 n for random order
+
+
+def test_prefix_counter_matches_brute_force():
+    rng = random.Random(5)
+    words = ["".join(rng.choice("abc") for _ in range(rng.randint(0, 5))) for _ in range(200)]
+    pc = PrefixCounter()
+    for w in words:
+        pc.add(w)
+    for prefix in ["", "a", "ab", "abc", "ca", "bbbbbb", "cc"]:
+        assert pc.count_prefix(prefix) == sum(w.startswith(prefix) for w in words)

@@ -81,3 +81,8 @@ def test_estimate_exponent_quadratic_and_linear():
 def test_estimate_exponent_rejects_bad_input():
     with pytest.raises(ValueError):
         estimate_exponent([10], [1.0])
+
+
+def test_estimate_exponent_rejects_equal_sizes():
+    with pytest.raises(ValueError):
+        estimate_exponent([10, 10, 10], [1.0, 2.0, 3.0])

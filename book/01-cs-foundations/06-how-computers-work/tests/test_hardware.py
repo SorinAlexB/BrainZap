@@ -1,11 +1,9 @@
 import numpy as np
 import pytest
-from scipy.spatial.distance import cdist
 
 from hardware_demo import (amdahl_speedup, count_primes, fake_download, from_binary,
                            python_dot, python_sum, to_binary, wrap_int)
-from hardware_solutions import (chunked_mean_var, combine_mean_var, chunk_stats,
-                                pairwise_sq_dists, pairwise_sq_dists_loop,
+from hardware_solutions import (add_bandwidth_gbps, layout_times, measure_add_bandwidth,
                                 parallel_fraction, wrap_uint)
 
 
@@ -58,26 +56,19 @@ def test_python_loops_match_numpy():
     assert fake_download(0.0) == 0.0
 
 
-def test_pairwise_sq_dists():
-    rng = np.random.default_rng(1)
-    X, Y = rng.normal(size=(20, 5)), rng.normal(size=(15, 5))
-    ours = pairwise_sq_dists(X, Y)
-    assert ours.shape == (20, 15)
-    np.testing.assert_allclose(ours, cdist(X, Y, "sqeuclidean"), atol=1e-10)
-    np.testing.assert_allclose(ours, pairwise_sq_dists_loop(X, Y), atol=1e-10)
-    same = pairwise_sq_dists(X, X)
-    assert (same >= 0).all() and np.allclose(np.diag(same), 0, atol=1e-10)
+def test_layout_times_and_strides():
+    c = np.random.default_rng(0).random((50, 40))
+    f = np.asfortranarray(c)
+    assert c.strides == (320, 8) and f.strides == (8, 400)
+    np.testing.assert_allclose(c.sum(axis=0), f.sum(axis=0))
+    np.testing.assert_allclose(c.sum(axis=1), f.sum(axis=1))
+    times = layout_times(200, repeats=1)
+    assert len(times) == 6 and all(t > 0 for t in times.values())
 
 
-def test_chunked_mean_var():
-    rng = np.random.default_rng(2)
-    data = rng.normal(loc=1e6, scale=3.0, size=10_000)       # large mean: a stability test
-    chunks = np.array_split(data, [7, 100, 2500, 2500, 9000])  # includes an empty chunk
-    mean, var = chunked_mean_var(chunks)
-    assert mean == pytest.approx(data.mean(), rel=1e-12)
-    assert var == pytest.approx(data.var(), rel=1e-9)
-    a, b = chunk_stats(data[:10]), chunk_stats(data[10:])
-    n, m, m2 = combine_mean_var(a, b)
-    assert n == 10_000 and m2 / n == pytest.approx(data.var(), rel=1e-9)
+def test_add_bandwidth():
+    assert add_bandwidth_gbps(10**6, 0.024) == pytest.approx(1.0)   # 24 MB in 24 ms
     with pytest.raises(ValueError):
-        chunked_mean_var([])
+        add_bandwidth_gbps(0, 1.0)
+    rates = measure_add_bandwidth([1_000, 100_000], repeats=2)
+    assert len(rates) == 2 and all(r > 0 for r in rates)

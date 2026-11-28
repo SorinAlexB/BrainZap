@@ -33,7 +33,7 @@ def normalize_name(name: str) -> str:
 
 
 def version_tuple(version: str) -> tuple[int, ...]:
-    """'2.15.0+cpu' -> (2, 15, 0). Trailing zeros are removed so 3.13 == 3.13.0."""
+    """'2.15.0+cpu' -> (2, 15). Trailing zeros are removed so 3.13 == 3.13.0."""
     parts = [int(p) for p in version.split("+", 1)[0].strip().split(".")]
     while len(parts) > 1 and parts[-1] == 0:
         parts.pop()

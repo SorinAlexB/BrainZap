@@ -40,7 +40,11 @@ def broadcast_shape(a: tuple[int, ...], b: tuple[int, ...]) -> tuple[int, ...]:
 
 
 def moving_average(x: np.ndarray, w: int) -> np.ndarray:
-    """Means of all windows of w consecutive values, via cumulative sums."""
+    """Means of all windows of w consecutive values, via cumulative sums.
+
+    For very long or large-valued series the difference of two big cumulative
+    sums loses digits (see 1.7); np.convolve or a sliding-window view avoids it.
+    """
     x = np.asarray(x, dtype=float)
     if not 1 <= w <= len(x):
         raise ValueError("need 1 <= w <= len(x)")

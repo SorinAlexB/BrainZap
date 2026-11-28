@@ -102,7 +102,7 @@ NameError: name 'tax' is not defined
 
 ### Step 3: flexible arguments
 
-`*args` collects any number of extra positional arguments into a tuple; `**kwargs` collects extra keyword arguments into a dict. Parameters after a bare `*` must be passed by keyword.
+`*args` collects any number of extra positional arguments into a tuple; `**kwargs` collects extra keyword arguments into a dict. Parameters after `*args` (or after a bare `*`, as in `def f(a, *, key=1)`) can only be passed by keyword.
 
 ```python
 def describe(*values, precision=2):
@@ -119,6 +119,11 @@ print(make_config(lr=0.01, epochs=10))
 
 numbers = [3, 1, 2]
 print(max(*numbers), describe(*numbers))   # * in a call spreads a list into arguments
+
+def keyed(a, *, key=1):    # a bare * ends the positional parameters
+    return a, key
+
+print(keyed(5, key=2))
 ```
 
 Expected output:
@@ -128,8 +133,41 @@ n=3 mean=2.33
 n=3 mean=2.3333
 {'lr': 0.01, 'epochs': 10}
 3 n=3 mean=2.00
+(5, 2)
 ```
 You will see `**kwargs` throughout ML libraries, for example a function that accepts any settings and passes them on to a model.
+
+### Step 3b: raising errors
+
+`try`/`except` (from [0.4](../04-python-basics/README.md)) catches an error; `raise` creates one. Use it when the input makes the result meaningless, instead of returning a wrong number. `raise` stops the function at once and hands the error to the caller:
+
+```python
+def safe_mean(xs):
+    if not xs:
+        raise ValueError("need at least one value")
+    return sum(xs) / len(xs)
+
+print(safe_mean([1, 2, 6]))
+try:
+    safe_mean([])
+except ValueError as problem:
+    print("caught:", problem)
+
+try:
+    keyed(5, 2)      # the second argument must be passed by keyword
+except TypeError as problem:
+    print("TypeError:", problem)
+```
+
+Expected output:
+
+```text
+3.0
+caught: need at least one value
+TypeError: keyed() takes 1 positional argument but 2 were given
+```
+
+Choose the error type that names the problem: `ValueError` for a bad value, `TypeError` for a bad type, and `NotImplementedError` to mark a method that subclasses must override (Step 8). The source file of this chapter and the exercises use `raise` in exactly this way.
 
 ### Step 4: the mutable default trap
 
@@ -352,7 +390,7 @@ Experiment(name='baseline', learning_rate=0.01, epochs=10) True
 
 ### Step 10: modules and packages
 
-Every `.py` file is a module. These are equivalent ways to use one:
+Every `.py` file is a module. These are the common ways to import a module, or names from it:
 
 ```python
 import math
@@ -372,7 +410,7 @@ Expected output:
 Mean and variance of a stream of numbers, updated one value at a time.
 True .py
 ```
-How does `import funcs_and_classes` find the file? Python searches the folders in the list `sys.path`, in order: the folder of the script you ran (or the current folder in a notebook), then the standard library, then installed packages. The book's tools and notebooks add the chapter's `src/` folder to that list, which is why every chapter can simply `import` its own code. Module names must be unique across the book so that two chapters never shadow each other.
+How does `import funcs_and_classes` find the file? Python searches the folders in the list `sys.path`, in order: the folder of the script you ran (or the current folder in a notebook), then the folders listed in the `PYTHONPATH` environment variable, then the standard library, then installed packages. The book's tools and notebooks add the chapter's `src/` folder to that list, which is why every chapter can simply `import` its own code. Module names must be unique across the book so that two chapters never shadow each other.
 
 A module runs top to bottom the first time it is imported. Code that should run only when the file is executed as a script, not when imported, goes under a guard:
 
@@ -389,6 +427,43 @@ python book/00-start-here/05-python-functions-classes-modules/src/funcs_and_clas
 ```
 
 A **package** is a folder of modules, usually with an `__init__.py` file; `import sklearn.neighbors` imports the module `neighbors` from the package `sklearn`. When you install something with pip, you are installing packages into your environment's `site-packages` folder.
+
+### Step 11: files and `with`
+
+Data starts in files. `open` returns a file object; the `with` statement guarantees the file is closed when the block ends, even if an error is raised inside it. Reading or writing a closed-too-late file is a common source of lost data.
+
+```python
+from pathlib import Path
+
+with open("tmp_notes.txt", "w", encoding="utf-8") as handle:
+    handle.write("alpha\n")
+    handle.write("beta\n")
+print(handle.closed)
+
+with open("tmp_notes.txt", encoding="utf-8") as handle:
+    lines = [line.strip() for line in handle]
+print(lines)
+
+try:
+    with open("tmp_notes.txt", encoding="utf-8") as handle:
+        raise RuntimeError("something went wrong while reading")
+except RuntimeError as problem:
+    print("error:", problem, "| file closed anyway:", handle.closed)
+
+Path("tmp_notes.txt").unlink()      # delete the scratch file
+print(Path("tmp_notes.txt").exists())
+```
+
+Expected output:
+
+```text
+True
+['alpha', 'beta']
+error: something went wrong while reading | file closed anyway: True
+False
+```
+
+`with` runs set-up code on entry and clean-up code on exit, whatever happens in between. Files are one use. The same mechanism appears later in the book: `with torch.no_grad():` switches off gradient tracking for the block and switches it back on afterwards. Pass `encoding="utf-8"` when you open text files so the result does not depend on the operating system.
 
 ## Use it
 

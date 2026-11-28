@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-This is the language the rest of the book is written in. Probability ([3.1](../../03-probability-and-statistics/01-probability-basics/README.md)) defines events as sets and computes P(A ∪ B) with the same inclusion–exclusion rule you will see here. A learning-theory bound ([7.1](../../07-statistical-learning-theory/01-pac-learning/README.md)) is a statement "for all hypotheses, there exists a sample size such that ...", and you must be able to negate it correctly. Day to day, the same ideas appear in code: a pandas filter is a logical formula, and getting De Morgan wrong drops the wrong rows silently. A hyperparameter grid's size is a product rule. The hashing trick for text features collides by the pigeonhole principle, and the birthday problem tells you how soon.
+This is the language the rest of the book is written in. Probability ([3.1](../../03-probability-and-statistics/01-probability-basics/README.md)) defines events as sets and computes P(A ∪ B) with the same inclusion–exclusion rule you will see here. A learning-theory bound ([7.1](../../07-statistical-learning-theory/01-pac-learning/README.md)) is a statement "there exists a sample size such that, for every hypothesis, ...", and you must be able to read it, and negate it, correctly. Day to day, the same ideas appear in code: a pandas filter is a logical formula, and getting De Morgan wrong drops the wrong rows silently. A hyperparameter grid's size is a product rule. The hashing trick for text features collides by the pigeonhole principle, and the birthday problem tells you how soon.
 
 ## Intuition
 
@@ -82,7 +82,7 @@ A **proposition** is a statement that is true (T) or false (F). Connectives:
 | T | F | F | F | T | F | F |
 | T | T | F | T | T | T | T |
 
-**Implication** p → q is false only when p is true and q is false. "If it rains, the street is wet" is not broken on a dry day. So p → q is equivalent to ¬p ∨ q. Its **contrapositive** ¬q → ¬p is equivalent to it; its **converse** q → p is *not*.
+**Implication** p → q is false only when p is true and q is false. "If it rains, the street is wet" is not broken on a dry day. So p → q is equivalent to ¬p ∨ q. Its **contrapositive** ¬q → ¬p is equivalent to it; its **converse** q → p is *not*, and neither is its **inverse** ¬p → ¬q (which is the contrapositive of the converse). The contrapositive is the tool behind many proofs, see "Proof by contradiction" below.
 
 Two formulas are **equivalent** (≡) if they have the same truth value under every assignment. A formula true under every assignment is a **tautology**. With n variables there are 2ⁿ assignments, so a truth table settles any equivalence, slowly but surely. **De Morgan's laws** in logic form: ¬(p ∧ q) ≡ ¬p ∨ ¬q and ¬(p ∨ q) ≡ ¬p ∧ ¬q.
 
@@ -93,7 +93,9 @@ Two formulas are **equivalent** (≡) if they have the same truth value under ev
 ¬(∃x P(x))  ≡  ∀x ¬P(x)        "no sample is mislabelled" = "every sample is correctly labelled"
 ```
 
-Python's `all()` and `any()` are ∀ and ∃ over a finite collection, and the same identities hold: `not all(xs) == any(not x for x in xs)`. Note `all([])` is True: a "for all" over nothing is vacuously true.
+Python's `all()` and `any()` are ∀ and ∃ over a finite collection, and the same identities hold: `(not all(xs)) == any(not x for x in xs)` (the parentheses matter: `not` binds more loosely than `==`). Note `all([])` is True: a "for all" over nothing is vacuously true.
+
+**Order matters.** Quantifiers of different kinds do not commute. Over the integers, ∀x ∃y (x < y) is true: given x, take y = x + 1. But ∃y ∀x (x < y) is false: it claims one single y larger than every integer, and there is no largest integer. In ∃y ∀x the *same* y must work for every x; in ∀x ∃y the y may depend on x. This is exactly the difference between the definition of a limit (N may depend on ε) and a uniform bound (one N for everything), and it is why learning-theory bounds put "there exists a sample size" before "for every hypothesis".
 
 ### Proof by induction
 
@@ -105,6 +107,12 @@ Claim: 1 + 2 + ... + n = n(n+1)/2 for all n ≥ 1.
 - Step: assume 1 + ... + k = k(k+1)/2. Then 1 + ... + k + (k+1) = k(k+1)/2 + (k+1) = (k+1)(k/2 + 1) = (k+1)(k+2)/2, which is the formula for n = k+1.
 
 This is the pair count n(n−1)/2 from chapter 1.1, shifted by one.
+
+### Proof by contradiction
+
+To prove S, assume ¬S and derive something false (a contradiction); then ¬S is impossible, so S holds. The pigeonhole principle is proved this way: if every box held at most one item, there would be at most m items, but n > m.
+
+Example: √2 is irrational. Suppose √2 = p/q with whole numbers p and q that have no common factor (a fraction in lowest terms). Squaring gives p² = 2q², so p² is even. Then p is even: if p were odd, p² would be odd (this is the contrapositive of "p² even → p even"). Write p = 2r. Then 4r² = 2q², so q² = 2r² is even and, by the same argument, q is even. Now p and q are both even, contradicting "no common factor". So no such fraction exists.
 
 ## Build it
 

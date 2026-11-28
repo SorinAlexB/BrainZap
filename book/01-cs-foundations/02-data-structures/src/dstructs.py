@@ -228,3 +228,80 @@ def top_k(items: Iterable[Any], k: int) -> list[Any]:
             heap.push(x)
     out = [heap.pop() for _ in range(len(heap))]
     return out[::-1]
+
+
+class _TreeNode:
+    """One node of a binary search tree: a key and two children."""
+
+    __slots__ = ("key", "left", "right")
+
+    def __init__(self, key: Any) -> None:
+        self.key = key
+        self.left: _TreeNode | None = None
+        self.right: _TreeNode | None = None
+
+
+class BinarySearchTree:
+    """An unbalanced binary search tree: left keys < node key < right keys.
+
+    Duplicates are ignored. `insert` and `__contains__` cost O(height), which
+    is O(log n) for random insertion order and O(n) for sorted input.
+    The loops are iterative, so a degenerate tree cannot hit the recursion limit.
+    """
+
+    def __init__(self) -> None:
+        self._root: _TreeNode | None = None
+        self._size = 0
+
+    def __len__(self) -> int:
+        return self._size
+
+    def insert(self, key: Any) -> None:
+        if self._root is None:
+            self._root = _TreeNode(key)
+            self._size = 1
+            return
+        node = self._root
+        while True:
+            if key == node.key:
+                return
+            side = "left" if key < node.key else "right"
+            child = getattr(node, side)
+            if child is None:
+                setattr(node, side, _TreeNode(key))
+                self._size += 1
+                return
+            node = child
+
+    def __contains__(self, key: Any) -> bool:
+        node = self._root
+        while node is not None:
+            if key == node.key:
+                return True
+            node = node.left if key < node.key else node.right
+        return False
+
+    def height(self) -> int:
+        """Number of nodes on the longest root-to-leaf path (0 for an empty tree)."""
+        best, stack = 0, [(self._root, 1)] if self._root else []
+        while stack:
+            node, depth = stack.pop()
+            best = max(best, depth)
+            for child in (node.left, node.right):
+                if child is not None:
+                    stack.append((child, depth + 1))
+        return best
+
+    def inorder(self) -> list[Any]:
+        """All keys in sorted order (left, node, right)."""
+        out: list[Any] = []
+        stack: list[_TreeNode] = []
+        node = self._root
+        while stack or node is not None:
+            while node is not None:
+                stack.append(node)
+                node = node.left
+            node = stack.pop()
+            out.append(node.key)
+            node = node.right
+        return out

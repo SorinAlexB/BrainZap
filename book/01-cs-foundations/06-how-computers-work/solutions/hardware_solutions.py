@@ -14,16 +14,33 @@ A data loader should therefore read data in large sequential blocks
 (shards of many examples, e.g. WebDataset tar files or Parquet row groups),
 shuffle within a buffer in memory, and keep many reads in flight.
 
-Exercise 3. Rounding: ||x||^2 + ||y||^2 - 2 x.y subtracts nearly equal numbers
-when x is close to y (catastrophic cancellation, chapter 1.7), which can leave
-values like -1e-15. Clip with np.maximum(d, 0).
+Exercise 3 (memory layout). `a` and its Fortran-order copy hold the same
+numbers; only the strides differ (C order: row stride 8n bytes, element stride
+8; F order: the other way round). A reduction along the contiguous axis reads
+each 64-byte cache line completely one after another, which suits SIMD and
+hardware prefetching; along the other axis consecutive elements are n * 8
+bytes apart. So what changes when the layout changes is which axis is the
+fast one. The size of the effect depends on the machine and on whether the
+touched cache lines stay cached: on an array much larger than the cache it is
+large, on a modest array with big caches it can be small (measure it, do not
+assume it). NumPy's own `a.sum(axis=0)` on a C-order array adds whole rows into
+an accumulator, so it avoids most of the penalty; a Python loop over columns
+adds the interpreter overhead of n separate calls on top.
 
 Exercise 4. From S = 1 / ((1 - p) + p / N): 1/S = 1 - p (1 - 1/N), so
 p = (1 - 1/S) / (1 - 1/N). For S = 3.2, N = 4: p = 0.6875 / 0.75 ~ 0.9167.
 On 64 cores: 1 / (0.0833 + 0.9167 / 64) ~ 10.2x; the limit is 1 / (1 - p) = 12x.
+
+Exercise 5 (bandwidth). `x + y` for float64 arrays of length n reads 2 * 8n
+bytes and writes 8n bytes: 24n bytes in total, so GB/s = 24n / t / 1e9. While
+the three arrays fit in a cache the rate is high; once 24n bytes exceed the
+last-level cache, every pass streams from DRAM and the rate falls to the DRAM
+bandwidth (tens of GB/s on a desktop). Adding two numbers needs 1 FLOP per 24
+bytes moved, which is why such operations are memory-bound.
 """
 from __future__ import annotations
 
+import time
 from typing import Iterable
 
 import numpy as np
@@ -34,22 +51,48 @@ def wrap_uint(n: int, bits: int = 8) -> int:
     return n % 2**bits
 
 
-def pairwise_sq_dists(X: np.ndarray, Y: np.ndarray) -> np.ndarray:
-    """Squared Euclidean distances between rows of X (n, d) and Y (m, d): shape (n, m)."""
-    X = np.asarray(X, dtype=np.float64)
-    Y = np.asarray(Y, dtype=np.float64)
-    xx = np.sum(X * X, axis=1)[:, None]      # (n, 1)
-    yy = np.sum(Y * Y, axis=1)[None, :]      # (1, m)
-    d = xx + yy - 2.0 * (X @ Y.T)            # broadcasting builds (n, m)
-    return np.maximum(d, 0.0)
+def layout_times(n: int = 2000, repeats: int = 3) -> dict[str, float]:
+    """Seconds to sum an n x n array along each axis, for C order and F order."""
+    rng = np.random.default_rng(0)
+    c_order = rng.random((n, n))
+    f_order = np.asfortranarray(c_order)         # same numbers, different strides
+
+    def best(f) -> float:
+        times = []
+        for _ in range(repeats):
+            t0 = time.perf_counter()
+            f()
+            times.append(time.perf_counter() - t0)
+        return min(times)
+
+    return {
+        "C axis=1": best(lambda: c_order.sum(axis=1)),
+        "C axis=0": best(lambda: c_order.sum(axis=0)),
+        "F axis=1": best(lambda: f_order.sum(axis=1)),
+        "F axis=0": best(lambda: f_order.sum(axis=0)),
+        "C python column loop": best(lambda: [c_order[:, j].sum() for j in range(n)]),
+        "F python column loop": best(lambda: [f_order[:, j].sum() for j in range(n)]),
+    }
 
 
-def pairwise_sq_dists_loop(X, Y) -> np.ndarray:
-    """Reference version with two Python loops."""
-    out = np.empty((len(X), len(Y)))
-    for i, x in enumerate(X):
-        for j, y in enumerate(Y):
-            out[i, j] = sum((a - b) ** 2 for a, b in zip(x, y))
+def add_bandwidth_gbps(n: int, seconds: float) -> float:
+    """GB/s moved by `x + y` on float64 arrays of length n: 24 n bytes in `seconds`."""
+    if n < 1 or seconds <= 0:
+        raise ValueError("need n >= 1 and seconds > 0")
+    return 24 * n / seconds / 1e9
+
+
+def measure_add_bandwidth(sizes: Iterable[int], repeats: int = 5) -> list[float]:
+    """Measured GB/s of `x + y` for each array length in `sizes`."""
+    out = []
+    for n in sizes:
+        x, y = np.ones(n), np.ones(n)
+        best = float("inf")
+        for _ in range(repeats):
+            t0 = time.perf_counter()
+            x + y
+            best = min(best, time.perf_counter() - t0)
+        out.append(add_bandwidth_gbps(n, best))
     return out
 
 
@@ -58,39 +101,3 @@ def parallel_fraction(speedup: float, workers: int) -> float:
     if workers <= 1:
         raise ValueError("need workers > 1")
     return (1 - 1 / speedup) / (1 - 1 / workers)
-
-
-Stats = tuple[int, float, float]   # (count, mean, M2 = sum of squared deviations)
-
-
-def chunk_stats(x: np.ndarray) -> Stats:
-    """Summary of one chunk."""
-    x = np.asarray(x, dtype=np.float64)
-    if x.size == 0:
-        return 0, 0.0, 0.0
-    m = float(x.mean())
-    return int(x.size), m, float(np.sum((x - m) ** 2))
-
-
-def combine_mean_var(a: Stats, b: Stats) -> Stats:
-    """Merge two summaries (Chan, Golub and LeVeque's pairwise update)."""
-    na, ma, m2a = a
-    nb, mb, m2b = b
-    n = na + nb
-    if n == 0:
-        return 0, 0.0, 0.0
-    delta = mb - ma
-    mean = ma + delta * nb / n
-    m2 = m2a + m2b + delta**2 * na * nb / n
-    return n, mean, m2
-
-
-def chunked_mean_var(chunks: Iterable[np.ndarray]) -> tuple[float, float]:
-    """Mean and population variance of all chunks together, in one pass."""
-    total: Stats = (0, 0.0, 0.0)
-    for c in chunks:
-        total = combine_mean_var(total, chunk_stats(c))
-    n, mean, m2 = total
-    if n == 0:
-        raise ValueError("no data")
-    return mean, m2 / n

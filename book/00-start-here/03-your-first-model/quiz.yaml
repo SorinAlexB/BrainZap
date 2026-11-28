@@ -3,7 +3,7 @@ quiz:
   - q: "Why do we hold back a test set instead of measuring accuracy on all the data the model was trained on?"
     choices: ["It makes training faster", "A model can do well on examples it has effectively memorised and badly on new ones; only unseen examples estimate performance on new data", "scikit-learn requires it", "So that the classes are balanced"]
     answer: 1
-    why: "The 1-nearest-neighbour model scores 100% on its own training set because each picture's nearest neighbour is itself. That says nothing about new pictures. Training speed and class balance are unrelated to why we hold data back."
+    why: "The 1-nearest-neighbour model scores 100% on its own training set because each picture's nearest neighbour is itself (as long as no identical pictures carry different labels, true for this dataset). That says nothing about new pictures. Training speed and class balance are unrelated to why we hold data back."
   - q: "A model reaches 95% accuracy on a test set where 95% of the examples belong to one class. What can you conclude?"
     choices: ["It is an excellent model", "Nothing good yet: always guessing the majority class also scores 95%", "It is overfitting", "The test set is too small"]
     answer: 1

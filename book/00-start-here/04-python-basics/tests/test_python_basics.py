@@ -53,6 +53,7 @@ def test_top_words_ties_alphabetical():
 def test_exercise_1_predictions():
     assert (17 // 5, 17 % 5, -17 // 5) == (3, 2, -4)
     assert ("data"[1:3], "data"[-2:]) == ("at", "ta")
+    assert ([1, 2, 3] * 2, len("a b")) == ([1, 2, 3, 1, 2, 3], 3)
     x = [1, 2]
     y = x
     y.append(3)

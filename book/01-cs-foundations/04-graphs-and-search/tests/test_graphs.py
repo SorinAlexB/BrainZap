@@ -47,6 +47,22 @@ def test_dfs_visits_exactly_the_component():
     assert set(order) == nx.node_connected_component(G, 0)
 
 
+def test_dfs_order_is_the_recursive_preorder():
+    for seed in range(5):
+        g, _ = random_graph(30, 0.08, seed)
+        seen, expected = set(), []
+
+        def visit(u):
+            seen.add(u)
+            expected.append(u)
+            for v in g[u]:
+                if v not in seen:
+                    visit(v)
+
+        visit(0)
+        assert dfs_order(g, 0) == expected
+
+
 def test_components_match_networkx():
     g, G = random_graph(60, 0.03, 3)
     ours = sorted(sorted(c) for c in connected_components(g))
@@ -102,6 +118,8 @@ def test_maze_distance():
     assert maze_distance(["S#E"]) == -1
     assert maze_distance(["SE"]) == 1
     assert maze_distance(["S"]) == -1
+    with pytest.raises(ValueError):
+        maze_distance(["..E"])
 
 
 def test_has_cycle():

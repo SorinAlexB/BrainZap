@@ -9,6 +9,11 @@ c < n. Their sum is below n * (1 + 1/r + 1/r^2 + ...) = n * r / (r - 1) = 3n.
 So the total number of copies is O(n), at most about 3n (2n for r = 2).
 `growth_copies` counts them: for n = 1,000 it gives 2.12n, for n = 1,000,000
 2.10n, and the ratio approaches (but stays below) 3 just after a resize.
+
+Exercise 6 (trie). A node per distinct prefix, each with a counter of the words
+that pass through it. `add` walks one node per character and bumps counters;
+`count_prefix` walks the prefix and reads one counter. Both cost O(length), and
+a prefix that is not in the trie costs at most that many steps and returns 0.
 """
 from __future__ import annotations
 
@@ -107,3 +112,30 @@ class RunningMedian:
         if len(self._low) > len(self._high):
             return -self._low[0]
         return (-self._low[0] + self._high[0]) / 2
+
+
+class PrefixCounter:
+    """A trie of words: `count_prefix(p)` is how many stored words start with p.
+
+    Each node is a dict from character to child node, plus a counter of how many
+    inserted words pass through it. Insert and query cost O(length of the word
+    or prefix), whatever the number of words.
+    """
+
+    def __init__(self) -> None:
+        self._root: dict[str, Any] = {"count": 0, "kids": {}}
+
+    def add(self, word: str) -> None:
+        node = self._root
+        node["count"] += 1
+        for ch in word:
+            node = node["kids"].setdefault(ch, {"count": 0, "kids": {}})
+            node["count"] += 1
+
+    def count_prefix(self, prefix: str) -> int:
+        node = self._root
+        for ch in prefix:
+            node = node["kids"].get(ch)
+            if node is None:
+                return 0
+        return node["count"]

@@ -32,6 +32,11 @@ quiz:
     choices: ["It makes the probabilities sum to 1", "It prevents exp from overflowing on large scores, and it does not change the result", "It sorts the scores", "It is required by NumPy"]
     answer: 1
     why: "exp(z - m) / sum(exp(z - m)) = exp(z) / sum(exp(z)) because the factor exp(-m) cancels. Dividing by the sum is what makes them sum to 1; the shift only keeps the numbers finite."
+  - q: "`u` and `v` both have shape (3,). What are the shapes of `np.concatenate([u, v])` and `np.stack([u, v])`?"
+    choices: ["(6,) and (2, 3)", "(2, 3) and (6,)", "(6,) and (6,)", "(3, 2) and (3, 2)"]
+    answer: 0
+    why: "concatenate joins along an existing axis, so two (3,) arrays make one (6,) array. stack creates a new axis, giving (2, 3); stack(..., axis=1) would give (3, 2)."
+
 cards:
   - front: "What `axis=0` means in X.sum(axis=0) for X of shape (n, d)"
     back: "Sum down the rows; axis 0 disappears, result shape (d,), one value per column."
@@ -40,7 +45,7 @@ cards:
   - front: "Turn shape (n,) into a column (n, 1)"
     back: "a[:, None] (or a[:, np.newaxis], or a.reshape(-1, 1))."
   - front: "View vs. copy in NumPy"
-    back: "Basic slices (X[1:3], X[:, 0]) are views sharing memory; boolean-mask and integer-array indexing return copies."
+    back: "Basic indexing (integers and slices, X[1:3], X[:, 0]) gives views sharing memory; boolean-mask and integer-array indexing return copies."
   - front: "`*` vs `@` on arrays"
     back: "* is elementwise multiplication; @ is matrix multiplication."
   - front: "Reproducible random numbers in NumPy"

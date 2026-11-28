@@ -41,7 +41,7 @@ SQL is **declarative**: you describe the result you want, and the database's *qu
 
 - A **relation** (table) is a set of **tuples** (rows) that share the same **attributes** (columns), each with a type. Strictly, a relation is a set, so rows are unordered; SQL tables may contain duplicates unless a key forbids them, and have no row order unless you ask for one with ORDER BY.
 - A **primary key** is a column (or set of columns) whose value is unique and non-NULL in every row: `customers.id`.
-- A **foreign key** is a column whose values must appear as a key in another table: `orders.customer_id` refers to `customers.id`. It encodes a one-to-many relationship: one customer, many orders.
+- A **foreign key** is a column whose values must appear as a key in another table: `orders.customer_id` refers to `customers.id`. It encodes a one-to-many relationship: one customer, many orders. A many-to-many relationship (orders and products) needs a third *junction* table with one row per pair, such as `order_items(order_id, product_id)`; it is what produces the fan-out described under Joins.
 - **Normalization** means storing each fact once and linking with keys, as above. Analytics tables are often *denormalized* on purpose (one wide table, facts repeated) because reads are cheaper without joins.
 
 ### How a SELECT is evaluated
@@ -68,7 +68,7 @@ For tables L and R and a condition such as `L.id = R.customer_id`:
 - **LEFT JOIN** returns the inner-join rows plus every unmatched left row once, with NULL in R's columns.
 - A **one-to-many** join repeats each left row once per match. Joining two "many" sides on the same key multiplies: a customer with 3 orders and 2 support tickets yields 6 rows, and a SUM over them double-counts. This *join fan-out* is the most common silent SQL bug.
 
-Databases implement joins with nested loops (with an index on the inner table), **hash joins** (build a hash table on one side, probe it with the other: O(|L| + |R| + output)), or merge joins on sorted inputs. You will write a hash join below.
+Databases implement joins with nested loops (O(|L|·|R|), or fast when the inner table has an index on the join key), **hash joins** (build a hash table on one side, probe it with the other: O(|L| + |R| + output)), or merge joins on sorted inputs. You will write a hash join below.
 
 ### NULL and three-valued logic
 
@@ -282,6 +282,84 @@ Fay
 
 `WITH ... AS (...)` names a subquery, a **common table expression**, so a long query reads top to bottom. HAVING filters groups after aggregation; the NULL-country group (Eli, 40.0) fails the test and is dropped. PT shows one customer because Fay never ordered, so she is not in `per_customer`.
 
+### Step 5b: CASE, DISTINCT and UNION
+
+`CASE WHEN` is SQL's if/else: it returns the value of the first branch whose condition is true. Inside an aggregate it counts or sums only the rows that meet a condition, which is the everyday way to build features and labels in SQL (*conditional aggregation*).
+
+```python
+show("""
+    SELECT id, amount,
+           CASE WHEN amount IS NULL THEN 'missing'
+                WHEN amount >= 50 THEN 'big'
+                ELSE 'small' END AS size
+    FROM orders
+    WHERE customer_id IN (3, 4)
+    ORDER BY id
+""")
+print()
+show("""
+    SELECT customer_id,
+           SUM(CASE WHEN amount >= 50 THEN 1 ELSE 0 END) AS big_orders,
+           COUNT(*) AS n_orders
+    FROM orders
+    GROUP BY customer_id
+    ORDER BY customer_id
+""")
+```
+
+Expected output:
+
+```text
+id   amount  size
+104  80.0    big
+106  60.0    big
+108  95.0    big
+110  NULL    missing
+111  15.0    small
+
+customer_id  big_orders  n_orders
+1            1           4
+2            0           2
+3            2           3
+4            1           2
+5            0           1
+```
+
+Without the `IS NULL` branch, order 110 would fall into `ELSE 'small'`, because `NULL >= 50` is unknown, not true. `SELECT DISTINCT` removes duplicate rows from the result, and `UNION` stacks two queries with the same columns and also removes duplicates; `UNION ALL` keeps them (and is faster, because it skips the de-duplication):
+
+```python
+show("SELECT DISTINCT country FROM customers ORDER BY country")
+print()
+show("""SELECT country FROM customers WHERE id <= 2
+        UNION
+        SELECT country FROM customers WHERE id = 4 ORDER BY country""")
+print()
+show("""SELECT country FROM customers WHERE id <= 2
+        UNION ALL
+        SELECT country FROM customers WHERE id = 4 ORDER BY country""")
+```
+
+Expected output:
+
+```text
+country
+NULL
+CN
+PT
+UK
+
+country
+PT
+UK
+
+country
+PT
+UK
+UK
+```
+
+`DISTINCT` treats NULLs as equal to each other (one NULL row survives), unlike `=`. Customers 1 and 2 are in PT and UK and customer 4 is in UK, so `UNION` returns each country once and `UNION ALL` returns UK twice.
+
 ### Step 6: window functions for features
 
 For each order: the customer's order number, the running total, and the days since that customer's previous order.
@@ -312,7 +390,7 @@ cust  order_id  order_date  amount  nth  running_total  days_since_prev
 3     111       2024-04-10  15.0    3    190.0          19.0
 ```
 
-Every row survives, unlike GROUP BY. Each feature on a row uses only that row and earlier rows of the same customer, which is exactly what a model predicting from that order's point in time is allowed to see.
+Every row survives, unlike GROUP BY. Each feature on a row uses that row and the rows of the same customer with the same or an earlier date (ties on the same date are all included, as the quiz explains). That is what a model predicting from that order's point in time is allowed to see, with one caveat: if you predict something about this order itself, such as its amount, exclude the current row with a frame like `ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING`.
 
 ### Step 7: indexes and the query plan
 
@@ -339,7 +417,7 @@ Before the index SQLite must scan all rows; after, it searches the B-tree. With 
 
 ### Step 8: the same operations in pure Python
 
-A WHERE is a filter, a join is a nested lookup, a GROUP BY is a dict of lists. Our versions in `src/sql_scratch.py` follow SQL's NULL rules; check them against SQLite:
+A WHERE is a filter, a join is a dictionary lookup (a hash join), a GROUP BY is a dict of lists. Our versions in `src/sql_scratch.py` follow SQL's NULL rules; check them against SQLite:
 
 ```python
 from sql_scratch import as_rows, where, select, inner_join, left_join, group_by
