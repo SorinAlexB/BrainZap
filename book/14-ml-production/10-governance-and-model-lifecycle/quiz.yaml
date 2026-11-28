@@ -1,24 +1,24 @@
 # Self-check for chapter 14.10. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A model card shows accuracy 0.97, but the registry recorded 0.95 for that version. What does the chapter's workflow do about it?"
-    choices: ["Nothing; cards are informal documents", "Overwrites the registry with the card's number", "Blocks promotion, because the numbers in the card must equal the registered metrics", "Averages the two"]
-    answer: 2
+    choices: ["Nothing; cards are informal documents", "Blocks promotion, because the numbers in the card must equal the registered metrics", "Overwrites the registry with the card's number", "Averages the two"]
+    answer: 1
     why: "Cards written by hand drift from the evaluation. Generating the quantitative section from the registry and checking equality removes the possibility of a flattering typo."
   - q: "Why does the policy forbid the author of a model version from approving its promotion to production?"
-    choices: ["Authors are not trusted with credentials", "It speeds up the review", "Authors lack the approver role by definition", "Separation of duties (the four-eyes principle): review is only meaningful if someone other than the builder looks"]
-    answer: 3
+    choices: ["Separation of duties (the four-eyes principle): review is only meaningful if someone other than the builder looks", "Authors are not trusted with credentials", "It speeds up the review", "Authors lack the approver role by definition"]
+    answer: 0
     why: "A person can hold both roles in the user table (as the demo user erin does); the rule is what stops them approving their own work."
   - q: "In a hash-chained audit log, an attacker changes the actor in entry 5 of 20 but leaves everything else alone. Verification reports"
-    choices: ["Entry 5, because its content no longer matches its stored hash", "Nothing, because only the last hash is checked", "Entry 20", "Entry 6, because only the prev link is checked"]
-    answer: 0
+    choices: ["Nothing, because only the last hash is checked", "Entry 20", "Entry 5, because its content no longer matches its stored hash", "Entry 6, because only the prev link is checked"]
+    answer: 2
     why: "Entry 5's hash is computed over its content. Recomputing it would then break entry 6's prev link, so the attacker would have to rewrite every later entry."
   - q: "An attacker deletes the last three entries of the audit log. Plain chain verification passes. What detects it?"
-    choices: ["A longer hash function", "Comparing the log's head hash with a copy stored where the log's writers cannot edit", "Sorting the entries by time", "Nothing can detect it"]
-    answer: 1
+    choices: ["A longer hash function", "Sorting the entries by time", "Nothing can detect it", "Comparing the log's head hash with a copy stored where the log's writers cannot edit"]
+    answer: 3
     why: "A prefix of a valid chain is a valid chain. Only an external record of the expected head (or of the entry count) shows that something is missing."
   - q: "Production needs two approvals. The first approver approves, then approves again. What should happen?"
-    choices: ["The second approval counts, giving two", "The request is applied after one approval", "The request is closed", "The second is denied and logged: the approvals must come from distinct people"]
-    answer: 3
+    choices: ["The second approval counts, giving two", "The second is denied and logged: the approvals must come from distinct people", "The request is applied after one approval", "The request is closed"]
+    answer: 1
     why: "Counting the same person twice defeats the two-person rule. The registry refuses and writes an approve.denied entry."
   - q: "Why is an emergency rollback allowed with a single approval, and what limits that shortcut?"
     choices: ["Rollbacks are always safe, so no approvals are needed", "Emergency approvers have no restrictions", "Waiting for two approvals during an incident is itself a risk; the path is restricted to returning to a previously approved version, needs a reason and is flagged in the audit log for later review", "It is allowed for any transition"]
@@ -29,8 +29,8 @@ quiz:
     answer: 0
     why: "Indexing versions by the data digest turns 'which models used this data?' into a lookup. Without it you search code and notebooks by hand."
   - q: "Why is a version in the 'deprecated' stage still servable but a 'retired' one is not?"
-    choices: ["Deprecation is a synonym of retirement", "Deprecated means announced for removal: existing consumers may keep using it until the date, but no new consumers are accepted; retired means switched off, with the record kept", "Retired models are deleted", "Deprecated models are not documented"]
-    answer: 1
+    choices: ["Deprecation is a synonym of retirement", "Retired models are deleted", "Deprecated models are not documented", "Deprecated means announced for removal: existing consumers may keep using it until the date, but no new consumers are accepted; retired means switched off, with the record kept"]
+    answer: 3
     why: "The two-step process gives consumers time to migrate. Retirement is allowed only after the announced date and when no consumers remain."
 cards:
   - front: "Sections of a model card (Mitchell et al. 2019)"

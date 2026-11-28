@@ -1,83 +1,43 @@
 # Placement check for Part 5. Take it before reading the part. `answer` is the 0-based index.
 # 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
 quiz:
-- q: Which is true of [1, 2, 3, 4, 100]?
-  choices:
-  - The median is 3 and the mean is 22
-  - The median is 22 and the mean is 3
-  - Both are 3
-  - Both are 22
-  answer: 0
-  why: The mean is pulled by the outlier, the median is not. 3.4 and 5.3.
-- q: 'A LEFT JOIN of table A to table B returns:'
-  choices:
-  - Every row of B
-  - The Cartesian product
-  - Only rows with a match in both
-  - Every row of A, with B's columns filled or NULL
-  answer: 3
-  why: Unmatched rows of A are kept with NULLs. 1.8.
-- q: A metric goes from 80 to 100. What is the percentage change, and what change takes 100 back to 80?
-  choices:
-  - +20% and -20%
-  - +25% and -25%
-  - +20% and -25%
-  - +25% and -20%
-  answer: 3
-  why: 100/80 = 1.25 and 80/100 = 0.8. Percentage changes are not symmetric.
-- q: Two variables have correlation r = 0.8. What follows?
-  choices:
-  - The relationship is non-linear
-  - They move together linearly, but this alone does not show that one causes the other
-  - One causes the other
-  - 80% of the variance is shared
-  answer: 1
-  why: Correlation measures linear association; causal claims need design or assumptions. 3.4 and 3.15.
-- q: 40 of 100 mobile users and 10 of 100 desktop users bought. Of all buyers, what fraction used mobile?
-  choices:
-  - '0.4'
-  - '0.8'
-  - '0.5'
-  - '0.25'
-  answer: 1
-  why: P(mobile | bought) = 40/(40 + 10) = 0.8. This differs from P(bought | mobile) = 0.4. 3.2.
-- q: A value is 75, the mean is 60 and the standard deviation is 10. What is its z-score?
-  choices:
-  - '7.5'
-  - '0.15'
-  - '1.5'
-  - '15'
-  answer: 2
-  why: (75 - 60)/10 = 1.5. 3.4.
-- q: What does the Python expression [x * x for x in range(4)] produce?
-  choices:
-  - '[0, 2, 4, 6]'
-  - '[0, 1, 4, 9]'
-  - '[1, 4, 9, 16]'
-  - '[0, 1, 2, 3]'
-  answer: 1
-  why: range(4) yields 0, 1, 2, 3. Part 0.
-- q: In Python, why is 0.1 + 0.2 == 0.3 False?
-  choices:
-  - Python has a bug
-  - Addition of floats is random
-  - Binary floating point cannot represent 0.1 and 0.2 exactly
-  - The comparison needs parentheses
-  answer: 2
-  why: The stored values are rounded, so the sum is off by about 5e-17. 1.7.
-- q: You survey customers by an opt-in pop-up on your website. What is the main risk when generalizing to all customers?
-  choices:
-  - 'Selection bias: those who respond differ from those who do not'
-  - Overflow
-  - Correlation equals causation
-  - Too few decimals
-  answer: 0
-  why: A non-random sample does not represent the population. 3.8.
-- q: Looking up a key in a Python dict takes what time on average?
-  choices:
-  - O(n log n)
-  - O(log n)
-  - O(1)
-  - O(n)
-  answer: 2
-  why: Hash tables give constant average lookups. 1.2.
+  - q: "Which is true of [1, 2, 3, 4, 100]?"
+    choices: ["The median is 22 and the mean is 3", "Both are 3", "The median is 3 and the mean is 22", "Both are 22"]
+    answer: 2
+    why: "The mean is pulled by the outlier, the median is not. 3.4 and 5.3."
+  - q: "A LEFT JOIN of table A to table B returns:"
+    choices: ["Every row of A, with B's columns filled or NULL", "Every row of B", "The Cartesian product", "Only rows with a match in both"]
+    answer: 0
+    why: "Unmatched rows of A are kept with NULLs. 1.8."
+  - q: "A metric goes from 80 to 100. What is the percentage change, and what change takes 100 back to 80?"
+    choices: ["+20% and -20%", "+25% and -20%", "+25% and -25%", "+20% and -25%"]
+    answer: 1
+    why: "100/80 = 1.25 and 80/100 = 0.8. Percentage changes are not symmetric."
+  - q: "Two variables have correlation r = 0.8. What follows?"
+    choices: ["The relationship is non-linear", "One causes the other", "80% of the variance is shared", "They move together linearly, but this alone does not show that one causes the other"]
+    answer: 3
+    why: "Correlation measures linear association; causal claims need design or assumptions. 3.4 and 3.15."
+  - q: "40 of 100 mobile users and 10 of 100 desktop users bought. Of all buyers, what fraction used mobile?"
+    choices: ["0.4", "0.8", "0.5", "0.25"]
+    answer: 1
+    why: "P(mobile | bought) = 40/(40 + 10) = 0.8. This differs from P(bought | mobile) = 0.4. 3.2."
+  - q: "A value is 75, the mean is 60 and the standard deviation is 10. What is its z-score?"
+    choices: ["7.5", "0.15", "1.5", "15"]
+    answer: 2
+    why: "(75 - 60)/10 = 1.5. 3.4."
+  - q: "What does the Python expression [x * x for x in range(4)] produce?"
+    choices: ["[0, 1, 4, 9]", "[0, 2, 4, 6]", "[1, 4, 9, 16]", "[0, 1, 2, 3]"]
+    answer: 0
+    why: "range(4) yields 0, 1, 2, 3. Part 0."
+  - q: "In Python, why is 0.1 + 0.2 == 0.3 False?"
+    choices: ["Python has a bug", "Binary floating point cannot represent 0.1 and 0.2 exactly", "Addition of floats is random", "The comparison needs parentheses"]
+    answer: 1
+    why: "The stored values are rounded, so the sum is off by about 5e-17. 1.7."
+  - q: "You survey customers by an opt-in pop-up on your website. What is the main risk when generalizing to all customers?"
+    choices: ["Overflow", "Correlation equals causation", "Selection bias: those who respond differ from those who do not", "Too few decimals"]
+    answer: 2
+    why: "A non-random sample does not represent the population. 3.8."
+  - q: "Looking up a key in a Python dict takes what time on average?"
+    choices: ["O(n log n)", "O(log n)", "O(n)", "O(1)"]
+    answer: 3
+    why: "Hash tables give constant average lookups. 1.2."

@@ -1,12 +1,12 @@
 # Self-check for chapter 1.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Roughly how much slower is a read from main memory (DRAM) than a read that hits the L1 cache?"
-    choices: ["About the same", "About 2x", "About 100x", "About 1,000,000x"]
-    answer: 2
+    choices: ["About the same", "About 2x", "About 1,000,000x", "About 100x"]
+    answer: 3
     why: "Approximate orders of magnitude: L1 about 1 ns, DRAM about 50 to 100 ns. A million times slower is closer to the gap between L1 and a disk seek."
   - q: "A Python loop and a NumPy call both sum 10 million floats in O(n). Why is NumPy often 10 to 100 times faster?"
-    choices: ["NumPy uses a better algorithm with lower Big-O", "NumPy runs one compiled loop over contiguous raw numbers (often with SIMD), while Python interprets each step and follows a pointer to a boxed float object", "NumPy always uses the GPU", "NumPy skips some of the numbers"]
-    answer: 1
+    choices: ["NumPy runs one compiled loop over contiguous raw numbers (often with SIMD), while Python interprets each step and follows a pointer to a boxed float object", "NumPy uses a better algorithm with lower Big-O", "NumPy always uses the GPU", "NumPy skips some of the numbers"]
+    answer: 0
     why: "The work is the same O(n); the constant per element differs enormously. That is the whole point of vectorization."
   - q: "a is a large NumPy array in the default C (row-major) order. Which loop is faster?"
     choices: ["for i in range(rows): a[i, :].sum()", "for j in range(cols): a[:, j].sum()", "They are always equally fast", "Neither works"]
@@ -17,12 +17,12 @@ quiz:
     answer: 1
     why: "The GIL only prevents threads from running Python bytecode at the same time. Waiting for I/O releases it, so threads overlap the waits cheaply. Processes also work but cost more."
   - q: "You parallelize a CPU-bound pure-Python function with 8 threads on standard CPython 3.13 and see no speedup. Why?"
-    choices: ["The machine has only one core", "The GIL lets only one thread execute Python bytecode at a time", "Threads cannot share memory", "Python does not support threads"]
-    answer: 1
+    choices: ["The machine has only one core", "Threads cannot share memory", "The GIL lets only one thread execute Python bytecode at a time", "Python does not support threads"]
+    answer: 2
     why: "Use processes, rewrite the hot loop with NumPy, or use the optional free-threaded build (python3.13t, officially supported from 3.14), where threads can run Python code in parallel."
   - q: "90% of a program's run time parallelizes perfectly. What is the maximum speedup with unlimited cores?"
-    choices: ["90x", "10x", "Unlimited", "9x"]
-    answer: 1
+    choices: ["90x", "Unlimited", "9x", "10x"]
+    answer: 3
     why: "Amdahl's law: S = 1 / ((1 - p) + p/N), which tends to 1 / (1 - p) = 1 / 0.1 = 10 as N grows. The serial 10% never shrinks."
   - q: "Which workload benefits least from moving to a GPU?"
     choices: ["Multiplying two 8192 x 8192 matrices", "Applying ReLU to a tensor with a billion elements", "A loop of many tiny dependent steps, each copying a few numbers between CPU and GPU", "Training a convolutional network on large batches"]

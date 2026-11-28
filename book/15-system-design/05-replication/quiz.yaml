@@ -5,24 +5,24 @@ quiz:
     answer: 1
     why: "The user failed to see their own write. Monotonic reads is about not seeing newer data and then older data; consistent prefix is about the order of causally related writes from different users."
   - q: "To give each user monotonic reads from asynchronous followers, what is a simple fix?"
-    choices: ["Always read from a random follower", "Always read from the leader", "Route each user to the same replica, for example by hashing the user id", "Make every follower synchronous"]
-    answer: 2
+    choices: ["Route each user to the same replica, for example by hashing the user id", "Always read from a random follower", "Always read from the leader", "Make every follower synchronous"]
+    answer: 0
     why: "A single replica only moves forward in time, so a user never sees newer data then older. Random routing causes the violation; reading from the leader also works but gives up read scaling; synchronous followers are unnecessary and fragile."
   - q: "An asynchronous leader with write rate 200/s crashes and a follower lagging 0.5 s is promoted. About how many confirmed writes are lost?"
-    choices: ["0, the follower has everything", "About 100", "About 200", "About 400"]
-    answer: 1
+    choices: ["0, the follower has everything", "About 200", "About 400", "About 100"]
+    answer: 3
     why: "Lost writes are about write rate times the lag of the promoted follower: 200 x 0.5 = 100. They are lost only because replication was asynchronous."
   - q: "With n = 5 replicas, what is the smallest w that guarantees every read quorum of r = 2 overlaps the latest write?"
     choices: ["2", "3", "4", "5"]
     answer: 2
     why: "Quorum overlap needs w + r > n, so w > 3 and w = 4. With w = 3 a write set can miss a read set (the 2 replicas outside it)."
   - q: "Why is last write wins dangerous with clocks that are slightly out of sync?"
-    choices: ["It makes writes slower", "It can discard a write that happened causally later because its timestamp is smaller", "It requires an odd number of replicas", "It stores too many siblings"]
-    answer: 1
+    choices: ["It makes writes slower", "It requires an odd number of replicas", "It can discard a write that happened causally later because its timestamp is smaller", "It stores too many siblings"]
+    answer: 2
     why: "LWW trusts timestamps. A client whose clock runs behind can write later in real time, yet lose to an earlier write with a bigger timestamp. Even with perfect clocks it drops concurrent writes."
   - q: "Two version vectors {A: 2, B: 1} and {A: 1, B: 2} are compared. What is the relationship?"
-    choices: ["The first happened before the second", "The second happened before the first", "They are concurrent", "They are equal"]
-    answer: 2
+    choices: ["The first happened before the second", "The second happened before the first", "They are equal", "They are concurrent"]
+    answer: 3
     why: "Neither vector is greater than or equal to the other in every entry, so neither write knew about the other. Both must be kept as siblings until a write that merges them."
   - q: "Why does statement-based replication break with `UPDATE t SET arm = random()`?"
     choices: ["SQL statements are too large to ship", "Each replica evaluates random() itself and gets a different value", "Followers cannot parse UPDATE", "It cannot ship inserts"]

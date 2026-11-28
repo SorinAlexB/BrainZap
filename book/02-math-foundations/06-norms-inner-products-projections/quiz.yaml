@@ -5,28 +5,28 @@ quiz:
     answer: 1
     why: "L1 sums absolute values (6), L2 is √(1 + 1 + 16) = √18 ≈ 4.24, L∞ is the largest absolute value (4). 18 is the squared L2 norm."
   - q: "Why does an L1 penalty tend to produce weights that are exactly zero, while L2 does not?"
-    choices: ["L1 is larger than L2", "The L1 unit ball is a diamond with corners on the axes, where some coordinates are zero; the round L2 ball has no corners", "L2 is not a norm", "L1 penalizes small weights more than large ones"]
-    answer: 1
+    choices: ["The L1 unit ball is a diamond with corners on the axes, where some coordinates are zero; the round L2 ball has no corners", "L1 is larger than L2", "L2 is not a norm", "L1 penalizes small weights more than large ones"]
+    answer: 0
     why: "The optimum often touches the constraint region at a corner; L1's corners are exactly the sparse points."
   - q: "The Cauchy–Schwarz proof considers ‖x − t y‖² ≥ 0 for every real t. What is the key step?"
-    choices: ["Setting t = 0", "A quadratic in t that is never negative has discriminant ≤ 0", "Taking t → ∞", "Assuming x and y are orthogonal"]
-    answer: 1
+    choices: ["Setting t = 0", "Taking t → ∞", "A quadratic in t that is never negative has discriminant ≤ 0", "Assuming x and y are orthogonal"]
+    answer: 2
     why: "‖x‖² − 2t⟨x, y⟩ + t²‖y‖² ≥ 0 for all t forces 4⟨x, y⟩² − 4‖x‖²‖y‖² ≤ 0."
   - q: "What is the projection of x = (4, 2) onto the line through a = (1, 1)?"
-    choices: ["(4, 2)", "(3, 3)", "(6, 6)", "(2, 2)"]
-    answer: 1
+    choices: ["(4, 2)", "(6, 6)", "(2, 2)", "(3, 3)"]
+    answer: 3
     why: "c = a·x / a·a = 6/2 = 3, so p = (3, 3). The error (1, −1) is orthogonal to a. (6, 6) forgets to divide by a·a."
   - q: "After an ordinary least-squares fit with an intercept, what is always true of the training residuals?"
-    choices: ["They are normally distributed", "They are orthogonal to every feature column and sum to zero", "They are all small", "They are independent of y"]
-    answer: 1
+    choices: ["They are normally distributed", "They are all small", "They are independent of y", "They are orthogonal to every feature column and sum to zero"]
+    answer: 3
     why: "The fit is a projection, so Xᵀ(y − ŷ) = 0; the intercept column of ones makes the sum zero. Normality is a modelling assumption, not a consequence."
   - q: "A projection matrix P satisfies which pair of properties?"
-    choices: ["P² = I and Pᵀ = −P", "P² = P and Pᵀ = P", "P invertible and P² = P", "det P = 1"]
-    answer: 1
+    choices: ["P² = I and Pᵀ = −P", "P invertible and P² = P", "P² = P and Pᵀ = P", "det P = 1"]
+    answer: 2
     why: "Projecting twice changes nothing (P² = P), and orthogonal projectors are symmetric. P is usually not invertible: it squashes the orthogonal complement to zero."
   - q: "Why do numerical libraries solve least squares with QR rather than the normal equations AᵀAx = Aᵀb?"
-    choices: ["QR gives a different answer", "cond(AᵀA) = cond(A)², so forming AᵀA can lose twice as many digits", "The normal equations have no solution", "QR is always faster"]
-    answer: 1
+    choices: ["cond(AᵀA) = cond(A)², so forming AᵀA can lose twice as many digits", "QR gives a different answer", "The normal equations have no solution", "QR is always faster"]
+    answer: 0
     why: "Squaring the condition number squares the sensitivity to rounding; QR works with A directly."
   - q: "Classical and modified Gram–Schmidt give the same Q in exact arithmetic. What differs in floating point?"
     choices: ["Nothing", "Modified Gram–Schmidt keeps the columns of Q much closer to orthogonal when A's columns are nearly dependent", "Classical is more accurate", "Modified produces a lower-triangular R"]

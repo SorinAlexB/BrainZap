@@ -5,16 +5,16 @@ quiz:
     answer: 3
     why: "The width is 2/||w|| = 2/0.5 = 4. The distance from the boundary to either edge is 1/||w|| = 2."
   - q: "A training point has functional margin y*f(x) = 1.7 in a soft-margin SVM. What is its hinge loss and its dual variable alpha?"
-    choices: ["Loss 0, alpha = 0", "Loss 0.7, alpha = C", "Loss 0, alpha = C", "Loss -0.7, alpha between 0 and C"]
-    answer: 0
+    choices: ["Loss 0.7, alpha = C", "Loss 0, alpha = C", "Loss 0, alpha = 0", "Loss -0.7, alpha between 0 and C"]
+    answer: 2
     why: "Hinge loss max(0, 1 - 1.7) = 0, and complementary slackness forces alpha = 0 for points strictly outside the margin. Such points do not affect the solution."
   - q: "You increase C in a soft-margin SVM. What typically happens?"
-    choices: ["The margin widens and more points become support vectors", "Violations get more expensive, so the margin narrows and the model can overfit", "Nothing changes for separable data or otherwise", "The kernel becomes smoother"]
-    answer: 1
+    choices: ["Violations get more expensive, so the margin narrows and the model can overfit", "The margin widens and more points become support vectors", "Nothing changes for separable data or otherwise", "The kernel becomes smoother"]
+    answer: 0
     why: "C multiplies the total hinge loss. Larger C means the optimizer accepts a smaller margin to reduce violations: lower bias, higher variance."
   - q: "Why can SVMs use kernels at all?"
-    choices: ["Because hinge loss is convex", "Because in the dual problem and in the decision function the data appear only through inner products x_i . x_j", "Because support vectors are sparse", "Because the primal has no constraints"]
-    answer: 1
+    choices: ["Because hinge loss is convex", "Because support vectors are sparse", "Because the primal has no constraints", "Because in the dual problem and in the decision function the data appear only through inner products x_i . x_j"]
+    answer: 3
     why: "Replacing every inner product by K(x, z) = phi(x).phi(z) is exactly training in feature space. Sparsity and convexity are nice properties, but not what makes the trick possible."
   - q: "An RBF SVM gets 100% training accuracy and 80% test accuracy, and almost every training point is a support vector. What should you try first?"
     choices: ["Increase gamma", "Decrease gamma (and/or C)", "Remove feature scaling", "Switch to a degree-10 polynomial kernel"]
@@ -25,8 +25,8 @@ quiz:
     answer: 1
     why: "LinearSVC defaults to loss='squared_hinge' and treats the intercept as a regularized weight (intercept_scaling), so it differs slightly from SVC(kernel='linear'), which solves the standard hinge-loss problem."
   - q: "In the SVM dual, a point has alpha = C. Where can it be?"
-    choices: ["Only exactly on the margin", "Only outside the margin on the correct side", "Inside the margin or misclassified (y*f(x) <= 1)", "Anywhere; alpha says nothing about position"]
-    answer: 2
+    choices: ["Inside the margin or misclassified (y*f(x) <= 1)", "Only exactly on the margin", "Only outside the margin on the correct side", "Anywhere; alpha says nothing about position"]
+    answer: 0
     why: "alpha = C means the slack may be positive: the point is on or inside the margin, possibly on the wrong side. Points exactly on the margin usually have 0 < alpha < C."
 cards:
   - front: "Soft-margin SVM primal (hinge form)"

@@ -1,8 +1,8 @@
 # Self-check for chapter 3.13. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Prior Beta(2, 8), then 7 successes in 20 trials. What is the posterior?"
-    choices: ["Beta(7, 13)", "Beta(9, 21)", "Beta(9, 15)", "Beta(2.35, 8.65)"]
-    answer: 1
+    choices: ["Beta(7, 13)", "Beta(9, 15)", "Beta(9, 21)", "Beta(2.35, 8.65)"]
+    answer: 2
     why: "Add successes to a and failures to b: Beta(2 + 7, 8 + 13) = Beta(9, 21)."
   - q: "What makes a prior 'conjugate' to a likelihood?"
     choices: ["It is flat", "The posterior is in the same family as the prior, so updating only changes its parameters", "It is centred on the MLE", "It makes the posterior equal to the likelihood"]
@@ -13,16 +13,16 @@ quiz:
     answer: 1
     why: "A credible interval is a direct probability statement about the parameter under the posterior. The first choice describes a confidence interval's coverage."
   - q: "You collect 10,000 more trials. What happens to the influence of a Beta(2, 8) prior?"
-    choices: ["It stays the same", "It grows", "It becomes negligible: its 10 pseudo-trials are swamped by the data", "The posterior becomes the prior"]
-    answer: 2
+    choices: ["It becomes negligible: its 10 pseudo-trials are swamped by the data", "It stays the same", "It grows", "The posterior becomes the prior"]
+    answer: 0
     why: "The posterior mean puts weight (a + b)/(a + b + n) = 10/10,030 on the prior mean."
   - q: "Why subtract the maximum log-posterior before exponentiating on a grid?"
-    choices: ["It changes the shape of the posterior to make it narrower", "To avoid underflow: log-likelihoods of hundreds of points are large negative numbers whose exp is 0 in floating point; the constant cancels when normalizing", "It is required by Bayes' rule", "To make the prior flat"]
-    answer: 1
+    choices: ["It changes the shape of the posterior to make it narrower", "It is required by Bayes' rule", "To make the prior flat", "To avoid underflow: log-likelihoods of hundreds of points are large negative numbers whose exp is 0 in floating point; the constant cancels when normalizing"]
+    answer: 3
     why: "Subtracting a constant multiplies every weight by the same factor, which disappears after dividing by the sum."
   - q: "With unknown mean and sd and the prior p(mu, sigma) proportional to 1/sigma, how does the marginal posterior 95% interval for mu compare with the t confidence interval?"
-    choices: ["It is always much wider", "It is numerically the same, though its interpretation differs", "It is always much narrower", "They cannot be compared"]
-    answer: 1
+    choices: ["It is always much wider", "It is always much narrower", "They cannot be compared", "It is numerically the same, though its interpretation differs"]
+    answer: 3
     why: "The marginal posterior of mu is a t distribution with n - 1 df centred at x_bar with scale s/sqrt(n), exactly the pivot of the t-interval."
   - q: "After A: 120/1000 and B: 145/1000 with flat priors, P(B > A) is about 0.95. What does that NOT tell you?"
     choices: ["That B is more likely better than worse", "How large the improvement probably is", "Anything under the model", "That the posterior used the data"]

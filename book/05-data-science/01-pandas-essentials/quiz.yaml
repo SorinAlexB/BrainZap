@@ -9,24 +9,24 @@ quiz:
     answer: 0
     why: ".loc slices by label and includes the end label (2, 3, 4, 5); .iloc slices by position and excludes the end (2, 3, 4)."
   - q: "In pandas 3, what does `df['price'][0] = 10` do?"
-    choices: ["Sets row 0 of price to 10 in df", "Raises SettingWithCopyWarning and sometimes works", "Leaves df unchanged and emits a ChainedAssignmentError warning", "Raises a KeyError"]
-    answer: 2
+    choices: ["Sets row 0 of price to 10 in df", "Raises SettingWithCopyWarning and sometimes works", "Raises a KeyError", "Leaves df unchanged and emits a ChainedAssignmentError warning"]
+    answer: 3
     why: "Copy-on-Write is always on in pandas 3. `df['price']` behaves as a copy, so the assignment changes only that temporary object. Use df.loc[0, 'price'] = 10."
   - q: "Key 7 appears 3 times in the left table and 4 times in the right. How many rows with key 7 does an inner merge produce?"
     choices: ["3", "4", "7", "12"]
     answer: 3
     why: "A join pairs every matching left row with every matching right row: 3 x 4 = 12. Pass validate='one_to_one' or 'many_to_one' to catch unexpected duplicates."
   - q: "You run df.groupby('city')['revenue'].sum() and some rows have a missing city. What happens to their revenue?"
-    choices: ["It is reported under a NaN group", "It is silently left out of the result", "groupby raises an error", "It is spread evenly over the other cities"]
-    answer: 1
+    choices: ["It is reported under a NaN group", "groupby raises an error", "It is silently left out of the result", "It is spread evenly over the other cities"]
+    answer: 2
     why: "groupby uses dropna=True by default, so rows with a missing key are dropped. Pass dropna=False to keep them as their own group."
   - q: "Your pandas 2 code finds text columns with `[c for c in df if df[c].dtype == object]`. After upgrading to pandas 3 it returns an empty list. Why?"
-    choices: ["pandas 3 stores text as categorical", "Text columns now have the dedicated `str` dtype, which is not object", "read_csv no longer reads text columns", "dtype comparison was removed"]
-    answer: 1
+    choices: ["Text columns now have the dedicated `str` dtype, which is not object", "pandas 3 stores text as categorical", "read_csv no longer reads text columns", "dtype comparison was removed"]
+    answer: 0
     why: "pandas 3 infers the new string dtype (shown as `str`) for text. Use pd.api.types.is_string_dtype or select_dtypes(include='str')."
   - q: "Why is `df['a'] * df['b']` usually much faster than a loop over df.iterrows()?"
-    choices: ["The loop runs once per row in Python and builds a Series per row; the column expression runs in compiled NumPy code", "pandas caches the result", "iterrows sorts the rows first", "Multiplication is parallelized across all CPU cores automatically"]
-    answer: 0
+    choices: ["pandas caches the result", "iterrows sorts the rows first", "Multiplication is parallelized across all CPU cores automatically", "The loop runs once per row in Python and builds a Series per row; the column expression runs in compiled NumPy code"]
+    answer: 3
     why: "Vectorized operations do the per-element work in compiled code. iterrows pays Python interpreter and object-creation cost for every row."
 cards:
   - front: "Series vs. DataFrame"

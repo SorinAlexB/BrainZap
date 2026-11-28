@@ -5,16 +5,16 @@ quiz:
     answer: 1
     why: "There are 24 labels (25 tokens minus one). Label i is the target for input i, so the labels whose targets are prompt tokens 2..20 are masked: 19 of them. The first trained label is the first response token, predicted from the full prompt."
   - q: "What does setting a label to -100 do in PyTorch's cross_entropy with default arguments?"
-    choices: ["Gives that position a very negative loss", "Skips that position: it adds nothing to the loss and is not counted in the average", "Treats it as the padding class", "Raises an error unless ignore_index is passed"]
-    answer: 1
+    choices: ["Gives that position a very negative loss", "Treats it as the padding class", "Raises an error unless ignore_index is passed", "Skips that position: it adds nothing to the loss and is not counted in the average"]
+    answer: 3
     why: "ignore_index defaults to -100. Ignored positions are excluded from both the sum and the count used for the mean."
   - q: "Why must the response end with an <eos> token during SFT?"
-    choices: ["It makes the loss smaller", "So the model learns when to stop; otherwise it keeps generating until max_new_tokens", "Tokenizers require it", "It tells the optimizer the batch has ended"]
-    answer: 1
+    choices: ["So the model learns when to stop; otherwise it keeps generating until max_new_tokens", "It makes the loss smaller", "Tokenizers require it", "It tells the optimizer the batch has ended"]
+    answer: 0
     why: "Stopping is a learned behaviour. Without an <eos> target the model has never seen where answers end."
   - q: "In a right-padded batch with a causal model, do the pad tokens change the logits at real positions?"
-    choices: ["Yes, always", "No: causal attention only looks backwards, and the pads come after the real tokens", "Only if the pad id is 0", "Only during training"]
-    answer: 1
+    choices: ["Yes, always", "Only if the pad id is 0", "No: causal attention only looks backwards, and the pads come after the real tokens", "Only during training"]
+    answer: 2
     why: "A real token at position t attends to positions <= t, all of which are real. Left-padding would need an attention mask over the pads."
   - q: "LIMA fine-tuned a 65B model on 1,000 curated examples and got a strong assistant. What does this support?"
     choices: ["That SFT teaches most of a model's knowledge", "That SFT mostly teaches format and style, with knowledge coming from pretraining", "That more SFT data always hurts", "That RLHF is required for any instruction following"]

@@ -1,99 +1,51 @@
 # Checkpoint for Part 13. Take it from memory after the part. `answer` is the 0-based index.
 # 10 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: You compare two prompts on the same 100 items, scored right or wrong. Which test uses the right information?
-  choices:
-  - A chi-squared test on the vocabulary
-  - A two-sample t-test on all 200 scores
-  - Comparing the overall accuracies without a test
-  - McNemar's test on the items where the two prompts disagree
-  answer: 3
-  why: The prompts are scored on the same items, so the data are paired, and only discordant pairs carry information. 13.1.
-- q: A prompt scores 90% on 100 test items. What is the standard error of that accuracy?
-  choices:
-  - '0.90'
-  - '0.30'
-  - '0.09'
-  - '0.03'
-  answer: 3
-  why: sqrt(p(1 - p)/n) = sqrt(0.09/100) = 0.03, so a gain of one or two points is within noise. 13.1.
-- q: Constrained decoding masks every token that would break a JSON schema. What does it guarantee?
-  choices:
-  - The model cannot refuse
-  - The output has the required format, but not that the content is correct
-  - The output is shorter
-  - The values in the output are factually correct
-  answer: 1
-  why: It restricts the sampling space, so syntax and schema hold, but a wrong value is still a valid value. 13.2.
-- q: Two embedding vectors are unit length and have cosine similarity 0.8. What is the squared Euclidean distance between them?
-  choices:
-  - '1.6'
-  - '0.8'
-  - '0.2'
-  - '0.4'
-  answer: 3
-  why: '||a - b||^2 = 2 - 2 cos = 2 - 1.6 = 0.4. For unit vectors, cosine, dot product and Euclidean distance rank neighbours identically. 13.3.'
-- q: For one query, 3 chunks are relevant and 2 of them appear in the top 5 results. What is recall@5?
-  choices:
-  - 2/3
-  - '1'
-  - 2/5
-  - 3/5
-  answer: 0
-  why: recall@k = relevant in the top k / all relevant = 2/3. 13.4.
-- q: A RAG system answers incorrectly and none of the retrieved chunks contains the answer. What kind of error is it, and where do you look first?
-  choices:
-  - 'A retrieval error: improve chunking, embeddings or the retriever'
-  - A guardrail error
-  - 'A generation error: lower the temperature'
-  - A tokenizer error
-  answer: 0
-  why: If a relevant chunk is in the prompt and the answer is still wrong, it is a generation error instead. They need different fixes. 13.4.
-- q: In function calling, who actually executes the tool?
-  choices:
-  - The API provider's tokenizer
-  - The model itself, inside its weights
-  - 'Your application: the model only emits the tool name and JSON arguments'
-  - The user's browser, automatically
-  answer: 2
-  why: The model replies with a call, the application validates and runs it, then returns the result in a new message. 13.6.
-- q: Which pair of stopping conditions should every agent loop have?
-  choices:
-  - A vector index and a cache
-  - The model answers without requesting a tool, and a hard cap on steps or budget
-  - A fixed temperature and a fixed prompt
-  - A system prompt and a tool list
-  answer: 1
-  why: The loop calls the model, runs requested tools and appends results until the model gives a final answer; the cap guards against loops that never end. 13.7.
-- q: An LLM API call is stateless. How does an agent 'remember' something from a previous session?
-  choices:
-  - The model weights are updated after each call
-  - It cannot remember anything at all
-  - The application stores it externally and puts it, or a retrieved piece of it, into the next prompt
-  - The provider keeps a hidden session per user that the model reads
-  answer: 2
-  why: 'Memory is context engineering: store, retrieve and insert. The model''s weights do not change during inference. 13.8.'
-- q: Five host applications each want to use eight tools. With a shared protocol such as MCP, how many integrations are needed, versus point-to-point?
-  choices:
-  - 13 instead of 40
-  - 8 instead of 5
-  - 13 instead of 13
-  - 40 instead of 13
-  answer: 0
-  why: Each host implements the client side once and each tool the server side once, N + M = 13, instead of N x M = 40. 13.9.
-- q: What is the root cause that makes prompt injection possible?
-  choices:
-  - JSON is not a secure format
-  - Models cannot read long inputs
-  - Instructions and data share one channel, the context window, so the model cannot reliably tell them apart
-  - Embeddings leak information
-  answer: 2
-  why: Text from a web page or document sits next to the developer's instructions. Limiting capabilities is the defense that holds. 13.12.
-- q: An LLM judge prefers whichever answer is shown first. What is a standard check or fix?
-  choices:
-  - Run each comparison twice with the order swapped and count only consistent verdicts
-  - Raise the judge's temperature
-  - Make answers longer
-  - Ask the judge to explain at length
-  answer: 0
-  why: Position bias is a known judge bias; swap consistency, and agreement with human labels (Cohen's kappa), measure it. 13.13.
+  - q: "You compare two prompts on the same 100 items, scored right or wrong. Which test uses the right information?"
+    choices: ["McNemar's test on the items where the two prompts disagree", "A chi-squared test on the vocabulary", "A two-sample t-test on all 200 scores", "Comparing the overall accuracies without a test"]
+    answer: 0
+    why: "The prompts are scored on the same items, so the data are paired, and only discordant pairs carry information. 13.1."
+  - q: "A prompt scores 90% on 100 test items. What is the standard error of that accuracy?"
+    choices: ["0.90", "0.30", "0.09", "0.03"]
+    answer: 3
+    why: "sqrt(p(1 - p)/n) = sqrt(0.09/100) = 0.03, so a gain of one or two points is within noise. 13.1."
+  - q: "Constrained decoding masks every token that would break a JSON schema. What does it guarantee?"
+    choices: ["The model cannot refuse", "The output is shorter", "The output has the required format, but not that the content is correct", "The values in the output are factually correct"]
+    answer: 2
+    why: "It restricts the sampling space, so syntax and schema hold, but a wrong value is still a valid value. 13.2."
+  - q: "Two embedding vectors are unit length and have cosine similarity 0.8. What is the squared Euclidean distance between them?"
+    choices: ["1.6", "0.8", "0.2", "0.4"]
+    answer: 3
+    why: "||a - b||^2 = 2 - 2 cos = 2 - 1.6 = 0.4. For unit vectors, cosine, dot product and Euclidean distance rank neighbours identically. 13.3."
+  - q: "For one query, 3 chunks are relevant and 2 of them appear in the top 5 results. What is recall@5?"
+    choices: ["1", "2/5", "3/5", "2/3"]
+    answer: 3
+    why: "recall@k = relevant in the top k / all relevant = 2/3. 13.4."
+  - q: "A RAG system answers incorrectly and none of the retrieved chunks contains the answer. What kind of error is it, and where do you look first?"
+    choices: ["A guardrail error", "A retrieval error: improve chunking, embeddings or the retriever", "A generation error: lower the temperature", "A tokenizer error"]
+    answer: 1
+    why: "If a relevant chunk is in the prompt and the answer is still wrong, it is a generation error instead. They need different fixes. 13.4."
+  - q: "In function calling, who actually executes the tool?"
+    choices: ["The API provider's tokenizer", "The model itself, inside its weights", "The user's browser, automatically", "Your application: the model only emits the tool name and JSON arguments"]
+    answer: 3
+    why: "The model replies with a call, the application validates and runs it, then returns the result in a new message. 13.6."
+  - q: "Which pair of stopping conditions should every agent loop have?"
+    choices: ["The model answers without requesting a tool, and a hard cap on steps or budget", "A vector index and a cache", "A fixed temperature and a fixed prompt", "A system prompt and a tool list"]
+    answer: 0
+    why: "The loop calls the model, runs requested tools and appends results until the model gives a final answer; the cap guards against loops that never end. 13.7."
+  - q: "An LLM API call is stateless. How does an agent 'remember' something from a previous session?"
+    choices: ["The model weights are updated after each call", "It cannot remember anything at all", "The application stores it externally and puts it, or a retrieved piece of it, into the next prompt", "The provider keeps a hidden session per user that the model reads"]
+    answer: 2
+    why: "Memory is context engineering: store, retrieve and insert. The model's weights do not change during inference. 13.8."
+  - q: "Five host applications each want to use eight tools. With a shared protocol such as MCP, how many integrations are needed, versus point-to-point?"
+    choices: ["8 instead of 5", "13 instead of 40", "13 instead of 13", "40 instead of 13"]
+    answer: 1
+    why: "Each host implements the client side once and each tool the server side once, N + M = 13, instead of N x M = 40. 13.9."
+  - q: "What is the root cause that makes prompt injection possible?"
+    choices: ["Instructions and data share one channel, the context window, so the model cannot reliably tell them apart", "JSON is not a secure format", "Models cannot read long inputs", "Embeddings leak information"]
+    answer: 0
+    why: "Text from a web page or document sits next to the developer's instructions. Limiting capabilities is the defense that holds. 13.12."
+  - q: "An LLM judge prefers whichever answer is shown first. What is a standard check or fix?"
+    choices: ["Raise the judge's temperature", "Run each comparison twice with the order swapped and count only consistent verdicts", "Make answers longer", "Ask the judge to explain at length"]
+    answer: 1
+    why: "Position bias is a known judge bias; swap consistency, and agreement with human labels (Cohen's kappa), measure it. 13.13."

@@ -1,16 +1,16 @@
 # Self-check for chapter 15.8. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Alice's write of x = 1 has returned. Afterwards Bob's read of x, sent to another replica, returns the old value. Which guarantee is broken?"
-    choices: ["Atomicity of transactions", "Linearizability", "Durability", "Isolation level read committed"]
-    answer: 1
+    choices: ["Atomicity of transactions", "Durability", "Isolation level read committed", "Linearizability"]
+    answer: 3
     why: "Linearizability requires that a read starting after a write completed sees that write or a later one. The other properties concern all-or-nothing, crash survival and concurrent transactions, not recency of a single object."
   - q: "A database is serializable. Can a client still read a value older than a write that another client has already seen complete?"
     choices: ["No, serializability implies real-time order", "Yes, serializability allows any serial order, with no real-time constraint", "No, but only for read-only transactions", "Yes, but only after a crash"]
     answer: 1
     why: "Serializability only demands that the outcome equals some serial order. Adding the real-time rule gives strict serializability. A read-only transaction may be ordered before a write that finished earlier."
   - q: "Which statement of the CAP theorem is precise?"
-    choices: ["Every distributed database must give up one of consistency, availability and partition tolerance", "When the network partitions, a replicated read/write register cannot be both linearizable and answer every request", "A system with a healthy network cannot be both consistent and available", "CP systems never return errors"]
-    answer: 1
+    choices: ["When the network partitions, a replicated read/write register cannot be both linearizable and answer every request", "Every distributed database must give up one of consistency, availability and partition tolerance", "A system with a healthy network cannot be both consistent and available", "CP systems never return errors"]
+    answer: 0
     why: "The theorem concerns linearizability and availability during a partition. Partitions are not optional, so it is not a free choice of two of three, and when the network is healthy you can have both. CP systems do return errors on the minority side."
   - q: "Lamport timestamps satisfy L(a) < L(b). What can you conclude?"
     choices: ["a happened before b", "a and b are concurrent", "Either a happened before b or they are concurrent; b did not happen before a", "b happened before a"]
@@ -21,18 +21,17 @@ quiz:
     answer: 1
     why: "A yes vote is a promise to obey the decision. Without the coordinator, a prepared participant cannot know whether the decision was commit or abort. Cooperative termination helps unless every participant is merely prepared."
   - q: "In Raft, why does a node refuse to vote for a candidate whose log is behind its own?"
-    choices: ["To keep election timeouts short", "So that every leader contains all committed entries: a committed entry is on a majority, and a majority of voters includes one that has it", "Because candidates must have the highest term", "To reduce network traffic"]
-    answer: 1
+    choices: ["To keep election timeouts short", "Because candidates must have the highest term", "So that every leader contains all committed entries: a committed entry is on a majority, and a majority of voters includes one that has it", "To reduce network traffic"]
+    answer: 2
     why: "Committed entries are stored on a majority; any winning candidate needs a majority of votes; the two majorities overlap in a node that holds the entry and will not vote for a candidate missing it. This is leader completeness."
   - q: "Five Raft nodes have identical election timeouts and identical message delays. What happens?"
-    choices: ["The lowest id always wins", "Nodes time out together, split the vote and repeat forever; safety holds but no leader is elected", "Two leaders are elected in the same term", "The cluster elects a leader in one round trip"]
-    answer: 1
+    choices: ["The lowest id always wins", "Two leaders are elected in the same term", "The cluster elects a leader in one round trip", "Nodes time out together, split the vote and repeat forever; safety holds but no leader is elected"]
+    answer: 3
     why: "Everyone votes for itself and refuses the others, so no one gets a majority. Randomised timeouts make simultaneous candidacies rare. Two leaders in one term is impossible because each node votes once per term."
   - q: "How does total order broadcast relate to consensus?"
-    choices: ["It is weaker and can be built without agreement", "It is equivalent: a log of agreed values gives total order, and agreeing on the first delivered message gives consensus", "It only orders messages from one sender", "It requires synchronised physical clocks"]
-    answer: 1
+    choices: ["It is equivalent: a log of agreed values gives total order, and agreeing on the first delivered message gives consensus", "It is weaker and can be built without agreement", "It only orders messages from one sender", "It requires synchronised physical clocks"]
+    answer: 0
     why: "Both require agreement on one outcome that every node sees. Replicated state machines use the total order to apply the same commands everywhere, and a compare-and-set is just one more command in the log."
-
 cards:
   - front: "Linearizability"
     back: "Each operation appears to take effect at one instant between its call and response, in an order that is a legal single-copy run and respects real time (after a write completes, reads see it)."

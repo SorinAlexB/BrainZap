@@ -9,24 +9,24 @@ quiz:
     answer: 0
     why: "Exponent bits set the range, fraction bits the precision. bfloat16 has float32's range, so it rarely overflows or underflows, which makes training easier; float16 is more precise but needs loss scaling to keep small gradients from underflowing to zero."
   - q: "What is machine epsilon for float32?"
-    choices: ["2^-23, about 1.19e-7", "2^-52, about 2.22e-16", "1e-38", "2^-10, about 9.77e-4"]
-    answer: 0
+    choices: ["2^-52, about 2.22e-16", "1e-38", "2^-10, about 9.77e-4", "2^-23, about 1.19e-7"]
+    answer: 3
     why: "float32 has 23 fraction bits, so the gap between 1 and the next float is 2^-23. 2^-52 is float64's epsilon, 2^-10 is float16's, and 1e-38 is about float32's smallest normal number, a range limit rather than a precision limit."
   - q: "You add an update of 1e-4 to a weight equal to 1.0 stored in float16. What happens?"
-    choices: ["The weight becomes 1.0001", "The weight stays 1.0, because the update is smaller than half the spacing of float16 numbers near 1 (about 4.9e-4)", "The result overflows", "The result is NaN"]
-    answer: 1
+    choices: ["The weight becomes 1.0001", "The result overflows", "The weight stays 1.0, because the update is smaller than half the spacing of float16 numbers near 1 (about 4.9e-4)", "The result is NaN"]
+    answer: 2
     why: "This is absorption. Mixed-precision training keeps float32 master weights so that small updates are not lost."
   - q: "Computing (1 - cos(x)) / x^2 at x = 1e-8 in float64 returns 0, while the true value is about 0.5. What is the cause?"
-    choices: ["Overflow", "Underflow of x^2", "Catastrophic cancellation: cos(1e-8) rounds to exactly 1.0, so the subtraction leaves nothing", "Division by zero"]
-    answer: 2
+    choices: ["Catastrophic cancellation: cos(1e-8) rounds to exactly 1.0, so the subtraction leaves nothing", "Overflow", "Underflow of x^2", "Division by zero"]
+    answer: 0
     why: "Subtracting nearly equal numbers exposes their rounding errors. Rewriting 1 - cos x as 2 sin^2(x/2) removes the subtraction. x^2 = 1e-16 is far above the underflow threshold."
   - q: "Why do softmax implementations subtract max(z) from the logits first?"
-    choices: ["To make the probabilities sum to 1", "It changes the result slightly but runs faster", "softmax(z) = softmax(z - c) for any c, and with c = max(z) the largest exponent is exp(0) = 1, so nothing overflows", "To make all probabilities positive"]
-    answer: 2
+    choices: ["To make the probabilities sum to 1", "softmax(z) = softmax(z - c) for any c, and with c = max(z) the largest exponent is exp(0) = 1, so nothing overflows", "It changes the result slightly but runs faster", "To make all probabilities positive"]
+    answer: 1
     why: "The shift cancels between numerator and denominator, so the mathematical result is unchanged. Without it, exp(1000) overflows to inf and inf/inf gives nan."
   - q: "A float32 running total of ten million copies of 0.1 ends near 1,087,937 instead of 1,000,000. Which fix works best?"
-    choices: ["Add the numbers in random order", "Use pairwise or compensated summation (np.sum, math.fsum) or accumulate in float64", "Use float16 instead", "Round each number before adding"]
-    answer: 1
+    choices: ["Add the numbers in random order", "Use float16 instead", "Use pairwise or compensated summation (np.sum, math.fsum) or accumulate in float64", "Round each number before adding"]
+    answer: 2
     why: "Once the total is large, each added 0.1 is rounded to the total's spacing. Pairwise summation keeps the partial sums similar in size; compensated summation tracks the lost bits; float64 makes the spacing far smaller."
   - q: "Your data have mean 1e8 and standard deviation 1. Which variance computation should you trust?"
     choices: ["mean(x**2) - mean(x)**2", "mean((x - mean(x))**2), or np.var", "Both are equally accurate in float64", "Neither; floats cannot represent variance"]

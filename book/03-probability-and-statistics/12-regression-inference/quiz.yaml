@@ -1,28 +1,28 @@
 # Self-check for chapter 3.12. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Under y = X beta + eps with eps ~ N(0, sigma^2 I), what is Cov(beta_hat) for least squares?"
-    choices: ["sigma^2 X'X", "sigma^2 (X'X)^-1", "(X'X)^-1 X' y", "sigma^2 I"]
-    answer: 1
+    choices: ["sigma^2 (X'X)^-1", "sigma^2 X'X", "(X'X)^-1 X' y", "sigma^2 I"]
+    answer: 0
     why: "beta_hat - beta = (X'X)^-1 X' eps, and Cov(A eps) = A (sigma^2 I) A' = sigma^2 (X'X)^-1."
   - q: "Why is sigma^2 estimated by RSS / (n - p) and not RSS / n?"
-    choices: ["To make the estimate larger for safety", "Fitting p coefficients makes residuals smaller than the true errors; dividing by n - p makes the estimate unbiased", "Because p is the p-value", "RSS / n is undefined"]
-    answer: 1
+    choices: ["To make the estimate larger for safety", "Because p is the p-value", "RSS / n is undefined", "Fitting p coefficients makes residuals smaller than the true errors; dividing by n - p makes the estimate unbiased"]
+    answer: 3
     why: "The residuals live in an (n - p)-dimensional space after projecting out the p fitted directions, so E[RSS] = (n - p) sigma^2."
   - q: "In a model with 10 features, the coefficient on feature A has p = 0.6. What does that mean?"
     choices: ["A is unrelated to y", "Given the other nine features, the data cannot distinguish A's coefficient from 0", "A should be removed from every model", "A has a 60% chance of having no effect"]
     answer: 1
     why: "Each coefficient test is conditional on the rest of the model. A may be strongly related to y but redundant with correlated features."
   - q: "Residuals fan out as fitted values grow. What happens to classical standard errors?"
-    choices: ["Nothing: least squares is still unbiased, so they are fine", "They can be badly wrong; use heteroscedasticity-consistent (sandwich) standard errors", "They become exactly zero", "The coefficients become biased"]
-    answer: 1
+    choices: ["Nothing: least squares is still unbiased, so they are fine", "They become exactly zero", "They can be badly wrong; use heteroscedasticity-consistent (sandwich) standard errors", "The coefficients become biased"]
+    answer: 2
     why: "Unbiasedness of beta_hat survives, but Cov(beta_hat) = sigma^2 (X'X)^-1 assumes constant variance. The sandwich estimator does not."
   - q: "A feature has VIF = 25. What does that tell you?"
-    choices: ["Its coefficient is 25 times larger than it should be", "Its coefficient's variance is about 25 times what it would be if it were uncorrelated with the other features", "It explains 25% of the variance in y", "It has 25 missing values"]
-    answer: 1
+    choices: ["Its coefficient is 25 times larger than it should be", "It explains 25% of the variance in y", "Its coefficient's variance is about 25 times what it would be if it were uncorrelated with the other features", "It has 25 missing values"]
+    answer: 2
     why: "VIF_j = 1 / (1 - R_j^2) where R_j^2 is from regressing feature j on the others. R_j^2 = 0.96 gives VIF = 25; the standard error is inflated by sqrt(25) = 5."
   - q: "At the same input x0, which interval is wider and why?"
-    choices: ["The confidence interval for the mean response, because it uses more data", "The prediction interval for a new observation, because it adds the noise variance sigma^2", "They are always equal", "It depends on R^2 only"]
-    answer: 1
+    choices: ["The prediction interval for a new observation, because it adds the noise variance sigma^2", "The confidence interval for the mean response, because it uses more data", "They are always equal", "It depends on R^2 only"]
+    answer: 0
     why: "Var(new y - y_hat) = sigma^2 (1 + x0'(X'X)^-1 x0), versus sigma^2 x0'(X'X)^-1 x0 for the mean. The extra sigma^2 never goes away as n grows."
 cards:
   - front: "Least-squares estimator and its covariance"

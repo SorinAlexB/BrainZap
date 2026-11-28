@@ -1,91 +1,47 @@
 # Checkpoint for Part 11. Take it from memory after the part. `answer` is the 0-based index.
 # 9 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: What does regret measure in a k-armed bandit?
-  choices:
-  - 'The reward lost compared with always pulling the best arm: the sum over arms of (gap x expected number of pulls)'
-  - The variance of the rewards
-  - The total reward collected
-  - The number of arms never pulled
-  answer: 0
-  why: R_T = sum_a Delta(a) E[N_a(T)], where Delta(a) is the best mean minus the mean of arm a. 11.1.
-- q: Why does a purely greedy bandit policy have linear regret?
-  choices:
-  - It can lock onto a suboptimal arm after unlucky early samples and never try the others again
-  - It cannot estimate means
-  - Its estimates are biased upward
-  - It explores too much
-  answer: 0
-  why: Without exploration a wrong early estimate is never corrected, so a constant fraction of pulls go to a bad arm forever. Constant epsilon-greedy is also linear because it keeps exploring uniformly. 11.1.
-- q: At t = 55, arm A has Q = 0.5 after 50 pulls and arm B has Q = 0.4 after 5 pulls. Which arm does UCB1 pull (bonus sqrt(2 ln t / N))?
-  choices:
-  - Either, since the scores tie
-  - 'Arm B: about 0.4 + 1.27 = 1.67 versus 0.5 + 0.40 = 0.90'
-  - Arm A, because it has more pulls
-  - Arm A, because its estimate is higher
-  answer: 1
-  why: ln 55 = 4.007, so the bonus is sqrt(8.015/5) = 1.27 for B and sqrt(8.015/50) = 0.40 for A. 11.1.
-- q: Thompson sampling uses a Beta(1, 1) prior on a Bernoulli arm that then gives 3 successes and 1 failure. What posterior does it sample from?
-  choices:
-  - Beta(3, 1)
-  - Beta(4, 2)
-  - Beta(1, 1)
-  - Beta(2, 4)
-  answer: 1
-  why: 'Add successes to the first parameter and failures to the second: Beta(1 + 3, 1 + 1). 11.1.'
-- q: An MDP episode gives rewards 1, 1, 1 and then terminates. With discount gamma = 0.9, what is the return G_0?
-  choices:
-  - '2.71'
-  - '0.729'
-  - '2.7'
-  - '3'
-  answer: 0
-  why: G_0 = 1 + 0.9 x 1 + 0.81 x 1 = 2.71. 11.2.
-- q: A single state loops to itself forever with reward 1 per step, gamma = 0.9. What is its value?
-  choices:
-  - '10'
-  - '9'
-  - '1'
-  - '0.9'
-  answer: 0
-  why: v = 1 + 0.9 v gives v = 1/(1 - 0.9) = 10. In general v = (I - gamma P)^-1 r. 11.2.
-- q: What is the key difference between Monte Carlo and TD(0) value estimates?
-  choices:
-  - TD needs complete episodes and MC does not
-  - MC needs a model of the environment and TD does not
-  - MC targets the full observed return (unbiased, high variance, needs complete episodes); TD bootstraps from V of the next state (biased, lower variance, updates every step)
-  - MC is biased and TD is unbiased
-  answer: 2
-  why: MC uses G_t; TD(0) uses R_{t+1} + gamma V(S_{t+1}), which depends on the current, possibly wrong, estimate. 11.4.
-- q: V(s) = 0.5, the agent receives r = 1 and moves to s' with V(s') = 2, gamma = 0.9. What is the TD error?
-  choices:
-  - '0.5'
-  - '1.8'
-  - '2.3'
-  - '2.8'
-  answer: 2
-  why: delta = r + gamma V(s') - V(s) = 1 + 1.8 - 0.5 = 2.3. 11.4.
-- q: Why is Q-learning called off-policy while SARSA is on-policy?
-  choices:
-  - Q-learning bootstraps from max over next actions, whatever the behaviour policy does; SARSA bootstraps from the next action actually taken
-  - Q-learning only works in deterministic environments
-  - SARSA uses a model of the environment
-  - Q-learning does not use a policy
-  answer: 0
-  why: The Q-learning target r + gamma max_a' Q(s', a') evaluates the greedy policy while behaviour can be exploratory. 11.4 and 11.5.
-- q: What do experience replay and a target network each do in DQN?
-  choices:
-  - Replay stores weights; the target network stores rewards
-  - Replay lowers the discount factor; the target network adds exploration
-  - Replay breaks the correlation between consecutive samples; the target network holds the bootstrap target fixed for many steps so it does not chase itself
-  - Both replace the neural network with a table
-  answer: 2
-  why: Both stabilize the combination of a neural network, bootstrapping and off-policy data. 11.5.
-- q: In REINFORCE, subtracting a baseline b(s) from the return G_t does what to the gradient estimate?
-  choices:
-  - Makes it deterministic
-  - Removes the need for sampling
-  - Makes it biased but exact in the limit
-  - Leaves its expectation unchanged and can reduce its variance
-  answer: 3
-  why: E[b(s) grad log pi(a|s)] = 0 because the policy probabilities sum to 1, so the baseline changes only the variance. 11.6.
+  - q: "What does regret measure in a k-armed bandit?"
+    choices: ["The variance of the rewards", "The total reward collected", "The number of arms never pulled", "The reward lost compared with always pulling the best arm: the sum over arms of (gap x expected number of pulls)"]
+    answer: 3
+    why: "R_T = sum_a Delta(a) E[N_a(T)], where Delta(a) is the best mean minus the mean of arm a. 11.1."
+  - q: "Why does a purely greedy bandit policy have linear regret?"
+    choices: ["It can lock onto a suboptimal arm after unlucky early samples and never try the others again", "It cannot estimate means", "Its estimates are biased upward", "It explores too much"]
+    answer: 0
+    why: "Without exploration a wrong early estimate is never corrected, so a constant fraction of pulls go to a bad arm forever. Constant epsilon-greedy is also linear because it keeps exploring uniformly. 11.1."
+  - q: "At t = 55, arm A has Q = 0.5 after 50 pulls and arm B has Q = 0.4 after 5 pulls. Which arm does UCB1 pull (bonus sqrt(2 ln t / N))?"
+    choices: ["Either, since the scores tie", "Arm A, because it has more pulls", "Arm B: about 0.4 + 1.27 = 1.67 versus 0.5 + 0.40 = 0.90", "Arm A, because its estimate is higher"]
+    answer: 2
+    why: "ln 55 = 4.007, so the bonus is sqrt(8.015/5) = 1.27 for B and sqrt(8.015/50) = 0.40 for A. 11.1."
+  - q: "Thompson sampling uses a Beta(1, 1) prior on a Bernoulli arm that then gives 3 successes and 1 failure. What posterior does it sample from?"
+    choices: ["Beta(3, 1)", "Beta(4, 2)", "Beta(1, 1)", "Beta(2, 4)"]
+    answer: 1
+    why: "Add successes to the first parameter and failures to the second: Beta(1 + 3, 1 + 1). 11.1."
+  - q: "An MDP episode gives rewards 1, 1, 1 and then terminates. With discount gamma = 0.9, what is the return G_0?"
+    choices: ["2.71", "0.729", "2.7", "3"]
+    answer: 0
+    why: "G_0 = 1 + 0.9 x 1 + 0.81 x 1 = 2.71. 11.2."
+  - q: "A single state loops to itself forever with reward 1 per step, gamma = 0.9. What is its value?"
+    choices: ["10", "9", "1", "0.9"]
+    answer: 0
+    why: "v = 1 + 0.9 v gives v = 1/(1 - 0.9) = 10. In general v = (I - gamma P)^-1 r. 11.2."
+  - q: "What is the key difference between Monte Carlo and TD(0) value estimates?"
+    choices: ["TD needs complete episodes and MC does not", "MC needs a model of the environment and TD does not", "MC is biased and TD is unbiased", "MC targets the full observed return (unbiased, high variance, needs complete episodes); TD bootstraps from V of the next state (biased, lower variance, updates every step)"]
+    answer: 3
+    why: "MC uses G_t; TD(0) uses R_{t+1} + gamma V(S_{t+1}), which depends on the current, possibly wrong, estimate. 11.4."
+  - q: "V(s) = 0.5, the agent receives r = 1 and moves to s' with V(s') = 2, gamma = 0.9. What is the TD error?"
+    choices: ["0.5", "1.8", "2.3", "2.8"]
+    answer: 2
+    why: "delta = r + gamma V(s') - V(s) = 1 + 1.8 - 0.5 = 2.3. 11.4."
+  - q: "Why is Q-learning called off-policy while SARSA is on-policy?"
+    choices: ["Q-learning bootstraps from max over next actions, whatever the behaviour policy does; SARSA bootstraps from the next action actually taken", "Q-learning only works in deterministic environments", "SARSA uses a model of the environment", "Q-learning does not use a policy"]
+    answer: 0
+    why: "The Q-learning target r + gamma max_a' Q(s', a') evaluates the greedy policy while behaviour can be exploratory. 11.4 and 11.5."
+  - q: "What do experience replay and a target network each do in DQN?"
+    choices: ["Replay stores weights; the target network stores rewards", "Replay breaks the correlation between consecutive samples; the target network holds the bootstrap target fixed for many steps so it does not chase itself", "Replay lowers the discount factor; the target network adds exploration", "Both replace the neural network with a table"]
+    answer: 1
+    why: "Both stabilize the combination of a neural network, bootstrapping and off-policy data. 11.5."
+  - q: "In REINFORCE, subtracting a baseline b(s) from the return G_t does what to the gradient estimate?"
+    choices: ["Makes it deterministic", "Removes the need for sampling", "Leaves its expectation unchanged and can reduce its variance", "Makes it biased but exact in the limit"]
+    answer: 2
+    why: "E[b(s) grad log pi(a|s)] = 0 because the policy probabilities sum to 1, so the baseline changes only the variance. 11.6."

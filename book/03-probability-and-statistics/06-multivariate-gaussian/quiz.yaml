@@ -1,12 +1,12 @@
 # Self-check for chapter 3.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You have z ~ N(0, I) in 2-D and want samples from N(mu, Sigma). Which transformation works?"
-    choices: ["mu + Sigma z", "mu + L z, where L L^T = Sigma", "mu + Sigma^{-1} z", "(z - mu) / Sigma"]
-    answer: 1
+    choices: ["mu + Sigma z", "mu + Sigma^{-1} z", "(z - mu) / Sigma", "mu + L z, where L L^T = Sigma"]
+    answer: 3
     why: "Cov[mu + L z] = L I L^T = Sigma. Multiplying by Sigma itself gives covariance Sigma^2."
   - q: "For a 2-D Gaussian, what fraction of the probability lies inside the ellipse of Mahalanobis distance 1?"
-    choices: ["About 68%", "About 39%", "About 95%", "About 50%"]
-    answer: 1
+    choices: ["About 39%", "About 68%", "About 95%", "About 50%"]
+    answer: 0
     why: "The squared Mahalanobis distance is chi-squared with 2 degrees of freedom, and P(chi2_2 <= 1) = 1 - e^(-1/2) = 0.393. 68% is the 1-D rule."
   - q: "Height and weight are jointly Gaussian with correlation 0.6. A person is 2 standard deviations above average height. What is the expected weight, in weight standard deviations above average?"
     choices: ["2.0", "1.2", "0.6", "0"]
@@ -17,12 +17,12 @@ quiz:
     answer: 1
     why: "Sigma_a|b = Sigma_aa - Sigma_ab Sigma_bb^{-1} Sigma_ba contains no x_b. Only the conditional mean moves."
   - q: "Which is the numerically preferred way to evaluate a Gaussian log-density in 500 dimensions?"
-    choices: ["np.linalg.inv(Sigma) and np.linalg.det(Sigma)", "Cholesky factor, triangular solves, log det = 2 * sum(log diag L)", "Compute the density, then take its log", "Use the eigenvalues of Sigma^2"]
-    answer: 1
+    choices: ["np.linalg.inv(Sigma) and np.linalg.det(Sigma)", "Compute the density, then take its log", "Cholesky factor, triangular solves, log det = 2 * sum(log diag L)", "Use the eigenvalues of Sigma^2"]
+    answer: 2
     why: "det overflows or underflows in high dimension, and the density itself underflows to 0. Cholesky gives both pieces stably and is about twice as fast as a general factorisation."
   - q: "X ~ N(0, 1), and Y = S X with an independent random sign S. Which statement is true?"
-    choices: ["(X, Y) is jointly Gaussian, so X and Y are independent", "Y is N(0, 1) and uncorrelated with X, but X and Y are dependent", "Y is not normal", "Corr[X, Y] = 1"]
-    answer: 1
+    choices: ["Y is N(0, 1) and uncorrelated with X, but X and Y are dependent", "(X, Y) is jointly Gaussian, so X and Y are independent", "Y is not normal", "Corr[X, Y] = 1"]
+    answer: 0
     why: "Each marginal is standard normal and Cov = E[S] E[X^2] = 0, but |Y| = |X|. The pair is not jointly Gaussian (X + Y is 0 half the time), so the independence rule does not apply."
   - q: "A 2-D Gaussian has a covariance matrix with eigenvalues 9 and 1. What are the half-lengths of the Mahalanobis-distance-2 ellipse along its axes?"
     choices: ["18 and 2", "6 and 2", "3 and 1", "81 and 1"]

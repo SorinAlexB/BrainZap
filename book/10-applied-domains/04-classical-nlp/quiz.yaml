@@ -1,32 +1,32 @@
 # Self-check for chapter 10.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A collection has n = 3 documents and a term appears in all 3. With scikit-learn's default smoothed IDF, what is its idf?"
-    choices: ["0", "1", "ln 3", "ln 4"]
-    answer: 1
+    choices: ["0", "ln 3", "1", "ln 4"]
+    answer: 2
     why: "ln((1 + 3)/(1 + 3)) + 1 = 0 + 1 = 1. The unsmoothed textbook formula log(n/df) would give 0; scikit-learn adds 1 outside the log so such terms are not erased."
   - q: "Why are TF-IDF rows scaled to unit length before computing similarities?"
     choices: ["So that the weights become probabilities", "So that long documents do not look similar to everything just because they contain more terms, and cosine becomes a dot product", "Because naive Bayes requires it", "To remove stop words"]
     answer: 1
     why: "Without normalisation, the dot product grows with document length. With unit rows, v_i . v_j is exactly the cosine of the angle between the documents."
   - q: "Unsmoothed (alpha = 0) multinomial naive Bayes sees a test review containing a word that never occurred in negative training reviews. What happens?"
-    choices: ["The word is ignored", "P(negative | review) becomes exactly 0, whatever the other words say", "The model predicts negative", "Nothing, because the word is rare"]
-    answer: 1
+    choices: ["The word is ignored", "The model predicts negative", "Nothing, because the word is rare", "P(negative | review) becomes exactly 0, whatever the other words say"]
+    answer: 3
     why: "theta_neg,t = 0 so log P(review | neg) = -inf. A word seen in neither class is dropped from the vocabulary, but one seen only in the other class vetoes this class. Additive smoothing prevents this."
   - q: "'dog bites man' and 'man bites dog' have identical vectors. Which representation are you using?"
-    choices: ["A bigram model", "A bag of unigrams", "Character n-grams with padding", "A recurrent network"]
-    answer: 1
+    choices: ["A bag of unigrams", "A bigram model", "Character n-grams with padding", "A recurrent network"]
+    answer: 0
     why: "A bag of words keeps only counts. Bigrams ('dog bites' versus 'man bites') would tell the two apart."
   - q: "You fit TfidfVectorizer on train and test documents together, then train a classifier on the training rows only. What is wrong?"
-    choices: ["Nothing, the labels were not used", "The vocabulary and IDF contain information from the test set, so the test score is optimistic", "TF-IDF cannot be computed on test data", "The vectors will have different lengths"]
-    answer: 1
+    choices: ["Nothing, the labels were not used", "TF-IDF cannot be computed on test data", "The vectors will have different lengths", "The vocabulary and IDF contain information from the test set, so the test score is optimistic"]
+    answer: 3
     why: "Unsupervised preprocessing fitted on test data is still leakage. Fit on training data only, or use a Pipeline inside cross-validation."
   - q: "Adding bigrams to a sentiment classifier trained on 120 short reviews leaves accuracy unchanged. Most likely reason?"
     choices: ["Bigrams never carry sentiment", "Most bigrams occur once or not at all in so little data, so their weights are mostly smoothing", "Naive Bayes cannot use bigrams", "The tokenizer drops bigrams"]
     answer: 1
     why: "Bigram vocabularies are large and sparse. With much more data, features such as 'not good' are seen often enough to help, as Wang and Manning (2012) report."
   - q: "Why does removing scikit-learn's English stop words hurt a sentiment model?"
-    choices: ["It slows training", "The list contains negations such as 'not', 'no' and 'never'", "It removes all adjectives", "IDF stops working"]
-    answer: 1
+    choices: ["The list contains negations such as 'not', 'no' and 'never'", "It slows training", "It removes all adjectives", "IDF stops working"]
+    answer: 0
     why: "Stop-word lists are built for topic retrieval. For sentiment, negations are signal. IDF already down-weights truly uninformative common words."
 cards:
   - front: "scikit-learn's default smoothed IDF"

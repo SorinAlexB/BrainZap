@@ -1,8 +1,8 @@
 # Self-check for chapter 13.9. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A company has 4 AI applications and 10 data sources. Roughly how many integrations does it write with and without a shared protocol like MCP?"
-    choices: ["14 with, 40 without", "40 with, 14 without", "10 with, 4 without", "40 either way"]
-    answer: 0
+    choices: ["40 with, 14 without", "10 with, 4 without", "40 either way", "14 with, 40 without"]
+    answer: 3
     why: "Without a protocol every app needs a connector to every source (4 x 10 = 40). With one, each app implements a client once and each source a server once (4 + 10 = 14)."
   - q: "The client sends {\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}. What should the server send back?"
     choices: ["An empty result {}", "Nothing", "An error, because the id is missing", "The capabilities again"]
@@ -17,16 +17,16 @@ quiz:
     answer: 0
     why: "The three primitives differ in who controls them: model-controlled tools, application-controlled resources, user-controlled prompts."
   - q: "Your stdio server prints \"loading index...\" with print() at startup. What happens?"
-    choices: ["Nothing, clients ignore text", "The client tries to parse it as a JSON-RPC message and fails", "It shows up in the model's context as a hint", "The server is automatically restarted"]
-    answer: 1
+    choices: ["The client tries to parse it as a JSON-RPC message and fails", "Nothing, clients ignore text", "It shows up in the model's context as a hint", "The server is automatically restarted"]
+    answer: 0
     why: "On stdio, stdout is the protocol channel. Logs must go to stderr."
   - q: "The client asks for protocol version 2026-01-01 but the server only knows up to 2025-11-25. What does the specification say happens?"
-    choices: ["The server must return error -32600", "The server answers with a version it supports; the client disconnects if it cannot use it", "Both sides fall back to 2024-11-05", "The server pretends to support 2026-01-01"]
-    answer: 1
+    choices: ["The server must return error -32600", "Both sides fall back to 2024-11-05", "The server pretends to support 2026-01-01", "The server answers with a version it supports; the client disconnects if it cannot use it"]
+    answer: 3
     why: "Version negotiation: the server echoes the requested version if supported, otherwise offers one it supports, and the client decides."
   - q: "Why is installing an unknown MCP server a security risk even if you never call its tools yourself?"
-    choices: ["MCP has no encryption", "Tool descriptions and results enter the model's context and can carry injected instructions", "Servers can read the host's memory directly", "It is not a risk if the server uses stdio"]
-    answer: 1
+    choices: ["MCP has no encryption", "Servers can read the host's memory directly", "Tool descriptions and results enter the model's context and can carry injected instructions", "It is not a risk if the server uses stdio"]
+    answer: 2
     why: "Descriptions and outputs are untrusted text the model reads. That is indirect prompt injection. stdio does not help: a local server also runs with your permissions."
 cards:
   - front: "MCP: the three roles"

@@ -1,28 +1,28 @@
 # Self-check for chapter 0.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why do we hold back a test set instead of measuring accuracy on all the data the model was trained on?"
-    choices: ["It makes training faster", "A model can do well on examples it has effectively memorised and badly on new ones; only unseen examples estimate performance on new data", "scikit-learn requires it", "So that the classes are balanced"]
-    answer: 1
+    choices: ["It makes training faster", "scikit-learn requires it", "A model can do well on examples it has effectively memorised and badly on new ones; only unseen examples estimate performance on new data", "So that the classes are balanced"]
+    answer: 2
     why: "The 1-nearest-neighbour model scores 100% on its own training set because each picture's nearest neighbour is itself (as long as no identical pictures carry different labels, true for this dataset). That says nothing about new pictures. Training speed and class balance are unrelated to why we hold data back."
   - q: "A model reaches 95% accuracy on a test set where 95% of the examples belong to one class. What can you conclude?"
-    choices: ["It is an excellent model", "Nothing good yet: always guessing the majority class also scores 95%", "It is overfitting", "The test set is too small"]
-    answer: 1
+    choices: ["Nothing good yet: always guessing the majority class also scores 95%", "It is an excellent model", "It is overfitting", "The test set is too small"]
+    answer: 0
     why: "Compare against the majority baseline first. Here the model does no better than a constant guess. Overfitting is a different question: it is about the gap between training and test performance."
   - q: "What does 'training' the nearest-neighbour model of this chapter actually do?"
-    choices: ["Adjusts one weight per pixel", "Stores the training examples; the work happens at prediction time", "Draws a decision boundary between each pair of digits", "Averages all pictures of each digit"]
-    answer: 1
+    choices: ["Adjusts one weight per pixel", "Draws a decision boundary between each pair of digits", "Averages all pictures of each digit", "Stores the training examples; the work happens at prediction time"]
+    answer: 3
     why: "The nearest-neighbour rule only needs the stored examples. Prediction compares the new picture with every stored one. Learning weights per pixel describes logistic regression; averaging per class describes a nearest-centroid model."
   - q: "In a confusion matrix with rows = true label and columns = predicted label, where are the correct predictions?"
-    choices: ["The first row", "The last column", "The diagonal", "The cell with the largest number off the diagonal"]
-    answer: 2
+    choices: ["The first row", "The diagonal", "The last column", "The cell with the largest number off the diagonal"]
+    answer: 1
     why: "Cell [t, p] counts examples with true label t predicted as p. Correct means t == p: the diagonal. Off-diagonal cells are the mistakes."
   - q: "You try ten models and report the best test-set accuracy as your final result. What is wrong?"
     choices: ["Nothing, picking the best is the goal", "The reported score is optimistic, because the test set was used to make the choice", "You should report the worst one", "Ten models is too few"]
     answer: 1
     why: "Choosing by test score lets the test set influence the model, so it is no longer unseen. Choose with a validation set or cross-validation and use the test set once at the end (chapter 6.7)."
   - q: "Why does the chapter pass `random_state=0` to `train_test_split`?"
-    choices: ["It improves accuracy", "It makes the shuffle, and so every printed number, the same on every run", "It puts digit 0 in the test set", "It disables shuffling"]
-    answer: 1
+    choices: ["It makes the shuffle, and so every printed number, the same on every run", "It improves accuracy", "It puts digit 0 in the test set", "It disables shuffling"]
+    answer: 0
     why: "The seed fixes the random shuffle so results are reproducible. It does not change how good the model is on average, and shuffling still happens."
 cards:
   - front: "Supervised learning"

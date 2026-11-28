@@ -1,32 +1,32 @@
 # Self-check for chapter 3.9. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You observe 0 successes in 4 Bernoulli trials. What are the MLE and the MAP with a Beta(2, 2) prior?"
-    choices: ["MLE 0, MAP 1/6", "MLE 0, MAP 0", "MLE 1/6, MAP 0", "MLE 0.5, MAP 0.5"]
-    answer: 0
+    choices: ["MLE 0, MAP 0", "MLE 1/6, MAP 0", "MLE 0, MAP 1/6", "MLE 0.5, MAP 0.5"]
+    answer: 2
     why: "MLE is k/n = 0/4 = 0. MAP is (k + a - 1)/(n + a + b - 2) = (0 + 1)/(4 + 2) = 1/6. The prior adds one pseudo-success and one pseudo-failure."
   - q: "Why do we maximize the log-likelihood instead of the likelihood?"
     choices: ["The log-likelihood has a different maximizer that is more accurate", "Log is increasing, so the maximizer is the same, and sums of logs are easier to differentiate and do not underflow", "The likelihood is not defined for continuous data", "The log turns the likelihood into a probability distribution over the parameter"]
     answer: 1
     why: "A monotone transform keeps the argmax. Products of many probabilities underflow to 0 in floating point; sums of logs do not."
   - q: "The Gaussian MLE of the variance divides by n. What is its expected value for samples of size n?"
-    choices: ["sigma^2", "(n - 1) sigma^2 / n", "n sigma^2 / (n - 1)", "sigma^2 / n"]
-    answer: 1
+    choices: ["sigma^2", "n sigma^2 / (n - 1)", "sigma^2 / n", "(n - 1) sigma^2 / n"]
+    answer: 3
     why: "The MLE underestimates the variance on average by the factor (n - 1)/n, because the deviations are measured from the sample mean, which is fitted to the same data. Dividing by n - 1 removes the bias."
   - q: "Linear regression with Gaussian noise variance sigma^2 and prior w ~ N(0, b^2 I). The MAP estimate is ridge regression with which lambda (penalty lambda * |w|^2 added to the sum of squared errors)?"
-    choices: ["lambda = b^2 / sigma^2", "lambda = sigma^2 / b^2", "lambda = sigma^2 * b^2", "lambda = 1 / b^2"]
-    answer: 1
+    choices: ["lambda = sigma^2 / b^2", "lambda = b^2 / sigma^2", "lambda = sigma^2 * b^2", "lambda = 1 / b^2"]
+    answer: 0
     why: "The negative log-posterior is |y - Xw|^2/(2 sigma^2) + |w|^2/(2 b^2). Multiplying by 2 sigma^2 gives |y - Xw|^2 + (sigma^2/b^2)|w|^2. A tighter prior (small b^2) means a bigger penalty."
   - q: "You have one million observations and a mild prior. How do MAP and MLE compare?"
-    choices: ["MAP equals the prior mean", "They are nearly identical: the likelihood term grows with n while the prior term stays fixed", "MAP is always more accurate", "MLE is undefined for large n"]
-    answer: 1
+    choices: ["MAP equals the prior mean", "MAP is always more accurate", "They are nearly identical: the likelihood term grows with n while the prior term stays fixed", "MLE is undefined for large n"]
+    answer: 2
     why: "The log-likelihood is a sum of n terms; the log-prior is one term. With lots of data the prior's pull becomes negligible."
   - q: "Which loss is the negative log-likelihood of a Bernoulli model for binary labels?"
-    choices: ["Mean squared error", "Hinge loss", "Binary cross-entropy (log loss)", "Mean absolute error"]
-    answer: 2
+    choices: ["Binary cross-entropy (log loss)", "Mean squared error", "Hinge loss", "Mean absolute error"]
+    answer: 0
     why: "-log p(y | p) = -[y log p + (1 - y) log(1 - p)], which is binary cross-entropy. Mean squared error is the Gaussian negative log-likelihood (up to constants); mean absolute error is the Laplace one."
   - q: "A statement says 'the likelihood L(theta) is the probability that theta is the true parameter.' What is wrong with it?"
-    choices: ["Nothing", "L(theta) is the probability of the observed data given theta; it is not a distribution over theta and need not integrate to 1", "L(theta) is the probability of theta given a prior", "L(theta) is only defined for discrete theta"]
-    answer: 1
+    choices: ["Nothing", "L(theta) is the probability of theta given a prior", "L(theta) is only defined for discrete theta", "L(theta) is the probability of the observed data given theta; it is not a distribution over theta and need not integrate to 1"]
+    answer: 3
     why: "Turning p(data | theta) into p(theta | data) needs a prior and Bayes' rule. That is what MAP and full Bayesian inference do."
 cards:
   - front: "Likelihood L(theta) for i.i.d. data"

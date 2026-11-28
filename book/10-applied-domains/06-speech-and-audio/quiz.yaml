@@ -1,36 +1,36 @@
 # Self-check for chapter 10.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A 6,000 Hz tone is sampled at 8,000 Hz. At what frequency does it appear in the FFT?"
-    choices: ["6,000 Hz", "2,000 Hz", "4,000 Hz", "It is removed"]
-    answer: 1
+    choices: ["6,000 Hz", "4,000 Hz", "It is removed", "2,000 Hz"]
+    answer: 3
     why: "The Nyquist frequency is 4,000 Hz. 6,000 aliases to |6000 - 8000| = 2000 Hz. Real systems low-pass filter before sampling to avoid this."
   - q: "You change n_fft from 256 to 1,024 at sr = 16,000. What happens?"
     choices: ["Bins are 4x farther apart and frames are 4x shorter", "Bins are 4x closer together (15.6 Hz instead of 62.5 Hz) and frames are 4x longer (64 ms instead of 16 ms)", "Nothing changes except the cost", "Frequency resolution gets worse and time resolution better"]
     answer: 1
     why: "Bin spacing is sr/n_fft and frame length is n_fft/sr. Their product is 1, so finer frequency resolution means coarser time resolution."
   - q: "Why multiply each frame by a Hann window before the FFT?"
-    choices: ["To make the transform invertible", "To reduce spectral leakage caused by cutting the signal abruptly", "To remove noise", "To convert to the mel scale"]
-    answer: 1
+    choices: ["To make the transform invertible", "To remove noise", "To reduce spectral leakage caused by cutting the signal abruptly", "To convert to the mel scale"]
+    answer: 2
     why: "A rectangular cut smears a tone that is not exactly on a bin across the whole spectrum. A smooth window lowers far-away leakage, at the cost of a slightly wider peak."
   - q: "What does the mel scale do?"
     choices: ["It spaces frequency bands uniformly in Hz", "It spaces bands roughly linearly below 1 kHz and logarithmically above, matching the finer low-frequency resolution of hearing", "It converts amplitude to decibels", "It removes the pitch"]
     answer: 1
     why: "mel(f) = 2595 log10(1 + f/700). Mel filters are narrow at low frequencies and wide at high frequencies. The decibel-like compression comes from the separate log taken on the energies."
   - q: "MFCCs are obtained from a log-mel frame by"
-    choices: ["Taking the FFT again", "A DCT-II along the frequency axis, keeping the first coefficients", "Averaging over time", "Sorting the bands by energy"]
-    answer: 1
+    choices: ["A DCT-II along the frequency axis, keeping the first coefficients", "Taking the FFT again", "Averaging over time", "Sorting the bands by energy"]
+    answer: 0
     why: "The DCT expresses the log-mel curve in smooth-to-rough cosines; the first coefficients capture the spectral envelope, and discarding the rest drops fine ripple such as pitch harmonics."
   - q: "In CTC, how many frames does the label sequence (a, a) need at minimum?"
-    choices: ["2", "3", "4", "It depends on the alphabet size"]
-    answer: 1
+    choices: ["3", "2", "4", "It depends on the alphabet size"]
+    answer: 0
     why: "Two equal adjacent labels must be separated by a blank, otherwise they collapse into one: the shortest valid path is a, blank, a, so T >= L + (number of adjacent repeats) = 3."
   - q: "What does the CTC loss compute?"
     choices: ["The loss of the single best alignment", "-log of the sum, over all frame-level paths that collapse to the target, of the product of per-frame probabilities", "The edit distance between prediction and reference", "The cross-entropy between the true alignment and the predicted one"]
     answer: 1
     why: "CTC marginalizes over alignments with a dynamic program instead of requiring frame labels. The best path is only one term of the sum; edit distance is an evaluation metric, not the loss."
   - q: "Your hand-written CTC loss gives NaN gradients for some utterances. A likely cause is"
-    choices: ["The learning rate is too small", "log-space values of -inf passed through logsumexp, or targets longer than the number of frames", "The blank index is 0", "Using a GRU"]
-    answer: 1
+    choices: ["The learning rate is too small", "The blank index is 0", "Using a GRU", "log-space values of -inf passed through logsumexp, or targets longer than the number of frames"]
+    answer: 3
     why: "logsumexp over all -inf entries has an undefined gradient; impossible alignments (target too long for the frames) give an infinite loss. Use a finite log-zero, or zero_infinity in torch.nn.CTCLoss, and check lengths."
 cards:
   - front: "Nyquist frequency"

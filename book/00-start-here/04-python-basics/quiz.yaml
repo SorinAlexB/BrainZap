@@ -1,28 +1,28 @@
 # Self-check for chapter 0.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What does `print(7 // 2, 7 / 2)` print?"
-    choices: ["3 3", "3 3.5", "3.5 3.5", "4 3.5"]
-    answer: 1
+    choices: ["3 3.5", "3 3", "3.5 3.5", "4 3.5"]
+    answer: 0
     why: "`//` is floor division and gives the whole number 3; `/` is true division and always gives a float, 3.5. Rounding up to 4 is not what `//` does: it rounds down."
   - q: "`s = \"machine\"`. What is `s[1:4]`?"
     choices: ["\"mach\"", "\"ach\"", "\"achi\"", "\"mac\""]
     answer: 1
     why: "Indexes start at 0 and slices exclude the end: positions 1, 2, 3 are a, c, h. \"mac\" would be s[0:3]; \"achi\" would need the end 5."
   - q: "After `a = [1, 2]`, `b = a`, `b.append(3)`, what is `a`?"
-    choices: ["[1, 2]", "[1, 2, 3]", "[3]", "An error, because a was not changed"]
-    answer: 1
+    choices: ["[1, 2]", "[3]", "An error, because a was not changed", "[1, 2, 3]"]
+    answer: 3
     why: "`b = a` does not copy; both names refer to the same list, so appending through b changes what a shows. Use a.copy() for an independent list."
   - q: "`x = 23`. Which branch runs in `if x > 10: ... elif x > 20: ... else: ...`?"
-    choices: ["The if branch only", "The elif branch only", "Both the if and the elif branches", "The else branch"]
-    answer: 0
+    choices: ["The elif branch only", "Both the if and the elif branches", "The if branch only", "The else branch"]
+    answer: 2
     why: "Python runs the first branch whose condition is true and skips the rest. 23 > 10 is true, so the elif is never checked, even though 23 > 20 is also true."
   - q: "A traceback ends with `KeyError: 'price'`. What is the most likely cause?"
-    choices: ["A list index is too large", "The code looked up the key 'price' in a dictionary that does not have it", "The word price is misspelled in a comment", "A number was divided by zero"]
-    answer: 1
+    choices: ["A list index is too large", "The word price is misspelled in a comment", "A number was divided by zero", "The code looked up the key 'price' in a dictionary that does not have it"]
+    answer: 3
     why: "KeyError means a missing dictionary key. A too-large list index raises IndexError, and comments are ignored entirely. Use d.get('price') or check 'price' in d."
   - q: "What does `[n * n for n in range(4) if n % 2 == 0]` produce?"
-    choices: ["[0, 4]", "[0, 1, 4, 9]", "[4, 16]", "[1, 9]"]
-    answer: 0
+    choices: ["[0, 1, 4, 9]", "[4, 16]", "[0, 4]", "[1, 9]"]
+    answer: 2
     why: "range(4) is 0, 1, 2, 3; the condition keeps the even ones, 0 and 2; their squares are 0 and 4. [4, 16] forgets that range starts at 0 and stops before 4."
   - q: "Why is `0.1 + 0.2 == 0.3` False in Python?"
     choices: ["Python has a bug in addition", "0.1, 0.2 and 0.3 cannot be stored exactly in binary, so the sum differs from 0.3 in the last digits", "== does not work on floats", "Floats are rounded to whole numbers"]

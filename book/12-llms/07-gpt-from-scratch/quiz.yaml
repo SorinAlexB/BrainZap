@@ -1,32 +1,32 @@
 # Self-check for chapter 12.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why are attention scores divided by sqrt(d_h)?"
-    choices: ["To normalise the attention weights to sum to 1", "To keep the dot products' variance near 1 so the softmax does not saturate", "To make attention causal", "To reduce the number of parameters"]
-    answer: 1
+    choices: ["To keep the dot products' variance near 1 so the softmax does not saturate", "To normalise the attention weights to sum to 1", "To make attention causal", "To reduce the number of parameters"]
+    answer: 0
     why: "A dot product of d_h unit-variance terms has variance d_h; dividing by sqrt(d_h) brings it back to about 1. The softmax, not the scaling, makes rows sum to 1."
   - q: "In causal self-attention, what does the mask do?"
-    choices: ["Hides padding tokens", "Sets scores for keys after the query position to -inf, so position t only attends to positions <= t", "Randomly drops attention weights", "Removes the diagonal so a token cannot attend to itself"]
-    answer: 1
+    choices: ["Hides padding tokens", "Randomly drops attention weights", "Sets scores for keys after the query position to -inf, so position t only attends to positions <= t", "Removes the diagonal so a token cannot attend to itself"]
+    answer: 2
     why: "The mask is upper-triangular above the diagonal. Each position still attends to itself. Padding masks are a separate thing; dropout is random."
   - q: "A GPT is trained on sequences of length T. How many next-token predictions does one sequence provide?"
-    choices: ["1", "T", "T^2", "T / 2"]
-    answer: 1
+    choices: ["1", "T^2", "T / 2", "T"]
+    answer: 3
     why: "Every position predicts its next token, and the causal mask makes each prediction legitimate. That is why decoder training is so data-efficient per forward pass."
   - q: "Your untrained GPT with V = 62 reports an initial loss of 9.5. What is the most likely issue?"
     choices: ["Nothing; loss starts high", "The logits are far too large at initialisation (bad init or a missing scale)", "The learning rate is too small", "The context length is too short"]
     answer: 1
     why: "An untrained model should predict nearly uniformly, giving a loss near ln 62 = 4.13. A much larger loss means confident wrong predictions at step 0."
   - q: "What does weight tying share?"
-    choices: ["The weights of all blocks", "The token embedding matrix and the output (unembedding) matrix", "The query and key projections", "The two LayerNorms in a block"]
-    answer: 1
+    choices: ["The weights of all blocks", "The query and key projections", "The token embedding matrix and the output (unembedding) matrix", "The two LayerNorms in a block"]
+    answer: 2
     why: "The head computes logits = h E^T with the same E used for input embeddings, saving V*d parameters (38.6 million in GPT-2 small)."
   - q: "Which term dominates the parameter count of a large GPT?"
-    choices: ["Position embeddings", "LayerNorm parameters", "About 12 d^2 per layer: 4 d^2 in attention and 8 d^2 in the feed-forward block", "Biases"]
-    answer: 2
+    choices: ["Position embeddings", "LayerNorm parameters", "Biases", "About 12 d^2 per layer: 4 d^2 in attention and 8 d^2 in the feed-forward block"]
+    answer: 3
     why: "Attention has q, k, v, o projections (4 d^2); the FF has d x 4d and 4d x d (8 d^2). The embedding V*d matters for small models only."
   - q: "What is the difference between pre-norm and post-norm Transformer blocks?"
-    choices: ["Pre-norm applies LayerNorm to the sub-block input, x + F(LN(x)); post-norm applies it after the addition, LN(x + F(x))", "Pre-norm normalises the embeddings only", "Post-norm is used in GPT-2", "There is no difference in practice"]
-    answer: 0
+    choices: ["Pre-norm normalises the embeddings only", "Pre-norm applies LayerNorm to the sub-block input, x + F(LN(x)); post-norm applies it after the addition, LN(x + F(x))", "Post-norm is used in GPT-2", "There is no difference in practice"]
+    answer: 1
     why: "GPT-2 uses pre-norm; the original Transformer and BERT use post-norm. Pre-norm keeps an unnormalised identity path and trains more stably in deep stacks."
 cards:
   - front: "Causal self-attention formula"

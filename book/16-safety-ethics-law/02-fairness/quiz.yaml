@@ -1,16 +1,16 @@
 # Self-check for chapter 16.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A model never receives the protected attribute as a feature. Which statement is correct?"
-    choices: ["Its decisions cannot differ across groups", "Its decisions can still differ, because other features may encode the attribute", "Demographic parity is guaranteed", "Equalized odds is guaranteed"]
-    answer: 1
+    choices: ["Its decisions can still differ, because other features may encode the attribute", "Its decisions cannot differ across groups", "Demographic parity is guaranteed", "Equalized odds is guaranteed"]
+    answer: 0
     why: "Proxies such as postcode carry the information. Without the attribute you also cannot measure the disparity."
   - q: "Which pair of quantities does equalized odds require to be equal across groups?"
-    choices: ["Selection rate and accuracy", "TPR and FPR", "PPV and NPV", "Base rate and selection rate"]
-    answer: 1
+    choices: ["Selection rate and accuracy", "PPV and NPV", "Base rate and selection rate", "TPR and FPR"]
+    answer: 3
     why: "Equalized odds is Y-hat independent of A given Y: equal true positive and equal false positive rates. Equal opportunity asks only for equal TPR."
   - q: "Two groups have different base rates and the classifier has equal PPV and equal TPR in both. What follows for the false positive rates?"
-    choices: ["They are equal", "They differ, unless PPV = 1 or TPR = 0", "They are both zero", "Nothing can be said"]
-    answer: 1
+    choices: ["They are equal", "They are both zero", "They differ, unless PPV = 1 or TPR = 0", "Nothing can be said"]
+    answer: 2
     why: "FPR = p/(1-p) * (1-PPV)/PPV * TPR, so with PPV and TPR fixed the FPR scales with the odds p/(1-p), which differ."
   - q: "In the COMPAS dispute, ProPublica and the vendor both quoted correct numbers. How?"
     choices: ["One of them made an arithmetic error", "They measured different criteria: false positive rates versus calibration", "The data were different", "Fairness criteria are never in conflict"]
@@ -25,8 +25,8 @@ quiz:
     answer: 1
     why: "Selection rate of the lower-rate group divided by that of the higher-rate group, compared with 0.8 (29 CFR 1607.4(D))."
   - q: "A hospital model predicts future cost to decide who needs extra care. Why can it be biased even with a perfect optimiser?"
-    choices: ["Cost is a biased proxy for need if some groups receive less care at equal need", "Costs are not numbers", "Gradient descent favours majority groups", "Logistic regression cannot predict costs"]
-    answer: 0
+    choices: ["Costs are not numbers", "Gradient descent favours majority groups", "Logistic regression cannot predict costs", "Cost is a biased proxy for need if some groups receive less care at equal need"]
+    answer: 3
     why: "The label measured spending, not health. Less spending on a group at equal illness makes that group look healthier (Obermeyer et al. 2019)."
 cards:
   - front: "Demographic parity"

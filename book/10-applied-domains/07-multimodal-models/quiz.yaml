@@ -1,36 +1,36 @@
 # Self-check for chapter 10.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A label depends only on whether the image and the text agree. Which model can do better than chance?"
-    choices: ["Logistic regression on the concatenated features", "Average of a logistic regression on the image and one on the text", "A logistic regression on the outer product of the two feature vectors", "Any model that sees the image alone"]
-    answer: 2
+    choices: ["Logistic regression on the concatenated features", "A logistic regression on the outer product of the two feature vectors", "Average of a logistic regression on the image and one on the text", "Any model that sees the image alone"]
+    answer: 1
     why: "The first two compute a sum of a function of the image and a function of the text, which cannot express agreement. The outer product contains the products x_i y_j, which a linear model can use. Neither modality alone carries information."
   - q: "In a batch of N pairs, all similarity logits are equal. What is the symmetric InfoNCE loss?"
-    choices: ["0", "log N", "N", "1 / N"]
-    answer: 1
+    choices: ["0", "N", "1 / N", "log N"]
+    answer: 3
     why: "Each softmax is uniform over N options, so each row and column loss is -log(1/N) = log N."
   - q: "For the image-to-text half of the InfoNCE loss, the gradient with respect to logit s_ij is"
-    choices: ["(softmax(s_i)_j - [i = j]) / N", "softmax(s_i)_j * s_ij", "[i = j] / N", "-s_ij / N"]
-    answer: 0
+    choices: ["softmax(s_i)_j * s_ij", "[i = j] / N", "(softmax(s_i)_j - [i = j]) / N", "-s_ij / N"]
+    answer: 2
     why: "d/ds_ij of -s_ii + log sum_k exp(s_ik) is softmax_ij - [i = j], and the mean over N rows divides by N. Wrong texts with high probability are pushed down most."
   - q: "InfoNCE with N - 1 negatives gives a lower bound on mutual information that can never exceed"
-    choices: ["1", "log N", "N", "the embedding dimension"]
-    answer: 1
+    choices: ["log N", "1", "N", "the embedding dimension"]
+    answer: 0
     why: "I >= log N - L and L >= 0, so the bound is at most log N. To certify high mutual information you need many negatives, one reason for very large contrastive batches."
   - q: "How does CLIP-style zero-shot classification pick a class?"
-    choices: ["It trains a new linear classifier on the image embeddings", "It embeds a text prompt for each class and picks the class whose text embedding is most similar to the image embedding", "It looks up the nearest training image", "It fine-tunes the text encoder on the new labels"]
-    answer: 1
+    choices: ["It embeds a text prompt for each class and picks the class whose text embedding is most similar to the image embedding", "It trains a new linear classifier on the image embeddings", "It looks up the nearest training image", "It fine-tunes the text encoder on the new labels"]
+    answer: 0
     why: "No class-specific training takes place: class names are embedded as text in the shared space."
   - q: "Why does Flamingo-style gated cross-attention multiply the attention output by tanh(g) with g initialised to 0?"
-    choices: ["To make the attention faster", "So the frozen language model's behaviour is unchanged at the start of training, and image influence is introduced gradually", "To normalise the attention weights", "To make the layer symmetric"]
-    answer: 1
+    choices: ["To make the attention faster", "To normalise the attention weights", "So the frozen language model's behaviour is unchanged at the start of training, and image influence is introduced gradually", "To make the layer symmetric"]
+    answer: 2
     why: "tanh(0) = 0 makes the layer the identity at initialisation. The gate itself has a nonzero gradient, so it can open as training proceeds."
   - q: "In the patch toy task, a model averages the patch features before fusing them with the question. Why can it not answer reliably?"
     choices: ["Averaging adds noise", "Averaging discards which patch has which colour, so the question about patch k cannot be answered", "The question embedding is too small", "Averaging makes the features negative"]
     answer: 1
     why: "The mean is the same for any rearrangement of the patches. The model knows which colours are present but not where, so it can only guess among them."
   - q: "What do the projector (LLaVA), the resampler (Flamingo) and the Q-Former (BLIP-2) have in common?"
-    choices: ["All train the whole language model from scratch", "All are small trainable adapters that turn image features into inputs the language model can use", "All replace the vision encoder", "All remove the need for text"]
-    answer: 1
+    choices: ["All train the whole language model from scratch", "All replace the vision encoder", "All remove the need for text", "All are small trainable adapters that turn image features into inputs the language model can use"]
+    answer: 3
     why: "They connect a vision encoder and a language model that are typically pretrained and mostly frozen; the adapter is the part trained first."
 cards:
   - front: "Why does a linear model on concatenated features fail at 'do these agree?'"

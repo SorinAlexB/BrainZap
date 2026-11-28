@@ -1,8 +1,8 @@
 # Self-check for chapter 0.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "X has shape (100, 5). What is the shape of `X.mean(axis=0)`?"
-    choices: ["(100,)", "(5,)", "(100, 5)", "(), a single number"]
-    answer: 1
+    choices: ["(5,)", "(100,)", "(100, 5)", "(), a single number"]
+    answer: 0
     why: "The named axis disappears: averaging over the 100 rows leaves one mean per column, 5 numbers. X.mean(axis=1) would give (100,), and X.mean() a single number."
   - q: "Which pair of shapes can be broadcast together?"
     choices: ["(3, 4) and (3,)", "(3, 4) and (4,)", "(2, 3) and (3, 2)", "(5,) and (4,)"]
@@ -13,30 +13,29 @@ quiz:
     answer: 2
     why: "(50, 1) with (50,) broadcasts to (50, 50): every prediction minus every true value. No error is raised, which makes this a silent bug. Flatten y_pred with .ravel() first."
   - q: "`x = np.array([1, 2, 3])`, then `x[0] = 2.9`. What does x contain?"
-    choices: ["[2.9, 2, 3] as floats", "[2, 2, 3]", "[3, 2, 3]", "An error: wrong type"]
-    answer: 1
+    choices: ["[2.9, 2, 3] as floats", "[3, 2, 3]", "An error: wrong type", "[2, 2, 3]"]
+    answer: 3
     why: "x has an integer dtype, chosen when it was created. Assigning a float truncates it towards zero, without warning. It does not round to 3 and does not convert the array to float."
   - q: "`col = X[:, 0]` followed by `col[:] = 0`. What happens to X?"
-    choices: ["Nothing, col is a copy", "Its first column becomes 0, because basic slicing returns a view", "X becomes all zeros", "An error is raised"]
-    answer: 1
+    choices: ["Nothing, col is a copy", "X becomes all zeros", "Its first column becomes 0, because basic slicing returns a view", "An error is raised"]
+    answer: 2
     why: "A basic slice shares memory with the original. Use X[:, 0].copy() for an independent array. Indexing with a boolean mask or an integer array, by contrast, returns a copy."
   - q: "A and B are both 3 x 3 matrices. Which statement is true?"
     choices: ["A * B and A @ B are the same", "A * B multiplies element by element; A @ B is the matrix product", "A @ B always equals B @ A", "@ only works on vectors"]
     answer: 1
     why: "* is elementwise; @ sums products over the inner dimension. Both run on square matrices without error, so mixing them up is silent. Matrix multiplication is not commutative in general."
   - q: "Why prefer `rng = np.random.default_rng(0)` and drawing from rng over calling `np.random.seed(0)` once?"
-    choices: ["default_rng produces better-looking numbers", "An explicit generator is not affected by other code drawing from the hidden global generator, so results stay reproducible", "np.random.seed no longer works", "default_rng is only for integers"]
-    answer: 1
+    choices: ["An explicit generator is not affected by other code drawing from the hidden global generator, so results stay reproducible", "default_rng produces better-looking numbers", "np.random.seed no longer works", "default_rng is only for integers"]
+    answer: 0
     why: "The legacy functions share one global state that any library can advance, changing your numbers. np.random.seed still works; it is just fragile."
   - q: "Why does the chapter's softmax subtract the maximum score before calling np.exp?"
-    choices: ["It makes the probabilities sum to 1", "It prevents exp from overflowing on large scores, and it does not change the result", "It sorts the scores", "It is required by NumPy"]
-    answer: 1
+    choices: ["It makes the probabilities sum to 1", "It sorts the scores", "It is required by NumPy", "It prevents exp from overflowing on large scores, and it does not change the result"]
+    answer: 3
     why: "exp(z - m) / sum(exp(z - m)) = exp(z) / sum(exp(z)) because the factor exp(-m) cancels. Dividing by the sum is what makes them sum to 1; the shift only keeps the numbers finite."
   - q: "`u` and `v` both have shape (3,). What are the shapes of `np.concatenate([u, v])` and `np.stack([u, v])`?"
     choices: ["(6,) and (2, 3)", "(2, 3) and (6,)", "(6,) and (6,)", "(3, 2) and (3, 2)"]
     answer: 0
     why: "concatenate joins along an existing axis, so two (3,) arrays make one (6,) array. stack creates a new axis, giving (2, 3); stack(..., axis=1) would give (3, 2)."
-
 cards:
   - front: "What `axis=0` means in X.sum(axis=0) for X of shape (n, d)"
     back: "Sum down the rows; axis 0 disappears, result shape (d,), one value per column."

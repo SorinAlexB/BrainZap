@@ -5,16 +5,16 @@ quiz:
     answer: 1
     why: "One linear layer maps a d-vector to K logits: a K x d weight matrix plus K biases, K*d + K = 3,845. Choice 1 forgets the bias."
   - q: "You train only a linear head on a frozen encoder. After training, what must be true of the encoder weights?"
-    choices: ["They moved slightly, because the head's gradient flows back", "They are bit-identical to the pretrained weights", "They are reset to random values", "They shrink because of weight decay"]
-    answer: 1
+    choices: ["They are bit-identical to the pretrained weights", "They moved slightly, because the head's gradient flows back", "They are reset to random values", "They shrink because of weight decay"]
+    answer: 0
     why: "With requires_grad = False and an optimizer built from the head's parameters only, nothing changes the encoder. If you froze by zeroing gradients but left the weights in AdamW, weight decay would still shrink them."
   - q: "A from-scratch encoder fits 16 labelled sentences perfectly but scores near chance on sentences that use synonyms of the training words. Why?"
-    choices: ["It overfitted the head", "The embeddings of words never seen in a labelled example are still random, so nothing links them to the topic", "Dropout was too high", "Cross-entropy cannot handle synonyms"]
-    answer: 1
+    choices: ["It overfitted the head", "Dropout was too high", "The embeddings of words never seen in a labelled example are still random, so nothing links them to the topic", "Cross-entropy cannot handle synonyms"]
+    answer: 2
     why: "A token's embedding only receives gradient when the token appears in training data. Pretraining is what places synonyms near each other before any labels exist."
   - q: "Full fine-tuning at a learning rate 100 times too large drives the relative weight drift ||w - w0|| / ||w0|| far above 1. What is the typical symptom?"
-    choices: ["Training accuracy drops to zero immediately and stays", "Training loss can still look fine while accuracy on new wording collapses", "The model becomes better because it explores more", "Nothing, drift does not affect accuracy"]
-    answer: 1
+    choices: ["Training accuracy drops to zero immediately and stays", "The model becomes better because it explores more", "Nothing, drift does not affect accuracy", "Training loss can still look fine while accuracy on new wording collapses"]
+    answer: 3
     why: "The encoder can still memorise a small training set, so training metrics hide the damage; the general knowledge from pretraining is what is lost, and held-out data with new wording shows it."
   - q: "Which statement about [CLS] versus mean pooling for FROZEN features of an encoder pretrained only with masked-language modelling is best supported?"
     choices: ["[CLS] is always better because it was designed to summarise", "Mean pooling is usually the stronger frozen feature, because nothing in MLM trained [CLS] to summarise the sentence", "They are identical by construction", "Mean pooling cannot ignore padding"]
@@ -25,8 +25,8 @@ quiz:
     answer: 1
     why: "The top layers are the most task specific and adapt first; the general lower layers are touched last, so they have less opportunity to be damaged."
   - q: "Why does AdamW make the learning rate the main protection against forgetting?"
-    choices: ["Adam's step per weight is about the learning rate, almost regardless of the gradient size", "Adam ignores the learning rate for pretrained weights", "Adam only updates the head", "Adam increases the learning rate automatically"]
-    answer: 0
+    choices: ["Adam ignores the learning rate for pretrained weights", "Adam only updates the head", "Adam increases the learning rate automatically", "Adam's step per weight is about the learning rate, almost regardless of the gradient size"]
+    answer: 3
     why: "Adam normalises the update by the running gradient scale, so each weight moves about lr per step even when gradients are small or noisy. After t steps the drift can approach t * lr, which must stay small relative to the weights."
 cards:
   - front: "Parameters of a classification head (width d, K classes)"

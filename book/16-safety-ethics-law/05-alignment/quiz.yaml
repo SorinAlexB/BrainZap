@@ -1,36 +1,36 @@
 # Self-check for chapter 16.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A boat-race agent maximises game score by circling where targets respawn instead of finishing the race. What is this an example of?"
-    choices: ["A bug in the learning algorithm", "Specification gaming: the reward was satisfied literally while the intent was missed", "Overfitting to the training set", "Catastrophic forgetting"]
-    answer: 1
+    choices: ["A bug in the learning algorithm", "Overfitting to the training set", "Catastrophic forgetting", "Specification gaming: the reward was satisfied literally while the intent was missed"]
+    answer: 3
     why: "The agent optimised exactly what the reward asked for. The failure is in the specification, not in the optimiser, which is why it is called specification gaming."
   - q: "In a Bradley-Terry reward model, you add 100 to every reward. What happens to the predicted preference probabilities?"
-    choices: ["They all move toward 1", "They all move toward 0.5", "They do not change", "They become undefined"]
-    answer: 2
+    choices: ["They all move toward 1", "They do not change", "They all move toward 0.5", "They become undefined"]
+    answer: 1
     why: "Probabilities depend on differences r(a) - r(b), and a common shift cancels. Only rankings and gaps are identified."
   - q: "What is the Bradley-Terry loss for one pair, with margin m = r(winner) - r(loser)?"
-    choices: ["m squared", "-log sigmoid(m)", "max(0, m)", "sigmoid(m)"]
-    answer: 1
+    choices: ["-log sigmoid(m)", "m squared", "max(0, m)", "sigmoid(m)"]
+    answer: 0
     why: "It is the negative log-likelihood that the recorded winner wins, which equals log(1 + exp(-m))."
   - q: "In RLHF the KL penalty to the reference policy is there mainly to"
-    choices: ["Speed up the reward model", "Keep the policy from drifting to places where the learned reward is unreliable", "Make the reward model more accurate", "Remove the need for human labels"]
-    answer: 1
+    choices: ["Speed up the reward model", "Make the reward model more accurate", "Keep the policy from drifting to places where the learned reward is unreliable", "Remove the need for human labels"]
+    answer: 2
     why: "The reward model is a proxy that is only trustworthy near the data it was trained on. Without a penalty the policy finds the proxy's errors."
   - q: "With reference policy pi_ref, reward r and penalty weight beta, the optimal policy on a finite answer set is proportional to"
-    choices: ["pi_ref(y) * exp(r(y) / beta)", "pi_ref(y) + r(y) / beta", "exp(r(y)) / pi_ref(y)", "r(y) * beta"]
-    answer: 0
+    choices: ["pi_ref(y) + r(y) / beta", "exp(r(y)) / pi_ref(y)", "pi_ref(y) * exp(r(y) / beta)", "r(y) * beta"]
+    answer: 2
     why: "Maximising E[r] - beta*KL(pi || pi_ref) gives pi_ref(y) exp(r(y)/beta) up to normalisation."
   - q: "Best-of-n against a proxy reward with rare, huge errors. As n grows, what typically happens to the true reward of the selected answer?"
-    choices: ["It rises forever", "It rises, then can fall as the winner becomes the largest error", "It stays constant", "It always equals the proxy"]
-    answer: 1
+    choices: ["It rises, then can fall as the winner becomes the largest error", "It rises forever", "It stays constant", "It always equals the proxy"]
+    answer: 0
     why: "Selecting the maximum proxy increasingly selects the largest error. With light-tailed error the true reward keeps rising, but with heavy tails it can peak and decline."
   - q: "Your safety evaluation had 0 failures in 100 independent tests. Which conclusion is justified?"
-    choices: ["The failure rate is exactly 0", "The failure rate is below 0.1%", "At 95% confidence the failure rate is at most about 3%", "The model is safe in deployment"]
-    answer: 2
+    choices: ["The failure rate is exactly 0", "At 95% confidence the failure rate is at most about 3%", "The failure rate is below 0.1%", "The model is safe in deployment"]
+    answer: 1
     why: "(1 - p)^100 = 0.05 gives p of about 2.95%. A finite clean test cannot show absence of failures, and it speaks only for the test distribution."
   - q: "What does Constitutional AI change relative to standard RLHF for harmlessness?"
-    choices: ["It removes the need for any human input", "It uses written principles and AI-generated feedback in place of much human harmlessness labelling", "It replaces the reward model with a loss on the base model", "It guarantees that the model follows the principles"]
-    answer: 1
+    choices: ["It removes the need for any human input", "It replaces the reward model with a loss on the base model", "It guarantees that the model follows the principles", "It uses written principles and AI-generated feedback in place of much human harmlessness labelling"]
+    answer: 3
     why: "Humans still write the principles and provide helpfulness labels, and the result depends on how well the labelling model applies the principles. Nothing is guaranteed."
 cards:
   - front: "Specification gaming"

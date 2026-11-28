@@ -5,28 +5,28 @@ quiz:
     answer: 1
     why: "floor((15 + 2 - 3) / 2) + 1 = floor(14/2) + 1 = 8. 7x7 forgets the +1; 13x13 is the stride-1, no-padding answer."
   - q: "How many parameters (weights plus biases) does nn.Conv2d(64, 128, kernel_size=3) have?"
-    choices: ["128*9 + 128 = 1,280", "64*128*9 + 128 = 73,856", "64*128*9 = 73,728", "It depends on the image size"]
-    answer: 1
+    choices: ["128*9 + 128 = 1,280", "64*128*9 = 73,728", "It depends on the image size", "64*128*9 + 128 = 73,856"]
+    answer: 3
     why: "Each of the 128 filters spans all 64 input channels with a 3x3 kernel, plus one bias per filter. Weight sharing makes the count independent of image size."
   - q: "You shift an input image one pixel to the right (padding the vacated column with zeros). What happens to the output of a single convolution layer with stride 1?"
-    choices: ["It is unchanged", "It shifts one pixel to the right, apart from border effects", "It changes unpredictably", "It is mirrored"]
-    answer: 1
+    choices: ["It shifts one pixel to the right, apart from border effects", "It is unchanged", "It changes unpredictably", "It is mirrored"]
+    answer: 0
     why: "Convolution is shift-equivariant: the same weights are applied at every position, so shifting the input shifts the feature map. Invariance (no change at all) is not what a single conv layer gives."
   - q: "What is the receptive field of one unit after two 3x3 stride-1 convolutions followed by a 2x2 stride-2 max-pool?"
     choices: ["5", "6", "7", "9"]
     answer: 1
     why: "r = 1 + 2 + 2 = 5 after the convolutions (jump 1), then the pool adds (2 - 1) * 1 = 1, giving 6. Pooling layers count in the formula."
   - q: "Why does im2col make convolution fast on real hardware?"
-    choices: ["It reduces the number of multiplications", "It turns the whole layer into one large matrix multiply, which libraries and GPUs execute very efficiently", "It avoids copying data", "It uses the FFT"]
-    answer: 1
+    choices: ["It reduces the number of multiplications", "It avoids copying data", "It turns the whole layer into one large matrix multiply, which libraries and GPUs execute very efficiently", "It uses the FFT"]
+    answer: 2
     why: "im2col does the same number of multiply-adds and actually copies each pixel up to k^2 times. Its gain is that a single big matmul runs at near peak speed."
   - q: "Your from-scratch convolution matches PyTorch for symmetric kernels but not for asymmetric ones. The most likely cause?"
-    choices: ["A wrong output-size formula", "Your code flips the kernel (true convolution) while PyTorch computes cross-correlation", "Missing bias", "Floating-point round-off"]
-    answer: 1
+    choices: ["A wrong output-size formula", "Missing bias", "Your code flips the kernel (true convolution) while PyTorch computes cross-correlation", "Floating-point round-off"]
+    answer: 2
     why: "Flipping makes no difference when the kernel is symmetric, so this exact symptom points to the flip. A wrong size or missing bias would also break symmetric kernels."
   - q: "A CNN with conv layers, a max-pool and a flatten-plus-dense head loses accuracy on shifted digits. Which statement is right?"
-    choices: ["CNNs are fully shift-invariant, so this is a bug", "The convolutions are equivariant, but the dense head uses different weights for each position, so the network as a whole is not invariant", "Max pooling causes the loss", "Only the bias is position-dependent"]
-    answer: 1
+    choices: ["The convolutions are equivariant, but the dense head uses different weights for each position, so the network as a whole is not invariant", "CNNs are fully shift-invariant, so this is a bug", "Max pooling causes the loss", "Only the bias is position-dependent"]
+    answer: 0
     why: "Equivariance holds for each conv layer. The flatten-and-dense head breaks it; global average pooling or augmentation restores much of the robustness."
 cards:
   - front: "Convolution output size formula"

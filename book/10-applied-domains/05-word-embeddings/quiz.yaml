@@ -1,36 +1,36 @@
 # Self-check for chapter 10.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why do one-hot or TF-IDF vectors fail to show that 'hotel' and 'motel' are related?"
-    choices: ["Their vectors are too long to compare", "Each word is its own axis, so two different words always have orthogonal vectors", "TF-IDF down-weights rare words", "They ignore word frequency"]
-    answer: 1
+    choices: ["Each word is its own axis, so two different words always have orthogonal vectors", "Their vectors are too long to compare", "TF-IDF down-weights rare words", "They ignore word frequency"]
+    answer: 0
     why: "Distinct one-hot vectors have dot product 0 whatever the words mean. Length and weighting are not the issue: any word-per-axis representation has no notion of similarity between words."
   - q: "In skip-gram with negative sampling, what replaces the softmax over the whole vocabulary?"
-    choices: ["A softmax over the k + 1 sampled words", "A binary logistic regression: real (word, context) pair versus k noise pairs", "Hierarchical clustering of the vocabulary", "A least-squares fit to the counts"]
-    answer: 1
+    choices: ["A softmax over the k + 1 sampled words", "Hierarchical clustering of the vocabulary", "A binary logistic regression: real (word, context) pair versus k noise pairs", "A least-squares fit to the counts"]
+    answer: 2
     why: "Each real pair should score high, σ(u_c · v_w) → 1, and each noise pair low. Cost per step drops from O(n d) to O(k d). (Hierarchical softmax is a different trick from the same papers; least squares is GloVe.)"
   - q: "All of U is zero and V is random. What is the SGNS loss of one pair with k = 5 negatives?"
-    choices: ["0", "log 2", "6 log 2 ≈ 4.16", "It is undefined"]
-    answer: 2
+    choices: ["0", "6 log 2 ≈ 4.16", "log 2", "It is undefined"]
+    answer: 1
     why: "Every score is 0, σ(0) = 1/2, and each of the 1 + k terms is −log(1/2) = log 2."
   - q: "word2vec draws negatives with probability proportional to count^(3/4) instead of count. What is the effect?"
-    choices: ["Frequent words are sampled more often than their frequency", "Rare words are sampled more often than their frequency, frequent ones less", "Every word is sampled equally", "Only words outside the window are sampled"]
-    answer: 1
+    choices: ["Frequent words are sampled more often than their frequency", "Every word is sampled equally", "Only words outside the window are sampled", "Rare words are sampled more often than their frequency, frequent ones less"]
+    answer: 3
     why: "A power below 1 flattens the distribution: in the chapter 'the' is 12.5% of tokens but 7.3% of negatives. Uniform sampling would be power 0."
   - q: "Levy and Goldberg showed that at its optimum SGNS sets u_c · v_w to what (with unigram noise)?"
     choices: ["The co-occurrence count", "PMI(w, c) − log k", "The cosine similarity of w and c", "log P(c | w)"]
     answer: 1
     why: "Setting the derivative of the expected loss to zero gives e^x = #(w,c) / (k #(w) P_n(c)), so x = PMI − log k. With the 3/4 noise distribution P(c) is replaced by P_n(c)."
   - q: "What does GloVe's weighting function f(X_ij) do?"
-    choices: ["Gives zero weight to frequent pairs", "Down-weights rare, noisy pairs and caps the weight of very frequent pairs at 1", "Normalizes each row of X to sum to 1", "Turns counts into PPMI"]
-    answer: 1
+    choices: ["Down-weights rare, noisy pairs and caps the weight of very frequent pairs at 1", "Gives zero weight to frequent pairs", "Normalizes each row of X to sum to 1", "Turns counts into PPMI"]
+    answer: 0
     why: "f(x) = (x / x_max)^0.75 below x_max and 1 above. Zero counts are skipped entirely, which also avoids log 0."
   - q: "Your analogy code returns 'king' for king − man + woman. What is most likely wrong?"
-    choices: ["The embeddings are untrained", "It does not exclude the three question words from the candidates", "It uses cosine instead of the dot product", "The window is too small"]
-    answer: 1
+    choices: ["The embeddings are untrained", "It uses cosine instead of the dot product", "It does not exclude the three question words from the candidates", "The window is too small"]
+    answer: 2
     why: "b − a + c is usually closest to b itself. 3CosAdd, as used in the benchmarks, excludes a, b and c."
   - q: "Which problem do static word embeddings like word2vec NOT solve?"
-    choices: ["Similar words getting similar vectors", "Different senses of one word ('river bank', 'savings bank') getting different vectors", "Representing a word in 100 numbers instead of 100,000", "Learning from unlabeled text"]
-    answer: 1
+    choices: ["Similar words getting similar vectors", "Representing a word in 100 numbers instead of 100,000", "Learning from unlabeled text", "Different senses of one word ('river bank', 'savings bank') getting different vectors"]
+    answer: 3
     why: "Each word gets one vector, a blend of its senses. Contextual embeddings from Transformers give a different vector in each sentence."
 cards:
   - front: "Distributional hypothesis"

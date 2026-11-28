@@ -1,12 +1,12 @@
 # Self-check for chapter 3.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You roll two fair dice. What is P(at least one die shows 6)?"
-    choices: ["12/36", "11/36", "1/6", "1/36"]
-    answer: 1
+    choices: ["12/36", "1/6", "1/36", "11/36"]
+    answer: 3
     why: "Inclusion-exclusion: 1/6 + 1/6 - 1/36 = 11/36. Choice 12/36 adds the two events as if they were disjoint and counts (6, 6) twice."
   - q: "Which of these is NOT one of Kolmogorov's axioms (it is derived from them)?"
-    choices: ["P(A) >= 0", "P(Omega) = 1", "P(A or B) = P(A) + P(B) for disjoint A, B", "P(not A) = 1 - P(A)"]
-    answer: 3
+    choices: ["P(not A) = 1 - P(A)", "P(A) >= 0", "P(Omega) = 1", "P(A or B) = P(A) + P(B) for disjoint A, B"]
+    answer: 0
     why: "The complement rule follows from additivity applied to the disjoint events A and not-A, whose union is Omega."
   - q: "A Monte Carlo estimate of a probability near 0.5 uses 10,000 runs. About how many runs do you need to cut its standard error by a factor of 10?"
     choices: ["100,000", "1,000,000", "20,000", "10,000,000,000"]
@@ -17,16 +17,16 @@ quiz:
     answer: 1
     why: "Coincidences come from pairs, and the number of pairs C(k, 2) grows like k^2/2. The calculation assumes uniform birthdays; real clustering only makes matches more likely."
   - q: "Among 22 other people, what is roughly the probability that someone shares YOUR birthday?"
-    choices: ["About 0.51", "About 0.06", "About 0.94", "Exactly 22/365"]
-    answer: 1
+    choices: ["About 0.51", "About 0.94", "About 0.06", "Exactly 22/365"]
+    answer: 2
     why: "1 - (364/365)^22 is about 0.059. Fixing one member of the pair leaves only 22 pairs instead of 253. 22/365 overcounts because two people can both match you."
   - q: "A deck has 52 cards. Which formula gives P(exactly 2 aces in a 5-card hand)?"
     choices: ["C(4,2) * C(48,3) / C(52,5)", "C(4,2) / C(52,5)", "(4/52)^2 * (48/52)^3", "5 * 4 / 52"]
     answer: 0
     why: "Choose 2 of the 4 aces and 3 of the 48 other cards; all C(52,5) hands are equally likely. The third choice treats draws as with replacement and ignores the C(5,2) orderings."
   - q: "A fair coin has landed tails five times in a row. What is P(heads) on the next toss?"
-    choices: ["Higher than 1/2, heads is due", "Lower than 1/2, the coin is on a streak", "1/2", "1 - (1/2)^6"]
-    answer: 2
+    choices: ["Higher than 1/2, heads is due", "1/2", "Lower than 1/2, the coin is on a streak", "1 - (1/2)^6"]
+    answer: 1
     why: "Tosses of a fair coin do not influence each other. 1 - (1/2)^6 is the probability of at least one head in six future tosses, a different question."
 cards:
   - front: "Kolmogorov's three axioms"

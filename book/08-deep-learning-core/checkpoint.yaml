@@ -1,99 +1,51 @@
 # Checkpoint for Part 8. Take it from memory after the part. `answer` is the 0-based index.
 # 10 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: A perceptron has w = (0, 0), b = 0 and the example x = (1, 2) with label +1 is misclassified. After the update w <- w + y x, b <- b + y, what are w and b?
-  choices:
-  - w = (2, 4), b = 2
-  - w = (1, 2), b = 1
-  - w = (0, 0), b = 1
-  - w = (-1, -2), b = -1
-  answer: 1
-  why: The update moves the boundary toward the misclassified point. 8.1.
-- q: What happens to an MLP if every activation function is removed?
-  choices:
-  - It collapses to a single linear map
-  - It becomes more expressive
-  - It can no longer be trained
-  - It becomes convex in the inputs
-  answer: 0
-  why: A product of weight matrices is one matrix. 8.2.
-- q: How many parameters does a 784-256-10 MLP with biases have?
-  choices:
-  - 200,960
-  - 203,520
-  - 203,530
-  - 2,570
-  answer: 2
-  why: 784*256 + 256 = 200,960 and 256*10 + 10 = 2,570. 8.2.
-- q: For L = (w x - y)^2 with w = 2, x = 3, y = 5, what is dL/dw?
-  choices:
-  - '12'
-  - '-6'
-  - '6'
-  - '1'
-  answer: 2
-  why: Prediction 6, error 1, dL/dw = 2(wx - y) x = 2*1*3 = 6. 8.3.
-- q: In reverse-mode autodiff of z = x*x + x at x = 3, what is dz/dx?
-  choices:
-  - '7'
-  - '1'
-  - '9'
-  - '6'
-  answer: 0
-  why: 'x is used three times (twice in the product, once in the sum); gradients accumulate: 2x + 1 = 7. 8.4.'
-- q: In a PyTorch training loop, why call optimizer.zero_grad() each step?
-  choices:
-  - It is only needed on GPU
-  - It clears the loss
-  - backward() accumulates into .grad, so old gradients would be added in
-  - It resets the weights
-  answer: 2
-  why: Gradients are summed by design. 8.5.
-- q: 'Softmax with cross-entropy: probabilities (0.7, 0.2, 0.1) and true class 0. What is the gradient of the loss with respect to the logits?'
-  choices:
-  - (-0.7, 0, 0)
-  - (0.7, 0.2, 0.1)
-  - (0.3, -0.2, -0.1)
-  - (-0.3, 0.2, 0.1)
-  answer: 3
-  why: The gradient is p minus the one-hot label. 8.6.
-- q: What is the maximum value of the derivative of the sigmoid, and why does it matter?
-  choices:
-  - 0; gradients are always zero
-  - 1; gradients explode
-  - 0.5; nothing
-  - 0.25; stacked sigmoid layers shrink gradients exponentially
-  answer: 3
-  why: sigma'(x) = sigma(1 - sigma) <= 1/4, so ten layers give at most about 1e-6. 8.7.
-- q: The first Adam step has bias-corrected m = g and v = g^2. With learning rate 0.001 and gradient 5, how large is the update?
-  choices:
-  - About 0.005
-  - About 0.0002
-  - About 0.001
-  - '5'
-  answer: 2
-  why: update = lr * g/(|g| + eps), about lr regardless of the gradient's scale. 8.8.
-- q: Inverted dropout with keep probability 0.8 is applied during training. By what factor are the surviving activations scaled, and what happens at inference?
-  choices:
-  - Not scaled; the weights are halved at inference
-  - Multiplied by 0.8; units are dropped at inference too
-  - Multiplied by 1/0.8 = 1.25; nothing is dropped at inference
-  - Multiplied by 1.25; half the units are dropped at inference
-  answer: 2
-  why: Scaling by 1/keep keeps the expected activation unchanged, so inference uses the full network as is. 8.10.
-- q: A new model will not train. What is the most useful first debugging check?
-  choices:
-  - Train longer on the full data
-  - Try to overfit a tiny batch of a few examples; the loss should go to near zero
-  - Remove the validation set
-  - Increase the model size
-  answer: 1
-  why: If a model cannot memorize a handful of examples, there is a bug in the data, loss, labels or optimization setup. 8.11.
-- q: What does batch normalization use at inference time?
-  choices:
-  - Running averages of mean and variance collected during training
-  - The layer's weights
-  - No normalization
-  - The statistics of the current batch
-  answer: 0
-  why: A single test example has no meaningful batch statistics. 8.9.
+  - q: "A perceptron has w = (0, 0), b = 0 and the example x = (1, 2) with label +1 is misclassified. After the update w <- w + y x, b <- b + y, what are w and b?"
+    choices: ["w = (2, 4), b = 2", "w = (0, 0), b = 1", "w = (1, 2), b = 1", "w = (-1, -2), b = -1"]
+    answer: 2
+    why: "The update moves the boundary toward the misclassified point. 8.1."
+  - q: "What happens to an MLP if every activation function is removed?"
+    choices: ["It becomes more expressive", "It can no longer be trained", "It becomes convex in the inputs", "It collapses to a single linear map"]
+    answer: 3
+    why: "A product of weight matrices is one matrix. 8.2."
+  - q: "How many parameters does a 784-256-10 MLP with biases have?"
+    choices: ["200,960", "203,520", "203,530", "2,570"]
+    answer: 2
+    why: "784*256 + 256 = 200,960 and 256*10 + 10 = 2,570. 8.2."
+  - q: "For L = (w x - y)^2 with w = 2, x = 3, y = 5, what is dL/dw?"
+    choices: ["12", "-6", "6", "1"]
+    answer: 2
+    why: "Prediction 6, error 1, dL/dw = 2(wx - y) x = 2*1*3 = 6. 8.3."
+  - q: "In reverse-mode autodiff of z = x*x + x at x = 3, what is dz/dx?"
+    choices: ["7", "1", "9", "6"]
+    answer: 0
+    why: "x is used three times (twice in the product, once in the sum); gradients accumulate: 2x + 1 = 7. 8.4."
+  - q: "In a PyTorch training loop, why call optimizer.zero_grad() each step?"
+    choices: ["It is only needed on GPU", "backward() accumulates into .grad, so old gradients would be added in", "It clears the loss", "It resets the weights"]
+    answer: 1
+    why: "Gradients are summed by design. 8.5."
+  - q: "Softmax with cross-entropy: probabilities (0.7, 0.2, 0.1) and true class 0. What is the gradient of the loss with respect to the logits?"
+    choices: ["(-0.3, 0.2, 0.1)", "(-0.7, 0, 0)", "(0.7, 0.2, 0.1)", "(0.3, -0.2, -0.1)"]
+    answer: 0
+    why: "The gradient is p minus the one-hot label. 8.6."
+  - q: "What is the maximum value of the derivative of the sigmoid, and why does it matter?"
+    choices: ["0.25; stacked sigmoid layers shrink gradients exponentially", "0; gradients are always zero", "1; gradients explode", "0.5; nothing"]
+    answer: 0
+    why: "sigma'(x) = sigma(1 - sigma) <= 1/4, so ten layers give at most about 1e-6. 8.7."
+  - q: "The first Adam step has bias-corrected m = g and v = g^2. With learning rate 0.001 and gradient 5, how large is the update?"
+    choices: ["About 0.005", "About 0.001", "About 0.0002", "5"]
+    answer: 1
+    why: "update = lr * g/(|g| + eps), about lr regardless of the gradient's scale. 8.8."
+  - q: "Inverted dropout with keep probability 0.8 is applied during training. By what factor are the surviving activations scaled, and what happens at inference?"
+    choices: ["Not scaled; the weights are halved at inference", "Multiplied by 0.8; units are dropped at inference too", "Multiplied by 1/0.8 = 1.25; nothing is dropped at inference", "Multiplied by 1.25; half the units are dropped at inference"]
+    answer: 2
+    why: "Scaling by 1/keep keeps the expected activation unchanged, so inference uses the full network as is. 8.10."
+  - q: "A new model will not train. What is the most useful first debugging check?"
+    choices: ["Train longer on the full data", "Remove the validation set", "Increase the model size", "Try to overfit a tiny batch of a few examples; the loss should go to near zero"]
+    answer: 3
+    why: "If a model cannot memorize a handful of examples, there is a bug in the data, loss, labels or optimization setup. 8.11."
+  - q: "What does batch normalization use at inference time?"
+    choices: ["The layer's weights", "Running averages of mean and variance collected during training", "No normalization", "The statistics of the current batch"]
+    answer: 1
+    why: "A single test example has no meaningful batch statistics. 8.9."

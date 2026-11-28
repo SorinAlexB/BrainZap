@@ -1,32 +1,32 @@
 # Self-check for chapter 13.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In BM25, what does the parameter b control?"
-    choices: ["How fast the term-frequency contribution saturates", "How strongly long chunks are penalised (b = 0 ignores length)", "The weight of rare terms", "The number of chunks returned"]
-    answer: 1
+    choices: ["How fast the term-frequency contribution saturates", "The weight of rare terms", "How strongly long chunks are penalised (b = 0 ignores length)", "The number of chunks returned"]
+    answer: 2
     why: "b scales the length normalisation (1 − b + b·|d|/avgdl). The saturation speed is k1, and the weight of rare terms is the idf."
   - q: "A term appears 3 times in chunk A and once in chunk B (same length). Under BM25 with k1 = 1.2, chunk A's contribution for this term is:"
-    choices: ["Three times chunk B's", "Larger than B's but less than three times, because of saturation", "Equal to B's", "Smaller than B's"]
-    answer: 1
+    choices: ["Three times chunk B's", "Equal to B's", "Smaller than B's", "Larger than B's but less than three times, because of saturation"]
+    answer: 3
     why: "The term-frequency factor f(k1+1)/(f + k1·norm) grows with f but levels off at k1 + 1. In the chapter's toy, three occurrences gave 0.724 against 0.577 for one occurrence with a shorter chunk."
   - q: "Why does reciprocal rank fusion use ranks instead of scores?"
-    choices: ["Ranks are more accurate", "Scores from different retrievers (BM25, cosine similarity) live on incomparable scales, while ranks are comparable", "Ranks are faster to compute than scores", "RRF cannot use scores at all because of the log"]
-    answer: 1
+    choices: ["Scores from different retrievers (BM25, cosine similarity) live on incomparable scales, while ranks are comparable", "Ranks are more accurate", "Ranks are faster to compute than scores", "RRF cannot use scores at all because of the log"]
+    answer: 0
     why: "BM25 scores are unbounded and cosine similarities lie in [−1, 1]. RRF sums 1/(k + rank) and needs no calibration between them."
   - q: "On the chapter's 30 queries, fusing BM25 with the character n-gram retriever gave hit@1 of 0.733, while the character retriever alone gave 0.9. What is the right conclusion?"
     choices: ["Fusion always hurts", "With equal weights, fusion can lose to the better single retriever when one is clearly stronger on this data; measure before adding components", "The character retriever is always better than BM25", "RRF has a bug"]
     answer: 1
     why: "Equal weighting dilutes the stronger retriever. The conclusion is about this corpus and these queries, and a different corpus (exact codes, long documents) can reverse it."
   - q: "Why must a trained reranker be evaluated by cross-validation over queries rather than over (query, chunk) pairs?"
-    choices: ["Pairs are too few", "Pairs of the same query in train and test leak the query into training and overstate the score", "Cross-validation over pairs cannot be computed", "It does not matter"]
-    answer: 1
+    choices: ["Pairs are too few", "Cross-validation over pairs cannot be computed", "It does not matter", "Pairs of the same query in train and test leak the query into training and overstate the score"]
+    answer: 3
     why: "Candidates for the same query share features and the relevant chunk. A fold boundary that cuts through a query lets the model see that query while training."
   - q: "A reranker reorders the top 10 results of the first stage. When the answer is never in the top 10, its effect on hit@3 is:"
     choices: ["It finds the answer anyway", "None: it can only reorder the shortlist it is given", "It always lowers hit@3", "It increases hit@10 to 1"]
     answer: 1
     why: "Rerankers do not retrieve. Check the first stage's recall at the shortlist depth before tuning the reranker."
   - q: "With one relevant item at rank 2 among the top 3, what is nDCG@3 (binary relevance)?"
-    choices: ["0.5", "1/log2(3) = 0.631", "0.333", "1"]
-    answer: 1
+    choices: ["1/log2(3) = 0.631", "0.5", "0.333", "1"]
+    answer: 0
     why: "DCG = 1/log2(2 + 1) = 0.631 and the ideal DCG with the item at rank 1 is 1/log2(2) = 1, so nDCG = 0.631."
 cards:
   - front: "BM25 score of a term"

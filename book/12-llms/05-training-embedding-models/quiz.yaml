@@ -1,16 +1,16 @@
 # Self-check for chapter 12.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A batch holds B (anchor, positive) pairs and you use in-batch negatives. How many negatives does each anchor see?"
-    choices: ["1", "B - 1", "B", "B * B"]
-    answer: 1
+    choices: ["B - 1", "1", "B", "B * B"]
+    answer: 0
     why: "The other B - 1 positives in the batch are wrong answers for this anchor. The B x B table has B^2 entries of which the B diagonal ones are the true pairs."
   - q: "All embeddings in a batch of 8 are identical. What is the multiple-negatives ranking loss?"
-    choices: ["0", "ln 8", "8", "It is undefined"]
-    answer: 1
+    choices: ["0", "8", "ln 8", "It is undefined"]
+    answer: 2
     why: "Every score is equal, so each row's softmax is uniform: probability 1/8 on the correct column and loss -ln(1/8) = ln 8."
   - q: "For the ranking loss, the gradient with respect to the score s_ij of a WRONG candidate j is proportional to which quantity?"
-    choices: ["A constant for every wrong candidate", "p_ij, the softmax probability the model currently gives that candidate", "1 - p_ii", "s_ij itself"]
-    answer: 1
+    choices: ["A constant for every wrong candidate", "1 - p_ii", "s_ij itself", "p_ij, the softmax probability the model currently gives that candidate"]
+    answer: 3
     why: "dL/ds_ij = (p_ij - delta_ij) / (B T). Wrong candidates are pushed away in proportion to how likely the model thinks they are, so confusable negatives dominate the update."
   - q: "Training a sentence embedder with batches of 4 pairs, an engineer finds that recall@1 stays low while same-topic retrieval is decent. What is the most likely cause?"
     choices: ["The temperature is too high", "Too few negatives, and almost none share the anchor's topic, so fine distinctions are never required", "Mean pooling cannot represent sentences", "The encoder is too large"]
@@ -21,8 +21,8 @@ quiz:
     answer: 1
     why: "A false negative is penalised as a wrong answer. With k identical copies of a positive the row loss cannot go below ln k."
   - q: "Why is a pessimistic tie rule used in recall@k?"
-    choices: ["It makes results look better", "A model with constant embeddings ties every document, and an optimistic rule would give it perfect recall", "Ties never happen in practice", "It is faster to compute"]
-    answer: 1
+    choices: ["It makes results look better", "Ties never happen in practice", "It is faster to compute", "A model with constant embeddings ties every document, and an optimistic rule would give it perfect recall"]
+    answer: 3
     why: "With identical scores the correct document is not distinguished from the rest. Counting every document that scores at least as high gives such a model recall 0 for k below the gallery size, which is the honest answer."
   - q: "What does the InfoNCE bound I(anchor; positive) >= ln N - L say about batch size?"
     choices: ["Larger batches lower the loss", "A loss of L with N candidates certifies at most ln N nats, so larger N allows a stronger bound", "The batch size does not matter", "The bound only holds for N = 2"]

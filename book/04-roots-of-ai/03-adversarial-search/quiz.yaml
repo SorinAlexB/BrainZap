@@ -9,24 +9,24 @@ quiz:
     answer: 1
     why: "beta is what MIN can already guarantee elsewhere. This node is worth at least v >= beta to MAX, so MIN avoids it and its exact value is irrelevant."
   - q: "Called at the root with alpha = -infinity and beta = +infinity, what does alpha-beta return?"
-    choices: ["An upper bound on the minimax value", "A lower bound", "Exactly the minimax value", "An approximation that improves with better move ordering"]
-    answer: 2
+    choices: ["An upper bound on the minimax value", "A lower bound", "An approximation that improves with better move ordering", "Exactly the minimax value"]
+    answer: 3
     why: "Alpha-beta returns the exact value whenever it lies strictly inside the window, and every value lies inside (-inf, inf). Move ordering changes the work, never the result."
   - q: "With perfect move ordering, alpha-beta on a uniform tree of branching b and depth d evaluates about how many leaves?"
-    choices: ["b^d", "b^(d/2), roughly: b^ceil(d/2) + b^floor(d/2) - 1", "b * d", "d^b"]
-    answer: 1
+    choices: ["b^d", "b * d", "b^(d/2), roughly: b^ceil(d/2) + b^floor(d/2) - 1", "d^b"]
+    answer: 2
     why: "Knuth and Moore's result. The square root of b^d means searching about twice as deep in the same time."
   - q: "A depth-3 search picks a move that loses in four plies. What is this called?"
-    choices: ["Pruning error", "The horizon effect", "A transposition", "Zugzwang"]
-    answer: 1
+    choices: ["The horizon effect", "Pruning error", "A transposition", "Zugzwang"]
+    answer: 0
     why: "The consequence lies beyond the search horizon, so the evaluation function at the cut-off cannot see it. Quiescence search and deeper search reduce it."
   - q: "Why does a transposition table help in tic-tac-toe?"
-    choices: ["It prunes losing moves", "Many move orders reach the same position, and a position's value does not depend on the path, so each position needs evaluating once", "It stores the best opening", "It makes the evaluation function admissible"]
-    answer: 1
+    choices: ["It prunes losing moves", "It stores the best opening", "Many move orders reach the same position, and a position's value does not depend on the path, so each position needs evaluating once", "It makes the evaluation function admissible"]
+    answer: 2
     why: "549,946 tree nodes collapse to 5,478 distinct positions (765 up to symmetry)."
   - q: "How was the claim 'this tic-tac-toe player never loses' verified in the chapter?"
-    choices: ["By 200 games against a random opponent", "By exploring every possible opponent move sequence against the player's chosen moves and finding no loss", "By measuring its win rate", "By proving alpha-beta is correct"]
-    answer: 1
+    choices: ["By 200 games against a random opponent", "By measuring its win rate", "By proving alpha-beta is correct", "By exploring every possible opponent move sequence against the player's chosen moves and finding no loss"]
+    answer: 3
     why: "Games against a random player are only evidence; the exhaustive check covers every opponent strategy and is a proof."
 cards:
   - front: "Minimax recursion"

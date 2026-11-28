@@ -1,16 +1,16 @@
 # Self-check for chapter 15.14. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A fraud model scores 0.56 average precision offline and 0.30 in production. The training feature was a per-card count over the whole day. What is the most likely cause?"
-    choices: ["The model is too small", "The batch feature includes later transactions that the online system cannot know at decision time", "Average precision is unstable on rare classes", "The test days were too few"]
-    answer: 1
+    choices: ["The batch feature includes later transactions that the online system cannot know at decision time", "The model is too small", "Average precision is unstable on rare classes", "The test days were too few"]
+    answer: 0
     why: "A whole-day aggregate leaks the future into training rows. At serving time only earlier events exist, so the learned relationship disappears."
   - q: "Missing a fraud costs 200 and blocking a genuine purchase costs 5. With calibrated probabilities, at what predicted probability does flagging become cheaper in expectation?"
-    choices: ["0.5", "About 0.024", "About 0.2", "0.975"]
-    answer: 1
+    choices: ["0.5", "About 0.2", "0.975", "About 0.024"]
+    answer: 3
     why: "Flag when p * 200 > (1 - p) * 5, i.e. p > 5 / 205. The more a miss costs relative to a false alarm, the lower the threshold."
   - q: "When is an alert budget a better decision rule than a probability threshold?"
-    choices: ["When the model is not calibrated or reviewers can read only a fixed number of cases a day", "When the classes are balanced", "When there are no labels", "Never; thresholds always dominate"]
-    answer: 0
+    choices: ["When the classes are balanced", "When there are no labels", "When the model is not calibrated or reviewers can read only a fixed number of cases a day", "Never; thresholds always dominate"]
+    answer: 2
     why: "A budget flags the top K scores regardless of their absolute values, so it works with uncalibrated scores and matches a human capacity limit."
   - q: "Fraud is confirmed by chargebacks after about 10 days on average. You retrain every day on the last 7 days. What goes wrong?"
     choices: ["Nothing; recent data is always best", "Recent events are still mostly unlabelled, so the training fraud rate is too low and probabilities are biased down", "The model sees too many labelled frauds", "The labels become random"]
@@ -21,20 +21,20 @@ quiz:
     answer: 1
     why: "The model will score transactions after the training period. A time split mimics that and avoids leakage between related rows."
   - q: "A recommender trains only on items it showed. It never shows items without history. What is this called and what is one remedy?"
-    choices: ["Overfitting; add dropout", "A degenerate feedback loop; add exploration, log propensities, keep a holdout", "Covariate shift; reweight by age", "Data drift; retrain more often"]
-    answer: 1
+    choices: ["Overfitting; add dropout", "Covariate shift; reweight by age", "A degenerate feedback loop; add exploration, log propensities, keep a holdout", "Data drift; retrain more often"]
+    answer: 2
     why: "The model's output decides which data it will ever see, so some items can never be learned about. Exploration and logged show probabilities break the loop."
   - q: "In the two-stage funnel, retrieval passes 200 of 20,000 items and the ranker is perfect. What limits the quality of the final top 10?"
     choices: ["The ranker, because it is expensive", "The recall of the retrieval stage, because items it drops can never be recovered", "The number of users", "The embedding dimension only"]
     answer: 1
     why: "A later stage cannot return an item an earlier stage discarded. In the chapter 200 candidates recover only 58% of the exhaustive top 10."
   - q: "10 million users, 20% active per day, each making 5 requests. Daily batch scoring of every user versus online scoring: what is a key difference?"
-    choices: ["Batch makes fewer predictions than online", "Batch scores every user, so about 80% of its predictions are never seen, and they can be 24 hours stale", "Online cannot use fresh context", "They have identical cost and staleness"]
-    answer: 1
+    choices: ["Batch scores every user, so about 80% of its predictions are never seen, and they can be 24 hours stale", "Batch makes fewer predictions than online", "Online cannot use fresh context", "They have identical cost and staleness"]
+    answer: 0
     why: "Batch work is proportional to all users, online work to actual requests. Online pays with latency and peak-sized servers, and gains fresh context."
   - q: "Peak QPS is 347 and each request takes 40 ms. About how many requests are in flight at peak, by Little's law?"
-    choices: ["About 0.1", "About 14", "About 347", "About 8,700"]
-    answer: 1
+    choices: ["About 0.1", "About 347", "About 8,700", "About 14"]
+    answer: 3
     why: "In flight = arrival rate times time in system = 347 * 0.04, about 14. Divide by usable concurrency per server for the server count."
 cards:
   - front: "The six steps of an ML system design walk-through"

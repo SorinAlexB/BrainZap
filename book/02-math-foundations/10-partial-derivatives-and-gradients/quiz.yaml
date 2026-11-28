@@ -1,16 +1,16 @@
 # Self-check for chapter 2.10. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "For f(x, y) = 3xy + y², what is the partial derivative with respect to x?"
-    choices: ["3y", "3y + 2y", "3x + 2y", "3y + 3x dy/dx"]
-    answer: 0
+    choices: ["3y + 2y", "3x + 2y", "3y", "3y + 3x dy/dx"]
+    answer: 2
     why: "Hold y fixed: 3xy is (3y) times x, and y² is a constant. Adding dy/dx terms is the chain rule for variables that depend on each other, which they do not here."
   - q: "At a point, grad f = (3, 4). What is the largest rate of increase of f per unit step, over all directions?"
     choices: ["7", "5", "4", "25"]
     answer: 1
     why: "The maximum of grad f . u over unit vectors u is |grad f| = √(9 + 16) = 5 (Cauchy-Schwarz). 7 is the sum of components, which is the rate along (1, 1) scaled wrongly."
   - q: "At the same point, which unit direction leaves f unchanged to first order?"
-    choices: ["(3, 4)/5", "(-3, -4)/5", "(4, -3)/5", "(1, 0)"]
-    answer: 2
+    choices: ["(4, -3)/5", "(3, 4)/5", "(-3, -4)/5", "(1, 0)"]
+    answer: 0
     why: "Dᵤ f = grad f . u = (3)(4) + (4)(-3) = 0 for u perpendicular to the gradient. This is the direction of the contour line."
   - q: "You want to decrease a loss L(w). Which update moves w in the direction of steepest descent?"
     choices: ["w + η * grad L(w)", "w - η * grad L(w)", "w - η / grad L(w)", "w - η * |grad L(w)|"]
@@ -21,12 +21,12 @@ quiz:
     answer: 3
     why: "xy/(x² + y²) with f(0,0) = 0 has both partials (both 0) yet is discontinuous at the origin and has no diagonal directional derivative. Continuous partials near the point would be enough."
   - q: "For the mean squared error L(w) = (1/n) |Xw − y|², which expression is grad L? (Treat Xw − y as a column vector.)"
-    choices: ["(2/n) Xᵀ (Xw − y)", "(2/n) X (Xw − y)ᵀ", "(1/n) X (Xw − y)", "2 (Xw − y)"]
-    answer: 0
+    choices: ["(2/n) X (Xw − y)ᵀ", "(1/n) X (Xw − y)", "2 (Xw − y)", "(2/n) Xᵀ (Xw − y)"]
+    answer: 3
     why: "Component j is (2/n) times the sum over examples of residualₖ * X[k, j], which is row j of Xᵀr. With Xw − y a column of length n, the other shapes do not even multiply for a general n × d matrix X."
   - q: "Why do practitioners check hand-written gradients with central differences in float64 rather than float32?"
-    choices: ["float32 cannot store gradients", "Rounding error in float32 swamps the difference f(x+h) − f(x-h) for small h", "Central differences only work in float64", "float64 is faster"]
-    answer: 1
+    choices: ["float32 cannot store gradients", "Central differences only work in float64", "Rounding error in float32 swamps the difference f(x+h) − f(x-h) for small h", "float64 is faster"]
+    answer: 2
     why: "The difference quotient subtracts two nearly equal numbers. With float32's ~7 significant digits, little accuracy is left after the subtraction; float64 has ~16."
 cards:
   - front: "Partial derivative df/dxᵢ"

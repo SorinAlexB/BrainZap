@@ -1,99 +1,51 @@
 # Checkpoint for Part 6. Take it from memory after the part. `answer` is the 0-based index.
 # 10 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: Fit y = w x with no intercept to the points (1, 2), (2, 4), (3, 5) by least squares. What is w?
-  choices:
-  - 11/3
-  - '2'
-  - 25/14, about 1.79
-  - 5/3
-  answer: 2
-  why: w = sum(x y)/sum(x^2) = (2 + 8 + 15)/14 = 25/14. 6.2.
-- q: A model has very low training error and much higher validation error. What is this, and what helps?
-  choices:
-  - Data leakage; remove the test set
-  - Nothing; this is normal
-  - Underfitting (high bias); a bigger model
-  - Overfitting (high variance); more data, simpler model or regularization
-  answer: 3
-  why: A large gap between training and validation error signals variance. 6.3.
-- q: For the same data and no intercept, ridge with penalty lambda = 14 gives which weight?
-  choices:
-  - 25/28, about 0.89
-  - '0'
-  - 25/42
-  - 25/14
-  answer: 0
-  why: 'Ridge: w = sum(x y)/(sum(x^2) + lambda) = 25/(14 + 14). It shrinks the OLS value. 6.4.'
-- q: What distinguishes lasso (L1) from ridge (L2) regularization?
-  choices:
-  - L1 can set coefficients exactly to zero, giving sparse models
-  - L2 gives sparse models
-  - L1 never shrinks coefficients
-  - They are identical
-  answer: 0
-  why: The L1 penalty has a corner at zero. 6.4.
-- q: A logistic regression coefficient is 0.69. By what factor does a one-unit increase in that feature multiply the odds?
-  choices:
-  - About 2 (e^0.69)
-  - Exactly 0.5
-  - About 1.69
-  - About 0.69
-  answer: 0
-  why: The coefficient is a change in log-odds, and exp(0.69) is about 1.99. 6.5.
-- q: A classifier has TP = 40, FP = 10, FN = 20, TN = 930. Which is correct?
-  choices:
-  - Precision 0.80, recall 0.67, F1 0.73
-  - Precision 0.67, recall 0.80, F1 0.73
-  - Precision 0.97, recall 0.67, F1 0.80
-  - Precision 0.80, recall 0.80, F1 0.80
-  answer: 0
-  why: Precision = 40/50, recall = 40/60, F1 = 2PR/(P + R) = 0.727. Accuracy (0.97) hides the 20 misses. 6.6.
-- q: With 5-fold cross-validation on 1000 samples, how many samples does each model train on?
-  choices:
-  - '1000'
-  - '500'
-  - '800'
-  - '200'
-  answer: 2
-  why: Each fold holds out 200 samples and the other 4 folds (800) train. 6.7.
-- q: A decision-tree node holds 6 examples of class A and 2 of class B. What is its Gini impurity?
-  choices:
-  - '0.375'
-  - '0.25'
-  - '0.5'
-  - '0.75'
-  answer: 0
-  why: 1 - (0.75^2 + 0.25^2) = 1 - 0.625. A pure node has impurity 0. 6.10.
-- q: In a random forest each tree is trained on a bootstrap sample of n rows. About what fraction of rows is left out of a given tree (its out-of-bag rows)?
-  choices:
-  - About 10%
-  - Exactly 50%
-  - About 63%
-  - About 37%
-  answer: 3
-  why: P(row never drawn) = (1 - 1/n)^n, which tends to 1/e = 0.368. Averaging many decorrelated trees lowers variance. 6.11.
-- q: What does each new tree in gradient boosting with squared error fit?
-  choices:
-  - The original targets again
-  - The predictions of the previous tree
-  - The residuals (negative gradient of the loss) of the current ensemble
-  - A random subset of the features only
-  answer: 2
-  why: Boosting adds weak learners stagewise, each step a gradient step in function space. 6.12.
-- q: A centered data set has covariance eigenvalues 4 and 1. What fraction of variance does the first principal component explain?
-  choices:
-  - 50%
-  - 25%
-  - 80%
-  - 400%
-  answer: 2
-  why: 4/(4 + 1) = 0.8. The principal components are the eigenvectors of the covariance matrix. 6.15.
-- q: Why is feature scaling important for k-nearest neighbors?
-  choices:
-  - It removes the need for training data
-  - k-NN has no distances
-  - Scaling lowers k
-  - Distances are dominated by features with large numeric ranges
-  answer: 3
-  why: k-NN's notion of nearness depends entirely on the feature scales. 6.8.
+  - q: "Fit y = w x with no intercept to the points (1, 2), (2, 4), (3, 5) by least squares. What is w?"
+    choices: ["25/14, about 1.79", "11/3", "2", "5/3"]
+    answer: 0
+    why: "w = sum(x y)/sum(x^2) = (2 + 8 + 15)/14 = 25/14. 6.2."
+  - q: "A model has very low training error and much higher validation error. What is this, and what helps?"
+    choices: ["Data leakage; remove the test set", "Nothing; this is normal", "Underfitting (high bias); a bigger model", "Overfitting (high variance); more data, simpler model or regularization"]
+    answer: 3
+    why: "A large gap between training and validation error signals variance. 6.3."
+  - q: "For the same data and no intercept, ridge with penalty lambda = 14 gives which weight?"
+    choices: ["0", "25/28, about 0.89", "25/42", "25/14"]
+    answer: 1
+    why: "Ridge: w = sum(x y)/(sum(x^2) + lambda) = 25/(14 + 14). It shrinks the OLS value. 6.4."
+  - q: "What distinguishes lasso (L1) from ridge (L2) regularization?"
+    choices: ["L2 gives sparse models", "L1 never shrinks coefficients", "L1 can set coefficients exactly to zero, giving sparse models", "They are identical"]
+    answer: 2
+    why: "The L1 penalty has a corner at zero. 6.4."
+  - q: "A logistic regression coefficient is 0.69. By what factor does a one-unit increase in that feature multiply the odds?"
+    choices: ["Exactly 0.5", "About 1.69", "About 0.69", "About 2 (e^0.69)"]
+    answer: 3
+    why: "The coefficient is a change in log-odds, and exp(0.69) is about 1.99. 6.5."
+  - q: "A classifier has TP = 40, FP = 10, FN = 20, TN = 930. Which is correct?"
+    choices: ["Precision 0.67, recall 0.80, F1 0.73", "Precision 0.97, recall 0.67, F1 0.80", "Precision 0.80, recall 0.67, F1 0.73", "Precision 0.80, recall 0.80, F1 0.80"]
+    answer: 2
+    why: "Precision = 40/50, recall = 40/60, F1 = 2PR/(P + R) = 0.727. Accuracy (0.97) hides the 20 misses. 6.6."
+  - q: "With 5-fold cross-validation on 1000 samples, how many samples does each model train on?"
+    choices: ["1000", "500", "800", "200"]
+    answer: 2
+    why: "Each fold holds out 200 samples and the other 4 folds (800) train. 6.7."
+  - q: "A decision-tree node holds 6 examples of class A and 2 of class B. What is its Gini impurity?"
+    choices: ["0.375", "0.25", "0.5", "0.75"]
+    answer: 0
+    why: "1 - (0.75^2 + 0.25^2) = 1 - 0.625. A pure node has impurity 0. 6.10."
+  - q: "In a random forest each tree is trained on a bootstrap sample of n rows. About what fraction of rows is left out of a given tree (its out-of-bag rows)?"
+    choices: ["About 37%", "About 10%", "Exactly 50%", "About 63%"]
+    answer: 0
+    why: "P(row never drawn) = (1 - 1/n)^n, which tends to 1/e = 0.368. Averaging many decorrelated trees lowers variance. 6.11."
+  - q: "What does each new tree in gradient boosting with squared error fit?"
+    choices: ["The original targets again", "The residuals (negative gradient of the loss) of the current ensemble", "The predictions of the previous tree", "A random subset of the features only"]
+    answer: 1
+    why: "Boosting adds weak learners stagewise, each step a gradient step in function space. 6.12."
+  - q: "A centered data set has covariance eigenvalues 4 and 1. What fraction of variance does the first principal component explain?"
+    choices: ["50%", "25%", "80%", "400%"]
+    answer: 2
+    why: "4/(4 + 1) = 0.8. The principal components are the eigenvectors of the covariance matrix. 6.15."
+  - q: "Why is feature scaling important for k-nearest neighbors?"
+    choices: ["It removes the need for training data", "k-NN has no distances", "Scaling lowers k", "Distances are dominated by features with large numeric ranges"]
+    answer: 3
+    why: "k-NN's notion of nearness depends entirely on the feature scales. 6.8."

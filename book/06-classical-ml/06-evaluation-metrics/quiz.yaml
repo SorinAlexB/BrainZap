@@ -1,8 +1,8 @@
 # Self-check for chapter 6.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "On a data set with 2% positives, a model reaches 98% accuracy. What can you conclude?"
-    choices: ["The model is excellent", "Nothing yet: predicting 'negative' for everyone also scores 98%", "The model has 98% recall", "The model has 98% precision"]
-    answer: 1
+    choices: ["The model is excellent", "The model has 98% recall", "Nothing yet: predicting 'negative' for everyone also scores 98%", "The model has 98% precision"]
+    answer: 2
     why: "Accuracy must be compared with the majority-class baseline. On rare positives the baseline is already high, so look at the confusion matrix, precision and recall instead."
   - q: "A screening test has 90% recall and a 5% false-positive rate. The condition affects 1% of people. The test's precision is closest to:"
     choices: ["90%", "95%", "50%", "15%"]
@@ -17,8 +17,8 @@ quiz:
     answer: 0
     why: "ROC-AUC depends only on the order of the scores. Any strictly increasing transformation preserves the order. Negating the scores, a decreasing map, gives 1 - AUC."
   - q: "Model A has better ROC-AUC, model B better log-loss and Brier score. Which statement is most likely true?"
-    choices: ["B ranks cases better", "A ranks cases better, B's probabilities are closer to the observed frequencies", "A is better calibrated", "The metrics must have been computed on different data"]
-    answer: 1
+    choices: ["B ranks cases better", "A is better calibrated", "The metrics must have been computed on different data", "A ranks cases better, B's probabilities are closer to the observed frequencies"]
+    answer: 3
     why: "AUC measures ranking only. Log-loss and Brier are proper scoring rules that also reward calibration, as the class-weighted model in the chapter shows."
   - q: "A model gives random scores on a problem with 3% positives. Its average precision is about:"
     choices: ["0.5", "0.03", "0", "0.97"]

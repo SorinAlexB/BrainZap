@@ -1,28 +1,28 @@
 # Self-check for chapter 5.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A column has mean 107 and median 35. What is the most likely shape of its distribution?"
-    choices: ["Symmetric", "Long right tail or a few very large values", "Long left tail", "Uniform"]
-    answer: 1
+    choices: ["Symmetric", "Long left tail", "Uniform", "Long right tail or a few very large values"]
+    answer: 3
     why: "A few large values pull the mean up but not the median. A mean far above the median signals right skew or high outliers."
   - q: "For x symmetric around 0 and y = x squared, Pearson's r is about 0. What does that tell you?"
-    choices: ["x and y are independent", "y does not depend on x", "There is no linear relationship, although y is a function of x", "The data has an error"]
-    answer: 2
+    choices: ["x and y are independent", "There is no linear relationship, although y is a function of x", "y does not depend on x", "The data has an error"]
+    answer: 1
     why: "Pearson's r measures linear association only. A U-shaped relationship has r near 0 while being perfectly dependent. Plot the data."
   - q: "You take the log of a positive feature. Which statistic of its relationship with the target is guaranteed not to change?"
-    choices: ["Pearson's r", "Spearman's rho", "The covariance", "The regression slope"]
-    answer: 1
+    choices: ["Pearson's r", "The covariance", "Spearman's rho", "The regression slope"]
+    answer: 2
     why: "log is strictly increasing, so it keeps the ranks; Spearman's rho depends only on ranks. The other three depend on actual values."
   - q: "Treatment A has a higher success rate than B for small stones and for large stones, but a lower rate overall. What explains this?"
-    choices: ["A calculation error", "A was given far more often to the harder (large-stone) cases, so pooling mixes treatment with difficulty", "Small samples always reverse", "B is better after all"]
-    answer: 1
+    choices: ["A was given far more often to the harder (large-stone) cases, so pooling mixes treatment with difficulty", "A calculation error", "Small samples always reverse", "B is better after all"]
+    answer: 0
     why: "This is Simpson's paradox. Stone size affects both treatment choice and success; within-size comparisons remove that confounding."
   - q: "Anscombe's four datasets share mean, variance, correlation, and regression line. What is the lesson?"
-    choices: ["Those statistics are wrong", "Summary statistics can hide completely different structure; plot the data", "Use the median instead", "Use Spearman instead of Pearson"]
-    answer: 1
+    choices: ["Those statistics are wrong", "Use the median instead", "Use Spearman instead of Pearson", "Summary statistics can hide completely different structure; plot the data"]
+    answer: 3
     why: "Summaries compress the data and discard its shape. Only a plot shows the curve, the outlier, or the single high-leverage point."
   - q: "A feature has only 2 distinct values, 1.0 and 2.0, stored as float. What should you do in EDA?"
-    choices: ["Report its mean and standard deviation", "Treat it as a categorical code and compare the target across its two groups", "Drop it", "Standardize it"]
-    answer: 1
+    choices: ["Treat it as a categorical code and compare the target across its two groups", "Report its mean and standard deviation", "Drop it", "Standardize it"]
+    answer: 0
     why: "Counting distinct values reveals codes stored as numbers. For a category, compare groups (counts, group means, box plots) instead of computing a correlation as if it were a measurement."
   - q: "Why should exploratory analysis be done on the training split only?"
     choices: ["It is faster", "Choices made after looking at test data leak information, making the test score optimistic", "The test split has no labels", "pandas cannot read two splits"]

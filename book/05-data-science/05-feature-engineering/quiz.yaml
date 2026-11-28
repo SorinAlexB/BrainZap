@@ -1,8 +1,8 @@
 # Self-check for chapter 5.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You standardize every column of the full dataset, then split into train and test. What is the problem?"
-    choices: ["None: standardization has no parameters", "The mean and standard deviation were learned partly from test rows, so test information leaked into training", "Standardization must come after training", "The test set will have mean exactly 0"]
-    answer: 1
+    choices: ["None: standardization has no parameters", "Standardization must come after training", "The test set will have mean exactly 0", "The mean and standard deviation were learned partly from test rows, so test information leaked into training"]
+    answer: 3
     why: "Every learned statistic must come from training rows only. Fit the scaler on the training split (or inside a pipeline) and apply it unchanged to the rest."
   - q: "A category has 2 training rows with targets 1 and 3; the overall mean is 10. With m = 2, what is its target encoding?"
     choices: ["2", "6", "10", "4"]
@@ -13,20 +13,20 @@ quiz:
     answer: 1
     why: "Rare levels encode their own targets, which the model memorizes. Cross-fitting ensures no row's encoding uses its own target."
   - q: "Why encode month as (sin(2 pi m / 12), cos(2 pi m / 12)) instead of the number 1 to 12?"
-    choices: ["It uses fewer columns", "On the circle December and January are neighbors, and a linear model can then fit any shifted yearly cosine", "Trigonometric features are always better", "It removes the need for scaling"]
-    answer: 1
+    choices: ["It uses fewer columns", "Trigonometric features are always better", "On the circle December and January are neighbors, and a linear model can then fit any shifted yearly cosine", "It removes the need for scaling"]
+    answer: 2
     why: "As a number, 12 and 1 are maximally far apart. On the unit circle consecutive months are equally spaced, and a*cos(theta - theta0) is a linear combination of cos and sin."
   - q: "You hash a category with `hash(value) % 1024` in Python. Production predictions are garbage although offline results were fine. Why?"
-    choices: ["1024 buckets is too few", "Python's built-in hash of a string is randomized per process, so the columns differ between training and serving", "Hashing cannot be used for categories", "Modulo is lossy"]
-    answer: 1
+    choices: ["Python's built-in hash of a string is randomized per process, so the columns differ between training and serving", "1024 buckets is too few", "Hashing cannot be used for categories", "Modulo is lossy"]
+    answer: 0
     why: "String hashing is salted per process unless PYTHONHASHSEED is fixed. Use a stable hash such as MurmurHash3 (what FeatureHasher uses) or hashlib."
   - q: "Which model's predictions are unchanged if you standardize a feature?"
-    choices: ["Ridge regression", "k-nearest neighbors", "A decision tree", "Lasso"]
-    answer: 2
+    choices: ["A decision tree", "Ridge regression", "k-nearest neighbors", "Lasso"]
+    answer: 0
     why: "Tree splits depend only on the order of a feature's values. Ridge and lasso penalties and k-NN distances all depend on the feature's scale."
   - q: "y = a XOR b for two binary features. A logistic regression on one-hot a and b gets about 50% accuracy. What helps?"
-    choices: ["Standardizing a and b", "A feature cross: one-hot of the joint category a|b", "Target encoding a and b separately", "More data"]
-    answer: 1
+    choices: ["Standardizing a and b", "Target encoding a and b separately", "More data", "A feature cross: one-hot of the joint category a|b"]
+    answer: 3
     why: "XOR is not linearly separable in a and b. The cross creates one column per (a, b) pair, which makes it trivially separable."
 cards:
   - front: "The fit/transform contract"

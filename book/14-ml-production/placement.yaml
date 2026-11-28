@@ -1,83 +1,43 @@
 # Placement check for Part 14. Take it before reading the part. `answer` is the 0-based index.
 # 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
 quiz:
-- q: Two files have exactly the same bytes. What do their SHA-256 digests look like?
-  choices:
-  - Different, because of the file names
-  - Random each time you compute them
-  - Identical only if the files were created at the same time
-  - Identical
-  answer: 3
-  why: A hash is a deterministic function of the content; changing even one byte gives a completely different digest. 1.2.
-- q: You seed a pseudorandom generator with 0 and draw 3 numbers. You restart and seed with 0 again. What do you get?
-  choices:
-  - The same 3 numbers
-  - Three new numbers
-  - An error
-  - Only the first one repeats
-  answer: 0
-  why: A seeded generator is a deterministic function of its seed. 0.6.
-- q: Which is the median of the latencies [1, 2, 3, 4, 100] ms?
-  choices:
-  - 22 ms
-  - 3 ms
-  - 100 ms
-  - 4 ms
-  answer: 1
-  why: The middle of the sorted values. The mean is 22, which the outlier drags up; percentiles resist outliers. 3.4 and 5.3.
-- q: You standardize a feature using the mean and standard deviation of the whole dataset, then split into train and test. What is wrong?
-  choices:
-  - 'Test information leaked into training through the statistics: fit on the training set only'
-  - The standard deviation must be computed after the split on the test set
-  - Nothing, this is standard practice
-  - Standardization must not be used with a train/test split at all
-  answer: 0
-  why: Anything fit to data must be fit on the training split alone, or the test score is optimistic. 6.7.
-- q: You forecast next week's demand from a table with a date column. Why is a random train/test split a bad idea?
-  choices:
-  - The date column cannot be shuffled
-  - Future rows would land in training and past rows in test, leaking the future
-  - Random splits are always biased toward small classes
-  - It makes the test set too large
-  answer: 1
-  why: 'A time-ordered split mimics deployment: train on the past, test on the future. 6.19.'
-- q: What is the difference between a container image and a container?
-  choices:
-  - An image only holds the operating system kernel
-  - They are two names for the same thing
-  - An image is the immutable template (files and metadata); a container is a running instance of it
-  - A container is the template and an image is the instance
-  answer: 2
-  why: Many containers can run from one image. 14.9 builds on this.
-- q: What is the difference between latency and throughput?
-  choices:
-  - Latency is the time for one request; throughput is the number of requests completed per unit time
-  - Throughput is the size of the model; latency is its accuracy
-  - Latency is requests per second; throughput is the time for one request
-  - They are the same measure
-  answer: 0
-  why: Batching typically raises throughput at the cost of latency. 14.6.
-- q: What does pinning dependencies (for example `numpy==2.1.0` in a requirements file) buy you?
-  choices:
-  - Smaller models
-  - Automatic bug fixes
-  - 'A repeatable environment: everyone gets the same library versions'
-  - Faster training
-  answer: 2
-  why: Unpinned versions drift and can change numerical results. 0.2.
-- q: A 32-bit float (float32) carries about how many decimal digits of precision?
-  choices:
-  - '32'
-  - '3'
-  - '7'
-  - '15'
-  answer: 2
-  why: 24 significant bits give about 7.2 decimal digits. 1.7.
-- q: What does `git commit` record that a plain file copy does not?
-  choices:
-  - A compressed copy of the model
-  - Only the file names
-  - The training metrics
-  - A snapshot with a hash, an author, a message and a parent commit
-  answer: 3
-  why: Commits form a hash-linked history, which is why a commit hash can pin code. 0.2.
+  - q: "Two files have exactly the same bytes. What do their SHA-256 digests look like?"
+    choices: ["Identical", "Different, because of the file names", "Random each time you compute them", "Identical only if the files were created at the same time"]
+    answer: 0
+    why: "A hash is a deterministic function of the content; changing even one byte gives a completely different digest. 1.2."
+  - q: "You seed a pseudorandom generator with 0 and draw 3 numbers. You restart and seed with 0 again. What do you get?"
+    choices: ["Three new numbers", "The same 3 numbers", "An error", "Only the first one repeats"]
+    answer: 1
+    why: "A seeded generator is a deterministic function of its seed. 0.6."
+  - q: "Which is the median of the latencies [1, 2, 3, 4, 100] ms?"
+    choices: ["22 ms", "100 ms", "3 ms", "4 ms"]
+    answer: 2
+    why: "The middle of the sorted values. The mean is 22, which the outlier drags up; percentiles resist outliers. 3.4 and 5.3."
+  - q: "You standardize a feature using the mean and standard deviation of the whole dataset, then split into train and test. What is wrong?"
+    choices: ["The standard deviation must be computed after the split on the test set", "Nothing, this is standard practice", "Standardization must not be used with a train/test split at all", "Test information leaked into training through the statistics: fit on the training set only"]
+    answer: 3
+    why: "Anything fit to data must be fit on the training split alone, or the test score is optimistic. 6.7."
+  - q: "You forecast next week's demand from a table with a date column. Why is a random train/test split a bad idea?"
+    choices: ["The date column cannot be shuffled", "Future rows would land in training and past rows in test, leaking the future", "Random splits are always biased toward small classes", "It makes the test set too large"]
+    answer: 1
+    why: "A time-ordered split mimics deployment: train on the past, test on the future. 6.19."
+  - q: "What is the difference between a container image and a container?"
+    choices: ["An image only holds the operating system kernel", "They are two names for the same thing", "An image is the immutable template (files and metadata); a container is a running instance of it", "A container is the template and an image is the instance"]
+    answer: 2
+    why: "Many containers can run from one image. 14.9 builds on this."
+  - q: "What is the difference between latency and throughput?"
+    choices: ["Latency is the time for one request; throughput is the number of requests completed per unit time", "Throughput is the size of the model; latency is its accuracy", "Latency is requests per second; throughput is the time for one request", "They are the same measure"]
+    answer: 0
+    why: "Batching typically raises throughput at the cost of latency. 14.6."
+  - q: "What does pinning dependencies (for example `numpy==2.1.0` in a requirements file) buy you?"
+    choices: ["Smaller models", "Automatic bug fixes", "Faster training", "A repeatable environment: everyone gets the same library versions"]
+    answer: 3
+    why: "Unpinned versions drift and can change numerical results. 0.2."
+  - q: "A 32-bit float (float32) carries about how many decimal digits of precision?"
+    choices: ["32", "3", "7", "15"]
+    answer: 2
+    why: "24 significant bits give about 7.2 decimal digits. 1.7."
+  - q: "What does `git commit` record that a plain file copy does not?"
+    choices: ["A compressed copy of the model", "Only the file names", "A snapshot with a hash, an author, a message and a parent commit", "The training metrics"]
+    answer: 2
+    why: "Commits form a hash-linked history, which is why a commit hash can pin code. 0.2."

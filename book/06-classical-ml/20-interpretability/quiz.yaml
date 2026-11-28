@@ -1,36 +1,36 @@
 # Self-check for chapter 6.20. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A fully grown tree is fit on training data containing a pure-noise column. Permutation importance of that column, computed on the training rows, will most likely be"
-    choices: ["Exactly zero, because the column is noise", "Clearly positive, because the tree memorized noise that the shuffle disturbs", "Negative, because shuffling helps", "Equal to the importance of the real features"]
-    answer: 1
+    choices: ["Exactly zero, because the column is noise", "Negative, because shuffling helps", "Equal to the importance of the real features", "Clearly positive, because the tree memorized noise that the shuffle disturbs"]
+    answer: 3
     why: "The tree used the noise column for splits that fit training noise, so shuffling it hurts the training predictions. On held-out rows that dependence is gone and the importance is near zero. Use held-out data."
   - q: "Column B is an almost exact copy of column A, and the model uses both. Why does single-column permutation importance understate each of them?"
-    choices: ["Permutation importance ignores correlated columns by design", "When one column is shuffled the model still has the other copy, so the error grows less than if both were lost", "Shuffling a column always changes the loss by the same amount", "The loss is measured on the training set"]
-    answer: 1
+    choices: ["Permutation importance ignores correlated columns by design", "Shuffling a column always changes the loss by the same amount", "When one column is shuffled the model still has the other copy, so the error grows less than if both were lost", "The loss is measured on the training set"]
+    answer: 2
     why: "The surviving copy carries the information. Shuffling both columns together (a group) shows what the pair is worth."
   - q: "The partial dependence curve of feature a is flat. What can you conclude?"
-    choices: ["The model does not use a", "a has no effect on any individual prediction", "The average effect of a is flat; individual effects may still be large and cancel, so check ICE curves", "a is uncorrelated with the target"]
-    answer: 2
+    choices: ["The average effect of a is flat; individual effects may still be large and cancel, so check ICE curves", "The model does not use a", "a has no effect on any individual prediction", "a is uncorrelated with the target"]
+    answer: 0
     why: "PD is the average of the ICE curves. In y = a*b with b = +1 or -1 the effects have opposite signs and average to zero, yet a matters for every row."
   - q: "What is the Shapley value of a feature, in words?"
-    choices: ["Its coefficient in the best linear approximation of the model", "The drop in accuracy when the feature is removed and the model retrained", "Its marginal contribution to the prediction, averaged over all orderings in which features can be added", "The share of the splits that use the feature"]
-    answer: 2
+    choices: ["Its coefficient in the best linear approximation of the model", "Its marginal contribution to the prediction, averaged over all orderings in which features can be added", "The drop in accuracy when the feature is removed and the model retrained", "The share of the splits that use the feature"]
+    answer: 1
     why: "phi_j averages v(S plus j) - v(S) over orderings (equivalently, subsets with the weights |S|!(d-|S|-1)!/d!). It needs no retraining."
   - q: "For one prediction f(x) with background average v(empty), the Shapley values phi_1..phi_d satisfy which identity?"
-    choices: ["The sum of the phi_j equals f(x)", "The sum of the phi_j equals f(x) minus the average prediction on the background", "Each phi_j lies between 0 and 1", "The phi_j sum to zero"]
-    answer: 1
+    choices: ["The sum of the phi_j equals f(x)", "Each phi_j lies between 0 and 1", "The sum of the phi_j equals f(x) minus the average prediction on the background", "The phi_j sum to zero"]
+    answer: 2
     why: "This is efficiency: the contributions fully share out the gap between this prediction and the average prediction."
   - q: "For f(a, b) = a*b, x = (2, 3) and the single background row (0, 0), what are the Shapley values?"
-    choices: ["(6, 0)", "(3, 3)", "(2, 3)", "(0, 0)"]
-    answer: 1
+    choices: ["(3, 3)", "(6, 0)", "(2, 3)", "(0, 0)"]
+    answer: 0
     why: "v(empty) = v({a}) = v({b}) = 0 and v({a, b}) = 6, so each feature adds 0 when first and 6 when second: (0 + 6) / 2 = 3 each. The interaction is split equally."
   - q: "Why is exact Shapley computation impractical for 50 features, and what is the standard workaround?"
     choices: ["It needs 50 retrained models; use a smaller model", "It needs 2^50 coalitions; sample random orderings (unbiased estimates) or use a tree-specific algorithm", "The weights are not defined above 20 features; drop features", "It needs labels, which are missing"]
     answer: 1
     why: "The subset formula runs over all 2^d coalitions. Averaging marginal contributions over randomly sampled orderings gives unbiased estimates whose error shrinks like 1/sqrt(n_orderings); TreeSHAP is exact and polynomial for tree models."
   - q: "A bank finds that a model leans heavily on a feature and concludes that changing that feature for a customer will change the real outcome by the same amount. What is wrong?"
-    choices: ["Nothing: importance measures causal effect", "Importance describes the model, which may use the feature as a proxy for something else; it is not a causal effect", "Importance can only be negative", "Shapley values are only valid for linear models"]
-    answer: 1
+    choices: ["Nothing: importance measures causal effect", "Importance can only be negative", "Shapley values are only valid for linear models", "Importance describes the model, which may use the feature as a proxy for something else; it is not a causal effect"]
+    answer: 3
     why: "These methods explain the fitted model, not the world. Causal claims need a causal design, not an importance score."
 cards:
   - front: "Permutation importance"

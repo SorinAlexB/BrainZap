@@ -1,83 +1,43 @@
 # Checkpoint for Part 5. Take it from memory after the part. `answer` is the 0-based index.
 # 8 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: 'df.groupby(''g'')[''x''].mean() returns:'
-  choices:
-  - The overall mean of x
-  - One mean of x per distinct value of g
-  - A copy of df
-  - The mean of g
-  answer: 1
-  why: groupby splits rows by key, applies the mean to each group, and combines. 5.1.
-- q: Left table has keys [1, 2, 2, 3] and right has keys [2, 3, 3, 4]. How many rows does a left merge on the key return?
-  choices:
-  - '7'
-  - '3'
-  - '4'
-  - '5'
-  answer: 3
-  why: 'Key 2 gives 2*1 = 2 rows, key 3 gives 1*2 = 2 rows, key 1 stays once with NaN: 5 rows. Duplicate keys multiply. 5.1.'
-- q: You impute missing values with the column mean before splitting into train and test. What is wrong?
-  choices:
-  - Imputation must use the median
-  - Nothing, the mean is robust
-  - 'The test data influenced the training statistics: data leakage'
-  - The mean cannot be computed with missing values
-  answer: 2
-  why: Learn imputation parameters on the training split only, then apply them to the test split. 5.2 and 5.5.
-- q: Q1 = 10 and Q3 = 20. With the usual 1.5 x IQR rule, what is the upper outlier fence?
-  choices:
-  - '40'
-  - '25'
-  - '35'
-  - '30'
-  answer: 2
-  why: IQR = 10, so the fence is 20 + 1.5*10 = 35. 5.2.
-- q: 'Anscombe''s quartet is used to show that:'
-  choices:
-  - Correlation is causation
-  - Datasets with identical summary statistics can look completely different when plotted
-  - Outliers should always be deleted
-  - Medians equal means
-  answer: 1
-  why: Always plot the data, not only its summaries. 5.3 and 5.4.
-- q: Why should a bar chart's value axis start at zero?
-  choices:
-  - Bar length encodes the value, so a truncated axis exaggerates differences
-  - Software requires it
-  - Bars must be wide
-  - It makes colors accessible
-  answer: 0
-  why: Position-from-baseline is read as proportion. 5.4.
-- q: A feature is the hour of the day (0 to 23). How can you encode it so that 23 and 0 are close?
-  choices:
-  - Use one-hot of the integer as a number
-  - Use sin and cos of 2*pi*hour/24
-  - Use the raw integer
-  - Standardize the integer
-  answer: 1
-  why: A circle embedding makes the wrap-around continuous. 5.5.
-- q: Why is target encoding computed on the full dataset a leakage risk?
-  choices:
-  - Each row's own label enters its feature, so validation scores look better than they are
-  - It sorts the rows
-  - It needs a GPU
-  - It increases the number of columns
-  answer: 0
-  why: Compute it inside cross-validation folds, with smoothing. 5.5.
-- q: 'Control: 100 of 1000 converted. Treatment: 120 of 1000. A two-proportion z-test gives z = 1.43. At the 5% level (two-sided), is the difference significant?'
-  choices:
-  - It cannot be decided
-  - Yes, because 120 > 100
-  - No, since |z| < 1.96
-  - Yes, because z > 1
-  answer: 2
-  why: The pooled rate is 0.11, the standard error about 0.0140, so z = 0.02/0.0140 = 1.43, below 1.96. A/B tests need enough samples. 5.6.
-- q: Why does checking an A/B test daily and stopping at the first p < 0.05 inflate false positives?
-  choices:
-  - It reduces the sample size
-  - It violates randomization
-  - P-values change sign
-  - Each look is another chance for noise to cross the threshold
-  answer: 3
-  why: Peeking breaks the fixed-sample design; use a fixed horizon or sequential methods. 5.6.
+  - q: "df.groupby('g')['x'].mean() returns:"
+    choices: ["The overall mean of x", "One mean of x per distinct value of g", "A copy of df", "The mean of g"]
+    answer: 1
+    why: "groupby splits rows by key, applies the mean to each group, and combines. 5.1."
+  - q: "Left table has keys [1, 2, 2, 3] and right has keys [2, 3, 3, 4]. How many rows does a left merge on the key return?"
+    choices: ["7", "3", "4", "5"]
+    answer: 3
+    why: "Key 2 gives 2*1 = 2 rows, key 3 gives 1*2 = 2 rows, key 1 stays once with NaN: 5 rows. Duplicate keys multiply. 5.1."
+  - q: "You impute missing values with the column mean before splitting into train and test. What is wrong?"
+    choices: ["Imputation must use the median", "Nothing, the mean is robust", "The test data influenced the training statistics: data leakage", "The mean cannot be computed with missing values"]
+    answer: 2
+    why: "Learn imputation parameters on the training split only, then apply them to the test split. 5.2 and 5.5."
+  - q: "Q1 = 10 and Q3 = 20. With the usual 1.5 x IQR rule, what is the upper outlier fence?"
+    choices: ["40", "25", "35", "30"]
+    answer: 2
+    why: "IQR = 10, so the fence is 20 + 1.5*10 = 35. 5.2."
+  - q: "Anscombe's quartet is used to show that:"
+    choices: ["Datasets with identical summary statistics can look completely different when plotted", "Correlation is causation", "Outliers should always be deleted", "Medians equal means"]
+    answer: 0
+    why: "Always plot the data, not only its summaries. 5.3 and 5.4."
+  - q: "Why should a bar chart's value axis start at zero?"
+    choices: ["Software requires it", "Bars must be wide", "It makes colors accessible", "Bar length encodes the value, so a truncated axis exaggerates differences"]
+    answer: 3
+    why: "Position-from-baseline is read as proportion. 5.4."
+  - q: "A feature is the hour of the day (0 to 23). How can you encode it so that 23 and 0 are close?"
+    choices: ["Use one-hot of the integer as a number", "Use sin and cos of 2*pi*hour/24", "Use the raw integer", "Standardize the integer"]
+    answer: 1
+    why: "A circle embedding makes the wrap-around continuous. 5.5."
+  - q: "Why is target encoding computed on the full dataset a leakage risk?"
+    choices: ["It sorts the rows", "It needs a GPU", "Each row's own label enters its feature, so validation scores look better than they are", "It increases the number of columns"]
+    answer: 2
+    why: "Compute it inside cross-validation folds, with smoothing. 5.5."
+  - q: "Control: 100 of 1000 converted. Treatment: 120 of 1000. A two-proportion z-test gives z = 1.43. At the 5% level (two-sided), is the difference significant?"
+    choices: ["It cannot be decided", "Yes, because 120 > 100", "Yes, because z > 1", "No, since |z| < 1.96"]
+    answer: 3
+    why: "The pooled rate is 0.11, the standard error about 0.0140, so z = 0.02/0.0140 = 1.43, below 1.96. A/B tests need enough samples. 5.6."
+  - q: "Why does checking an A/B test daily and stopping at the first p < 0.05 inflate false positives?"
+    choices: ["Each look is another chance for noise to cross the threshold", "It reduces the sample size", "It violates randomization", "P-values change sign"]
+    answer: 0
+    why: "Peeking breaks the fixed-sample design; use a fixed horizon or sequential methods. 5.6."

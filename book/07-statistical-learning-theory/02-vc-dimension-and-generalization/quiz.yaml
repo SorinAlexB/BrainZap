@@ -1,28 +1,28 @@
 # Self-check for chapter 7.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You find three collinear points that half-planes in the plane cannot shatter. What can you conclude about the VC dimension of half-planes?"
-    choices: ["It is at most 2", "Nothing about the upper bound; VCdim is about the best set of a given size, and a triangle is shattered", "It is exactly 2", "It is infinite"]
-    answer: 1
+    choices: ["It is at most 2", "It is exactly 2", "Nothing about the upper bound; VCdim is about the best set of a given size, and a triangle is shattered", "It is infinite"]
+    answer: 2
     why: "VCdim(H) >= d needs one shattered set of size d. A failure on one particular set says nothing; an upper bound requires that every set of size d + 1 fails."
   - q: "A class has VC dimension 5. What does Sauer-Shelah say about the number of labellings it can produce on 100 points?"
     choices: ["Exactly 2^100", "At most sum_{i=0}^{5} C(100, i), a polynomial of degree 5 in m", "At most 100 * 5", "At least 2^5"]
     answer: 1
     why: "Sauer-Shelah bounds the growth function by sum_{i<=d} C(m, i) <= (em/d)^d, polynomial in m. It is far below 2^100."
   - q: "Which statement about the class {x -> 1[sin(theta x) > 0]} is true?"
-    choices: ["Its VC dimension is 1 because it has one parameter", "Its VC dimension is infinite, so it is not PAC learnable", "It is PAC learnable because it has one parameter", "Its VC dimension is 2"]
-    answer: 1
+    choices: ["Its VC dimension is infinite, so it is not PAC learnable", "Its VC dimension is 1 because it has one parameter", "It is PAC learnable because it has one parameter", "Its VC dimension is 2"]
+    answer: 0
     why: "Points 10^-i can be given any labels by a suitable theta, so arbitrarily large sets are shattered. By the fundamental theorem, infinite VC dimension means no PAC guarantee. Parameter count is not capacity."
   - q: "In the VC bound L_D(h) <= L_S(h) + sqrt(2d ln(em/d)/m) + sqrt(ln(1/delta)/(2m)), which h does the guarantee cover?"
-    choices: ["Only the h with smallest training error", "Only an h chosen before seeing the data", "Every h in H simultaneously, including one chosen after seeing the data", "Only h with zero training error"]
-    answer: 2
+    choices: ["Only the h with smallest training error", "Only an h chosen before seeing the data", "Only h with zero training error", "Every h in H simultaneously, including one chosen after seeing the data"]
+    answer: 3
     why: "It is a uniform bound: with probability 1 - delta it holds for all h at once, which is why it applies to whatever h the algorithm picks from S."
   - q: "A ResNet with 25 million parameters reaches 95% test accuracy on 50,000 images, yet its VC bound is vacuous. What is the right reading?"
-    choices: ["The test accuracy must be wrong", "VC theory is wrong", "The VC bound is a worst case over the whole class and all distributions; it cannot capture what the training algorithm and data make likely", "The network has small VC dimension"]
-    answer: 2
+    choices: ["The VC bound is a worst case over the whole class and all distributions; it cannot capture what the training algorithm and data make likely", "The test accuracy must be wrong", "VC theory is wrong", "The network has small VC dimension"]
+    answer: 0
     why: "Zhang et al. (2017) showed such networks can fit random labels, so class-only bounds must be large. Explaining their generalization needs data- or algorithm-dependent tools."
   - q: "For agnostic learning of a class with VC dimension d, how does the sample complexity scale?"
-    choices: ["Theta((d + ln(1/delta)) / eps^2)", "Theta(2^d / eps)", "Theta(d^2 / eps)", "Theta(ln d / eps)"]
-    answer: 0
+    choices: ["Theta(2^d / eps)", "Theta((d + ln(1/delta)) / eps^2)", "Theta(d^2 / eps)", "Theta(ln d / eps)"]
+    answer: 1
     why: "The fundamental theorem gives matching upper and lower bounds C1 (d + ln(1/delta))/eps^2 <= m <= C2 (d + ln(1/delta))/eps^2 in the agnostic case."
 cards:
   - front: "H shatters a set C"

@@ -5,36 +5,36 @@ quiz:
     answer: 1
     why: "Near-uniform predictions give the true class probability 1/10, and -ln(1/10) = ln 10 = 2.303. A much larger value means over-confident random logits; a loss of 0 is impossible before learning."
   - q: "You cannot drive the loss on one batch of 16 examples to nearly 0 with a 64-unit network. What is the most useful conclusion?"
-    choices: ["The model needs regularization", "There is probably a wiring bug (loss, labels, optimizer, shapes) or a learning rate far off", "You need more training data", "Validation accuracy will be fine anyway"]
-    answer: 1
+    choices: ["There is probably a wiring bug (loss, labels, optimizer, shapes) or a learning rate far off", "The model needs regularization", "You need more training data", "Validation accuracy will be fine anyway"]
+    answer: 0
     why: "A network with thousands of parameters can memorize 16 examples, so failure points to a bug or a bad learning rate. Regularization and more data are about generalization, which this test does not involve."
   - q: "In a learning-rate range test the smoothed loss is lowest at lr = 0.3 and explodes at 1.0. A common rule of thumb for the training rate is:"
-    choices: ["1.0, the largest rate that did not yet fail", "0.3, the lowest-loss point", "About 0.03, a factor of 10 below the lowest-loss point", "10^-5, the smallest rate in the sweep"]
-    answer: 2
+    choices: ["1.0, the largest rate that did not yet fail", "0.3, the lowest-loss point", "10^-5, the smallest rate in the sweep", "About 0.03, a factor of 10 below the lowest-loss point"]
+    answer: 3
     why: "The minimum of the sweep is already close to instability, because the loss in the sweep reflects a rate that was still rising. Backing off by about 10 gives a stable rate in the right range."
   - q: "What does linear warmup do in the schedule used in this chapter, with W warmup steps and base rate b?"
-    choices: ["Keeps the rate at b and lowers it after W steps", "Raises the rate from b/W at the first step to b at step W - 1", "Starts at b and doubles it every W steps", "Applies cosine decay for the first W steps"]
-    answer: 1
+    choices: ["Keeps the rate at b and lowers it after W steps", "Starts at b and doubles it every W steps", "Raises the rate from b/W at the first step to b at step W - 1", "Applies cosine decay for the first W steps"]
+    answer: 2
     why: "The rate at step t is b (t + 1) / W for t < W, which is b/W at the first step and b at the last warmup step. It guards against large early updates when gradient and optimizer statistics are unreliable."
   - q: "Training loss 0.01, validation loss 0.60, and validation loss started to rise after step 200. The best reading is:"
-    choices: ["Underfitting: use a bigger model", "Learning rate too small", "Overfitting: consider more data, regularization or early stopping", "A bug in the loss function"]
-    answer: 2
+    choices: ["Underfitting: use a bigger model", "Learning rate too small", "A bug in the loss function", "Overfitting: consider more data, regularization or early stopping"]
+    answer: 3
     why: "A tiny training loss with a much larger validation loss that rises is the overfitting signature. Underfitting would show a high training loss too; a loss bug would show up in the overfit-one-batch test."
   - q: "You forget `optimizer.zero_grad()` in a training loop. What do you most likely observe in the logged global gradient norm?"
     choices: ["It stays exactly 0", "It grows steadily because gradients accumulate across steps", "It becomes NaN at the first step", "Nothing changes; PyTorch resets gradients automatically"]
     answer: 1
     why: "`backward()` adds into `.grad`; without a reset the gradient is a growing sum of past gradients, so its norm climbs and the effective step size grows."
   - q: "Validation accuracy fluctuates between evaluations of the same trained network with dropout, and the same image gets different outputs on two calls. The likely bug:"
-    choices: ["The learning rate is too high", "Evaluation is running with the model in train mode", "Cross-entropy was given probabilities", "The data were not shuffled"]
-    answer: 1
+    choices: ["The learning rate is too high", "Cross-entropy was given probabilities", "Evaluation is running with the model in train mode", "The data were not shuffled"]
+    answer: 2
     why: "Dropout is random in train mode. `model.eval()` (with `torch.no_grad()`) makes the forward pass deterministic. The other bugs affect training, not repeatability of a forward pass."
   - q: "Gradient clipping to norm c rescales the gradient when its norm exceeds c. What happens to its direction?"
-    choices: ["It is changed towards the largest coordinate", "It is unchanged; only the length is capped", "It is set to zero for the largest layer", "It is rotated randomly"]
-    answer: 1
+    choices: ["It is unchanged; only the length is capped", "It is changed towards the largest coordinate", "It is set to zero for the largest layer", "It is rotated randomly"]
+    answer: 0
     why: "Clipping multiplies the whole gradient by min(1, c/(norm + eps)), a scalar, so the direction is kept. Clipping each coordinate separately would change the direction, but that is a different method."
   - q: "A regression model outputs shape (n, 1), the targets have shape (n,), and `mse_loss` gives only a warning. What happens?"
-    choices: ["It raises an error and stops", "Predictions and targets are compared elementwise as intended", "They broadcast to (n, n), and the model learns roughly the mean of the targets", "The loss is silently halved"]
-    answer: 2
+    choices: ["It raises an error and stops", "They broadcast to (n, n), and the model learns roughly the mean of the targets", "Predictions and targets are compared elementwise as intended", "The loss is silently halved"]
+    answer: 1
     why: "Broadcasting pairs every prediction with every target. The best prediction for that loss is the target mean, so the model ignores its input; the loss equals the variance of the targets."
 cards:
   - front: "Cross-entropy of a uniform prediction over K classes"

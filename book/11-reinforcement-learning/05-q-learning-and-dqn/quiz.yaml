@@ -13,20 +13,20 @@ quiz:
     answer: 1
     why: "Q-learning's values assume no exploration, so the edge looks fine, but the agent still acts epsilon-greedily while learning. Its greedy policy is the better one."
   - q: "Why does a DQN sample minibatches at random from a replay buffer instead of using the latest transitions in order?"
-    choices: ["To make the network smaller", "Consecutive transitions are highly correlated; random sampling breaks that and lets each transition be reused", "Because Q-learning requires random actions", "To remove the need for a target network"]
-    answer: 1
+    choices: ["Consecutive transitions are highly correlated; random sampling breaks that and lets each transition be reused", "To make the network smaller", "Because Q-learning requires random actions", "To remove the need for a target network"]
+    answer: 0
     why: "Training on correlated sequences makes updates move in one direction and forget older situations. Replay also improves data efficiency. It does not replace the target network, which fixes a different problem."
   - q: "What does the target network do?"
-    choices: ["Chooses the exploration rate", "Provides the bootstrapped target from weights that are copied from the online network only every C steps, so the target does not move at every update", "Stores transitions", "Computes the gradient"]
-    answer: 1
+    choices: ["Chooses the exploration rate", "Stores transitions", "Provides the bootstrapped target from weights that are copied from the online network only every C steps, so the target does not move at every update", "Computes the gradient"]
+    answer: 2
     why: "Without it, each update to the online network changes its own regression target, which can cause oscillation or divergence."
   - q: "An episode in a DQN agent is stopped by a 500-step time limit while the pole is still upright. What should be stored as `done` for the last transition?"
-    choices: ["1, since the episode ended", "0, since the state is not terminal and the target should still bootstrap", "Either one, it makes no difference", "The reward"]
-    answer: 1
+    choices: ["1, since the episode ended", "Either one, it makes no difference", "The reward", "0, since the state is not terminal and the target should still bootstrap"]
+    answer: 3
     why: "Setting done = 1 would say that the value after the cut is 0, teaching the network that surviving to step 500 is worth nothing more. A time limit is a truncation, not a terminal state."
   - q: "Why does Double DQN choose the next action with the online network and evaluate it with the target network?"
-    choices: ["To make training faster", "A max over noisy value estimates is biased upward; splitting selection and evaluation reduces that overestimation", "To avoid using a replay buffer", "To make the policy stochastic"]
-    answer: 1
+    choices: ["To make training faster", "To avoid using a replay buffer", "A max over noisy value estimates is biased upward; splitting selection and evaluation reduces that overestimation", "To make the policy stochastic"]
+    answer: 2
     why: "E[max of noisy estimates] is at least the max of the expectations. If the estimate that picks the action is not the one that scores it, the error that made an action look best is not also counted as its value."
 cards:
   - front: "Q-learning update"

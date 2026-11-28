@@ -1,28 +1,28 @@
 # Self-check for chapter 2.12. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You have reduced a differential to df = tr(B dX). In this book's layout, what is the gradient of f with respect to X?"
-    choices: ["B", "Bᵀ", "tr(B)", "BᵀB"]
-    answer: 1
+    choices: ["B", "tr(B)", "BᵀB", "Bᵀ"]
+    answer: 3
     why: "The pairing rule is df = tr(Gᵀ dX) with G the gradient, so Gᵀ = B and G = Bᵀ. Answering B is exactly the layout confusion the chapter warns about."
   - q: "A is a 3 x 3 matrix that is not symmetric. What is the gradient of xᵀA x?"
-    choices: ["2 A x", "A x", "(A + Aᵀ) x", "2 Aᵀx"]
-    answer: 2
+    choices: ["2 A x", "(A + Aᵀ) x", "A x", "2 Aᵀx"]
+    answer: 1
     why: "df = dxᵀA x + xᵀA dx = xᵀ (Aᵀ + A) dx. Only for symmetric A does it reduce to 2 A x."
   - q: "What is the gradient of log|det X| with respect to an invertible X?"
     choices: ["X⁻¹ transposed", "det(X) X⁻¹", "Xᵀ", "1 / det(X)"]
     answer: 0
     why: "Jacobi's formula gives d log|det X| = tr(X⁻¹ dX), so the gradient is (X⁻¹)ᵀ. The adjugate det(X) X⁻ᵀ is the gradient of det X itself, not of its log."
   - q: "For logits z and a one-hot label y, what is the gradient of the softmax cross-entropy loss with respect to z?"
-    choices: ["y − softmax(z)", "softmax(z) − y", "-y / softmax(z)", "softmax(z) (1 - softmax(z))"]
-    answer: 1
+    choices: ["y − softmax(z)", "-y / softmax(z)", "softmax(z) − y", "softmax(z) (1 - softmax(z))"]
+    answer: 2
     why: "L = -y.z + logsumexp(z), and the gradient of logsumexp is softmax. -y / p is the gradient with respect to the probabilities p, not the logits."
   - q: "In Y = XWᵀ + b with upstream gradient G = dL/dY, what is dL/dW?"
     choices: ["XᵀG", "GᵀX", "G W", "WᵀG"]
     answer: 1
     why: "W has shape (dₒᵤₜ, dᵢₙ), and GᵀX is (dₒᵤₜ, n)(n, dᵢₙ). XᵀG has the transposed shape (dᵢₙ, dₒᵤₜ), which is the answer for the other layout Y = X W."
   - q: "Which trace manipulation is NOT valid in general?"
-    choices: ["tr(ABC) = tr(CAB)", "tr(A) = tr(Aᵀ)", "tr(ABC) = tr(BAC)", "tr(A + B) = tr(A) + tr(B)"]
-    answer: 2
+    choices: ["tr(ABC) = tr(BAC)", "tr(ABC) = tr(CAB)", "tr(A) = tr(Aᵀ)", "tr(A + B) = tr(A) + tr(B)"]
+    answer: 0
     why: "Only cyclic rotations preserve the trace. Swapping two factors changes the product, and in general its trace."
   - q: "Setting the gradient of ‖Xw − y‖² + lam ‖w‖² to zero gives which equation?"
     choices: ["XᵀX w = Xᵀy", "(XᵀX + lam I) w = Xᵀy", "(XXᵀ + lam I) w = y", "X w = y"]

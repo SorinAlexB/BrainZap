@@ -13,26 +13,25 @@ quiz:
     answer: 1
     why: "The contrapositive (not q -> not p) is equivalent to p -> q. Choice 0 is the converse and choice 2 the inverse; neither follows."
   - q: "What is the negation of 'for every input x, the network's output is in [0, 1]'?"
-    choices: ["For every input x, the output is outside [0, 1]", "There is an input x whose output is outside [0, 1]", "There is no input x whose output is in [0, 1]", "For some input x, the output is in [0, 1]"]
-    answer: 1
+    choices: ["For every input x, the output is outside [0, 1]", "There is no input x whose output is in [0, 1]", "There is an input x whose output is outside [0, 1]", "For some input x, the output is in [0, 1]"]
+    answer: 2
     why: "not (for all x, P(x)) = there exists x with not P(x). One counterexample is enough to break a 'for all' claim."
   - q: "A team of 4 is chosen from 12 people, with no roles. How many teams are possible?"
-    choices: ["12^4 = 20,736", "12!/8! = 11,880", "C(12, 4) = 495", "4! = 24"]
-    answer: 2
+    choices: ["12^4 = 20,736", "C(12, 4) = 495", "12!/8! = 11,880", "4! = 24"]
+    answer: 1
     why: "Order does not matter, so it is a combination: 11,880 ordered selections divided by the 4! = 24 orderings of each team."
   - q: "You hash 5,000 distinct words into 2^20 (about one million) buckets with a good hash function. What should you expect?"
-    choices: ["No collisions, since there are far more buckets than words", "Almost certainly at least one collision", "Exactly one collision", "Collisions only if two words are equal"]
-    answer: 1
+    choices: ["Almost certainly at least one collision", "No collisions, since there are far more buckets than words", "Exactly one collision", "Collisions only if two words are equal"]
+    answer: 0
     why: "Birthday problem: collisions become likely around 1.18 * sqrt(2^20) ~ 1,206 items. At 5,000 items the expected number of colliding pairs is about 5000^2 / (2 * 2^20), roughly 12."
   - q: "Python's all([]) returns True. Why is that the right answer?"
-    choices: ["It is a bug kept for compatibility", "A 'for all' statement over an empty collection has no counterexample, so it is vacuously true", "Empty lists are truthy", "all() ignores its argument when it is empty"]
-    answer: 1
+    choices: ["It is a bug kept for compatibility", "Empty lists are truthy", "all() ignores its argument when it is empty", "A 'for all' statement over an empty collection has no counterexample, so it is vacuously true"]
+    answer: 3
     why: "not all(xs) would mean some element is false, and there is no element. Matching this, any([]) is False: there is no element that is true."
   - q: "Over the integers, which statement is true?"
     choices: ["There is a y such that for all x, x < y", "For all x there is a y such that x < y", "Both statements are true, since the quantifiers can be swapped", "Neither statement is true"]
     answer: 1
     why: "In 'for all x there is a y' the y may depend on x: take y = x + 1. In 'there is a y for all x' one y must beat every integer, and there is no largest integer. Swapping a for-all and a there-exists changes the meaning."
-
 cards:
   - front: "Inclusion-exclusion for two sets"
     back: "|A u B| = |A| + |B| - |A n B|"

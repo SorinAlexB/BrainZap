@@ -1,32 +1,32 @@
 # Self-check for chapter 13.13. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A model answers 'The answer is 57.' and the reference is '57'. What are exact match and token F1 after SQuAD normalization?"
-    choices: ["EM 1, F1 1", "EM 0, F1 0.5", "EM 0, F1 0.25", "EM 0, F1 0"]
-    answer: 1
+    choices: ["EM 1, F1 1", "EM 0, F1 0.25", "EM 0, F1 0", "EM 0, F1 0.5"]
+    answer: 3
     why: "Normalized prediction is 'answer is 57' (3 tokens). Overlap 1: precision 1/3, recall 1, F1 = 2(1/3)(1)/(4/3) = 0.5. The strings differ, so EM is 0."
   - q: "Your eval has 200 questions and accuracy is about 90%. Roughly how wide is the 95% confidence interval?"
-    choices: ["+/- 0.4 points", "+/- 4 points", "+/- 15 points", "It has no uncertainty; every question was scored"]
-    answer: 1
+    choices: ["+/- 0.4 points", "+/- 15 points", "+/- 4 points", "It has no uncertainty; every question was scored"]
+    answer: 2
     why: "1.96 * sqrt(0.9 * 0.1 / 200) = 0.042. The score estimates performance on the population the questions were drawn from."
   - q: "Why compare two prompt versions with a paired bootstrap of per-example differences rather than two separate confidence intervals?"
     choices: ["It is faster", "Both versions answer the same questions and their errors are correlated; pairing removes the shared difficulty and gives a narrower, correct interval", "Separate intervals are always wrong", "Pairing increases the sample size"]
     answer: 1
     why: "Hard questions are hard for both versions. The variance of the difference is smaller than the sum of variances when the two are positively correlated."
   - q: "A pairwise judge picks answer A when A is shown first and answer B when B is shown first. What is this?"
-    choices: ["Verbosity bias", "Position bias; count the pair as a tie or average both orders", "Self-preference", "Good calibration"]
-    answer: 1
+    choices: ["Position bias; count the pair as a tie or average both orders", "Verbosity bias", "Self-preference", "Good calibration"]
+    answer: 0
     why: "The verdict depends on order, not content. Running both orders exposes it."
   - q: "A judge agrees with human labels 90% of the time, but 90% of all answers are correct and the judge passes everything. What is Cohen's kappa?"
     choices: ["0.9", "0", "1", "0.5"]
     answer: 1
     why: "Expected chance agreement p_e is 0.9 * 1 + 0.1 * 0 = 0.9, observed p_o = 0.9, so kappa = (0.9 - 0.9) / (1 - 0.9) = 0. The judge adds nothing."
   - q: "Accuracy rose from 87% to 90%, but 16 examples that used to pass now fail. What should a regression gate do?"
-    choices: ["Pass, because the mean went up", "Report the regressed examples (and slices) for review, and fail if the paired CI says the change could be negative", "Delete the failing examples", "Retrain the judge"]
-    answer: 1
+    choices: ["Report the regressed examples (and slices) for review, and fail if the paired CI says the change could be negative", "Pass, because the mean went up", "Delete the failing examples", "Retrain the judge"]
+    answer: 0
     why: "Averages hide regressions. A good gate surfaces every newly failing example and uses the paired interval to decide."
   - q: "An agent succeeds on a task 80% of the time per run. What is pass^4, the chance it succeeds on all of 4 runs?"
-    choices: ["About 0.998", "0.8", "About 0.41", "0.2"]
-    answer: 2
+    choices: ["About 0.998", "About 0.41", "0.8", "0.2"]
+    answer: 1
     why: "0.8^4 = 0.4096. pass^k measures reliability; pass@4 = 1 - 0.2^4 = 0.998 measures capability."
 cards:
   - front: "Token F1 (SQuAD)"

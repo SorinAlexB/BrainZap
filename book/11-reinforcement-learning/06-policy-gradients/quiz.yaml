@@ -1,8 +1,8 @@
 # Self-check for chapter 11.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In the derivation of the policy gradient, why do the transition probabilities P(s' | s, a) disappear from the gradient?"
-    choices: ["They are assumed to be deterministic", "log p(tau) is a sum of terms, and only the log pi_theta(a | s) terms depend on theta, so the others have zero gradient", "They are replaced by a learned model", "They cancel against the reward"]
-    answer: 1
+    choices: ["They are assumed to be deterministic", "They are replaced by a learned model", "log p(tau) is a sum of terms, and only the log pi_theta(a | s) terms depend on theta, so the others have zero gradient", "They cancel against the reward"]
+    answer: 2
     why: "log p(tau) = log p(S_0) + sum_t [log pi(A_t | S_t) + log P(S_{t+1} | S_t, A_t)]. Only the policy terms contain theta. The environment can be stochastic and unknown; REINFORCE never needs its model."
   - q: "What does the identity grad p = p grad log p let us do?"
     choices: ["Turn the gradient of an expectation into an expectation of a gradient-weighted quantity that can be sampled", "Avoid computing returns", "Make the policy deterministic", "Remove the need for exploration"]
@@ -13,24 +13,24 @@ quiz:
     answer: 1
     why: "log pi_a = theta_a - log sum_j exp(theta_j). The derivative of the first term is the one-hot vector, and that of the log-sum-exp is pi. Taking action a raises its logit and lowers the others in proportion to their probabilities."
   - q: "Why does subtracting b(s) from the return leave the expected policy gradient unchanged?"
-    choices: ["Because b(s) is small", "Because sum_a pi(a | s) grad log pi(a | s) = grad sum_a pi(a | s) = grad 1 = 0, so b(s) times it has zero mean", "Because the returns are normalised", "Because the gradient is clipped"]
-    answer: 1
+    choices: ["Because b(s) is small", "Because the returns are normalised", "Because the gradient is clipped", "Because sum_a pi(a | s) grad log pi(a | s) = grad sum_a pi(a | s) = grad 1 = 0, so b(s) times it has zero mean"]
+    answer: 3
     why: "The expected score is zero for every state. A baseline that does not depend on the action is a constant in that expectation, so it multiplies zero. If b depended on the action the argument would fail."
   - q: "On a bandit, a baseline that equals the true mean reward of the arm that was pulled, b = mu_A, is used. What happens?"
-    choices: ["The variance is minimal and the gradient is unbiased", "The expected update is zero: the baseline depends on the action, and it cancels the very signal being estimated", "Nothing changes", "The policy becomes deterministic"]
-    answer: 1
+    choices: ["The expected update is zero: the baseline depends on the action, and it cancels the very signal being estimated", "The variance is minimal and the gradient is unbiased", "Nothing changes", "The policy becomes deterministic"]
+    answer: 0
     why: "E[(R - mu_A)(e_A - pi)] = sum_a pi_a (mu_a - mu_a)(e_a - pi) = 0. A baseline may depend on the state but not on the action taken."
   - q: "All rewards in a bandit are shifted up by 10. Which statement is true for the estimator R (e_A - pi) without a baseline?"
-    choices: ["Its mean and variance both stay the same", "Its mean stays the same (the exact gradient is unchanged) but its variance grows a lot", "Its mean grows by 10", "It becomes biased"]
-    answer: 1
+    choices: ["Its mean and variance both stay the same", "Its mean grows by 10", "Its mean stays the same (the exact gradient is unchanged) but its variance grows a lot", "It becomes biased"]
+    answer: 2
     why: "J - mu_k does not change when every mean moves by 10, so the exact gradient is the same, and so is the unbaselined mean. Each sample is multiplied by about 10 more, which inflates the variance."
   - q: "Why is the return-to-go G_t used in front of the score of A_t rather than the full-episode return?"
     choices: ["The full return is biased", "Rewards before step t cannot depend on A_t; they have zero expected contribution and only add variance", "The full return is more expensive to compute", "Future rewards do not matter"]
     answer: 1
     why: "Both are unbiased. E[R_k grad log pi(A_t | S_t)] = 0 for k before t, so dropping those terms keeps the mean and lowers the variance."
   - q: "REINFORCE collects a batch of episodes, makes five gradient steps on it and then keeps using the same batch. What is wrong?"
-    choices: ["Nothing, REINFORCE is off-policy", "The gradient formula is an expectation under the current policy; after the first step the data come from an older policy and the estimate is biased unless corrected", "The learning rate must be larger", "A baseline is required"]
-    answer: 1
+    choices: ["Nothing, REINFORCE is off-policy", "The learning rate must be larger", "A baseline is required", "The gradient formula is an expectation under the current policy; after the first step the data come from an older policy and the estimate is biased unless corrected"]
+    answer: 3
     why: "The estimator is on-policy. Reusing data needs importance weights or a constraint on how far the policy moves, which is what PPO's clipping provides."
 cards:
   - front: "Log-derivative trick"

@@ -1,32 +1,32 @@
 # Self-check for chapter 14.8. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A model's inputs have the same distribution as in training, but the relationship between inputs and the outcome has reversed. Which kind of drift is this and which monitor can see it?"
-    choices: ["Covariate shift; a KS test on each feature", "Label shift; PSI on the predictions", "Concept drift; only a comparison with outcomes (labels or a proxy) can see it", "No drift, because P(x) is unchanged"]
-    answer: 2
+    choices: ["Covariate shift; a KS test on each feature", "Concept drift; only a comparison with outcomes (labels or a proxy) can see it", "Label shift; PSI on the predictions", "No drift, because P(x) is unchanged"]
+    answer: 1
     why: "Concept drift is a change in P(y given x). Every input test compares P(x) and stays quiet. Quality metrics computed from labels, or a proxy for them, are the direct detector."
   - q: "PSI is computed as the sum over bins of (a - e) * ln(a / e). Which statement about it is true?"
-    choices: ["It can be negative when the new share is below the reference share", "It equals KL(a||e) + KL(e||a), so it is symmetric and never negative", "It needs labels", "It is a p-value"]
-    answer: 1
+    choices: ["It equals KL(a||e) + KL(e||a), so it is symmetric and never negative", "It can be negative when the new share is below the reference share", "It needs labels", "It is a p-value"]
+    answer: 0
     why: "(a - e) and ln(a/e) always have the same sign, so each term is at least 0. Splitting the product gives the sum of both KL directions, which is why swapping the samples leaves it unchanged. It is a distance-like score, not a probability."
   - q: "Two windows of 200 rows each come from the same distribution. About what PSI (10 bins) do you expect on average?"
-    choices: ["Exactly 0", "About 0.09", "About 0.9", "About 0.01"]
-    answer: 1
+    choices: ["Exactly 0", "About 0.9", "About 0.09", "About 0.01"]
+    answer: 2
     why: "The noise floor is about (B - 1)(1/n + 1/m) = 9 * 2/200 = 0.09, so a fixed 0.1 threshold would almost always be near an alarm with windows that small."
   - q: "With 100,000 rows in each sample, a two-sample KS test gives p = 1e-9 for a feature whose mean moved by 0.02 standard deviations. What is the best conclusion?"
-    choices: ["The model must be retrained now", "The distribution changed, but the effect is tiny; look at D or PSI and the model's quality before acting", "The test is broken", "The p-value should be 0 so there is a bug"]
-    answer: 1
+    choices: ["The model must be retrained now", "The test is broken", "The p-value should be 0 so there is a bug", "The distribution changed, but the effect is tiny; look at D or PSI and the model's quality before acting"]
+    answer: 3
     why: "Large samples detect negligible differences. The p-value measures evidence of a change, not its size. Alert on an effect size and confirm with outcome metrics."
   - q: "You monitor 20 independent features with a KS test at the 5% level each, and nothing has changed. About how often does at least one feature fire in a window?"
-    choices: ["5%", "About 36%", "About 64%", "100%"]
-    answer: 2
+    choices: ["About 64%", "5%", "About 36%", "100%"]
+    answer: 0
     why: "1 - 0.95^20 is about 0.64. Correct the level (Bonferroni divides it by 20) or alert on the fraction of drifted features."
   - q: "The KL divergence between a reference histogram and a new histogram is infinite. What is the most likely cause?"
-    choices: ["The distributions are very far apart in the mean", "The reference histogram has an empty bin where the new data has mass", "The histograms have too many bins on the left", "KL is always infinite for histograms"]
-    answer: 1
+    choices: ["The distributions are very far apart in the mean", "The histograms have too many bins on the left", "The reference histogram has an empty bin where the new data has mass", "KL is always infinite for histograms"]
+    answer: 2
     why: "KL(p||q) sums p ln(p/q), which is infinite when q = 0 and p > 0. Use PSI with a probability floor, or Jensen-Shannon, which compares each histogram with their average and is at most ln 2."
   - q: "After a marketing campaign, PSI on 'age' is 0.9 but the model's accuracy on newly labelled data went up. What does this show?"
-    choices: ["The PSI computation is wrong", "Input drift is not the same as model damage: the shifted inputs may be easier", "Accuracy cannot change under covariate shift", "The model should be retrained immediately"]
-    answer: 1
+    choices: ["The PSI computation is wrong", "Accuracy cannot change under covariate shift", "The model should be retrained immediately", "Input drift is not the same as model damage: the shifted inputs may be easier"]
+    answer: 3
     why: "Drift measures that the inputs moved, not that the model got worse. Shifted inputs can fall farther from the decision boundary. Use outcome metrics to decide whether to act."
   - q: "Why must PSI bin edges come from the reference sample and not be recomputed on each new window?"
     choices: ["To save time", "Edges fitted on the new window make every window look like a uniform histogram and hide the shift", "Because quantiles are undefined for small windows", "PSI requires equal bin widths"]

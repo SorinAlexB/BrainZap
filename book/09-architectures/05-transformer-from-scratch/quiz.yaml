@@ -1,16 +1,16 @@
 # Self-check for chapter 9.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "To train the decoder to output the target y_1 y_2 y_3, what is it fed as input?"
-    choices: ["y_1 y_2 y_3", "BOS y_1 y_2", "y_2 y_3 EOS", "Only BOS, and its own predictions are appended during training"]
-    answer: 1
+    choices: ["BOS y_1 y_2", "y_1 y_2 y_3", "y_2 y_3 EOS", "Only BOS, and its own predictions are appended during training"]
+    answer: 0
     why: "Teacher forcing feeds the target shifted right with BOS in front, so position i predicts y_i having seen only BOS and y_1..y_{i-1}. Feeding the unshifted target lets each position copy its own answer."
   - q: "Your encoder-decoder reaches near-zero training loss within a few hundred steps but greedy generation produces garbage. What is the most likely bug?"
     choices: ["The learning rate is too small", "The decoder self-attention has no causal mask, so each position can read the token it should predict", "The encoder has too few layers", "Layer norm is applied after the residual add"]
     answer: 1
     why: "Without the causal mask, position i sees y_i in the (shifted) input at position i+1 and copies it. At generation time that future token does not exist yet."
   - q: "Which line is a pre-LN residual block?"
-    choices: ["x = LN(x + f(x))", "x = x + f(LN(x))", "x = LN(f(x))", "x = f(x + LN(x))"]
-    answer: 1
+    choices: ["x = LN(x + f(x))", "x = LN(f(x))", "x = f(x + LN(x))", "x = x + f(LN(x))"]
+    answer: 3
     why: "Pre-LN normalizes the input of the sublayer and leaves the residual path untouched, plus a final LN after the stack. LN(x + f(x)) is the paper's post-LN form."
   - q: "You double the number of heads in a layer from 4 to 8 while keeping d_model = 64. How does its parameter count change?"
     choices: ["It doubles", "It halves", "It stays the same", "It grows by 4 times d_model"]
@@ -21,16 +21,16 @@ quiz:
     answer: 1
     why: "Each (sin, cos) pair contributes sin(p w)sin((p+k) w) + cos(p w)cos((p+k) w) = cos(k w), which does not involve p. It equals d/2 only at k = 0."
   - q: "In a decoder layer's cross-attention, where do the queries, keys and values come from?"
-    choices: ["All three from the encoder output", "Queries from the decoder, keys and values from the encoder output", "Queries from the encoder output, keys and values from the decoder", "All three from the decoder"]
-    answer: 1
+    choices: ["All three from the encoder output", "Queries from the encoder output, keys and values from the decoder", "Queries from the decoder, keys and values from the encoder output", "All three from the decoder"]
+    answer: 2
     why: "Each target position asks a question (query) and looks it up in the source memory (keys and values). This is how output position i finds source position 7 - i in the reversal task."
   - q: "Without positional encodings, the chapter's model learns digit reversal only to about 21% token accuracy. Why not to 10%, the chance level?"
-    choices: ["The embeddings secretly encode position", "The decoder knows which digits occur in the source, and its causal mask lets a position count how many tokens precede it", "Layer norm adds position information", "Greedy decoding corrects errors"]
-    answer: 1
+    choices: ["The decoder knows which digits occur in the source, and its causal mask lets a position count how many tokens precede it", "The embeddings secretly encode position", "Layer norm adds position information", "Greedy decoding corrects errors"]
+    answer: 0
     why: "Attention over an unordered bag of digits still reveals which digits are present, and the number of visible tokens under a causal mask gives the decoder weak position information. The encoder, without a mask, has none."
   - q: "Why does greedy_decode call the decoder once per generated token instead of once for the whole output?"
-    choices: ["To save memory", "Each new input token is the model's own previous prediction, which does not exist until the previous step has run", "Because the encoder must be rerun for each token", "PyTorch cannot run the decoder on more than one position"]
-    answer: 1
+    choices: ["To save memory", "Because the encoder must be rerun for each token", "PyTorch cannot run the decoder on more than one position", "Each new input token is the model's own previous prediction, which does not exist until the previous step has run"]
+    answer: 3
     why: "During training the correct previous tokens are known (teacher forcing); during generation they must be produced first. The encoder output is computed once and reused."
 cards:
   - front: "Encoder layer (post-LN, Vaswani et al. 2017)"

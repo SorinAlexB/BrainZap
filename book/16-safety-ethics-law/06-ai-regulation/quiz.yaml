@@ -2,68 +2,40 @@
 # Facts are as of mid-2026; the AI Act timeline in particular may have been amended.
 quiz:
   - q: "A US start-up with no EU office sells a CV-ranking tool to a German employer. Can the EU AI Act apply to it?"
-    choices:
-      - "No, only companies established in the EU are covered"
-      - "Yes, the Act reaches providers who place systems on the EU market, and systems whose output is used in the Union"
-      - "Only if the start-up has more than 250 employees"
-      - "Only if the tool uses a general-purpose model"
-    answer: 1
+    choices: ["No, only companies established in the EU are covered", "Only if the start-up has more than 250 employees", "Only if the tool uses a general-purpose model", "Yes, the Act reaches providers who place systems on the EU market, and systems whose output is used in the Union"]
+    answer: 3
     why: "Article 2 gives the Act extraterritorial reach: it applies to providers placing AI systems on the EU market regardless of where they are established, and to third-country providers and deployers when the output is used in the Union."
   - q: "How does the AI Act decide the tier of a system?"
-    choices:
-      - "By the model architecture, for example deep networks are high-risk"
-      - "By the size of the training set"
-      - "Mainly by the intended use, for example employment or credit scoring"
-      - "By whether the code is open source"
-    answer: 2
+    choices: ["Mainly by the intended use, for example employment or credit scoring", "By the model architecture, for example deep networks are high-risk", "By the size of the training set", "By whether the code is open source"]
+    answer: 0
     why: "The Act regulates by use. The same classifier is minimal-risk as a spam filter and high-risk when it ranks job applicants. Compute matters only for the separate general-purpose model track."
   - q: "Which of these is a prohibited practice under Article 5, apart from narrow exceptions?"
-    choices:
-      - "A recommender system for videos"
-      - "A chatbot that tells users it is an AI"
-      - "Social scoring that leads to detrimental treatment"
-      - "A credit-scoring model"
-    answer: 2
+    choices: ["A recommender system for videos", "Social scoring that leads to detrimental treatment", "A chatbot that tells users it is an AI", "A credit-scoring model"]
+    answer: 1
     why: "Social scoring is prohibited. Credit scoring is high-risk, not prohibited. A recommender and a disclosed chatbot are minimal-risk or subject only to transparency duties."
   - q: "A provider documents that its Annex III employment system only does a narrow preparatory task, and claims the Article 6(3) exemption. The system profiles applicants. What follows?"
-    choices:
-      - "The exemption applies, since the task is narrow"
-      - "The exemption is unavailable: a system that profiles natural persons is always high-risk in an Annex III area"
-      - "The system becomes prohibited"
-      - "The exemption applies only for SMEs"
-    answer: 1
+    choices: ["The exemption applies, since the task is narrow", "The system becomes prohibited", "The exemption is unavailable: a system that profiles natural persons is always high-risk in an Annex III area", "The exemption applies only for SMEs"]
+    answer: 2
     why: "Article 6(3) excludes systems that profile natural persons from the exemption. Ranking applicants is profiling."
   - q: "When did the prohibitions and the AI literacy obligation of the AI Act start to apply?"
-    choices: ["1 August 2024", "2 February 2025", "2 August 2026", "2 August 2027"]
-    answer: 1
+    choices: ["1 August 2024", "2 August 2026", "2 February 2025", "2 August 2027"]
+    answer: 2
     why: "The Act entered into force on 1 August 2024. The prohibitions and AI literacy apply from 2 February 2025; GPAI obligations from 2 August 2025; most of the rest from 2 August 2026 (as written; amendments have been proposed, so check the current text)."
   - q: "Under the AI Act's presumption, what makes a general-purpose model one with systemic risk?"
-    choices:
-      - "It has more than one billion parameters"
-      - "Its training compute exceeds 10^25 floating-point operations"
-      - "It is released as open source"
-      - "It is used by more than a million people"
-    answer: 1
+    choices: ["It has more than one billion parameters", "It is released as open source", "It is used by more than a million people", "Its training compute exceeds 10^25 floating-point operations"]
+    answer: 3
     why: "Article 51(2) presumes high-impact capabilities, and so systemic risk, above 10^25 FLOPs of training compute. The Commission can also designate models, and the threshold can be amended."
   - q: "A team replaces names with random codes and keeps a table linking codes to names in a locked drawer. Under the GDPR this data is:"
-    choices:
-      - "Anonymous, because names are gone"
-      - "Pseudonymised, and still personal data, because re-identification is possible with the additional information"
-      - "Outside the GDPR if the drawer is locked"
-      - "Special-category data"
+    choices: ["Anonymous, because names are gone", "Pseudonymised, and still personal data, because re-identification is possible with the additional information", "Outside the GDPR if the drawer is locked", "Special-category data"]
     answer: 1
     why: "Pseudonymisation reduces risk but the data remains personal data when the person can be identified with additional information (Art. 4(5), Recital 26). Only truly anonymous data is out of scope."
   - q: "A company with EUR 2 billion worldwide turnover commits a prohibited-practice infringement. What is the AI Act ceiling on the fine?"
-    choices: ["EUR 35 million", "EUR 70 million", "EUR 140 million", "EUR 200 million"]
-    answer: 2
+    choices: ["EUR 140 million", "EUR 35 million", "EUR 70 million", "EUR 200 million"]
+    answer: 0
     why: "The ceiling is the higher of EUR 35 million and 7% of worldwide annual turnover. 7% of EUR 2 billion is EUR 140 million. It is a ceiling, not a typical fine."
   - q: "A dataset is 1-anonymous on (ZIP, age, sex). What does that mean?"
-    choices:
-      - "Every record is shared by at least one other person"
-      - "At least one person is unique on those columns"
-      - "The data satisfies differential privacy with epsilon 1"
-      - "The data is anonymous under the GDPR"
-    answer: 1
+    choices: ["Every record is shared by at least one other person", "The data satisfies differential privacy with epsilon 1", "The data is anonymous under the GDPR", "At least one person is unique on those columns"]
+    answer: 3
     why: "k is the smallest group size. k = 1 means some combination appears once, so a person with those attributes can be singled out. k-anonymity is a quick audit, not epsilon-DP and not the GDPR test."
 cards:
   - front: "EU AI Act: legal reference and key dates"

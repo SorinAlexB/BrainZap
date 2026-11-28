@@ -5,24 +5,24 @@ quiz:
     answer: 1
     why: "√(4 + 9 + 36) = √49 = 7. 11 is the plain sum of absolute values (the sum of absolute values, the L1 norm, defined in 2.6), and 49 is the squared length."
   - q: "x · y = 0 for two nonzero vectors. What does that tell you?"
-    choices: ["One of them is the zero vector", "They point in opposite directions", "They are orthogonal: the angle between them is 90°", "They have the same length"]
-    answer: 2
+    choices: ["They are orthogonal: the angle between them is 90°", "One of them is the zero vector", "They point in opposite directions", "They have the same length"]
+    answer: 0
     why: "x · y = ‖x‖‖y‖cos θ, and with both lengths nonzero the product is zero only when cos θ = 0. Opposite vectors have a negative dot product."
   - q: "You multiply a document embedding by 10. What happens to its cosine similarity with a query?"
-    choices: ["It is multiplied by 10", "It is unchanged", "It becomes 1", "It is divided by 10"]
-    answer: 1
+    choices: ["It is multiplied by 10", "It becomes 1", "It is divided by 10", "It is unchanged"]
+    answer: 3
     why: "Cosine similarity divides by both lengths, so positive rescaling cancels. Euclidean distance, in contrast, does change."
   - q: "For unit vectors x and y with cosine similarity 0.5, what is ‖x − y‖²?"
     choices: ["0.5", "1", "1.5", "2"]
     answer: 1
     why: "‖x − y‖² = 2 − 2 cos θ = 2 − 1 = 1."
   - q: "In NumPy, a and b are 1-D arrays of length 3. What does a * b return?"
-    choices: ["Their dot product, a number", "A 3×3 matrix", "A length-3 array of componentwise products", "An error"]
-    answer: 2
+    choices: ["Their dot product, a number", "A length-3 array of componentwise products", "A 3×3 matrix", "An error"]
+    answer: 1
     why: "* is componentwise. Use a @ b or np.dot(a, b) for the dot product."
   - q: "A linear classifier predicts positive when w · x + b > 0. How is w oriented relative to the decision boundary?"
-    choices: ["Parallel to it", "Orthogonal to it, pointing toward the positive side", "It depends on b", "At 45° to it"]
-    answer: 1
+    choices: ["Parallel to it", "It depends on b", "Orthogonal to it, pointing toward the positive side", "At 45° to it"]
+    answer: 2
     why: "For two boundary points p, q, w · (p − q) = 0, so w is orthogonal to every direction along the boundary; moving along w increases the score."
   - q: "Which step of the derivation of x · y = ‖x‖‖y‖cos θ uses trigonometry?"
     choices: ["Expanding (x − y)·(x − y)", "The law of cosines for the triangle with sides x, y, x − y", "Cancelling ‖x‖²", "Defining the dot product"]

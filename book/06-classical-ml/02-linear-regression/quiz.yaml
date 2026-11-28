@@ -1,32 +1,32 @@
 # Self-check for chapter 6.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What is the gradient of L(w) = (1/n) * ||y - A w||^2?"
-    choices: ["(2/n) A^T (A w - y)", "(2/n) (A w - y)", "(1/n) A (A^T w - y)", "(2/n) A^T A"]
-    answer: 0
+    choices: ["(2/n) (A w - y)", "(2/n) A^T (A w - y)", "(1/n) A (A^T w - y)", "(2/n) A^T A"]
+    answer: 1
     why: "Expanding gives (1/n)(y^T y - 2 w^T A^T y + w^T A^T A w), whose gradient is (1/n)(-2 A^T y + 2 A^T A w). (2/n) A^T A is the Hessian, not the gradient."
   - q: "At the least-squares solution, what is A^T (y - A w)?"
-    choices: ["The vector of residuals", "Zero: the residual is orthogonal to every column of A", "The fitted values", "It depends on the noise"]
-    answer: 1
+    choices: ["Zero: the residual is orthogonal to every column of A", "The vector of residuals", "The fitted values", "It depends on the noise"]
+    answer: 0
     why: "That is the normal equations rearranged. Geometrically, A w is the projection of y onto the column space of A."
   - q: "cond(A) is about 10^7. Roughly how many correct digits does solving the normal equations in double precision leave?"
-    choices: ["About 16", "About 9", "About 2", "None"]
-    answer: 2
+    choices: ["About 16", "About 9", "None", "About 2"]
+    answer: 3
     why: "Forming A^T A squares the condition number to about 10^14, and 16 - 14 = 2. A QR or SVD solve works with cond(A) itself and keeps about 9."
   - q: "Gradient descent on a linear regression oscillates and the loss grows. What is the most likely cause?"
-    choices: ["The learning rate exceeds 2 / lambda_max of the Hessian", "The learning rate is too small", "The features are standardized", "The loss is not convex"]
-    answer: 0
+    choices: ["The learning rate is too small", "The features are standardized", "The learning rate exceeds 2 / lambda_max of the Hessian", "The loss is not convex"]
+    answer: 2
     why: "For a quadratic, gradient descent converges exactly when 0 < lr < 2 / lambda_max. Too small a learning rate makes it slow, never divergent."
   - q: "Your features are size in square metres and number of rooms. Gradient descent needs 100,000 steps. What helps most?"
-    choices: ["A larger learning rate", "Standardizing the features", "Adding more data", "Using float32 instead of float64"]
-    answer: 1
+    choices: ["A larger learning rate", "Adding more data", "Standardizing the features", "Using float32 instead of float64"]
+    answer: 2
     why: "Different scales make the Hessian's condition number huge. The learning rate is capped by the steepest direction, so it cannot speed up the flattest one; rescaling can."
   - q: "Two features are almost perfectly correlated. What do you expect from least squares?"
-    choices: ["Both coefficients near zero", "Unstable, possibly large coefficients of opposite sign, with good predictions", "The fit fails with an error", "Lower training R^2 than with one of them"]
-    answer: 1
+    choices: ["Unstable, possibly large coefficients of opposite sign, with good predictions", "Both coefficients near zero", "The fit fails with an error", "Lower training R^2 than with one of them"]
+    answer: 0
     why: "Many weight vectors give nearly the same predictions, so the solution is sensitive to noise. Training R^2 cannot drop when you add a column."
   - q: "Which model is NOT linear regression in the sense of this chapter?"
-    choices: ["y = w0 + w1 x + w2 x^2", "y = w0 + w1 log(x)", "y = w0 + w1 x1 x2", "y = w0 + exp(w1 x)"]
-    answer: 3
+    choices: ["y = w0 + w1 x + w2 x^2", "y = w0 + exp(w1 x)", "y = w0 + w1 log(x)", "y = w0 + w1 x1 x2"]
+    answer: 1
     why: "Linear means linear in the weights. The first three are linear in w on transformed columns; exp(w1 x) is not."
 cards:
   - front: "Normal equations"

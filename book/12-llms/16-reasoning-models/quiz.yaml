@@ -5,12 +5,12 @@ quiz:
     answer: 1
     why: "The vote is right if at least 2 of 3 are right: 0.7^3 + 3 * 0.7^2 * 0.3 = 0.343 + 0.441 = 0.784. 0.973 would be pass@3 (at least one right), which needs an oracle that knows which sample to pick."
   - q: "A solver is correct only 30% of the time, but its mistakes are spread evenly over 9 different wrong answers (about 7.8% each). What happens to its plurality vote as n grows?"
-    choices: ["It stays at 30%", "It gets worse, since most samples are wrong", "It rises towards 100%", "It rises to 50% and stops"]
-    answer: 2
+    choices: ["It stays at 30%", "It gets worse, since most samples are wrong", "It rises to 50% and stops", "It rises towards 100%"]
+    answer: 3
     why: "Voting picks the most common answer, not an answer with more than half the votes. The correct answer is the most likely single outcome (0.30 against 0.078), so by the law of large numbers it wins the plurality with probability tending to 1."
   - q: "A model makes the same wrong mistake in 70% of its samples (one specific wrong answer) and is correct in 30%. What does majority voting do?"
-    choices: ["Fixes it, because the errors average out", "Makes it worse, because the systematic mistake wins the vote", "Changes nothing", "Depends only on the temperature"]
-    answer: 1
+    choices: ["Fixes it, because the errors average out", "Changes nothing", "Makes it worse, because the systematic mistake wins the vote", "Depends only on the temperature"]
+    answer: 2
     why: "Voting removes independent, scattered noise. It amplifies whatever answer is most likely, correct or not. Here the wrong answer is most likely, so more votes push accuracy towards 0."
   - q: "What is the difference between an outcome reward and a process reward?"
     choices: ["Outcome rewards use a human, process rewards use a program", "An outcome reward scores only the final answer; a process reward scores each reasoning step", "An outcome reward is used at inference, a process reward at training", "There is no difference when the answer is a number"]
@@ -21,12 +21,12 @@ quiz:
     answer: 1
     why: "A baseline reduces the variance of the policy gradient. GRPO gets it from the other samples of the same prompt, so no separate value model has to be trained."
   - q: "Which reward is verifiable in the sense used for RL with verifiable rewards?"
-    choices: ["A reward model's score of how helpful a reply is", "Whether the generated code passes a fixed set of unit tests", "A human's thumbs-up on the answer", "Another LLM's opinion of whether the proof looks right"]
-    answer: 1
+    choices: ["Whether the generated code passes a fixed set of unit tests", "A reward model's score of how helpful a reply is", "A human's thumbs-up on the answer", "Another LLM's opinion of whether the proof looks right"]
+    answer: 0
     why: "A verifiable reward is computed by a program from the output alone, with no learned judge that can be flattered or drift. Unit tests, exact match on a numeric answer and a proof checker qualify."
   - q: "You have an imperfect verifier that accepts correct answers 60% of the time and also accepts wrong answers 60% of the time. What does best-of-n selection with it achieve?"
-    choices: ["The same accuracy as a single sample", "pass@n", "Majority-vote accuracy", "Worse than a single sample"]
-    answer: 0
+    choices: ["pass@n", "The same accuracy as a single sample", "Majority-vote accuracy", "Worse than a single sample"]
+    answer: 1
     why: "Acceptance is independent of correctness, so the selected sample is just a random sample. The verifier is only useful when its true positive rate exceeds its false positive rate."
 cards:
   - front: "Chain-of-thought prompting"

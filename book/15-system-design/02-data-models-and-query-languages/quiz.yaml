@@ -1,34 +1,33 @@
 # Self-check for chapter 15.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A profile stores a person's jobs as a nested list. Which relationship does the embedding represent well?"
-    choices: ["Many-to-many", "One-to-many, where the children belong to the parent", "Many-to-one, shared by many parents", "Recursive, of unknown depth"]
-    answer: 1
+    choices: ["One-to-many, where the children belong to the parent", "Many-to-many", "Many-to-one, shared by many parents", "Recursive, of unknown depth"]
+    answer: 0
     why: "Jobs belong to one person and are loaded with them, so embedding gives locality. Many-to-one and many-to-many data is shared between records, so embedding copies it or forces application-side joins."
   - q: "Every document stores the city name as text. The country is renamed. What does that cost?"
-    choices: ["One write, as in a relational table", "Rewriting every document that contains the old name", "Nothing, documents are schemaless", "A schema migration of the whole database"]
-    answer: 1
+    choices: ["One write, as in a relational table", "Nothing, documents are schemaless", "Rewriting every document that contains the old name", "A schema migration of the whole database"]
+    answer: 2
     why: "Denormalised copies must each be updated; with one row per place in a relational table only that row changes. Schemaless does not remove the copies."
   - q: "Why does 'who lives anywhere inside Europe' need a recursive query in a normalised relational schema?"
-    choices: ["SQL cannot filter on strings", "The number of levels between a city and a continent is not fixed", "Foreign keys cannot point to the same table", "Joins are only allowed once per query"]
-    answer: 1
+    choices: ["SQL cannot filter on strings", "Foreign keys cannot point to the same table", "Joins are only allowed once per query", "The number of levels between a city and a continent is not fixed"]
+    answer: 3
     why: "A city may sit under a region, a country and a continent, or directly under a country. A fixed chain of joins covers one depth only; WITH RECURSIVE repeats until nothing new is found."
   - q: "What does 'declarative' buy a query language such as SQL over a loop in application code?"
     choices: ["It always runs faster than any loop", "The engine may change the access method (for example use a new index) without the query changing", "It guarantees the data is normalised", "It removes the need for a schema"]
     answer: 1
     why: "A declarative query states the result, not the steps, so the optimiser can choose the plan. It is not always faster than hand-written code, and it says nothing about normalisation."
   - q: "A recursive query follows friendships, which are stored in both directions. What can go wrong without UNION or a depth limit?"
-    choices: ["It returns too few rows", "It cycles forever, because A reaches B reaches A", "It becomes schema-on-read", "It returns the rows in a random order"]
-    answer: 1
+    choices: ["It returns too few rows", "It becomes schema-on-read", "It returns the rows in a random order", "It cycles forever, because A reaches B reaches A"]
+    answer: 3
     why: "With cycles every step finds new paths back to old vertices. UNION drops rows already seen, and a hop counter bounds the depth."
   - q: "What does schema-on-read mean for a document store?"
-    choices: ["There is no structure at all", "The database enforces the structure when a document is written", "The structure is assumed by the code that reads the data, and old and new shapes may coexist", "Schemas are read from a separate catalog on every query"]
-    answer: 2
+    choices: ["The structure is assumed by the code that reads the data, and old and new shapes may coexist", "There is no structure at all", "The database enforces the structure when a document is written", "Schemas are read from a separate catalog on every query"]
+    answer: 0
     why: "The check moves from write time to read time, like dynamic versus static typing. The structure still exists; the reading code must handle every shape that is stored."
   - q: "In a property graph, what makes it easy to follow a chain of unknown length such as friends of friends of friends?"
     choices: ["Edges can have properties", "Any vertex can connect to any other and a traversal can follow edges as many times as needed", "Graphs have no schema", "Vertices have unique ids"]
     answer: 1
     why: "Traversal is the native operation, with no fixed number of joins. Edge properties and ids exist in other models too, and having no fixed schema is not what makes traversal easy."
-
 cards:
   - front: "Normalisation"
     back: "Storing each fact once and referring to it by id, so a change is made in one place. Costs a join at read time."

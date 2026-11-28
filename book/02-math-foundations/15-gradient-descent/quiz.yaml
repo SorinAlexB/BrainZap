@@ -5,28 +5,28 @@ quiz:
     answer: 2
     why: "The error factor is 1 - 4 η. η = 0.4 gives -0.6: sign flips, shrinking. 0.1 gives 0.6 (no oscillation), 0.25 gives 0 (one step), 0.6 gives -1.4 (diverges)."
   - q: "A quadratic loss has Hessian eigenvalues 0.5 and 50. What is the largest learning rate for which gradient descent converges?"
-    choices: ["4", "2/50.5", "0.04", "1/0.5"]
-    answer: 2
+    choices: ["0.04", "4", "2/50.5", "1/0.5"]
+    answer: 0
     why: "The steepest direction sets the limit: η < 2/L = 2/50 = 0.04. 2/(μ + L) = 2/50.5 is the best fixed rate, slightly below the limit."
   - q: "Training loss goes to inf in the first ten steps. What is the most likely cause?"
-    choices: ["The learning rate is too small", "The learning rate exceeds about 2/L for the steepest direction", "The model has too few parameters", "Momentum is zero"]
-    answer: 1
+    choices: ["The learning rate is too small", "The model has too few parameters", "The learning rate exceeds about 2/L for the steepest direction", "Momentum is zero"]
+    answer: 2
     why: "Above 2/L the error along the top eigenvector is multiplied by |1 - η L| > 1 every step, an exponential blow-up."
   - q: "One feature is in dollars (values around 10⁵), another in fractions (around 0.1). Gradient descent on linear regression is very slow. Why?"
     choices: ["Gradient descent cannot handle large numbers", "The Hessian (2/n) XᵀX is badly conditioned, so the safe step is tiny for the flat direction", "The loss is not convex", "The gradient is zero"]
     answer: 1
     why: "The scale mismatch makes κ enormous. The large-scale direction forces a tiny η, and the other direction then barely moves. Standardizing features fixes it."
   - q: "What does the condition number κ = L/μ tell you about gradient descent at its best fixed learning rate?"
-    choices: ["Nothing", "The error shrinks by (κ - 1)/(κ + 1) per step, so steps grow roughly in proportion to κ", "It converges in κ steps exactly", "It diverges if κ > 10"]
-    answer: 1
+    choices: ["Nothing", "It converges in κ steps exactly", "It diverges if κ > 10", "The error shrinks by (κ - 1)/(κ + 1) per step, so steps grow roughly in proportion to κ"]
+    answer: 3
     why: "For large κ the factor is about 1 - 2/κ, so reducing the error by a fixed amount takes about (κ/2) ln(1/tolerance) steps."
   - q: "Why does heavy-ball momentum help in a long narrow valley?"
-    choices: ["It computes second derivatives", "Consistent gradients along the valley floor accumulate in the velocity while gradients that flip across the valley cancel", "It uses a larger learning rate automatically", "It restarts from random points"]
-    answer: 1
+    choices: ["Consistent gradients along the valley floor accumulate in the velocity while gradients that flip across the valley cancel", "It computes second derivatives", "It uses a larger learning rate automatically", "It restarts from random points"]
+    answer: 0
     why: "The velocity is a decaying sum of past gradients: aligned components add up (up to 1/(1 - β) times), alternating ones cancel."
   - q: "torch.optim.SGD with momentum uses b ← β b + g, x ← x − lr b. Compared with this chapter's v ← β v − lr g, x ← x + v, the iterates are:"
-    choices: ["Different, PyTorch's converges faster", "Identical, the buffer b and our velocity v differ only by the factor −lr", "Identical only when β = 0", "Different, ours diverges"]
-    answer: 1
+    choices: ["Different, PyTorch's converges faster", "Identical only when β = 0", "Different, ours diverges", "Identical, the buffer b and our velocity v differ only by the factor −lr"]
+    answer: 3
     why: "Multiply PyTorch's buffer by −lr and you get our velocity exactly, for any constant lr and β."
 cards:
   - front: "Gradient descent update"

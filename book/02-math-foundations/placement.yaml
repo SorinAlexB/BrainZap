@@ -1,83 +1,43 @@
 # Placement check for Part 2. Take it before reading the part. `answer` is the 0-based index.
 # 8 or more right: skip the Core chapters you already know and take checkpoint.yaml. Fewer: read the part.
 quiz:
-- q: W is a 3×4 matrix, V is a 2×3 matrix and x is a vector with 4 entries. Which expression is defined, and what is its shape?
-  choices:
-  - W V x, a vector with 3 entries
-  - V x, a vector with 2 entries
-  - V W x, a vector with 2 entries
-  - x W V, a vector with 2 entries
-  answer: 2
-  why: Wx has 3 entries, and V (3 columns) then maps it to 2 entries; the inner sizes must match at every step. WV and Vx do not match (4 vs 3, 3 vs 4). 2.3.
-- q: A is a square matrix whose columns are linearly independent. What can you say about Ax = b?
-  choices:
-  - It has exactly one solution for every b
-  - It has no solution for some b
-  - It has infinitely many solutions
-  - It has a solution only when b = 0
-  answer: 0
-  why: Independent columns mean A is invertible, so x = A⁻¹b exists and is unique for every b. 2.4, 2.5.
-- q: What is the rank of [[1, 2, 3], [2, 4, 6], [1, 0, 1]]?
-  choices:
-  - '3'
-  - '2'
-  - '1'
-  - '0'
-  answer: 1
-  why: Row 2 is twice row 1, so only two rows are independent. Rank is the number of independent rows (equivalently columns). 2.5.
-- q: The weights w that minimize ‖Xw − y‖² satisfy which equation?
-  choices:
-  - X w = y
-  - X Xᵀ w = y
-  - w = Xᵀy
-  - XᵀX w = Xᵀy
-  answer: 3
-  why: The residual y − Xw must be orthogonal to every column of X, i.e. Xᵀ(y − Xw) = 0, which rearranges to the normal equations. 2.6.
-- q: What are the eigenvalues of [[3, 1], [1, 3]]?
-  choices:
-  - 3 and 1
-  - 6 and 0
-  - 4 and 2
-  - 1 and 3
-  answer: 2
-  why: Trace 6 = sum and determinant 9 − 1 = 8 = product give 4 and 2, with eigenvectors (1, 1) and (1, −1). 2.7.
-- q: What is d/dx sin(x²)?
-  choices:
-  - cos(x²)
-  - 2x cos(x²)
-  - 2x sin(x²)
-  - cos(2x)
-  answer: 1
-  why: 'Chain rule: the derivative of the outer function, cos(x²), times the derivative of the inner one, 2x. 2.9, 2.11.'
-- q: What is the gradient of f(x, y) = x y² + x at (1, 2)?
-  choices:
-  - (4, 5)
-  - (5, 2)
-  - (3, 4)
-  - (5, 4)
-  answer: 3
-  why: ∂f/∂x = y² + 1 = 5 and ∂f/∂y = 2xy = 4. 2.10.
-- q: For f(w) = (w·x − y)² with x and y fixed, what is the gradient with respect to w?
-  choices:
-  - 2 (w·x − y) x
-  - 2 (w·x − y)
-  - (w·x − y) w
-  - 2 x · x
-  answer: 0
-  why: 'Chain rule: 2(w·x − y) times the gradient of w·x − y, which is x. The result is a vector shaped like w. 2.10, 2.11.'
-- q: Gradient descent on f(x) = 4x² (so f″ = 8) uses a fixed learning rate η. Which η makes it diverge?
-  choices:
-  - η = 0.24
-  - η = 0.1
-  - η = 0.3
-  - η = 0.01
-  answer: 2
-  why: The update multiplies the error by 1 − 8η, which has magnitude above 1 when η > 2/8 = 0.25. η = 0.24 oscillates but converges. 2.15.
-- q: Data have mean 10⁹ and standard deviation 1. Why is mean(x²) − mean(x)² a poor way to get the variance in float64?
-  choices:
-  - Squaring is inexact for large numbers
-  - Both terms are about 10¹⁸, so subtracting them cancels almost every digit
-  - The formula is wrong for large means
-  - float64 cannot store 10⁹
-  answer: 1
-  why: The formula is exact on paper, but both terms are near 10¹⁸ and float64 keeps only about 16 digits, so the true variance of 1 is lost to rounding. 2.17.
+  - q: "W is a 3×4 matrix, V is a 2×3 matrix and x is a vector with 4 entries. Which expression is defined, and what is its shape?"
+    choices: ["W V x, a vector with 3 entries", "V x, a vector with 2 entries", "x W V, a vector with 2 entries", "V W x, a vector with 2 entries"]
+    answer: 3
+    why: "Wx has 3 entries, and V (3 columns) then maps it to 2 entries; the inner sizes must match at every step. WV and Vx do not match (4 vs 3, 3 vs 4). 2.3."
+  - q: "A is a square matrix whose columns are linearly independent. What can you say about Ax = b?"
+    choices: ["It has exactly one solution for every b", "It has no solution for some b", "It has infinitely many solutions", "It has a solution only when b = 0"]
+    answer: 0
+    why: "Independent columns mean A is invertible, so x = A⁻¹b exists and is unique for every b. 2.4, 2.5."
+  - q: "What is the rank of [[1, 2, 3], [2, 4, 6], [1, 0, 1]]?"
+    choices: ["3", "2", "1", "0"]
+    answer: 1
+    why: "Row 2 is twice row 1, so only two rows are independent. Rank is the number of independent rows (equivalently columns). 2.5."
+  - q: "The weights w that minimize ‖Xw − y‖² satisfy which equation?"
+    choices: ["X w = y", "X Xᵀ w = y", "XᵀX w = Xᵀy", "w = Xᵀy"]
+    answer: 2
+    why: "The residual y − Xw must be orthogonal to every column of X, i.e. Xᵀ(y − Xw) = 0, which rearranges to the normal equations. 2.6."
+  - q: "What are the eigenvalues of [[3, 1], [1, 3]]?"
+    choices: ["3 and 1", "4 and 2", "6 and 0", "1 and 3"]
+    answer: 1
+    why: "Trace 6 = sum and determinant 9 − 1 = 8 = product give 4 and 2, with eigenvectors (1, 1) and (1, −1). 2.7."
+  - q: "What is d/dx sin(x²)?"
+    choices: ["cos(x²)", "2x sin(x²)", "cos(2x)", "2x cos(x²)"]
+    answer: 3
+    why: "Chain rule: the derivative of the outer function, cos(x²), times the derivative of the inner one, 2x. 2.9, 2.11."
+  - q: "What is the gradient of f(x, y) = x y² + x at (1, 2)?"
+    choices: ["(4, 5)", "(5, 4)", "(5, 2)", "(3, 4)"]
+    answer: 1
+    why: "∂f/∂x = y² + 1 = 5 and ∂f/∂y = 2xy = 4. 2.10."
+  - q: "For f(w) = (w·x − y)² with x and y fixed, what is the gradient with respect to w?"
+    choices: ["2 (w·x − y) x", "2 (w·x − y)", "(w·x − y) w", "2 x · x"]
+    answer: 0
+    why: "Chain rule: 2(w·x − y) times the gradient of w·x − y, which is x. The result is a vector shaped like w. 2.10, 2.11."
+  - q: "Gradient descent on f(x) = 4x² (so f″ = 8) uses a fixed learning rate η. Which η makes it diverge?"
+    choices: ["η = 0.24", "η = 0.1", "η = 0.3", "η = 0.01"]
+    answer: 2
+    why: "The update multiplies the error by 1 − 8η, which has magnitude above 1 when η > 2/8 = 0.25. η = 0.24 oscillates but converges. 2.15."
+  - q: "Data have mean 10⁹ and standard deviation 1. Why is mean(x²) − mean(x)² a poor way to get the variance in float64?"
+    choices: ["Squaring is inexact for large numbers", "The formula is wrong for large means", "float64 cannot store 10⁹", "Both terms are about 10¹⁸, so subtracting them cancels almost every digit"]
+    answer: 3
+    why: "The formula is exact on paper, but both terms are near 10¹⁸ and float64 keeps only about 16 digits, so the true variance of 1 is lost to rounding. 2.17."

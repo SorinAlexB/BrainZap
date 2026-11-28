@@ -1,32 +1,32 @@
 # Self-check for chapter 3.15. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Treatment A beats B for small stones and for large stones, but B beats A overall. What explains it?"
-    choices: ["An arithmetic error in the table", "Stone size affects both which treatment is given and the outcome, and A was given mostly to the harder large-stone cases", "B is truly better", "Small samples"]
-    answer: 1
+    choices: ["An arithmetic error in the table", "B is truly better", "Stone size affects both which treatment is given and the outcome, and A was given mostly to the harder large-stone cases", "Small samples"]
+    answer: 2
     why: "Simpson's paradox arises when a variable that influences the outcome is unevenly distributed across treatments. Here stone size is a confounder, so the stratified comparison (adjusted for size) answers the causal question."
   - q: "Why does randomizing treatment make the simple difference in means an unbiased estimate of the ATE?"
     choices: ["It makes the sample larger", "It makes treatment independent of the potential outcomes, so the selection bias term E[Y(0)|T=1] - E[Y(0)|T=0] is zero", "It removes measurement error", "It makes outcomes normally distributed"]
     answer: 1
     why: "With a coin deciding T, treated and untreated groups have the same distribution of Y(0) and Y(1) on average."
   - q: "In the DAG A -> K <- B, A and B are independent. What happens if you condition on K?"
-    choices: ["A and B stay independent", "A and B become dependent: conditioning on a collider opens the path", "K becomes independent of A", "Nothing can be said"]
-    answer: 1
+    choices: ["A and B become dependent: conditioning on a collider opens the path", "A and B stay independent", "K becomes independent of A", "Nothing can be said"]
+    answer: 0
     why: "Colliders block paths unless conditioned on. Selecting on a common effect (fame, hospital admission) creates association between its causes."
   - q: "Treatment T affects engagement E, which affects outcome Y. You want the total effect of T on Y. Should you adjust for E?"
-    choices: ["Yes, always adjust for more variables", "No: E is a mediator (a descendant of T); adjusting for it removes the part of the effect that flows through it", "Yes, because E is correlated with Y", "Only if E is binary"]
-    answer: 1
+    choices: ["Yes, always adjust for more variables", "Yes, because E is correlated with Y", "Only if E is binary", "No: E is a mediator (a descendant of T); adjusting for it removes the part of the effect that flows through it"]
+    answer: 3
     why: "The backdoor criterion forbids descendants of the treatment in the adjustment set."
   - q: "What is the propensity score?"
-    choices: ["The predicted outcome under treatment", "P(T = 1 | X = x), the probability of receiving treatment given covariates", "The p-value of the treatment coefficient", "The share of treated units in the sample"]
-    answer: 1
+    choices: ["P(T = 1 | X = x), the probability of receiving treatment given covariates", "The predicted outcome under treatment", "The p-value of the treatment coefficient", "The share of treated units in the sample"]
+    answer: 0
     why: "Rosenbaum and Rubin showed that adjusting for e(x) suffices when adjusting for x does. IPW weights units by 1/e(x) or 1/(1 - e(x))."
   - q: "Some units have estimated propensities of 0.001. What does that signal?"
     choices: ["Nothing; IPW handles it", "A positivity problem: such units were almost never treated, so their weights 1/e are huge and the estimate is unstable or unsupported", "The propensity model is perfect", "The treatment effect is zero for them"]
     answer: 1
     why: "Positivity requires 0 < P(T=1|X) < 1. Near-violations show up as extreme weights; consider trimming or restricting the target population."
   - q: "What assumption does difference-in-differences rely on?"
-    choices: ["The treated and control groups have equal outcome levels", "Without treatment, the treated group's outcome would have changed by the same amount as the control group's (parallel trends)", "Treatment was randomized", "Outcomes are normally distributed"]
-    answer: 1
+    choices: ["The treated and control groups have equal outcome levels", "Treatment was randomized", "Outcomes are normally distributed", "Without treatment, the treated group's outcome would have changed by the same amount as the control group's (parallel trends)"]
+    answer: 3
     why: "DiD allows fixed level differences between groups, but not different trends. A placebo DiD on pre-treatment periods is a basic check."
 cards:
   - front: "Average treatment effect (ATE)"

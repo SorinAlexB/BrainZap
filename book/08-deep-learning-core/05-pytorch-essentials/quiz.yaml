@@ -1,32 +1,32 @@
 # Self-check for chapter 8.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You build a tensor with torch.from_numpy(X) where X is a NumPy float array and pass it to an nn.Linear. What happens?"
-    choices: ["It works: PyTorch converts silently", "A dtype error: the tensor is float64 while the layer's weights are float32", "The layer switches to float64", "The values are rounded to integers"]
-    answer: 1
+    choices: ["A dtype error: the tensor is float64 while the layer's weights are float32", "It works: PyTorch converts silently", "The layer switches to float64", "The values are rounded to integers"]
+    answer: 0
     why: "NumPy's default float is float64 and from_numpy keeps it. nn.Linear weights are float32. Convert with .float() or torch.tensor(X, dtype=torch.float32)."
   - q: "pred has shape (N, 1) and target has shape (N,). What does ((pred - target) ** 2).mean() compute?"
-    choices: ["The MSE", "An error is raised", "The mean over an N x N table of every prediction minus every target", "The MSE divided by N"]
-    answer: 2
+    choices: ["The MSE", "The mean over an N x N table of every prediction minus every target", "An error is raised", "The MSE divided by N"]
+    answer: 1
     why: "Broadcasting aligns from the right: (N, 1) and (N,) become (N, N). Squeeze the prediction to (N,) first."
   - q: "What does model.eval() change?"
-    choices: ["It turns off gradient recording", "It switches layers like dropout and batch norm to their inference behaviour", "It freezes the parameters", "It moves the model to the CPU"]
-    answer: 1
+    choices: ["It turns off gradient recording", "It freezes the parameters", "It switches layers like dropout and batch norm to their inference behaviour", "It moves the model to the CPU"]
+    answer: 2
     why: "eval() only sets the training flag that layers such as Dropout and BatchNorm read. Gradient recording is controlled by torch.no_grad()."
   - q: "Why do we write `with torch.no_grad(): p -= lr * p.grad` for a manual update?"
-    choices: ["It is faster but optional", "Otherwise the update would be recorded in the graph, and in-place changes to a leaf that requires grad raise an error", "To zero the gradient", "To convert p to float64"]
-    answer: 1
+    choices: ["It is faster but optional", "To zero the gradient", "To convert p to float64", "Otherwise the update would be recorded in the graph, and in-place changes to a leaf that requires grad raise an error"]
+    answer: 3
     why: "The update is not part of the model's computation. PyTorch refuses an in-place operation on a leaf that requires grad unless recording is off."
   - q: "You log `running += loss` every step instead of `running += loss.item()`. What goes wrong?"
-    choices: ["Nothing", "The loss is rounded", "Each step's graph stays referenced through `running`, so memory grows every step", "The optimiser sees a larger loss"]
-    answer: 2
+    choices: ["Each step's graph stays referenced through `running`, so memory grows every step", "Nothing", "The loss is rounded", "The optimiser sees a larger loss"]
+    answer: 0
     why: "loss is a tensor with a grad_fn; adding it keeps the whole computation graph alive. .item() returns a plain Python float."
   - q: "nn.Linear(128, 10).weight has which shape?"
     choices: ["(128, 10)", "(10, 128)", "(10,)", "(128,)"]
     answer: 1
     why: "PyTorch stores (out_features, in_features) and computes x @ W.T + b."
   - q: "A DataLoader over 1,000 examples with batch_size=64 and drop_last=False yields how many batches, and how big is the last?"
-    choices: ["15 batches, the last of 40", "16 batches, the last of 40", "16 batches of 64", "15 batches of 64 and the rest is discarded"]
-    answer: 1
+    choices: ["15 batches, the last of 40", "16 batches of 64", "16 batches, the last of 40", "15 batches of 64 and the rest is discarded"]
+    answer: 2
     why: "15 * 64 = 960, leaving 40, so 16 batches. With drop_last=True there would be 15."
 cards:
   - front: "The five lines of a PyTorch training step"

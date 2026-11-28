@@ -1,36 +1,36 @@
 # Self-check for chapter 14.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A tensor is quantized to 8 bits with scale s. For a value inside the range, the rounding error is at most"
-    choices: ["s", "s / 255", "2 s", "s / 2"]
-    answer: 3
+    choices: ["s", "s / 2", "s / 255", "2 s"]
+    answer: 1
     why: "Rounding to the nearest grid point moves a value by at most half a step. Values outside the range are clipped and can be wrong by much more."
   - q: "A weight tensor has one entry 50 times larger than all others. Quantizing it with a min/max range to 8 bits will"
-    choices: ["Make the step large, so the ordinary weights are represented coarsely", "Be exact, since 8 bits are enough for any range", "Only affect the large entry", "Fail to run"]
-    answer: 0
+    choices: ["Be exact, since 8 bits are enough for any range", "Only affect the large entry", "Fail to run", "Make the step large, so the ordinary weights are represented coarsely"]
+    answer: 3
     why: "The step is range / 255, so one extreme value sets the resolution for every entry. Per-channel scales, or clipping when the outlier is unimportant, fix this."
   - q: "Why are weights usually quantized symmetrically (zero point 0) while post-ReLU activations often use an asymmetric unsigned code?"
     choices: ["Symmetric codes are more accurate for any tensor", "Hardware cannot store signed activations", "Weights are roughly centred on zero and a zero point of 0 simplifies the integer matmul; post-ReLU activations are non-negative, so an unsigned code uses all of its levels", "Activations never contain zero"]
     answer: 2
     why: "With z = 0 for weights, the correction term z_x * sum(Wq) is the only zero-point work left. A non-negative activation range wastes half of a signed code."
   - q: "In an int8 matrix multiplication, products of 8-bit codes are summed in"
-    choices: ["8-bit accumulators, saturating", "32-bit accumulators, which are safe for inner dimensions up to about 65,000 for 8-bit codes", "16-bit accumulators", "Floating point, element by element"]
-    answer: 1
+    choices: ["32-bit accumulators, which are safe for inner dimensions up to about 65,000 for 8-bit codes", "8-bit accumulators, saturating", "16-bit accumulators", "Floating point, element by element"]
+    answer: 0
     why: "Each product needs up to 16 bits and sums need more. Real int8 kernels accumulate in int32, applying float scales only after the sum."
   - q: "You prune 90 percent of the weights of a dense layer by magnitude (unstructured) and run it with a standard dense matmul kernel. What happens to the latency?"
-    choices: ["It falls by about 10x", "It rises, because zeros are slow", "It falls by exactly 90 percent of the memory traffic", "It stays about the same, because the kernel still multiplies the zeros"]
-    answer: 3
+    choices: ["It falls by about 10x", "It rises, because zeros are slow", "It stays about the same, because the kernel still multiplies the zeros", "It falls by exactly 90 percent of the memory traffic"]
+    answer: 2
     why: "Dense kernels do not skip zeros. You need a sparse kernel or hardware support for the sparsity pattern, or structured pruning that makes the matrix smaller."
   - q: "CSR stores nnz values and nnz 4-byte column indices. For float32 values, CSR is smaller than the dense matrix only if the density is below about"
-    choices: ["50 percent", "90 percent", "10 percent", "25 percent"]
-    answer: 0
+    choices: ["90 percent", "50 percent", "10 percent", "25 percent"]
+    answer: 1
     why: "Dense: 4 bytes per entry. CSR: 8 bytes per nonzero, so it wins below density 4 / (4 + 4) = 0.5. For int8 values the break-even is 20 percent."
   - q: "2-bit post-training quantization of a small trained network collapses accuracy, but quantization-aware training recovers it. What does QAT do differently?"
-    choices: ["It uses a larger scale", "It removes the biases", "The forward pass uses rounded weights and gradients pass straight through the rounding, so the weights adapt to being rounded", "It trains in integer arithmetic only"]
-    answer: 2
+    choices: ["It uses a larger scale", "It removes the biases", "It trains in integer arithmetic only", "The forward pass uses rounded weights and gradients pass straight through the rounding, so the weights adapt to being rounded"]
+    answer: 3
     why: "The straight-through estimator treats rounding as the identity in the backward pass; the optimizer then finds float weights that are good after rounding."
   - q: "You export a model to ONNX. Which check matters most before you ship it?"
-    choices: ["The file extension is .onnx", "Outputs and accuracy on real data match the original model, all operators are supported by the target runtime, and latency is measured on the target device", "The file is smaller than the original", "The model was exported with the newest opset"]
-    answer: 1
+    choices: ["The file extension is .onnx", "The file is smaller than the original", "Outputs and accuracy on real data match the original model, all operators are supported by the target runtime, and latency is measured on the target device", "The model was exported with the newest opset"]
+    answer: 2
     why: "Exporters can change behaviour, runtimes support different operator sets, and speed depends on the device. Size and extension prove nothing about correctness."
 cards:
   - front: "Affine quantization formulas"

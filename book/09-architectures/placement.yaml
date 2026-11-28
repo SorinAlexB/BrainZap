@@ -1,83 +1,43 @@
 # Placement check for Part 9. Take it before reading the part. `answer` is the 0-based index.
 # 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
 quiz:
-- q: How many parameters does a dense layer from 100 inputs to 50 outputs with biases have?
-  choices:
-  - 5,050
-  - 5,000
-  - '150'
-  - '100'
-  answer: 0
-  why: 100*50 + 50. 8.2.
-- q: What does dropout do at inference time?
-  choices:
-  - It drops half the units
-  - It is trained again
-  - Nothing is dropped; the full network is used
-  - It drops units at random again
-  answer: 2
-  why: Dropout is a training-time regularizer (with scaling so activations match). 8.10.
-- q: Which loss is standard for multi-class classification with softmax outputs?
-  choices:
-  - L1 loss
-  - Hinge loss only
-  - Mean squared error
-  - Cross-entropy
-  answer: 3
-  why: It is the negative log-likelihood of the categorical distribution. 8.6.
-- q: 'Sigmoid derivatives are at most 0.25. Ten stacked sigmoid layers can multiply the gradient by at most about:'
-  choices:
-  - '2.5'
-  - 1e-2
-  - '0.25'
-  - 1e-6
-  answer: 3
-  why: 0.25^10 = 9.5e-7. This is the vanishing gradient problem. 8.7.
-- q: What two running quantities does Adam keep per parameter?
-  choices:
-  - The weights and the biases
-  - The loss and its gradient
-  - A moving average of the gradient and of its square
-  - The learning rate and the batch size
-  answer: 2
-  why: First and second moment estimates. 8.8.
-- q: Why is initializing all weights to zero a problem for an MLP?
-  choices:
-  - The gradients explode
-  - The loss is infinite
-  - All hidden units get identical gradients and stay identical
-  - It slows the GPU
-  answer: 2
-  why: Symmetry is never broken. 8.7.
-- q: Inputs of shape (B x d) go through a layer with weight (d x k). What is the output shape?
-  choices:
-  - k x B
-  - B x d
-  - B x k
-  - d x k
-  answer: 2
-  why: Inner dimensions cancel. 2.3.
-- q: 'If epsilon is drawn from N(0, 1), then x = mu + sigma * epsilon with mu = 2, sigma = 3 and epsilon = 0.5 equals:'
-  choices:
-  - '1.5'
-  - '3.5'
-  - '2.5'
-  - '5'
-  answer: 1
-  why: 2 + 3*0.5 = 3.5; x then has distribution N(2, 9). 3.5.
-- q: 'KL(p || q) between two distributions is:'
-  choices:
-  - Symmetric in p and q
-  - Never negative, and zero only when p = q
-  - Possibly negative
-  - Always 1
-  answer: 1
-  why: Gibbs' inequality. 3.14.
-- q: Validation loss starts rising while training loss still falls. What does early stopping do?
-  choices:
-  - Raises the learning rate
-  - Restarts from scratch
-  - Stops training and keeps the weights from the best validation epoch
-  - Deletes the validation set
-  answer: 2
-  why: It limits overfitting by selecting the epoch on held-out data. 6.3 and 8.10.
+  - q: "How many parameters does a dense layer from 100 inputs to 50 outputs with biases have?"
+    choices: ["5,050", "5,000", "150", "100"]
+    answer: 0
+    why: "100*50 + 50. 8.2."
+  - q: "What does dropout do at inference time?"
+    choices: ["It drops half the units", "It is trained again", "It drops units at random again", "Nothing is dropped; the full network is used"]
+    answer: 3
+    why: "Dropout is a training-time regularizer (with scaling so activations match). 8.10."
+  - q: "Which loss is standard for multi-class classification with softmax outputs?"
+    choices: ["L1 loss", "Cross-entropy", "Hinge loss only", "Mean squared error"]
+    answer: 1
+    why: "It is the negative log-likelihood of the categorical distribution. 8.6."
+  - q: "Sigmoid derivatives are at most 0.25. Ten stacked sigmoid layers can multiply the gradient by at most about:"
+    choices: ["2.5", "1e-2", "0.25", "1e-6"]
+    answer: 3
+    why: "0.25^10 = 9.5e-7. This is the vanishing gradient problem. 8.7."
+  - q: "What two running quantities does Adam keep per parameter?"
+    choices: ["A moving average of the gradient and of its square", "The weights and the biases", "The loss and its gradient", "The learning rate and the batch size"]
+    answer: 0
+    why: "First and second moment estimates. 8.8."
+  - q: "Why is initializing all weights to zero a problem for an MLP?"
+    choices: ["The gradients explode", "The loss is infinite", "All hidden units get identical gradients and stay identical", "It slows the GPU"]
+    answer: 2
+    why: "Symmetry is never broken. 8.7."
+  - q: "Inputs of shape (B x d) go through a layer with weight (d x k). What is the output shape?"
+    choices: ["k x B", "B x k", "B x d", "d x k"]
+    answer: 1
+    why: "Inner dimensions cancel. 2.3."
+  - q: "If epsilon is drawn from N(0, 1), then x = mu + sigma * epsilon with mu = 2, sigma = 3 and epsilon = 0.5 equals:"
+    choices: ["1.5", "3.5", "2.5", "5"]
+    answer: 1
+    why: "2 + 3*0.5 = 3.5; x then has distribution N(2, 9). 3.5."
+  - q: "KL(p || q) between two distributions is:"
+    choices: ["Symmetric in p and q", "Possibly negative", "Always 1", "Never negative, and zero only when p = q"]
+    answer: 3
+    why: "Gibbs' inequality. 3.14."
+  - q: "Validation loss starts rising while training loss still falls. What does early stopping do?"
+    choices: ["Stops training and keeps the weights from the best validation epoch", "Raises the learning rate", "Restarts from scratch", "Deletes the validation set"]
+    answer: 0
+    why: "It limits overfitting by selecting the epoch on held-out data. 6.3 and 8.10."

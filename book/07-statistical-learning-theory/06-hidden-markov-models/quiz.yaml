@@ -1,28 +1,28 @@
 # Self-check for chapter 7.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What does the forward variable alpha_t(i) represent?"
-    choices: ["p(z_t = i | x_{1:T})", "p(x_{1:t}, z_t = i)", "p(x_{t+1:T} | z_t = i)", "The probability of the best path ending in i"]
-    answer: 1
+    choices: ["p(x_{1:t}, z_t = i)", "p(z_t = i | x_{1:T})", "p(x_{t+1:T} | z_t = i)", "The probability of the best path ending in i"]
+    answer: 0
     why: "alpha is the joint probability of the observations so far and the current state. The smoothing posterior needs beta too; beta is the backward quantity; the best-path score is Viterbi's delta."
   - q: "An HMM has K = 4 states and a sequence has T = 100 observations. Roughly how many operations does the forward algorithm need, compared with enumeration?"
-    choices: ["T K^2 = 1,600 versus about T K^T = 100 * 4^100", "K^T for both", "T K for both", "T^2 K versus K^T"]
-    answer: 0
+    choices: ["K^T for both", "T K for both", "T K^2 = 1,600 versus about T K^T = 100 * 4^100", "T^2 K versus K^T"]
+    answer: 2
     why: "Each step is a vector-matrix product of cost K^2. Enumeration sums over all K^T paths, each costing O(T)."
   - q: "Your unscaled forward pass returns exactly 0 for a 1,000-step sequence. What is the fix?"
-    choices: ["Use float32", "Normalize alpha at every step and accumulate log c_t, or work in log space with log-sum-exp", "Shorten the sequence", "Add a small constant to A"]
-    answer: 1
+    choices: ["Use float32", "Shorten the sequence", "Add a small constant to A", "Normalize alpha at every step and accumulate log c_t, or work in log space with log-sum-exp"]
+    answer: 3
     why: "alpha_t is a product of t probabilities and underflows. Scaling keeps a filtering distribution and log p(x) = sum_t log c_t; float32 underflows even sooner."
   - q: "Why can posterior decoding (argmax_i gamma_t(i) at each t) return an impossible state sequence?"
     choices: ["Because gamma is computed wrongly", "Because each position is maximized separately, ignoring whether consecutive choices are connected by a nonzero transition", "Because Viterbi is approximate", "It cannot"]
     answer: 1
     why: "Per-position argmaxes maximize the expected number of correct positions, not the probability of the joint path. Viterbi maximizes the joint path probability and only uses allowed transitions."
   - q: "In Baum-Welch, the update A_ij = sum_t xi_t(i, j) / sum_{t<T} gamma_t(i) is:"
-    choices: ["A gradient step", "The expected number of i -> j transitions divided by the expected number of visits to i that are followed by a transition", "The Viterbi count of transitions", "A Bayesian posterior mean"]
-    answer: 1
+    choices: ["A gradient step", "The Viterbi count of transitions", "The expected number of i -> j transitions divided by the expected number of visits to i that are followed by a transition", "A Bayesian posterior mean"]
+    answer: 2
     why: "It is the MLE you would use with observed states, with counts replaced by posterior expected counts from forward-backward: the M-step of EM."
   - q: "Baum-Welch fitted parameters give a higher log-likelihood on the training sequence than the true parameters. What does this mean?"
-    choices: ["A bug", "Normal: the MLE fits the particular sample, noise included", "The true parameters were wrong", "The algorithm diverged"]
-    answer: 1
+    choices: ["A bug", "The true parameters were wrong", "The algorithm diverged", "Normal: the MLE fits the particular sample, noise included"]
+    answer: 3
     why: "Maximum likelihood maximizes the likelihood of the observed data, so it typically beats the true parameters on that data."
 cards:
   - front: "HMM joint distribution"

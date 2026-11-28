@@ -5,28 +5,28 @@ quiz:
     answer: 1
     why: "Column pruning: in a columnar file the other five columns are never read. A row format interleaves all columns, so everything must be parsed."
   - q: "A column has 5 distinct values in random order. Which encoding helps most?"
-    choices: ["Run-length encoding", "Dictionary encoding (3-bit codes)", "Delta encoding", "None: it cannot be compressed"]
-    answer: 1
+    choices: ["Dictionary encoding (3-bit codes)", "Run-length encoding", "Delta encoding", "None: it cannot be compressed"]
+    answer: 0
     why: "In random order runs have length about 1, so RLE gains nothing. Dictionary encoding needs ceil(log2 5) = 3 bits per value regardless of order."
   - q: "You filter a Parquet file on `ts` but every row group is read anyway. What is the most likely reason?"
-    choices: ["The file is compressed with zstd", "The rows are not sorted or clustered by ts, so every row group's min/max range covers the whole filter range", "Parquet does not store statistics", "The filter used a timestamp"]
-    answer: 1
+    choices: ["The file is compressed with zstd", "Parquet does not store statistics", "The rows are not sorted or clustered by ts, so every row group's min/max range covers the whole filter range", "The filter used a timestamp"]
+    answer: 2
     why: "Predicate pushdown skips a row group only if its [min, max] does not overlap the filter. On shuffled data every row group spans all values."
   - q: "A CSV round trip turned zip code '0042' into 42. What prevents this?"
-    choices: ["Using gzip", "Reading with dtype={'zip': str}, or storing the data in a typed format such as Parquet", "Sorting the file", "Using JSON lines"]
-    answer: 1
+    choices: ["Using gzip", "Sorting the file", "Using JSON lines", "Reading with dtype={'zip': str}, or storing the data in a typed format such as Parquet"]
+    answer: 3
     why: "CSV stores no types, so readers guess. Either tell the reader the type every time, or use a format whose schema travels with the data. JSON readers such as pd.read_json may also convert number-like strings."
   - q: "Why write a pipeline output to a temporary file and then rename it?"
-    choices: ["Renaming compresses the file", "os.replace on one file system is atomic, so readers see the old file or the complete new one, never a half-written file", "Temporary files are faster to write", "It makes the step idempotent automatically"]
-    answer: 1
+    choices: ["Renaming compresses the file", "Temporary files are faster to write", "It makes the step idempotent automatically", "os.replace on one file system is atomic, so readers see the old file or the complete new one, never a half-written file"]
+    answer: 3
     why: "A crash during a direct write leaves a truncated file that downstream steps will read. Rename-into-place avoids that. Idempotence is a separate property."
   - q: "A dataset is partitioned into folders by user_id (20,000 users). Queries became slower. Why?"
-    choices: ["Partitioning is always slower", "Thousands of tiny files add per-file overhead that outweighs the folders skipped; partition only on low-cardinality filter columns", "user_id is not a string", "Hive partitioning disables compression"]
-    answer: 1
+    choices: ["Thousands of tiny files add per-file overhead that outweighs the folders skipped; partition only on low-cardinality filter columns", "Partitioning is always slower", "user_id is not a string", "Hive partitioning disables compression"]
+    answer: 0
     why: "Each file costs an open, a footer read, and metadata. Partition on a few-valued column that queries filter on, and keep files large."
   - q: "Step B depends on A, and C depends on A. Which execution orders are valid?"
-    choices: ["Only A, B, C", "A, B, C or A, C, B", "Any order", "B, C, A"]
-    answer: 1
+    choices: ["Only A, B, C", "Any order", "A, B, C or A, C, B", "B, C, A"]
+    answer: 2
     why: "Any topological order works: A must come before both B and C, and B and C are independent of each other (they could even run in parallel)."
 cards:
   - front: "Row-oriented vs. column-oriented file"

@@ -1,16 +1,16 @@
 # Self-check for chapter 8.9. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A batch norm layer receives a batch of 64 examples with 10 features each (shape 64 x 10). Over which values is one mean computed in training mode?"
-    choices: ["All 640 values", "The 64 values of one feature, down a column", "The 10 values of one example, along a row", "A single value; there is no averaging"]
-    answer: 1
+    choices: ["The 64 values of one feature, down a column", "All 640 values", "The 10 values of one example, along a row", "A single value; there is no averaging"]
+    answer: 0
     why: "Batch norm keeps one mean and variance per feature, computed across the batch. Layer norm is the one that averages along a row."
   - q: "You evaluate a trained network containing batch norm layers but forget to call model.eval(). What happens?"
-    choices: ["Nothing; the layers behave identically in both modes", "Outputs depend on the other examples in the batch, and the running averages keep being updated", "Batch norm layers are skipped", "The gradients are computed anyway but the outputs are the same"]
-    answer: 1
+    choices: ["Nothing; the layers behave identically in both modes", "Batch norm layers are skipped", "The gradients are computed anyway but the outputs are the same", "Outputs depend on the other examples in the batch, and the running averages keep being updated"]
+    answer: 3
     why: "In training mode batch norm normalizes with the current batch's statistics and updates its running estimates, so predictions change with batch composition and the stored statistics get corrupted."
   - q: "Why does PyTorch's batch norm store the unbiased variance (divide by m - 1) in running_var while normalizing with the biased one (divide by m)?"
-    choices: ["It is a bug that was never fixed", "The running estimate is meant to estimate the population variance, while normalization only needs the batch's own spread", "The unbiased variance is cheaper to compute", "Because the biased variance is negative for small batches"]
-    answer: 1
+    choices: ["It is a bug that was never fixed", "The unbiased variance is cheaper to compute", "The running estimate is meant to estimate the population variance, while normalization only needs the batch's own spread", "Because the biased variance is negative for small batches"]
+    answer: 2
     why: "Dividing by m - 1 gives an unbiased estimate of the population variance, which is what evaluation mode should use. Within a batch, normalization uses the batch's own mean and variance, so the biased version makes the normalized values have variance exactly 1."
   - q: "Why is a bias term redundant in a linear layer that is immediately followed by batch norm?"
     choices: ["Batch norm has its own bias, but it does not subtract the mean", "Batch norm subtracts the per-feature batch mean, which removes any constant added to the feature", "Biases always get zero gradient", "The bias is absorbed into the weights"]
@@ -21,12 +21,12 @@ quiz:
     answer: 1
     why: "Layer norm computes statistics over the features of each example separately, so it behaves the same in training and evaluation and works with any batch size, which is why Transformers use it."
   - q: "In the batch norm backward pass, why can dL/dx_j not be written as dL/dxhat_j divided by the standard deviation alone?"
-    choices: ["Because gamma depends on x", "Because the batch mean and variance also depend on every x_j, adding two correction terms", "Because the division by the standard deviation is not differentiable", "Because epsilon depends on x"]
-    answer: 1
+    choices: ["Because gamma depends on x", "Because the division by the standard deviation is not differentiable", "Because the batch mean and variance also depend on every x_j, adding two correction terms", "Because epsilon depends on x"]
+    answer: 2
     why: "Changing one input moves the mean and the variance, and so every output in the batch. The chain rule adds the terms -mean(dxhat) and -xhat * mean(dxhat * xhat); the input gradients then sum to zero over the batch."
   - q: "A batch of size 2 is passed through batch norm in training mode. What is true of the normalized values of each feature (before gamma and beta)?"
-    choices: ["They are the original values", "They are exactly +1 and -1 (up to epsilon), whatever the inputs", "They are both 0", "They are random"]
-    answer: 1
+    choices: ["They are exactly +1 and -1 (up to epsilon), whatever the inputs", "They are the original values", "They are both 0", "They are random"]
+    answer: 0
     why: "For two values the mean is their midpoint and the biased standard deviation is half their difference, so xhat is +1 and -1 for any pair of distinct values. All information about the feature is gone; tiny batches make batch norm useless."
 cards:
   - front: "Batch norm forward (one feature)"

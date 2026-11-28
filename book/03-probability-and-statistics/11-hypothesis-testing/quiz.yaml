@@ -1,28 +1,28 @@
 # Self-check for chapter 3.11. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "An A/B test gives p = 0.03. Which statement is correct?"
-    choices: ["There is a 3% chance the null hypothesis is true", "There is a 97% chance the new version is better", "If there were truly no difference, a result at least this extreme would occur about 3% of the time", "The effect is large"]
-    answer: 2
+    choices: ["There is a 3% chance the null hypothesis is true", "If there were truly no difference, a result at least this extreme would occur about 3% of the time", "There is a 97% chance the new version is better", "The effect is large"]
+    answer: 1
     why: "A p-value is P(data at least this extreme | H0). It is not P(H0 | data), which needs a prior, and it says nothing about effect size."
   - q: "If the null hypothesis is true and the test's assumptions hold, how are p-values distributed?"
-    choices: ["Concentrated near 0", "Concentrated near 1", "Uniform on [0, 1]", "Normal around 0.5"]
-    answer: 2
+    choices: ["Uniform on [0, 1]", "Concentrated near 0", "Concentrated near 1", "Normal around 0.5"]
+    answer: 0
     why: "Under H0, P(p <= a) = a for every a, which is the uniform distribution. That is why rejecting at p <= 0.05 gives a 5% false-positive rate."
   - q: "You test 20 independent useless features at alpha = 0.05. What is the chance at least one comes out significant?"
     choices: ["5%", "About 36%", "About 64%", "100%"]
     answer: 2
     why: "1 - 0.95^20 = 0.64. The 5% applies to each test separately, not to the family."
   - q: "Bonferroni versus Benjamini-Hochberg on 1,000 tests with 100 real effects. Which is true?"
-    choices: ["Both control the same error rate", "Bonferroni controls the chance of any false positive and is conservative; BH controls the expected share of false discoveries and finds more real effects", "BH never makes false discoveries", "Bonferroni is more powerful"]
-    answer: 1
+    choices: ["Both control the same error rate", "BH never makes false discoveries", "Bonferroni is more powerful", "Bonferroni controls the chance of any false positive and is conservative; BH controls the expected share of false discoveries and finds more real effects"]
+    answer: 3
     why: "Bonferroni (p <= alpha/m) bounds the family-wise error rate. BH bounds the false discovery rate, a looser target that allows a few false positives in exchange for much more power."
   - q: "The same 15 queries are timed before and after an index change. Which test fits?"
-    choices: ["Welch two-sample t-test", "Paired t-test on the per-query differences", "Chi-square test of independence", "No test is possible with 15 points"]
-    answer: 1
+    choices: ["Welch two-sample t-test", "Chi-square test of independence", "No test is possible with 15 points", "Paired t-test on the per-query differences"]
+    answer: 3
     why: "Each query is measured twice, so differences remove the large between-query variation. An unpaired test ignores the pairing and loses most of its power."
   - q: "An experiment with 20 users per group gives p = 0.4. What is the best conclusion?"
-    choices: ["The treatment has no effect", "The experiment could not distinguish the treatment from no effect; check the confidence interval and the power", "The null hypothesis is true with probability 0.4", "The treatment is harmful"]
-    answer: 1
+    choices: ["The treatment has no effect", "The null hypothesis is true with probability 0.4", "The experiment could not distinguish the treatment from no effect; check the confidence interval and the power", "The treatment is harmful"]
+    answer: 2
     why: "Not rejecting is not accepting. With small n, power is low, and the confidence interval for the effect usually includes both zero and sizeable effects."
   - q: "To detect an effect of half a standard deviation (d = 0.5) with 80% power at alpha = 0.05, about how many users per group do you need? And for d = 0.25?"
     choices: ["64 and 128", "64 and about 250", "32 and 64", "100 and 200"]

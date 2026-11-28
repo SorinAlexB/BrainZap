@@ -1,83 +1,43 @@
 # Checkpoint for Part 10. Take it from memory after the part. `answer` is the 0-based index.
 # 8 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: A pretrained backbone, a new head, and only 20 labelled images per class from a domain close to ImageNet. Which first attempt is the best default?
-  choices:
-  - Train the whole network from random initialization
-  - 'A linear probe: freeze the backbone and train only the new head'
-  - Fine-tune everything with the pretraining learning rate
-  - Skip the head and use the backbone's ImageNet class scores
-  answer: 1
-  why: With very little data a frozen backbone plus logistic regression on its features is cheap and hard to overfit; pretraining is worth the most when target data is scarce. 10.1.
-- q: You fine-tune a pretrained ImageNet classifier. Why must your input pipeline use the pretrained model's preprocessing (resize, crop, mean and standard deviation)?
-  choices:
-  - The backbone's weights were fit to inputs with that statistics; different scaling shifts every feature it computes
-  - Preprocessing is only needed at training time
-  - The mean and standard deviation are required by the loss function
-  - Different preprocessing changes the number of classes
-  answer: 0
-  why: Pretrained features assume the input distribution they were trained on. Mismatched normalization silently lowers accuracy without raising an error. 10.1.
-- q: Why is the ImageNet classification head replaced when you transfer to a new task?
-  choices:
-  - It is too small to store features
-  - It contains no trained parameters
-  - It cannot be differentiated
-  - It has one output per ImageNet class, while the new task has its own set of classes
-  answer: 3
-  why: The backbone produces general features; the head maps them to task-specific scores, so it must match the new label set. 10.1.
-- q: A ViT with 224 x 224 input and 16 x 16 patches (and a [CLS] token) processes how many tokens?
-  choices:
-  - '196'
-  - '197'
-  - '14'
-  - '256'
-  answer: 1
-  why: (224/16)^2 = 14^2 = 196 patches, plus one [CLS] token = 197. 10.3.
-- q: CLIP is trained on a batch of N image-text pairs. For a randomly initialized model with N = 256, what contrastive loss do you expect at the start (all similarities about equal, no duplicate concepts)?
-  choices:
-  - About 0
-  - About 1
-  - About 256
-  - About ln 256 = 5.5
-  answer: 3
-  why: With equal similarities each row of the N x N matrix gives probability 1/N to the right pair, so the cross-entropy is ln N. 10.3.
-- q: How does CLIP classify an image zero-shot into a set of classes?
-  choices:
-  - Run object detection and read the box labels
-  - Embed one text prompt per class, embed the image, and pick the class whose text embedding is most similar
-  - Ask the text encoder to generate the label token by token
-  - Train a new softmax head on labelled images
-  answer: 1
-  why: Both encoders map into a shared space trained so that matching pairs have high cosine similarity, so class names written as prompts act as the classifier weights. 10.3.
-- q: Why does a Vision Transformer usually need more pretraining data than a CNN to reach the same accuracy?
-  choices:
-  - It has far fewer parameters
-  - It has weaker built-in assumptions (no locality or translation equivariance), so it must learn them from data
-  - It cannot use pretrained weights
-  - It processes pixels one at a time
-  answer: 1
-  why: Convolutions bake in locality and weight sharing; a ViT with a shared patch projection and global attention does not, and pays for that with data. 10.3.
-- q: In skip-gram with negative sampling, noise words are drawn with probability proportional to count^(3/4). A word with count 16 and another with count 1 are drawn with what ratio?
-  choices:
-  - 8 to 1
-  - 12 to 1
-  - 16 to 1
-  - 4 to 1
-  answer: 0
-  why: 16^(3/4) = 2^3 = 8 and 1^(3/4) = 1. The 3/4 power flattens the unigram distribution so rare words are sampled more often than their raw frequency. 10.5.
-- q: What do word2vec vectors capture, and what is the idea behind it?
-  choices:
-  - Words with similar spelling get similar vectors
-  - Words that occur in similar contexts get similar vectors (the distributional hypothesis)
-  - Words that are rare get large vectors
-  - Words with similar dictionary definitions get similar vectors
-  answer: 1
-  why: Skip-gram and GloVe both fit co-occurrence statistics, so similarity of vectors reflects similarity of contexts. 10.5.
-- q: Levy and Goldberg showed that skip-gram with negative sampling implicitly factorizes which matrix?
-  choices:
-  - A word-context matrix of pointwise mutual information, shifted by log k
-  - The covariance matrix of pixel values
-  - The adjacency matrix of the vocabulary graph
-  - The identity matrix
-  answer: 0
-  why: At its optimum u_c . v_w = PMI(w, c) - log k, so SGNS is close in spirit to PPMI + SVD. 10.5.
+  - q: "A pretrained backbone, a new head, and only 20 labelled images per class from a domain close to ImageNet. Which first attempt is the best default?"
+    choices: ["A linear probe: freeze the backbone and train only the new head", "Train the whole network from random initialization", "Fine-tune everything with the pretraining learning rate", "Skip the head and use the backbone's ImageNet class scores"]
+    answer: 0
+    why: "With very little data a frozen backbone plus logistic regression on its features is cheap and hard to overfit; pretraining is worth the most when target data is scarce. 10.1."
+  - q: "You fine-tune a pretrained ImageNet classifier. Why must your input pipeline use the pretrained model's preprocessing (resize, crop, mean and standard deviation)?"
+    choices: ["Preprocessing is only needed at training time", "The backbone's weights were fit to inputs with that statistics; different scaling shifts every feature it computes", "The mean and standard deviation are required by the loss function", "Different preprocessing changes the number of classes"]
+    answer: 1
+    why: "Pretrained features assume the input distribution they were trained on. Mismatched normalization silently lowers accuracy without raising an error. 10.1."
+  - q: "Why is the ImageNet classification head replaced when you transfer to a new task?"
+    choices: ["It is too small to store features", "It contains no trained parameters", "It has one output per ImageNet class, while the new task has its own set of classes", "It cannot be differentiated"]
+    answer: 2
+    why: "The backbone produces general features; the head maps them to task-specific scores, so it must match the new label set. 10.1."
+  - q: "A ViT with 224 x 224 input and 16 x 16 patches (and a [CLS] token) processes how many tokens?"
+    choices: ["196", "197", "14", "256"]
+    answer: 1
+    why: "(224/16)^2 = 14^2 = 196 patches, plus one [CLS] token = 197. 10.3."
+  - q: "CLIP is trained on a batch of N image-text pairs. For a randomly initialized model with N = 256, what contrastive loss do you expect at the start (all similarities about equal, no duplicate concepts)?"
+    choices: ["About 0", "About 1", "About 256", "About ln 256 = 5.5"]
+    answer: 3
+    why: "With equal similarities each row of the N x N matrix gives probability 1/N to the right pair, so the cross-entropy is ln N. 10.3."
+  - q: "How does CLIP classify an image zero-shot into a set of classes?"
+    choices: ["Run object detection and read the box labels", "Embed one text prompt per class, embed the image, and pick the class whose text embedding is most similar", "Ask the text encoder to generate the label token by token", "Train a new softmax head on labelled images"]
+    answer: 1
+    why: "Both encoders map into a shared space trained so that matching pairs have high cosine similarity, so class names written as prompts act as the classifier weights. 10.3."
+  - q: "Why does a Vision Transformer usually need more pretraining data than a CNN to reach the same accuracy?"
+    choices: ["It has far fewer parameters", "It cannot use pretrained weights", "It has weaker built-in assumptions (no locality or translation equivariance), so it must learn them from data", "It processes pixels one at a time"]
+    answer: 2
+    why: "Convolutions bake in locality and weight sharing; a ViT with a shared patch projection and global attention does not, and pays for that with data. 10.3."
+  - q: "In skip-gram with negative sampling, noise words are drawn with probability proportional to count^(3/4). A word with count 16 and another with count 1 are drawn with what ratio?"
+    choices: ["12 to 1", "16 to 1", "4 to 1", "8 to 1"]
+    answer: 3
+    why: "16^(3/4) = 2^3 = 8 and 1^(3/4) = 1. The 3/4 power flattens the unigram distribution so rare words are sampled more often than their raw frequency. 10.5."
+  - q: "What do word2vec vectors capture, and what is the idea behind it?"
+    choices: ["Words that occur in similar contexts get similar vectors (the distributional hypothesis)", "Words with similar spelling get similar vectors", "Words that are rare get large vectors", "Words with similar dictionary definitions get similar vectors"]
+    answer: 0
+    why: "Skip-gram and GloVe both fit co-occurrence statistics, so similarity of vectors reflects similarity of contexts. 10.5."
+  - q: "Levy and Goldberg showed that skip-gram with negative sampling implicitly factorizes which matrix?"
+    choices: ["The covariance matrix of pixel values", "The adjacency matrix of the vocabulary graph", "A word-context matrix of pointwise mutual information, shifted by log k", "The identity matrix"]
+    answer: 2
+    why: "At its optimum u_c . v_w = PMI(w, c) - log k, so SGNS is close in spirit to PPMI + SVD. 10.5."

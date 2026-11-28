@@ -5,24 +5,24 @@ quiz:
     answer: 1
     why: "Each degree's model class contains the lower degrees, so least squares can always match the previous fit. The down-then-up shape belongs to the true risk, not the training error."
   - q: "Why is the training error of the fitted model a biased estimate of its true risk?"
-    choices: ["The training set is too small", "The model was chosen because it fits these particular points, including their noise", "The loss function is not convex", "Training data are not i.i.d."]
-    answer: 1
+    choices: ["The training set is too small", "The loss function is not convex", "Training data are not i.i.d.", "The model was chosen because it fits these particular points, including their noise"]
+    answer: 3
     why: "For a model fixed in advance, the average loss on a sample is unbiased. Selecting the model on the same sample makes its average loss optimistic, whatever the sample size."
   - q: "y = f(x) + eps with Var(eps) = 0.09. A model reports a test MSE of 0.02 on 5,000 fresh test points. What is most likely?"
     choices: ["An excellent model", "The test set is too small", "Information about y leaked into the features or the test set", "The model is underfitting"]
     answer: 2
     why: "No model can beat the irreducible error 0.09 on fresh data, and 5,000 points give a tight estimate. A result far below the floor points to leakage."
   - q: "You quadruple the size of your test set. What happens to the standard error of the test MSE?"
-    choices: ["It is quartered", "It is halved", "It stays the same", "It doubles"]
-    answer: 1
+    choices: ["It is halved", "It is quartered", "It stays the same", "It doubles"]
+    answer: 0
     why: "The standard error is s / sqrt(m); sqrt(4) = 2."
   - q: "You compare ten models on the test set and report the best test score. Why is that score optimistic?"
-    choices: ["The test set was used to make a choice, so it no longer acts as fresh data", "Ten models is too many to train", "The models overfit the training set", "Test scores are always optimistic"]
-    answer: 0
+    choices: ["Ten models is too many to train", "The test set was used to make a choice, so it no longer acts as fresh data", "The models overfit the training set", "Test scores are always optimistic"]
+    answer: 1
     why: "Picking the minimum of ten noisy estimates favours the one that got lucky. Choose with a validation set or cross-validation and use the test set once."
   - q: "For 0-1 loss, which predictor has the lowest possible risk?"
-    choices: ["The conditional mean E[y | x]", "The most probable class given x", "The majority class overall", "A 1-nearest-neighbour classifier"]
-    answer: 1
+    choices: ["The conditional mean E[y | x]", "The majority class overall", "A 1-nearest-neighbour classifier", "The most probable class given x"]
+    answer: 3
     why: "That is the Bayes classifier. The conditional mean is the optimum for squared loss; the majority class ignores x."
   - q: "Which model class is nonparametric?"
     choices: ["Straight lines y = a + b x", "Polynomials of degree 3", "k-nearest neighbours, which stores all training points", "Logistic regression with 10 features"]

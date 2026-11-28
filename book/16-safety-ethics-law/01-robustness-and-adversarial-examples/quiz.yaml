@@ -1,12 +1,12 @@
 # Self-check for chapter 16.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A model has 97% clean test accuracy and 30% accuracy under a 20-step PGD attack at eps = 0.1. A colleague reports 75% robust accuracy for the same model using FGSM. What do you conclude?"
-    choices: ["The true robust accuracy is about 75%", "The true robust accuracy is at most about 30%; FGSM is the weaker attack", "The true robust accuracy is the average, about 52%", "PGD must be buggy because it disagrees with FGSM"]
-    answer: 1
+    choices: ["The true robust accuracy is about 75%", "The true robust accuracy is the average, about 52%", "PGD must be buggy because it disagrees with FGSM", "The true robust accuracy is at most about 30%; FGSM is the weaker attack"]
+    answer: 3
     why: "Every attack gives an upper bound on robust accuracy. The stronger attack (PGD) found more failures, so the true value is at most 30%. Disagreement means FGSM is weak on this model, not that PGD is wrong."
   - q: "Why is the FGSM step eps * sign(g) rather than eps * g / |g|_2 for an l-infinity budget?"
-    choices: ["The sign is cheaper to compute", "sign(g) maximises the linearised loss delta . g over |delta|_inf <= eps, coordinate by coordinate", "g / |g|_2 would leave the pixel range", "They are the same direction"]
-    answer: 1
+    choices: ["sign(g) maximises the linearised loss delta . g over |delta|_inf <= eps, coordinate by coordinate", "The sign is cheaper to compute", "g / |g|_2 would leave the pixel range", "They are the same direction"]
+    answer: 0
     why: "Each coordinate can move by at most eps independently, so the best choice is +eps where g_i > 0 and -eps where g_i < 0. The normalised gradient is the maximiser for an l2 budget."
   - q: "For a linear score w . x with d inputs, how does the score change grow with d under the FGSM step versus under random +-eps noise, if the weights have typical size 1?"
     choices: ["Both grow like d", "FGSM like d, random noise like sqrt(d)", "FGSM like sqrt(d), random noise like d", "Neither depends on d"]
@@ -17,8 +17,8 @@ quiz:
     answer: 1
     why: "Both the eps-box and the pixel range constrain each coordinate separately, so the closest allowed point is found by elementwise clipping."
   - q: "A new defence makes PGD fail completely, but adversarial examples crafted on a different, undefended model transfer to it and fool it often. What is the most likely explanation?"
-    choices: ["The defence is robust; transfer attacks don't count", "Gradient masking: the defence broke the gradients, not the vulnerability", "The undefended model is overfitted", "PGD needs a smaller step size"]
-    answer: 1
+    choices: ["The defence is robust; transfer attacks don't count", "The undefended model is overfitted", "Gradient masking: the defence broke the gradients, not the vulnerability", "PGD needs a smaller step size"]
+    answer: 2
     why: "If a black-box transfer attack beats a white-box attack, the white-box attack is being misled by useless gradients. Athalye et al. (2018) showed many published defences worked this way."
   - q: "What does adversarial training in the sense of Madry et al. minimise?"
     choices: ["The clean loss plus an l2 weight penalty", "The expected loss at the worst-case perturbation within the threat set", "The norm of the input gradient", "The loss on randomly noised inputs"]

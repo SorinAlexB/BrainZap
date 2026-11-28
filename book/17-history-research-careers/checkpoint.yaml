@@ -1,83 +1,43 @@
 # Checkpoint for Part 17. Take it from memory after the part. `answer` is the 0-based index.
 # 8 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: Which workshop in 1956, proposed by McCarthy, Minsky, Rochester and Shannon, gave the field of AI its name?
-  choices:
-  - The Turing Test workshop
-  - The NeurIPS conference
-  - The Dartmouth Summer Research Project on Artificial Intelligence
-  - The Macy Conferences
-  answer: 2
-  why: McCarthy coined 'artificial intelligence' in the 1955 proposal for the 1956 Dartmouth workshop. 17.1.
-- q: What limitation of single-layer perceptrons did Minsky and Papert's 1969 book *Perceptrons* highlight?
-  choices:
-  - They need a GPU
-  - They cannot compute functions that are not linearly separable, such as XOR
-  - They can only output integers
-  - They cannot be trained with data
-  answer: 1
-  why: A single linear threshold unit has a linear decision boundary, and XOR has none. 17.1.
-- q: Which 1986 paper by Rumelhart, Hinton and Williams popularized backpropagation for training multilayer networks?
-  choices:
-  - '''Attention Is All You Need'''
-  - '''Learning representations by back-propagating errors'''
-  - '''ImageNet Classification with Deep Convolutional Neural Networks'''
-  - '''A Logical Calculus of the Ideas Immanent in Nervous Activity'''
-  answer: 1
-  why: It showed that hidden layers can learn useful internal representations by gradient descent. 17.1.
-- q: Which model's win in the 2012 ImageNet challenge, trained on GPUs, restarted the deep-learning wave in vision?
-  choices:
-  - AlexNet
-  - BERT
-  - LeNet
-  - ResNet
-  answer: 0
-  why: AlexNet (Krizhevsky, Sutskever, Hinton) cut the error rate far below the runner-up. 17.1.
-- q: The Transformer architecture was introduced in which paper and year?
-  choices:
-  - '''Deep Residual Learning'', 2015'
-  - '''BERT: Pre-training of Deep Bidirectional Transformers'', 2018'
-  - '''Language Models are Few-Shot Learners'', 2020'
-  - '''Attention Is All You Need'', 2017'
-  answer: 3
-  why: Vaswani et al. (2017). BERT and GPT-3 came later and build on it. 17.1 and 9.5.
-- q: 'Hoffmann et al. (2022, ''Chinchilla'') concluded that for a fixed compute budget:'
-  choices:
-  - Parameters should grow much faster than data
-  - Data should be fixed while parameters grow
-  - Parameters and training tokens should be scaled in roughly equal proportion, about 20 tokens per parameter
-  - Bigger always beats more data
-  answer: 2
-  why: Earlier models were undertrained for their size. 12.8 and 17.1.
-- q: In the three-pass reading method, what is the goal of the first pass?
-  choices:
-  - A quick survey of title, abstract, headings and conclusion to decide whether to read on
-  - Check each reference
-  - Reproduce every equation
-  - Write the review
-  answer: 0
-  why: Keshav's first pass takes about five to ten minutes and gives a bird's-eye view. 17.2.
-- q: A paper claims a 0.5-point improvement from one training run. What should you ask first?
-  choices:
-  - What GPU did they use?
-  - How many authors are there?
-  - Is the improvement larger than the variation across random seeds, with equally tuned baselines?
-  - Is the paper long?
-  answer: 2
-  why: Seed-to-seed noise is often as large as small reported gains. 17.2.
-- q: Why is a single benchmark number weak evidence of a frontier model's ability?
-  choices:
-  - Benchmarks never use labelled data
-  - Benchmarks can be contaminated by training data and saturate, so scores stop discriminating
-  - Benchmarks are always too hard
-  - Scores cannot be compared at all
-  answer: 1
-  why: Check held-out and fresh evaluations, not only a public leaderboard. 17.4 and 12.19.
-- q: Which kind of evidence best supports a claim that a method reproduces a paper's result?
-  choices:
-  - Running the released or reimplemented code, with several seeds, and reporting differences from the paper
-  - Citing the paper in your own work
-  - Getting one lucky run
-  - Reading the abstract carefully
-  answer: 0
-  why: Reproduction is an experiment; variation and deviations should be reported. 17.2 and 17.3.
+  - q: "Which workshop in 1956, proposed by McCarthy, Minsky, Rochester and Shannon, gave the field of AI its name?"
+    choices: ["The Turing Test workshop", "The NeurIPS conference", "The Dartmouth Summer Research Project on Artificial Intelligence", "The Macy Conferences"]
+    answer: 2
+    why: "McCarthy coined 'artificial intelligence' in the 1955 proposal for the 1956 Dartmouth workshop. 17.1."
+  - q: "What limitation of single-layer perceptrons did Minsky and Papert's 1969 book *Perceptrons* highlight?"
+    choices: ["They need a GPU", "They cannot compute functions that are not linearly separable, such as XOR", "They can only output integers", "They cannot be trained with data"]
+    answer: 1
+    why: "A single linear threshold unit has a linear decision boundary, and XOR has none. 17.1."
+  - q: "Which 1986 paper by Rumelhart, Hinton and Williams popularized backpropagation for training multilayer networks?"
+    choices: ["'Attention Is All You Need'", "'ImageNet Classification with Deep Convolutional Neural Networks'", "'A Logical Calculus of the Ideas Immanent in Nervous Activity'", "'Learning representations by back-propagating errors'"]
+    answer: 3
+    why: "It showed that hidden layers can learn useful internal representations by gradient descent. 17.1."
+  - q: "Which model's win in the 2012 ImageNet challenge, trained on GPUs, restarted the deep-learning wave in vision?"
+    choices: ["AlexNet", "BERT", "LeNet", "ResNet"]
+    answer: 0
+    why: "AlexNet (Krizhevsky, Sutskever, Hinton) cut the error rate far below the runner-up. 17.1."
+  - q: "The Transformer architecture was introduced in which paper and year?"
+    choices: ["'Deep Residual Learning', 2015", "'BERT: Pre-training of Deep Bidirectional Transformers', 2018", "'Attention Is All You Need', 2017", "'Language Models are Few-Shot Learners', 2020"]
+    answer: 2
+    why: "Vaswani et al. (2017). BERT and GPT-3 came later and build on it. 17.1 and 9.5."
+  - q: "Hoffmann et al. (2022, 'Chinchilla') concluded that for a fixed compute budget:"
+    choices: ["Parameters and training tokens should be scaled in roughly equal proportion, about 20 tokens per parameter", "Parameters should grow much faster than data", "Data should be fixed while parameters grow", "Bigger always beats more data"]
+    answer: 0
+    why: "Earlier models were undertrained for their size. 12.8 and 17.1."
+  - q: "In the three-pass reading method, what is the goal of the first pass?"
+    choices: ["Check each reference", "Reproduce every equation", "Write the review", "A quick survey of title, abstract, headings and conclusion to decide whether to read on"]
+    answer: 3
+    why: "Keshav's first pass takes about five to ten minutes and gives a bird's-eye view. 17.2."
+  - q: "A paper claims a 0.5-point improvement from one training run. What should you ask first?"
+    choices: ["What GPU did they use?", "Is the improvement larger than the variation across random seeds, with equally tuned baselines?", "How many authors are there?", "Is the paper long?"]
+    answer: 1
+    why: "Seed-to-seed noise is often as large as small reported gains. 17.2."
+  - q: "Why is a single benchmark number weak evidence of a frontier model's ability?"
+    choices: ["Benchmarks can be contaminated by training data and saturate, so scores stop discriminating", "Benchmarks never use labelled data", "Benchmarks are always too hard", "Scores cannot be compared at all"]
+    answer: 0
+    why: "Check held-out and fresh evaluations, not only a public leaderboard. 17.4 and 12.19."
+  - q: "Which kind of evidence best supports a claim that a method reproduces a paper's result?"
+    choices: ["Citing the paper in your own work", "Getting one lucky run", "Running the released or reimplemented code, with several seeds, and reporting differences from the paper", "Reading the abstract carefully"]
+    answer: 2
+    why: "Reproduction is an experiment; variation and deviations should be reported. 17.2 and 17.3."

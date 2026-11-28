@@ -5,24 +5,24 @@ quiz:
     answer: 1
     why: "3n + 20 <= 4n for n >= 20, so it is O(n). It is also O(n^2), because O is only an upper bound, which is why choice 3 is false."
   - q: "You double the input size of a Theta(n^2) algorithm. Roughly how does its running time change?"
-    choices: ["Unchanged", "Doubles", "Quadruples", "Squares"]
-    answer: 2
+    choices: ["Unchanged", "Quadruples", "Doubles", "Squares"]
+    answer: 1
     why: "(2n)^2 = 4n^2: four times the steps."
   - q: "Binary search over 1,000,000 sorted items needs at most about how many comparisons?"
     choices: ["20", "1,000", "500,000", "1,000,000"]
     answer: 0
     why: "floor(log2(1,000,000)) + 1 = 20."
   - q: "Inside a loop over n queries you run `q in my_list`, where my_list has n items. What is the total cost?"
-    choices: ["O(n)", "O(n log n)", "O(n^2)", "O(1)"]
-    answer: 2
+    choices: ["O(n^2)", "O(n)", "O(n log n)", "O(1)"]
+    answer: 0
     why: "Each `in` on a list scans up to n items, and it runs n times. Converting to a set makes it O(n) on average."
   - q: "What does f(n) = Theta(g(n)) claim that f(n) = O(g(n)) does not?"
-    choices: ["That f is faster", "That g is also a lower bound, up to constants", "That the bound holds for every n", "Nothing, they are the same"]
-    answer: 1
+    choices: ["That f is faster", "That the bound holds for every n", "That g is also a lower bound, up to constants", "Nothing, they are the same"]
+    answer: 2
     why: "O is only an upper bound; Theta says f is bounded above and below by constant multiples of g for large n."
   - q: "A Theta(n^2) function is faster than a Theta(n log n) function on your 50-item test. What can you conclude?"
-    choices: ["Big-O is wrong here", "The Theta(n^2) one will stay faster", "Constants dominate at small n; the Theta(n log n) one wins for large enough n", "They have the same complexity"]
-    answer: 2
+    choices: ["Big-O is wrong here", "The Theta(n^2) one will stay faster", "They have the same complexity", "Constants dominate at small n; the Theta(n log n) one wins for large enough n"]
+    answer: 3
     why: "Theta bounds growth from above and below, so for large enough n the n log n function must be cheaper. Small inputs are decided by constant factors. (With only O(n^2) and O(n log n) upper bounds nothing follows: an O(n^2) function may also be O(n).)"
 cards:
   - front: "Definition of f(n) = O(g(n))"

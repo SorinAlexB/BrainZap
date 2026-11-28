@@ -1,28 +1,28 @@
 # Self-check for chapter 9.11. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "On the straight path x_t = (1 - t) x0 + t x1, what is the regression target in the conditional flow matching loss?"
-    choices: ["x1", "x1 - x0", "The noise x0", "The score of p_t at x_t"]
-    answer: 1
+    choices: ["x1", "The noise x0", "The score of p_t at x_t", "x1 - x0"]
+    answer: 3
     why: "The derivative of x_t in t is x1 - x0. Predicting x1 or x0 alone is possible (and convertible), but the CFM target for a velocity network is the line's velocity."
   - q: "Why can we train on the conditional loss when we actually want the network to match the marginal velocity v*?"
     choices: ["The two losses are equal for every network", "They differ by a constant that does not depend on the network, so their gradients and minimiser coincide", "The conditional loss is an upper bound that becomes tight after training", "Because the conditional velocities never cross"]
     answer: 1
     why: "Expanding the squares, the cross terms match by the tower rule E[v_theta . u] = E[v_theta . E[u | x_t]]. What is left, E|u|^2 - E|v*|^2, contains no parameters. The losses are not equal: the conditional one has a floor above 0."
   - q: "A trained flow-matching model is sampled with a single Euler step from t = 0 to 1. What do you get?"
-    choices: ["Good samples, since the paths are straight lines by construction", "Every sample near the data mean", "Pure noise", "The training points"]
-    answer: 1
+    choices: ["Good samples, since the paths are straight lines by construction", "Pure noise", "Every sample near the data mean", "The training points"]
+    answer: 2
     why: "At t = 0, x_t is the noise itself and is independent of x1, so v*(x, 0) = E[x1] - x and x + v*(x, 0) = E[x1]. The conditional paths are straight, but the marginal flow's paths are curved."
   - q: "What does rectified flow's reflow step change?"
-    choices: ["The network architecture", "The coupling: it trains on pairs (z, Phi(z)) produced by the current flow instead of independent noise-data pairs", "The time convention", "The loss, from squared error to log-likelihood"]
-    answer: 1
+    choices: ["The coupling: it trains on pairs (z, Phi(z)) produced by the current flow instead of independent noise-data pairs", "The network architecture", "The time convention", "The loss, from squared error to log-likelihood"]
+    answer: 0
     why: "The marginals stay the same; the pairing becomes deterministic and has no greater transport cost. Lines between such pairs rarely cross, so the new flow is straighter and needs fewer steps."
   - q: "Your flow-matching loss plateaus at 2.8 on standardised 2-D data. What should you conclude?"
-    choices: ["Training failed, the loss should approach 0", "Nothing alarming: the loss has a floor equal to the conditional variance of x1 - x0 given x_t; judge samples instead", "The learning rate is too high", "The model has memorised the data"]
-    answer: 1
+    choices: ["Training failed, the loss should approach 0", "The learning rate is too high", "The model has memorised the data", "Nothing alarming: the loss has a floor equal to the conditional variance of x1 - x0 given x_t; judge samples instead"]
+    answer: 3
     why: "Even the exact v* has CFM loss E|u - v*|^2 > 0 wherever several lines pass through the same point. In the Gaussian example the floor was 2.68."
   - q: "How does a flow-matching model give an exact log-likelihood?"
-    choices: ["It cannot; only a lower bound is available", "By integrating the ODE backwards and accumulating minus the divergence of the velocity field", "From the training loss", "By summing log-determinants of coupling layers"]
-    answer: 1
+    choices: ["By integrating the ODE backwards and accumulating minus the divergence of the velocity field", "It cannot; only a lower bound is available", "From the training loss", "By summing log-determinants of coupling layers"]
+    answer: 0
     why: "The learned field defines a continuous normalizing flow, and d log p_t(x(t))/dt = -tr(dv/dx). Integrating from data back to noise gives log p_1(x) = log p_0(x(0)) - integral of the divergence."
   - q: "Compared with DDPM on the same data, which statement about flow matching is accurate?"
     choices: ["It needs an ODE solve inside every training step", "Diffusion's probability-flow ODE is itself a flow-matching model with a different Gaussian path; flow matching mostly changes the path and the time weighting", "It cannot be conditioned on labels or text", "It needs adversarial training"]

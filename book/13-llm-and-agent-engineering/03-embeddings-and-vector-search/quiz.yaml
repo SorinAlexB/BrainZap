@@ -5,28 +5,28 @@ quiz:
     answer: 0
     why: "For unit vectors ||a - b||^2 = 2 - 2 cos(a, b), and a.b = cos(a, b). Smallest distance, largest dot product and largest cosine are the same item."
   - q: "A TF-IDF search for 'How do I bake a cake?' returns a sauce recipe with score 0.0. What happened?"
-    choices: ["TF-IDF found the semantically closest document", "No document shares a term with the query, so every score is 0 and the ranking is arbitrary", "The idf of 'cake' is negative", "The vectors were not normalised"]
-    answer: 1
+    choices: ["TF-IDF found the semantically closest document", "The idf of 'cake' is negative", "No document shares a term with the query, so every score is 0 and the ranking is arbitrary", "The vectors were not normalised"]
+    answer: 2
     why: "Sparse vectors only overlap on shared terms. With no overlap every cosine is 0 and the 'top' hit is just the first by index. Check scores, not just ranks."
   - q: "Why do dense embeddings put 'bake' near 'simmer' even if the two never share a sentence?"
-    choices: ["They have similar spellings", "They co-occur with the same other words, so their co-occurrence rows (and vectors) are similar", "The SVD sorts words alphabetically", "Dense embeddings use a dictionary of synonyms"]
-    answer: 1
+    choices: ["They have similar spellings", "The SVD sorts words alphabetically", "Dense embeddings use a dictionary of synonyms", "They co-occur with the same other words, so their co-occurrence rows (and vectors) are similar"]
+    answer: 3
     why: "The distributional hypothesis: words in similar contexts get similar representations. Shared neighbours, not direct co-occurrence, drive the similarity."
   - q: "An IVF index with nprobe = 1 returns results very fast but recall@10 is 0.33. What is the cause?"
     choices: ["The index is broken", "Many true neighbours lie in clusters whose centroid is not the closest one to the query", "k-means did not converge", "The queries are not normalised"]
     answer: 1
     why: "Neighbours near a cluster boundary are filed under another centroid. Scanning more lists (higher nprobe) recovers them at more cost."
   - q: "How should you evaluate an approximate nearest neighbour index?"
-    choices: ["By queries per second only", "By recall@k against exact brute-force results on held-out queries, together with speed or work", "By the number of clusters", "By using stored vectors as queries"]
-    answer: 1
+    choices: ["By recall@k against exact brute-force results on held-out queries, together with speed or work", "By queries per second only", "By the number of clusters", "By using stored vectors as queries"]
+    answer: 0
     why: "Any index can be made fast by scanning less. Recall against the exact answer says what the speed costs; stored vectors as queries inflate recall because they find themselves."
   - q: "With N = 1,000,000 vectors and nprobe = 16, roughly what nlist minimises nlist + nprobe * N / nlist?"
     choices: ["100", "1,000", "4,000", "1,000,000"]
     answer: 2
     why: "The minimum is at nlist = sqrt(nprobe * N) = sqrt(16,000,000) = 4,000."
   - q: "You upgrade your embedding model. What must you do with the vectors already in the index?"
-    choices: ["Nothing", "Re-embed the whole collection with the new model", "Normalise them again", "Only re-embed new documents"]
-    answer: 1
+    choices: ["Nothing", "Normalise them again", "Re-embed the whole collection with the new model", "Only re-embed new documents"]
+    answer: 2
     why: "Different models (or versions) produce vectors in unrelated spaces; comparing a new query vector with old document vectors is meaningless."
 cards:
   - front: "Cosine similarity"

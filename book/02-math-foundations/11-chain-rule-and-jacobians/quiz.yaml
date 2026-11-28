@@ -5,8 +5,8 @@ quiz:
     answer: 1
     why: "One row per output (3) and one column per input (5), so that J h maps a step h in ℝ⁵ to a change in ℝ³."
   - q: "h(x) = g(f(x)) with f: ℝ⁴ → ℝ² and g: ℝ² → ℝ⁶. Which product is Jₕ(x)?"
-    choices: ["J_f(x) J_g(f(x))", "J_g(f(x)) J_f(x)", "J_g(x) J_f(x)", "J_g(f(x)) + J_f(x)"]
-    answer: 1
+    choices: ["J_f(x) J_g(f(x))", "J_g(x) J_f(x)", "J_g(f(x)) + J_f(x)", "J_g(f(x)) J_f(x)"]
+    answer: 3
     why: "Outer function on the left, evaluated at the inner output: (6 x 2)(2 x 4) = 6 x 4. The reversed order does not even multiply, and J_g must be evaluated at f(x), not x."
   - q: "At a stationary point the Hessian has eigenvalues 3 and -0.5. What is the point?"
     choices: ["A local minimum", "A local maximum", "A saddle point", "Cannot tell"]
@@ -21,12 +21,12 @@ quiz:
     answer: 1
     why: "Both modes give the same exact numbers. Reverse mode costs a few forward passes regardless of the number of parameters, but it must store intermediate activations, so it does use memory."
   - q: "A weight w is used in two places in a network. How is dL/dw computed?"
-    choices: ["Use only the last use", "Average the two contributions", "Sum the two contributions", "Multiply the two contributions"]
-    answer: 2
+    choices: ["Use only the last use", "Average the two contributions", "Multiply the two contributions", "Sum the two contributions"]
+    answer: 3
     why: "The multivariate chain rule adds the contributions of every path from w to L."
   - q: "The polar map (r, θ) → (r cos θ, r sin θ) has Jacobian determinant r. What does that mean?"
-    choices: ["The map is linear", "A small dr x dtheta patch covers an area of about r dr dtheta", "The map is not invertible anywhere", "The gradient has length r"]
-    answer: 1
+    choices: ["The map is linear", "The map is not invertible anywhere", "A small dr x dtheta patch covers an area of about r dr dtheta", "The gradient has length r"]
+    answer: 2
     why: "|det J| is the local area scaling factor of a map. It is zero only at r = 0, where the map is not invertible."
 cards:
   - front: "Jacobian of f: ℝⁿ → ℝᵐ (this book's layout)"

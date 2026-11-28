@@ -5,16 +5,16 @@ quiz:
     answer: 1
     why: "D*(x) = p_data / (p_data + p_g) = 0.3 / 0.4 = 0.75. It is the share of the density at x that comes from the data, not the data density itself."
   - q: "With the optimal discriminator plugged in, what does the original GAN generator minimise?"
-    choices: ["KL(p_data || p_g)", "-log 4 + 2 * JSD(p_data || p_g)", "The Wasserstein-1 distance", "The mean squared error between samples and data"]
-    answer: 1
+    choices: ["-log 4 + 2 * JSD(p_data || p_g)", "KL(p_data || p_g)", "The Wasserstein-1 distance", "The mean squared error between samples and data"]
+    answer: 0
     why: "Substituting D* gives -log 4 + 2 JSD. Maximum likelihood would be KL(p_data || p_g); the Wasserstein distance belongs to WGAN."
   - q: "Early in training the discriminator rejects fakes with logit -6. Why is the non-saturating loss -log D(G(z)) preferred over log(1 - D(G(z)))?"
-    choices: ["It has a different optimum that gives sharper samples", "Its gradient with respect to the logit is about -1 instead of about -0.0025, so the generator still learns", "It makes the discriminator converge faster", "It is the only one that can be written with softplus"]
-    answer: 1
+    choices: ["It has a different optimum that gives sharper samples", "It makes the discriminator converge faster", "Its gradient with respect to the logit is about -1 instead of about -0.0025, so the generator still learns", "It is the only one that can be written with softplus"]
+    answer: 2
     why: "Both losses share the same fixed point; the difference is the gradient size when D is confident. d/dl log(1 - sigmoid(l)) = -sigmoid(l), which vanishes as l goes to -infinity."
   - q: "Your GAN's samples all land on two of the eight modes, and every few hundred steps they jump to two different modes. What is this?"
-    choices: ["Overfitting of the discriminator", "Mode collapse: the generator chases whatever region the current discriminator rates most real", "Vanishing gradients from the minimax loss", "A sign that training has converged"]
-    answer: 1
+    choices: ["Overfitting of the discriminator", "Vanishing gradients from the minimax loss", "A sign that training has converged", "Mode collapse: the generator chases whatever region the current discriminator rates most real"]
+    answer: 3
     why: "Against a fixed D the generator's best response is a point mass at argmax D. Only D's pressure keeps G spread out, so if D lags, G collapses and then hops."
   - q: "Real and generated distributions have disjoint supports. Which quantity still changes smoothly as the generator moves toward the data?"
     choices: ["The Jensen-Shannon divergence", "KL(p_data || p_g)", "The Wasserstein-1 distance", "None of them"]

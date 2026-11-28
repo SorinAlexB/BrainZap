@@ -1,32 +1,32 @@
 # Self-check for chapter 7.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In the network A -> B <- C, which statement holds for every choice of CPTs?"
-    choices: ["A and C are dependent", "A and C are independent, and may become dependent once B is observed", "A and C are independent given B", "A and C are always dependent given B"]
-    answer: 1
+    choices: ["A and C are dependent", "A and C are independent given B", "A and C are independent, and may become dependent once B is observed", "A and C are always dependent given B"]
+    answer: 2
     why: "Summing p(a) p(c) p(b|a,c) over b gives p(a) p(c). Observing the collider B opens the path (explaining away); 'always dependent given B' is too strong because particular CPTs can cancel."
   - q: "In A -> B -> C you observe B. What happens to the dependence between A and C?"
-    choices: ["It is created", "It is blocked: A and C are independent given B", "It reverses", "Nothing changes"]
-    answer: 1
+    choices: ["It is blocked: A and C are independent given B", "It is created", "It reverses", "Nothing changes"]
+    answer: 0
     why: "p(a, c | b) = p(a | b) p(c | b) for a chain. Observing the middle of a chain or fork blocks the path; only colliders behave the other way."
   - q: "A Bayesian network over 20 binary variables, each with at most 2 parents. What is the maximum number of free parameters?"
-    choices: ["2^20 - 1", "20 * 4 = 80", "20 * 2 = 40", "400"]
-    answer: 1
+    choices: ["2^20 - 1", "20 * 2 = 40", "400", "20 * 4 = 80"]
+    answer: 3
     why: "Each variable has at most 2^2 = 4 parent configurations and one free number per configuration (binary), so at most 80, against 2^20 - 1 for the full joint."
   - q: "Two variables are d-connected given Z in a DAG. What can you conclude about a particular distribution that factorizes over it?"
     choices: ["They are dependent given Z", "They may be dependent given Z; specific CPT values can still make them independent", "They are independent given Z", "The graph is wrong"]
     answer: 1
     why: "d-separation guarantees independence for every compatible distribution. d-connection only guarantees that some compatible distribution makes them dependent."
   - q: "Why is variable elimination usually far faster than enumeration?"
-    choices: ["It uses approximations", "It sums each hidden variable out once into a small intermediate table instead of re-multiplying the full joint for every hidden assignment", "It ignores the evidence", "It samples"]
-    answer: 1
+    choices: ["It sums each hidden variable out once into a small intermediate table instead of re-multiplying the full joint for every hidden assignment", "It uses approximations", "It ignores the evidence", "It samples"]
+    answer: 0
     why: "Both are exact. Enumeration is exponential in the number of hidden variables; elimination is exponential only in the size of the largest intermediate factor, which a good order keeps small."
   - q: "You estimate P(disease | 12 observed symptoms) by ancestral sampling and keeping matching samples. Almost no samples survive. Why?"
-    choices: ["The network has a cycle", "The fraction of kept samples equals p(evidence), which is tiny when many variables are observed", "Ancestral sampling is biased", "The CPTs do not sum to one"]
-    answer: 1
+    choices: ["The network has a cycle", "Ancestral sampling is biased", "The CPTs do not sum to one", "The fraction of kept samples equals p(evidence), which is tiny when many variables are observed"]
+    answer: 3
     why: "Rejection sampling keeps a sample only if it matches the evidence exactly, which happens with probability p(e). MCMC or likelihood weighting avoid this."
   - q: "What does the partition function Z of a Markov random field do?"
-    choices: ["It counts the cliques", "It normalizes the product of clique potentials into a probability distribution", "It is the number of variables", "It is the maximum potential"]
-    answer: 1
+    choices: ["It counts the cliques", "It is the number of variables", "It normalizes the product of clique potentials into a probability distribution", "It is the maximum potential"]
+    answer: 2
     why: "Potentials are arbitrary non-negative functions, so their product must be divided by its sum over all configurations. Computing Z is as hard as inference."
 cards:
   - front: "Bayesian network factorization"

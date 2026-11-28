@@ -5,24 +5,24 @@ quiz:
     answer: 1
     why: "The 84% figure assumes independent errors. Copies with the same inputs tend to fail together, so the vote adds little over one agent."
   - q: "A pipeline has 8 steps, each 95% reliable and independent. What is the end-to-end success rate?"
-    choices: ["95%", "About 66%", "About 40%", "76%"]
-    answer: 1
+    choices: ["95%", "About 40%", "About 66%", "76%"]
+    answer: 2
     why: "0.95^8 = 0.663. Reliabilities multiply along a chain."
   - q: "What does the orchestrator-workers pattern buy you compared with one agent doing everything?"
-    choices: ["Fewer total tokens", "Each worker works in a small, isolated context, and workers can run in parallel", "It removes the need to check outputs", "It makes the model smarter"]
-    answer: 1
+    choices: ["Fewer total tokens", "It removes the need to check outputs", "It makes the model smarter", "Each worker works in a small, isolated context, and workers can run in parallel"]
+    answer: 3
     why: "Multi-agent systems usually spend more tokens in total. The gains are context isolation and parallelism."
   - q: "In a debate where every agent only ever moves toward the current majority, what happens to the majority vote's accuracy over rounds?"
-    choices: ["It rises toward 100%", "It stays the same; individual agents converge to it", "It falls to 50%", "It oscillates"]
-    answer: 1
+    choices: ["It stays the same; individual agents converge to it", "It rises toward 100%", "It falls to 50%", "It oscillates"]
+    answer: 0
     why: "Moving toward the majority never changes which side is the majority, so consensus forms around the initial majority, right or wrong."
   - q: "Two support agents keep handing a mixed refund-and-crash request back and forth. Which guard fixes the symptom directly?"
-    choices: ["A larger context window", "A cap on handoffs per conversation, with a fallback", "A higher temperature", "More agents"]
-    answer: 1
+    choices: ["A cap on handoffs per conversation, with a fallback", "A larger context window", "A higher temperature", "More agents"]
+    answer: 0
     why: "A handoff cap turns an infinite loop into a bounded failure you can route to a fallback (a human or a generalist). Fixing the routing rules is the cure."
   - q: "A worker reports a confident number that is not in its source document, and the final report repeats it. Which family of failure is this, in the terms used in this chapter?"
-    choices: ["Specification and design", "Inter-agent misalignment", "Verification and termination", "Tokenization"]
-    answer: 2
+    choices: ["Specification and design", "Inter-agent misalignment", "Tokenization", "Verification and termination"]
+    answer: 3
     why: "The orchestrator accepted a worker's output without checking it against a contract or the source."
   - q: "Independent voters have accuracies 0.9, 0.6, 0.6, 0.6, 0.6. Which aggregation is best?"
     choices: ["Unweighted majority of all five", "Log-odds weighting, which here amounts to following the 0.9 agent", "Random choice among agents", "Always follow the agents that agree with each other most"]

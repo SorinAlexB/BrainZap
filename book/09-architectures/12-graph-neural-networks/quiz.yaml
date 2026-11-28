@@ -5,20 +5,20 @@ quiz:
     answer: 1
     why: "A graph has no first or second neighbour. Sum, mean and max are order-independent, which makes the whole layer permutation equivariant. Differentiability and symmetry are separate matters."
   - q: "In the GCN layer, why is Ã = A + I used instead of A?"
-    choices: ["It makes A symmetric", "Without self-loops a node's own features would not reach its own output", "It reduces the number of parameters", "It makes the graph connected"]
-    answer: 1
+    choices: ["Without self-loops a node's own features would not reach its own output", "It makes A symmetric", "It reduces the number of parameters", "It makes the graph connected"]
+    answer: 0
     why: "(A H)_v sums only neighbours. Adding I lets h_v contribute to h_v'. It does not change symmetry (A is already symmetric), the parameter count, or connectivity."
   - q: "Â = D̃^(-1/2) Ã D̃^(-1/2) has entry Â_uv for an edge u ~ v equal to"
-    choices: ["1 / d̃_u", "1 / d̃_v", "1 / sqrt(d̃_u d̃_v)", "1 / (d̃_u + d̃_v)"]
-    answer: 2
+    choices: ["1 / d̃_u", "1 / d̃_v", "1 / (d̃_u + d̃_v)", "1 / sqrt(d̃_u d̃_v)"]
+    answer: 3
     why: "Scaling row u by d̃_u^(-1/2) and column v by d̃_v^(-1/2) multiplies the 1 in Ã by both factors. Dividing by only one degree gives a row- or column-normalized mean, which is a different layer."
   - q: "A 3-layer GCN computes the output for node v. Which nodes can influence it?"
-    choices: ["Only v's direct neighbours", "Exactly the nodes within 3 hops of v (including v)", "Every node in the graph", "Only nodes exactly 3 hops away"]
-    answer: 1
+    choices: ["Only v's direct neighbours", "Every node in the graph", "Exactly the nodes within 3 hops of v (including v)", "Only nodes exactly 3 hops away"]
+    answer: 2
     why: "Each layer adds one hop. Self-loops keep the closer nodes in, so the receptive field is everything within 3 hops, not just the boundary."
   - q: "You stack 40 GCN layers and node-classification accuracy collapses. The most likely cause is"
-    choices: ["The adjacency matrix became asymmetric", "Over-smoothing: repeated Â application makes all node features nearly proportional to one vector", "The edge list ran out of memory", "ReLU made all weights zero"]
-    answer: 1
+    choices: ["The adjacency matrix became asymmetric", "The edge list ran out of memory", "ReLU made all weights zero", "Over-smoothing: repeated Â application makes all node features nearly proportional to one vector"]
+    answer: 3
     why: "Âᵏ H converges to a projection onto the top eigenvector of Â, so the features that separate nodes vanish. Training is not what failed; the representation is the problem."
   - q: "Node X has two neighbours with feature 1 and node Y has one neighbour with feature 1. Which aggregators give different outputs for X and Y?"
     choices: ["Mean and max", "Sum only", "Sum and mean", "None of them"]

@@ -1,12 +1,12 @@
 # Self-check for chapter 4.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Three regions are mutually adjacent and only two colours are available. What does AC-3 report?"
-    choices: ["Failure: some domain becomes empty", "Success with no values removed, although no solution exists", "It removes one colour from each region", "It finds the solution"]
-    answer: 1
+    choices: ["Success with no values removed, although no solution exists", "Failure: some domain becomes empty", "It removes one colour from each region", "It finds the solution"]
+    answer: 0
     why: "Each arc (X, Y) is consistent: whatever colour X has, Y can take the other. The contradiction involves all three variables, which pairwise arc consistency cannot see."
   - q: "Why does MRV choose the variable with the FEWEST remaining values, while LCV tries the value that leaves the MOST options?"
-    choices: ["They are inconsistent; one of them is a mistake", "Every variable must be assigned eventually, so meet failures early; but only one value per variable is needed, so try the most promising first", "MRV is for map colouring and LCV for Sudoku", "Both minimise the number of constraint checks per node"]
-    answer: 1
+    choices: ["They are inconsistent; one of them is a mistake", "MRV is for map colouring and LCV for Sudoku", "Both minimise the number of constraint checks per node", "Every variable must be assigned eventually, so meet failures early; but only one value per variable is needed, so try the most promising first"]
+    answer: 3
     why: "Fail-first for variables prunes dead branches near the top of the tree; succeed-first for values makes it likelier the first branch tried contains a solution."
   - q: "When REVISE(X, Y) deletes a value from D(X), which arcs does AC-3 put back on the queue?"
     choices: ["(X, Z) for every neighbour Z of X", "(Z, X) for every neighbour Z of X except Y", "Every arc in the problem", "None: each arc is processed once"]
@@ -21,8 +21,8 @@ quiz:
     answer: 1
     why: "Min-conflicts can cycle or get stuck in local minima. Only a complete method such as backtracking can prove there is no solution."
   - q: "With our MRV rule (count values consistent with the current assignment), adding forward checking left the number of assignments on the hard Sudoku unchanged. Why?"
-    choices: ["Forward checking was not running", "MRV picks a variable with zero legal values as soon as one exists, so it finds the same dead ends one step later; the search tree is the same", "Sudoku constraints are not binary", "Forward checking only helps with LCV"]
-    answer: 1
+    choices: ["MRV picks a variable with zero legal values as soon as one exists, so it finds the same dead ends one step later; the search tree is the same", "Forward checking was not running", "Sudoku constraints are not binary", "Forward checking only helps with LCV"]
+    answer: 0
     why: "Forward checking detects an emptied domain right after the assignment; MRV detects the same variable when choosing the next one. The two differ in cost per node, not in the tree explored."
 cards:
   - front: "Constraint satisfaction problem (CSP)"

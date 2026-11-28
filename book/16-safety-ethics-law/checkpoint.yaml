@@ -1,67 +1,35 @@
 # Checkpoint for Part 16. Take it from memory after the part. `answer` is the 0-based index.
 # 7 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: 'The fast gradient sign method (FGSM) builds an adversarial example as:'
-  choices:
-  - x' = x - epsilon x grad_w L
-  - x' = x x epsilon
-  - x' = x + epsilon x sign(grad_x L(x, y))
-  - x' = x + random noise of size epsilon
-  answer: 2
-  why: One step of size epsilon in the sign of the input gradient, which raises the loss under an L-infinity budget. 16.1.
-- q: 'An L-infinity attack budget of epsilon = 8/255 on an image means:'
-  choices:
-  - No pixel value may change by more than 8 out of 255 levels
-  - The total change summed over pixels is 8
-  - The image must be at least 8 levels bright
-  - At most 8 pixels may change
-  answer: 0
-  why: The L-infinity norm is the largest per-pixel change. 16.1.
-- q: A defense reports high robust accuracy against FGSM but is broken by an adaptive attack that uses many gradient steps. What went wrong?
-  choices:
-  - 'The evaluation used a weak attack: the defense hid gradients (gradient masking) rather than becoming robust'
-  - The model has too many parameters
-  - Adversarial examples do not transfer
-  - The attack was too slow
-  answer: 0
-  why: Evaluate defenses with strong, adaptive attacks; a low FGSM success rate alone is not evidence of robustness. 16.1.
-- q: Group A has 50 of 100 applicants approved and group B has 30 of 100. What is the demographic parity difference?
-  choices:
-  - '0.50'
-  - '0.20'
-  - '0.30'
-  - '0.60'
-  answer: 1
-  why: The selection rates are 0.5 and 0.3; their difference is 0.2 (their ratio, 0.6, is below the four-fifths threshold of 0.8). 16.2.
-- q: Equalized odds requires which of the following to hold across groups?
-  choices:
-  - Equal accuracy only
-  - Equal selection rates only
-  - Equal true positive rates and equal false positive rates
-  - Equal numbers of examples
-  answer: 2
-  why: Equalized odds conditions on the true label; demographic parity does not. 16.2.
-- q: When base rates differ between groups and the classifier is not perfect, which statement is true?
-  choices:
-  - Equal accuracy implies equal error rates
-  - Calibration within groups and equal false positive and false negative rates across groups cannot all hold at once
-  - All common fairness criteria can be met together with enough data
-  - Fairness can always be met by removing the group attribute
-  answer: 1
-  why: This is the impossibility result of Kleinberg et al. and Chouldechova (2016 to 2017). 16.2.
-- q: A boat-racing agent is rewarded for points and learns to circle and collect bonus targets instead of finishing the race. What does this illustrate?
-  choices:
-  - Vanishing gradients
-  - Catastrophic forgetting
-  - Overfitting to the training set
-  - 'Specification gaming: it optimizes the stated reward, which differs from what the designer wanted'
-  answer: 3
-  why: A proxy for the real goal is optimized in an unintended way. 16.5.
-- q: In RLHF, optimizing a learned reward model very hard (a weak KL penalty) tends to do what to the true quality of answers?
-  choices:
-  - Raise the reward-model score while true quality eventually stalls or falls
-  - Make the policy identical to the reference model
-  - Leave the reward model score unchanged
-  - Raise true quality without limit
-  answer: 0
-  why: A reward model is a proxy, and optimizing a proxy too far is Goodhart's law. 12.14 and 16.5.
+  - q: "The fast gradient sign method (FGSM) builds an adversarial example as:"
+    choices: ["x' = x - epsilon x grad_w L", "x' = x + epsilon x sign(grad_x L(x, y))", "x' = x x epsilon", "x' = x + random noise of size epsilon"]
+    answer: 1
+    why: "One step of size epsilon in the sign of the input gradient, which raises the loss under an L-infinity budget. 16.1."
+  - q: "An L-infinity attack budget of epsilon = 8/255 on an image means:"
+    choices: ["The total change summed over pixels is 8", "The image must be at least 8 levels bright", "No pixel value may change by more than 8 out of 255 levels", "At most 8 pixels may change"]
+    answer: 2
+    why: "The L-infinity norm is the largest per-pixel change. 16.1."
+  - q: "A defense reports high robust accuracy against FGSM but is broken by an adaptive attack that uses many gradient steps. What went wrong?"
+    choices: ["The model has too many parameters", "Adversarial examples do not transfer", "The attack was too slow", "The evaluation used a weak attack: the defense hid gradients (gradient masking) rather than becoming robust"]
+    answer: 3
+    why: "Evaluate defenses with strong, adaptive attacks; a low FGSM success rate alone is not evidence of robustness. 16.1."
+  - q: "Group A has 50 of 100 applicants approved and group B has 30 of 100. What is the demographic parity difference?"
+    choices: ["0.50", "0.20", "0.30", "0.60"]
+    answer: 1
+    why: "The selection rates are 0.5 and 0.3; their difference is 0.2 (their ratio, 0.6, is below the four-fifths threshold of 0.8). 16.2."
+  - q: "Equalized odds requires which of the following to hold across groups?"
+    choices: ["Equal true positive rates and equal false positive rates", "Equal accuracy only", "Equal selection rates only", "Equal numbers of examples"]
+    answer: 0
+    why: "Equalized odds conditions on the true label; demographic parity does not. 16.2."
+  - q: "When base rates differ between groups and the classifier is not perfect, which statement is true?"
+    choices: ["Equal accuracy implies equal error rates", "Calibration within groups and equal false positive and false negative rates across groups cannot all hold at once", "All common fairness criteria can be met together with enough data", "Fairness can always be met by removing the group attribute"]
+    answer: 1
+    why: "This is the impossibility result of Kleinberg et al. and Chouldechova (2016 to 2017). 16.2."
+  - q: "A boat-racing agent is rewarded for points and learns to circle and collect bonus targets instead of finishing the race. What does this illustrate?"
+    choices: ["Specification gaming: it optimizes the stated reward, which differs from what the designer wanted", "Vanishing gradients", "Catastrophic forgetting", "Overfitting to the training set"]
+    answer: 0
+    why: "A proxy for the real goal is optimized in an unintended way. 16.5."
+  - q: "In RLHF, optimizing a learned reward model very hard (a weak KL penalty) tends to do what to the true quality of answers?"
+    choices: ["Make the policy identical to the reference model", "Leave the reward model score unchanged", "Raise true quality without limit", "Raise the reward-model score while true quality eventually stalls or falls"]
+    answer: 3
+    why: "A reward model is a proxy, and optimizing a proxy too far is Goodhart's law. 12.14 and 16.5."

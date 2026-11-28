@@ -1,12 +1,12 @@
 # Self-check for chapter 15.10. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What can a log-based broker do that an acknowledge-and-delete queue cannot?"
-    choices: ["Deliver messages faster", "Let a new consumer group read the whole history, and let a group rewind and replay", "Guarantee order across all partitions", "Avoid using disks"]
-    answer: 1
+    choices: ["Let a new consumer group read the whole history, and let a group rewind and replay", "Deliver messages faster", "Guarantee order across all partitions", "Avoid using disks"]
+    answer: 0
     why: "Records stay in the log until retention removes them and each group has its own offset. A queue deletes a message on acknowledgement, and order across partitions is not promised by a log either."
   - q: "Records with the same key are sent to a partitioned log. What ordering is guaranteed?"
-    choices: ["A total order over all records", "Order among records with the same key, because they share a partition", "Order among all records produced by one producer", "No ordering at all"]
-    answer: 1
+    choices: ["A total order over all records", "Order among all records produced by one producer", "No ordering at all", "Order among records with the same key, because they share a partition"]
+    answer: 3
     why: "A key hashes to one partition and a partition is an ordered log. Records in different partitions have no defined order."
   - q: "A phone sends an event with event time 10:00 that arrives at the server at 10:12. Which windowing gives results that do not change when the job is restarted and replayed?"
     choices: ["Processing-time windows", "Event-time windows", "Both are equally reproducible", "Neither, only batch is reproducible"]
@@ -21,18 +21,17 @@ quiz:
     answer: 1
     why: "The watermark is a heuristic estimate of completeness. A larger bound loses fewer events but delays every result by about the bound."
   - q: "A click is enriched with the user's current country by looking up a table that follows a changelog. Why can replaying the same inputs give different outputs?"
-    choices: ["Tables are not deterministic", "The result depends on whether the click or the profile update is processed first", "The changelog is compacted", "Lookups are cached"]
-    answer: 1
+    choices: ["Tables are not deterministic", "The changelog is compacted", "The result depends on whether the click or the profile update is processed first", "Lookups are cached"]
+    answer: 2
     why: "The click and the table update arrive on different streams and race. Keeping versions and joining as of the click's event time removes the dependence on arrival order."
   - q: "A consumer processes an event, writes the result, and crashes before committing its offset. After restart it processes the event again. Which delivery semantics is this?"
-    choices: ["At-most-once", "At-least-once", "Exactly-once", "Idempotent delivery"]
-    answer: 1
+    choices: ["At-most-once", "Exactly-once", "Idempotent delivery", "At-least-once"]
+    answer: 3
     why: "Processing before committing never loses an event but can repeat it. Exactly-once effects need idempotent writes or state and offset committed atomically."
   - q: "A stream job checkpoints its state and offsets together and restores them after a crash. What can still be duplicated?"
     choices: ["The operator state", "Side effects sent to external systems after the last checkpoint, such as sink messages", "The offsets", "Nothing"]
     answer: 1
     why: "The state and position roll back together, so the state is exact; but messages already sent out since the checkpoint are sent again on replay unless the sink is idempotent or part of the commit."
-
 cards:
   - front: "Log-based broker"
     back: "Partitioned append-only logs; per-key order within a partition; consumer groups keep committed offsets; many readers, replay by rewinding, lag instead of loss."

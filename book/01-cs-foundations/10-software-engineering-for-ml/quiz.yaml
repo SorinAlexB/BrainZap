@@ -1,36 +1,36 @@
 # Self-check for chapter 1.10. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "y_true has shape (100, 1) and y_pred has shape (100,). What does `np.mean((y_true - y_pred) ** 2)` do?"
-    choices: ["Raises a shape error", "Computes the correct MSE", "Averages over a (100, 100) table of every y_true[i] - y_pred[j], giving a plausible but wrong number", "Returns NaN"]
-    answer: 2
+    choices: ["Raises a shape error", "Computes the correct MSE", "Returns NaN", "Averages over a (100, 100) table of every y_true[i] - y_pred[j], giving a plausible but wrong number"]
+    answer: 3
     why: "Broadcasting stretches (100, 1) and (100,) to (100, 100) without complaint. Only an explicit shape check at the function boundary makes this fail loudly. Step 1."
   - q: "A test checks `np.testing.assert_allclose(result, 0.0)` and fails although result is 3e-17. Why?"
-    choices: ["The result is wrong", "assert_allclose's default atol is 0, so with a reference of 0 the allowed error is rtol * 0 = 0", "assert_allclose cannot compare with scalars", "rtol is too large"]
-    answer: 1
+    choices: ["assert_allclose's default atol is 0, so with a reference of 0 the allowed error is rtol * 0 = 0", "The result is wrong", "assert_allclose cannot compare with scalars", "rtol is too large"]
+    answer: 0
     why: "Relative tolerance scales with the reference; near zero you need an absolute tolerance, for example atol=1e-12. Step 3."
   - q: "`isclose(100, 105.1, rtol=0.05)` is True but `isclose(105.1, 100, rtol=0.05)` is False, using NumPy's rule. Why?"
     choices: ["A bug in NumPy", "The tolerance is rtol times the second argument (the reference): 5.255 in the first call, 5 in the second, and the gap is 5.1", "Floating-point rounding of 105.1", "rtol applies only to integers"]
     answer: 1
     why: "NumPy's rule |a - b| <= atol + rtol*|b| treats b as the trusted value, so it is not symmetric. Put the reference second. math.isclose is symmetric instead."
   - q: "A hand-written gradient gives a relative error of 0.96 against central differences, on a loss averaged over 50 examples. What is the most likely bug?"
-    choices: ["The step h is too small", "The gradient is missing the 1/n factor, so it is 50 times too large: (50 - 1)/(50 + 1) = 0.96", "Central differences are inaccurate", "The loss is not differentiable"]
-    answer: 1
+    choices: ["The step h is too small", "Central differences are inaccurate", "The gradient is missing the 1/n factor, so it is 50 times too large: (50 - 1)/(50 + 1) = 0.96", "The loss is not differentiable"]
+    answer: 2
     why: "If the analytic gradient is c times the true one, each relative error is (c - 1)/(c + 1). A correct gradient agrees to about 1e-8 in float64. Step 6."
   - q: "Which statement about Python type hints is true?"
-    choices: ["Python raises TypeError when an argument breaks its hint", "Hints are stored but not enforced when the code runs; a static checker such as mypy or a run-time check must act on them", "Hints make the code faster", "Hints are only allowed on classes"]
-    answer: 1
+    choices: ["Python raises TypeError when an argument breaks its hint", "Hints make the code faster", "Hints are stored but not enforced when the code runs; a static checker such as mypy or a run-time check must act on them", "Hints are only allowed on classes"]
+    answer: 2
     why: "`scale_unchecked(\"3\")` returned '33' despite the float hint. Step 7."
   - q: "Why prefer `log.debug(\"epoch %d loss %.4f\", e, loss)` over `print(f\"epoch {e} loss {loss:.4f}\")` in a training loop?"
     choices: ["print is slower on a GPU", "The level lets you hide or show the message by configuration, the handler decides where it goes, and the string is only built if the message is emitted", "logging is the only way to write to a file", "f-strings are deprecated"]
     answer: 1
     why: "Turning DEBUG lines on is a one-argument change, not an edit to the loop. Step 8."
   - q: "A random test of a median function fails on a 6-element list. Removing any single element makes it pass. What should a shrinker try next?"
-    choices: ["Give up: the input is minimal", "Keep only a chunk of the input, such as a pair of elements, since every 5-element list has odd length and passes", "Make the list longer", "Change the random seed"]
-    answer: 1
+    choices: ["Give up: the input is minimal", "Make the list longer", "Change the random seed", "Keep only a chunk of the input, such as a pair of elements, since every 5-element list has odd length and passes"]
+    answer: 3
     why: "Single-element removal is stuck at a local minimum here; ddmin also tests chunks on their own and finds [75, 95]. Step 5."
   - q: "You vectorize pairwise distances with |a|^2 + |b|^2 - 2ab, and an rtol-only test fails on the diagonal. What happened?"
-    choices: ["The vectorized code is wrong everywhere", "Cancellation: the diagonal should be 0 but rounding leaves about 1e-15 before the square root, about 1e-8 after; zero entries need atol or an explicit 0", "NumPy's sqrt is inaccurate", "The loop version is wrong"]
-    answer: 1
+    choices: ["Cancellation: the diagonal should be 0 but rounding leaves about 1e-15 before the square root, about 1e-8 after; zero entries need atol or an explicit 0", "The vectorized code is wrong everywhere", "NumPy's sqrt is inaccurate", "The loop version is wrong"]
+    answer: 0
     why: "The off-diagonal entries agree to 1e-10. Any speedup that changes the arithmetic deserves a test against the slow version, with a tolerance that fits values near 0. Step 9."
 cards:
   - front: "NumPy's closeness rule (isclose, assert_allclose)"

@@ -1,32 +1,32 @@
 # Self-check for chapter 6.12. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In gradient boosting with squared loss 0.5*(y - F)^2, what does each new tree fit?"
-    choices: ["The original targets y", "The residuals y - F of the current ensemble", "The squared residuals (y - F)^2", "Bootstrap samples of y"]
-    answer: 1
+    choices: ["The original targets y", "The squared residuals (y - F)^2", "Bootstrap samples of y", "The residuals y - F of the current ensemble"]
+    answer: 3
     why: "The negative gradient of 0.5*(y - F)^2 with respect to F is y - F, the ordinary residual. Fitting bootstrap samples of y is bagging, not boosting."
   - q: "For binary log-loss with F the log-odds and p = sigmoid(F), what are the pseudo-residuals?"
-    choices: ["y - F", "log(p) - y", "y - p", "p(1 - p)"]
-    answer: 2
+    choices: ["y - F", "y - p", "log(p) - y", "p(1 - p)"]
+    answer: 1
     why: "L = log(1 + e^F) - y*F, so dL/dF = p - y and the negative gradient is y - p. p(1 - p) is the second derivative, used in the leaf's Newton step."
   - q: "You halve the learning rate of a well-tuned gradient boosting model. What usually happens to the best number of trees on a validation set?"
-    choices: ["It roughly halves", "It stays the same", "It roughly doubles", "It does not matter, more trees never hurt"]
-    answer: 2
+    choices: ["It roughly doubles", "It roughly halves", "It stays the same", "It does not matter, more trees never hurt"]
+    answer: 0
     why: "Each tree now moves the predictions about half as far, so about twice as many steps are needed. Unlike random forests, boosting does overfit with too many trees."
   - q: "Why do boosted trees typically use shallow trees (depth 2 to 8) while random forests use deep ones?"
-    choices: ["Shallow trees are required by the gradient formula", "Boosting reduces bias by adding many weak learners in sequence; forests reduce the variance of strong, deep learners by averaging", "Deep trees cannot be fit to residuals", "Shallow trees are always more accurate"]
-    answer: 1
+    choices: ["Shallow trees are required by the gradient formula", "Deep trees cannot be fit to residuals", "Boosting reduces bias by adding many weak learners in sequence; forests reduce the variance of strong, deep learners by averaging", "Shallow trees are always more accurate"]
+    answer: 2
     why: "Boosting starts from a high-bias model and corrects it step by step, so each step should be small and low-variance. Bagging averages independent high-variance trees, which only helps if the trees are flexible."
   - q: "What is F_0, the starting prediction, for log-loss boosting on a training set with 30% positives?"
-    choices: ["0.3", "0", "log(0.3 / 0.7), about -0.85", "0.5"]
-    answer: 2
+    choices: ["0.3", "0", "0.5", "log(0.3 / 0.7), about -0.85"]
+    answer: 3
     why: "F is a log-odds, and the constant minimizing log-loss makes sigmoid(F_0) equal the base rate 0.3, so F_0 = log(0.3/0.7) = -0.847. Choosing 0.3 confuses probability with log-odds."
   - q: "Your boosted model's training loss keeps decreasing up to 2,000 trees. What can you conclude about how many trees to use?"
-    choices: ["Use 2,000 or more", "Nothing: choose the number of trees with validation loss, not training loss", "Use fewer than 100", "The learning rate is too small"]
-    answer: 1
+    choices: ["Use 2,000 or more", "Use fewer than 100", "Nothing: choose the number of trees with validation loss, not training loss", "The learning rate is too small"]
+    answer: 2
     why: "Training loss falls almost monotonically in boosting because each tree is a descent step on it. Overfitting only shows up on held-out data."
   - q: "What is the main reason histogram-based gradient boosting (HistGradientBoosting, LightGBM) is fast on large datasets?"
-    choices: ["It uses fewer trees", "It bins each feature into at most a few hundred values, so split search scans bins instead of every distinct value", "It trains trees in parallel and averages them", "It skips the gradient computation"]
-    answer: 1
+    choices: ["It bins each feature into at most a few hundred values, so split search scans bins instead of every distinct value", "It uses fewer trees", "It trains trees in parallel and averages them", "It skips the gradient computation"]
+    answer: 0
     why: "Binning (max_bins=255 in scikit-learn) caps the number of candidate thresholds per feature. The trees are still built in sequence; averaging parallel trees is bagging."
 cards:
   - front: "Pseudo-residual in gradient boosting"

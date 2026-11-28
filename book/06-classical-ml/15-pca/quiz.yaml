@@ -9,12 +9,12 @@ quiz:
     answer: 2
     why: "Sigma = X^T X/(n-1) = V (S^2/(n-1)) V^T, so the eigenvalues of the covariance are s_j^2/(n-1)."
   - q: "Two correct PCA implementations return components that are exact negatives of each other. What does this mean?"
-    choices: ["One of them has a bug", "Nothing: eigenvectors are defined only up to sign; the scores flip sign too and nothing else changes", "The data were not centered", "The explained variances must differ"]
-    answer: 1
+    choices: ["Nothing: eigenvectors are defined only up to sign; the scores flip sign too and nothing else changes", "One of them has a bug", "The data were not centered", "The explained variances must differ"]
+    answer: 0
     why: "If v is an eigenvector, so is -v. scikit-learn fixes a convention (largest-magnitude entry positive), but other tools or versions may choose differently. Align signs before comparing."
   - q: "You run PCA on raw features where one column is income in dollars and the others are ratios near 1. What will PC1 be?"
-    choices: ["A balanced mix of all features", "Almost exactly the income axis, because its variance dwarfs the others", "The ratio with the largest correlation to income", "Undefined"]
-    answer: 1
+    choices: ["A balanced mix of all features", "The ratio with the largest correlation to income", "Undefined", "Almost exactly the income axis, because its variance dwarfs the others"]
+    answer: 3
     why: "PCA maximizes variance, which depends on units. Standardize features (PCA on the correlation matrix) when units differ."
   - q: "You keep k = 10 of 64 components and they explain 74% of the variance. What is the total squared reconstruction error over the training set?"
     choices: ["(n - 1) times the sum of the 54 discarded eigenvalues", "26% of the number of rows", "Zero, since PCA is lossless", "The sum of the 10 kept eigenvalues"]

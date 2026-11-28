@@ -1,36 +1,36 @@
 # Self-check for chapter 8.10. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Inverted dropout with drop rate p = 0.2 is applied to an activation x. What are the possible outputs and the expected output?"
-    choices: ["0 or x; expected value 0.8 x", "0 or 1.25 x; expected value x", "0 or 0.8 x; expected value 0.64 x", "x always; expected value x"]
-    answer: 1
+    choices: ["0 or x; expected value 0.8 x", "0 or 0.8 x; expected value 0.64 x", "x always; expected value x", "0 or 1.25 x; expected value x"]
+    answer: 3
     why: "Survivors (probability 0.8) are scaled by 1/(1 - p) = 1.25, so E[out] = 0.8 * 1.25 x = x. Evaluation mode can then be the identity."
   - q: "After training with dropout you forget to call model.eval() and run the test set. What do you observe?"
     choices: ["Nothing; dropout is only active when gradients are on", "Predictions are noisy and differ between repeated calls on the same input", "The model is more accurate, since dropout is a regularizer", "A runtime error about the mask"]
     answer: 1
     why: "In training mode dropout still draws random masks, so the same input gives different outputs and the average accuracy is lower. Regularizers are for training only."
   - q: "For plain SGD with learning rate eta, adding the penalty (lambda/2)|w|^2 to the loss is equivalent to which update?"
-    choices: ["w <- w - eta g, then clip |w|", "w <- (1 - eta lambda) w - eta g", "w <- w - eta g / lambda", "w <- (1 - lambda) w - g"]
-    answer: 1
+    choices: ["w <- (1 - eta lambda) w - eta g", "w <- w - eta g, then clip |w|", "w <- w - eta g / lambda", "w <- (1 - lambda) w - g"]
+    answer: 0
     why: "The penalty adds lambda w to the gradient, so w - eta (g + lambda w) = (1 - eta lambda) w - eta g: every step shrinks the weights, hence the name weight decay."
   - q: "Why is Adam with an L2 penalty not the same as AdamW with the same coefficient?"
-    choices: ["AdamW uses a different learning rate", "With L2 the term lambda*w is divided by Adam's running gradient scale, so decay strength varies per weight; AdamW shrinks all weights by the same factor outside the adaptive step", "AdamW has no momentum", "L2 only applies to biases"]
-    answer: 1
+    choices: ["AdamW uses a different learning rate", "AdamW has no momentum", "With L2 the term lambda*w is divided by Adam's running gradient scale, so decay strength varies per weight; AdamW shrinks all weights by the same factor outside the adaptive step", "L2 only applies to biases"]
+    answer: 2
     why: "Adaptive scaling makes the effective L2 shrink smaller for weights with large gradients. Decoupled decay applies (1 - eta lambda) directly, which is what 'weight decay lambda' is supposed to mean."
   - q: "Which parameters are usually exempted from weight decay?"
-    choices: ["The first layer's weights", "Biases and normalization scale and shift parameters", "All weights whose gradient is small", "The output layer's weights only"]
-    answer: 1
+    choices: ["The first layer's weights", "All weights whose gradient is small", "The output layer's weights only", "Biases and normalization scale and shift parameters"]
+    answer: 3
     why: "Biases and the gamma and beta of normalization layers are few and do not drive overfitting; shrinking gamma toward 0 changes what the layer computes."
   - q: "Early stopping with patience 5 halts training at epoch 30, and the best validation loss was at epoch 25. Which weights should you use?"
-    choices: ["The weights from epoch 30, the last ones", "The weights saved at epoch 25", "The average of epochs 25 to 30", "Retrain with patience 1"]
-    answer: 1
+    choices: ["The weights from epoch 30, the last ones", "The average of epochs 25 to 30", "The weights saved at epoch 25", "Retrain with patience 1"]
+    answer: 2
     why: "The last weights are patience epochs past the optimum. Keep a copy of the best state and restore it."
   - q: "You train a digit classifier on 28x28 images and add random horizontal flips as augmentation. What goes wrong?"
-    choices: ["Nothing; flips are always safe", "Flips change some labels or produce digits that do not occur, so the invariance taught is wrong", "Flips only work on colour images", "Augmentation cannot be applied to digits"]
-    answer: 1
+    choices: ["Flips change some labels or produce digits that do not occur, so the invariance taught is wrong", "Nothing; flips are always safe", "Flips only work on colour images", "Augmentation cannot be applied to digits"]
+    answer: 0
     why: "Augmentations must preserve the label and resemble real variation. A flipped 2 or 5 is not a valid digit, and the pair 6 and 9 relate by rotation, not flipping; choose shifts and small rotations instead."
   - q: "With label smoothing eps = 0.1 and K = 10 classes, what is the target for the true class and for each other class?"
-    choices: ["1.0 and 0.0", "0.9 and 0.1", "0.91 and 0.01", "0.99 and 0.11"]
-    answer: 2
+    choices: ["1.0 and 0.0", "0.91 and 0.01", "0.9 and 0.1", "0.99 and 0.11"]
+    answer: 1
     why: "q = (1 - eps) onehot + eps/K: the true class gets 0.9 + 0.01 = 0.91 and each of the 9 others 0.01; they sum to 1."
 cards:
   - front: "Inverted dropout"

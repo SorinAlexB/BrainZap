@@ -1,68 +1,40 @@
 # Self-check for chapter 16.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What does (epsilon, delta)-differential privacy of an algorithm M promise?"
-    choices:
-      - "No attacker can learn anything about any person in the data"
-      - "For neighbouring datasets, the probability of any output set changes by at most a factor e^epsilon, plus delta"
-      - "Each record is replaced by a noisy copy before training"
-      - "The model's test accuracy is within epsilon of the non-private model"
-    answer: 1
+    choices: ["No attacker can learn anything about any person in the data", "Each record is replaced by a noisy copy before training", "The model's test accuracy is within epsilon of the non-private model", "For neighbouring datasets, the probability of any output set changes by at most a factor e^epsilon, plus delta"]
+    answer: 3
     why: "DP bounds how much one person's record can change the output distribution. It does not say nothing is learned about people in general (a model may still learn that smokers get cancer), and it says nothing directly about accuracy."
   - q: "A counting query (sensitivity 1) is released with Laplace noise of scale 2. Which epsilon does that give?"
     choices: ["0.5", "1", "2", "4"]
     answer: 0
     why: "The scale is sensitivity / epsilon, so epsilon = 1 / 2 = 0.5. Larger scale means more noise and a smaller epsilon."
   - q: "Why does the Gaussian mechanism need a delta, when the Laplace mechanism does not?"
-    choices:
-      - "Gaussian noise is smaller than Laplace noise"
-      - "Its privacy-loss variable is unbounded, so with small probability the log-ratio exceeds epsilon"
-      - "It only protects counting queries"
-      - "Delta is the sampling rate"
+    choices: ["Gaussian noise is smaller than Laplace noise", "Its privacy-loss variable is unbounded, so with small probability the log-ratio exceeds epsilon", "It only protects counting queries", "Delta is the sampling rate"]
     answer: 1
     why: "For Laplace noise the density ratio is bounded by e^epsilon everywhere. For Gaussian noise the log-ratio is itself Gaussian, so it can be large, and delta accounts for that tail."
   - q: "In DP-SGD, what is the purpose of clipping each per-example gradient to norm C?"
-    choices:
-      - "To prevent exploding gradients, as in RNN training"
-      - "To make training faster"
-      - "To bound any one example's influence on the sum, so noise of size sigma*C hides it"
-      - "To make the gradients unbiased"
+    choices: ["To prevent exploding gradients, as in RNN training", "To make training faster", "To bound any one example's influence on the sum, so noise of size sigma*C hides it", "To make the gradients unbiased"]
     answer: 2
     why: "Noise can only hide a contribution whose size is known. Clipping fixes the sensitivity at C. It also biases the gradient, and it is not mainly about exploding gradients, although it has that side effect."
   - q: "You clip the average gradient of a batch to norm C instead of clipping each example's gradient, then add noise sigma*C. Is the result DP-SGD with that sigma?"
-    choices:
-      - "Yes, the batch gradient is what the optimiser uses"
-      - "Yes, as long as sigma is at least 1"
-      - "No, one example can still dominate the unclipped sum of per-example terms, so the sensitivity is not C"
-      - "No, because the noise must be Laplace"
-    answer: 2
+    choices: ["No, one example can still dominate the unclipped sum of per-example terms, so the sensitivity is not C", "Yes, the batch gradient is what the optimiser uses", "Yes, as long as sigma is at least 1", "No, because the noise must be Laplace"]
+    answer: 0
     why: "The guarantee needs a bound on how much adding or removing one example changes what you release. Per-example clipping gives that bound. Clipping the average after the fact does not bound each example's contribution to the quantity you noise, so the accounting does not apply."
   - q: "Training a DP-SGD model at epsilon = 8 is claimed to be 'strongly private'. For pure DP, what is the worst-case cap on a membership attacker's advantage (TPR minus FPR)?"
-    choices: ["About 0.001", "About 0.46", "About 0.9", "About 0.999"]
-    answer: 3
+    choices: ["About 0.999", "About 0.001", "About 0.46", "About 0.9"]
+    answer: 0
     why: "The cap is tanh(epsilon / 2) = (e^eps - 1) / (e^eps + 1). At epsilon = 8 this is about 0.999, so the guarantee says almost nothing in the worst case. Real attacks are usually weaker, but the guarantee is the worst case."
   - q: "A loss-threshold membership attack has AUC 0.5 on your model. What can you conclude?"
-    choices:
-      - "The model satisfies differential privacy"
-      - "This particular attack gains nothing, but a stronger attack might still succeed"
-      - "No attack can succeed"
-      - "The training set is not private"
+    choices: ["The model satisfies differential privacy", "This particular attack gains nothing, but a stronger attack might still succeed", "No attack can succeed", "The training set is not private"]
     answer: 1
     why: "A failed attack is evidence, not a proof. Only a DP guarantee bounds every attacker. Stronger attacks that calibrate per example (Carlini et al., 2022) can beat loss thresholds."
   - q: "FedAvg runs one epoch of full-batch gradient descent on every client, then averages the results weighted by client size n_k. How does it relate to centralized training?"
-    choices:
-      - "It equals one centralized gradient-descent step on the pooled data"
-      - "It equals centralized training only if all clients have the same size"
-      - "It is always worse than centralized training by a fixed factor"
-      - "It is unrelated, because clients never share data"
-    answer: 0
+    choices: ["It equals centralized training only if all clients have the same size", "It is always worse than centralized training by a fixed factor", "It equals one centralized gradient-descent step on the pooled data", "It is unrelated, because clients never share data"]
+    answer: 2
     why: "The n_k-weighted average of the client gradients is the pooled gradient, so with E = 1 and full batches FedAvg is gradient descent (FedSGD). Unequal sizes are handled by the weights."
   - q: "Federated learning keeps raw data on devices. What does that guarantee about privacy?"
-    choices:
-      - "Nothing formal: updates can leak information, so secure aggregation and DP are added for guarantees"
-      - "Full differential privacy"
-      - "Protection from membership inference on the final model"
-      - "That the server cannot see any gradient"
-    answer: 0
+    choices: ["Full differential privacy", "Protection from membership inference on the final model", "That the server cannot see any gradient", "Nothing formal: updates can leak information, so secure aggregation and DP are added for guarantees"]
+    answer: 3
     why: "Updates are functions of local data. Gradient inversion work shows they can reveal examples, and the final model can still be attacked. DP and secure aggregation provide the actual protections."
 cards:
   - front: "Differential privacy, definition"

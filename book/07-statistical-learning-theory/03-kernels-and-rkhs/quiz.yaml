@@ -1,8 +1,8 @@
 # Self-check for chapter 7.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You compute the Gram matrix of a custom similarity on 200 points and find an eigenvalue of -3.2. What follows?"
-    choices: ["It may still be a kernel; try more points", "It is not a kernel: every kernel's Gram matrix is PSD for every finite set of points", "It is a kernel but needs scaling", "Only the RBF part is invalid"]
-    answer: 1
+    choices: ["It may still be a kernel; try more points", "It is a kernel but needs scaling", "Only the RBF part is invalid", "It is not a kernel: every kernel's Gram matrix is PSD for every finite set of points"]
+    answer: 3
     why: "If k(x,z) = <phi(x), phi(z)> then c^T K c = ||sum c_i phi(x_i)||^2 >= 0. A single Gram matrix with a clearly negative eigenvalue (not round-off) is a counterexample."
   - q: "Why is the RBF kernel a valid kernel?"
     choices: ["Because it is symmetric and positive", "Because exp(-gamma ||x - z||^2) = f(x) exp(2 gamma x.z) f(z) with f(x) = exp(-gamma ||x||^2), and exp of a kernel times f(x) f(z) is a kernel", "Because it is bounded by 1", "Because it decreases with distance"]
@@ -13,16 +13,16 @@ quiz:
     answer: 0
     why: "Cauchy-Schwarz gives |f(x)| = |<f, k(., x)>| <= ||f|| ||k(., x)|| = ||f|| sqrt(k(x, x)) = ||f||. The sup norm can be strictly smaller than ||f||_H."
   - q: "In the proof of the representer theorem, why can the component of f orthogonal to span{k(., x_i)} be dropped?"
-    choices: ["It is always zero", "It vanishes at every training point, so it does not change the loss, and it can only increase the norm", "It is too expensive to compute", "Because the loss is convex"]
-    answer: 1
+    choices: ["It is always zero", "It is too expensive to compute", "It vanishes at every training point, so it does not change the loss, and it can only increase the norm", "Because the loss is convex"]
+    answer: 2
     why: "f_perp(x_i) = <f_perp, k(., x_i)> = 0, so the data term is unchanged, while ||f||^2 = ||f_V||^2 + ||f_perp||^2. Convexity of the loss is not needed."
   - q: "Kernel ridge regression with the linear kernel on n = 1,000 points with d = 10 features. Compared with ordinary ridge regression it gives:"
-    choices: ["Different predictions, usually better", "The same predictions, but solves a 1000 x 1000 system instead of a 10 x 10 one", "The same predictions at lower cost", "Predictions that ignore the intercept term only"]
-    answer: 1
+    choices: ["Different predictions, usually better", "The same predictions at lower cost", "Predictions that ignore the intercept term only", "The same predictions, but solves a 1000 x 1000 system instead of a 10 x 10 one"]
+    answer: 3
     why: "X^T (X X^T + lam I)^{-1} = (X^T X + lam I)^{-1} X^T, so the predictions are identical. The dual form pays off only when d is large or infinite."
   - q: "Why does a KRR implementation solve (K + lam I) alpha = y with Cholesky instead of computing inv(K) y?"
-    choices: ["Cholesky gives a different, better solution", "K is often nearly singular (smallest eigenvalues ~1e-5 or 0), so inv(K) is unstable or undefined; K + lam I is well-conditioned and Cholesky is the fast stable solver for PSD systems", "inv is not available in NumPy", "To make the kernel PSD"]
-    answer: 1
+    choices: ["Cholesky gives a different, better solution", "inv is not available in NumPy", "K is often nearly singular (smallest eigenvalues ~1e-5 or 0), so inv(K) is unstable or undefined; K + lam I is well-conditioned and Cholesky is the fast stable solver for PSD systems", "To make the kernel PSD"]
+    answer: 2
     why: "Smooth kernels have rapidly decaying eigenvalues. Adding lam I lifts them away from zero, and Cholesky exploits symmetry and positive definiteness."
 cards:
   - front: "Kernel (definition)"

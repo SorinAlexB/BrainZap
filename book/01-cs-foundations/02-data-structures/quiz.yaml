@@ -13,26 +13,25 @@ quiz:
     answer: 0
     why: "With a good hash, the expected chain length is the load factor n/m = 3000/4096, about 0.73. Lookups depend on the load factor, not on n, which is why they are O(1) on average."
   - q: "Why does Python reject a list as a dict key while accepting a tuple?"
-    choices: ["Lists are too large to hash", "A list can change after insertion, which would change its hash and lose the entry", "Tuples are sorted, lists are not", "Dicts only accept immutable numbers and strings"]
-    answer: 1
+    choices: ["Lists are too large to hash", "Tuples are sorted, lists are not", "Dicts only accept immutable numbers and strings", "A list can change after insertion, which would change its hash and lose the entry"]
+    answer: 3
     why: "A key must keep the same hash while stored, otherwise it would sit in the wrong bucket. Lists are mutable, so Python makes them unhashable. Tuples (of hashable items) are immutable."
   - q: "In an array-based binary heap, where are the children of the node at index 4?"
-    choices: ["5 and 6", "8 and 9", "9 and 10", "2 and 3"]
-    answer: 2
+    choices: ["5 and 6", "8 and 9", "2 and 3", "9 and 10"]
+    answer: 3
     why: "Children of index i are 2i+1 and 2i+2, so 9 and 10. Its parent is (4-1)//2 = 1."
   - q: "You need the 10 highest-scoring items from a stream of 100 million scores and memory is tight. What is the best approach?"
     choices: ["Store all scores and sort: O(n log n) time, O(n) memory", "Keep a min-heap of size 10: O(n log 10) time, O(10) memory", "Keep a max-heap of all scores and pop 10 times", "Use a set of the scores"]
     answer: 1
     why: "The min-heap's root is the smallest of the current top 10, the one to replace when a bigger score arrives. Each item costs O(log k) and you never store more than k items. A max-heap of everything needs O(n) memory."
   - q: "Building a heap from n unsorted items with bottom-up heapify costs how much?"
-    choices: ["O(n log n), because each of n items is sifted O(log n)", "O(n), because most nodes are near the bottom and sift only a short way", "O(log n)", "O(n^2)"]
-    answer: 1
+    choices: ["O(n log n), because each of n items is sifted O(log n)", "O(log n)", "O(n), because most nodes are near the bottom and sift only a short way", "O(n^2)"]
+    answer: 2
     why: "Half the nodes are leaves and do not move, a quarter move at most one level, and so on. The sum is O(n). Pushing items one at a time would be O(n log n) in the worst case."
   - q: "You insert the keys 1, 2, 3, ..., 1000 in that order into a plain (unbalanced) binary search tree. How long does one search take?"
-    choices: ["About 10 comparisons, since log2(1000) is about 10", "Up to 1,000 comparisons: every key goes to the right and the tree is a chain", "1 comparison, as in a hash table", "About 500 comparisons on average and 1,000 at most, but only for even keys"]
-    answer: 1
+    choices: ["Up to 1,000 comparisons: every key goes to the right and the tree is a chain", "About 10 comparisons, since log2(1000) is about 10", "1 comparison, as in a hash table", "About 500 comparisons on average and 1,000 at most, but only for even keys"]
+    answer: 0
     why: "Each new key is larger than all earlier ones, so it becomes the right child of the previous key and the height is n. Balanced trees (or inserting in random order) keep the height near log2 n."
-
 cards:
   - front: "Amortized cost"
     back: "The average cost per operation over a worst-case sequence of operations. Dynamic-array append is O(1) amortized though one append can be O(n)."

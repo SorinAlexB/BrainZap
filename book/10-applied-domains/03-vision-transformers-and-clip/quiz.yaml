@@ -1,24 +1,24 @@
 # Self-check for chapter 10.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A ViT uses 16x16 patches on 224x224 RGB images. How many input tokens, including [CLS], and what is the length of one flattened patch?"
-    choices: ["197 tokens, 768 numbers", "196 tokens, 256 numbers", "225 tokens, 768 numbers", "50 tokens, 3072 numbers"]
-    answer: 0
+    choices: ["196 tokens, 256 numbers", "197 tokens, 768 numbers", "225 tokens, 768 numbers", "50 tokens, 3072 numbers"]
+    answer: 1
     why: "(224/16)^2 = 196 patches plus one [CLS] token = 197. Each patch has 16*16*3 = 768 values."
   - q: "Why does a ViT trained from scratch on a small dataset usually lose to a CNN?"
-    choices: ["Attention cannot represent local patterns", "ViT lacks the CNN's built-in locality and translation equivariance, so it has to learn them from data", "ViTs have too few parameters", "Patches lose information"]
-    answer: 1
+    choices: ["Attention cannot represent local patterns", "ViTs have too few parameters", "Patches lose information", "ViT lacks the CNN's built-in locality and translation equivariance, so it has to learn them from data"]
+    answer: 3
     why: "The CNN's assumptions are a strong prior that helps with little data. With enough pretraining data the ViT learns them and the gap reverses, as Dosovitskiy et al. showed."
   - q: "In CLIP's loss with a batch of N pairs, what is the loss of a model whose similarities are all equal?"
-    choices: ["0", "1", "log N", "N"]
-    answer: 2
+    choices: ["log N", "0", "1", "N"]
+    answer: 0
     why: "Every row and column softmax is uniform, so each cross-entropy term is -log(1/N) = log N."
   - q: "What is the role of the learned temperature (scale) in CLIP?"
-    choices: ["It normalises the embeddings", "It stretches the cosine similarities, which lie in [-1, 1], so the softmax can become confident", "It sets the batch size", "It weights the image loss against the text loss"]
-    answer: 1
+    choices: ["It normalises the embeddings", "It sets the batch size", "It stretches the cosine similarities, which lie in [-1, 1], so the softmax can become confident", "It weights the image loss against the text loss"]
+    answer: 2
     why: "Without a large scale, logits in [-1, 1] give nearly uniform probabilities even for perfectly aligned embeddings. CLIP learns the scale, starting at 1/0.07 and clipping it at 100."
   - q: "How does CLIP classify an image zero-shot into K classes?"
-    choices: ["It fine-tunes a new head on a few labelled examples", "It embeds one text prompt per class and picks the class whose prompt embedding has the highest cosine similarity with the image embedding", "It generates a caption and searches for a class name", "It clusters images into K groups"]
-    answer: 1
+    choices: ["It embeds one text prompt per class and picks the class whose prompt embedding has the highest cosine similarity with the image embedding", "It fine-tunes a new head on a few labelled examples", "It generates a caption and searches for a class name", "It clusters images into K groups"]
+    answer: 0
     why: "No classifier is trained; the text encoder turns class names into weights on the fly."
   - q: "Your tiny CLIP's training loss stops around 1.9 and will not go lower, although zero-shot accuracy is high. The batch has 64 pairs from 10 classes. Most likely reason?"
     choices: ["The learning rate is too high", "Several captions in each batch describe the same class, so an image cannot single out its own caption: these false negatives put a floor under the loss", "The temperature is too large", "The model is underfitting"]

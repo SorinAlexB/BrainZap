@@ -9,24 +9,24 @@ quiz:
     answer: 1
     why: "It is a statement about the environment's dynamics. Policies can be stochastic and tasks can be continuing; neither breaks the Markov property."
   - q: "In the Bellman expectation equation, why can E[G_{t+1} | S_{t+1} = s'] be replaced by v_pi(s')?"
-    choices: ["Because gamma < 1", "Because of the Markov property and because the agent keeps following pi", "Because rewards are deterministic", "Because v_pi is linear"]
-    answer: 1
+    choices: ["Because of the Markov property and because the agent keeps following pi", "Because gamma < 1", "Because rewards are deterministic", "Because v_pi is linear"]
+    answer: 0
     why: "Once in s', the future depends only on s' (Markov) and on the policy pi, so the expected future return is exactly the definition of v_pi(s')."
   - q: "For a policy pi with gamma = 0.9, how do you get v_pi exactly for a 100-state MDP?"
-    choices: ["Take max over actions", "Solve (I - 0.9 P_pi) v = r_pi", "Average the rewards", "Run gradient descent on v"]
-    answer: 1
+    choices: ["Take max over actions", "Average the rewards", "Run gradient descent on v", "Solve (I - 0.9 P_pi) v = r_pi"]
+    answer: 3
     why: "The Bellman expectation equation is linear in v. Taking a max over actions gives the optimality equation, which is a different (nonlinear) equation."
   - q: "Why is I - gamma P_pi invertible when gamma < 1?"
-    choices: ["P_pi is always invertible", "The rows of P_pi sum to 1, so every eigenvalue of gamma P_pi has absolute value at most gamma < 1", "Because P_pi is symmetric", "It is not always invertible"]
-    answer: 1
+    choices: ["P_pi is always invertible", "Because P_pi is symmetric", "The rows of P_pi sum to 1, so every eigenvalue of gamma P_pi has absolute value at most gamma < 1", "It is not always invertible"]
+    answer: 2
     why: "A row-stochastic matrix has spectral radius 1, so 1 cannot be an eigenvalue of gamma P_pi. P_pi itself can be singular, and it is usually not symmetric."
   - q: "q_pi(s, left) = -1 and q_pi(s, right) = -21 in some state. What does this tell you?"
     choices: ["v_pi(s) = -1", "Taking left first and then following pi is worth 20 more than taking right first", "pi always goes left", "The optimal value is -21"]
     answer: 1
     why: "q fixes the first action and then follows pi. v_pi(s) is the pi-weighted average of the q values, not their max."
   - q: "What does the Bellman optimality equation add to the expectation equation?"
-    choices: ["A max over actions instead of an average under pi", "A discount factor", "A terminal state", "Nothing, they are the same"]
-    answer: 0
+    choices: ["A discount factor", "A terminal state", "A max over actions instead of an average under pi", "Nothing, they are the same"]
+    answer: 2
     why: "v*(s) = max_a [r(s,a) + gamma sum p v*(s')]. The max makes the system nonlinear, so it cannot be solved with one linear solve."
 cards:
   - front: "Return G_t"

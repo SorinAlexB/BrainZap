@@ -5,32 +5,32 @@ quiz:
     answer: 1
     why: "Each row is missed by all n draws with probability (1 - 1/n)^n, which tends to e^-1 = 0.368, so about 63.2% of the rows are in the sample and 36.8% are out of bag."
   - q: "You average B trees whose predictions have variance sigma^2 and pairwise correlation rho. What does the variance approach as B grows without limit?"
-    choices: ["0", "rho * sigma^2", "sigma^2 / 2", "sigma^2"]
-    answer: 1
+    choices: ["0", "sigma^2 / 2", "rho * sigma^2", "sigma^2"]
+    answer: 2
     why: "Var = rho*sigma^2 + (1 - rho)*sigma^2/B. The second term vanishes with B, but the first does not: more trees cannot remove variance the trees share. Only lower correlation can."
   - q: "What does averaging many bootstrap-trained trees change in the expected prediction at a point x, compared with a single such tree?"
-    choices: ["It lowers the bias", "It raises the bias", "Nothing: the expectation is the same, only the variance falls", "It removes the irreducible noise"]
-    answer: 2
+    choices: ["It lowers the bias", "Nothing: the expectation is the same, only the variance falls", "It raises the bias", "It removes the irreducible noise"]
+    answer: 1
     why: "The average of B identically distributed trees has the same expected value as one tree. Bagging therefore helps models with low bias and high variance, like deep trees, and does little for a stable model."
   - q: "What is the one change that turns bagged trees into a random forest?"
-    choices: ["Trees are pruned", "Each split considers only a random subset of the features", "Trees are fit on the residuals of the previous tree", "The bootstrap is replaced by a train/test split"]
-    answer: 1
+    choices: ["Each split considers only a random subset of the features", "Trees are pruned", "Trees are fit on the residuals of the previous tree", "The bootstrap is replaced by a train/test split"]
+    answer: 0
     why: "Drawing m of the p features afresh at every node makes the trees less alike (lower correlation) at the price of slightly weaker single trees. Fitting residuals is boosting, not bagging."
   - q: "Setting max_features equal to the total number of features in a random forest gives what?"
-    choices: ["Plain bagging of trees", "Extremely randomized trees", "A single tree", "Gradient boosting"]
-    answer: 0
+    choices: ["Extremely randomized trees", "A single tree", "Gradient boosting", "Plain bagging of trees"]
+    answer: 3
     why: "With every feature available at each split, only the bootstrap randomizes the trees. That is bagging."
   - q: "A row is out of bag for 38 of the 100 trees in your forest. How is its OOB prediction made?"
-    choices: ["From all 100 trees", "From those 38 trees only, which never saw the row", "From the 62 trees that saw it", "From a single randomly chosen tree"]
-    answer: 1
+    choices: ["From all 100 trees", "From the 62 trees that saw it", "From a single randomly chosen tree", "From those 38 trees only, which never saw the row"]
+    answer: 3
     why: "Only trees that did not train on the row give an honest prediction for it. Aggregated over all rows, this estimates test error without a validation set."
   - q: "A forest is fit on records of patients, each patient having several rows. Why can the OOB score mislead?"
-    choices: ["OOB scores are always pessimistic", "Rows of the same patient land in-bag for some trees and OOB for others, so OOB rows have near-copies in the training data", "Trees cannot handle repeated rows", "OOB needs at least 1000 trees"]
-    answer: 1
+    choices: ["Rows of the same patient land in-bag for some trees and OOB for others, so OOB rows have near-copies in the training data", "OOB scores are always pessimistic", "Trees cannot handle repeated rows", "OOB needs at least 1000 trees"]
+    answer: 0
     why: "Bootstrapping resamples rows independently, so leakage between rows of one group inflates the score exactly like random K-fold does. Use group-aware validation."
   - q: "You raise n_estimators from 100 to 1000. What happens to the forest's expected generalization error?"
-    choices: ["It rises, because the forest overfits", "It stays about the same or improves slightly, and training time grows", "It falls by a factor of 10", "It falls to zero"]
-    answer: 1
+    choices: ["It rises, because the forest overfits", "It falls by a factor of 10", "It stays about the same or improves slightly, and training time grows", "It falls to zero"]
+    answer: 2
     why: "The forest's error converges as trees are added; it does not overfit through B. Extra trees only reduce the second term of the variance formula, which is already small."
   - q: "Why can a random forest not predict a value beyond the range of its training targets?"
     choices: ["It clips predictions by design", "Every leaf predicts an average of training targets, and an average of averages stays within the range", "Trees need scaled targets", "The bootstrap removes extreme rows"]

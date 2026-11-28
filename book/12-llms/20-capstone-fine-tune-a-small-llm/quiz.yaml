@@ -1,36 +1,36 @@
 # Self-check for chapter 12.20. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why does the pretraining text exclude every digit string that appears in a test prompt?"
-    choices: ["To make pretraining faster", "Otherwise the model could memorise test answers from the pretraining text, so the test would measure memory, not the learned rule", "Because test digits are harder", "To keep the vocabulary small"]
-    answer: 1
+    choices: ["Otherwise the model could memorise test answers from the pretraining text, so the test would measure memory, not the learned rule", "To make pretraining faster", "Because test digits are harder", "To keep the vocabulary small"]
+    answer: 0
     why: "This is contamination: the held-out score is only meaningful if the model has not seen the test items in any stage. The chapter checks it in code by comparing whole digit strings."
   - q: "The base model scores 0.0 exact match before fine-tuning. What is the main use of measuring it?"
-    choices: ["It proves the model is broken", "It is the baseline: a fine-tuning gain can only be read against what the model did before", "It sets the learning rate", "It is required by the optimizer"]
-    answer: 1
+    choices: ["It proves the model is broken", "It sets the learning rate", "It is required by the optimizer", "It is the baseline: a fine-tuning gain can only be read against what the model did before"]
+    answer: 3
     why: "Without the before-measurement you cannot tell how much of a final score the fine-tuning caused. Here the base model knew the facts but not the question format."
   - q: "LoRA r=8 gets 0.845 and full fine-tuning gets 0.855 on 200 test prompts, one seed each, with overlapping 95% intervals. What can you conclude?"
-    choices: ["Full fine-tuning is better", "LoRA is better because it trains fewer parameters", "On this test set the two cannot be told apart; LoRA reaches a comparable score with 15% of the parameters trainable", "Both models are overfitting"]
-    answer: 2
+    choices: ["Full fine-tuning is better", "On this test set the two cannot be told apart; LoRA reaches a comparable score with 15% of the parameters trainable", "LoRA is better because it trains fewer parameters", "Both models are overfitting"]
+    answer: 1
     why: "A one-percentage-point gap is two prompts out of 200, well inside the sampling noise of the interval. A paired test and several seeds would be needed for a claim of difference."
   - q: "Training from scratch on the same 200 instruction examples scored 0.605 against 0.845 for the pretrained, LoRA-adapted model. What does the gap show?"
-    choices: ["Scratch training is always worse", "Here the knowledge from pretraining let the model learn the format and the tasks from few examples; the scratch model had to learn the rules from the examples alone", "The scratch model has more parameters", "The test set is too easy"]
-    answer: 1
+    choices: ["Scratch training is always worse", "The scratch model has more parameters", "Here the knowledge from pretraining let the model learn the format and the tasks from few examples; the scratch model had to learn the rules from the examples alone", "The test set is too easy"]
+    answer: 2
     why: "The comparison holds architecture, data and steps fixed and removes only pretraining. It is a statement about this 200-example regime; with far more instruction data the gap would shrink."
   - q: "Why is the loss in SFT computed only on the answer tokens and the end-of-text token?"
     choices: ["Prompt tokens cannot be predicted", "Prompt tokens are fixed template and input; counting them spends capacity on predicting the instruction instead of the response, which is what we want to improve", "To save memory", "The optimizer requires it"]
     answer: 1
     why: "Labels for the prompt are set to the ignore index so cross-entropy skips them; only the response (and the end token, so the model learns to stop) is trained."
   - q: "After fine-tuning, the loss on held-out plain statements rose from 0.58 to 3.06 (LoRA). What does this indicate?"
-    choices: ["A bug in the metric", "The model has largely lost its original behaviour of writing plain statements; fine-tuning on a new format can cause forgetting", "The model is better at statements", "LoRA never changes the base weights, so this cannot happen"]
-    answer: 1
+    choices: ["A bug in the metric", "The model is better at statements", "The model has largely lost its original behaviour of writing plain statements; fine-tuning on a new format can cause forgetting", "LoRA never changes the base weights, so this cannot happen"]
+    answer: 2
     why: "LoRA leaves the base weights untouched, but the adapter changes the function the model computes, so behaviour changes. Switching the adapter off restores the base model, which is one practical remedy."
   - q: "Sixteen of 21 wrong 'reverse' answers were a prefix of the correct answer. What does this suggest and how would you test it?"
     choices: ["The model emits end-of-text too early; check whether accuracy falls with input length", "The tokenizer is broken; retrain it", "The test set is leaking", "The learning rate is too low; double it"]
     answer: 0
     why: "A hypothesis from reading failures should become a test: grouping accuracy by input length (exercise 2) says whether stopping early gets worse for longer answers."
   - q: "With 200 test prompts, two models have exact-match 0.80 and 0.84. Which procedure best decides whether the second is really better?"
-    choices: ["Pick the higher number", "A paired bootstrap on the same test examples, plus several training seeds", "Compare training losses", "Run the larger model"]
-    answer: 1
+    choices: ["Pick the higher number", "Compare training losses", "Run the larger model", "A paired bootstrap on the same test examples, plus several training seeds"]
+    answer: 3
     why: "Both scores are measured on the same prompts, so a paired comparison removes noise from which prompts were drawn. Seed-to-seed variation of training is a separate source of noise and needs repeated runs."
 cards:
   - front: "Capstone pipeline"

@@ -5,16 +5,16 @@ quiz:
     answer: 1
     why: "The first-order condition f(y) ≥ f(x*) + grad f(x*).(y − x*) = f(x*) holds for every y. Saddles and non-global minima need non-convexity."
   - q: "Which of these is NOT convex?"
-    choices: ["The logistic loss as a function of the weights", "|Ax − b|²", "The training loss of a two-layer neural network as a function of its weights", "logsumexp(z)"]
-    answer: 2
+    choices: ["The logistic loss as a function of the weights", "|Ax − b|²", "logsumexp(z)", "The training loss of a two-layer neural network as a function of its weights"]
+    answer: 3
     why: "Swapping two hidden units gives the same loss at a different weight vector, and the average of the two is usually worse, so the chord condition fails. The others are convex by the composition rules."
   - q: "Minimize f subject to h(x) = 0. What does the Lagrange condition grad f + lam grad h = 0 say geometrically?"
-    choices: ["grad f is zero", "grad f is parallel to grad h, so f does not change to first order along the constraint surface", "grad f is perpendicular to grad h", "The constraint is inactive"]
-    answer: 1
+    choices: ["grad f is zero", "grad f is perpendicular to grad h", "grad f is parallel to grad h, so f does not change to first order along the constraint surface", "The constraint is inactive"]
+    answer: 2
     why: "Directions along the surface are perpendicular to grad h. If grad f is a multiple of grad h, it is perpendicular to them too, so no allowed move decreases f to first order."
   - q: "At the KKT point of a problem with constraint g(x) ≤ 0 you find g(x) = -0.3. What must its multiplier be?"
-    choices: ["Any non-negative number", "0", "-0.3", "1"]
-    answer: 1
+    choices: ["0", "Any non-negative number", "-0.3", "1"]
+    answer: 0
     why: "Complementary slackness, μ g = 0, with g ≠ 0 forces μ = 0: an inactive constraint has no influence on the solution."
   - q: "In the convention L = f + sum μᵢ gᵢ with constraints gᵢ ≤ 0, which sign must each μᵢ have?"
     choices: ["μᵢ ≤ 0", "μᵢ ≥ 0", "Any sign", "μᵢ = 1"]

@@ -1,83 +1,43 @@
 # Placement check for Part 12. Take it before reading the part. `answer` is the 0-based index.
 # 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
 quiz:
-- q: Why is the attention score q.k divided by sqrt(d_k) before the softmax?
-  choices:
-  - Dot products of d_k-dimensional vectors grow in magnitude with d_k, which would saturate the softmax; scaling keeps their variance near 1
-  - To mask future tokens
-  - To make attention weights sum to 1
-  - To reduce the number of parameters
-  answer: 0
-  why: If q and k have independent unit-variance entries, q.k has variance d_k. 9.4.
-- q: What does a causal mask do in a decoder-only Transformer?
-  choices:
-  - It randomly drops attention heads
-  - It stops position t from attending to positions after t, so the model cannot see the token it is predicting
-  - It normalizes the attention weights
-  - It hides padding tokens in a batch
-  answer: 1
-  why: Adding -infinity above the diagonal of the score matrix makes those softmax weights 0. 9.5.
-- q: A model predicts a uniform distribution over a vocabulary of 50,257 tokens. What is its cross-entropy in nats, to one decimal?
-  choices:
-  - '10.8'
-  - '4.7'
-  - 50,257
-  - '1.0'
-  answer: 0
-  why: -ln(1/50,257) = ln 50,257 = 10.8. It is the expected loss of an untrained model. 8.6 and 3.14.
-- q: A linear layer maps 512 inputs to 2,048 outputs with a bias. How many parameters does it have?
-  choices:
-  - 1,048,576
-  - 1,050,624
-  - 2,560
-  - 524,288
-  answer: 1
-  why: 512 x 2,048 = 1,048,576 weights plus 2,048 biases. 8.2.
-- q: What does a residual connection x + f(x) help with?
-  choices:
-  - It reduces the number of parameters
-  - It normalizes activations
-  - It makes the layer linear
-  - Gradients flow through the identity path, so deep stacks train more easily
-  answer: 3
-  why: The derivative of x + f(x) is I + f'(x), which keeps a direct path for gradients. 9.2.
-- q: d_model = 512 and 8 attention heads. What is the width of each head?
-  choices:
-  - 4,096
-  - '64'
-  - '512'
-  - '8'
-  answer: 1
-  why: d_head = d_model / n_heads = 64, and the heads are concatenated back to 512. 9.5.
-- q: Layer normalization normalizes each token's activations over which axis?
-  choices:
-  - The batch dimension
-  - All tokens in the batch together
-  - The feature (embedding) dimension of that one token
-  - The sequence length dimension
-  answer: 2
-  why: Unlike batch norm, layer norm uses no batch statistics, which suits variable-length sequences. 8.9.
-- q: What is the practical effect of adding the same constant to every logit before a softmax?
-  choices:
-  - The largest probability doubles
-  - The output no longer sums to 1
-  - 'None: softmax is invariant to a constant shift, which is why subtracting the max is safe'
-  - All probabilities become equal
-  answer: 2
-  why: exp(z + c)/sum exp(z + c) = exp(z)/sum exp(z). 1.7 and 2.17.
-- q: Training loss is still falling but validation loss has been rising for several epochs. What should you do?
-  choices:
-  - Keep training, because training loss is what counts
-  - Increase the learning rate
-  - Stop at the best validation checkpoint and consider more data or regularization
-  - Report the test score at the final epoch
-  answer: 2
-  why: The validation curve estimates generalization; early stopping picks its minimum. 8.10 and 8.11.
-- q: A PyTorch training loop calls loss.backward() twice in a row without zeroing gradients. What happens to p.grad?
-  choices:
-  - The old gradients are replaced
-  - Nothing changes
-  - An error is raised
-  - The new gradients are added to the old ones
-  answer: 3
-  why: PyTorch accumulates gradients into .grad, which is why loops call optimizer.zero_grad(). 8.5.
+  - q: "Why is the attention score q.k divided by sqrt(d_k) before the softmax?"
+    choices: ["To mask future tokens", "To make attention weights sum to 1", "Dot products of d_k-dimensional vectors grow in magnitude with d_k, which would saturate the softmax; scaling keeps their variance near 1", "To reduce the number of parameters"]
+    answer: 2
+    why: "If q and k have independent unit-variance entries, q.k has variance d_k. 9.4."
+  - q: "What does a causal mask do in a decoder-only Transformer?"
+    choices: ["It stops position t from attending to positions after t, so the model cannot see the token it is predicting", "It randomly drops attention heads", "It normalizes the attention weights", "It hides padding tokens in a batch"]
+    answer: 0
+    why: "Adding -infinity above the diagonal of the score matrix makes those softmax weights 0. 9.5."
+  - q: "A model predicts a uniform distribution over a vocabulary of 50,257 tokens. What is its cross-entropy in nats, to one decimal?"
+    choices: ["10.8", "4.7", "50,257", "1.0"]
+    answer: 0
+    why: "-ln(1/50,257) = ln 50,257 = 10.8. It is the expected loss of an untrained model. 8.6 and 3.14."
+  - q: "A linear layer maps 512 inputs to 2,048 outputs with a bias. How many parameters does it have?"
+    choices: ["1,048,576", "1,050,624", "2,560", "524,288"]
+    answer: 1
+    why: "512 x 2,048 = 1,048,576 weights plus 2,048 biases. 8.2."
+  - q: "What does a residual connection x + f(x) help with?"
+    choices: ["It reduces the number of parameters", "It normalizes activations", "It makes the layer linear", "Gradients flow through the identity path, so deep stacks train more easily"]
+    answer: 3
+    why: "The derivative of x + f(x) is I + f'(x), which keeps a direct path for gradients. 9.2."
+  - q: "d_model = 512 and 8 attention heads. What is the width of each head?"
+    choices: ["4,096", "64", "512", "8"]
+    answer: 1
+    why: "d_head = d_model / n_heads = 64, and the heads are concatenated back to 512. 9.5."
+  - q: "Layer normalization normalizes each token's activations over which axis?"
+    choices: ["The batch dimension", "The feature (embedding) dimension of that one token", "All tokens in the batch together", "The sequence length dimension"]
+    answer: 1
+    why: "Unlike batch norm, layer norm uses no batch statistics, which suits variable-length sequences. 8.9."
+  - q: "What is the practical effect of adding the same constant to every logit before a softmax?"
+    choices: ["The largest probability doubles", "The output no longer sums to 1", "None: softmax is invariant to a constant shift, which is why subtracting the max is safe", "All probabilities become equal"]
+    answer: 2
+    why: "exp(z + c)/sum exp(z + c) = exp(z)/sum exp(z). 1.7 and 2.17."
+  - q: "Training loss is still falling but validation loss has been rising for several epochs. What should you do?"
+    choices: ["Keep training, because training loss is what counts", "Stop at the best validation checkpoint and consider more data or regularization", "Increase the learning rate", "Report the test score at the final epoch"]
+    answer: 1
+    why: "The validation curve estimates generalization; early stopping picks its minimum. 8.10 and 8.11."
+  - q: "A PyTorch training loop calls loss.backward() twice in a row without zeroing gradients. What happens to p.grad?"
+    choices: ["The new gradients are added to the old ones", "The old gradients are replaced", "Nothing changes", "An error is raised"]
+    answer: 0
+    why: "PyTorch accumulates gradients into .grad, which is why loops call optimizer.zero_grad(). 8.5."

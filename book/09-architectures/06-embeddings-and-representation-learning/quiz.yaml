@@ -1,56 +1,32 @@
 # Self-check for chapter 9.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A batch of token ids [3, 0, 3] goes through nn.Embedding(5, d) and the loss backpropagates. Which rows of the table receive a nonzero gradient, and what does row 3 get?"
-    choices:
-      - "Rows 0 and 3; row 3 gets the sum of the gradients of its two positions"
-      - "Rows 0 and 3; row 3 gets the average of the two gradients"
-      - "All five rows, because the table is one parameter tensor"
-      - "Only row 3, because it was used most often"
-    answer: 0
+    choices: ["Rows 0 and 3; row 3 gets the average of the two gradients", "All five rows, because the table is one parameter tensor", "Rows 0 and 3; row 3 gets the sum of the gradients of its two positions", "Only row 3, because it was used most often"]
+    answer: 2
     why: "The output is one_hot(ids) @ W, so dL/dW = one_hot(ids)^T @ dL/d(output): each used row gets the sum over positions that used it, and unused rows get exactly zero. Averaging would only happen if the loss itself averaged."
   - q: "You train embedding(7, 2) followed by a linear layer and later retrain from another random start. The loss is the same but the 2-D coordinates of Monday differ. Why?"
-    choices:
-      - "The training failed to converge"
-      - "Any invertible 2x2 matrix A can be moved between the embedding and the next layer without changing predictions, so coordinates are not unique"
-      - "Embedding dimensions are random noise"
-      - "Adam is not deterministic"
-    answer: 1
+    choices: ["The training failed to converge", "Embedding dimensions are random noise", "Adam is not deterministic", "Any invertible 2x2 matrix A can be moved between the embedding and the next layer without changing predictions, so coordinates are not unique"]
+    answer: 3
     why: "(W A, V A^-T) gives the same predictions as (W, V). Only relations shared by all equivalent solutions, such as which items cluster, are meaningful."
   - q: "Why can one very long vector be the top match for every query under the dot product but not under cosine similarity?"
-    choices:
-      - "Cosine similarity is slower to compute"
-      - "u . v = |u||v| cos(angle) grows with the length of v, and cosine divides the lengths out"
-      - "Long vectors always point in the average direction"
-      - "The dot product is not defined for long vectors"
+    choices: ["Cosine similarity is slower to compute", "u . v = |u||v| cos(angle) grows with the length of v, and cosine divides the lengths out", "Long vectors always point in the average direction", "The dot product is not defined for long vectors"]
     answer: 1
     why: "Length multiplies the score under the dot product, so a long vector can win with a poor angle. Cosine keeps only the angle."
   - q: "An encoder trained with cross-entropy on digits 0-4 scores 98.9% on those classes but only 71% with a linear probe on digits 5-9, below a random untrained encoder (75%). What is the best explanation?"
-    choices:
-      - "A bug in the probe"
-      - "Linear probes cannot work on new classes"
-      - "The 5-class objective kept only what separates 0-4 and discarded other information"
-      - "The random encoder has more parameters"
-    answer: 2
+    choices: ["The 5-class objective kept only what separates 0-4 and discarded other information", "A bug in the probe", "Linear probes cannot work on new classes", "The random encoder has more parameters"]
+    answer: 0
     why: "A representation keeps what its objective needed. Separating a 7 from a 9 was not needed for 0-4, so that information was free to vanish. Both encoders have the same architecture, and the probe is identical in both cases."
   - q: "In NT-Xent with a batch of B images (2B views), an untrained model that cannot tell views apart has a loss near what value?"
-    choices: ["0", "ln(2B - 1)", "ln(B)", "2B"]
-    answer: 1
+    choices: ["ln(2B - 1)", "0", "ln(B)", "2B"]
+    answer: 0
     why: "Each view must pick its partner among the 2B - 1 other views; if all are equally likely the cross-entropy is ln(2B - 1)."
   - q: "In contrastive learning on images, what decides which changes the learned representation ignores?"
-    choices:
-      - "The batch size alone"
-      - "The augmentations used to make the two views"
-      - "The number of output classes"
-      - "The optimizer"
-    answer: 1
+    choices: ["The batch size alone", "The number of output classes", "The augmentations used to make the two views", "The optimizer"]
+    answer: 2
     why: "Two views are pulled together, so whatever differs between them (shift, noise, brightness) becomes irrelevant to the features. Rotating digits by 180 degrees would merge 6 and 9."
   - q: "What does a linear probe measure?"
-    choices:
-      - "How well the original network performs after fine-tuning all layers"
-      - "How linearly readable a target is from frozen features, on one task"
-      - "The dimension of the embedding"
-      - "Whether the features are normalized"
-    answer: 1
+    choices: ["How well the original network performs after fine-tuning all layers", "The dimension of the embedding", "Whether the features are normalized", "How linearly readable a target is from frozen features, on one task"]
+    answer: 3
     why: "A probe freezes the representation and trains a linear classifier on top. A high score says the information is present and easy to read for that task; it says nothing about other tasks."
 cards:
   - front: "Embedding layer as a matrix product"

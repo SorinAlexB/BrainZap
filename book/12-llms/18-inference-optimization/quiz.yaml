@@ -5,24 +5,24 @@ quiz:
     answer: 1
     why: "With a causal mask, the keys and values of earlier positions depend only on tokens up to them, so they never change when later tokens arrive. Storing them is exact; only floating-point rounding can differ."
   - q: "During generation with a cache, the new token at step t is given position 0 instead of position t. What do you see?"
-    choices: ["An error, because shapes no longer match", "Nothing: positions do not matter once keys are cached", "Shapes are fine but the logits drift from the uncached model", "Only the first token is wrong"]
-    answer: 2
+    choices: ["An error, because shapes no longer match", "Shapes are fine but the logits drift from the uncached model", "Nothing: positions do not matter once keys are cached", "Only the first token is wrong"]
+    answer: 1
     why: "The cache is not the problem; the position embedding (or rotary angle) of the new token is an input to q, k and v. A wrong position gives plausible shapes and wrong numbers, so compare cached and uncached logits in a test."
   - q: "A model with 32 layers, 32 KV heads of width 128 and 16-bit numbers stores a KV cache. How many bytes per token?"
-    choices: ["2 · 32 · 32 · 128 · 2 = 524,288 (512 KiB)", "32 · 32 · 128 · 2 = 262,144", "2 · 32 · 128 · 2 = 16,384", "2 · 32 · 32 · 128 = 262,144"]
-    answer: 0
+    choices: ["32 · 32 · 128 · 2 = 262,144", "2 · 32 · 128 · 2 = 16,384", "2 · 32 · 32 · 128 · 2 = 524,288 (512 KiB)", "2 · 32 · 32 · 128 = 262,144"]
+    answer: 2
     why: "KV bytes per token = 2 (keys and values) · n_layers · n_kv · d_h · bytes per number. Dropping the factor 2 or the head count, or forgetting that 16-bit means 2 bytes, gives the wrong choices."
   - q: "Symmetric absmax int8 quantization of a weight row uses s = max|w| / 127. One weight in the row is 100 times larger than the rest. What happens to the others?"
-    choices: ["Nothing; the scale adapts to each weight", "Most of them round to a few codes near 0, so their relative error is large", "They are rounded up and become larger", "The outlier is clipped and the rest are exact"]
-    answer: 1
+    choices: ["Most of them round to a few codes near 0, so their relative error is large", "Nothing; the scale adapts to each weight", "They are rounded up and become larger", "The outlier is clipped and the rest are exact"]
+    answer: 0
     why: "The scale is set by the largest magnitude, so the step size s is big compared with the small weights, which land on 0 or ±1. Per-channel or per-group scales confine an outlier's damage."
   - q: "Why does weight-only quantization speed up decoding at batch size 1?"
-    choices: ["Integer arithmetic is always faster than floating point", "Decoding is memory-bound: each token reads all weights once, so fewer bytes per weight means less time", "It reduces the number of layers", "It lets the KV cache be skipped"]
-    answer: 1
+    choices: ["Integer arithmetic is always faster than floating point", "It reduces the number of layers", "It lets the KV cache be skipped", "Decoding is memory-bound: each token reads all weights once, so fewer bytes per weight means less time"]
+    answer: 3
     why: "Time per token is at least model bytes divided by memory bandwidth. Halving the bytes nearly halves that bound, even though the weights are dequantized before the multiply."
   - q: "In speculative decoding a draft token x is rejected. From which distribution is the replacement sampled?"
-    choices: ["The target p", "The draft q", "The normalised residual max(0, p − q)", "Uniform over the vocabulary"]
-    answer: 2
+    choices: ["The target p", "The draft q", "Uniform over the vocabulary", "The normalised residual max(0, p − q)"]
+    answer: 3
     why: "The accepted draws contribute min(p, q); the residual supplies exactly the missing max(0, p − q), so the total is p. Resampling from p would over-weight tokens the draft already proposes."
   - q: "What does speculative decoding do to the quality of the generated text relative to sampling from the target alone?"
     choices: ["It lowers it slightly, in exchange for speed", "It raises it, because two models vote", "It leaves the output distribution exactly unchanged", "It changes it only for greedy decoding"]

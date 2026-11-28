@@ -5,7 +5,8 @@ Checks
 - each chapter has README.md, exercises.md, quiz.yaml
 - the README header states the track (Core or Deep) and has the required sections
 - quiz.yaml: >= 5 questions with a valid answer index and an explanation,
-  >= 5 flashcards
+  >= 5 flashcards, and no answer position holding more than two thirds of a
+  quiz of 6 or more questions (so "always pick B" cannot pass)
 - if src/ or solutions/ exists, tests/ exists and has at least 5 test functions
 - Python module names in src/ and solutions/ are unique across the whole book
 - relative links in every Markdown file point at files that exist
@@ -41,6 +42,11 @@ def check_quiz(path: Path, errors: list[str], min_q: int = 5, min_cards: int = 5
         if not q.get("q") or len(ch) < 2 or not isinstance(q.get("answer"), int) \
                 or not 0 <= q["answer"] < len(ch) or not q.get("why"):
             errors.append(f"{path}: question {i + 1} malformed (needs q, choices, answer index, why)")
+    answers = [q.get("answer") for q in qs]
+    if len(answers) >= 6:
+        top = max(set(answers), key=answers.count)
+        if answers.count(top) * 3 > len(answers) * 2:
+            errors.append(f"{path}: {answers.count(top)} of {len(answers)} answers are index {top}; spread the positions")
     if need_cards:
         cards = data.get("cards", [])
         if len(cards) < min_cards:

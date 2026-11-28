@@ -5,28 +5,28 @@ quiz:
     answer: 2
     why: "The data changes by 2/50 = 4%; the drawn lengths are 1 and 3, a 200% change. 200% / 4% = 50."
   - q: "Why may a line chart's y axis start away from zero while a bar chart's should not?"
-    choices: ["Line charts are always on log scales", "Bars encode value by length, which must start at zero; lines encode value by position, so a labeled zoom keeps the encoding honest", "Bar charts are older", "It is only a style convention"]
-    answer: 1
+    choices: ["Line charts are always on log scales", "Bar charts are older", "Bars encode value by length, which must start at zero; lines encode value by position, so a labeled zoom keeps the encoding honest", "It is only a style convention"]
+    answer: 2
     why: "Cutting the axis changes a bar's length out of proportion to its value. A point's position on a labeled axis still reads correctly."
   - q: "According to Cleveland and McGill's experiments, which encoding do people decode most accurately?"
-    choices: ["Area", "Color saturation", "Angle", "Position along a common scale"]
-    answer: 3
+    choices: ["Position along a common scale", "Area", "Color saturation", "Angle"]
+    answer: 0
     why: "Position on a common scale ranked first, then length, then angle and slope, with area, volume and color far behind. Hence dot plots and bars over pies and bubbles."
   - q: "What is wrong with the 'jet' rainbow colormap for showing magnitudes?"
     choices: ["It has too few colors", "Its lightness rises and falls, so equal data steps look unequal and it shows bands that are not in the data", "It is not available in matplotlib", "It is only for categorical data"]
     answer: 1
     why: "Readers perceive lightness as magnitude. jet's lightness peaks in the middle and drops at both ends, inventing edges. Use viridis or cividis."
   - q: "A figure shows error bars without saying what they are. Why is that a problem?"
-    choices: ["Error bars are always 95% confidence intervals", "SD, SE and a 95% CI can differ by large factors, so the reader cannot judge whether a difference is meaningful", "It is not a problem if n is large", "Only the bar's color matters"]
-    answer: 1
+    choices: ["Error bars are always 95% confidence intervals", "It is not a problem if n is large", "Only the bar's color matters", "SD, SE and a 95% CI can differ by large factors, so the reader cannot judge whether a difference is meaningful"]
+    answer: 3
     why: "SE = SD / sqrt(n), and a 95% CI is about 2 SE for large n. Without the label the same picture could mean very different uncertainty."
   - q: "A histogram with 5 bins shows one hump; with 12 bins, two peaks appear. What should you conclude?"
     choices: ["The 12-bin version is noise", "The data may have two groups; check a few bin widths and the group sizes before concluding", "Always use 5 bins", "Histograms are unreliable and should not be used"]
     answer: 1
     why: "Wide bins can merge peaks. A feature that persists over several reasonable widths, such as the Freedman-Diaconis width and its neighbors, is likely real."
   - q: "You must show monthly revenue (millions) and active users (thousands) together. What is the honest option?"
-    choices: ["Two y axes on one plot", "Two aligned panels, or both series indexed to 100 at the same start month", "A pie chart", "Plot users divided by 1000 on the revenue axis"]
-    answer: 1
+    choices: ["Two aligned panels, or both series indexed to 100 at the same start month", "Two y axes on one plot", "A pie chart", "Plot users divided by 1000 on the revenue axis"]
+    answer: 0
     why: "With dual axes the chart maker picks both ranges and can make the lines appear to cross or track at will. Panels or indexing put both on scales the reader can trust."
 cards:
   - front: "Tufte's lie factor"

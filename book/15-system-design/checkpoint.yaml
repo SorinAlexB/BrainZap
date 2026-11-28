@@ -1,99 +1,51 @@
 # Checkpoint for Part 15. Take it from memory after the part. `answer` is the 0-based index.
 # 10 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: Two replicas each have 99% availability and fail independently. The service works if either is up. What is its availability?
-  choices:
-  - 99%
-  - 99.5%
-  - 99.99%
-  - 98.01%
-  answer: 2
-  why: 'Parallel: 1 - (0.01)(0.01) = 0.9999. In series it would be 0.99 x 0.99 = 98.01%. 15.1.'
-- q: A page calls 100 backends in parallel, and each call is slow with probability 1%. About what fraction of pages are slow?
-  choices:
-  - About 100%
-  - About 10%
-  - About 1%
-  - About 63%
-  answer: 3
-  why: 1 - 0.99^100 = 0.634. At large fan-out the backend tail becomes the user's median. 15.1.
-- q: With n = 5 replicas, which choice of write quorum w and read quorum r guarantees that every read overlaps the latest successful write?
-  choices:
-  - w = 3, r = 3
-  - w = 2, r = 3
-  - w = 2, r = 2
-  - w = 1, r = 3
-  answer: 0
-  why: 'Overlap is guaranteed when w + r > n: 3 + 3 = 6 > 5, while 2 + 3 = 5 is not enough. 15.5.'
-- q: With n = 5, w = 2 and r = 2 chosen at random, what is the probability a read set misses the write set, P(stale) = C(n - w, r)/C(n, r)?
-  choices:
-  - '0.4'
-  - '0.1'
-  - '0.3'
-  - '0'
-  answer: 2
-  why: C(3, 2)/C(5, 2) = 3/10. 15.5.
-- q: In single-leader replication with asynchronous followers, what can happen on failover?
-  choices:
-  - All followers become leaders
-  - The log is compressed automatically
-  - Writes the old leader confirmed but had not yet replicated are lost
-  - Reads become impossible
-  answer: 2
-  why: Async replication is fast but the new leader can be behind; synchronous replication trades availability for durability. 15.5.
-- q: A cluster places a key on server hash(key) mod N. When you go from N = 10 to N = 11 servers, about what fraction of keys changes server?
-  choices:
-  - About 50%
-  - About 91% (10/11)
-  - About 1%
-  - About 9%
-  answer: 1
-  why: A key stays only when k mod 10 equals k mod 11, which holds for 10 of every 110 values. That is why consistent hashing or fixed partitions are used. 15.6.
-- q: What is the main trade-off between key-range partitioning and hash partitioning?
-  choices:
-  - They differ only in disk format
-  - Hash partitioning needs no replication
-  - Range partitioning keeps keys ordered, so range scans are efficient but hot spots are likely; hash partitioning spreads load but loses range queries
-  - Range partitioning spreads load evenly; hash partitioning keeps order
-  answer: 2
-  why: Sorted keys keep neighbours together; hashing scatters them. 15.6.
-- q: A service gets 1,000,000 requests per day, evenly spread. About what average QPS is that?
-  choices:
-  - '1'
-  - 1,200
-  - '12'
-  - '120'
-  answer: 2
-  why: 1,000,000 / 86,400 = 11.6. Peak traffic is often several times the average. 15.11.
-- q: A token bucket has capacity C = 10 and refills at r = 5 tokens per second. What is the most it can admit in any 4-second interval?
-  choices:
-  - '20'
-  - '50'
-  - '10'
-  - '30'
-  answer: 3
-  why: At most C + r T = 10 + 5 x 4 = 30. 15.13.
-- q: A feature is computed one way in the offline training pipeline and another way in the online service, and accuracy drops after deployment. What is this called, and what is the fix?
-  choices:
-  - 'Data leakage: shuffle the data'
-  - 'Training-serving skew: share the feature code or use a feature store'
-  - 'Concept drift: retrain nightly'
-  - 'Overfitting: add dropout'
-  answer: 1
-  why: The model sees different inputs in production than in training. 15.14.
-- q: 'The Transform design pattern for ML says to:'
-  choices:
-  - Transform labels into one-hot vectors in a separate script
-  - Make preprocessing part of the model or serving function, so training and serving apply the same transformations
-  - Transform the data into a data warehouse before use
-  - Transform the model into ONNX each night
-  answer: 1
-  why: Keeping transformations in the exported model prevents training-serving skew. 15.15.
-- q: One LLM call drafts an answer, a second call critiques it, and the loop repeats until the critique passes. Which agent design pattern is this?
-  choices:
-  - Evaluator-optimizer (reflection)
-  - Parallelization
-  - Routing
-  - Prompt chaining
-  answer: 0
-  why: A generator and an evaluator iterate. Routing classifies and dispatches; chaining is a fixed sequence of calls; parallelization runs calls side by side. 15.16.
+  - q: "Two replicas each have 99% availability and fail independently. The service works if either is up. What is its availability?"
+    choices: ["99%", "99.5%", "99.99%", "98.01%"]
+    answer: 2
+    why: "Parallel: 1 - (0.01)(0.01) = 0.9999. In series it would be 0.99 x 0.99 = 98.01%. 15.1."
+  - q: "A page calls 100 backends in parallel, and each call is slow with probability 1%. About what fraction of pages are slow?"
+    choices: ["About 100%", "About 63%", "About 10%", "About 1%"]
+    answer: 1
+    why: "1 - 0.99^100 = 0.634. At large fan-out the backend tail becomes the user's median. 15.1."
+  - q: "With n = 5 replicas, which choice of write quorum w and read quorum r guarantees that every read overlaps the latest successful write?"
+    choices: ["w = 2, r = 3", "w = 2, r = 2", "w = 1, r = 3", "w = 3, r = 3"]
+    answer: 3
+    why: "Overlap is guaranteed when w + r > n: 3 + 3 = 6 > 5, while 2 + 3 = 5 is not enough. 15.5."
+  - q: "With n = 5, w = 2 and r = 2 chosen at random, what is the probability a read set misses the write set, P(stale) = C(n - w, r)/C(n, r)?"
+    choices: ["0.4", "0.1", "0.3", "0"]
+    answer: 2
+    why: "C(3, 2)/C(5, 2) = 3/10. 15.5."
+  - q: "In single-leader replication with asynchronous followers, what can happen on failover?"
+    choices: ["All followers become leaders", "The log is compressed automatically", "Writes the old leader confirmed but had not yet replicated are lost", "Reads become impossible"]
+    answer: 2
+    why: "Async replication is fast but the new leader can be behind; synchronous replication trades availability for durability. 15.5."
+  - q: "A cluster places a key on server hash(key) mod N. When you go from N = 10 to N = 11 servers, about what fraction of keys changes server?"
+    choices: ["About 91% (10/11)", "About 50%", "About 1%", "About 9%"]
+    answer: 0
+    why: "A key stays only when k mod 10 equals k mod 11, which holds for 10 of every 110 values. That is why consistent hashing or fixed partitions are used. 15.6."
+  - q: "What is the main trade-off between key-range partitioning and hash partitioning?"
+    choices: ["Range partitioning keeps keys ordered, so range scans are efficient but hot spots are likely; hash partitioning spreads load but loses range queries", "They differ only in disk format", "Hash partitioning needs no replication", "Range partitioning spreads load evenly; hash partitioning keeps order"]
+    answer: 0
+    why: "Sorted keys keep neighbours together; hashing scatters them. 15.6."
+  - q: "A service gets 1,000,000 requests per day, evenly spread. About what average QPS is that?"
+    choices: ["1", "1,200", "12", "120"]
+    answer: 2
+    why: "1,000,000 / 86,400 = 11.6. Peak traffic is often several times the average. 15.11."
+  - q: "A token bucket has capacity C = 10 and refills at r = 5 tokens per second. What is the most it can admit in any 4-second interval?"
+    choices: ["20", "50", "10", "30"]
+    answer: 3
+    why: "At most C + r T = 10 + 5 x 4 = 30. 15.13."
+  - q: "A feature is computed one way in the offline training pipeline and another way in the online service, and accuracy drops after deployment. What is this called, and what is the fix?"
+    choices: ["Data leakage: shuffle the data", "Concept drift: retrain nightly", "Training-serving skew: share the feature code or use a feature store", "Overfitting: add dropout"]
+    answer: 2
+    why: "The model sees different inputs in production than in training. 15.14."
+  - q: "The Transform design pattern for ML says to:"
+    choices: ["Transform labels into one-hot vectors in a separate script", "Transform the data into a data warehouse before use", "Transform the model into ONNX each night", "Make preprocessing part of the model or serving function, so training and serving apply the same transformations"]
+    answer: 3
+    why: "Keeping transformations in the exported model prevents training-serving skew. 15.15."
+  - q: "One LLM call drafts an answer, a second call critiques it, and the loop repeats until the critique passes. Which agent design pattern is this?"
+    choices: ["Parallelization", "Evaluator-optimizer (reflection)", "Routing", "Prompt chaining"]
+    answer: 1
+    why: "A generator and an evaluator iterate. Routing classifies and dispatches; chaining is a fixed sequence of calls; parallelization runs calls side by side. 15.16."

@@ -9,24 +9,24 @@ quiz:
     answer: 0
     why: "Stationarity needs a constant mean and variance and covariances that depend only on the lag. The random walk's variance grows with t, the trend and seasonal peaks make the mean depend on time."
   - q: "The ADF test applied to a series gives a statistic of -1.1, with a 5% critical value of about -2.86. What do you conclude?"
-    choices: ["The series is stationary", "The series has no seasonality", "The test is invalid because the statistic is negative", "A unit root cannot be rejected: the series may need differencing"]
-    answer: 3
+    choices: ["The series is stationary", "The series has no seasonality", "A unit root cannot be rejected: the series may need differencing", "The test is invalid because the statistic is negative"]
+    answer: 2
     why: "The null hypothesis is a unit root. A statistic above the critical value (less negative) fails to reject it. Differencing the series once and testing again is the usual next step."
   - q: "An AR(2) series is plotted with its ACF and PACF. What do you expect?"
-    choices: ["ACF cuts off after lag 2, PACF decays", "ACF decays and PACF cuts off after lag 2", "Both cut off after lag 2", "Both are zero at every lag"]
-    answer: 1
+    choices: ["ACF cuts off after lag 2, PACF decays", "Both cut off after lag 2", "Both are zero at every lag", "ACF decays and PACF cuts off after lag 2"]
+    answer: 3
     why: "The partial autocorrelation at lag k is the last coefficient of an AR(k) fit, which is zero beyond the true order p. The ACF of an AR model decays (geometrically for AR(1))."
   - q: "For an MA(1) process with theta = 0.7, what is the lag-1 autocorrelation?"
-    choices: ["0.7", "0.49", "0", "0.47 (= 0.7 / (1 + 0.49))"]
-    answer: 3
+    choices: ["0.7", "0.47 (= 0.7 / (1 + 0.49))", "0.49", "0"]
+    answer: 1
     why: "rho_1 = theta / (1 + theta^2) = 0.7 / 1.49 = 0.47. It never exceeds 0.5 in absolute value, and rho_k = 0 for k >= 2."
   - q: "What does ARIMA(2, 1, 1) mean?"
-    choices: ["Difference the series once, then fit an ARMA with 2 autoregressive and 1 moving-average terms, and sum the forecasts back", "Differencing twice, then an ARMA(1, 1)", "A seasonal model with period 2", "A model with 2 + 1 + 1 = 4 differences"]
-    answer: 0
+    choices: ["Differencing twice, then an ARMA(1, 1)", "A seasonal model with period 2", "Difference the series once, then fit an ARMA with 2 autoregressive and 1 moving-average terms, and sum the forecasts back", "A model with 2 + 1 + 1 = 4 differences"]
+    answer: 2
     why: "ARIMA(p, d, q): p autoregressive terms, d differences, q moving-average terms, in that order. Forecasts are made for the differenced series and integrated back to the original scale."
   - q: "An ARIMA forecast for 12 steps ahead has a prediction interval that widens with the horizon. Why?"
-    choices: ["The model forgets older data", "The optimizer was stopped early", "The forecast error is a sum of future shocks with weights psi_j; more shocks accumulate with the horizon, and for an integrated model the weights do not decay", "Seasonal models always produce wide intervals"]
-    answer: 2
+    choices: ["The forecast error is a sum of future shocks with weights psi_j; more shocks accumulate with the horizon, and for an integrated model the weights do not decay", "The model forgets older data", "The optimizer was stopped early", "Seasonal models always produce wide intervals"]
+    answer: 0
     why: "Var(error at h) = sigma^2 sum_{j<h} psi_j^2 grows with h. For a stationary model it levels off at the series variance; with differencing it keeps growing."
   - q: "How is simple exponential smoothing with parameter alpha related to ARIMA?"
     choices: ["It is an AR(1) model with phi = alpha", "It gives the same one-step forecasts as ARIMA(0, 1, 1) with theta = alpha - 1", "It is an ARIMA(1, 1, 0) model", "It has no relation to ARIMA"]
@@ -37,8 +37,8 @@ quiz:
     answer: 3
     why: "MAPE divides by the actual value: undefined at zero, huge for small values, and asymmetric (an over-forecast can cost more than 100%). MASE divides the MAE by the training MAE of the (seasonal) naive method; below 1 means better than that benchmark in-sample."
   - q: "A rolling-origin backtest uses origins every 12 months with a 12-month horizon. What must hold for each fold?"
-    choices: ["Every observation in the test window comes strictly after every observation in the training window, and any feature or scaling constant is computed from the training window only", "The test window may overlap the training window if it is small", "The training window must always be the same size", "The test windows must not cover the last year"]
-    answer: 0
+    choices: ["The test window may overlap the training window if it is small", "The training window must always be the same size", "The test windows must not cover the last year", "Every observation in the test window comes strictly after every observation in the training window, and any feature or scaling constant is computed from the training window only"]
+    answer: 3
     why: "Backtesting must mimic production: forecasts are made from the past only. Windows can expand or slide, and the horizon should match the decision. Using statistics from the whole series leaks the future."
 cards:
   - front: "Weak stationarity"

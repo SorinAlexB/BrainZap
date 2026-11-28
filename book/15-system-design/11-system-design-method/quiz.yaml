@@ -1,8 +1,8 @@
 # Self-check for chapter 15.11. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A service gets 1 million requests per day. About how many requests per second is that on average?"
-    choices: ["About 1", "About 12", "About 120", "About 1,200"]
-    answer: 1
+    choices: ["About 1", "About 120", "About 12", "About 1,200"]
+    answer: 2
     why: "1,000,000 / 86,400 = 11.6 per second. Forgetting to divide by the 86,400 seconds in a day is the classic slip; peak traffic is then a multiple of this average."
   - q: "A 10 Gbit/s network link carries how many gigabytes per second at best?"
     choices: ["10", "1.25", "0.8", "80"]
@@ -13,24 +13,24 @@ quiz:
     answer: 1
     why: "Little's law: L = lambda x W = 70,000 x 0.020 = 1,400. It holds for any stable system, whatever the arrival pattern."
   - q: "In an M/M/1 queue with service rate 100 per second, what happens to the mean response time when utilisation goes from 50% to 90%?"
-    choices: ["It rises by 80%", "It roughly doubles", "It multiplies by five", "It stays about the same until 100%"]
-    answer: 2
+    choices: ["It rises by 80%", "It roughly doubles", "It stays about the same until 100%", "It multiplies by five"]
+    answer: 3
     why: "W = 1 / (mu - lambda): 20 ms at lambda = 50 and 100 ms at lambda = 90. Response time blows up as utilisation approaches 1, which is why peak load should sit at 50 to 70% of capacity."
   - q: "Why use a peak factor rather than the average rate when sizing a system?"
-    choices: ["Averages are hard to compute", "Traffic follows the day and the system must survive the busiest period, not the typical one", "Peaks are always exactly 10 times the average", "Replicas only help at peak"]
-    answer: 1
+    choices: ["Traffic follows the day and the system must survive the busiest period, not the typical one", "Averages are hard to compute", "Peaks are always exactly 10 times the average", "Replicas only help at peak"]
+    answer: 0
     why: "A system sized for the average fails at the peak. The factor (2 to 5 is a common assumption for consumer products) is itself an assumption to state and later replace by a measurement."
   - q: "A cache holds the most popular 1% of items under a Zipf workload. Ten times more cache memory is added. What is the typical effect on the hit rate?"
     choices: ["It rises tenfold", "It rises a little: sharply diminishing returns", "It does not change", "It falls"]
     answer: 1
     why: "For 10 million items the chapter's calculation gives 72% at 1% and 86% at 10%: ten times the memory buys about 14 points."
   - q: "Which of these is a non-functional requirement?"
-    choices: ["Accept click events from clients", "Return the user's last ten purchases", "99th percentile latency under 100 ms and no acknowledged event lost", "Deliver events to the training job"]
-    answer: 2
+    choices: ["Accept click events from clients", "99th percentile latency under 100 ms and no acknowledged event lost", "Return the user's last ten purchases", "Deliver events to the training job"]
+    answer: 1
     why: "Functional requirements say what the system does; non-functional ones are qualities such as latency percentiles, availability, durability and freshness, and they are where designs differ."
   - q: "Your estimate says 23,148.1 events per second. How should you report it?"
-    choices: ["23,148.1, it is exact", "About 23,000, because the inputs are known to one or two digits", "About 20,000,000", "As a range of 1 to 100,000"]
-    answer: 1
+    choices: ["About 23,000, because the inputs are known to one or two digits", "23,148.1, it is exact", "About 20,000,000", "As a range of 1 to 100,000"]
+    answer: 0
     why: "An estimate cannot be more precise than its assumptions. Two significant figures state what the inputs justify; extra digits are false precision."
 cards:
   - front: "The six steps of the design method"

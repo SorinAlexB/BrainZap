@@ -1,28 +1,28 @@
 # Self-check for chapter 12.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Writing P(x1..xT) as the product of P(x_t | x_<t) over t is..."
-    choices: ["an approximation that only holds for n-gram models", "exact for any distribution, by the chain rule of probability", "exact only if the symbols are independent", "true only for character-level models"]
-    answer: 1
+    choices: ["an approximation that only holds for n-gram models", "exact only if the symbols are independent", "true only for character-level models", "exact for any distribution, by the chain rule of probability"]
+    answer: 3
     why: "The chain rule factorises any joint distribution this way. The n-gram (Markov) assumption is the approximation that truncates the context; independence would drop the context entirely."
   - q: "A character model has validation cross-entropy ln 62 nats per character on a 62-symbol vocabulary. What does that say?"
-    choices: ["It is a perfect model", "It is no better than guessing uniformly: perplexity 62", "Its perplexity is ln 62, about 4.1", "It has overfit"]
-    answer: 1
+    choices: ["It is a perfect model", "Its perplexity is ln 62, about 4.1", "It is no better than guessing uniformly: perplexity 62", "It has overfit"]
+    answer: 2
     why: "Perplexity is e^H = e^(ln 62) = 62, the perplexity of the uniform model. This is also what an untrained model's first loss should look like."
   - q: "As n grows from 1 to 6, the training perplexity of a character n-gram keeps falling but the validation perplexity rises after n = 4. Why?"
-    choices: ["The smoothing constant is too small for short contexts", "Long contexts are rarely repeated, so the model memorises training contexts and has little evidence for new ones", "Validation text uses different characters", "Perplexity cannot be compared across n"]
-    answer: 1
+    choices: ["Long contexts are rarely repeated, so the model memorises training contexts and has little evidence for new ones", "The smoothing constant is too small for short contexts", "Validation text uses different characters", "Perplexity cannot be compared across n"]
+    answer: 0
     why: "The number of distinct contexts explodes with n, so each is seen only a few times. That is overfitting caused by sparsity. The vocabulary is shared, and perplexities on the same text and vocabulary are comparable."
   - q: "With add-k smoothing, why does the denominator contain k*V?"
     choices: ["To make the estimate unbiased", "Because each of the V symbols gets k pseudo-counts, so the numerators sum to count(h) + kV and the probabilities sum to 1", "To penalise long contexts", "It is a regularisation strength chosen by validation"]
     answer: 1
     why: "Adding k to each of V numerators adds kV in total; dividing by count(h) + kV keeps it a distribution. k itself is the tuned hyperparameter, not the kV term."
   - q: "Model A has 1.2 nats per character; model B, with a subword tokenizer, has 3.0 nats per token on the same text. What should you do to compare them?"
-    choices: ["Pick A, since 1.2 < 3.0", "Pick B, since its tokens carry more information", "Convert both to total nats (or bits) divided by the number of characters, then compare", "They cannot be compared at all"]
-    answer: 2
+    choices: ["Pick A, since 1.2 < 3.0", "Pick B, since its tokens carry more information", "They cannot be compared at all", "Convert both to total nats (or bits) divided by the number of characters, then compare"]
+    answer: 3
     why: "Per-token losses depend on how much text a token covers. Normalising the total log-likelihood by the same unit (characters or bytes) makes them comparable."
   - q: "You fit a V x V table of logits with gradient descent on full-batch bigram cross-entropy. What do the softmaxed rows converge to?"
-    choices: ["Uniform distributions", "The add-1 smoothed bigram probabilities", "The count-based (maximum-likelihood) bigram probabilities N[a,b] / sum_b N[a,b]", "The unigram frequencies"]
-    answer: 2
+    choices: ["The count-based (maximum-likelihood) bigram probabilities N[a,b] / sum_b N[a,b]", "Uniform distributions", "The add-1 smoothed bigram probabilities", "The unigram frequencies"]
+    answer: 0
     why: "Each row is an independent softmax regression whose cross-entropy is minimised at the empirical conditional frequencies. Smoothing would need an extra prior or penalty."
   - q: "Why did a neural MLP language model with an 8-character context not suffer the n-gram explosion?"
     choices: ["It uses fewer characters", "Its parameters are shared across all contexts via embeddings and weight matrices, so size does not grow with the number of distinct contexts", "It uses a larger smoothing constant", "It only predicts frequent characters"]

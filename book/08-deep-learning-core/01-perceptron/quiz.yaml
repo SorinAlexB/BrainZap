@@ -5,20 +5,20 @@ quiz:
     answer: 1
     why: "z = 2*1 + (-1)*3 + 0.5 = -0.5 < 0, so step(z) = 0. The learning rate only matters during training."
   - q: "During training the unit outputs 1 on an example whose label is 0. What does the perceptron rule do (learning rate 1)?"
-    choices: ["Adds the input to the weights and 1 to the bias", "Subtracts the input from the weights and 1 from the bias", "Nothing, because only missed positives cause updates", "Resets the weights to zero"]
-    answer: 1
+    choices: ["Subtracts the input from the weights and 1 from the bias", "Adds the input to the weights and 1 to the bias", "Nothing, because only missed positives cause updates", "Resets the weights to zero"]
+    answer: 0
     why: "The error y - y_hat is 0 - 1 = -1, so w <- w - x and b <- b - 1. This lowers the score of this input next time."
   - q: "Why can no single threshold unit compute XOR?"
-    choices: ["Its weights would have to be infinite", "The step function is not differentiable", "The four required inequalities contradict each other: no line separates {(0,1),(1,0)} from {(0,0),(1,1)}", "XOR needs more than two inputs"]
-    answer: 2
+    choices: ["Its weights would have to be infinite", "The step function is not differentiable", "XOR needs more than two inputs", "The four required inequalities contradict each other: no line separates {(0,1),(1,0)} from {(0,0),(1,1)}"]
+    answer: 3
     why: "b < 0, w1 + b >= 0 and w2 + b >= 0 force w1 + w2 + b > 0, but (1,1) must give a negative score. Non-differentiability is a separate issue that matters for gradient training, not for representability."
   - q: "Novikoff's theorem bounds the number of perceptron mistakes by (R / gamma)^2. What happens to the bound if you double the number of training examples, drawn from the same region with the same margin?"
     choices: ["It doubles", "It quadruples", "It is unchanged: it depends only on R and gamma", "It halves"]
     answer: 2
     why: "The bound involves only the radius R of the data and the margin gamma, not the number of examples. That is what makes it remarkable."
   - q: "You train a perceptron from zero weights with learning rate 1 and again with learning rate 0.25. Ignoring floating-point ties, how do the results compare?"
-    choices: ["The second needs four times more epochs", "Same predictions and mistakes; the second's weights are exactly 0.25 times the first's", "The second finds a larger-margin separator", "The second may fail to converge"]
-    answer: 1
+    choices: ["The second needs four times more epochs", "The second finds a larger-margin separator", "Same predictions and mistakes; the second's weights are exactly 0.25 times the first's", "The second may fail to converge"]
+    answer: 2
     why: "From zero, every weight vector is eta times the eta = 1 one, so every score has the same sign. The step function only looks at the sign."
   - q: "Your perceptron trains to zero training errors. A colleague's, on the same data in a different order, has different weights and also zero errors. Who has the bug?"
     choices: ["You", "Your colleague", "Neither: the perceptron stops at the first separating hyperplane it reaches, which depends on the order", "Both: a correct implementation finds the maximum-margin hyperplane"]

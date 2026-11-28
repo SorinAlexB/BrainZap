@@ -1,32 +1,32 @@
 # Self-check for chapter 7.8. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why can Metropolis-Hastings sample from a posterior whose normalizing constant is unknown?"
-    choices: ["It estimates the constant first with importance sampling", "The acceptance ratio p(x')q(x | x') / (p(x)q(x' | x)) contains the target only as a ratio, so the constant cancels", "It only works for conjugate models", "It replaces the target with a Gaussian approximation"]
-    answer: 1
+    choices: ["The acceptance ratio p(x')q(x | x') / (p(x)q(x' | x)) contains the target only as a ratio, so the constant cancels", "It estimates the constant first with importance sampling", "It only works for conjugate models", "It replaces the target with a Gaussian approximation"]
+    answer: 0
     why: "Both numerator and denominator carry the same unknown constant, which cancels. This is the whole reason MCMC is used for Bayesian posteriors."
   - q: "A random-walk Metropolis chain accepts 97% of its proposals. What can you conclude about sample quality?"
-    choices: ["The chain is mixing very well", "Nothing yet: the steps are probably tiny, so successive draws are highly autocorrelated and the ESS can be small", "The target must be Gaussian", "The chain has converged to the target"]
-    answer: 1
+    choices: ["The chain is mixing very well", "The target must be Gaussian", "The chain has converged to the target", "Nothing yet: the steps are probably tiny, so successive draws are highly autocorrelated and the ESS can be small"]
+    answer: 3
     why: "A tiny step is almost always accepted but moves almost nowhere. Judge a chain by ESS and R-hat, not by acceptance alone; about 0.44 in 1-D and 0.234 in high dimension are good targets."
   - q: "What does the Hastings correction q(x | x') / q(x' | x) fix?"
     choices: ["It makes the chain converge faster", "It restores detailed balance when the proposal is not symmetric", "It removes autocorrelation", "It is needed only for Gibbs sampling"]
     answer: 1
     why: "Without it, an asymmetric proposal (an independence sampler, or a random walk on log theta) leaves a different distribution invariant, here proportional to p(x) q(x)."
   - q: "For a bivariate normal with correlation rho, what is the lag-1 autocorrelation of a coordinate under Gibbs sampling?"
-    choices: ["rho", "rho squared", "1 - rho", "0, because each draw is exact"]
-    answer: 1
+    choices: ["rho", "1 - rho", "rho squared", "0, because each draw is exact"]
+    answer: 2
     why: "Each full sweep multiplies the correlation with the previous state by rho twice, giving rho^2. At rho = 0.95 that is about 0.9, so Gibbs mixes slowly on strongly correlated targets."
   - q: "Four chains started at dispersed points have split R-hat 1.00 for one parameter and 1.4 for another. What should you do?"
     choices: ["Report the first and ignore the second", "Do not trust the second: run longer or reparameterize, since the chains have not agreed on it", "Average the two values", "Thin the chains"]
     answer: 1
     why: "R-hat compares between-chain and within-chain variance. A value well above 1.01 means the chains disagree, so any summary of that parameter is unreliable."
   - q: "Why is a sample of 10,000 correlated MCMC draws worth fewer than 10,000 independent ones?"
-    choices: ["Rejected proposals are removed", "The variance of the mean is sigma^2 tau / N with tau = 1 + 2 sum of autocorrelations, so the effective size is N / tau", "MCMC draws are biased", "Only every tenth draw is valid"]
-    answer: 1
+    choices: ["Rejected proposals are removed", "MCMC draws are biased", "The variance of the mean is sigma^2 tau / N with tau = 1 + 2 sum of autocorrelations, so the effective size is N / tau", "Only every tenth draw is valid"]
+    answer: 2
     why: "Positive autocorrelation inflates the Monte Carlo variance of the sample mean by tau. The ESS is the number of independent draws with the same variance."
   - q: "Does thinning (keeping every k-th draw) increase the effective sample size?"
-    choices: ["Yes, it removes autocorrelation", "No: the thinned chain has at most the ESS of the full chain; thinning only saves memory", "Yes, but only for Gibbs", "Only if k exceeds the burn-in"]
-    answer: 1
+    choices: ["Yes, it removes autocorrelation", "Yes, but only for Gibbs", "Only if k exceeds the burn-in", "No: the thinned chain has at most the ESS of the full chain; thinning only saves memory"]
+    answer: 3
     why: "Discarded draws still carried information. For rho_t = phi^t the thinned ESS (N/k)(1 - phi^k)/(1 + phi^k) is never above N(1 - phi)/(1 + phi)."
 cards:
   - front: "Metropolis-Hastings acceptance probability"

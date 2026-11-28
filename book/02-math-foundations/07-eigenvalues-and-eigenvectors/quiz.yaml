@@ -1,32 +1,32 @@
 # Self-check for chapter 2.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A 2×2 matrix has trace 5 and determinant 6. What are its eigenvalues?"
-    choices: ["5 and 6", "2 and 3", "1 and 6", "−2 and −3"]
-    answer: 1
+    choices: ["5 and 6", "1 and 6", "−2 and −3", "2 and 3"]
+    answer: 3
     why: "They solve λ² − 5λ + 6 = 0, i.e. sum 5 and product 6: λ = 2, 3."
   - q: "What does it mean geometrically that v is an eigenvector of A with eigenvalue −2?"
-    choices: ["A rotates v by 180° and halves it", "A maps v to a vector on the same line through the origin, flipped and twice as long", "A sends v to zero", "v is orthogonal to Av"]
-    answer: 1
+    choices: ["A rotates v by 180° and halves it", "A sends v to zero", "A maps v to a vector on the same line through the origin, flipped and twice as long", "v is orthogonal to Av"]
+    answer: 2
     why: "Av = −2v: same line, opposite direction, length doubled. (Flipping is the same as a 180° rotation of v, but the length doubles, not halves.)"
   - q: "Why does the rotation matrix [[0, −1], [1, 0]] have no real eigenvectors?"
-    choices: ["Its determinant is 0", "Every nonzero vector is turned by 90°, so none stays on its own line; the eigenvalues are ±i", "It is not square", "It is symmetric"]
-    answer: 1
+    choices: ["Every nonzero vector is turned by 90°, so none stays on its own line; the eigenvalues are ±i", "Its determinant is 0", "It is not square", "It is symmetric"]
+    answer: 0
     why: "λ² + 1 = 0 has no real roots."
   - q: "A = VΛV⁻¹ with eigenvalues 0.5 and 1.2. What happens to Aᵏx for a typical x as k grows?"
     choices: ["It shrinks to 0", "It grows without bound along the eigenvector for 1.2", "It stays the same length", "It converges to the eigenvector for 0.5"]
     answer: 1
     why: "Aᵏx = c₁0.5ᵏv₁ + c₂1.2ᵏv₂; the second term dominates and grows like 1.2ᵏ (provided c₂ ≠ 0)."
   - q: "Power iteration on a matrix with eigenvalues 10, 9.9 and 1 converges slowly. Why?"
-    choices: ["The matrix is too large", "The error shrinks by |λ₂/λ₁| = 0.99 per step, so it needs hundreds of steps per digit", "Power iteration only works for 2×2 matrices", "The eigenvalues are not integers"]
-    answer: 1
+    choices: ["The matrix is too large", "Power iteration only works for 2×2 matrices", "The eigenvalues are not integers", "The error shrinks by |λ₂/λ₁| = 0.99 per step, so it needs hundreds of steps per digit"]
+    answer: 3
     why: "Convergence depends on the gap: 0.99ᵏ = 0.1 at k ≈ 229."
   - q: "Which property does every real symmetric matrix have?"
-    choices: ["All eigenvalues are positive", "Real eigenvalues and an orthonormal basis of eigenvectors", "It is invertible", "Its eigenvalues are its diagonal entries"]
-    answer: 1
+    choices: ["Real eigenvalues and an orthonormal basis of eigenvectors", "All eigenvalues are positive", "It is invertible", "Its eigenvalues are its diagonal entries"]
+    answer: 0
     why: "The spectral theorem. Positivity needs positive definiteness; [[0, 0], [0, 0]] is symmetric and singular."
   - q: "In PCA, why is the first principal component the top eigenvector of the covariance matrix Σ?"
-    choices: ["By definition of eigenvectors", "The variance of the data projected onto a unit vector u is uᵀΣu, and the Rayleigh quotient is maximized by the top eigenvector", "Because Σ is diagonal", "Because eigenvectors are orthogonal"]
-    answer: 1
+    choices: ["By definition of eigenvectors", "Because Σ is diagonal", "The variance of the data projected onto a unit vector u is uᵀΣu, and the Rayleigh quotient is maximized by the top eigenvector", "Because eigenvectors are orthogonal"]
+    answer: 2
     why: "uᵀΣu/uᵀu is a weighted average of eigenvalues with weights from u's coordinates; it is largest when all weight sits on λ₁."
   - q: "np.linalg.eigh(S) returns eigenvalues [0.2, 1.5, 4.0]. Which column of the eigenvector matrix belongs to the largest eigenvalue?"
     choices: ["The first column", "The last column", "The first row", "They are unordered"]

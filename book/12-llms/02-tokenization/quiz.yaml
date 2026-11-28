@@ -5,28 +5,28 @@ quiz:
     answer: 1
     why: "Merges are added on top of the 256 bytes and never remove them, so the worst case is one token per byte. There is no <unk>; coverage does not depend on the training data."
   - q: "During BPE training, which pair is merged next?"
-    choices: ["The pair that makes the longest new token", "The most frequent adjacent pair in the current segmentation of the training chunks", "The pair that appears in the most distinct words", "A random pair, weighted by frequency"]
-    answer: 1
+    choices: ["The pair that makes the longest new token", "The pair that appears in the most distinct words", "A random pair, weighted by frequency", "The most frequent adjacent pair in the current segmentation of the training chunks"]
+    answer: 3
     why: "Counts are taken over the current (already merged) segmentation, weighted by how often each chunk occurs. Length and distinct-word counts are not the criterion."
   - q: "What is pre-tokenization for?"
-    choices: ["Lower-casing the text", "Splitting text into chunks (words, numbers, punctuation, whitespace) so merges never cross those boundaries", "Removing stop words", "Converting text to bytes"]
-    answer: 1
+    choices: ["Splitting text into chunks (words, numbers, punctuation, whitespace) so merges never cross those boundaries", "Lower-casing the text", "Removing stop words", "Converting text to bytes"]
+    answer: 0
     why: "Without it, BPE wastes merges on pairs like a word ending glued to punctuation. Byte conversion happens after splitting; BPE tokenizers do not remove words."
   - q: "Decoding a single token prints U+FFFD, but decoding the whole sequence gives the right text. What happened?"
-    choices: ["The tokenizer is broken", "The token holds only some of the bytes of a multi-byte UTF-8 character", "The token is a special token", "The model generated an invalid id"]
-    answer: 1
+    choices: ["The tokenizer is broken", "The token is a special token", "The token holds only some of the bytes of a multi-byte UTF-8 character", "The model generated an invalid id"]
+    answer: 2
     why: "A merge can contain part of a character (for example one of the two bytes of 'é'). Only the concatenated bytes form valid UTF-8."
   - q: "A tokenizer trained mostly on English text is used on Chinese. What do you expect?"
-    choices: ["An error", "Fewer tokens per character than English", "More tokens per character, up to one per byte (about 3 per Chinese character)", "The same cost per character"]
-    answer: 2
+    choices: ["An error", "More tokens per character, up to one per byte (about 3 per Chinese character)", "Fewer tokens per character than English", "The same cost per character"]
+    answer: 1
     why: "Few merges were learned for those byte sequences, so encoding falls back toward single bytes. Most Chinese characters are 3 UTF-8 bytes."
   - q: "You keep only the first k merges of a BPE tokenizer trained with many more. What do you get?"
-    choices: ["A broken tokenizer", "Exactly the tokenizer you would get by training with k merges on the same data", "A tokenizer with a different first merge", "The same segmentation as before"]
-    answer: 1
+    choices: ["A broken tokenizer", "A tokenizer with a different first merge", "Exactly the tokenizer you would get by training with k merges on the same data", "The same segmentation as before"]
+    answer: 2
     why: "Training is greedy and sequential: merge i depends only on merges 1..i-1. Truncating the list is the same as stopping training early."
   - q: "Why should untrusted user text be encoded with special tokens disabled?"
-    choices: ["It is faster", "Otherwise a user can write the literal special-token string and inject document or role boundaries", "Special tokens are not valid UTF-8", "It improves compression"]
-    answer: 1
+    choices: ["It is faster", "Special tokens are not valid UTF-8", "It improves compression", "Otherwise a user can write the literal special-token string and inject document or role boundaries"]
+    answer: 3
     why: "Special tokens carry control meaning for the model. Letting user text produce them is an injection hole."
 cards:
   - front: "BPE training loop"

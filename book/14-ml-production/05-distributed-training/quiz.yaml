@@ -1,36 +1,36 @@
 # Self-check for chapter 14.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Four workers each compute the mean-loss gradient on 16 examples and average the four gradients. Compared with one worker on all 64 examples, the update is"
-    choices: ["Four times smaller", "Different, because averaging loses information", "The same up to floating-point rounding, if the loss is a mean over independent examples", "The same only if the learning rate is divided by 4"]
-    answer: 2
+    choices: ["Four times smaller", "Different, because averaging loses information", "The same only if the learning rate is divided by 4", "The same up to floating-point rounding, if the loss is a mean over independent examples"]
+    answer: 3
     why: "The mean over 64 examples is the average of the four shard means when shards are equal. Averaging does not lose information here and no extra learning-rate change is needed for equivalence."
   - q: "Which model change makes data-parallel training with per-worker batches NOT equal to large-batch training on one worker?"
-    choices: ["A BatchNorm layer in training mode", "Using Adam instead of SGD", "Using bfloat16", "Adding a bias term"]
-    answer: 0
+    choices: ["Using Adam instead of SGD", "Using bfloat16", "A BatchNorm layer in training mode", "Adding a bias term"]
+    answer: 2
     why: "BatchNorm computes mean and variance over the examples in its local batch, so an example's output depends on which shard it is in. Adam still sees the same averaged gradient."
   - q: "In a ring all-reduce over P workers with an N-byte buffer, how many bytes does each worker send?"
-    choices: ["N", "(P - 1) N", "N / P", "2 (P - 1) / P * N"]
-    answer: 3
+    choices: ["N", "2 (P - 1) / P * N", "(P - 1) N", "N / P"]
+    answer: 1
     why: "Reduce-scatter and all-gather each take P - 1 steps of N/P bytes. The total tends to 2N as P grows, which is why the ring scales."
   - q: "Mixed-precision Adam on a 1-billion-parameter model uses about how much memory for weights, gradients and optimizer state on each GPU of plain data parallelism?"
-    choices: ["4 GB", "16 GB", "8 GB", "112 GB"]
-    answer: 1
+    choices: ["16 GB", "4 GB", "8 GB", "112 GB"]
+    answer: 0
     why: "2 (half-precision weights) + 2 (gradients) + 12 (fp32 master weights, momentum, variance) = 16 bytes per parameter."
   - q: "ZeRO stage 1 shards which part of the training state across the data-parallel ranks?"
-    choices: ["The weights", "The gradients", "The optimizer state (master weights, momentum, variance)", "The activations"]
-    answer: 2
+    choices: ["The weights", "The optimizer state (master weights, momentum, variance)", "The gradients", "The activations"]
+    answer: 1
     why: "Stage 1 shards optimizer state, stage 2 adds gradients, stage 3 adds the weights. Activations are not part of ZeRO's model-state sharding."
   - q: "A pipeline has 8 stages and 8 micro-batches per step. What fraction of the time is the bubble (equal stage times)?"
-    choices: ["7/15", "1/8", "7/8", "0"]
-    answer: 0
+    choices: ["1/8", "7/8", "0", "7/15"]
+    answer: 3
     why: "(p - 1) / (m + p - 1) = 7 / 15, about 47 percent. Increasing m is what shrinks it."
   - q: "In tensor-parallel MLP Y = GELU(XA)B, why is A split by columns and B by rows?"
-    choices: ["So both matrices have equal sizes", "Because rows are faster in memory", "To avoid the need for any communication at all", "GELU acts elementwise, so each rank can apply it to its own columns without communication, and one all-reduce sums the partial outputs"]
-    answer: 3
+    choices: ["So both matrices have equal sizes", "Because rows are faster in memory", "GELU acts elementwise, so each rank can apply it to its own columns without communication, and one all-reduce sums the partial outputs", "To avoid the need for any communication at all"]
+    answer: 2
     why: "Splitting A by rows would need the summed pre-activation before GELU, since GELU(a + b) is not GELU(a) + GELU(b). The column/row split needs exactly one all-reduce."
   - q: "You move from 1 GPU with batch 32 to 8 GPUs with batch 32 each using plain data parallelism. What is true?"
-    choices: ["The effective batch stays 32", "The effective batch is 256, so you should consider scaling the learning rate and warming it up", "Training is exactly 8 times faster per epoch with no other effect", "The model needs 8 times less memory per GPU"]
-    answer: 1
+    choices: ["The effective batch is 256, so you should consider scaling the learning rate and warming it up", "The effective batch stays 32", "Training is exactly 8 times faster per epoch with no other effect", "The model needs 8 times less memory per GPU"]
+    answer: 0
     why: "Data parallelism replicates the model, so memory per GPU does not fall. The global batch grows to 256, which changes the optimization, and communication prevents perfect 8x speed-up."
 cards:
   - front: "Why gradient averaging equals large-batch SGD"

@@ -1,28 +1,28 @@
 # Self-check for chapter 13.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A RAG answer is wrong, and the chunk containing the answer was ranked first and placed in the prompt. What kind of error is it?"
-    choices: ["Retrieval error", "Generation error", "Chunking error", "Indexing error"]
-    answer: 1
+    choices: ["Retrieval error", "Chunking error", "Indexing error", "Generation error"]
+    answer: 3
     why: "The evidence reached the model and it still answered wrongly. Fix the prompt, the model or the context order, not the retriever."
   - q: "The first relevant chunk is ranked 1st for half the questions and 4th for the other half. What is MRR?"
     choices: ["0.5", "0.625", "0.75", "2.5"]
     answer: 1
     why: "MRR = mean of 1/rank = (1 + 0.25) / 2 = 0.625."
   - q: "Your eval set has only answerable questions. Which failure can it not detect?"
-    choices: ["Low recall@k", "A model that answers when it should say it does not know", "Slow retrieval", "Wrong citations on correct answers"]
-    answer: 1
+    choices: ["A model that answers when it should say it does not know", "Low recall@k", "Slow retrieval", "Wrong citations on correct answers"]
+    answer: 0
     why: "The always-guessing reader had the same accuracy as the honest one on answerable questions. Only unanswerable questions measure abstention."
   - q: "An answer cites [2], and every word of it appears in source [2], but it does not answer the question. It is:"
     choices: ["Unfaithful and incorrect", "Faithful but incorrect (or irrelevant)", "Faithful and correct", "Not checkable"]
     answer: 1
     why: "Faithfulness asks whether claims are supported by the cited sources, not whether they answer the question. Measure correctness or answer relevance separately."
   - q: "Overlapping chunks were introduced and recall@1 dropped from 0.95 to 0.63 while hit@1 stayed at 0.85. Why can recall@1 fall so much?"
-    choices: ["The retriever got worse", "Many answers now appear in two chunks, so retrieving one of them gives recall 0.5", "Overlap removes text", "hit@1 is computed wrongly"]
-    answer: 1
+    choices: ["The retriever got worse", "Overlap removes text", "Many answers now appear in two chunks, so retrieving one of them gives recall 0.5", "hit@1 is computed wrongly"]
+    answer: 2
     why: "recall@k divides by the number of relevant chunks. With duplicates, one hit out of two relevant chunks is recall 0.5 even though the answer is in the prompt; hit@k is the more useful number for RAG."
   - q: "Why number the sources in the prompt as [1], [2], ...?"
-    choices: ["Models require it", "So the model can cite and your code can check which source supports each claim", "It reduces tokens", "It improves retrieval"]
-    answer: 1
+    choices: ["So the model can cite and your code can check which source supports each claim", "Models require it", "It reduces tokens", "It improves retrieval"]
+    answer: 0
     why: "Numbered sources make citations checkable: an invented '$3.00' citing [1] was caught because [1] did not contain it."
   - q: "Chunks of 20 words gave much lower hit@3 than paragraphs. The most likely reason is:"
     choices: ["Small chunks are slower", "Fixed windows cut sentences, separating the answer from the words the question uses", "TF-IDF cannot handle short texts at all", "There are too few chunks"]

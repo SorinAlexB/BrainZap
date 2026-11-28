@@ -1,28 +1,28 @@
 # Self-check for chapter 4.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What are the four steps of one MCTS iteration, in order?"
-    choices: ["Expansion, selection, backpropagation, simulation", "Selection, expansion, simulation, backpropagation", "Simulation, selection, expansion, backpropagation", "Selection, simulation, pruning, backpropagation"]
-    answer: 1
+    choices: ["Selection, expansion, simulation, backpropagation", "Expansion, selection, backpropagation, simulation", "Simulation, selection, expansion, backpropagation", "Selection, simulation, pruning, backpropagation"]
+    answer: 0
     why: "Walk down the tree with the selection rule, add one new node, play out to the end from it, then update every node on the path."
   - q: "In UCB1, why does an arm that has been pulled only twice often get chosen over one with a higher average?"
     choices: ["Because its average is more accurate", "Because the bonus c*sqrt(ln n / n_j) is large when n_j is small: its true mean could plausibly be high", "Because UCB1 picks at random", "Because rarely pulled arms always pay more"]
     answer: 1
     why: "UCB1 is optimistic under uncertainty. The bonus shrinks as an arm is tried more, so its score converges to its true average."
   - q: "In two-player MCTS, from whose point of view must each node's reward be stored?"
-    choices: ["Always the first player's", "The player who made the move into that node", "The player to move at the root", "It does not matter"]
-    answer: 1
+    choices: ["Always the first player's", "The player to move at the root", "The player who made the move into that node", "It does not matter"]
+    answer: 2
     why: "The parent's player chooses among children, so a child's average must say how good that move was for the player who made it. Storing one fixed player's reward makes the other side pick moves that help its opponent."
   - q: "After the search, which root move does MCTS usually play?"
-    choices: ["The one with the highest average reward", "The most-visited one", "The first one expanded", "A random one weighted by reward"]
-    answer: 1
+    choices: ["The one with the highest average reward", "The first one expanded", "A random one weighted by reward", "The most-visited one"]
+    answer: 3
     why: "Visit counts are robust; a high average can rest on a few lucky rollouts. UCT already sends most visits to the best-looking move."
   - q: "What did AlphaGo Zero and AlphaZero change compared with classic UCT?"
-    choices: ["They used alpha-beta instead", "They replaced random rollouts with a learned value network and used a learned policy prior in the PUCT selection rule", "They removed the tree", "They used hand-written evaluation functions"]
-    answer: 1
+    choices: ["They used alpha-beta instead", "They removed the tree", "They replaced random rollouts with a learned value network and used a learned policy prior in the PUCT selection rule", "They used hand-written evaluation functions"]
+    answer: 2
     why: "Leaves are scored by the value network; selection uses Q + c_puct * P * sqrt(N) / (1 + n) with P from the policy network. Both networks are trained from self-play."
   - q: "MCTS with random rollouts needs about 20,000 iterations to find the winning move in Nim (3, 4, 5) but only a few hundred to avoid the tic-tac-toe trap. Why?"
-    choices: ["Nim has more legal moves than tic-tac-toe", "In Nim a random playout is close to a coin flip from almost any position, so rollout averages carry little signal about which move is right", "UCT does not work on Nim", "Nim is not zero-sum"]
-    answer: 1
+    choices: ["In Nim a random playout is close to a coin flip from almost any position, so rollout averages carry little signal about which move is right", "Nim has more legal moves than tic-tac-toe", "UCT does not work on Nim", "Nim is not zero-sum"]
+    answer: 0
     why: "MCTS learns only through rollout results. If they barely depend on the move, many iterations are needed before the tree is deep enough to reveal the exact winning line."
 cards:
   - front: "UCB1 score"

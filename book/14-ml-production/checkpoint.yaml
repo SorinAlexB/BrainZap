@@ -1,83 +1,43 @@
 # Checkpoint for Part 14. Take it from memory after the part. `answer` is the 0-based index.
 # 8 or more right: go on. Fewer: reread the chapters named in each `why`.
 quiz:
-- q: In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?
-  choices:
-  - Both raise an overflow error
-  - 'Different: the first is 1e16 and the second is 1e16 + 2'
-  - Both equal 1e16
-  - Identical, since addition is associative
-  answer: 1
-  why: Spacing between floats near 1e16 is 2, so each +1 rounds away; adding 1 + 1 = 2 first survives. Floating-point addition is not associative, which is why reordering sums changes results. 14.1.
-- q: Why split data into train and test by hashing a stable entity ID rather than with a random shuffle?
-  choices:
-  - Hashing makes the model more accurate
-  - The assignment is deterministic and survives new data, and one entity never lands in both splits
-  - Hashing removes the need for a test set
-  - Shuffling is not possible on large data
-  answer: 1
-  why: A new row always falls on the side its ID hashes to, so splits do not change between runs or when data grows. 14.1.
-- q: You train twice with every seed fixed on the same machine and get different weights. Which is a likely cause?
-  choices:
-  - SHA-256 is random
-  - Python lists are unordered
-  - The learning rate is too small
-  - Non-deterministic GPU kernels or a different reduction order in sums
-  answer: 3
-  why: Atomic-add kernels and parallel reductions change the order of floating-point additions; deterministic modes and a weight fingerprint expose this. 14.1.
-- q: In content-addressed data versioning, what is the name of a file?
-  choices:
-  - A random UUID
-  - Its path in the repository
-  - A counter incremented on each commit
-  - The hash of its bytes, so identical files are stored once and any edit gives a new name
-  answer: 3
-  why: The hash also lets you verify any copy. 14.2.
-- q: A model registry contains version 7 in stage 'staging' and version 6 in 'production'. How do you roll out version 7 and keep rollback possible?
-  choices:
-  - Overwrite version 6's files with version 7's
-  - Move the 'production' label to version 7 and log the move; versions themselves stay immutable
-  - Edit version 7's metrics
-  - Delete version 6
-  answer: 1
-  why: Stages are movable labels on immutable versions, so rollback is moving the label back. 14.2.
-- q: When should you choose batch serving over online serving?
-  choices:
-  - When you have no model
-  - When latency must be under 10 ms
-  - When the inputs exist only at request time
-  - When the inputs are known in advance, so predictions can be computed ahead of time
-  answer: 3
-  why: Batch serving precomputes predictions on a schedule; online serving is required when the input is not known until the request. 14.6.
-- q: A page calls 50 backends in parallel, each with a 1% chance of being slow. About how often is the page slow?
-  choices:
-  - About 50%
-  - About 1%
-  - About 0.02%
-  - About 40%
-  answer: 3
-  why: 1 - 0.99^50 = 0.395. Tail latency of the backends becomes the typical page experience. 14.6.
-- q: A server receives 200 requests per second and each takes 0.05 s on average. About how many requests are in flight at once?
-  choices:
-  - '10'
-  - 4,000
-  - '200'
-  - '0.25'
-  answer: 0
-  why: 'Little''s law: L = lambda x W = 200 x 0.05 = 10. 14.6.'
-- q: Labels for a fraud model arrive weeks late. What can you monitor immediately to detect trouble?
-  choices:
-  - Training loss
-  - Accuracy on yesterday's traffic
-  - The distributions of the input features and of the predictions, compared with a reference period
-  - The model file size
-  answer: 2
-  why: Without labels you cannot compute accuracy, but input drift and prediction drift can be measured right away. 14.8.
-- q: Which check belongs in a CI gate before a candidate model is promoted?
-  choices:
-  - Metrics on a fixed held-out set against the current production model, plus data and schema validation
-  - Whether the code has comments
-  - Whether the model is larger than the previous one
-  - Whether the training loss went down at all
-  answer: 0
-  why: 'Promotion should be automatic and evidence-based: same evaluation, same data checks, an explicit threshold. 14.9.'
+  - q: "In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?"
+    choices: ["Different: the first is 1e16 and the second is 1e16 + 2", "Both raise an overflow error", "Both equal 1e16", "Identical, since addition is associative"]
+    answer: 0
+    why: "Spacing between floats near 1e16 is 2, so each +1 rounds away; adding 1 + 1 = 2 first survives. Floating-point addition is not associative, which is why reordering sums changes results. 14.1."
+  - q: "Why split data into train and test by hashing a stable entity ID rather than with a random shuffle?"
+    choices: ["Hashing makes the model more accurate", "The assignment is deterministic and survives new data, and one entity never lands in both splits", "Hashing removes the need for a test set", "Shuffling is not possible on large data"]
+    answer: 1
+    why: "A new row always falls on the side its ID hashes to, so splits do not change between runs or when data grows. 14.1."
+  - q: "You train twice with every seed fixed on the same machine and get different weights. Which is a likely cause?"
+    choices: ["SHA-256 is random", "Python lists are unordered", "Non-deterministic GPU kernels or a different reduction order in sums", "The learning rate is too small"]
+    answer: 2
+    why: "Atomic-add kernels and parallel reductions change the order of floating-point additions; deterministic modes and a weight fingerprint expose this. 14.1."
+  - q: "In content-addressed data versioning, what is the name of a file?"
+    choices: ["A random UUID", "Its path in the repository", "A counter incremented on each commit", "The hash of its bytes, so identical files are stored once and any edit gives a new name"]
+    answer: 3
+    why: "The hash also lets you verify any copy. 14.2."
+  - q: "A model registry contains version 7 in stage 'staging' and version 6 in 'production'. How do you roll out version 7 and keep rollback possible?"
+    choices: ["Overwrite version 6's files with version 7's", "Edit version 7's metrics", "Delete version 6", "Move the 'production' label to version 7 and log the move; versions themselves stay immutable"]
+    answer: 3
+    why: "Stages are movable labels on immutable versions, so rollback is moving the label back. 14.2."
+  - q: "When should you choose batch serving over online serving?"
+    choices: ["When the inputs are known in advance, so predictions can be computed ahead of time", "When you have no model", "When latency must be under 10 ms", "When the inputs exist only at request time"]
+    answer: 0
+    why: "Batch serving precomputes predictions on a schedule; online serving is required when the input is not known until the request. 14.6."
+  - q: "A page calls 50 backends in parallel, each with a 1% chance of being slow. About how often is the page slow?"
+    choices: ["About 50%", "About 40%", "About 1%", "About 0.02%"]
+    answer: 1
+    why: "1 - 0.99^50 = 0.395. Tail latency of the backends becomes the typical page experience. 14.6."
+  - q: "A server receives 200 requests per second and each takes 0.05 s on average. About how many requests are in flight at once?"
+    choices: ["10", "4,000", "200", "0.25"]
+    answer: 0
+    why: "Little's law: L = lambda x W = 200 x 0.05 = 10. 14.6."
+  - q: "Labels for a fraud model arrive weeks late. What can you monitor immediately to detect trouble?"
+    choices: ["Training loss", "Accuracy on yesterday's traffic", "The distributions of the input features and of the predictions, compared with a reference period", "The model file size"]
+    answer: 2
+    why: "Without labels you cannot compute accuracy, but input drift and prediction drift can be measured right away. 14.8."
+  - q: "Which check belongs in a CI gate before a candidate model is promoted?"
+    choices: ["Whether the code has comments", "Whether the model is larger than the previous one", "Whether the training loss went down at all", "Metrics on a fixed held-out set against the current production model, plus data and schema validation"]
+    answer: 3
+    why: "Promotion should be automatic and evidence-based: same evaluation, same data checks, an explicit threshold. 14.9."

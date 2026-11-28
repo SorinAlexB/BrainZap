@@ -9,24 +9,24 @@ quiz:
     answer: 2
     why: "A transient failure may succeed if repeated, and the model gains nothing by seeing it. A permanent failure will fail again, so retrying wastes time and steps. The model needs the message to decide what to do."
   - q: "A model keeps requesting lookup_order with the same arguments and keeps getting the same error. Which guard stops it cheapest?"
-    choices: ["The step budget, because it is the only guard that exists", "Repeated-action detection on (tool, arguments)", "A higher temperature", "A larger context window"]
-    answer: 1
+    choices: ["The step budget, because it is the only guard that exists", "A higher temperature", "Repeated-action detection on (tool, arguments)", "A larger context window"]
+    answer: 2
     why: "Counting identical (tool, arguments) pairs ends the loop after a few wasted steps. The step budget would also stop it, but only after all its steps (and their growing transcripts) were paid for."
   - q: "Your agent stops with stop_reason 'max_steps' and answer None. What is the right thing for the calling code to do?"
-    choices: ["Show result.answer anyway", "Treat it as a failed run: report the failure, escalate, or retry with a changed input or budget", "Silently rerun until it succeeds", "Increase max_steps to 1000"]
-    answer: 1
+    choices: ["Show result.answer anyway", "Silently rerun until it succeeds", "Increase max_steps to 1000", "Treat it as a failed run: report the failure, escalate, or retry with a changed input or budget"]
+    answer: 3
     why: "A budget stop means no answer was produced. Code must branch on the stop reason. Blind reruns repeat the cost, and a huge budget removes the protection the limit exists to give."
   - q: "What is the main job of a trace with one record per step?"
-    choices: ["It lets the model remember earlier steps", "It makes the run deterministic", "It lets you debug one run and compute success rate, steps, invalid-call rate and cost over many runs", "It replaces the step budget"]
-    answer: 2
+    choices: ["It lets you debug one run and compute success rate, steps, invalid-call rate and cost over many runs", "It lets the model remember earlier steps", "It makes the run deterministic", "It replaces the step budget"]
+    answer: 0
     why: "The model's memory is the transcript, not the trace. The trace is for the people and programs that inspect the agent, both for reading one run and for aggregating many."
   - q: "A run needs 10 steps and each step is correct with probability 0.95, independently. About how likely is the whole run to be correct?"
     choices: ["95%", "About 60%", "About 5%", "About 90%"]
     answer: 1
     why: "0.95 to the power 10 is about 0.60. Errors compound across steps, which is why short runs, validated arguments and recoverable errors matter."
   - q: "The model's reply is 'Action: lookup_order(1001)', not the required format. What should the loop do?"
-    choices: ["Raise an exception and end the run", "Guess the arguments and run the tool anyway", "Append an observation that says what is wrong with the format and let the model try again, within a limit on format errors", "Ignore the reply and call the model again with the same transcript"]
-    answer: 2
+    choices: ["Raise an exception and end the run", "Guess the arguments and run the tool anyway", "Ignore the reply and call the model again with the same transcript", "Append an observation that says what is wrong with the format and let the model try again, within a limit on format errors"]
+    answer: 3
     why: "A format error is information the model can use. Without a limit, a model that cannot follow the format would loop; without feedback, calling again with the same transcript repeats the same mistake."
 cards:
   - front: "ReAct"

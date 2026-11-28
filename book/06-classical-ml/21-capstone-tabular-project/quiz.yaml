@@ -1,12 +1,12 @@
 # Self-check for chapter 6.21. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why is the test set used only once, at the end?"
-    choices: ["It is too small to use more than once", "Every look that influences a decision makes it part of model selection, so its score stops being an unbiased estimate", "Scikit-learn forbids reusing it", "Models overfit the test set automatically when they predict it"]
-    answer: 1
+    choices: ["Every look that influences a decision makes it part of model selection, so its score stops being an unbiased estimate", "It is too small to use more than once", "Scikit-learn forbids reusing it", "Models overfit the test set automatically when they predict it"]
+    answer: 0
     why: "If you change features, models or thresholds after seeing test scores, the test set has served as a validation set and its score is optimistic. Cross-validation on training data does the choosing."
   - q: "A missing-value imputer (fill with the median) is fitted on the whole dataset before cross-validation. What is the problem?"
-    choices: ["Medians cannot be computed with missing values", "Each validation fold influenced the median used to fill itself, which leaks information from validation rows into training", "Imputation should be done only at prediction time", "There is no problem for medians"]
-    answer: 1
+    choices: ["Medians cannot be computed with missing values", "Imputation should be done only at prediction time", "Each validation fold influenced the median used to fill itself, which leaks information from validation rows into training", "There is no problem for medians"]
+    answer: 2
     why: "Any step that learns from data (medians, scalers, encoders, feature selection) must be fitted on the training folds only. Putting it inside a Pipeline does this automatically. The leak from a median is small, but with feature selection it can be large."
   - q: "Missing a churner costs 3 units and a retention offer costs 1. For well-calibrated probabilities, which threshold minimizes expected cost?"
     choices: ["0.5", "0.75", "0.25", "0.33"]
@@ -17,20 +17,20 @@ quiz:
     answer: 1
     why: "A score means nothing without a floor. A model that cannot beat a trivial rule on the actual decision cost has no value, whatever its AUC."
   - q: "Error analysis on out-of-fold predictions shows that one small slice of 120 customers is badly under-predicted. What is the right next step?"
-    choices: ["Train a separate model on that slice and report the gain on the test set", "Treat it as a hypothesis: add a feature that could explain it and keep it only if cross-validation improves", "Ignore it, since 120 rows is too few to matter", "Remove those rows from the data"]
-    answer: 1
+    choices: ["Train a separate model on that slice and report the gain on the test set", "Ignore it, since 120 rows is too few to matter", "Remove those rows from the data", "Treat it as a hypothesis: add a feature that could explain it and keep it only if cross-validation improves"]
+    answer: 3
     why: "One small slice is suggestive, not proof, and it was found by searching many slices. The way to confirm is a held-out check: does a feature built from the hypothesis improve cross-validated scores?"
   - q: "Cross-validation gives a tuned model's score as 0.781, the best of 15 random settings. Why should you not report 0.781 as the model's expected performance?"
-    choices: ["Random search always overestimates by exactly 0.01", "The best of many noisy scores is biased upward by the selection itself; use nested cross-validation or the sealed test set for an honest number", "The score is computed on training data", "Because AUC cannot be tuned"]
-    answer: 1
+    choices: ["Random search always overestimates by exactly 0.01", "The score is computed on training data", "Because AUC cannot be tuned", "The best of many noisy scores is biased upward by the selection itself; use nested cross-validation or the sealed test set for an honest number"]
+    answer: 3
     why: "Choosing the maximum of noisy estimates picks partly lucky settings. The test set, touched once, was not part of the selection."
   - q: "On this table a tuned gradient-boosting model does not beat a plain logistic regression. What is the most likely reason?"
     choices: ["Gradient boosting is broken for tables with missing values", "The signal is mostly additive on the log-odds scale, which a linear model captures with fewer parameters; trees need more data to approximate it", "Logistic regression always beats boosting", "The test set is too small"]
     answer: 1
     why: "The data were generated from a mostly linear-in-the-logit rule with two interactions. Model families win when their assumptions match the signal. Always check a simple model first."
   - q: "The final test cost is 0.471 with a 95% bootstrap interval of 0.411 to 0.524, and the cross-validated cost was 0.438. How do you read this?"
-    choices: ["The model is broken because 0.471 is not equal to 0.438", "The estimates agree within the noise of an 800-row test set; report the test value with its interval", "Re-tune the threshold on the test set to get 0.438", "The bootstrap interval is wrong because it is wide"]
-    answer: 1
+    choices: ["The estimates agree within the noise of an 800-row test set; report the test value with its interval", "The model is broken because 0.471 is not equal to 0.438", "Re-tune the threshold on the test set to get 0.438", "The bootstrap interval is wrong because it is wide"]
+    answer: 0
     why: "0.438 lies inside the interval. Small test sets give wide intervals. Adjusting anything now would turn the test set into a validation set."
 cards:
   - front: "Why seal a test set?"

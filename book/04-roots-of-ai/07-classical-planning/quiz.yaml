@@ -1,75 +1,47 @@
 # Self-check for chapter 4.7. `answer` is the 0-based index of the right choice.
 quiz:
-- q: A STRIPS action has pre = {holding(x)}, add = {handempty, clear(x)} and delete = {holding(x)}. In state s = {holding(a)}, what is result(s, action) for x = a?
-  choices:
-  - The action is not applicable
-  - '{handempty, clear(a)}'
-  - '{}'
-  - '{holding(a), handempty, clear(a)}'
-  answer: 1
-  why: 'The precondition holds. Delete first: s - {holding(a)} = {}. Then add: {handempty, clear(a)}.'
-- q: Why does the Sussman anomaly defeat a planner that achieves goals one at a time and concatenates the plans?
-  choices:
-  - Finishing one goal can require undoing the other, so the combined plan is invalid or wasteful
-  - Planners cannot handle two goals
-  - The heuristic is inadmissible
-  - The blocks world has no solution
-  answer: 0
-  why: Putting a on b first buries b under a; the second phase must take a off again. The goals interact, so plans for them must be interleaved.
-- q: When can the goal G be regressed through action a?
-  choices:
-  - When a adds some fact of G and deletes no fact of G
-  - When a is applicable in the initial state
-  - When pre(a) and G are disjoint
-  - When a deletes some fact of G
-  answer: 0
-  why: a must be relevant (helps achieve something in G) and consistent (does not destroy any of G). The new subgoal is (G - add(a)) | pre(a).
-- q: What do you get by ignoring delete lists, and why is h_max admissible?
-  choices:
-  - A problem with no solution
-  - The same problem, and h_max is exact
-  - A harder problem, and h_max is the longest relaxed plan
-  - An easier problem in which facts never become false; every real plan is also a relaxed plan, and an action cannot run before its slowest precondition, so h_max never overestimates
-  answer: 3
-  why: Any real plan still works when deletes are dropped, so relaxed cost is at most the true cost; h_max takes the max over what must be achieved, a lower bound on the relaxed cost.
-- q: Why is h_add not admissible?
-  choices:
-  - It ignores the initial state
-  - It uses negative costs
-  - It sums the cost of each goal fact, counting an action that serves several goals several times
-  - It is only defined for blocks world
-  answer: 2
-  why: One stack action can add on(a, b) and handempty together; h_add charges for it twice, so it can exceed the true cost.
-- q: In a planning graph, what does it mean that two facts are mutex at a level?
-  choices:
-  - They were added by the same action
-  - They appear in the goal
-  - They are both false
-  - No sequence of actions of that length can make both true together
-  answer: 3
-  why: Every way of producing the pair uses actions that interfere or need conflicting preconditions. Mutex is a sound over-approximation of impossibility, not an exact one.
-- q: The first level of a planning graph where all goal facts appear with no mutex pair among them is...
-  choices:
-  - A lower bound on the number of parallel steps any plan needs
-  - The number of ground actions
-  - An upper bound on plan length
-  - The exact optimal plan length
-  answer: 0
-  why: No plan can be shorter than that level; the actual plan may need more steps because the graph does not track interactions among three or more facts.
+  - q: "A STRIPS action has pre = {holding(x)}, add = {handempty, clear(x)} and delete = {holding(x)}. In state s = {holding(a)}, what is result(s, action) for x = a?"
+    choices: ["The action is not applicable", "{}", "{holding(a), handempty, clear(a)}", "{handempty, clear(a)}"]
+    answer: 3
+    why: "The precondition holds. Delete first: s - {holding(a)} = {}. Then add: {handempty, clear(a)}."
+  - q: "Why does the Sussman anomaly defeat a planner that achieves goals one at a time and concatenates the plans?"
+    choices: ["Planners cannot handle two goals", "The heuristic is inadmissible", "Finishing one goal can require undoing the other, so the combined plan is invalid or wasteful", "The blocks world has no solution"]
+    answer: 2
+    why: "Putting a on b first buries b under a; the second phase must take a off again. The goals interact, so plans for them must be interleaved."
+  - q: "When can the goal G be regressed through action a?"
+    choices: ["When a is applicable in the initial state", "When a adds some fact of G and deletes no fact of G", "When pre(a) and G are disjoint", "When a deletes some fact of G"]
+    answer: 1
+    why: "a must be relevant (helps achieve something in G) and consistent (does not destroy any of G). The new subgoal is (G - add(a)) | pre(a)."
+  - q: "What do you get by ignoring delete lists, and why is h_max admissible?"
+    choices: ["An easier problem in which facts never become false; every real plan is also a relaxed plan, and an action cannot run before its slowest precondition, so h_max never overestimates", "A problem with no solution", "The same problem, and h_max is exact", "A harder problem, and h_max is the longest relaxed plan"]
+    answer: 0
+    why: "Any real plan still works when deletes are dropped, so relaxed cost is at most the true cost; h_max takes the max over what must be achieved, a lower bound on the relaxed cost."
+  - q: "Why is h_add not admissible?"
+    choices: ["It ignores the initial state", "It sums the cost of each goal fact, counting an action that serves several goals several times", "It uses negative costs", "It is only defined for blocks world"]
+    answer: 1
+    why: "One stack action can add on(a, b) and handempty together; h_add charges for it twice, so it can exceed the true cost."
+  - q: "In a planning graph, what does it mean that two facts are mutex at a level?"
+    choices: ["They were added by the same action", "They appear in the goal", "They are both false", "No sequence of actions of that length can make both true together"]
+    answer: 3
+    why: "Every way of producing the pair uses actions that interfere or need conflicting preconditions. Mutex is a sound over-approximation of impossibility, not an exact one."
+  - q: "The first level of a planning graph where all goal facts appear with no mutex pair among them is..."
+    choices: ["A lower bound on the number of parallel steps any plan needs", "The number of ground actions", "An upper bound on plan length", "The exact optimal plan length"]
+    answer: 0
+    why: "No plan can be shorter than that level; the actual plan may need more steps because the graph does not track interactions among three or more facts."
 cards:
-- front: STRIPS action semantics
-  back: Applicable if pre is a subset of the state; result = (state - delete) | add.
-- front: Closed-world assumption in STRIPS
-  back: A fact not listed in the state is false.
-- front: Progression vs regression
-  back: Progression searches forward over states from the initial state; regression searches backward over subgoal sets from the goal.
-- front: Regress goal G through action a
-  back: Needs add(a) to intersect G and del(a) not to intersect G; result (G - add(a)) | pre(a).
-- front: Delete relaxation
-  back: Ignore delete lists. h_max (max of goal costs) is admissible; h_add (sum) and h_FF (relaxed plan length) are not.
-- front: Sussman anomaly
-  back: A blocks-world problem where achieving goals one at a time fails because the first goal's work must be undone for the second.
-- front: Planning graph
-  back: Alternating fact and action levels with no-ops and mutex pairs; the first level with all goals non-mutex is a lower bound on plan length.
-- front: Complexity of propositional STRIPS planning
-  back: Deciding plan existence is PSPACE-complete (Bylander 1994).
+  - front: "STRIPS action semantics"
+    back: "Applicable if pre is a subset of the state; result = (state - delete) | add."
+  - front: "Closed-world assumption in STRIPS"
+    back: "A fact not listed in the state is false."
+  - front: "Progression vs regression"
+    back: "Progression searches forward over states from the initial state; regression searches backward over subgoal sets from the goal."
+  - front: "Regress goal G through action a"
+    back: "Needs add(a) to intersect G and del(a) not to intersect G; result (G - add(a)) | pre(a)."
+  - front: "Delete relaxation"
+    back: "Ignore delete lists. h_max (max of goal costs) is admissible; h_add (sum) and h_FF (relaxed plan length) are not."
+  - front: "Sussman anomaly"
+    back: "A blocks-world problem where achieving goals one at a time fails because the first goal's work must be undone for the second."
+  - front: "Planning graph"
+    back: "Alternating fact and action levels with no-ops and mutex pairs; the first level with all goals non-mutex is a lower bound on plan length."
+  - front: "Complexity of propositional STRIPS planning"
+    back: "Deciding plan existence is PSPACE-complete (Bylander 1994)."

@@ -1,67 +1,35 @@
 # Self-check for chapter 17.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why must you write the success criterion for a reproduction before running the experiments?"
-    choices:
-      - "Journals require it"
-      - "Otherwise you can pick the metric, split or baseline that makes the result look best after seeing the data"
-      - "It makes the code faster"
-      - "It lets you use fewer seeds"
-    answer: 1
+    choices: ["Otherwise you can pick the metric, split or baseline that makes the result look best after seeing the data", "Journals require it", "It makes the code faster", "It lets you use fewer seeds"]
+    answer: 0
     why: "Choosing the protocol after seeing results is a hidden degree of freedom: with enough choices something will look significant. Fix the claim, metric and criterion first, and disclose any change made afterwards."
   - q: "Two methods are run with 10 seeds each, using the same seeds and data. What is the most appropriate way to compare them?"
-    choices:
-      - "Compare the best seed of each"
-      - "Compute the paired difference per seed and report its mean and interval"
-      - "Compare the means and ignore the spread"
-      - "Run a test on the pooled 20 numbers as if they were independent"
-    answer: 1
+    choices: ["Compare the best seed of each", "Compare the means and ignore the spread", "Run a test on the pooled 20 numbers as if they were independent", "Compute the paired difference per seed and report its mean and interval"]
+    answer: 3
     why: "Using the same seeds and data pairs the runs and removes shared sources of variation. The interval of the mean paired difference shows whether the gap exceeds the noise. Best-of-seed comparisons are biased and pooled tests ignore the pairing."
   - q: "The baseline uses default hyperparameters; the proposed method was tuned over a grid of 30 settings. What does a 1-point gain show?"
-    choices:
-      - "That the method is better"
-      - "Little: part or all of the gain may be tuning effort rather than the method"
-      - "That the baseline is broken"
-      - "That the method needs more seeds"
+    choices: ["That the method is better", "Little: part or all of the gain may be tuning effort rather than the method", "That the baseline is broken", "That the method needs more seeds"]
     answer: 1
     why: "An equal tuning budget is needed for a fair comparison. Unequal effort inflates the apparent gain."
   - q: "You tuned on three seeds and chose the configuration that was 0.1 points ahead on validation. It then scored worse on test. What is the most likely explanation?"
-    choices:
-      - "A bug in the test code"
-      - "Selection among near-ties is mostly noise, so the winner's validation score was optimistic"
-      - "The test set was too large"
-      - "Dropout does not work"
-    answer: 1
+    choices: ["A bug in the test code", "The test set was too large", "Selection among near-ties is mostly noise, so the winner's validation score was optimistic", "Dropout does not work"]
+    answer: 2
     why: "When candidates differ by less than the seed-to-seed noise, the 'best' one is chosen by luck. More seeds or a simpler-wins tie-break reduces this."
   - q: "In the chapter's experiment, why can the paired comparison over ten seeds on one split still be misleading about a new dataset?"
-    choices:
-      - "Ten seeds is always too few"
-      - "It covers training randomness but not variation from the choice of train and test data"
-      - "Paired comparisons are biased"
-      - "Dropout is stochastic"
+    choices: ["Ten seeds is always too few", "It covers training randomness but not variation from the choice of train and test data", "Paired comparisons are biased", "Dropout is stochastic"]
     answer: 1
     why: "Seeds vary initialisation, batch order and dropout masks, not the data sample. The chapter repeats the comparison on other splits for that reason."
   - q: "What does PyTorch's nn.Dropout do at training time, compared with the original paper's description?"
-    choices:
-      - "It scales the weights by p at test time"
-      - "It rescales kept activations by 1/p during training, so the test-time network needs no change"
-      - "It drops weights instead of activations"
-      - "It keeps all units but adds noise"
-    answer: 1
+    choices: ["It scales the weights by p at test time", "It drops weights instead of activations", "It keeps all units but adds noise", "It rescales kept activations by 1/p during training, so the test-time network needs no change"]
+    answer: 3
     why: "Inverted dropout moves the scaling to training time. In expectation it is equivalent to the paper's weight scaling at test time."
   - q: "In the Monte-Carlo check, 100 thinned networks give the same prediction as the weight-scaled network on every test image, yet the probabilities differ by about 0.008. What does that mean?"
-    choices:
-      - "The weight-scaling rule is wrong"
-      - "Weight scaling approximates the ensemble: it agrees on the decision but not exactly on the probabilities"
-      - "The ensemble is wrong"
-      - "100 samples is too few to compare"
-    answer: 1
+    choices: ["Weight scaling approximates the ensemble: it agrees on the decision but not exactly on the probabilities", "The weight-scaling rule is wrong", "The ensemble is wrong", "100 samples is too few to compare"]
+    answer: 0
     why: "The scaled network is a deterministic approximation. The ensemble average of softmax outputs aggregates differently, so the numbers are close, not equal."
   - q: "A deviation log lists 'MNIST in the paper, scikit-learn digits here'. What is its purpose?"
-    choices:
-      - "To apologise for a weak result"
-      - "To let readers judge what your result says about the paper's claim and its numbers"
-      - "To make the report longer"
-      - "To satisfy the dataset's licence"
+    choices: ["To apologise for a weak result", "To let readers judge what your result says about the paper's claim and its numbers", "To make the report longer", "To satisfy the dataset's licence"]
     answer: 1
     why: "Each difference changes the meaning of the result. The log states what changed, why, and the expected effect, so the claim you tested is clear."
 cards:

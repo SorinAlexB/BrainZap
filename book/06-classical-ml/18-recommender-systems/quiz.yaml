@@ -1,32 +1,32 @@
 # Self-check for chapter 6.18. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why does matrix factorization for explicit ratings sum the squared error over observed cells only?"
-    choices: ["It is faster, and the answer is the same as with zero-filled cells", "Filling missing cells with 0 would tell the model that unrated items were rated 0, biasing every prediction down", "Missing cells have no gradient", "Regularization only works on observed cells"]
-    answer: 1
+    choices: ["Filling missing cells with 0 would tell the model that unrated items were rated 0, biasing every prediction down", "It is faster, and the answer is the same as with zero-filled cells", "Missing cells have no gradient", "Regularization only works on observed cells"]
+    answer: 0
     why: "An unrated cell is unknown, not a zero rating. Zero-filling changes the question to 'did the user interact?', which is a different model (PureSVD), useful for ranking but not for predicting stars."
   - q: "In ALS, with the item factors Q fixed, what problem does each user's update solve?"
-    choices: ["A ridge regression of the user's centred ratings on the factor vectors of the items they rated", "One gradient step on all ratings", "A k-means assignment of the user to the nearest item", "An eigenvalue problem for the full rating matrix"]
-    answer: 0
+    choices: ["One gradient step on all ratings", "A ridge regression of the user's centred ratings on the factor vectors of the items they rated", "A k-means assignment of the user to the nearest item", "An eigenvalue problem for the full rating matrix"]
+    answer: 1
     why: "p_u = (Q_u^T Q_u + reg I)^-1 Q_u^T (r_u - mu). It is solved exactly, so the objective cannot go up, and every user's solve is independent, which makes ALS easy to parallelize."
   - q: "A model has the lowest test RMSE of all your candidates but lower precision@10 than recommending the most popular items. What is the most likely explanation?"
-    choices: ["The RMSE computation has a bug", "Precision@10 is a noisy metric and should be ignored", "Which items users choose to rate carries information; a model trained only on rating values ignores it, while popularity uses it", "The popularity model is overfitting"]
-    answer: 2
+    choices: ["The RMSE computation has a bug", "Precision@10 is a noisy metric and should be ignored", "The popularity model is overfitting", "Which items users choose to rate carries information; a model trained only on rating values ignores it, while popularity uses it"]
+    answer: 3
     why: "A test hit needs the user to have picked the item and liked it. Rating-only models predict how much you would like an item if you watched it, and rank obscure items highly. This is the missing-not-at-random effect."
   - q: "A ranked list has gains [0, 3, 3] at positions 1, 2, 3. Another has [3, 3, 0]. Which statement is true?"
-    choices: ["Both have the same precision@3 and the same NDCG@3", "Both have the same precision@3, but the second has a higher NDCG@3", "The first has a higher NDCG@3 because it ends strong", "NDCG cannot compare lists of the same length"]
-    answer: 1
+    choices: ["Both have the same precision@3 and the same NDCG@3", "The first has a higher NDCG@3 because it ends strong", "Both have the same precision@3, but the second has a higher NDCG@3", "NDCG cannot compare lists of the same length"]
+    answer: 2
     why: "Precision counts hits regardless of order: 2/3 for both. DCG discounts position pos by log2(pos + 1), so hits at positions 1 and 2 are worth more than hits at 2 and 3."
   - q: "Without regularization, a FunkSVD model reaches a training RMSE below the known noise floor of the data. What does that tell you?"
-    choices: ["The model has found extra signal", "The model is memorizing noise and will do worse on held-out ratings", "The learning rate is too low", "The data has no noise"]
-    answer: 1
+    choices: ["The model is memorizing noise and will do worse on held-out ratings", "The model has found extra signal", "The learning rate is too low", "The data has no noise"]
+    answer: 0
     why: "No model can predict noise. Training error below the noise floor is overfitting; validation error rising over the epochs confirms it."
   - q: "What is the role of the lambda in the bias update b_u = sum(r_ui - mu - b_i) / (lambda + n_u)?"
     choices: ["It sets the learning rate", "It shrinks the offsets of users with few ratings towards 0", "It makes the biases sum to zero", "It normalizes ratings to the 1..5 scale"]
     answer: 1
     why: "With n_u = 2 ratings and lambda = 5 the average residual is multiplied by 2/7; with n_u = 200 it is barely changed. It is the ridge solution for the bias model."
   - q: "A new user has no ratings. Which of these can a trained ALS model do without retraining?"
-    choices: ["Nothing; the model must be refit", "Fold the user in after a few ratings by one ridge solve with Q fixed, and use popularity until then", "Use the average of all user vectors, which equals the best personalized vector", "Give the user the factor vector of a random existing user"]
-    answer: 1
+    choices: ["Nothing; the model must be refit", "Use the average of all user vectors, which equals the best personalized vector", "Give the user the factor vector of a random existing user", "Fold the user in after a few ratings by one ridge solve with Q fixed, and use popularity until then"]
+    answer: 3
     why: "One ALS half-step for that single user gives their vector from whatever ratings they have. With zero ratings there is no personal signal, so a non-personalized fallback is the honest choice."
 cards:
   - front: "Collaborative filtering vs content-based filtering"

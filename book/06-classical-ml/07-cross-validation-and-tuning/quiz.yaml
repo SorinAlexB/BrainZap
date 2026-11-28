@@ -1,36 +1,36 @@
 # Self-check for chapter 6.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You run 5-fold CV on 1,000 rows. How many rows does each model train on, and how many times is each row scored?"
-    choices: ["800 rows; each row is scored once", "1,000 rows; each row is scored 5 times", "200 rows; each row is scored once", "800 rows; each row is scored 4 times"]
-    answer: 0
+    choices: ["1,000 rows; each row is scored 5 times", "200 rows; each row is scored once", "800 rows; each row is scored 4 times", "800 rows; each row is scored once"]
+    answer: 3
     why: "Each round trains on the other 4 folds (800 rows) and scores the held-out fold. Every row is in exactly one test fold, so it is scored once, by a model that never saw it. It is in the training set 4 times."
   - q: "Why is k-fold CV slightly pessimistic about the model you finally train on all the data?"
-    choices: ["The test folds are too small", "Each CV model trains on only (k-1)/k of the data, and models usually improve with more data", "The fold scores are correlated", "It uses the wrong loss"]
-    answer: 1
+    choices: ["The test folds are too small", "The fold scores are correlated", "Each CV model trains on only (k-1)/k of the data, and models usually improve with more data", "It uses the wrong loss"]
+    answer: 2
     why: "CV estimates the error of the procedure trained on about n(k-1)/k rows. The final model sees all n rows, so it is usually a little better. Larger k shrinks the gap; LOOCV almost removes it."
   - q: "You select the 100 features most correlated with the label using all rows, then run 5-fold CV. What is wrong?"
-    choices: ["Nothing, feature selection does not use a model", "The test folds helped choose the features, so the CV score is optimistic, possibly wildly so", "You should have used 10 folds", "Correlation only works for regression"]
-    answer: 1
+    choices: ["The test folds helped choose the features, so the CV score is optimistic, possibly wildly so", "Nothing, feature selection does not use a model", "You should have used 10 folds", "Correlation only works for regression"]
+    answer: 0
     why: "Selection is a data-dependent step and part of the model. Done on all rows, it picks features that fit the test rows' noise. Put it in a Pipeline so it is redone in each training fold."
   - q: "A grid search tried 200 settings and the best one has a CV accuracy of 0.91. What is the best description of 0.91?"
     choices: ["An unbiased estimate of the tuned model's accuracy", "An upward-biased estimate, because it is the maximum of 200 noisy scores", "A downward-biased estimate, because CV is pessimistic", "The test accuracy"]
     answer: 1
     why: "Even if all settings were equally good, the best of 200 noisy estimates would exceed their true value. Report a held-out test score or nested CV. The pessimism of CV is real but much smaller with many candidates."
   - q: "In nested CV the inner search chooses different hyperparameters in different outer folds. What does that mean?"
-    choices: ["The procedure is broken", "Nothing is wrong: nested CV evaluates the procedure 'tune then refit', not one fixed setting; wildly different choices hint that the choice is not well determined", "You must average the hyperparameters", "You should use the setting from the first outer fold"]
-    answer: 1
+    choices: ["The procedure is broken", "You must average the hyperparameters", "Nothing is wrong: nested CV evaluates the procedure 'tune then refit', not one fixed setting; wildly different choices hint that the choice is not well determined", "You should use the setting from the first outer fold"]
+    answer: 2
     why: "Each outer fold reruns the whole tuning procedure. Its score estimates how well that procedure generalizes. Unstable choices often mean the candidates are nearly tied."
   - q: "Only one of four hyperparameters really matters. With a budget of 16 trials, why does random search usually beat a 2 x 2 x 2 x 2 grid?"
-    choices: ["Random search uses a better optimizer", "The grid tries only 2 distinct values of the important knob, random search tries 16", "Random trials are cheaper", "Grids cannot handle continuous parameters"]
-    answer: 1
+    choices: ["The grid tries only 2 distinct values of the important knob, random search tries 16", "Random search uses a better optimizer", "Random trials are cheaper", "Grids cannot handle continuous parameters"]
+    answer: 0
     why: "In a grid, the other knobs waste trials by repeating the same values of the one that matters. Random sampling gives each trial a new value on every axis (Bergstra and Bengio 2012)."
   - q: "A data set has several rows per patient. Which split gives an honest estimate of performance on new patients?"
-    choices: ["Shuffled KFold", "StratifiedKFold", "GroupKFold with patient as the group", "LeaveOneOut"]
-    answer: 2
+    choices: ["Shuffled KFold", "GroupKFold with patient as the group", "StratifiedKFold", "LeaveOneOut"]
+    answer: 1
     why: "With plain or stratified folds, rows of the same patient appear in train and test, so the model can recognize the patient instead of generalizing. GroupKFold keeps each patient in a single fold."
   - q: "Two settings have CV MSE 2958 and 2983, each with an SE of about 180. What should you conclude?"
-    choices: ["The first is clearly better", "They are tied within noise; prefer the simpler one (the one-standard-error rule)", "The second is better because it is more regularized", "The SE is wrong"]
-    answer: 1
+    choices: ["The first is clearly better", "The second is better because it is more regularized", "The SE is wrong", "They are tied within noise; prefer the simpler one (the one-standard-error rule)"]
+    answer: 3
     why: "A difference of 25 is a small fraction of one SE. The one-SE rule picks the simplest model within one SE of the best, trading an invisible loss for stability."
 cards:
   - front: "k-fold cross-validation"

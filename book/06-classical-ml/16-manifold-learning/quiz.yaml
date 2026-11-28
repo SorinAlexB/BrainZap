@@ -1,12 +1,12 @@
 # Self-check for chapter 6.16. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Classical MDS is applied to the ordinary Euclidean distances between points. What do you get?"
-    choices: ["A nonlinear embedding that unrolls curved data", "A random embedding that depends on the seed", "Exactly the PCA scores (up to sign), because double centering recovers the Gram matrix of the centered points", "The t-SNE map"]
-    answer: 2
+    choices: ["Exactly the PCA scores (up to sign), because double centering recovers the Gram matrix of the centered points", "A nonlinear embedding that unrolls curved data", "A random embedding that depends on the seed", "The t-SNE map"]
+    answer: 0
     why: "-1/2 J D^2 J = X X^T for centered X, and its top eigenvectors scaled by the square roots of the eigenvalues are the principal-component scores. MDS only differs from PCA when the dissimilarities are not Euclidean distances, as in Isomap."
   - q: "Isomap on a Swiss roll with k = 30 neighbours instead of k = 8 gives a poor unrolling. Why?"
-    choices: ["Some of the 30 neighbours lie on a different layer of the roll, creating shortcut edges that destroy the geodesic distances", "Large k makes the eigendecomposition inaccurate", "Isomap needs k to be a power of 2", "Large k disconnects the graph"]
-    answer: 0
+    choices: ["Large k makes the eigendecomposition inaccurate", "Isomap needs k to be a power of 2", "Some of the 30 neighbours lie on a different layer of the roll, creating shortcut edges that destroy the geodesic distances", "Large k disconnects the graph"]
+    answer: 2
     why: "The edges are meant to follow the surface. A neighbourhood wide enough to reach the next layer connects two parts of the sheet that are far apart along the sheet, so shortest paths take the shortcut. Too small a k disconnects the graph instead."
   - q: "In t-SNE, what does the perplexity control?"
     choices: ["The number of optimization iterations", "The dimension of the embedding", "The learning rate", "The effective number of neighbours each point considers: sigma_i is tuned so that exp(entropy of p_{.|i}) equals the perplexity"]
@@ -21,16 +21,16 @@ quiz:
     answer: 3
     why: "Perplexity calibration gives every point the same effective neighbour count whatever the local density, and the KL cost barely penalizes placing non-neighbours at the wrong distance. Step 4 of the chapter shows a cluster ten times wider in the data coming out the same size in the map."
   - q: "Why is KL(P || Q) a good cost for t-SNE's purposes?"
-    choices: ["A pair that are neighbours in the data (large p) but far apart in the map (small q) is penalized heavily, while nearby non-neighbours are penalized lightly", "It is symmetric in P and Q", "It equals the Euclidean error between the two matrices", "It forces the map to preserve global distances"]
-    answer: 0
+    choices: ["It is symmetric in P and Q", "A pair that are neighbours in the data (large p) but far apart in the map (small q) is penalized heavily, while nearby non-neighbours are penalized lightly", "It equals the Euclidean error between the two matrices", "It forces the map to preserve global distances"]
+    answer: 1
     why: "The term p log(p/q) is large when p is large and q small. When p is small the term is small however large q is. So the map keeps true neighbours together but tolerates some false neighbours, which is why trustworthiness (false neighbours) is worth checking separately."
   - q: "What is early exaggeration for?"
     choices: ["To speed up the final iterations", "To increase the perplexity gradually", "To multiply P by a constant (12) for the first iterations so attractive forces dominate and clusters can move past each other before the fine layout is optimized", "To undo the symmetrization of P"]
     answer: 2
     why: "Larger p_ij make the attraction between neighbours stronger relative to the repulsion normalized in Q, so clusters form compactly and can rearrange freely. After 250 iterations the factor is removed."
   - q: "How does UMAP differ from t-SNE in its construction of the high-dimensional similarities?"
-    choices: ["It uses a dense n by n Gaussian matrix with a fixed sigma", "It builds a k-nearest-neighbour graph whose edge weights exp(-(d - rho)/sigma) subtract the nearest-neighbour distance rho, then symmetrizes with a fuzzy union a + b - ab", "It uses the geodesic distances of Isomap", "It does not use any similarities"]
-    answer: 1
+    choices: ["It builds a k-nearest-neighbour graph whose edge weights exp(-(d - rho)/sigma) subtract the nearest-neighbour distance rho, then symmetrizes with a fuzzy union a + b - ab", "It uses a dense n by n Gaussian matrix with a fixed sigma", "It uses the geodesic distances of Isomap", "It does not use any similarities"]
+    answer: 0
     why: "Subtracting rho guarantees each point is fully connected to its nearest neighbour; the sparse graph also allows optimization by stochastic gradient descent with negative sampling instead of a full n x n matrix."
   - q: "You want to use a 2D t-SNE map of your training data as input features for a classifier that will also see new data. What is the main problem?"
     choices: ["t-SNE coordinates are always perfectly separable", "The map has too few dimensions for any classifier", "t-SNE changes the labels", "scikit-learn's TSNE has no transform: it cannot map new points, and the axes carry no meaning"]

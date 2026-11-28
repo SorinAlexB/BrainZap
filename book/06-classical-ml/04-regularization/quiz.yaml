@@ -1,32 +1,32 @@
 # Self-check for chapter 6.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why does the lasso produce exact zeros while ridge almost never does?"
-    choices: ["The lasso uses a larger alpha", "The absolute-value penalty has a kink at zero, so a coordinate stays at zero whenever its correlation with the residual is at most alpha", "Ridge is not convex", "Ridge standardizes the features"]
-    answer: 1
+    choices: ["The absolute-value penalty has a kink at zero, so a coordinate stays at zero whenever its correlation with the residual is at most alpha", "The lasso uses a larger alpha", "Ridge is not convex", "Ridge standardizes the features"]
+    answer: 0
     why: "The one-coordinate solution is the soft threshold S(rho, alpha), which is exactly zero for |rho| <= alpha. The ridge penalty is smooth, with zero slope at zero, so any nonzero rho gives a nonzero weight."
   - q: "You fit Ridge(alpha=1.0) and Lasso(alpha=1.0) in scikit-learn on 10,000 rows. Are the penalties comparable in strength?"
-    choices: ["Yes, both use alpha", "No: Lasso's loss is scaled by 1/(2n) and Ridge's is not, so the same alpha weighs the penalty very differently", "Yes, if the features are standardized", "No: Ridge divides alpha by n"]
-    answer: 1
+    choices: ["Yes, both use alpha", "Yes, if the features are standardized", "No: Lasso's loss is scaled by 1/(2n) and Ridge's is not, so the same alpha weighs the penalty very differently", "No: Ridge divides alpha by n"]
+    answer: 2
     why: "Ridge minimizes ||y - Xw||^2 + alpha ||w||^2, Lasso minimizes (1/(2n))||y - Xw||^2 + alpha ||w||_1. ElasticNet(alpha=a, l1_ratio=0) equals Ridge(alpha=n * a)."
   - q: "Through the SVD of X, which directions does ridge shrink the most?"
-    choices: ["Those with the largest singular values", "Those with the smallest singular values", "All equally", "Only the intercept"]
-    answer: 1
+    choices: ["Those with the largest singular values", "All equally", "Only the intercept", "Those with the smallest singular values"]
+    answer: 3
     why: "The fit along direction j is multiplied by d_j^2 / (d_j^2 + alpha), which is close to 0 for small d_j: the poorly determined directions where least squares amplified noise."
   - q: "What is the smallest alpha at which every lasso coefficient is zero (centred data, scikit-learn scaling)?"
-    choices: ["max_j |x_j^T y| / n", "||y||^2 / n", "The largest eigenvalue of X^T X", "1"]
-    answer: 0
+    choices: ["||y||^2 / n", "max_j |x_j^T y| / n", "The largest eigenvalue of X^T X", "1"]
+    answer: 1
     why: "At w = 0 the coordinate update is S(x_j^T y / n, alpha) / z_j, which is zero for every j exactly when alpha >= max_j |x_j^T y| / n."
   - q: "Why should features be standardized before fitting ridge or lasso?"
-    choices: ["To speed up the solver only", "Because the penalty compares weight sizes across features, which depend on each feature's units", "Because the loss is not defined otherwise", "To remove the intercept"]
-    answer: 1
+    choices: ["To speed up the solver only", "Because the loss is not defined otherwise", "Because the penalty compares weight sizes across features, which depend on each feature's units", "To remove the intercept"]
+    answer: 2
     why: "Changing a feature from kilograms to grams divides its weight by 1000 and nearly removes its penalty. Standardizing puts all features on one scale."
   - q: "The true model has 100 small nonzero effects and you have 50 rows. Which is most likely to predict best?"
-    choices: ["Lasso", "Ridge", "Unregularized least squares", "Lasso with a very large alpha"]
-    answer: 1
+    choices: ["Ridge", "Lasso", "Unregularized least squares", "Lasso with a very large alpha"]
+    answer: 0
     why: "Ridge keeps all features with shrunken weights, matching a dense truth. The lasso assumes sparsity and discards real effects, as the chapter's dense experiment showed."
   - q: "Two features are near copies of each other. How do lasso and elastic net typically treat them?"
-    choices: ["Both give them equal weights", "Lasso tends to keep one and zero the other; elastic net spreads weight across both", "Both zero them", "Lasso spreads weight; elastic net picks one"]
-    answer: 1
+    choices: ["Both give them equal weights", "Both zero them", "Lasso spreads weight; elastic net picks one", "Lasso tends to keep one and zero the other; elastic net spreads weight across both"]
+    answer: 3
     why: "The L1 penalty is indifferent to how a fixed total is split, so the lasso's choice is arbitrary; the added L2 term makes the equal split strictly cheapest."
 cards:
   - front: "Ridge closed form (centred data)"

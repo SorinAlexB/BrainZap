@@ -5,24 +5,24 @@ quiz:
     answer: 2
     why: "In the frequentist framework the true mean is fixed, so this particular interval either contains it or not. The 95% describes the long-run coverage of the procedure. The first choice is a credible-interval statement and needs a prior."
   - q: "You quadruple the sample size. What happens to the width of a t-interval for the mean, roughly?"
-    choices: ["It is divided by 4", "It is halved", "It is unchanged", "It doubles"]
-    answer: 1
+    choices: ["It is divided by 4", "It is unchanged", "It doubles", "It is halved"]
+    answer: 3
     why: "The width is proportional to s/sqrt(n). sqrt(4) = 2, so the width halves."
   - q: "With n = 5 normal observations and unknown sigma, someone uses x_bar +- 1.96 s/sqrt(n). What is its real coverage, roughly?"
-    choices: ["About 95%", "About 88%", "About 99%", "Exactly 50%"]
-    answer: 1
+    choices: ["About 88%", "About 95%", "About 99%", "Exactly 50%"]
+    answer: 0
     why: "s is itself noisy, so the pivot follows a t distribution with 4 degrees of freedom; its 97.5% quantile is 2.776, not 1.96. Using 1.96 gives coverage near 88%."
   - q: "You see 0 failures in 50 runs. The Wald 95% interval for the failure rate is [0, 0]. What should you conclude?"
     choices: ["The failure rate is exactly 0", "The Wald interval breaks down at k = 0; use Wilson, which gives an upper bound near 7%", "The failure rate is below 1/50 with 95% confidence", "Nothing can be said without more data"]
     answer: 1
     why: "Wald plugs p_hat = 0 into the standard error and gets 0. Wilson inverts a test and gives about [0, 0.071] for 0 of 50."
   - q: "Two groups' 95% confidence intervals overlap a little. Can the difference between the groups still be significant at the 5% level?"
-    choices: ["No, overlap means no significant difference", "Yes: the standard error of the difference is sqrt(se1^2 + se2^2), which is smaller than se1 + se2", "Only if the samples are paired", "Only if the variances are equal"]
-    answer: 1
+    choices: ["No, overlap means no significant difference", "Only if the samples are paired", "Yes: the standard error of the difference is sqrt(se1^2 + se2^2), which is smaller than se1 + se2", "Only if the variances are equal"]
+    answer: 2
     why: "Laying two intervals end to end adds the standard errors linearly; the difference's standard error adds them in quadrature. Build the interval for the difference directly."
   - q: "Why does a 99% interval come out wider than a 95% interval from the same data?"
-    choices: ["It uses more data", "To capture the true value more often it must use a larger critical value (2.576 instead of 1.96)", "It uses the median instead of the mean", "It does not; they are the same width"]
-    answer: 1
+    choices: ["It uses more data", "It uses the median instead of the mean", "To capture the true value more often it must use a larger critical value (2.576 instead of 1.96)", "It does not; they are the same width"]
+    answer: 2
     why: "Higher confidence means fewer misses, which needs a wider ring. Width and confidence trade off at fixed n."
 cards:
   - front: "Coverage of a confidence interval method"

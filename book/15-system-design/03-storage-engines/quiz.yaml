@@ -1,38 +1,37 @@
 # Self-check for chapter 15.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What limits an append-only log with an in-memory hash index (Bitcask style)?"
-    choices: ["It cannot overwrite keys", "All keys must fit in memory, and range queries are not supported", "Reads need a full scan of the log", "It cannot delete keys"]
-    answer: 1
+    choices: ["It cannot overwrite keys", "Reads need a full scan of the log", "It cannot delete keys", "All keys must fit in memory, and range queries are not supported"]
+    answer: 3
     why: "The index maps every key to its location, so it must fit in RAM, and a hash gives no key order for ranges. Overwrites and deletes work through newer records and tombstones; a get is one hash lookup and one read."
   - q: "Why does an SSTable need only a sparse index (one entry per block)?"
-    choices: ["Because the keys are sorted, the block that could hold a key is found by binary search over block starts", "Because it is compressed", "Because values are stored in memory", "Because blocks are stored in hash order"]
-    answer: 0
+    choices: ["Because it is compressed", "Because values are stored in memory", "Because the keys are sorted, the block that could hold a key is found by binary search over block starts", "Because blocks are stored in hash order"]
+    answer: 2
     why: "Sortedness lets you locate the one block that can contain a key, then read and search only that block. The file is immutable and not necessarily compressed."
   - q: "A Bloom filter says a key is NOT present. What can you conclude?"
-    choices: ["The key is probably absent", "The key is definitely absent", "Nothing, the filter may be wrong", "The key was deleted"]
-    answer: 1
+    choices: ["The key is definitely absent", "The key is probably absent", "Nothing, the filter may be wrong", "The key was deleted"]
+    answer: 0
     why: "A Bloom filter has no false negatives: if any of the k bits is 0 the key was never added. A 'present' answer can be a false positive."
   - q: "In an LSM tree, why can a tombstone not simply be dropped at the first compaction it meets?"
     choices: ["It would make the table larger", "An older value of the key may still exist in a lower, older table and would reappear", "Tombstones are needed by the memtable", "Bloom filters need them"]
     answer: 1
     why: "Tombstones hide older values. Only when the merge reaches the bottom, with nothing older below, is it safe to drop the marker."
   - q: "A B-tree with branching factor 500 and 4 KB pages: roughly how many pages does a lookup read in a four-level tree?"
-    choices: ["About 4", "About 500", "About 4 x 500", "About 500^4"]
-    answer: 0
+    choices: ["About 500", "About 4 x 500", "About 500^4", "About 4"]
+    answer: 3
     why: "A lookup follows one page per level, so the cost is the height, about log_b(n). The tree can hold on the order of 500^4 pages, which is why it stays shallow."
   - q: "Why is write amplification high for a B-tree with small random updates and no page buffering?"
-    choices: ["It writes every entry twice to two trees", "A whole fixed-size page is rewritten for each small change, plus a write-ahead log record", "It compacts after every write", "It stores tombstones"]
-    answer: 1
+    choices: ["It writes every entry twice to two trees", "It compacts after every write", "A whole fixed-size page is rewritten for each small change, plus a write-ahead log record", "It stores tombstones"]
+    answer: 2
     why: "Pages are the unit of writing; changing 40 bytes rewrites a 4 KB page. Buffering lets many changes share one page write."
   - q: "Which workload most favours a column-oriented store?"
     choices: ["Updating one row by primary key thousands of times a second", "Summing one column of a billion-row table", "Looking up a user profile", "Appending single events"]
     answer: 1
     why: "A column store reads only the columns the query needs and compresses them well. Single-row access must touch many column files."
   - q: "Why does sorting a low-cardinality column make run-length encoding effective?"
-    choices: ["Sorting reduces the number of distinct values", "Equal values become adjacent, so each value forms one long run", "It converts values to bits", "It builds a Bloom filter"]
-    answer: 1
+    choices: ["Equal values become adjacent, so each value forms one long run", "Sorting reduces the number of distinct values", "It converts values to bits", "It builds a Bloom filter"]
+    answer: 0
     why: "The distinct values are the same, but sorted order groups them into a few runs. In random order the runs are short and RLE saves almost nothing."
-
 cards:
   - front: "Write amplification"
     back: "Bytes actually written to storage divided by the bytes the application wrote. Raised by compaction, page rewrites and logs."

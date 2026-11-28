@@ -1,32 +1,32 @@
 # Self-check for chapter 9.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "An RNN processes a sequence of length 50. How many separate copies of the recurrent weight matrix W_hh are learned?"
-    choices: ["50", "49", "1, shared across all steps", "One per hidden unit"]
-    answer: 2
+    choices: ["50", "1, shared across all steps", "49", "One per hidden unit"]
+    answer: 1
     why: "The same cell is applied at every step. In BPTT, W_hh receives one gradient contribution per step, and these are summed."
   - q: "Why does the gradient of a vanilla RNN tend to vanish over long gaps?"
-    choices: ["tanh outputs are bounded", "It is a product of many Jacobians diag(1 - h^2) W_hh; if their size is below 1 the product shrinks exponentially", "The learning rate is too small", "The loss is averaged over time"]
-    answer: 1
+    choices: ["It is a product of many Jacobians diag(1 - h^2) W_hh; if their size is below 1 the product shrinks exponentially", "tanh outputs are bounded", "The learning rate is too small", "The loss is averaged over time"]
+    answer: 0
     why: "Each step multiplies the gradient by a matrix. Repeated multiplication by factors below 1 gives exponential decay; above 1, explosion."
   - q: "Within one LSTM step, what is the Jacobian of c_t with respect to c_{t-1}?"
-    choices: ["W_hh", "diag(f_t), the forget gate", "diag(1 - c_t^2)", "The identity"]
-    answer: 1
+    choices: ["W_hh", "diag(1 - c_t^2)", "diag(f_t), the forget gate", "The identity"]
+    answer: 2
     why: "c_t = f * c_{t-1} + i * g, and the gates depend on x_t and h_{t-1}, not c_{t-1}. So the direct path scales the gradient by f only."
   - q: "A default-initialized LSTM stays at chance on a long memory task that it can represent. Which change is most likely to help first?"
-    choices: ["Switch to a vanilla RNN", "Initialize the forget-gate bias to a positive value such as 1 or 2", "Remove gradient clipping", "Use a smaller hidden size"]
-    answer: 1
+    choices: ["Switch to a vanilla RNN", "Remove gradient clipping", "Use a smaller hidden size", "Initialize the forget-gate bias to a positive value such as 1 or 2"]
+    answer: 3
     why: "With bias 0 the forget gate starts at 0.5, so memory and gradient decay like 0.5^T. A positive bias starts f near 1 and keeps the gradient path open."
   - q: "What is the right fix for exploding gradients in an RNN?"
     choices: ["Clip the gradient norm before the optimizer step", "Use a larger learning rate", "Use sigmoid instead of tanh", "Add more layers"]
     answer: 0
     why: "Clipping caps the step size when the gradient spikes, keeping the direction. It does nothing for vanishing gradients, which need architectural fixes."
   - q: "You pad two sequences to length 10 (one really has length 4) and read h_n from nn.LSTM without packing. What is h_n for the short sequence?"
-    choices: ["Its state after step 4", "Its state after 6 extra steps on the padding values", "All zeros", "An error is raised"]
-    answer: 1
+    choices: ["Its state after step 4", "All zeros", "An error is raised", "Its state after 6 extra steps on the padding values"]
+    answer: 3
     why: "Without packing the LSTM runs on the padding too. pack_padded_sequence makes it stop at each sequence's true length."
   - q: "How does a GRU differ from an LSTM?"
-    choices: ["It has no gates", "It merges cell and hidden state and uses two gates (reset and update) instead of three plus a cell", "It cannot be trained with BPTT", "It uses ReLU"]
-    answer: 1
+    choices: ["It has no gates", "It cannot be trained with BPTT", "It merges cell and hidden state and uses two gates (reset and update) instead of three plus a cell", "It uses ReLU"]
+    answer: 2
     why: "The GRU interpolates h_t = (1 - z) n + z h_{t-1}; with 3 gate blocks it has 3/4 of an LSTM's parameters."
 cards:
   - front: "Elman RNN update (PyTorch layout)"

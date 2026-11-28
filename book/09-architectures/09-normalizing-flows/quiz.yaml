@@ -17,16 +17,16 @@ quiz:
     answer: 2
     why: "The kept half is copied, so the inputs to s and t are known at inversion time. s and t can be any networks."
   - q: "You trained a flow and want to check its log_prob is a valid density. What is the most direct check in 2-D?"
-    choices: ["Training loss went down", "exp(log_prob) summed over a fine grid times the cell area is about 1", "Samples look like the data", "The latent codes have mean 0"]
-    answer: 1
+    choices: ["Training loss went down", "Samples look like the data", "The latent codes have mean 0", "exp(log_prob) summed over a fine grid times the cell area is about 1"]
+    answer: 3
     why: "Lower loss and good samples are necessary but say nothing about normalisation. A sign error in the log-determinant passes those tests but fails the integral."
   - q: "What do planar flows give up compared with coupling flows?"
     choices: ["Exact log-determinants", "A closed-form inverse, so the density of arbitrary data points is not available", "Differentiability", "The ability to compose layers"]
     answer: 1
     why: "log|det J| = log|1 + u^T psi(z)| is exact and cheap, but there is no closed-form inverse. That suits variational inference, where you evaluate q only on points you sampled."
   - q: "In a continuous flow, what replaces the log-determinant?"
-    choices: ["The integral of -trace of the Jacobian of the velocity field", "The determinant at the final time only", "Nothing; continuous flows have no density", "The squared velocity"]
-    answer: 0
+    choices: ["The determinant at the final time only", "Nothing; continuous flows have no density", "The integral of -trace of the Jacobian of the velocity field", "The squared velocity"]
+    answer: 2
     why: "d log p(x(t)) / dt = -tr(dv/dx), so the change in log-density is the time integral of minus the divergence. Hutchinson's estimator makes the trace cheap."
 cards:
   - front: "Change of variables for densities (x maps to z = f(x))"

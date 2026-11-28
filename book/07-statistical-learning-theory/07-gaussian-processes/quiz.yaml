@@ -5,28 +5,28 @@ quiz:
     answer: 1
     why: "A GP is defined by its finite-dimensional marginals. Independence (choice 3) would make the function pure noise; the kernel is what couples nearby values."
   - q: "Under the posterior, how does the predictive variance at a test point depend on the observed y values?"
-    choices: ["It grows with the residuals", "It does not depend on y at all, only on the inputs and hyperparameters", "It is the sample variance of y", "It is zero wherever y was observed, even with noise"]
-    answer: 1
+    choices: ["It grows with the residuals", "It is the sample variance of y", "It does not depend on y at all, only on the inputs and hyperparameters", "It is zero wherever y was observed, even with noise"]
+    answer: 2
     why: "cov = K** - K*^T (K + sn2 I)^-1 K* has no y in it, a property of Gaussian conditioning. y enters only through the hyperparameters if they are fitted. With noise, variance at a training input is positive."
   - q: "A zero-mean GP with an SE kernel (ell = 0.7) is fitted to data on [-3, 3] showing a clear upward trend. What does it predict at x = 10?"
-    choices: ["A continuation of the trend", "A value near 0 with nearly the prior standard deviation", "The last observed value", "It cannot predict outside the data range"]
-    answer: 1
+    choices: ["A value near 0 with nearly the prior standard deviation", "A continuation of the trend", "The last observed value", "It cannot predict outside the data range"]
+    answer: 0
     why: "Ten length-scales away, k(10, x_i) is about 0, so the posterior equals the prior: mean 0, variance sf2. Put trends into the mean function or a linear kernel."
   - q: "How is the GP posterior mean related to kernel ridge regression with the same kernel?"
     choices: ["They are unrelated", "It is exactly the KRR prediction with regularization lambda = sn2", "KRR is the posterior variance", "They agree only for the linear kernel"]
     answer: 1
     why: "mean = k(x*)^T (K + sn2 I)^-1 y, which is the KRR formula with lambda = sn2. The GP adds a variance on top."
   - q: "Why does maximizing the marginal likelihood not simply pick the shortest length-scale, which fits the data best?"
-    choices: ["It does pick it; that is why GPs overfit", "The -1/2 log det K_y term penalizes priors that spread probability over many possible data sets", "The optimizer is constrained to ell >= 1", "The noise term grows with 1/ell"]
-    answer: 1
+    choices: ["It does pick it; that is why GPs overfit", "The optimizer is constrained to ell >= 1", "The noise term grows with 1/ell", "The -1/2 log det K_y term penalizes priors that spread probability over many possible data sets"]
+    answer: 3
     why: "log p(y) = data fit - 1/2 log det K_y - const. A rough prior can explain anything, so each particular data set gets low probability. This is the automatic Occam's razor."
   - q: "Why compute the GP with a Cholesky factor instead of np.linalg.inv(K + sn2 I)?"
     choices: ["Cholesky is the only way to get the mean", "It is stable for ill-conditioned K, about twice as cheap as LU, and gives log det for free as 2 sum log L_ii", "inv gives different answers in exact arithmetic", "Cholesky works for non-PSD matrices"]
     answer: 1
     why: "Both are O(n^3), but the triangular solves avoid forming an explicit inverse (which loses accuracy) and the diagonal of L gives the determinant needed in the marginal likelihood."
   - q: "Training an exact GP on 100,000 points with one Cholesky factorization: what is the main obstacle?"
-    choices: ["The kernel is not PSD for large n", "Memory and time: the 100,000 x 100,000 matrix needs 80 GB in float64 and the factorization costs about n^3/3 flops", "GPs need n < d", "The mean is undefined"]
-    answer: 1
+    choices: ["The kernel is not PSD for large n", "GPs need n < d", "Memory and time: the 100,000 x 100,000 matrix needs 80 GB in float64 and the factorization costs about n^3/3 flops", "The mean is undefined"]
+    answer: 2
     why: "n^2 * 8 bytes = 8e10 bytes, and n^3/3 is about 3e14 operations. Sparse inducing-point methods cost O(n m^2) instead."
 cards:
   - front: "GP posterior mean and covariance"
