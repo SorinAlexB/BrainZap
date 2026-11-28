@@ -97,6 +97,16 @@ def seasonal_naive_forecast(y: np.ndarray, h: int, period: int) -> np.ndarray:
     return np.array([last[j % period] for j in range(h)])
 
 
+def seasonal_naive_drift_forecast(y: np.ndarray, h: int, period: int) -> np.ndarray:
+    """Seasonal naive plus the average year-on-year change: for a forecast k seasons ahead,
+    add k times the mean of (y_t - y_{t-period}) over the training data."""
+    y = np.asarray(y, dtype=float)
+    yearly_change = np.mean(y[period:] - y[:-period])
+    base = seasonal_naive_forecast(y, h, period)
+    k = np.arange(h) // period + 1
+    return base + k * yearly_change
+
+
 def drift_forecast(y: np.ndarray, h: int) -> np.ndarray:
     """Straight line through the first and last observations, extended h steps."""
     slope = (y[-1] - y[0]) / (len(y) - 1)
@@ -245,3 +255,33 @@ def backtest(y: np.ndarray, forecaster: Callable[[np.ndarray, int], np.ndarray],
     for tr, te in rolling_origin_splits(len(y), initial, horizon, step):
         scores.append(metric(y[te], forecaster(y[tr], len(te))))
     return np.array(scores)
+
+
+# ---------------------------------------------------------------- fitting Holt-Winters
+
+def fit_holt_winters(y: np.ndarray, period: int, h: int = 0):
+    """Fit alpha, beta, gamma in [0, 1] by minimizing the one-step squared error (Nelder-Mead on
+    a logistic reparametrization) with `holt_winters_initial` starting values.
+
+    Returns (params dict, fitted values, h-step forecast).
+    """
+    from scipy.optimize import minimize
+
+    y = np.asarray(y, dtype=float)
+    l0, b0, s0 = holt_winters_initial(y, period)
+
+    def sse(z):
+        a, b, g = 1 / (1 + np.exp(-np.asarray(z)))
+        fitted, _ = holt_winters_additive(y, a, b, g, period, l0, b0, s0)
+        return float(np.sum((y - fitted) ** 2))
+
+    res = minimize(sse, x0=np.array([-1.0, -3.0, -1.0]), method="Nelder-Mead",
+                   options={"xatol": 1e-4, "fatol": 1e-6, "maxiter": 400})
+    a, b, g = 1 / (1 + np.exp(-res.x))
+    fitted, fc = holt_winters_additive(y, a, b, g, period, l0, b0, s0, h=h)
+    return {"alpha": float(a), "beta": float(b), "gamma": float(g)}, fitted, fc
+
+
+def holt_winters_forecaster(period: int):
+    """A `forecaster(train, h)` function for `backtest`."""
+    return lambda train, h: fit_holt_winters(train, period, h)[2]

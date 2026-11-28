@@ -1,0 +1,59 @@
+# Self-check for chapter 6.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What exactly does the 'naive' assumption say?"
+    choices: ["All features are independent of each other", "Features are independent of the class", "Features are independent of each other once the class is known", "The classes are equally likely"]
+    answer: 2
+    why: "NB assumes P(x | y) = product of P(x_j | y): conditional independence given the class. Features may be strongly dependent overall (both depend on y) and the assumption can still hold."
+  - q: "A spam filter multiplies 500 word probabilities of about 0.001 each. In floating point the product is exactly 0.0 for both classes. What is the standard fix?"
+    choices: ["Add log-probabilities instead of multiplying, and normalize with log-sum-exp", "Use a larger alpha", "Remove rare words", "Use float32"]
+    answer: 0
+    why: "0.001 to the power 500 is 1e-1500, below the smallest double (about 1e-308). Sums of logs are about -3450 and perfectly representable; log-sum-exp turns them back into probabilities without underflow."
+  - q: "A word appears in the training spam but never in the training ham. With no smoothing, what happens to a new message containing that word?"
+    choices: ["It is more likely spam, but ham keeps some probability", "The word is ignored", "The model raises an error at fit time", "Ham gets probability exactly 0 for any message containing the word"]
+    answer: 3
+    why: "theta_ham,word = 0 makes the whole product 0, however strongly the other words point to ham. Additive smoothing keeps every probability positive."
+  - q: "Laplace smoothing with V = 12 words, a class with N_c = 10 tokens and a word seen twice gives theta = ?"
+    choices: ["2/10", "3/22", "3/10", "2/22"]
+    answer: 1
+    why: "theta = (count + alpha)/(N_c + alpha V) = (2 + 1)/(10 + 12) = 3/22. The denominator grows by alpha V so that the probabilities still sum to 1 (2/22 or 3/10 would not)."
+  - q: "You copy every feature of a data set four times and retrain Gaussian NB. What happens?"
+    choices: ["Accuracy and probabilities are unchanged", "The model refuses to fit because of perfect collinearity", "Accuracy drops sharply", "The log-odds evidence is multiplied by 4, so probabilities become more extreme while the predicted class usually stays the same"]
+    answer: 3
+    why: "Each copy contributes the same log-likelihood ratio. The evidence term is exactly 4 times larger, and the prior counts for less. The argmax rarely changes but the probabilities saturate, which hurts log-loss and calibration."
+  - q: "Which statement about multinomial NB and logistic regression is correct?"
+    choices: ["Both have linear log-odds in the word counts; NB sets the weights by counting, logistic regression fits them jointly by minimizing log-loss", "Multinomial NB has quadratic decision boundaries", "Logistic regression is generative and NB is discriminative", "They are the same model with the same weights"]
+    answer: 0
+    why: "The NB score is log P(c) + sum_j x_j log theta_cj, linear in x. NB is the generative model, logistic regression the discriminative one. Their weights differ because logistic regression can discount redundant features."
+  - q: "Gaussian NB with a separate variance for every class and feature has which kind of decision boundary?"
+    choices: ["Always linear", "Always a single threshold", "Quadratic in general (linear only when variances are shared across classes)", "A tree of axis-aligned splits"]
+    answer: 2
+    why: "The log-density contains a term (x_j - mu_cj)^2 / sigma_cj^2. Differences between classes keep an x_j^2 term unless the variances are equal, which gives a quadratic boundary (diagonal-covariance QDA)."
+  - q: "Bernoulli NB and multinomial NB are both used on word data. Which difference is real?"
+    choices: ["Multinomial NB cannot be smoothed", "Bernoulli NB also uses evidence from words that are absent from the document", "Bernoulli NB needs real-valued inputs", "Multinomial NB ignores word counts"]
+    answer: 1
+    why: "Bernoulli NB multiplies in P(x_j = 0 | c) for every absent word, so a class that usually contains a word is penalized when it is missing. Multinomial NB only adds terms for words that occur, weighted by their counts."
+  - q: "Your NB spam filter has good accuracy and AUC, but when it says 99% spam only 80% of those messages are spam. What is the best response?"
+    choices: ["Increase alpha to zero", "Replace the data with a larger set of the same features", "Use the raw probabilities, since accuracy is high", "Calibrate the scores on held-out data (for example with Platt scaling or isotonic regression) and keep using the ranking"]
+    answer: 3
+    why: "NB's ranking is often good but correlated features inflate its probabilities. A calibration map fitted on held-out data repairs the probabilities without changing the order."
+cards:
+  - front: "Naive Bayes decision rule (log form)"
+    back: "argmax_c [ log P(c) + sum_j log P(x_j | c) ], valid under the assumption that features are independent given the class."
+  - front: "Why work in log space for NB?"
+    back: "Products of hundreds of small probabilities underflow to 0.0. Sums of logs do not; normalize with log-sum-exp."
+  - front: "Log-sum-exp trick"
+    back: "log sum exp(s_c) = m + log sum exp(s_c - m) with m = max s_c. The largest term becomes exp(0) = 1."
+  - front: "Gaussian NB maximum-likelihood estimates"
+    back: "Per class and feature: the sample mean and the sample variance with divisor n_c (not n_c - 1), plus a tiny variance smoothing."
+  - front: "Multinomial NB word probability with smoothing"
+    back: "theta_cj = (n_cj + alpha) / (N_c + alpha V). alpha = 1 is Laplace smoothing; V is the vocabulary size."
+  - front: "Bayesian reading of additive smoothing"
+    back: "The posterior mean of theta_c under a Dirichlet(alpha, ..., alpha) prior; the MAP estimate would be (n + alpha - 1)/(N + V(alpha - 1))."
+  - front: "Bernoulli NB versus multinomial NB"
+    back: "Bernoulli models presence or absence and penalizes absent words; multinomial models word counts and only uses words that occur."
+  - front: "Generative versus discriminative classifier"
+    back: "Generative (NB) models P(x, y) = P(y) P(x | y) and inverts with Bayes' rule; discriminative (logistic regression) models P(y | x) directly."
+  - front: "Effect of duplicating a feature m times in NB"
+    back: "The log-likelihood ratio from that feature is multiplied by m: probabilities become extreme, accuracy often unchanged, calibration worse."
+  - front: "Why NB can classify well with a false independence assumption"
+    back: "Classification only needs the argmax; Domingos and Pazzani (1997) showed it can be optimal under 0-1 loss even with dependent features."

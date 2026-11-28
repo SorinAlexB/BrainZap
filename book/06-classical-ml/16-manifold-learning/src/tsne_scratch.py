@@ -15,17 +15,19 @@ def sq_dists(X: np.ndarray) -> np.ndarray:
 
 
 def conditional_probabilities(D: np.ndarray, perplexity: float, tol: float = 1e-5,
-                              max_iter: int = 100) -> np.ndarray:
+                              max_iter: int = 100, return_sigma: bool = False):
     """Row-stochastic matrix P[i, j] = p_{j|i} from squared distances D.
 
     p_{j|i} is proportional to exp(-beta_i * D[i, j]), with p_{i|i} = 0, and
     beta_i = 1 / (2 sigma_i^2) is found by bisection so that the entropy of row
     i equals log(perplexity) (natural log, so perplexity = exp(entropy)).
+    With return_sigma=True, returns (P, sigma) where sigma[i] = sqrt(1 / (2 beta_i)).
     """
     D = np.asarray(D, float)
     n = len(D)
     target = np.log(perplexity)
     P = np.zeros((n, n))
+    betas = np.ones(n)
     for i in range(n):
         d = np.delete(D[i], i)
         lo, hi, beta = 0.0, np.inf, 1.0
@@ -42,6 +44,9 @@ def conditional_probabilities(D: np.ndarray, perplexity: float, tol: float = 1e-
                 hi = beta
                 beta = (beta + lo) / 2
         P[i, np.arange(n) != i] = p
+        betas[i] = beta
+    if return_sigma:
+        return P, np.sqrt(1.0 / (2.0 * betas))
     return P
 
 

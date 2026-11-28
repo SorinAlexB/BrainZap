@@ -2,9 +2,9 @@
 
 > Track: **Deep** · Time: ~75 min · Prerequisites: [6.15 Principal component analysis](../15-pca/README.md), [3.14 Information theory: entropy, cross-entropy, KL](../../03-probability-and-statistics/14-information-theory/README.md), [2.15 Optimization and gradient descent](../../02-math-foundations/15-gradient-descent/README.md)
 >
-> You will be able to: explain the manifold hypothesis, implement exact t-SNE (perplexity calibration, Student-t similarities, KL gradient, early exaggeration) and match scikit-learn, describe how UMAP differs, and read a t-SNE or UMAP plot without over-interpreting it.
+> You will be able to: explain the manifold hypothesis, implement classical MDS, Isomap and exact t-SNE (perplexity calibration, Student-t similarities, KL gradient, early exaggeration) and match scikit-learn, describe how UMAP differs, and read a t-SNE or UMAP plot without over-interpreting it.
 
-**Origin.** Hinton and Roweis introduced stochastic neighbor embedding (SNE) in 2002; van der Maaten and Hinton replaced its Gaussian output kernel with a heavy-tailed Student-t in t-SNE (2008), and van der Maaten made it scale with Barnes-Hut approximations in 2014. UMAP was introduced by McInnes, Healy and Melville in 2018 ([references](#references)).
+**Origin.** Hinton and Roweis introduced stochastic neighbor embedding (SNE) in 2002; van der Maaten and Hinton replaced its Gaussian output kernel with a heavy-tailed Student-t in t-SNE (2008), and van der Maaten made it scale with Barnes-Hut approximations in 2014. UMAP was introduced by McInnes, Healy and Melville in 2018. The older distance-preserving methods are classical multidimensional scaling (Torgerson 1952) and Isomap (Tenenbaum, de Silva and Langford 2000, *Science*), which replaced straight-line distances with distances measured along the data ([references](#references)).
 
 ## Why this matters
 
@@ -24,7 +24,27 @@ t-SNE does this with probabilities:
 
 Because only neighbour probabilities are matched, local structure is preserved and global geometry is largely given up.
 
+Isomap makes a different trade. It keeps the idea of preserving distances but measures them along the surface: walk from neighbour to neighbour and add up the steps. Then it finds the flat picture whose straight-line distances best match those walking distances.
+
 ## The idea, precisely
+
+### Older relatives: classical MDS and Isomap
+
+**Classical multidimensional scaling (MDS)** starts from a matrix of squared distances D²ᵢⱼ and finds coordinates that reproduce them. If the distances come from centered points x₁..xₙ, then D²ᵢⱼ = ‖xᵢ‖² + ‖xⱼ‖² − 2 xᵢ·xⱼ. Double centering removes the first two terms: with J = I − 11ᵀ/n,
+
+```text
+B = −½ J D² J     has entries  B_ij = x_i · x_j   (the Gram matrix of the centered points)
+```
+
+The top k eigenvectors of B, each scaled by the square root of its eigenvalue, are coordinates whose distances best match D (Torgerson 1952). For Euclidean distances this is **exactly PCA** ([6.15](../15-pca/README.md)): B = X Xᵀ has the same nonzero eigenvalues as XᵀX, and the scaled eigenvectors are the PCA scores. Classical MDS is therefore only a new method when D is not the plain Euclidean distance. (Metric MDS, which scikit-learn's `MDS` implements, instead minimizes the "stress" Σ (dᵢⱼ − ‖yᵢ − yⱼ‖)² by iterative majorization, SMACOF; it can handle any dissimilarity matrix but has local minima.)
+
+**Isomap** uses that freedom ([Tenenbaum et al. 2000](#references)):
+
+1. Build a graph that connects each point to its k nearest neighbours, with the Euclidean distance as edge length.
+2. Replace every pairwise distance by the length of the **shortest path** through the graph, an estimate of the **geodesic** distance along the manifold.
+3. Run classical MDS on the squared geodesic distances.
+
+On a rolled-up sheet, two points on neighbouring layers of the roll are close in a straight line but far apart along the sheet; the graph path must unroll the sheet to get from one to the other, so Isomap recovers the flat sheet. The choice of k is delicate. If k is too small the graph falls apart into pieces and some distances are infinite; if k is too large, an edge can jump across the gap between two layers (a "short circuit") and the unrolling fails. All-pairs shortest paths cost O(n³) with Floyd-Warshall (roughly O(n²(k + log n)) with Dijkstra from every point on a sparse graph) and the eigendecomposition is O(n³) as well, so Isomap is for thousands of points, not millions.
 
 ### High-dimensional similarities and perplexity
 
@@ -95,32 +115,41 @@ In practice UMAP is faster on large datasets, can embed new points with `transfo
 
 ## Build it
 
-The code is in [`src/tsne_scratch.py`](src/tsne_scratch.py).
+The code is in [`src/tsne_scratch.py`](src/tsne_scratch.py) (t-SNE and a neighbourhood score) and [`src/isomap_scratch.py`](src/isomap_scratch.py) (classical MDS, k-nearest-neighbour graph, Floyd-Warshall, Isomap).
 
 ### Step 1: perplexity sets a per-point bandwidth
 
-Six 1D points: a tight group at 0, 0.1, 0.2 and a loose group at 5, 6, 7. With the same perplexity, the bisection should give the tight group a much smaller σ.
+Eight 1D points: a tight group at 0, 0.1, 0.2, 0.3 and a loose group at 10, 13, 16, 19. With the same perplexity, the bisection should give the tight group a much smaller σ.
 
 ```python
 import numpy as np
 from tsne_scratch import sq_dists, conditional_probabilities
 
-x = np.array([0.0, 0.1, 0.2, 5.0, 6.0, 7.0])[:, None]
-P = conditional_probabilities(sq_dists(x), perplexity=2.0)
-for i in [0, 3]:
+x = np.array([0.0, 0.1, 0.2, 0.3, 10.0, 13.0, 16.0, 19.0])[:, None]
+P, sigma = conditional_probabilities(sq_dists(x), perplexity=2.0, return_sigma=True)
+for i in range(len(x)):
     p = P[i][P[i] > 0]
-    perp = np.exp(-np.sum(p * np.log(p)))
-    print(f"point {x[i, 0]}: row {P[i].round(3)}, perplexity {perp:.4f}")
+    print(f"x = {x[i, 0]:4}: sigma {sigma[i]:5.3f}, perplexity {np.exp(-np.sum(p * np.log(p))):.4f}")
+print("row of x = 0.0:", P[0].round(3))
+print("row of x = 10.0:", P[4].round(3))
 ```
 
 Expected output:
 
 ```text
-point 0.0: row [0.    0.721 0.279 0.    0.    0.   ], perplexity 2.0000
-point 5.0: row [0.    0.    0.    0.    0.721 0.279], perplexity 2.0000
+x =  0.0: sigma 0.116, perplexity 2.0000
+x =  0.1: sigma 0.031, perplexity 2.0000
+x =  0.2: sigma 0.031, perplexity 2.0000
+x =  0.3: sigma 0.116, perplexity 2.0000
+x = 10.0: sigma 3.024, perplexity 2.0000
+x = 13.0: sigma 0.707, perplexity 2.0000
+x = 16.0: sigma 0.707, perplexity 2.0000
+x = 19.0: sigma 3.467, perplexity 2.0000
+row of x = 0.0: [0.    0.727 0.236 0.036 0.    0.    0.    0.   ]
+row of x = 10.0: [0.005 0.006 0.007 0.007 0.    0.781 0.178 0.015]
 ```
 
-Both rows have perplexity 2, about two effective neighbours, and the same shape, even though the distances in the loose group are ten times larger. The bandwidth adapted to the local density.
+Every row has perplexity 2, about two effective neighbours, but the bandwidths differ by more than an order of magnitude: σ is about 0.03 to 0.12 where points are 0.1 apart and 0.7 to 3.5 where they are 3 apart. The bandwidth adapted to the local density. (The innermost points of each group, which have two close neighbours on either side, get the smallest σ.)
 
 ### Step 2: check the gradient
 
@@ -140,14 +169,14 @@ for i in range(Ys.shape[0]):
         Ym[i, d] -= eps
         num[i, d] = (kl_divergence(Ps, Yp) - kl_divergence(Ps, Ym)) / (2 * eps)
 print(f"P sums to {Ps.sum():.6f}, symmetric: {np.allclose(Ps, Ps.T)}")
-print(f"max |analytic - numeric| gradient: {np.abs(g - num).max():.1e}")
+print("analytic gradient matches finite differences (max error < 1e-6):", bool(np.abs(g - num).max() < 1e-6))
 ```
 
 Expected output:
 
 ```text
 P sums to 1.000000, symmetric: True
-max |analytic - numeric| gradient: 2.4e-09
+analytic gradient matches finite differences (max error < 1e-6): True
 ```
 
 ### Step 3: embed handwritten digits
@@ -193,7 +222,7 @@ print(f"1-NN accuracy of digit labels in 2D: t-SNE {one_nn_accuracy(Y_ours, yd):
 Expected output:
 
 ```text
-1-NN accuracy of digit labels in 2D: t-SNE 0.958, PCA 0.548
+1-NN accuracy of digit labels in 2D: t-SNE 0.970, PCA 0.582
 ```
 
 ### Step 4: what a t-SNE map does not show
@@ -231,6 +260,58 @@ distance A-B: in data  100.5, in map  46.2
 
 Cluster B is ten times wider than A in the data and the same size in the map, because perplexity calibration gives every point the same effective number of neighbours regardless of density. C is five times closer to A than B is, yet the map puts both at about the same distance. Neighbourhoods are preserved; sizes and between-cluster distances are not.
 
+### Step 5: unrolling a Swiss roll with MDS, Isomap and t-SNE
+
+A Swiss roll is a flat sheet rolled into a spiral in 3D. `make_swiss_roll` also returns `t`, the position along the roll, which is the one true coordinate of the sheet's long direction. We can score an embedding by how well one of its axes ranks the points by `t` (Spearman rank correlation, 1 when the ordering is exactly recovered), and by the neighbourhood score `knn_preservation` from Step 3. Classical MDS should reproduce PCA exactly.
+
+```python
+from sklearn.datasets import make_swiss_roll
+from sklearn.decomposition import PCA
+from isomap_scratch import classical_mds, isomap, spearman
+
+Xr, t = make_swiss_roll(600, random_state=0)
+Y_mds, eig = classical_mds(sq_dists(Xr), 2)
+Y_pca_r = PCA(n_components=2).fit_transform(Xr)
+print("classical MDS eigenvalues, top 4:", eig[:4].round(1).tolist())
+print("classical MDS = PCA (same pairwise distances):", bool(np.allclose(sq_dists(Y_mds), sq_dists(Y_pca_r))))
+
+def unrolled(Y):
+    """How well the better of the two axes ranks points by the roll coordinate t."""
+    return max(abs(spearman(Y[:, 0], t)), abs(spearman(Y[:, 1], t)))
+
+print("Isomap by number of neighbours k:")
+for k in [3, 5, 10, 30]:
+    try:
+        Yk = isomap(Xr, n_neighbors=k)
+        print(f"  k={k:2}: rank correlation with t {unrolled(Yk):.3f}, 10-NN preserved {knn_preservation(Xr, Yk, 10):.3f}")
+    except ValueError as err:
+        print(f"  k={k:2}: {err}")
+
+Y_iso = isomap(Xr, n_neighbors=5)
+Y_tsne_r, _ = tsne(Xr, perplexity=30, seed=0)
+print("method      rank corr. with t   10-NN preserved")
+for name, Y in [("PCA / MDS", Y_pca_r), ("Isomap k=5", Y_iso), ("t-SNE", Y_tsne_r)]:
+    print(f"{name:<11} {unrolled(Y):>10.3f} {knn_preservation(Xr, Y, 10):>18.3f}")
+```
+
+Expected output:
+
+```text
+classical MDS eigenvalues, top 4: [33237.4, 23536.9, 21247.3, 0.0]
+classical MDS = PCA (same pairwise distances): True
+Isomap by number of neighbours k:
+  k= 3: neighbour graph is disconnected; increase n_neighbors
+  k= 5: rank correlation with t 0.999, 10-NN preserved 0.764
+  k=10: rank correlation with t 0.850, 10-NN preserved 0.699
+  k=30: rank correlation with t 0.178, 10-NN preserved 0.404
+method      rank corr. with t   10-NN preserved
+PCA / MDS        0.196              0.575
+Isomap k=5       0.999              0.764
+t-SNE            0.567              0.882
+```
+
+The three nonzero eigenvalues are of similar size, so no plane captures most of the roll: PCA's picture is the roll squashed onto a plane, in which layers overlap, and its rank correlation with `t` is poor. With k = 5 Isomap recovers the ordering along the roll almost perfectly. With k = 3 the graph is disconnected, and with k = 30 neighbours reach across the gap between layers, the geodesics short-circuit and the unrolling degrades badly. t-SNE preserves the most local neighbourhoods (highest 10-NN score) but does not try to keep the global order along the roll, so it scores lower on the rank correlation.
+
 ## Use it
 
 scikit-learn's `TSNE` with `method="exact"` and `init="random"` optimizes the same objective with the same schedule, so its final KL should be close to ours (not equal: the random starts differ and the objective has many local minima).
@@ -249,12 +330,42 @@ Expected output:
 
 ```text
 KL: ours 0.4498, sklearn exact 0.4530
-          ours: trustworthiness(k=10) 0.985, 1-NN accuracy 0.958
- sklearn exact: trustworthiness(k=10) 0.985, 1-NN accuracy 0.954
-           PCA: trustworthiness(k=10) 0.830, 1-NN accuracy 0.548
+          ours: trustworthiness(k=10) 0.985, 1-NN accuracy 0.970
+ sklearn exact: trustworthiness(k=10) 0.985, 1-NN accuracy 0.968
+           PCA: trustworthiness(k=10) 0.830, 1-NN accuracy 0.582
 ```
 
 **Trustworthiness** ([Venna and Kaski 2001](#references)) penalizes points that appear among a point's k nearest neighbours in the map but are far away in the data: 1 means the map invents no false neighbours.
+
+scikit-learn also has `Isomap` and `MDS` (metric MDS by SMACOF). Our Isomap should reproduce `Isomap` up to the sign of the axes, so compare the pairwise-distance matrices of the embeddings, which do not depend on signs.
+
+```python
+import warnings
+from sklearn.manifold import MDS, Isomap
+
+sk_iso = Isomap(n_neighbors=5, n_components=2).fit_transform(Xr)
+print("Isomap: same embedded distances as scikit-learn (within 1e-6):",
+      bool(np.abs(sq_dists(sk_iso) - sq_dists(Y_iso)).max() < 1e-6))
+with warnings.catch_warnings():            # the default `init` of MDS changes between versions
+    warnings.simplefilter("ignore")
+    Y_smacof = MDS(n_components=2, n_init=1, random_state=0).fit_transform(Xr)
+print("method          trustworthiness (k=10)")
+for name, Y in [("PCA / cl. MDS", Y_pca_r), ("metric MDS", Y_smacof), ("Isomap k=5", Y_iso), ("t-SNE (ours)", Y_tsne_r)]:
+    print(f"{name:<15} {trustworthiness(Xr, Y, n_neighbors=10):.3f}")
+```
+
+Expected output:
+
+```text
+Isomap: same embedded distances as scikit-learn (within 1e-6): True
+method          trustworthiness (k=10)
+PCA / cl. MDS   0.895
+metric MDS      0.927
+Isomap k=5      0.996
+t-SNE (ours)    0.999
+```
+
+Metric MDS minimizes a distance-based stress and so, like PCA, flattens the roll; t-SNE and Isomap both score near 1 on trustworthiness for different reasons (t-SNE keeps neighbours, Isomap unrolls the sheet), which is why trustworthiness alone cannot tell you whether the global shape was recovered.
 
 The default Barnes-Hut method is what you use in practice. Perplexity changes the picture, so look at several values:
 
@@ -268,9 +379,9 @@ for perp in [5, 30, 100]:
 Expected output:
 
 ```text
-perplexity   5: KL 0.733, trustworthiness 0.985, 1-NN accuracy 0.952
-perplexity  30: KL 0.459, trustworthiness 0.986, 1-NN accuracy 0.958
-perplexity 100: KL 0.279, trustworthiness 0.980, 1-NN accuracy 0.954
+perplexity   5: KL 0.600, trustworthiness 0.980, 1-NN accuracy 0.970
+perplexity  30: KL 0.519, trustworthiness 0.984, 1-NN accuracy 0.968
+perplexity 100: KL 0.438, trustworthiness 0.982, 1-NN accuracy 0.974
 ```
 
 Do not compare KL values across perplexities: each perplexity defines a different P, so they are different objectives. A low perplexity focuses on very local structure and tends to break clusters into fragments; a high one blends neighbourhoods and shows more global arrangement.
@@ -288,6 +399,7 @@ Y_new = reducer.transform(Xd[:10])        # unlike t-SNE, UMAP can place new poi
 
 ## Common mistakes
 
+- **Choosing Isomap's k blindly.** Too small and the graph disconnects; too large and shortcuts across the manifold ruin the geodesics (Step 5). Check connectivity and try several k.
 - **Reading cluster sizes or gaps.** Step 4 showed both are unreliable. Trust "these points are neighbours", not "this cluster is twice as big" or "these two clusters are far apart".
 - **Seeing clusters in noise.** With a low perplexity, t-SNE can show clumps in uniformly random data. Compare with several perplexities and seeds before believing a cluster.
 - **Using t-SNE coordinates as features for a model.** The map is not a function you can apply to new data (t-SNE has no `transform`), and its axes have no meaning. Use PCA, UMAP's `transform`, or the model's own embedding instead.
@@ -297,6 +409,7 @@ Y_new = reducer.transform(Xd[:10])        # unlike t-SNE, UMAP can place new poi
 ## Summary
 
 - Manifold learning assumes data lie near a low-dimensional curved surface and tries to preserve neighbourhoods rather than straight-line distances.
+- Classical MDS recovers coordinates from squared distances by double centering and an eigendecomposition; for Euclidean distances it is PCA. Isomap runs it on graph shortest-path (geodesic) distances, which unrolls curved sheets if k is chosen well.
 - t-SNE: Gaussian p_{j|i} with a per-point σᵢ set by perplexity, symmetrized p_ij; Student-t q_ij in the map; minimize KL(P‖Q) with gradient 4Σ(p_ij − q_ij)(yᵢ − yⱼ)/(1 + ‖yᵢ − yⱼ‖²).
 - The heavy-tailed Student-t solves the crowding problem; early exaggeration, momentum and adaptive gains make optimization work.
 - UMAP builds a fuzzy kNN graph, uses a cross-entropy with negative sampling and spectral initialization; it scales better and supports `transform`.
@@ -310,6 +423,8 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - van der Maaten, L., Hinton, G. (2008). Visualizing data using t-SNE. *Journal of Machine Learning Research*, 9, 2579–2605.
 - van der Maaten, L. (2014). Accelerating t-SNE using tree-based algorithms. *Journal of Machine Learning Research*, 15, 3221–3245.
 - McInnes, L., Healy, J., Melville, J. (2018). UMAP: uniform manifold approximation and projection for dimension reduction. arXiv:1802.03426. https://arxiv.org/abs/1802.03426
+- Torgerson, W. S. (1952). Multidimensional scaling: I. Theory and method. *Psychometrika*, 17(4), 401–419. https://doi.org/10.1007/BF02288916
+- Tenenbaum, J. B., de Silva, V., Langford, J. C. (2000). A global geometric framework for nonlinear dimensionality reduction. *Science*, 290(5500), 2319–2323. https://doi.org/10.1126/science.290.5500.2319
 - Venna, J., Kaski, S. (2001). Neighborhood preservation in nonlinear projection methods: an experimental study. *Artificial Neural Networks — ICANN 2001*, Lecture Notes in Computer Science 2130, 485–491. https://doi.org/10.1007/3-540-44668-0_68
 - Wattenberg, M., Viégas, F., Johnson, I. (2016). How to use t-SNE effectively. *Distill*. https://doi.org/10.23915/distill.00002
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 7, "Dimensionality Reduction".
