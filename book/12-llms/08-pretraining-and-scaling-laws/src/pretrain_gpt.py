@@ -151,3 +151,62 @@ def pack(token_docs: list[list[int]], block: int, eos: int) -> torch.Tensor:
     stream = [t for doc in token_docs for t in doc + [eos]]
     n = len(stream) // block
     return torch.tensor(stream[:n * block]).view(n, block)
+
+
+# --- experiments ---------------------------------------------------------------------------
+def load_char_data(path: str, val_frac: float = 0.1) -> tuple[torch.Tensor, torch.Tensor, int]:
+    """Read a text file, map characters to ids, and split into (train, validation, vocabulary size)."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    chars = sorted(set(text))
+    index = {c: i for i, c in enumerate(chars)}
+    data = torch.tensor([index[c] for c in text])
+    cut = int((1 - val_frac) * len(data))
+    return data[:cut], data[cut:], len(chars)
+
+
+def matmul_params(cfg: TinyConfig) -> int:
+    """Weights that take part in a matrix multiplication for every token.
+
+    Per block: W_qkv (3d^2), W_o (d^2), and the MLP (4d^2 + 4d^2) = 12 d^2. The tied output layer adds V d.
+    Embedding lookups, biases and LayerNorm gains cost no matrix-multiply FLOPs.
+    """
+    return cfg.n_layers * 12 * cfg.d_model**2 + cfg.vocab_size * cfg.d_model
+
+
+def count_step_flops(model: TinyGPT, batch: int, context: int, forward_only: bool = False) -> dict[str, int]:
+    """FLOPs of one forward (+ backward) pass, counted by PyTorch, split into weight matmuls and attention.
+
+    Counts a multiply-add as 2 FLOPs. 'weights' sums the linear layers (addmm/mm); 'attention' is the fused
+    scaled-dot-product attention kernel (forward and, unless forward_only, backward).
+    """
+    from torch.utils.flop_counter import FlopCounterMode
+
+    x = torch.randint(0, model.cfg.vocab_size, (batch, context))
+    y = torch.randint(0, model.cfg.vocab_size, (batch, context))
+    counter = FlopCounterMode(display=False)
+    with counter:
+        if forward_only:
+            with torch.no_grad():
+                model(x)
+        else:
+            F.cross_entropy(model(x).flatten(0, 1), y.flatten()).backward()
+    per_op = {str(k): v for k, v in counter.get_flop_counts()["Global"].items()}
+    attention = sum(v for k, v in per_op.items() if "scaled_dot_product" in k)
+    weights = sum(v for k, v in per_op.items() if k in ("aten.addmm", "aten.mm", "aten.bmm"))
+    return {"weights": weights, "attention": attention, "total": counter.get_total_flops()}
+
+
+def train_and_eval(train: torch.Tensor, val: torch.Tensor, vocab_size: int, d_model: int, steps: int,
+                   n_layers: int = 2, peak_lr: float = 1e-2, batch: int = 32, context: int = 64,
+                   seed: int = 0) -> dict[str, float]:
+    """Train one model from scratch with the full recipe and report its size, tokens seen and validation loss.
+
+    The schedule is sized to `steps` (warmup, then cosine to 10% of peak), as a fair comparison between run
+    lengths requires.
+    """
+    torch.manual_seed(seed)
+    model = TinyGPT(TinyConfig(vocab_size, context=context, d_model=d_model, n_layers=n_layers))
+    losses = pretrain(model, train, steps, batch=batch, peak_lr=peak_lr, warmup=min(30, steps // 5 + 1), seed=seed)
+    return {"d_model": d_model, "N": non_embedding_params(model), "tokens": steps * batch * context,
+            "train_loss": sum(losses[-20:]) / len(losses[-20:]), "val_loss": eval_loss(model, val)}

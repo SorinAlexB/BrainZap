@@ -16,8 +16,9 @@ def exercise1_compute() -> dict[str, float]:
     """Chinchilla (70B parameters, 1.4T tokens) against Gopher (280B parameters, 300B tokens).
 
     6ND gives 5.88e23 and 5.04e23 FLOPs: the same order of compute, which is the point of the
-    comparison. Tokens per parameter: 20 against about 1.07. The paper's own, more detailed FLOP
-    accounting puts both at about 5.76e23.
+    comparison. Tokens per parameter: 20 against about 1.07. The paper states that the two used the
+    same compute budget; the simple 6ND count puts Chinchilla 17% higher because it ignores attention and
+    other details.
     """
     chin, gopher = training_flops(70e9, 1.4e12), training_flops(280e9, 300e9)
     return {"chinchilla": chin, "gopher": gopher, "ratio": chin / gopher,
@@ -71,3 +72,8 @@ def isoflop_numeric(compute: float, consts: dict[str, float] = CHINCHILLA, point
     loss = chinchilla_loss(grid, compute / 6.0 / grid, **consts)
     n = float(grid[int(np.argmin(loss))])
     return n, compute / 6.0 / n
+
+
+def exercise2_days(flops_per_second: float = 1e14, ratio: float = 20.0) -> float:
+    """Exercise 2, continued: 1.2e20 FLOPs at 1e14 FLOP/s is 1.2e6 seconds, about 13.9 days."""
+    return exercise2_one_billion(ratio)["flops"] / flops_per_second / 86400.0

@@ -17,11 +17,6 @@ from scipy.optimize import curve_fit
 CHINCHILLA = {"E": 1.69, "A": 406.4, "B": 410.7, "alpha": 0.34, "beta": 0.28}
 
 
-# Besiroglu et al. (2024), "Chinchilla scaling: a replication attempt": a refit of the same form to the
-# data of Hoffmann et al. Its optimum is consistent with the paper's other two approaches.
-REPLICATION = {"E": 1.8172, "A": 482.01, "B": 2085.43, "alpha": 0.3478, "beta": 0.3658}
-
-
 def training_flops(n_params: float, n_tokens: float) -> float:
     """Approximate training compute: 2 N D for the forward pass, 4 N D for the backward pass."""
     return 6.0 * n_params * n_tokens
@@ -36,19 +31,32 @@ def fit_power_law(x, y) -> tuple[float, float]:
     return float(np.exp(intercept)), float(-slope)
 
 
-def fit_power_law_with_floor(x, y, p0=None) -> tuple[float, float, float]:
-    """Fit y = E + a * x^(-alpha) by nonlinear least squares. Returns (E, a, alpha)."""
+def fit_power_law_fixed_floor(x, y, floor: float) -> tuple[float, float]:
+    """Fit y = floor + a * x^(-alpha) with the floor given. Returns (a, alpha)."""
+    y = np.asarray(y, float)
+    if np.any(y <= floor):
+        raise ValueError("every y must be above the floor")
+    return fit_power_law(x, y - floor)
+
+
+def fit_power_law_with_floor(x, y) -> tuple[float, float, float]:
+    """Fit y = E + a * x^(-alpha) by bounded nonlinear least squares. Returns (E, a, alpha).
+
+    E is constrained to [0, min(y)), alpha to (0, 2]. With few points the fit often sits on a bound,
+    which is the point: the floor is poorly determined by data far above it.
+    """
     x, y = np.asarray(x, float), np.asarray(y, float)
     if len(x) < 4:
-        raise ValueError("need >= 4 points to fit three parameters with any confidence")
+        raise ValueError("need >= 4 points to fit three parameters")
+    x0 = float(np.exp(np.log(x).mean()))
 
-    def f(x, E, log_a, alpha):
-        return E + np.exp(log_a) * x ** (-alpha)
+    def f(x, E, a, alpha):          # a is the excess loss at the geometric-mean size x0
+        return E + a * (x / x0) ** (-alpha)
 
-    if p0 is None:
-        p0 = (0.5 * y.min(), math.log(max(y.max() - 0.5 * y.min(), 1e-6)) + 0.3 * math.log(x.min()), 0.3)
-    (E, log_a, alpha), _ = curve_fit(f, x, y, p0=p0, maxfev=20_000)
-    return float(E), float(math.exp(log_a)), float(alpha)
+    lo, hi = [0.0, 1e-9, 1e-3], [float(y.min()) * (1 - 1e-9), 10 * float(y.max()), 2.0]
+    p0 = [0.5 * float(y.min()), float(y.mean()) - 0.5 * float(y.min()), 0.3]
+    (E, a0, alpha), _ = curve_fit(f, x, y, p0=p0, bounds=(lo, hi), maxfev=20_000)
+    return float(E), float(a0 * x0**alpha), float(alpha)
 
 
 def chinchilla_loss(n_params, n_tokens, E=CHINCHILLA["E"], A=CHINCHILLA["A"], B=CHINCHILLA["B"],
