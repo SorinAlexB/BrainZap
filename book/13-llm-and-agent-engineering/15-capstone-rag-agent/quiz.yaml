@@ -1,0 +1,47 @@
+# Self-check for chapter 13.15. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A calc question needs a price from one document and a discount from another. With the question as the only query, which retrieval metric describes what you want to measure?"
+    choices: ["recall@k over the set of gold documents, which is 1 only when both are in the top k", "Precision of the first chunk only", "Perplexity of the question", "Exact match of the question against the corpus"]
+    answer: 0
+    why: "The question has two gold documents, so recall@k = |gold found| / |gold| is 0.5 if only one is found. Precision of the first chunk or perplexity say nothing about whether both needed documents arrived."
+  - q: "After a change to the chunker, retrieval recall is unchanged but end-to-end accuracy falls by 30 points. What is the most likely explanation?"
+    choices: ["The metric is broken", "The documents are still retrieved, but the new chunks split the facts the reader needs, so the answer cannot be built from them", "The bootstrap interval is too narrow", "The agent has too many tools"]
+    answer: 1
+    why: "Document-level recall only checks that the right documents appear. Small windows can cut a price from its unit or a limit from its plan, so the answer breaks anyway. Only an end-to-end metric sees it."
+  - q: "The eval set has 36 questions and the agent scores 34 correct. A friend says 'so accuracy is 94 percent, done'. What is the best reply?"
+    choices: ["Agreed, 94 percent is above 90", "The 95 percent bootstrap interval runs from about 0.86 to 1.00, so the true accuracy could plausibly be 0.87; and comparisons need a paired test", "Accuracy cannot be computed on fewer than 100 questions", "Report the lower end of the interval as the accuracy"]
+    answer: 1
+    why: "A small set gives a wide interval. Report it, and compare systems on the same questions with a paired bootstrap of the difference."
+  - q: "Why does the eval set include unanswerable questions?"
+    choices: ["To make the score lower", "Without them a system that always answers looks perfect, and hallucination goes unmeasured", "They test the calculator", "They are required by the bootstrap"]
+    answer: 1
+    why: "Abstention is a behaviour that has to be rewarded and measured. A set where every question has an answer cannot show that a system invents answers."
+  - q: "The agent's tools return text, and a model is called in a loop. Why must the generation stop at 'Observation:' when you use a real model?"
+    choices: ["To save tokens only", "Otherwise the model can write the tool's output itself, inventing the observation", "Because the API requires it", "To make the model polite"]
+    answer: 1
+    why: "In ReAct text the model writes Thought, Action and Action Input, and the executor supplies the Observation. Without a stop sequence the model continues and fabricates it."
+  - q: "The agent gets 34/36 and a one-shot baseline gets 26/36 on the same questions. The paired bootstrap interval for the difference is [+0.08, +0.36]. What does it support?"
+    choices: ["The agent is better on this set; the gain is unlikely to be noise because the interval excludes zero", "Nothing, 36 questions are too few for any claim", "The baseline is better", "The two are equal"]
+    answer: 0
+    why: "The interval for the change excludes zero. It does not say the gain would carry over to a different question mix, so it is a claim about this set."
+  - q: "You tuned a threshold by looking at all 36 questions and report accuracy on the same 36. What is wrong?"
+    choices: ["Nothing", "The number is optimistic: the set that chose the threshold also scores it, so keep a test split you look at once", "The threshold should be zero", "Bootstrap cannot be used"]
+    answer: 1
+    why: "Tuning on the evaluation questions lets the system fit their quirks. A held-out test split, looked at once, gives an honest estimate."
+cards:
+  - front: "Document-level recall@k"
+    back: "|gold documents found in the top-k chunks| / |gold documents|, averaged over answerable questions."
+  - front: "Why report accuracy per question kind"
+    back: "An average hides which kind broke; kinds (fact, calc, unanswerable) can move in opposite directions."
+  - front: "Abstention rate"
+    back: "On unanswerable questions, the share where the system declined instead of answering."
+  - front: "Citation validity"
+    back: "Every document the answer cites was actually retrieved (no invented citations)."
+  - front: "Paired bootstrap of a difference"
+    back: "Resample questions, compute mean(new - old) each time; much tighter than comparing two separate intervals."
+  - front: "Regression gate"
+    back: "Block a change when the lower end of its interval is below zero, or when too many previously passing questions now fail."
+  - front: "Failure tags for error analysis"
+    back: "Retrieval (a needed document is missing), reading (documents present, answer wrong), tool (bad call or result), policy (too eager or too strict abstention)."
+  - front: "Why a stand-in model keeps tests reproducible but limits conclusions"
+    back: "It gives the same numbers each run, but its accuracy says nothing about a real LLM; only the harness carries over."

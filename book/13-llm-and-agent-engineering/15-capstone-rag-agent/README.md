@@ -316,7 +316,7 @@ ours  [0.861, 1.000]
 scipy [0.861, 1.000]
 ```
 
-Both are percentile bootstraps of the same data with different random draws, so they agree closely but not to the last digit.
+Both are percentile bootstraps of the same data with different random draws, so they can differ in the last digit; here they agree to the three digits printed.
 
 Second, replace the stand-in with a real model, and the TF-IDF retriever with embeddings ([13.3](../03-embeddings-and-vector-search/README.md)). The loop of [13.7](../07-the-agent-loop/README.md) already takes any function from a list of messages to a string, so only the model function changes. The sketch is not run in this book because it needs a network and a paid key; model names change often, so use a current one from your provider's documentation.
 

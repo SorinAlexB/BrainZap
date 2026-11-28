@@ -215,7 +215,7 @@ cache  1.0% of items: hit rate 0.724
 cache 10.0% of items: hit rate 0.862
 ```
 
-The hit rate is 72% at 1%, and 10 times more cache memory buys only about 13 more points. Whether that is worth it depends on the cost of a miss, which is another number to estimate.
+The hit rate is 72% at 1%, and 10 times more cache memory buys only about 14 more points. Whether that is worth it depends on the cost of a miss, which is another number to estimate.
 
 ### Step 6: the full design, in the order of the method
 

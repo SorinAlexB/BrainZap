@@ -100,3 +100,24 @@ def test_train_digits_runs_and_regularizers_change_things():
     assert wd["weight_norm"] < base["weight_norm"]
     es = train_digits(epochs=60, early_stopping=3, data=data)
     assert es["epochs_run"] <= 60 and es["best_epoch"] is not None
+
+
+# ---- solutions ----
+from deepreg_solutions import (adam_l2_vs_decay_gap, dropout_moments, numeric_optimal_margin,  # noqa: E402
+                                      optimal_margin, sgd_l2_vs_decay_gap)
+
+
+def test_solution_dropout_moments():
+    (m, v), (tm, tv) = dropout_moments(2.0, 0.5)
+    assert m == pytest.approx(tm, abs=0.02) and v == pytest.approx(tv, rel=0.02)
+
+
+def test_solution_sgd_l2_equals_decay_but_adam_does_not():
+    assert sgd_l2_vs_decay_gap() < 1e-12
+    assert adam_l2_vs_decay_gap() > 1e-3
+
+
+@pytest.mark.parametrize("k,eps", [(3, 0.1), (10, 0.1), (10, 0.3)])
+def test_solution_optimal_margin(k, eps):
+    assert numeric_optimal_margin(k, eps) == pytest.approx(optimal_margin(k, eps), abs=1e-3)
+    assert optimal_margin(k, 0.0) == float("inf")

@@ -223,9 +223,9 @@ for n, w, r in [(3, 1, 1), (5, 2, 2), (5, 1, 3)]:
 Expected output:
 
 ```text
-n=3 w=1 r=1: simulated 0.664, formula 0.667
-n=5 w=2 r=2: simulated 0.300, formula 0.300
-n=5 w=1 r=3: simulated 0.398, formula 0.400
+n=3 w=1 r=1: simulated 0.670, formula 0.667
+n=5 w=2 r=2: simulated 0.294, formula 0.300
+n=5 w=1 r=3: simulated 0.396, formula 0.400
 ```
 
 ### Step 4: read repair and anti-entropy
@@ -370,6 +370,7 @@ statement_log, row_log = [], []          # two replication logs of the same writ
 def leader_write(sql, params=()):
     """Run a write on the leader; log the statement and the rows it produced."""
     rows = leader.execute(sql + " RETURNING user_id, arm", params).fetchall()
+    leader.commit()                      # a snapshot can only be taken between transactions
     statement_log.append((sql, params))
     row_log.extend(rows)                 # logical log: new value of each changed row
 

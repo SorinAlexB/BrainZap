@@ -67,9 +67,9 @@ def routed_rows(items: list[dict], retriever) -> tuple[list[dict], float]:
 def overlap_tradeoff(items: list[dict], retriever, values=(1, 2, 3)) -> dict[int, dict[str, float]]:
     """Exercise 4. Accuracy by question kind for each `min_overlap` of the stand-in model.
 
-    A lower minimum answers more (good for facts phrased unlike the text, bad for
-    unanswerable questions); a higher one abstains more. The kinds move in opposite directions,
-    which is why the headline accuracy has to be split by kind."""
+    On this set `min_overlap=1` lets an unanswerable question through (it shares one word with a
+    paragraph) without helping the facts overall, and `min_overlap=3` makes the stand-in decline
+    facts it used to answer. The kinds move in different directions, so split accuracy by kind."""
     return {v: by_kind([run_agent_system(it, retriever, model_factory=lambda v=v: FakeRagAgentModel(min_overlap=v))
                         for it in items]) for v in values}
 

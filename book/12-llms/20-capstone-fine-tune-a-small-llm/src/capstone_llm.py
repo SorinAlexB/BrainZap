@@ -227,6 +227,29 @@ def make_splits(n_train: int, n_test: int, seed: int = 0) -> tuple[list[Example]
     return train, sorted(test, key=lambda e: (e.task, e.text))
 
 
+STATEMENTS = {
+    "last": lambda t: f"the last digit of {t} is {t[-1]}.",
+    "reverse": lambda t: f"{t} reversed is {t[::-1]}.",
+    "max": lambda t: f"the largest digit of {t} is {max(t)}.",
+    "even": lambda t: f"is {t} even? {'yes' if int(t[-1]) % 2 == 0 else 'no'}.",
+}
+
+
+def make_pretrain_text(n: int, exclude: set[str], seed: int = 0) -> str:
+    """n plain-text statements of the same four facts, in a different format than the instructions.
+
+    This stands in for web text that happens to contain the skill. Digit strings in `exclude` (the
+    test inputs) never appear: the decontamination step that keeps the held-out score honest.
+    """
+    rng = random.Random(seed)
+    lines = []
+    while len(lines) < n:
+        t = "".join(rng.choice("0123456789") for _ in range(rng.randint(3, 5)))
+        if t not in exclude:
+            lines.append(STATEMENTS[rng.choice(sorted(STATEMENTS))](t))
+    return "\n".join(lines) + "\n"
+
+
 def build_example(tok: Tokenizer, ex: Example) -> tuple[list[int], list[int]]:
     """Inputs and shifted labels for prompt + output + <eos>; prompt labels are IGNORE."""
     prompt = tok.encode(ex.prompt)

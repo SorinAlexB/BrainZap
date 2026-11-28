@@ -72,7 +72,7 @@ def test_token_f1_cases():
     assert token_f1("blue", "red") == 0.0
     assert token_f1("", "") == 1.0
     assert token_f1("", "red") == 0.0
-    assert token_f1("a b b", "b b c") == pytest.approx(2 * (2 / 3) * (2 / 3) / (4 / 3))     # repeated tokens count once per match
+    assert token_f1("x y y", "y y z") == pytest.approx(2 / 3)     # repeated tokens count once per match
     assert token_f1("x y", "y x") == 1.0                                                      # order is ignored
     assert best_f1("Paris, France", ["Paris", "France"]) == pytest.approx(2 / 3)
 
@@ -252,3 +252,11 @@ def test_exercise_answers():
     assert plug_in_pass_at_k(5, 2, 3) == pytest.approx(0.784)
     assert token_f1("red sports car", "red car") == pytest.approx(exercise2_em_f1_by_hand()["f1_extra_word"])
     assert exact_match("the red car", ["a red car"]) == exercise2_em_f1_by_hand()["em_articles"]
+
+
+def test_exercise3_tokenizer_comparison():
+    text = "a" * 1000
+    a = bits_per_byte(250 * math.log(40), text)
+    b = bits_per_byte(400 * math.log(20), text)
+    assert a == pytest.approx(1.3305, abs=1e-3) and b == pytest.approx(1.7288, abs=1e-3)
+    assert a < b                                  # A is better although its per-token perplexity is higher

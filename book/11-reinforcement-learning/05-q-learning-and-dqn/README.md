@@ -251,7 +251,7 @@ mean return, last 10 episodes (still exploring a little): 200.8
 greedy evaluation over 5 fresh episodes: [107.0, 114.0, 110.0, 105.0, 108.0]
 ```
 
-Training returns rise from under 20 to about 200 within a few thousand steps (the last episodes, which are long, count equally in the mean), and the greedy policy survives over 100 steps in every test episode. This is a short run, and DQN on CartPole is known to be noisy: longer training and other seeds give a wide range of results, including collapses. Do not read much into one seed.
+Training returns rise from under 20 to about 200 within a few thousand steps, and the greedy policy survives over 100 steps in every test episode. This is a short run, and DQN on CartPole is known to be noisy: longer training and other seeds give a wide range of results, including collapses. Do not read much into one seed.
 
 ## Use it
 

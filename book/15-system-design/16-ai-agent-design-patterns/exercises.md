@@ -1,0 +1,10 @@
+# Exercises: 15.16 AI agent design patterns
+
+Solutions are in [`solutions/agent_patterns_solutions.py`](solutions/agent_patterns_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: how many votes?** Write `votes_needed(p, target)`: the smallest odd number of votes whose majority reaches the target accuracy. How many are needed for p = 0.7 and 0.95? What does your function return for p = 0.5, and why?
+2. **Easy: gates in a chain.** A chain has 5 steps, each right with probability 0.9. After each step a gate stops the chain when it sees an error, and it catches 80% of errors. Write `chain_with_gates(p, n, catch)` returning the probabilities that the chain finishes correct, finishes wrong, and stops. Check it by simulation. How much of the failure mass becomes visible?
+3. **Medium: workers for a deadline.** Write `workers_for_deadline(latencies, deadline_ms)` using `makespan_ms`: the fewest workers that finish by the deadline, or `None`. For latencies 300, 300, 300, 300 and 600 ms and a deadline of 700 ms, what do you get, and what does the answer tell you about adding workers?
+4. **Medium: rounds of evaluator-optimizer.** Each round passes the evaluator independently with probability q. Write `evaluator_rounds(q, max_rounds)` returning the probability of passing within the limit and the expected number of generate calls. Check the expected number by simulation for q = 0.5 and 4 rounds. How do the numbers change if the evaluator is a model call as well?
+5. **Hard: catching a loop.** Write `has_repeated_action(trace, limit)` that detects a ReAct trace in which the same `Action:` line appears `limit` times. Build a fake model that loops and show that your check fires before `max_steps` would. Why is repeating an identical action a stronger signal of a loop for a deterministic tool than for a web search?
+6. **Hard: a human budget.** Reviewers can read 30% of the proposed refunds. Write `threshold_for_load(amounts, max_share)`: the smallest approval threshold t (refunds above t need approval) so that at most that share needs a person. Apply it to ten refund amounts, and say what business number t really is.

@@ -1,0 +1,65 @@
+# Self-check for chapter 15.16. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What separates a workflow from an agent in the sense of Anthropic's 'Building effective agents'?"
+    choices: ["Workflows use no model", "In a workflow, code decides the path through the model calls; in an agent, the model decides", "Agents always use several models", "Workflows cannot use tools"]
+    answer: 1
+    why: "The distinction is who controls the control flow. Chaining, routing and the other workflow patterns fix the path in code; an agent loop lets the model choose the next step."
+  - q: "A chain extracts an order number, drafts a reply, then polishes it. Extraction sometimes finds no order number. What is the cheapest fix that stops invented numbers reaching customers?"
+    choices: ["Use a bigger model", "A programmatic gate after the extraction step that stops the chain when the field is missing", "Vote five times on the draft", "Remove the polish step"]
+    answer: 1
+    why: "A gate is plain code that checks a step's output before the next step runs. It turns a silent wrong output into a visible stop."
+  - q: "Eight independent subtasks of 540 ms each run with 4 workers. How long does the batch take, and what happens to the cost compared with running them one after another?"
+    choices: ["About 1,080 ms, and the cost is the same", "About 540 ms, and the cost halves", "About 4,320 ms, and the cost is the same", "About 1,080 ms, and the cost doubles"]
+    answer: 0
+    why: "Two rounds of 540 ms on 4 workers. Parallelism changes wall-clock time (the makespan), not the number of calls."
+  - q: "You vote with 5 samples from one model whose answers are right 70% of the time. What does the 0.837 from the formula assume?"
+    choices: ["That the samples are independent and the answers can be compared", "That the model is calibrated", "That the question has five possible answers", "That the votes are weighted by confidence"]
+    answer: 0
+    why: "The binomial tail needs independent errors. Samples from one model share blind spots, so the real gain is smaller. Free text cannot be majority-voted without first mapping it to comparable answers."
+  - q: "When is orchestrator-workers a better fit than sectioning?"
+    choices: ["When the subtasks are known in advance", "When the number and content of subtasks depend on the input and are decided at run time", "When there is a single subtask", "When latency does not matter"]
+    answer: 1
+    why: "Sectioning runs a fixed set of parallel calls. An orchestrator plans the subtasks per input, for example one per changed file, then synthesizes."
+  - q: "An evaluator-optimizer loop uses a model that judges its own free-text drafts and never fails them. What is the main flaw?"
+    choices: ["It uses too few calls", "The evaluator has no true signal, so it mostly confirms the draft; a rule, a test or a retrieved fact gives real feedback", "Evaluators cannot be models", "The loop runs forever"]
+    answer: 1
+    why: "Loops improve output when the feedback is grounded in something checkable. A model agreeing with itself adds cost and no information. A round limit prevents the infinite loop but does not fix the signal."
+  - q: "How does reflection (Reflexion) differ from a plain evaluator-optimizer loop?"
+    choices: ["It uses no feedback", "Feedback comes from the environment, such as test results, and written lessons are kept in memory across attempts", "It runs the attempts in parallel", "It never retries"]
+    answer: 1
+    why: "Reflexion turns environment feedback into a short verbal lesson that is added to later prompts. The evaluator-optimizer loop passes a critique of the last draft only."
+  - q: "For one task with 6 items, ReAct looks up stock and price per item and then answers. Plan-and-execute plans once. Roughly how do the model calls compare?"
+    choices: ["Both use about 1 call", "ReAct about 13, plan-and-execute 1 (plus one per replan)", "ReAct 1, plan-and-execute about 13", "Both about 13"]
+    answer: 1
+    why: "ReAct makes a model call per tool call (2 x 6) plus the final answer. Plan-and-execute runs a fixed plan with no model calls until something fails and a replan is needed. The cost is adaptivity."
+  - q: "Four agents solve a task as a supervisor with workers, or as a debate of 2 rounds with a judge. How many model calls does each make?"
+    choices: ["6 and 9", "4 and 4", "5 and 8", "6 and 8"]
+    answer: 0
+    why: "Supervisor: one plan call, 4 workers, one synthesis = 6. Debate: 4 agents x 2 rounds + 1 judge = 9. Debate prompts also carry the others' answers, so tokens grow faster than calls."
+  - q: "Nobody answers a high-risk approval request before the timeout. What should the policy do?"
+    choices: ["Run the action, since it was proposed by the model", "Refuse the action (default deny)", "Ask the model to decide", "Retry until someone answers"]
+    answer: 1
+    why: "A gate that fails open protects nothing. Silence must mean no, and the policy must be code the model cannot change."
+cards:
+  - front: "Workflow versus agent"
+    back: "Workflow: code fixes the path through the model calls. Agent: the model decides the next step in a loop."
+  - front: "Prompt chaining"
+    back: "Fixed sequence of model calls, each taking the previous output, with programmatic gates between steps. Latency is the sum of the calls."
+  - front: "Routing"
+    back: "One call classifies the input and sends it to a specialised handler. Needs a measured router and a fallback for unknown labels."
+  - front: "Parallelization: sectioning versus voting"
+    back: "Sectioning runs different independent subtasks at once (saves time). Voting runs the same task several times and takes the majority (buys accuracy, costs calls)."
+  - front: "Majority vote accuracy"
+    back: "For n odd, independent voters each right with probability p: the sum over k from (n+1)/2 to n of C(n,k) p^k (1-p)^(n-k). For p = 0.7: 0.837 at n = 5."
+  - front: "Orchestrator-workers"
+    back: "A planner call decides the subtasks at run time, workers run them, a synthesis call merges the results: k + 2 calls for k subtasks."
+  - front: "Evaluator-optimizer"
+    back: "Generate, evaluate against a criterion, feed the feedback back, until pass or a round limit. Prefer a programmatic evaluator over a model judge."
+  - front: "ReAct versus plan-and-execute"
+    back: "ReAct picks the next action after each observation (adaptive, many calls). Plan-and-execute makes one plan and replans only on failure (few calls, less adaptive)."
+  - front: "Reflexion"
+    back: "After a failed attempt, write a verbal lesson from environment feedback such as tests, keep it in memory, and retry with it."
+  - front: "Model calls by multi-agent topology (n agents, r rounds)"
+    back: "Pipeline n; supervisor n + 2; debate with a judge n * r + 1."
+  - front: "Default deny"
+    back: "If no human answers an approval request, the high-risk action is refused. The risk policy is code the model cannot rewrite."

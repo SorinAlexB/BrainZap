@@ -23,7 +23,7 @@ quiz:
   - q: "A cache holds the most popular 1% of items under a Zipf workload. Ten times more cache memory is added. What is the typical effect on the hit rate?"
     choices: ["It rises tenfold", "It rises a little: sharply diminishing returns", "It does not change", "It falls"]
     answer: 1
-    why: "For 10 million items the chapter's calculation gives 72% at 1% and 86% at 10%: ten times the memory buys about 13 points."
+    why: "For 10 million items the chapter's calculation gives 72% at 1% and 86% at 10%: ten times the memory buys about 14 points."
   - q: "Which of these is a non-functional requirement?"
     choices: ["Accept click events from clients", "Return the user's last ten purchases", "99th percentile latency under 100 ms and no acknowledged event lost", "Deliver events to the training job"]
     answer: 2
