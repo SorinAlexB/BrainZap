@@ -1,0 +1,51 @@
+# Self-check for chapter 12.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A batch holds B (anchor, positive) pairs and you use in-batch negatives. How many negatives does each anchor see?"
+    choices: ["1", "B - 1", "B", "B * B"]
+    answer: 1
+    why: "The other B - 1 positives in the batch are wrong answers for this anchor. The B x B table has B^2 entries of which the B diagonal ones are the true pairs."
+  - q: "All embeddings in a batch of 8 are identical. What is the multiple-negatives ranking loss?"
+    choices: ["0", "ln 8", "8", "It is undefined"]
+    answer: 1
+    why: "Every score is equal, so each row's softmax is uniform: probability 1/8 on the correct column and loss -ln(1/8) = ln 8."
+  - q: "For the ranking loss, the gradient with respect to the score s_ij of a WRONG candidate j is proportional to which quantity?"
+    choices: ["A constant for every wrong candidate", "p_ij, the softmax probability the model currently gives that candidate", "1 - p_ii", "s_ij itself"]
+    answer: 1
+    why: "dL/ds_ij = (p_ij - delta_ij) / (B T). Wrong candidates are pushed away in proportion to how likely the model thinks they are, so confusable negatives dominate the update."
+  - q: "Training a sentence embedder with batches of 4 pairs, an engineer finds that recall@1 stays low while same-topic retrieval is decent. What is the most likely cause?"
+    choices: ["The temperature is too high", "Too few negatives, and almost none share the anchor's topic, so fine distinctions are never required", "Mean pooling cannot represent sentences", "The encoder is too large"]
+    answer: 1
+    why: "Negatives define what the model must separate. With 3 negatives per anchor and four topics, a same-topic negative is rare, and the loss can be reduced without telling similar sentences apart. Larger batches or mined hard negatives fix this."
+  - q: "A mined 'hard negative' turns out to be a correct paraphrase that was not labelled as such. What happens if you train with it?"
+    choices: ["Nothing, the loss ignores it", "The model is pushed to separate two texts that mean the same, and the loss has a floor above zero", "The model learns faster", "Recall@k increases"]
+    answer: 1
+    why: "A false negative is penalised as a wrong answer. With k identical copies of a positive the row loss cannot go below ln k."
+  - q: "Why is a pessimistic tie rule used in recall@k?"
+    choices: ["It makes results look better", "A model with constant embeddings ties every document, and an optimistic rule would give it perfect recall", "Ties never happen in practice", "It is faster to compute"]
+    answer: 1
+    why: "With identical scores the correct document is not distinguished from the rest. Counting every document that scores at least as high gives such a model recall 0 for k below the gallery size, which is the honest answer."
+  - q: "What does the InfoNCE bound I(anchor; positive) >= ln N - L say about batch size?"
+    choices: ["Larger batches lower the loss", "A loss of L with N candidates certifies at most ln N nats, so larger N allows a stronger bound", "The batch size does not matter", "The bound only holds for N = 2"]
+    answer: 1
+    why: "L cannot go below zero, so the right-hand side is at most ln N. With more negatives the same estimator can certify more information."
+cards:
+  - front: "Multiple-negatives ranking loss (InfoNCE) for B pairs"
+    back: "Row-wise cross-entropy of the B x B cosine table divided by temperature T, with the diagonal as the correct class: L = -(1/B) sum_i log( exp(s_ii/T) / sum_j exp(s_ij/T) )."
+  - front: "Loss value when all embeddings are identical (batch B)"
+    back: "ln B (uniform softmax)."
+  - front: "Gradient of the ranking loss w.r.t. s_ij"
+    back: "(p_ij - delta_ij) / (B T), with p_ij the softmax over each row."
+  - front: "Effect of a small temperature"
+    back: "Sharper softmax: the few hardest negatives dominate the gradient. A very small T makes training unstable; 0.05 is a common default."
+  - front: "Hard negative"
+    back: "A wrong candidate that the model finds similar to the anchor. Helps when random negatives are too easy; dangerous when it is an unlabelled correct answer (false negative)."
+  - front: "False negative in contrastive training"
+    back: "A candidate treated as wrong that is actually a correct match. With k identical copies of the positive the row loss floor is ln k."
+  - front: "recall@k"
+    back: "Fraction of queries whose correct document is among the k nearest documents."
+  - front: "Mean reciprocal rank (MRR)"
+    back: "Average over queries of 1 / (rank of the correct document)."
+  - front: "Siamese network"
+    back: "One network with shared weights applied to both inputs of a pair, trained so that matching pairs end up close."
+  - front: "Triplet loss"
+    back: "max(0, ||a - p|| - ||a - n|| + margin): one negative per anchor, versus B - 1 for the ranking loss."

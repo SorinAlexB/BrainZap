@@ -1,0 +1,55 @@
+# Self-check for chapter 12.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A mixture-of-experts feed-forward layer has E = 8 experts, each as large as the dense layer it replaces, and uses top-2 routing. Compared with the dense layer, per token it has about:"
+    choices: ["The same parameters and the same FLOPs", "8 times the parameters in memory and about 2 times the FLOPs", "2 times the parameters and 8 times the FLOPs", "8 times the parameters and 8 times the FLOPs"]
+    answer: 1
+    why: "All 8 experts must be stored, but a token only runs through 2. FLOPs track the active parameters (about k = 2 experts plus a tiny router), memory tracks the total."
+  - q: "Why does the Switch Transformer (k = 1) multiply the expert output by the router probability instead of normalising the gate over the chosen expert?"
+    choices: ["To make the output smaller", "A gate normalised over one expert is always 1, so the router would get no gradient from the output", "Because softmax is expensive", "To balance the load directly"]
+    answer: 1
+    why: "With a single selected expert the normalised gate is exactly 1 and constant. Scaling by p_i makes the output depend differentiably on the router, so the language-model loss can train it."
+  - q: "The balancing loss is L = E * sum_i f_i * P_i. Why is f_i (load fraction) paired with P_i (mean probability) rather than used alone?"
+    choices: ["f_i is not differentiable (a count of argmax choices), P_i is, so the gradient flows through P_i while f_i supplies the weights", "P_i is always larger than f_i", "It makes the loss zero at balance", "Because f_i sums to E"]
+    answer: 0
+    why: "dL/dp_i(x) = E f_i / N: the router lowers the probability of experts in proportion to their current load. A loss on f alone would give no gradient."
+  - q: "For top-1 routing, what is the value of E * sum f_i P_i when routing is perfectly uniform, and when every token goes to one expert with probability 1?"
+    choices: ["0 and E", "1 and E", "1 and 1", "E and 1"]
+    answer: 1
+    why: "Uniform: E * E * (1/E)^2 = 1. Collapse: f = P = (1, 0, ..., 0), so E * 1 = E."
+  - q: "A capacity factor of 1.0 with perfectly RANDOM routing still drops a few percent of tokens. Why?"
+    choices: ["The router is broken", "Chance fluctuations make some experts receive more than the average number of tokens, and the buffer has exactly the average size", "Capacity factor 1 always drops 10%", "Dropped tokens are removed from the data"]
+    answer: 1
+    why: "The buffer size is ceil(k N / E), the mean load. The load of each expert fluctuates around the mean, so about half of the experts overflow a little. In our simulation, 3.3% of tokens."
+  - q: "What happens to a token that overflows an expert's capacity?"
+    choices: ["It is deleted from the batch", "It skips that expert's feed-forward computation and continues through the residual connection", "It is sent to a random expert", "Training stops"]
+    answer: 1
+    why: "The expert contribution for that slot is zero, so the block output for that token is its input (plus attention). The token is not lost."
+  - q: "Mixtral 8x7B has 46.7B parameters in total and 12.9B active per token. Which is the main reason it is called '8x7B' although it is not 56B?"
+    choices: ["Only the feed-forward layers are replicated across the 8 experts; attention and embeddings are shared", "The experts share weights", "Each expert has 7 layers", "Only 7 of 8 experts are stored"]
+    answer: 0
+    why: "Eight copies of a 7B model would have 56B parameters. In Mixtral only the feed-forward blocks are replicated; attention, embeddings and norms are shared, giving 46.7B."
+  - q: "In our character-level model, the first-layer router sent 84% of vowels to one expert. What is the most accurate lesson?"
+    choices: ["Experts specialise by subject matter, like a maths expert", "Routing specialisation follows surface properties of tokens; it was not designed in, and large models show regularities tied to syntax and token identity rather than topic", "The router has a bug", "All experts are identical"]
+    answer: 1
+    why: "Nobody told the router about vowels. Early routers see mostly token identity, and grouping similar tokens makes the experts' jobs easier."
+cards:
+  - front: "Sparse MoE layer"
+    back: "E parallel experts plus a router; each token is processed by the top-k experts and the outputs are summed with gate weights."
+  - front: "Total versus active parameters of an MoE layer"
+    back: "Total = E * expert + router (memory). Active = k * expert + router (FLOPs per token)."
+  - front: "Gate rules: Shazeer / Mixtral versus Switch"
+    back: "Softmax over the k chosen logits (gates sum to 1) versus the full-softmax probability of the chosen expert (used for k = 1 so the router gets a gradient)."
+  - front: "Switch load-balancing loss"
+    back: "E * sum_i f_i P_i; f_i = fraction of tokens routed to expert i, P_i = mean router probability. Equals 1 when uniform, E when collapsed."
+  - front: "Gradient of the balancing loss w.r.t. a router probability"
+    back: "dL/dp_i(x) = E f_i / N: lowers the probability of heavily loaded experts in proportion to their load."
+  - front: "Expert capacity"
+    back: "ceil(capacity_factor * k * N / E) tokens per expert per batch; overflow tokens skip the expert and pass through the residual."
+  - front: "Importance loss (Shazeer 2017)"
+    back: "Squared coefficient of variation of the total gate weight each expert receives: Var(Importance) / Mean(Importance)^2."
+  - front: "Router z-loss (Zoph 2022)"
+    back: "Mean over tokens of (logsumexp of router logits)^2; keeps logits small for numerical stability."
+  - front: "Expert-choice routing"
+    back: "Each expert picks its top-c tokens, giving perfect balance but variable experts per token; hard to use for autoregressive decoding."
+  - front: "Mixtral 8x7B numbers"
+    back: "8 experts, top-2; 46.7B total parameters, 12.9B active per token; only feed-forward layers are replicated."

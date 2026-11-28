@@ -1,0 +1,53 @@
+# Self-check for chapter 12.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In LDA, what does a small document-topic prior alpha mean?"
+    choices: ["Topics have few words", "Each document tends to concentrate on few topics", "The corpus has few documents", "Words are drawn uniformly"]
+    answer: 1
+    why: "alpha is the Dirichlet parameter of the per-document topic mixture. Small alpha gives sparse mixtures (documents about one or two topics); beta plays the same role for the words of a topic."
+  - q: "In collapsed Gibbs sampling for LDA, the topic of a token is resampled with probability proportional to (n_dk + alpha)(n_kw + beta)/(n_k + V beta). Why must the token's own count be removed first?"
+    choices: ["To save memory", "The conditional is defined given all OTHER assignments; leaving the token in would bias it toward its current topic", "Because counts must be even", "It is not necessary"]
+    answer: 1
+    why: "The distribution of one z given all the others uses the counts of the others. Keeping the token in the counts would reinforce whatever topic it currently has and slow or break mixing."
+  - q: "Which statement about LDA topics from two different runs is correct?"
+    choices: ["Topic 0 is always the largest", "Topic indexes are arbitrary, so topics must be matched (for example with the Hungarian algorithm) before comparing runs", "Topics always keep their order", "Different runs never find the same topics"]
+    answer: 1
+    why: "The labels are exchangeable. In this chapter the Gibbs topics came out in a different order than scikit-learn's, with matched cosines near 1."
+  - q: "What does c-TF-IDF compute?"
+    choices: ["Word frequencies per document divided by document length", "Word counts per CLUSTER (all its documents together) weighted by log(1 + A / f_t) so that words used by every cluster get a smaller weight", "The distance between cluster centroids", "The probability of a document belonging to a cluster"]
+    answer: 1
+    why: "It treats each cluster as one big document, counts words in it, and multiplies by an inverse-frequency factor over clusters, with A the average words per cluster and f_t the total count of word t."
+  - q: "In the chapter, c-TF-IDF was applied WITHOUT removing stop words. What happened to `the`?"
+    choices: ["It disappeared from the top words", "Its multiplier was the smallest, but its raw count was so large it still ranked first", "It became the most distinctive word of every cluster", "It was assigned to its own cluster"]
+    answer: 1
+    why: "The multiplier log(1 + A/f_t) damps frequent words but does not cancel counts in the thousands. Pipelines remove stop words before counting."
+  - q: "HDBSCAN labelled 29% of the documents as noise and was far less accurate than LDA on the bundled corpus, yet accurate on the documents it did cluster. What is the best explanation?"
+    choices: ["HDBSCAN is a bad algorithm", "Documents that mix topics lie between clusters and look like bridges, not members, to a density-based method", "The embedding was random", "PCA removes the clusters"]
+    answer: 1
+    why: "Mixed documents sit between the pure groups. A density-based method refuses to assign them, so the ARI on the clustered documents is high (0.95) while the overall ARI is low (0.51)."
+  - q: "Your documents are long reports each covering several themes. Which approach fits best?"
+    choices: ["Embed whole documents and hard-cluster them", "A mixture model such as LDA, or splitting the reports into paragraphs and then clustering", "Reduce to two dimensions and plot", "Train a classifier without labels"]
+    answer: 1
+    why: "One vector or one cluster per document cannot represent several themes. Mixtures, or smaller units (paragraphs, sentences), can."
+  - q: "NPMI coherence of a topic's top words is high. What does it tell you?"
+    choices: ["The topic is the right size", "The top words tend to occur in the same documents, which usually matches human judgements of topic quality", "The model has low perplexity", "The topic is unique"]
+    answer: 1
+    why: "NPMI measures how much more often word pairs co-occur than chance, normalised to [-1, 1]. It is a proxy for readability; it does not replace reading the topics."
+cards:
+  - front: "LDA generative process"
+    back: "phi_k ~ Dirichlet(beta) per topic; theta_d ~ Dirichlet(alpha) per document; each token draws z ~ Categorical(theta_d) and then w ~ Categorical(phi_z)."
+  - front: "Collapsed Gibbs conditional for LDA"
+    back: "P(z = k | rest) proportional to (n_dk + alpha)(n_kw + beta)/(n_k + V beta), counts excluding the current token."
+  - front: "Estimates after Gibbs sampling"
+    back: "phi_kw = (n_kw + beta)/(n_k + V beta); theta_dk = (n_dk + alpha)/(n_d + K alpha)."
+  - front: "c-TF-IDF"
+    back: "W_ct = tf_ct * log(1 + A / f_t): tf is the count of t in cluster c, f_t its total over clusters, A the average words per cluster."
+  - front: "BERTopic pipeline"
+    back: "Embed documents, reduce dimension (UMAP), cluster (HDBSCAN), describe clusters with c-TF-IDF; each stage is replaceable."
+  - front: "NPMI(a, b)"
+    back: "log(p(a,b)/(p(a)p(b))) / -log p(a,b), in [-1, 1]; topic coherence is its mean over pairs of top words."
+  - front: "What HDBSCAN adds over k-means"
+    back: "No preset number of clusters, and low-density points can be labelled noise (-1)."
+  - front: "When hard clusters fit worse than LDA"
+    back: "When documents mix several topics: a single vector per document falls between clusters."
+  - front: "Why topic indexes must be matched across runs"
+    back: "Topic labels are exchangeable; compare topic-word distributions with the Hungarian algorithm."

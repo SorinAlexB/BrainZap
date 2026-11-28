@@ -1,0 +1,49 @@
+# Self-check for chapter 12.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A classification head on a pretrained encoder with width d = 768 and K = 5 classes adds how many parameters?"
+    choices: ["768 * 5 = 3,840", "768 * 5 + 5 = 3,845", "768 * 768 + 5", "5 * 5 + 768"]
+    answer: 1
+    why: "One linear layer maps a d-vector to K logits: a K x d weight matrix plus K biases, K*d + K = 3,845. Choice 1 forgets the bias."
+  - q: "You train only a linear head on a frozen encoder. After training, what must be true of the encoder weights?"
+    choices: ["They moved slightly, because the head's gradient flows back", "They are bit-identical to the pretrained weights", "They are reset to random values", "They shrink because of weight decay"]
+    answer: 1
+    why: "With requires_grad = False and an optimizer built from the head's parameters only, nothing changes the encoder. If you froze by zeroing gradients but left the weights in AdamW, weight decay would still shrink them."
+  - q: "A from-scratch encoder fits 16 labelled sentences perfectly but scores near chance on sentences that use synonyms of the training words. Why?"
+    choices: ["It overfitted the head", "The embeddings of words never seen in a labelled example are still random, so nothing links them to the topic", "Dropout was too high", "Cross-entropy cannot handle synonyms"]
+    answer: 1
+    why: "A token's embedding only receives gradient when the token appears in training data. Pretraining is what places synonyms near each other before any labels exist."
+  - q: "Full fine-tuning at a learning rate 100 times too large drives the relative weight drift ||w - w0|| / ||w0|| far above 1. What is the typical symptom?"
+    choices: ["Training accuracy drops to zero immediately and stays", "Training loss can still look fine while accuracy on new wording collapses", "The model becomes better because it explores more", "Nothing, drift does not affect accuracy"]
+    answer: 1
+    why: "The encoder can still memorise a small training set, so training metrics hide the damage; the general knowledge from pretraining is what is lost, and held-out data with new wording shows it."
+  - q: "Which statement about [CLS] versus mean pooling for FROZEN features of an encoder pretrained only with masked-language modelling is best supported?"
+    choices: ["[CLS] is always better because it was designed to summarise", "Mean pooling is usually the stronger frozen feature, because nothing in MLM trained [CLS] to summarise the sentence", "They are identical by construction", "Mean pooling cannot ignore padding"]
+    answer: 1
+    why: "MLM only asks for predictions at masked positions. [CLS] becomes a good summary when fine-tuning gradients flow into it (or when next-sentence prediction or a contrastive objective trains it), so a frozen [CLS] is the weaker feature in our measurements."
+  - q: "What does gradual unfreezing (Howard and Ruder 2018) do?"
+    choices: ["Unfreezes all layers at once after one epoch", "Starts with only the head trainable and unfreezes one more block per epoch, from the top down", "Freezes the head and trains the encoder", "Unfreezes layers at random"]
+    answer: 1
+    why: "The top layers are the most task specific and adapt first; the general lower layers are touched last, so they have less opportunity to be damaged."
+  - q: "Why does AdamW make the learning rate the main protection against forgetting?"
+    choices: ["Adam's step per weight is about the learning rate, almost regardless of the gradient size", "Adam ignores the learning rate for pretrained weights", "Adam only updates the head", "Adam increases the learning rate automatically"]
+    answer: 0
+    why: "Adam normalises the update by the running gradient scale, so each weight moves about lr per step even when gradients are small or noisy. After t steps the drift can approach t * lr, which must stay small relative to the weights."
+cards:
+  - front: "Parameters of a classification head (width d, K classes)"
+    back: "K*d + K: one weight matrix and a bias vector."
+  - front: "Frozen features / linear probe"
+    back: "Encoder fixed, only the head trains. Cheap, stable, cannot damage the encoder."
+  - front: "Partial unfreezing"
+    back: "Train the head and the top few encoder blocks; keep the lower, more general blocks fixed."
+  - front: "Catastrophic forgetting in fine-tuning"
+    back: "A large learning rate rewrites the pretrained weights, so the model fits the labelled data but loses general knowledge."
+  - front: "Relative weight drift"
+    back: "||w - w0|| / ||w0||, the distance moved from the pretrained weights as a fraction of their norm."
+  - front: "Discriminative learning rates"
+    back: "Lower layers get smaller learning rates than upper layers (Howard and Ruder 2018)."
+  - front: "Gradual unfreezing"
+    back: "Train the head first, then unfreeze one more block per epoch from the top down."
+  - front: "Typical fine-tuning learning rate for a BERT-sized encoder"
+    back: "Of order 2e-5 to 5e-5, far smaller than a from-scratch rate."
+  - front: "Mean pooling"
+    back: "Average the vectors of the non-padding tokens; a stronger frozen feature than an untuned [CLS] vector."
