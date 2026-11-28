@@ -728,6 +728,22 @@ Squared-exponential kernel and its hyperparameters	k(x, x') = sf2 exp(-||x - x'|
 Bayesian linear regression as a GP	f(x) = phi(x)^T w with w ~ N(0, Sigma_p) is a GP with kernel k(x, x') = phi(x)^T Sigma_p phi(x').	brainzap::07-statistical-learning-theory::07-gaussian-processes
 Cost of exact GP regression	O(n^3) time and O(n^2) memory to factor K + sn2 I; then O(n) per predictive mean and O(n^2) per variance.	brainzap::07-statistical-learning-theory::07-gaussian-processes
 Noisy observation y* vs latent f* variance	Var[y*] = Var[f*] + sn2.	brainzap::07-statistical-learning-theory::07-gaussian-processes
+Metropolis-Hastings acceptance probability	a(x -> x') = min(1, p(x') q(x | x') / (p(x) q(x' | x))); p may be unnormalized.	brainzap::07-statistical-learning-theory::08-mcmc
+Detailed balance	pi(x) T(x' | x) = pi(x') T(x | x') for all x, x'. It implies pi is stationary for T.	brainzap::07-statistical-learning-theory::08-mcmc
+Gibbs sampling	Update one coordinate at a time from its full conditional given all others; it is Metropolis-Hastings with acceptance 1.	brainzap::07-statistical-learning-theory::08-mcmc
+Effective sample size	ESS = N / tau with tau = 1 + 2 sum_{t>=1} rho_t, the integrated autocorrelation time.	brainzap::07-statistical-learning-theory::08-mcmc
+Split R-hat	Split each chain in half, compare between- and within-chain variance; values near 1 (below 1.01) indicate agreement.	brainzap::07-statistical-learning-theory::08-mcmc
+Optimal random-walk acceptance rate	About 0.44 in one dimension and 0.234 in high dimension (Roberts, Gelman, Gilks 1997).	brainzap::07-statistical-learning-theory::08-mcmc
+Burn-in (warm-up)	Initial draws discarded because the chain has not yet reached the stationary distribution.	brainzap::07-statistical-learning-theory::08-mcmc
+Why the Metropolis step in HMC	Leapfrog discretization does not conserve H exactly; accepting with min(1, exp(H_old - H_new)) corrects the error and keeps the target invariant.	brainzap::07-statistical-learning-theory::08-mcmc
+Evidence lower bound	L(q) = E_q[log p(x, z)] - E_q[log q(z)] = log p(x) - KL(q(z) || p(z | x)).	brainzap::07-statistical-learning-theory::09-variational-inference
+ELBO as reconstruction minus complexity	L(q) = E_q[log p(x | z)] - KL(q(z) || p(z)).	brainzap::07-statistical-learning-theory::09-variational-inference
+CAVI update	q_j(z_j) proportional to exp(E_{-j}[log p(x, z)]), the expectation over all other factors.	brainzap::07-statistical-learning-theory::09-variational-inference
+Mean-field result on a Gaussian target	Correct mean, variance 1 / Lambda_ii (precision diagonal), which is smaller than the true marginal variance when coordinates are correlated.	brainzap::07-statistical-learning-theory::09-variational-inference
+Mode-seeking vs mass-covering	KL(q || p) is mode-seeking (zero-forcing); KL(p || q) is mass-covering and matches moments for Gaussian q.	brainzap::07-statistical-learning-theory::09-variational-inference
+Reparameterization trick	Write z = g(eps, phi) with eps from a fixed distribution, e.g. z = m + s * eps; then differentiate through the sample.	brainzap::07-statistical-learning-theory::09-variational-inference
+Score-function estimator	grad E_q[f(z)] = E_q[f(z) grad log q(z)]; works for discrete z but has high variance.	brainzap::07-statistical-learning-theory::09-variational-inference
+Gradient of the Gaussian ELBO with respect to log s	E[(grad_w log p)_i * eps_i * s_i] + 1, the +1 coming from the entropy.	brainzap::07-statistical-learning-theory::09-variational-inference
 What a threshold unit (perceptron) computes	step(w . x + b): 1 if the weighted sum plus bias is >= 0, else 0.	brainzap::08-deep-learning-core::01-perceptron
 Perceptron learning rule (labels 0/1)	w <- w + eta (y - y_hat) x and b <- b + eta (y - y_hat); updates only on mistakes.	brainzap::08-deep-learning-core::01-perceptron
 Linearly separable	Some hyperplane w . x + b = 0 puts every positive example on one side and every negative on the other.	brainzap::08-deep-learning-core::01-perceptron
@@ -900,6 +916,23 @@ v*(x, 0) for independent noise-data pairs	E[x1] - x, so a single Euler step from
 Reflow (rectified flow)	Generate pairs (z, Phi(z)) with the current flow and retrain the CFM loss on them; same marginals, straighter paths, fewer sampling steps.	brainzap::09-architectures::11-flow-matching
 Straightness of a flow (Liu et al.)	Integral over t of E|(x1 - x0) - v(x_t, t)|^2 along the flow; 0 exactly for straight, constant-speed paths.	brainzap::09-architectures::11-flow-matching
 Velocity from a noise prediction on the straight path	v*(x, t) = (x - E[x0 | x_t = x]) / t.	brainzap::09-architectures::11-flow-matching
+GCN layer formula (Kipf and Welling)	H' = σ(Â H W + b), with Â = D̃^(-1/2) (A + I) D̃^(-1/2).	brainzap::09-architectures::12-graph-neural-networks
+Edge index convention	A 2×m tensor; column (u, v) means u sends a message to v. Undirected edges appear in both directions.	brainzap::09-architectures::12-graph-neural-networks
+Permutation equivariance of a GNN layer	Renumbering the nodes only renumbers the output rows, because aggregation (sum, mean, max) ignores neighbour order.	brainzap::09-architectures::12-graph-neural-networks
+Over-smoothing	Repeated application of Â drives all node features toward one direction (proportional to sqrt(d̃)), losing information that distinguishes nodes.	brainzap::09-architectures::12-graph-neural-networks
+Why sum aggregation is more expressive than mean or max	Sum keeps the multiset's size and multiplicities; mean and max cannot count identical neighbours.	brainzap::09-architectures::12-graph-neural-networks
+Expressiveness limit of message-passing GNNs	They cannot distinguish graphs that the 1-dimensional Weisfeiler-Leman colour-refinement test cannot (Xu et al. 2019); GIN reaches this bound.	brainzap::09-architectures::12-graph-neural-networks
+Cost of message passing on an edge list vs dense A @ H	O(m f) for m edges and f features, versus O(n² f) dense.	brainzap::09-architectures::12-graph-neural-networks
+Graph attention (GAT) weights	A softmax over a node's neighbours of LeakyReLU(aᵀ[W h_u ‖ W h_v]); the weights replace the fixed 1/sqrt(d̃_u d̃_v).	brainzap::09-architectures::12-graph-neural-networks
+Continuous SSM	x'(t) = A x(t) + B u(t), y(t) = C x(t) + D u(t).	brainzap::09-architectures::13-state-space-models
+Zero-order-hold discretization	Abar = exp(delta A), Bbar = A^-1 (exp(delta A) - I) B. Exact when u is constant between samples.	brainzap::09-architectures::13-state-space-models
+Recurrent view of an SSM	x_k = Abar x_{k-1} + Bbar u_k, y_k = C x_k + D u_k: constant memory per step, used for generation.	brainzap::09-architectures::13-state-space-models
+Convolutional view of an SSM	y = K * u + D u with K_j = C Abar^j Bbar; applied by FFT in O(L log L), used for parallel training.	brainzap::09-architectures::13-state-space-models
+Condition for a stable SSM	All eigenvalues of A have negative real part; then Abar = exp(delta A) has all eigenvalues inside the unit circle.	brainzap::09-architectures::13-state-space-models
+HiPPO	A specific state matrix A for which the state holds coefficients of a polynomial approximation of the input history (Gu et al. 2020); used to initialise S4.	brainzap::09-architectures::13-state-space-models
+What makes an SSM selective (Mamba)?	delta, B and C are functions of the current input token; A stays fixed and diagonal. This loses the single convolution kernel.	brainzap::09-architectures::13-state-space-models
+Parallel scan identity	h_t = a_t h_{t-1} + b_t composes associatively: (a2, b2) after (a1, b1) = (a2 a1, a2 b1 + b2).	brainzap::09-architectures::13-state-space-models
+Effect of delta in a selective SSM	Large delta: forget the old state and write the token. Small delta: keep the state and skip the token.	brainzap::09-architectures::13-state-space-models
 The order of a deep-learning project	Data and splits, baselines, sanity checks (initial loss, overfit one batch), learning rate, first run, ablations over seeds, final test once, error analysis.	brainzap::09-architectures::14-capstone-train-from-scratch
 Validation vs test	Validation: for decisions (learning rate, regularization, model choice). Test: one report at the end.	brainzap::09-architectures::14-capstone-train-from-scratch
 Initial loss for C balanced classes	About ln C (ln 10 = 2.303 for digits); far from that means a bug or a bad initialization.	brainzap::09-architectures::14-capstone-train-from-scratch
@@ -944,6 +977,26 @@ What SGNS implicitly factorizes (Levy and Goldberg 2014)	The shifted PMI matrix:
 GloVe objective	Σ over X_ij > 0 of f(X_ij) (w_i · w̃_j + b_i + b̃_j − log X_ij)², with f(x) = min(1, (x/100)^0.75).	brainzap::10-applied-domains::05-word-embeddings
 PPMI	max(0, log[P(w,c) / (P(w) P(c))]): PMI with negative and undefined (unseen) values set to 0.	brainzap::10-applied-domains::05-word-embeddings
 3CosAdd analogy rule	For a : b :: c : ?, return argmax over d not in {a, b, c} of cos(d, b̂ − â + ĉ).	brainzap::10-applied-domains::05-word-embeddings
+Nyquist frequency	sr / 2: the highest frequency a signal sampled at sr Hz can represent. A tone at f aliases to |f - sr*round(f/sr)|.	brainzap::10-applied-domains::06-speech-and-audio
+Spacing of FFT bins and duration of a frame	Bins are sr / n_fft Hz apart; a frame lasts n_fft / sr seconds. The product is 1.	brainzap::10-applied-domains::06-speech-and-audio
+Spectral leakage and the window	Cutting a frame abruptly smears a tone across bins. A Hann window w[m] = 0.5 - 0.5 cos(2 pi m / n) reduces far-away leakage.	brainzap::10-applied-domains::06-speech-and-audio
+Mel scale formula (HTK)	mel(f) = 2595 log10(1 + f / 700); about linear below 1 kHz, logarithmic above.	brainzap::10-applied-domains::06-speech-and-audio
+Steps from waveform to log-mel spectrogram	Frame and window, FFT, power |X|^2, multiply by the mel filterbank, take the log.	brainzap::10-applied-domains::06-speech-and-audio
+MFCC	The first ~13 coefficients of a DCT-II of each log-mel frame; they describe the spectral envelope.	brainzap::10-applied-domains::06-speech-and-audio
+CTC collapse map B	Merge repeated symbols, then remove blanks: B(a a blank a b b) = (a a b).	brainzap::10-applied-domains::06-speech-and-audio
+CTC probability of a label sequence	p(l|x) = sum over all paths pi with B(pi) = l of the product over frames of y_t(pi_t), computed by a forward DP in O(T L).	brainzap::10-applied-domains::06-speech-and-audio
+Why does CTC need a blank between repeated labels?	Without it, consecutive equal labels would merge in the collapse; the blank separates them, so T >= L + number of adjacent repeats.	brainzap::10-applied-domains::06-speech-and-audio
+Best-path CTC decoding	Take the argmax class in every frame and collapse. It is cheap but not always the most probable label sequence.	brainzap::10-applied-domains::06-speech-and-audio
+Why does a linear model on concatenated features fail at 'do these agree?'	It computes w.x + v.y, a sum of a function of x and a function of y, so it cannot represent interactions. Add an outer product, MLP or attention.	brainzap::10-applied-domains::07-multimodal-models
+Symmetric InfoNCE (CLIP) loss	Average of row and column cross-entropies of the N x N matrix s_ij = scale * cos(image_i, text_j), with the diagonal as correct answers.	brainzap::10-applied-domains::07-multimodal-models
+Value of the InfoNCE loss when all logits are equal	log N.	brainzap::10-applied-domains::07-multimodal-models
+Gradient of the row loss with respect to logit s_ij	(softmax(s_i)_j - [i = j]) / N: raises the match, lowers wrong options in proportion to their probability.	brainzap::10-applied-domains::07-multimodal-models
+Mutual-information bound from InfoNCE	I(x; y) >= log N - L (van den Oord et al. 2018); can never exceed log N.	brainzap::10-applied-domains::07-multimodal-models
+Sigmoid (SigLIP) loss	-(1/N) sum_ij log sigmoid(z_ij (t cos_ij + b)), z = +1 on the diagonal and -1 elsewhere: an independent binary decision per pair.	brainzap::10-applied-domains::07-multimodal-models
+Zero-shot classification with CLIP	Embed one text prompt per class; predict the class whose text embedding is most similar to the image embedding. No classifier training.	brainzap::10-applied-domains::07-multimodal-models
+Prefix-token VLM (LLaVA)	Vision encoder -> projector -> image tokens placed before the text tokens of a language model; ordinary self-attention fuses them.	brainzap::10-applied-domains::07-multimodal-models
+Gated cross-attention (Flamingo)	Frozen LM layers get extra cross-attention to image tokens, scaled by tanh(g) with g starting at 0 so the LM starts unchanged.	brainzap::10-applied-domains::07-multimodal-models
+Query resampler / Q-Former	K learned query vectors cross-attend to image features and output exactly K tokens, a fixed-size bottleneck for the language model.	brainzap::10-applied-domains::07-multimodal-models
 Exploration versus exploitation	Exploit: take the action that looks best now. Explore: try other actions to learn whether they are better. Every RL agent must balance the two.	brainzap::11-reinforcement-learning::01-bandits
 Pseudo-regret after T steps	R_T = T*mu_star - E[sum mu(A_t)] = sum over arms of gap(a) * E[N_a(T)].	brainzap::11-reinforcement-learning::01-bandits
 Incremental mean update	Q_n = Q_{n-1} + (1/n)(R_n - Q_{n-1}). With a constant step alpha instead of 1/n, it becomes an exponential recency-weighted average.	brainzap::11-reinforcement-learning::01-bandits
@@ -987,6 +1040,36 @@ What a baseline buys	Lower variance: it turns 'good' into 'better than expected 
 Exact gradient on a softmax bandit	dJ/dtheta_k = pi_k (mu_k - J), with J = sum_a pi_a mu_a.	brainzap::11-reinforcement-learning::06-policy-gradients
 REINFORCE: strengths and weaknesses	Unbiased, no model or value function needed. High variance, needs full episodes, and is on-policy.	brainzap::11-reinforcement-learning::06-policy-gradients
 Return-to-go vs full return	Both unbiased; rewards before step t add only noise to the score of A_t, so the return-to-go has lower variance.	brainzap::11-reinforcement-learning::06-policy-gradients
+Actor and critic	The actor is the policy pi_theta(a | s). The critic is a value function V_phi(s) used to build baselines and advantages.	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+Advantage	A_pi(s, a) = Q_pi(s, a) - V_pi(s): how much better action a is than the policy's average action in s.	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+TD error	delta_t = R_{t+1} + gamma V(S_{t+1}) - V(S_t); with an exact critic its conditional mean is the advantage.	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+GAE	A_t = sum_l (gamma lambda)^l delta_{t+l}, computed backwards by A_t = delta_t + gamma lambda A_{t+1}. lambda = 0: TD error; lambda = 1: G_t - V(S_t).	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+Effect of lambda	Small lambda: low variance, more bias from critic errors. Large lambda: less bias, more variance.	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+Truncation vs termination	Terminal state: bootstrap value 0. Time-limit cut-off: bootstrap with V(S_T), because the task did not really end.	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+PPO clipped objective	E[min(r A, clip(r, 1 - eps, 1 + eps) A)] with r = pi_new(a | s) / pi_old(a | s).	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+When the PPO gradient is zero	A > 0 and r > 1 + eps, or A < 0 and r < 1 - eps: the move in the favoured direction has already gone far enough.	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+What the PPO clip does not do	It does not bound the KL divergence or keep ratios inside the range; it only removes the incentive to move further. Monitor clip fraction and approximate KL.	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+Approximate KL in PPO logs	mean(log pi_old(a | s) - log pi_new(a | s)) over actions sampled from pi_old, an unbiased estimate of KL(pi_old || pi_new).	brainzap::11-reinforcement-learning::07-actor-critic-and-ppo
+Model (in RL)	A predictor of the environment's response: from (s, a) it gives the next state (or its distribution) and the reward.	brainzap::11-reinforcement-learning::08-model-based-rl
+Background vs decision-time planning	Background (Dyna): extra value updates on simulated transitions between real steps. Decision-time (MCTS, MPC): look ahead from the current state to choose one action, then discard the search.	brainzap::11-reinforcement-learning::08-model-based-rl
+Dyna-Q step	Real action, Q-learning update, store (r, s', done) in the model, then n Q-learning updates on random previously experienced pairs using the model.	brainzap::11-reinforcement-learning::08-model-based-rl
+Dyna-Q with n = 0	One-step Q-learning.	brainzap::11-reinforcement-learning::08-model-based-rl
+Count model	P_hat(s' | s, a) = N(s, a, s') / N(s, a); R_hat is the mean observed reward. Row error shrinks like 1 / sqrt(N).	brainzap::11-reinforcement-learning::08-model-based-rl
+Value error from model error	||V_hat - V|| <= (eps_r + gamma eps_P ||V||) / (1 - gamma): amplified by the effective horizon 1 / (1 - gamma).	brainzap::11-reinforcement-learning::08-model-based-rl
+Dyna-Q+ bonus	Planned reward r + kappa sqrt(tau), with tau the steps since the pair was last tried in the real environment; it makes the agent re-test neglected pairs.	brainzap::11-reinforcement-learning::08-model-based-rl
+Compounding model error	k-step predictions chain one-step errors. For x' = a x the error is |a^k - a_hat^k| |x0|, geometric in k when the system is unstable.	brainzap::11-reinforcement-learning::08-model-based-rl
+Random-shooting MPC	Sample many action sequences, score them with the model, execute the first action of the best one, re-plan at the next step.	brainzap::11-reinforcement-learning::08-model-based-rl
+Risk of planning with a learned model	The planner can exploit the model's errors, optimising for a world that does not exist; keep horizons short, re-plan, and measure rollout error.	brainzap::11-reinforcement-learning::08-model-based-rl
+Offline RL	Learn a policy from a fixed dataset of logged transitions, with no further interaction with the environment.	brainzap::11-reinforcement-learning::09-offline-rl
+Behaviour policy	The policy that generated the logged data (often written beta).	brainzap::11-reinforcement-learning::09-offline-rl
+Extrapolation error	Q-values at state-actions the data never contain are unconstrained guesses; the max in the Bellman target selects the largest error and bootstraps it into other values.	brainzap::11-reinforcement-learning::09-offline-rl
+Behaviour cloning	Supervised learning of the logged action from the state. Ignores rewards, can at best match the behaviour, and compounds errors with the horizon.	brainzap::11-reinforcement-learning::09-offline-rl
+Compounding error of BC	If each step goes wrong with probability eps and the agent is then lost, expected cost over T steps is sum_t (1 - (1 - eps)^t), about eps T^2 / 2.	brainzap::11-reinforcement-learning::09-offline-rl
+Fitted Q iteration	Repeat: build targets r + gamma (1 - done) max_a' Q_k(s', a') on the logged data, then regress a new Q on them. With a table it is value iteration on the empirical model.	brainzap::11-reinforcement-learning::09-offline-rl
+CQL(H) loss (discrete actions)	Bellman error + alpha * mean( logsumexp_a Q(s, a) - Q(s, a_data) ): push down all Q-values (more for large ones), push up the logged action.	brainzap::11-reinforcement-learning::09-offline-rl
+CQL penalty as cross-entropy	logsumexp_a Q(s, a) - Q(s, a_D) = cross-entropy of softmax(Q) with label a_D: a behaviour-cloning loss on Q-values.	brainzap::11-reinforcement-learning::09-offline-rl
+Cost of conservatism	Too large an alpha makes Q reflect data frequency rather than reward, and the policy collapses toward the behaviour policy.	brainzap::11-reinforcement-learning::09-offline-rl
+Other offline remedies	BCQ restricts the max to actions likely under the behaviour; IQL fits values using only logged actions (expectile regression).	brainzap::11-reinforcement-learning::09-offline-rl
 Chain rule for a language model	P(x1..xT) = product over t of P(x_t | x_<t). Exact; next-token prediction is enough to model text.	brainzap::12-llms::01-language-modeling
 n-gram (Markov) assumption	P(x_t | x_<t) is approximated by P(x_t | the previous n-1 symbols).	brainzap::12-llms::01-language-modeling
 Add-k smoothing formula	P(c | h) = (count(h, c) + k) / (count(h) + k*V).	brainzap::12-llms::01-language-modeling
