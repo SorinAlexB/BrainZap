@@ -1,0 +1,45 @@
+# Self-check for chapter 14.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Your sweep table is sorted by validation loss and the top row has lr = 2.0, but other runs with lr = 2.0 are among the worst. What is the best next step?"
+    choices: ["Ship lr = 2.0, since the best run is the best", "Group runs by parameters ignoring the seed and compare mean and standard deviation over seeds", "Delete the bad runs from the tracker", "Rerun only the top row"]
+    answer: 1
+    why: "The best single run is the minimum of noisy draws and is biased towards luck. Aggregating over seeds shows the setting is unstable. Deleting bad runs removes exactly the evidence you need, and rerunning the top row with the same seed repeats the same lucky number."
+  - q: "Why is each metric value appended to a file as one line of JSON, instead of rewriting one big file at the end of the run?"
+    choices: ["JSON lines are smaller", "It makes the metrics immutable", "A crash then loses at most the last line, and the record exists while the run is still going", "Appending is required by the filesystem"]
+    answer: 2
+    why: "Appending is cheap and the data written so far survives a crash. A file written only at the end is lost if the run dies, which is when you most need it."
+  - q: "A tracker's run.json is replaced through a temporary file followed by os.replace. What does that prevent?"
+    choices: ["A reader (or a crash) seeing a half-written file", "Two runs sharing an id", "Parameters being changed", "Floating-point differences"]
+    answer: 0
+    why: "os.replace swaps the file in one step, so readers see the old or the new content. Unique ids come from mkdir; write-once parameters come from a check in log_param."
+  - q: "Why does the tracker refuse to change a parameter that was already logged for a run?"
+    choices: ["To save disk space", "Because parameters must be integers", "Because metrics depend on parameter order", "Because a record that can be edited afterwards may disagree with what actually ran"]
+    answer: 3
+    why: "The point of a record is to be trusted later. If a parameter can change after the run, the table no longer describes the run."
+  - q: "reproduce() re-runs a recorded run on another machine and the validation loss differs in the 7th decimal. What does that tell you?"
+    choices: ["The tracker failed to store the seed", "Nothing is wrong: summation order and library versions change the last bits, so compare with a tolerance and diff the environment records", "The parameters were logged wrongly", "The run must be discarded"]
+    answer: 1
+    why: "Floating-point addition is not associative, so bit-exact repeatability is only expected on the same machine and software. Across setups, use a stated tolerance and use the environment diff to explain the gap."
+  - q: "A run raises an exception halfway through. What should the tracker do?"
+    choices: ["Delete the run directory", "Leave the status as RUNNING", "Mark it FAILED with the error text and let the exception propagate", "Mark it FINISHED so the table stays complete"]
+    answer: 2
+    why: "A run stuck at RUNNING is indistinguishable from a live one; FINISHED would put a broken run into comparisons. FAILED with the error keeps the evidence and keeps it out of the default comparison."
+  - q: "You pick the epoch with the best accuracy on the test set and log that as the run's metric. What is wrong?"
+    choices: ["The test set was used for selection, so the logged number is optimistic; select on validation data and look at test once", "Nothing, it is the best epoch", "Accuracy should be summarised by its minimum", "Epochs cannot be selected"]
+    answer: 0
+    why: "Any choice made by looking at a set makes that set part of training. The test metric is an honest estimate only if nothing was tuned on it."
+cards:
+  - front: "Five parts of a run record"
+    back: "Parameters, seed, metric history, artifacts with digests, and the environment (versions, code version)."
+  - front: "Why compare configurations by mean and std over seeds, not by best run"
+    back: "The minimum over noisy runs is biased low; the mean and spread over several seeds describe the setting."
+  - front: "Why claim run ids with os.mkdir"
+    back: "mkdir either creates the directory or fails, so two processes can never get the same run id."
+  - front: "Atomic file replace pattern"
+    back: "Write to a temporary file, then os.replace it over the target; readers see the old or new file, never half of one."
+  - front: "What a context manager adds to a tracked run"
+    back: "The run is always closed: FINISHED on success, FAILED with the error text on exception, and the exception is not swallowed."
+  - front: "Reproducing a recorded run"
+    back: "Re-run the training function with the recorded parameters and seed, then compare metrics: exact on one machine, within a tolerance elsewhere."
+  - front: "Pareto front"
+    back: "The runs not dominated by any other: no other run is at least as good on every metric and strictly better on one."

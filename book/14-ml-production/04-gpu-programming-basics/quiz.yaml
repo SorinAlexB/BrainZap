@@ -1,0 +1,53 @@
+# Self-check for chapter 14.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A kernel does 2 FLOP per element and moves 12 bytes per element on a device whose ridge point is 200 FLOP/byte. What limits it?"
+    choices: ["Compute: the device has too few FLOP/s", "Neither, small kernels are free", "Memory bandwidth: its intensity (1/6 FLOP/byte) is far below the ridge", "The number of warps"]
+    answer: 2
+    why: "Intensity 2/12 = 1/6 is far left of the ridge, so the time is bytes divided by bandwidth. Faster arithmetic would change nothing; moving fewer bytes would."
+  - q: "Why is generating one token at a time (batch size 1) with a large language model usually memory-bandwidth-bound?"
+    choices: ["Every weight is read once and used for about 2 FLOPs, so intensity is about 1 FLOP/byte", "The attention softmax is slow", "GPUs cannot multiply a matrix by a vector", "The vocabulary is large"]
+    answer: 0
+    why: "A matrix-vector product reuses nothing. Time per token is at least the bytes of weights over the bandwidth, which is why quantization and batching speed up serving."
+  - q: "In CUDA, thread t of block b in a 1-D launch with blockDim.x = 256 handles which element of a vector?"
+    choices: ["t", "b + t", "b * t", "b * 256 + t"]
+    answer: 3
+    why: "The global index is blockIdx.x * blockDim.x + threadIdx.x. Threads in different blocks have the same threadIdx.x but different block offsets."
+  - q: "The 32 threads of a warp read 32 consecutive float32 values. A second kernel has each thread read element 32 * t. How do their memory costs compare?"
+    choices: ["The same", "The second moves about 8 times more bytes for the same useful data", "The second is faster because the accesses are spread out", "The second needs shared memory"]
+    answer: 1
+    why: "Consecutive reads share 4 sectors of 32 bytes. Strided reads put every thread in its own sector, 32 sectors for 128 useful bytes."
+  - q: "Tiling a matmul with T x T tiles in shared memory reduces global loads by a factor of about"
+    choices: ["T squared", "log T", "T", "It does not change global loads, only speed"]
+    answer: 2
+    why: "Naive loads 2n^3; tiled 2n^3 / T, because every loaded element is reused T times by the block."
+  - q: "Fusing three elementwise operations on one tensor into a single kernel reduces global memory traffic by about"
+    choices: ["3x, since intermediates stay in registers", "1x, nothing changes", "9x", "It only helps compute-bound kernels"]
+    answer: 0
+    why: "Unfused: each stage reads and writes the tensor, 3 reads and 3 writes. Fused: one read and one write. The gain applies to memory-bound chains."
+  - q: "A running sum of 1.0s is kept in float16. Where does it stop growing, and why?"
+    choices: ["At 65504, the largest float16", "At 2048, where the spacing between floats reaches 2 and 2048 + 1 rounds back", "It never stops", "At 1024, the exponent limit"]
+    answer: 1
+    why: "11 bits of precision: above 2^11 = 2048 the spacing is 2, so adding 1 is a tie that rounds to even. 65504 is the overflow limit, a different matter."
+  - q: "Why does float16 training usually need loss scaling while bfloat16 training usually does not?"
+    choices: ["bfloat16 has more precision", "bfloat16 is computed in float32", "float16 cannot represent negative numbers", "float16 has a much narrower exponent range, so small gradients underflow; bfloat16 has float32's range"]
+    answer: 3
+    why: "float16's smallest subnormal is about 6e-8 while bfloat16 reaches about 1e-40. bfloat16 has fewer precision bits (8 versus 11), so more precision is the wrong reason."
+cards:
+  - front: "Arithmetic intensity"
+    back: "FLOP performed divided by bytes moved to and from main memory (FLOP/byte)."
+  - front: "Roofline bound"
+    back: "time >= max(F / peak_FLOPs, B / bandwidth); attainable FLOP/s = min(peak, bandwidth x intensity)."
+  - front: "Ridge point"
+    back: "peak FLOP/s divided by bandwidth: the intensity above which a kernel can be compute-bound (about 200 for the chapter's A100 figures)."
+  - front: "Global thread index in 1-D CUDA"
+    back: "i = blockIdx.x * blockDim.x + threadIdx.x, usually guarded by if (i < n)."
+  - front: "Warp"
+    back: "A group of 32 threads that execute one instruction together; divergent branches inside a warp run one after the other."
+  - front: "Global-load reduction from tiling with T x T tiles"
+    back: "2n^3 loads become 2n^3 / T, because each loaded element is reused T times from shared memory."
+  - front: "Why fuse kernels"
+    back: "Each unfused stage writes and re-reads its tensor from global memory; fusing s memory-bound stages cuts traffic by up to s."
+  - front: "float16 vs bfloat16"
+    back: "float16: 5 exponent, 10 mantissa bits, max 65504, needs loss scaling. bfloat16: 8 exponent, 7 mantissa bits, float32 range, coarser."
+  - front: "Mixed precision recipe"
+    back: "Compute in 16 bits, accumulate in fp32, keep fp32 master weights, and (float16) scale the loss dynamically, skipping steps with inf/NaN."
