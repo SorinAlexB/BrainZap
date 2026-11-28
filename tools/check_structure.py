@@ -92,7 +92,8 @@ def main() -> int:
     for md in ROOT.rglob("*.md"):
         if any(p in md.parts for p in (".git", "venv", ".venv", "node_modules")):
             continue
-        for target in LINK.findall(md.read_text(encoding="utf-8")):
+        text = re.sub(r"^```.*?^```", "", md.read_text(encoding="utf-8"), flags=re.S | re.M)
+        for target in LINK.findall(text):
             if re.match(r"^(https?:|mailto:|#)", target):
                 continue
             path = target.split("#")[0]

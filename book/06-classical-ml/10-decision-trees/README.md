@@ -483,7 +483,7 @@ Five resamples of the same data give three different root features, thresholds t
 
 ### Missing values and categories
 
-Since version 1.3, scikit-learn's trees accept `NaN`: at each split the learner tries sending the missing values left and right and keeps the better option. Categorical features must still be encoded as numbers first (chapter [5.4](../../05-data-science/04-feature-engineering/README.md)). An integer code imposes an arbitrary order, which a tree can still split usefully with enough depth; one-hot encoding a feature with many categories spreads it over many weak binary columns.
+Since version 1.3, scikit-learn's trees accept `NaN`: at each split the learner tries sending the missing values left and right and keeps the better option. Categorical features must still be encoded as numbers first (chapter [5.4](../../05-data-science/05-feature-engineering/README.md)). An integer code imposes an arbitrary order, which a tree can still split usefully with enough depth; one-hot encoding a feature with many categories spreads it over many weak binary columns.
 
 ## Common mistakes
 
