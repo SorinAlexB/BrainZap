@@ -1,0 +1,75 @@
+# Self-check for chapter 5.8. `answer` is the 0-based index of the right choice.
+quiz:
+- q: You process a huge file in batches and want the overall mean of a column. Which per-batch summary lets you compute it exactly?
+  choices:
+  - The batch minimum and maximum
+  - The batch count and the batch sum
+  - The batch mean only
+  - The batch median
+  answer: 1
+  why: Total sum divided by total count is the overall mean. Averaging the batch means is wrong whenever batches have different sizes.
+- q: Why can you not compute the exact median of a huge column by taking the median of each batch's median?
+  choices:
+  - 'The median is not a decomposable aggregate: no small per-part summary merges to the exact answer'
+  - Batches are always the same size
+  - Median needs a GPU
+  - Medians cannot be computed in Python
+  answer: 0
+  why: 'Counter-example: parts [1, 2, 100] and [3, 4, 5, 6] have medians 2 and 4.5, whose average 3.25 differs from the true median of the seven values, 4. Exact medians need a sort or an approximate sketch.'
+- q: A query filters on event_date >= '2024-01-07' over a dataset partitioned into one folder per day. What does partition pruning do?
+  choices:
+  - Skips the folders whose date cannot satisfy the filter, without opening their files
+  - Deletes the old folders
+  - Converts the dates to strings
+  - Sorts the rows inside each folder
+  answer: 0
+  why: The date is in the folder name, so the engine decides from the path alone which files can contain matching rows.
+- q: In a distributed group-by, what is the purpose of a combiner (partial aggregation before the shuffle)?
+  choices:
+  - It increases the number of reducers
+  - It removes duplicate keys from the input
+  - It sorts the final output
+  - It reduces the amount of data sent across the network, and is valid when the reduce operation is associative and commutative
+  answer: 3
+  why: Each mapper first merges its own records per key, so only one pair per key and mapper is shuffled. In the chapter, 400,000 pairs became 40.
+- q: One country holds 30% of all rows and the group-by key is country. What problem can this cause in a cluster?
+  choices:
+  - The join becomes a broadcast join
+  - 'Data skew: the task for that key does far more work than the others and the whole stage waits for it'
+  - The result becomes non-deterministic
+  - Parquet cannot store the key
+  answer: 1
+  why: Hash partitioning sends all rows of a key to one task, so a heavy key creates a straggler regardless of how many machines you add.
+- q: Which is the strongest reason to try DuckDB on Parquet files before setting up a Spark cluster?
+  choices:
+  - DuckDB uses less SQL
+  - Clusters are always cheaper
+  - Spark cannot read Parquet
+  - A single machine with a columnar, vectorised engine handles surprisingly large data without a network shuffle
+  answer: 3
+  why: A shuffle sends data over a network, far slower than memory. If one machine suffices, you avoid that cost and the operational complexity.
+- q: A Spark job calls events.where(...).groupBy('country').agg(...) but nothing is read until result.write is called. Why?
+  choices:
+  - Transformations are lazy; the plan is only executed when an action asks for a result, letting the optimiser rewrite it
+  - Spark reads data in the background
+  - write is the only function that reads data
+  - Spark is broken until write
+  answer: 0
+  why: Lazy evaluation builds a DAG of transformations first, which enables pushing filters into the scan and choosing the join and aggregate strategy.
+cards:
+- front: Decomposable aggregate
+  back: 'One with a small per-part summary and a merge operation that gives the exact result for the whole: count, sum, min, max, mean (count, sum), variance (count, mean, M2).'
+- front: Merge of two variance summaries (n, mean, M2)
+  back: n = na + nb; mean = mean_a + d*nb/n with d = mean_b - mean_a; M2 = M2_a + M2_b + d^2 * na * nb / n.
+- front: Projection pushdown vs predicate pushdown
+  back: 'Projection: read only the needed columns. Predicate: use the filter (partition names, min/max statistics) to skip files and row groups.'
+- front: Partition pruning
+  back: Skipping whole folders or files whose partition values cannot satisfy the query's filter.
+- front: Narrow vs wide transformation (Spark)
+  back: 'Narrow: each output partition depends on one input partition (filter, map). Wide: needs data from many partitions, so a shuffle (group by, join, sort).'
+- front: Combiner (map-side aggregation)
+  back: Partial aggregation on each mapper before the shuffle; valid for associative, commutative reductions; shrinks network traffic.
+- front: Broadcast join
+  back: Send a small table to every worker so that the large table does not have to be shuffled.
+- front: External sort
+  back: Sort chunks that fit in memory into runs on disk, then k-way merge the runs.

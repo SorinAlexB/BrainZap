@@ -1,0 +1,47 @@
+# Self-check for chapter 4.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A knowledge base uses 20 propositional symbols. How many models does a truth-table entailment check enumerate in the worst case?"
+    choices: ["20", "400", "about one million (2^20)", "20 factorial"]
+    answer: 2
+    why: "Each symbol is true or false independently, so there are 2^20 = 1,048,576 models. This is why model checking does not scale and why resolution and SAT solvers matter."
+  - q: "Which statement is true of the formula P => Q?"
+    choices: ["It is false whenever P is false", "It is true whenever P is false", "It means P causes Q", "It is equivalent to Q => P"]
+    answer: 1
+    why: "P => Q is ~P | Q, so it is true in every model where P is false. The converse Q => P is a different formula, and implication says nothing about causation."
+  - q: "To prove KB |= alpha by resolution, which set of clauses do you show to be contradictory?"
+    choices: ["KB alone", "KB together with alpha", "KB together with ~alpha", "alpha together with ~alpha"]
+    answer: 2
+    why: "KB |= alpha exactly when KB & ~alpha has no model; resolution derives the empty clause from it."
+  - q: "Resolving the clauses (A | B) and (~A | C) gives which clause?"
+    choices: ["B | C", "A | ~A", "B & C", "The empty clause"]
+    answer: 0
+    why: "A and ~A are the complementary pair; the rest of both clauses is joined. Resolving on one pair at a time is a standard slip: A | ~A is a tautology, not a useful resolvent."
+  - q: "Your rules cannot prove 'ice' from the facts. Which conclusion is justified?"
+    choices: ["KB entails ~ice", "KB does not entail ice, and may entail neither ice nor ~ice", "ice is false in the real world", "The rules are inconsistent"]
+    answer: 1
+    why: "Failing to derive a fact only shows that the KB does not entail it. Treating that as falsehood is the closed-world assumption, which databases and Prolog adopt on purpose and logic does not."
+  - q: "Why is forward chaining over definite clauses linear in the size of the knowledge base?"
+    choices: ["It skips rules that look irrelevant", "Each rule keeps a count of unknown premises and each symbol is processed once", "It uses a truth table of size n", "It only handles rules with one premise"]
+    answer: 1
+    why: "When a symbol becomes known it decrements the counters of the rules that mention it, once. A rule fires when its counter reaches zero."
+  - q: "What does first-order logic add over propositional logic that makes entailment only semidecidable?"
+    choices: ["Negation", "Quantifiers, predicates and function symbols over possibly infinite domains", "More connectives", "Larger truth tables"]
+    answer: 1
+    why: "With quantifiers and functions, the set of possible proofs is unbounded. A proof is found if one exists, but no procedure can always report that none exists."
+cards:
+  - front: "KB entails alpha (KB |= alpha)"
+    back: "alpha is true in every model in which KB is true."
+  - front: "Entailment as unsatisfiability"
+    back: "KB |= alpha if and only if KB & ~alpha is unsatisfiable."
+  - front: "Conjunctive normal form (CNF)"
+    back: "A conjunction of clauses; each clause is a disjunction of literals."
+  - front: "Resolution rule"
+    back: "From (X | l) and (Y | ~l) derive (X | Y). Deriving the empty clause shows a contradiction."
+  - front: "Definite clause"
+    back: "p1 & ... & pk => q: exactly one positive literal. Forward and backward chaining are complete for them."
+  - front: "Forward vs backward chaining"
+    back: "Forward: data-driven, derives everything entailed. Backward: goal-driven, touches only rules relevant to the query."
+  - front: "Unification"
+    back: "Finding a substitution of terms for variables that makes two expressions identical, e.g. Parent(x, bob) and Parent(ann, y) with {x/ann, y/bob}."
+  - front: "Sound vs complete inference"
+    back: "Sound: derives only entailed sentences. Complete: derives every entailed sentence."

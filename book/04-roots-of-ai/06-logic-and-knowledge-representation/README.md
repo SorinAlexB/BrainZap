@@ -99,7 +99,7 @@ Propositional logic cannot say "every patient with a fever and a stiff neck need
 - **predicates** that state relations: `Parent(ann, bob)`;
 - **quantifiers**: ∀x (for all x) and ∃x (there exists x).
 
-So `∀x ∀y ∀z Parent(x, y) ∧ Parent(y, z) ⇒ Grandparent(x, z)` covers every family at once. Inference uses the same ideas with one new ingredient, **unification**: finding a substitution of terms for variables that makes two expressions identical. `Parent(x, bob)` and `Parent(ann, y)` unify with {x/ann, y/bob}. Resolution with unification is complete for FOL ([Robinson 1965](#references)), but there is a price: entailment in FOL is only **semidecidable**. If KB ⊨ α, a proof will be found eventually; if not, the search may run forever, and no algorithm can always tell which case it is in (Church and Turing, 1936). Practical systems restrict the language: Prolog and Datalog use Horn clauses, and description logics (the basis of the OWL ontology language) trade expressiveness for decidable reasoning.
+So `∀x ∀y ∀z Parent(x, y) ∧ Parent(y, z) ⇒ Grandparent(x, z)` covers every family at once. Inference uses the same ideas with one new ingredient, **unification**: finding a substitution of terms for variables that makes two expressions identical. `Parent(x, bob)` and `Parent(ann, y)` unify with {x/ann, y/bob}. Resolution with unification is refutation-complete for FOL ([Robinson 1965](#references)), but there is a price: entailment in FOL is only **semidecidable**. If KB ⊨ α, a proof will be found eventually; if not, the search may run forever, and no algorithm can always tell which case it is in (Church and Turing, 1936). Practical systems restrict the language: Prolog and Datalog use Horn clauses, and description logics (the basis of the OWL ontology language) trade expressiveness for decidable reasoning.
 
 ### Knowledge representation
 
@@ -142,8 +142,7 @@ Expected output:
 
 ```text
 ('iff', 'A', ('and', ('not', 'A'), ('not', 'B')))
-A <=> ~A & ~B
- | symbols: ['A', 'B']
+A <=> ~A & ~B | symbols: ['A', 'B']
 P=True  Q=True   P => Q is True
 P=True  Q=False  P => Q is False
 P=False Q=True   P => Q is True
@@ -295,12 +294,12 @@ for r, a, b in proof_from_trace(trace):
 Expected output:
 
 ```text
-clauses of KB & ~B: ['~A', 'A | ~B', 'A | B', '~B']
+clauses of KB & ~B: ['~A', '~A | ~B', 'A | B', '~B']
 A      from  ~B  and  A | B
 {}     from  A  and  ~A
 ```
 
-Read the proof in words: suppose B is a knave (¬B). The KB says at least one of them is a knight (A ∨ B), so A is a knight. But the KB also says A is not a knight. Contradiction, so B is a knight. The clause list holds a surprise: `to_cnf` printed ¬A ∨ ¬B as `A | ~B`? No: look again. It printed `A | ~B`, and that is a different clause from the one in Step 3. It is there because negating the query *before* conversion changes nothing in the KB; the clause comes from... it does not. See the note below.
+Read the proof in words: suppose B is a knave (¬B). The KB says at least one of them is a knight (A ∨ B), so A is a knight. But the KB also says A is not a knight (¬A). Contradiction, so B is a knight. The first two clauses of the list come from the KB's `A => ~A & ~B` half, the third from `~A & ~B => A`, and the fourth is the negated query.
 
 ### Step 5: forward and backward chaining
 
