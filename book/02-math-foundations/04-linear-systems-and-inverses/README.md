@@ -24,7 +24,7 @@ Add them: 2x = 4, so x = 2, then y = 1. That move, combining equations to elimin
 - **Row picture.** Each equation is a line in the plane. The solution is where the lines cross, (2, 1).
 - **Column picture.** Write the system as x·(1, 1) + y·(1, −1) = (3, 1). Find the combination of the column vectors that reaches the right-hand side: 2·(1, 1) + 1·(1, −1) = (3, 1).
 
-Two lines in a plane either cross once (one solution), are parallel (no solution), or are the same line (infinitely many). The same three cases hold for n equations in n unknowns, and the determinant from [2.3](../03-matrices-and-linear-maps/README.md) tells them apart: det A ≠ 0 means exactly one solution.
+Two lines in a plane either cross once (one solution), are parallel (no solution), or are the same line (infinitely many). The same three cases hold for n equations in n unknowns, and the determinant from [2.3](../03-matrices-and-linear-maps/README.md) tells them apart: det A ≠ 0 means exactly one solution, while det A = 0 means none or infinitely many, depending on **b**.
 
 ## The idea, precisely
 
@@ -79,7 +79,7 @@ A tiny pivot is worse, because nothing crashes. Take
 
 Without swapping, the multiplier is 1/1e-20 = 10²⁰, and row 2 becomes (1 − 10²⁰)·y = 2 − 10²⁰. In double precision 1 − 10²⁰ rounds to −10²⁰ and 2 − 10²⁰ rounds to −10²⁰, so y = 1 exactly. Back substitution then gives x = (1 − y)/1e-20 = 0. The answer x = 0 is completely wrong, and the cause is that the huge multiplier wiped out the information in row 2.
 
-**Partial pivoting** prevents this: at each step, swap up the row whose entry in the pivot column has the largest absolute value. Then every multiplier has |multiplier| ≤ 1 and rows are never amplified. Here it swaps the two equations, and elimination gives x ≈ 1, y ≈ 1. Partial pivoting is what every standard library routine does by default.
+**Partial pivoting** prevents this: at each step, swap up the row whose entry in the pivot column has the largest absolute value. Then every multiplier has |multiplier| ≤ 1, so no single step amplifies a row by more than a factor of 2. (Growth over many steps can in contrived matrices still be exponential, Wilkinson's example, which is why the stability claim below says "in practice".) Here it swaps the two equations, and elimination gives x ≈ 1, y ≈ 1. Partial pivoting is what every standard library routine does by default.
 
 ### LU: elimination, recorded
 
@@ -127,9 +127,54 @@ Two rules: (AB)⁻¹ = B⁻¹A⁻¹ (undo the last thing first) and (Aᵀ)⁻¹ 
 
 Forming A⁻¹ costs about three times as much as one LU factorization, and **x** = A⁻¹**b** is usually less accurate than solving with LU. LU with partial pivoting is *backward stable* in practice: the *residual* ‖A**x** − **b**‖ it leaves is at the level of rounding error relative to ‖A‖‖**x**‖ (matrices where this fails exist but are contrived and essentially never met). The inverse-based answer has no such property and on hard matrices its residual can be millions of times larger, as the Use it section shows. The inverse is useful when you need its entries themselves, which is rare.
 
-### Determinant from elimination
+### The determinant for any n
 
-Row operation 3 does not change the determinant, a swap flips its sign, and the determinant of a triangular matrix is the product of its diagonal. So det A = (−1)^(number of swaps) × (product of the pivots). For the worked example, det A = 2·1·2 = 4. This costs n³/3 instead of the n! terms of the textbook expansion.
+For a 2×2 matrix, det = ad − bc ([2.3](../03-matrices-and-linear-maps/README.md)). For an n×n matrix A the determinant is defined by **cofactor (Laplace) expansion** along the first row:
+
+```text
+det A = Σⱼ₌₁ⁿ (−1)^(1+j) · a₁ⱼ · det(M₁ⱼ)
+```
+
+where M₁ⱼ is the (n−1)×(n−1) matrix left after deleting row 1 and column j. This reduces an n×n determinant to n determinants of size n−1, down to the 1×1 case det[a] = a. For 3×3 it is a(ei − fh) − b(di − fg) + c(dh − eg) for rows (a b c), (d e f), (g h i). The alternating signs +, −, +, … are what make the formula consistent with the three rules below. The same number comes out if you expand along any row or column ([Strang 2016, Section 5.2](#references); [Deisenroth et al., Section 4.1](#references)).
+
+Equivalently, det is the *only* function of the rows of A that (1) is linear in each row separately when the others are held fixed, (2) changes sign when two rows are swapped, and (3) equals 1 for I. Everything we use follows from these three rules:
+
+- Adding a multiple of one row to another leaves det unchanged. By rule 1 the result is det A plus a multiple of the determinant of a matrix with two equal rows, and that determinant is 0: swapping the two equal rows must flip its sign by rule 2, yet leaves the matrix unchanged, so d = −d.
+- A row swap flips the sign (rule 2).
+- The determinant of a triangular matrix is the product of its diagonal (expand along the first column, which has a single nonzero entry, and repeat).
+
+So elimination gives det A = (−1)^(number of swaps) × (product of the pivots). For the worked example, det A = 2·1·2 = 4. This costs n³/3 operations, while the cofactor expansion costs about n! and is only for checking small cases:
+
+```python
+import numpy as np
+
+
+def det_cofactor(A):
+    """Laplace expansion along the first row (about n! operations: for checking only)."""
+    n = len(A)
+    if n == 1:
+        return A[0][0]
+    total = 0.0
+    for j in range(n):
+        minor = [row[:j] + row[j + 1:] for row in A[1:]]       # delete row 0 and column j
+        total += (-1) ** j * A[0][j] * det_cofactor(minor)     # (-1)**j is (-1)^(1+j) for 1-based j
+    return total
+
+
+A = [[2, 1, 1], [4, 3, 3], [8, 7, 9]]
+print(det_cofactor(A), round(np.linalg.det(np.array(A, dtype=float)), 6))
+B = np.random.default_rng(0).integers(-5, 6, size=(6, 6))
+print(det_cofactor(B.tolist()), round(np.linalg.det(B), 6))
+```
+
+Expected output:
+
+```text
+4.0 4.0
+-11270.0 -11270.0
+```
+
+The cofactor formula and `np.linalg.det` (which uses LU) agree on both matrices.
 
 ### Conditioning, in one paragraph
 
@@ -323,7 +368,7 @@ lstsq regression: [1.1  1.96]
 
 (`np.linalg.lstsq` solves least squares without forming XᵀX, which is more accurate on badly conditioned data; [2.6](../06-norms-inner-products-projections/README.md) and [2.8](../08-singular-value-decomposition/README.md) explain how.)
 
-Now the case against `inv`. The 10×10 Hilbert matrix, with entries 1/(i + j + 1), is a classic badly conditioned matrix.
+Now the case against `inv`. The 10×10 Hilbert matrix, with entries 1/(i + j + 1) for i, j = 0, …, 9, is a classic badly conditioned matrix.
 
 ```python
 H = hilbert(10)
@@ -369,6 +414,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 - Grcar, J. F. (2011). How ordinary elimination became Gaussian elimination. *Historia Mathematica*, 38(2), 163–218. https://doi.org/10.1016/j.hm.2010.06.003
 - Wilkinson, J. H. (1961). Error analysis of direct methods of matrix inversion. *Journal of the ACM*, 8(3), 281–330. https://doi.org/10.1145/321075.321076
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 2.2.2 (inverse) and 2.3 (solving systems of linear equations).
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 2.2.2 (inverse), 2.3 (solving systems of linear equations) and 4.1 (determinant).
+- Strang, G. (2016). *Introduction to Linear Algebra*, 5th ed. Wellesley-Cambridge Press. Chapter 5 (determinants).
 - Trefethen, L. N., Bau, D. (1997). *Numerical Linear Algebra*. SIAM. Lectures 20–23 (Gaussian elimination, pivoting, stability).
 - Golub, G. H., Van Loan, C. F. (2013). *Matrix Computations*, 4th ed. Johns Hopkins University Press. Chapter 3.

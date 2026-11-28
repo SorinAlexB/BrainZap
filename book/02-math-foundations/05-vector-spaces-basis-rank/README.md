@@ -1,6 +1,6 @@
 # 2.5 Vector spaces, basis, and rank
 
-> Track: **Deep** · Time: ~75 min · Prerequisites: [2.4 Linear systems and inverses](../04-linear-systems-and-inverses/README.md)
+> Track: **Core** · Time: ~75 min · Prerequisites: [2.4 Linear systems and inverses](../04-linear-systems-and-inverses/README.md)
 >
 > You will be able to: decide whether a set is a subspace, test vectors for linear independence, find a basis and coordinates, compute rank and null space by row reduction, use rank–nullity to describe every solution of A**x** = **b**, and diagnose rank-deficient feature matrices.
 
@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-You one-hot encode a categorical column with three values, keep all three indicator columns, add an intercept, and fit an ordinary least-squares regression. The library either warns about a singular matrix or silently returns huge, meaningless coefficients. The reason is that the intercept column equals the sum of the three indicators: the feature matrix has fewer independent columns than it has columns, its **rank** is too low, and the weights are not determined by the data. The same idea, from the other side, powers much of modern ML: real data matrices are often close to low rank, which is what PCA ([6.15](../../06-classical-ml/15-pca/README.md)), recommender systems and low-rank fine-tuning such as LoRA exploit. This chapter gives the vocabulary (span, independence, basis, dimension, rank, null space) and the one algorithm, row reduction, that computes all of it.
+You one-hot encode a categorical column with three values, keep all three indicator columns, add an intercept, and fit an ordinary least-squares regression. The library either warns about a singular matrix or silently returns one of infinitely many equally good weight vectors, so the individual coefficients mean nothing (and with nearly collinear columns they can blow up). The reason is that the intercept column equals the sum of the three indicators: the feature matrix has fewer independent columns than it has columns, its **rank** is too low, and the weights are not determined by the data. The same idea, from the other side, powers much of modern ML: real data matrices are often close to low rank, which is what PCA ([6.15](../../06-classical-ml/15-pca/README.md)) and recommender systems exploit, and LoRA fine-tuning learns a low-rank weight update on purpose. This chapter gives the vocabulary (span, independence, basis, dimension, rank, null space) and the one algorithm, row reduction, that computes all of it.
 
 ## Intuition
 

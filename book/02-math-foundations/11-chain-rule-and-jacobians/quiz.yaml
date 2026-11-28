@@ -1,10 +1,10 @@
 # Self-check for chapter 2.11. `answer` is the 0-based index of the right choice.
 quiz:
-  - q: "f maps R^5 to R^3. What is the shape of its Jacobian in this book's layout?"
+  - q: "f maps ℝ⁵ to ℝ³. What is the shape of its Jacobian in this book's layout?"
     choices: ["5 x 3", "3 x 5", "3 x 3", "5 x 5"]
     answer: 1
-    why: "One row per output (3) and one column per input (5), so that J h maps a step h in R^5 to a change in R^3."
-  - q: "h(x) = g(f(x)) with f: R^4 -> R^2 and g: R^2 -> R^6. Which product is J_h(x)?"
+    why: "One row per output (3) and one column per input (5), so that J h maps a step h in ℝ⁵ to a change in ℝ³."
+  - q: "h(x) = g(f(x)) with f: ℝ⁴ → ℝ² and g: ℝ² → ℝ⁶. Which product is Jₕ(x)?"
     choices: ["J_f(x) J_g(f(x))", "J_g(f(x)) J_f(x)", "J_g(x) J_f(x)", "J_g(f(x)) + J_f(x)"]
     answer: 1
     why: "Outer function on the left, evaluated at the inner output: (6 x 2)(2 x 4) = 6 x 4. The reversed order does not even multiply, and J_g must be evaluated at f(x), not x."
@@ -13,9 +13,9 @@ quiz:
     answer: 2
     why: "f curves up along one eigenvector and down along the other, so it is a saddle. 'Cannot tell' applies when an eigenvalue is zero."
   - q: "Backpropagating through y = tanh(z) applied elementwise, with upstream gradient g = dL/dy, gives dL/dz equal to:"
-    choices: ["g * (1 - y^2), elementwise", "g @ (1 - y^2)", "g * (1 - tanh(y)^2)", "(1 - y^2) only"]
+    choices: ["g * (1 - y²), elementwise", "g @ (1 - y²)", "g * (1 - tanh(y)²)", "(1 - y²) only"]
     answer: 0
-    why: "The Jacobian of an elementwise map is diagonal with entries tanh'(z) = 1 - tanh(z)^2 = 1 - y^2, so multiplying by it is an elementwise product. Applying tanh again to y is a common slip."
+    why: "The Jacobian of an elementwise map is diagonal with entries tanh'(z) = 1 - tanh(z)² = 1 - y², so multiplying by it is an elementwise product. Applying tanh again to y is a common slip."
   - q: "Why does deep learning use reverse mode rather than forward mode to differentiate a scalar loss?"
     choices: ["Forward mode gives wrong answers", "Reverse mode carries one row vector through the chain, so one backward pass gives the gradient for all parameters", "Reverse mode needs no memory", "Forward mode cannot handle tanh"]
     answer: 1
@@ -24,24 +24,24 @@ quiz:
     choices: ["Use only the last use", "Average the two contributions", "Sum the two contributions", "Multiply the two contributions"]
     answer: 2
     why: "The multivariate chain rule adds the contributions of every path from w to L."
-  - q: "The polar map (r, theta) -> (r cos theta, r sin theta) has Jacobian determinant r. What does that mean?"
+  - q: "The polar map (r, θ) → (r cos θ, r sin θ) has Jacobian determinant r. What does that mean?"
     choices: ["The map is linear", "A small dr x dtheta patch covers an area of about r dr dtheta", "The map is not invertible anywhere", "The gradient has length r"]
     answer: 1
     why: "|det J| is the local area scaling factor of a map. It is zero only at r = 0, where the map is not invertible."
 cards:
-  - front: "Jacobian of f: R^n -> R^m (this book's layout)"
-    back: "m x n matrix with J[i, j] = d f_i / d x_j; f(x + h) is about f(x) + J h."
+  - front: "Jacobian of f: ℝⁿ → ℝᵐ (this book's layout)"
+    back: "m × n matrix with J[i, j] = d fᵢ / d xⱼ; f(x + h) is about f(x) + J h."
   - front: "Multivariate chain rule"
     back: "J_(g o f)(x) = J_g(f(x)) J_f(x); entrywise, sum over intermediate variables of products of partials."
-  - front: "Jacobian of x -> A x + b"
+  - front: "Jacobian of x → A x + b"
     back: "A"
-  - front: "Jacobian of an elementwise function sigma(x)"
-    back: "diag(sigma'(x_1), ..., sigma'(x_n))"
+  - front: "Jacobian of an elementwise function σ(x)"
+    back: "diag(σ'(x₁), ..., σ'(xₙ))"
   - front: "Hessian"
-    back: "n x n matrix of second partials of a scalar f; the Jacobian of the gradient; symmetric if the second partials are continuous."
+    back: "n × n matrix of second partials of a scalar f; the Jacobian of the gradient; symmetric if the second partials are continuous."
   - front: "Second-derivative test with the Hessian"
     back: "All eigenvalues > 0: local min. All < 0: local max. Mixed signs: saddle. Some zero: inconclusive."
   - front: "Backpropagation"
     back: "Reverse-mode differentiation: multiply the chain of Jacobians starting from the scalar loss, carrying one gradient vector backwards."
   - front: "Softmax Jacobian"
-    back: "diag(p) - p p^T, where p = softmax(z)."
+    back: "diag(p) − p pᵀ, where p = softmax(z)."

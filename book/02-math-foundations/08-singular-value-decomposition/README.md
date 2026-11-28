@@ -11,7 +11,7 @@
 Eigenvectors only exist for square matrices, and for non-symmetric ones they can be complex and non-orthogonal. Data matrices are rectangular: 10,000 users × 2,000 movies, 50,000 documents × 30,000 words, 512 hidden units × 768 inputs. The SVD works for every matrix and always gives real, orthogonal directions, so it is the tool behind:
 
 - **PCA**, computed in scikit-learn from the SVD of the centred data matrix ([6.15](../../06-classical-ml/15-pca/README.md));
-- **compression and denoising**: keeping the top k singular values gives the best rank-k approximation, which is the idea behind latent semantic analysis, many recommender systems ([6.18](../../06-classical-ml/18-recommender-systems/README.md)) and low-rank fine-tuning of large models (LoRA, [Hu et al. 2021](#references));
+- **compression and denoising**: keeping the top k singular values gives the best rank-k approximation, which is the idea behind latent semantic analysis, many recommender systems ([6.18](../../06-classical-ml/18-recommender-systems/README.md)) and, in a different way, LoRA ([Hu et al. 2021](#references)): it does not truncate an SVD but learns a rank-r update to a weight matrix, betting that the useful change has low rank;
 - **least squares and the pseudo-inverse**, which is how `np.linalg.lstsq` handles rank-deficient problems;
 - the **condition number**, which tells you how many digits a linear solve can lose ([2.17](../17-numerical-stability/README.md)).
 
@@ -282,7 +282,7 @@ singular values via np.linalg.svd: [1.41421356e+00 1.00000000e-08]
 exact: 1.4142135623730951 1e-08
 ```
 
-The information about δ is destroyed the moment AᵀA is formed, before any eigenvalue routine runs; no eigensolver can recover it. A milder version of the same loss happens for any singular value below about 10⁻⁸·σ₁.
+The information about δ is destroyed the moment AᵀA is formed, before any eigenvalue routine runs; no eigensolver can recover it. A milder loss affects singular values *above* that threshold: through AᵀA the relative error of σᵢ can be as large as about ε(σ₁/σᵢ)², so a singular value 10⁻⁴·σ₁ can lose up to about 8 of its 16 digits, while below about 10⁻⁸·σ₁ everything is lost, as here.
 
 ### Step 6: the pseudo-inverse gives the minimum-norm solution
 

@@ -10,12 +10,12 @@ Exercise 2. u_t is a maximum, not an average. Started at 0, the max with |g_t| +
 is already at the scale of the current gradient after one step (u_1 = |g_1| + eps),
 so it is not biased towards zero and needs no correction. Only m does.
 
-Exercise 3. Let phi_t = theta_t + mu v_t. Then
-phi_(t+1) = theta_t + v_(t+1) + mu v_(t+1) = phi_t - mu v_t + (1 + mu) v_(t+1)
-          = phi_t + mu v_(t+1) - lr g_t, with g_t = grad f(phi_t).
-With b = -v / lr: b_(t+1) = mu b_t + g_t and phi_(t+1) = phi_t - lr (g_t + mu b_(t+1)),
+Exercise 3. Let phi_t = theta_t + beta v_t. Then
+phi_(t+1) = theta_t + v_(t+1) + beta v_(t+1) = phi_t - beta v_t + (1 + beta) v_(t+1)
+          = phi_t + beta v_(t+1) - lr g_t, with g_t = grad f(phi_t).
+With b = -v / lr: b_(t+1) = beta b_t + g_t and phi_(t+1) = phi_t - lr (g_t + beta b_(t+1)),
 which is PyTorch's update applied to the stored parameter phi. PyTorch starts b_1 = g_1,
-the same as mu * 0 + g_1, so the two sequences agree from the start.
+the same as beta * 0 + g_1, so the two sequences agree from the start.
 
 Exercise 4. Scaling the loss by c scales every gradient by c, so m_hat scales by c and
 sqrt(v_hat) by |c|: the ratio is unchanged as long as eps is negligible next to
@@ -69,14 +69,14 @@ class Adamax(Optimizer):
         p -= self.lr / (1 - self.b1 ** self.t) * self.m[i] / self.u[i]
 
 
-def nesterov_sutskever(grad, x0, lr: float, mu: float, steps: int) -> np.ndarray:
+def nesterov_sutskever(grad, x0, lr: float, beta: float, steps: int) -> np.ndarray:
     theta = np.array(x0, dtype=float)
     v = np.zeros_like(theta)
-    out = [theta + mu * v]
+    out = [theta + beta * v]
     for _ in range(steps):
-        v = mu * v - lr * grad(theta + mu * v)
+        v = beta * v - lr * grad(theta + beta * v)
         theta = theta + v
-        out.append(theta + mu * v)
+        out.append(theta + beta * v)
     return np.array(out)
 
 

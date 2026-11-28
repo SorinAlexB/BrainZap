@@ -285,7 +285,7 @@ ridge matches sklearn: True
 |gradient| at the ridge solution: 1.6e-13
 ```
 
-Every ridge weight is smaller in size than its least-squares counterpart: λ‖w‖² pulls them toward zero. For real work, prefer `np.linalg.lstsq` or a QR/Cholesky solver over forming XᵀX when X is badly conditioned; [2.17](../17-numerical-stability/README.md) explains why.
+Here every weight shrank. In general, ridge is guaranteed to shrink only the norm ‖w‖, not each coordinate: with correlated features an individual coefficient can grow or change sign. For real work, prefer `np.linalg.lstsq` or a QR/Cholesky solver over forming XᵀX when X is badly conditioned; [2.17](../17-numerical-stability/README.md) explains why.
 
 ## Common mistakes
 

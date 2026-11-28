@@ -3,45 +3,45 @@ quiz:
   - q: "f is convex and differentiable, and grad f(x*) = 0. What can you conclude?"
     choices: ["x* is a local minimum but maybe not global", "x* is a global minimum", "x* may be a saddle point", "Nothing without the Hessian"]
     answer: 1
-    why: "The first-order condition f(y) >= f(x*) + grad f(x*).(y - x*) = f(x*) holds for every y. Saddles and non-global minima need non-convexity."
+    why: "The first-order condition f(y) ≥ f(x*) + grad f(x*).(y − x*) = f(x*) holds for every y. Saddles and non-global minima need non-convexity."
   - q: "Which of these is NOT convex?"
-    choices: ["The logistic loss as a function of the weights", "|Ax - b|^2", "The training loss of a two-layer neural network as a function of its weights", "logsumexp(z)"]
+    choices: ["The logistic loss as a function of the weights", "|Ax − b|²", "The training loss of a two-layer neural network as a function of its weights", "logsumexp(z)"]
     answer: 2
     why: "Swapping two hidden units gives the same loss at a different weight vector, and the average of the two is usually worse, so the chord condition fails. The others are convex by the composition rules."
   - q: "Minimize f subject to h(x) = 0. What does the Lagrange condition grad f + lam grad h = 0 say geometrically?"
     choices: ["grad f is zero", "grad f is parallel to grad h, so f does not change to first order along the constraint surface", "grad f is perpendicular to grad h", "The constraint is inactive"]
     answer: 1
     why: "Directions along the surface are perpendicular to grad h. If grad f is a multiple of grad h, it is perpendicular to them too, so no allowed move decreases f to first order."
-  - q: "At the KKT point of a problem with constraint g(x) <= 0 you find g(x) = -0.3. What must its multiplier be?"
+  - q: "At the KKT point of a problem with constraint g(x) ≤ 0 you find g(x) = -0.3. What must its multiplier be?"
     choices: ["Any non-negative number", "0", "-0.3", "1"]
     answer: 1
-    why: "Complementary slackness, mu g = 0, with g != 0 forces mu = 0: an inactive constraint has no influence on the solution."
-  - q: "In the convention L = f + sum mu_i g_i with constraints g_i <= 0, which sign must each mu_i have?"
-    choices: ["mu_i <= 0", "mu_i >= 0", "Any sign", "mu_i = 1"]
+    why: "Complementary slackness, μ g = 0, with g ≠ 0 forces μ = 0: an inactive constraint has no influence on the solution."
+  - q: "In the convention L = f + sum μᵢ gᵢ with constraints gᵢ ≤ 0, which sign must each μᵢ have?"
+    choices: ["μᵢ ≤ 0", "μᵢ ≥ 0", "Any sign", "μᵢ = 1"]
     answer: 1
-    why: "Dual feasibility. An inequality can only push the solution back into the feasible set. Equality multipliers lambda_j may have any sign; that is the difference."
-  - q: "Which distribution over k outcomes maximizes entropy subject to a fixed mean of some values v_i?"
-    choices: ["Uniform", "A point mass", "p_i proportional to exp(theta v_i), a softmax", "p_i proportional to v_i"]
+    why: "Dual feasibility. An inequality can only push the solution back into the feasible set. Equality multipliers λⱼ may have any sign; that is the difference."
+  - q: "Which distribution over k outcomes maximizes entropy subject to a fixed mean of some values vᵢ?"
+    choices: ["Uniform", "A point mass", "pᵢ proportional to exp(θ vᵢ), a softmax", "pᵢ proportional to vᵢ"]
     answer: 2
-    why: "Setting the derivative of the Lagrangian to zero gives log p_i = theta v_i + constant. Uniform is the special case theta = 0, when the required mean is the plain average of the v_i."
+    why: "Setting the derivative of the Lagrangian to zero gives log pᵢ = θ vᵢ + constant. Uniform is the special case θ = 0, when the required mean is the plain average of the vᵢ."
   - q: "The optimal value of a problem is 12 with an equality constraint h(x) = x1 - c = 0 and multiplier lam = -3 (convention L = f + lam h). Roughly what is the optimal value if c increases by 0.1?"
     choices: ["12.3", "11.7", "12.03", "12"]
     answer: 0
-    why: "As in the worked examples (constraint of the form a.x - c = 0), the optimal value changes at rate -lam = 3 per unit of c, so it rises by about 0.3. The sign of lam alone means nothing without the convention."
+    why: "As in the worked examples (constraint of the form a.x − c = 0), the optimal value changes at rate -lam = 3 per unit of c, so it rises by about 0.3. The sign of lam alone means nothing without the convention."
 cards:
   - front: "Definition of a convex function"
-    back: "f(t x + (1 - t) y) <= t f(x) + (1 - t) f(y) for all x, y in the domain and t in [0, 1]."
+    back: "f(t x + (1 - t) y) ≤ t f(x) + (1 - t) f(y) for all x, y in the domain and t in [0, 1]."
   - front: "Second-order test for convexity"
     back: "f twice differentiable on a convex set is convex iff its Hessian is positive semidefinite everywhere."
   - front: "Why convexity matters for optimization"
     back: "Every local minimum is global; any stationary point is a global minimizer."
-  - front: "Lagrangian for min f s.t. h_j = 0, g_i <= 0"
-    back: "L = f + sum_j lam_j h_j + sum_i mu_i g_i"
+  - front: "Lagrangian for min f s.t. hⱼ = 0, gᵢ ≤ 0"
+    back: "L = f + sumⱼ lamⱼ hⱼ + sumᵢ μᵢ gᵢ"
   - front: "The four KKT conditions"
-    back: "Stationarity, primal feasibility, dual feasibility (mu_i >= 0), complementary slackness (mu_i g_i = 0)."
+    back: "Stationarity, primal feasibility, dual feasibility (μᵢ ≥ 0), complementary slackness (μᵢ gᵢ = 0)."
   - front: "Meaning of a Lagrange multiplier"
     back: "The sensitivity of the optimal value to the constraint level (a shadow price)."
   - front: "When KKT is necessary and sufficient"
-    back: "Convex f and g_i, affine h_j, and Slater's condition (a strictly feasible point)."
+    back: "Convex f and gᵢ, affine hⱼ, and Slater's condition (a strictly feasible point)."
   - front: "Jensen's inequality"
-    back: "For convex f: f(E[X]) <= E[f(X)]."
+    back: "For convex f: f(E[X]) ≤ E[f(X)]."

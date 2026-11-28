@@ -1,45 +1,45 @@
 # Self-check for chapter 2.13. `answer` is the 0-based index of the right choice.
 quiz:
-  - q: "What is the coefficient of (x - a)^3 in the Taylor polynomial of f around a?"
+  - q: "What is the coefficient of (x − a)³ in the Taylor polynomial of f around a?"
     choices: ["f'''(a)", "f'''(a) / 3", "f'''(a) / 6", "f'''(a) / 9"]
     answer: 2
-    why: "Differentiating (x - a)^3 three times gives 3! = 6, so the coefficient must be f'''(a)/3! to match the third derivative."
+    why: "Differentiating (x − a)³ three times gives 3! = 6, so the coefficient must be f'''(a)/3! to match the third derivative."
   - q: "The error of a linear (first-order) approximation is 0.004 at distance h = 0.2. Roughly what is it at h = 0.1?"
     choices: ["0.002", "0.001", "0.0005", "0.004"]
     answer: 1
-    why: "For degree n the error scales like h^(n+1); for n = 1 that is h^2, so halving h divides the error by about 4."
-  - q: "Why do the partial sums of x - x^2/2 + x^3/3 - ... fail to approach log(1 + x) at x = 1.5?"
-    choices: ["Rounding error", "The series converges only for -1 < x <= 1; at 1.5 its terms grow without bound", "Too few terms were used", "log(1 + x) is not differentiable at 1.5"]
+    why: "For degree n the error scales like h^(n+1); for n = 1 that is h², so halving h divides the error by about 4."
+  - q: "Why do the partial sums of x − x²/2 + x³/3 - ... fail to approach log(1 + x) at x = 1.5?"
+    choices: ["Rounding error", "The series converges only for -1 < x ≤ 1; at 1.5 its terms grow without bound", "Too few terms were used", "log(1 + x) is not differentiable at 1.5"]
     answer: 1
-    why: "The terms 1.5^k / k grow, so the sums oscillate with growing amplitude. More terms make it worse, not better."
+    why: "The terms 1.5ᵏ / k grow, so the sums oscillate with growing amplitude. More terms make it worse, not better."
   - q: "f is L-smooth. Which step sizes are guaranteed to decrease f with one gradient step (whenever the gradient is non-zero)?"
-    choices: ["Any eta > 0", "0 < eta < 1/L only", "0 < eta < 2/L", "eta > 2/L"]
+    choices: ["Any η > 0", "0 < η < 1/L only", "0 < η < 2/L", "η > 2/L"]
     answer: 2
-    why: "The descent lemma gives f(x - eta g) <= f(x) - eta (1 - L eta / 2) |g|^2, which is a decrease for 0 < eta < 2/L. eta = 1/L gives the largest guaranteed decrease, but it is not the limit."
+    why: "The descent lemma gives f(x - η g) ≤ f(x) - η (1 - L η / 2) |g|², which is a decrease for 0 < η < 2/L. η = 1/L gives the largest guaranteed decrease, but it is not the limit."
   - q: "What does Newton's method do at each step?"
-    choices: ["Steps along -grad f with a fixed eta", "Jumps to the minimizer of the second-order Taylor model, h = -H^-1 grad f", "Fits a line through two previous points", "Picks a random direction"]
+    choices: ["Steps along -grad f with a fixed η", "Jumps to the minimizer of the second-order Taylor model, h = -H⁻¹ grad f", "Fits a line through two previous points", "Picks a random direction"]
     answer: 1
-    why: "Minimizing f + grad.h + 0.5 h^T H h over h sets grad + H h = 0. On a quadratic this lands on the minimum in one step."
+    why: "Minimizing f + grad.h + 0.5 hᵀH h over h sets grad + H h = 0. On a quadratic this lands on the minimum in one step."
   - q: "Why is np.log1p(1e-12) more accurate than np.log(1 + 1e-12)?"
     choices: ["log1p uses higher precision hardware", "Forming 1 + 1e-12 rounds away most digits of 1e-12 before the log is taken", "log is slower", "They are equally accurate"]
     answer: 1
-    why: "float64 keeps about 16 significant digits relative to 1, leaving only about 4 for the 1e-12 part. log1p works with x directly, using log(1 + x) ~ x - x^2/2 + ... for small x."
-  - q: "For the second-order model f(x + h) ~ f(x) + grad.h + 0.5 h^T H h, the error typically shrinks like:"
-    choices: ["|h|", "|h|^2", "|h|^3", "It does not shrink"]
+    why: "float64 keeps about 16 significant digits relative to 1, leaving only about 4 for the 1e-12 part. log1p works with x directly, using log(1 + x) ~ x − x²/2 + ... for small x."
+  - q: "For the second-order model f(x + h) ~ f(x) + grad.h + 0.5 hᵀH h, the error typically shrinks like:"
+    choices: ["|h|", "|h|²", "|h|³", "It does not shrink"]
     answer: 2
-    why: "Degree 2 leaves an error of order |h|^3 (for f with three continuous derivatives). The linear model leaves |h|^2."
+    why: "Degree 2 leaves an error of order |h|³ (for f with three continuous derivatives). The linear model leaves |h|²."
 cards:
   - front: "Taylor polynomial of degree n around a"
-    back: "T_n(x) = sum_{k=0}^{n} f^(k)(a) (x - a)^k / k!"
+    back: "Tₙ(x) = sumₖ₌₀ⁿ f^(k)(a) (x − a)ᵏ / k!"
   - front: "Lagrange remainder"
-    back: "f(x) - T_n(x) = f^(n+1)(xi) (x - a)^(n+1) / (n+1)! for some xi between a and x."
+    back: "f(x) − Tₙ(x) = f^(n+1)(ξ) (x − a)^(n+1) / (n+1)! for some ξ between a and x."
   - front: "Second-order Taylor model in several variables"
-    back: "f(x + h) ~ f(x) + grad f(x)^T h + 0.5 h^T H(x) h"
+    back: "f(x + h) ~ f(x) + grad f(x)ᵀh + 0.5 hᵀH(x) h"
   - front: "L-smooth function"
     back: "Its gradient changes slowly: for twice-differentiable f, every Hessian eigenvalue lies in [-L, L]."
   - front: "Descent lemma"
-    back: "For L-smooth f: f(x - eta grad f) <= f(x) - eta (1 - L eta / 2) |grad f|^2."
+    back: "For L-smooth f: f(x - η grad f) ≤ f(x) - η (1 - L η / 2) |grad f|²."
   - front: "Newton step"
-    back: "h = -H^-1 grad f, the minimizer of the quadratic Taylor model."
+    back: "h = -H⁻¹ grad f, the minimizer of the quadratic Taylor model."
   - front: "Series of log(1 + x) and where it converges"
-    back: "x - x^2/2 + x^3/3 - ...; converges for -1 < x <= 1."
+    back: "x − x²/2 + x³/3 - ...; converges for -1 < x ≤ 1."

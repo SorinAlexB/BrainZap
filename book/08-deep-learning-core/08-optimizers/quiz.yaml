@@ -11,7 +11,7 @@ quiz:
   - q: "PyTorch's SGD with momentum = 0.9 is run at learning rate 0.01 on a smooth problem. About which plain-SGD learning rate does its long-run behaviour along a flat direction resemble?"
     choices: ["0.001", "0.01", "0.1", "0.9"]
     answer: 2
-    why: "Along a direction where gradients agree, the buffer b converges to g/(1 - mu), so each step is lr * g / (1 - 0.9) = 10 * lr * g."
+    why: "Along a direction where gradients agree, the buffer b converges to g/(1 - beta), so each step is lr * g / (1 - 0.9) = 10 * lr * g."
   - q: "You call torch.optim.Adam(params, lr=1e-3, weight_decay=1e-2) hoping for decoupled weight decay. What do you get?"
     choices: ["AdamW", "An L2 penalty added to the gradient, which Adam then divides by sqrt(v_hat)", "A decay applied only to biases", "An error, since Adam has no weight_decay argument"]
     answer: 1
@@ -30,9 +30,9 @@ quiz:
     why: "The update is lr * m_hat / (sqrt(v_hat) + eps). Scaling the gradient by c scales both m_hat and sqrt(v_hat) by c, which cancels only while eps is negligible next to c * sqrt(v_hat)."
 cards:
   - front: "SGD with momentum, PyTorch form"
-    back: "b <- mu b + g; theta <- theta - lr * b. Long-run step along a consistent gradient is lr * g / (1 - mu)."
+    back: "b <- beta b + g; theta <- theta - lr * b. Long-run step along a consistent gradient is lr * g / (1 - beta)."
   - front: "Nesterov momentum in PyTorch"
-    back: "Same buffer b <- mu b + g, but the step uses g + mu * b instead of b."
+    back: "Same buffer b <- beta b + g, but the step uses g + beta * b instead of b."
   - front: "RMSprop update"
     back: "v <- rho v + (1 - rho) g^2; theta <- theta - lr * g / (sqrt(v) + eps). Presented by Tieleman and Hinton in a 2012 lecture, never published as a paper."
   - front: "Adam update"

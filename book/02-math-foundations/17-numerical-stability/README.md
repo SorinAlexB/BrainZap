@@ -39,7 +39,7 @@ A normal binary float is ±(1.f₁f₂...f_p)₂ × 2ᵉ with p fraction bits an
 fl(a ∘ b) = (a ∘ b)(1 + δ),     |δ| ≤ ε/2,
 ```
 
-for any operation ∘ (barring overflow and underflow). bfloat16 keeps float32's range with far fewer digits; float16 keeps more digits but overflows at 65,504, which is why float16 training uses loss scaling.
+for any operation ∘ (barring overflow and underflow). bfloat16 keeps float32's range with far fewer digits; float16 keeps more digits but has a narrow range: it overflows above 65,504 and small gradients underflow below about 6 × 10⁻⁵, which is why float16 training multiplies the loss by a large scale factor before backpropagation and divides the gradients by it afterwards (loss scaling, [Micikevicius et al. 2018](#references)).
 
 ### Catastrophic cancellation
 
@@ -98,7 +98,7 @@ Some problems are sensitive no matter how carefully you compute. The **condition
 
 and a perturbation of relative size δ in b can change x by a relative κ(A)·δ. Since stored data already carries relative error about ε, expect to lose roughly **log₁₀ κ(A) significant digits**. κ = 10¹⁰ in float64 leaves about 6 correct digits; in float32 it leaves none.
 
-Distinguish two words. A problem is **ill-conditioned** if κ is large: nothing can fix that except reformulating the problem (rescaling features, regularizing). An algorithm is **unstable** if it loses more accuracy than the conditioning forces. The normal equations for least squares, (XᵀX)w = Xᵀy, are an example of the second kind: κ(XᵀX) = κ(X)², so they square the condition number, while QR- and SVD-based solvers such as `np.linalg.lstsq` work with κ(X) ([Higham 2002, ch. 20](#references)). With κ(X) = 10⁶, the normal equations can lose about 12 digits; `lstsq` loses about 6.
+Distinguish two words. A problem is **ill-conditioned** if κ is large: nothing can fix that except reformulating the problem (rescaling features, regularizing). An algorithm is **unstable** if it loses more accuracy than the conditioning forces. The normal equations for least squares, (XᵀX)w = Xᵀy, are an example of the second kind: κ(XᵀX) = κ(X)², so they square the condition number, while QR- and SVD-based solvers such as `np.linalg.lstsq` work with κ(X) ([Higham 2002, ch. 20](#references)). For problems whose fit is close to exact (small residual), as in the Step 5 demo, with κ(X) = 10⁶ the normal equations can lose about 12 digits and `lstsq` about 6. With a large residual the sensitivity of least squares itself has a κ(X)² term, so even QR or SVD solutions can lose about 2·log₁₀ κ digits ([Higham 2002, ch. 20](#references)).
 
 ## Build it
 
@@ -319,7 +319,7 @@ The rule of thumb: never write `log(softmax(z))`, `log(sigmoid(z))`, `log(1 + x)
 
 ## Summary
 
-- float64 has ε ≈ 2.2 × 10⁻¹⁶ (about 16 digits); float32 ε ≈ 1.2 × 10⁻⁷; float16 overflows above 65,504; bfloat16 has float32's range with about 3 digits.
+- float64 has ε ≈ 2.2 × 10⁻¹⁶ (about 16 digits); float32 ε ≈ 1.2 × 10⁻⁷; float16 overflows above 65,504; bfloat16 has float32's range with about 2 to 3 digits.
 - Subtracting nearly equal numbers destroys digits: compute variance by two passes, 1 − cos x as 2 sin²(x/2).
 - logsumexp(z) = m + log Σ e^(zᵢ − m) with m = max z; softmax(z) = softmax(z − max z); log_softmax = z − logsumexp(z).
 - Binary cross-entropy from logits: softplus(z) − yz, with softplus(z) = max(z, 0) + log1p(e^(−|z|)).
@@ -332,6 +332,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Goldberg, D. (1991). What every computer scientist should know about floating-point arithmetic. *ACM Computing Surveys*, 23(1), 5–48. https://doi.org/10.1145/103162.103163
 - Higham, N. J. (2002). *Accuracy and Stability of Numerical Algorithms*, 2nd ed. SIAM. https://doi.org/10.1137/1.9780898718027
 - Blanchard, P., Higham, D. J., Higham, N. J. (2021). Accurately computing the log-sum-exp and softmax functions. *IMA Journal of Numerical Analysis*, 41(4), 2311–2330. https://doi.org/10.1093/imanum/draa038
+- Micikevicius, P., et al. (2018). Mixed precision training. *ICLR 2018*. https://arxiv.org/abs/1710.03740
 - Turing, A. M. (1948). Rounding-off errors in matrix processes. *The Quarterly Journal of Mechanics and Applied Mathematics*, 1(1), 287–308. https://doi.org/10.1093/qjmam/1.1.287
 - IEEE (2019). *IEEE Standard for Floating-Point Arithmetic*, IEEE Std 754-2019. https://doi.org/10.1109/IEEESTD.2019.8766229
 - PyTorch documentation. `torch.nn.BCEWithLogitsLoss`. https://pytorch.org/docs/stable/generated/torch.nn.BCEWithLogitsLoss.html

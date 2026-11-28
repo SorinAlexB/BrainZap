@@ -140,8 +140,10 @@ What makes NumPy raise at the line that creates a NaN?	with np.errstate(invalid=
 Property-based test	Check a property that must hold for every input (range, invariance, round trip) on many seeded random inputs, then shrink any failure.	brainzap::01-cs-foundations::10-software-engineering-for-ml
 Domain, codomain, range of f: A → B	Domain A: allowed inputs. Codomain B: where outputs live. Range: the outputs f actually takes.	brainzap::02-math-foundations::01-functions-and-algebra
 (g ∘ f)(x)	g(f(x)): apply f first, then g.	brainzap::02-math-foundations::01-functions-and-algebra
-ln(xy), ln(x/y), ln(xᵏ)	ln x + ln y, ln x − ln y, k·ln x. There is no rule for ln(x + y).	brainzap::02-math-foundations::01-functions-and-algebra
-Sigmoid σ(z) and its inverse	σ(z) = 1/(1 + e⁻ᶻ) maps ℝ to (0, 1); logit(p) = ln(p/(1 − p)), the log-odds.	brainzap::02-math-foundations::01-functions-and-algebra
+ln(xy) and ln(x/y)	ln x + ln y and ln x − ln y (for x, y > 0).	brainzap::02-math-foundations::01-functions-and-algebra
+ln(xᵏ), and ln(x + y)	ln(xᵏ) = k·ln x. There is no rule for ln(x + y).	brainzap::02-math-foundations::01-functions-and-algebra
+Sigmoid σ(z)	σ(z) = 1/(1 + e⁻ᶻ); maps ℝ to (0, 1).	brainzap::02-math-foundations::01-functions-and-algebra
+Logit, the inverse of the sigmoid	logit(p) = ln(p/(1 − p)), the log-odds; it maps (0, 1) to ℝ.	brainzap::02-math-foundations::01-functions-and-algebra
 Σᵢ₌₁ⁿ i	n(n + 1)/2	brainzap::02-math-foundations::01-functions-and-algebra
 argmin vs. min	min f is the smallest value; argmin f is the input where it occurs.	brainzap::02-math-foundations::01-functions-and-algebra
 Linear vs. affine function of one variable	Linear: f(x) = a·x (sends 0 to 0). Affine: f(x) = a·x + b.	brainzap::02-math-foundations::01-functions-and-algebra
@@ -189,82 +191,82 @@ Spectral theorem	Real symmetric A = QΛQᵀ with real eigenvalues and orthonorma
 Power iteration convergence rate	Error shrinks by about |λ₂/λ₁| per step.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
 Rayleigh quotient	xᵀAx/xᵀx; for symmetric A it lies in [λ_min, λ_max] and equals λ at an eigenvector.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
 Positive semidefinite	Symmetric with xᵀAx ≥ 0 for all x, equivalently all eigenvalues ≥ 0.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
-Singular value decomposition	A = U Sigma V^T with U and V orthogonal and Sigma diagonal with sigma_1 >= sigma_2 >= ... >= 0. Every real matrix has one.	brainzap::02-math-foundations::08-singular-value-decomposition
-Geometric meaning of A = U Sigma V^T	Rotate or reflect (V^T), stretch axis i by sigma_i (Sigma), rotate or reflect again (U). The unit sphere maps to an ellipsoid with half-axes sigma_i.	brainzap::02-math-foundations::08-singular-value-decomposition
-Relation between A v_i and u_i	A v_i = sigma_i u_i.	brainzap::02-math-foundations::08-singular-value-decomposition
+Singular value decomposition	A = UΣVᵀ with U and V orthogonal and Σ diagonal with σ₁ ≥ σ₂ ≥ ... ≥ 0. Every real matrix has one.	brainzap::02-math-foundations::08-singular-value-decomposition
+Geometric meaning of A = UΣVᵀ	Rotate or reflect (Vᵀ), stretch axis i by σᵢ (Σ), rotate or reflect again (U). The unit sphere maps to an ellipsoid with half-axes σᵢ.	brainzap::02-math-foundations::08-singular-value-decomposition
+Relation between A vᵢ and uᵢ	A vᵢ = σᵢ uᵢ.	brainzap::02-math-foundations::08-singular-value-decomposition
 Rank from the SVD	The number of nonzero singular values.	brainzap::02-math-foundations::08-singular-value-decomposition
-Spectral norm and Frobenius norm in terms of singular values	||A||_2 = sigma_1. ||A||_F = sqrt(sigma_1^2 + ... + sigma_r^2).	brainzap::02-math-foundations::08-singular-value-decomposition
-Eckart-Young theorem	Truncating the SVD to k terms gives the best rank-k approximation in the spectral and Frobenius norms; spectral error sigma_{k+1}.	brainzap::02-math-foundations::08-singular-value-decomposition
-Moore-Penrose pseudo-inverse	A^+ = V Sigma^+ U^T, inverting the nonzero singular values. A^+ b is the minimum-norm least-squares solution.	brainzap::02-math-foundations::08-singular-value-decomposition
-Condition number from the SVD	kappa(A) = sigma_max / sigma_min; kappa(A^T A) = kappa(A)^2.	brainzap::02-math-foundations::08-singular-value-decomposition
-Definition of the derivative f'(x)	lim as h -> 0 of [f(x + h) - f(x)] / h, when the limit exists: the slope of the tangent line.	brainzap::02-math-foundations::09-derivatives
+Spectral norm and Frobenius norm in terms of singular values	‖A‖₂ = σ₁. ‖A‖_F = √(σ₁² + ... + σᵣ²).	brainzap::02-math-foundations::08-singular-value-decomposition
+Eckart-Young theorem	Truncating the SVD to k terms gives the best rank-k approximation in the spectral and Frobenius norms; spectral error σₖ₊₁.	brainzap::02-math-foundations::08-singular-value-decomposition
+Moore-Penrose pseudo-inverse	A⁺ = VΣ⁺Uᵀ, inverting the nonzero singular values. A⁺b is the minimum-norm least-squares solution.	brainzap::02-math-foundations::08-singular-value-decomposition
+Condition number from the SVD	κ(A) = σₘₐₓ / σₘᵢₙ; κ(AᵀA) = κ(A)².	brainzap::02-math-foundations::08-singular-value-decomposition
+Definition of the derivative f'(x)	lim as h → 0 of [f(x + h) − f(x)] / h, when the limit exists: the slope of the tangent line.	brainzap::02-math-foundations::09-derivatives
 Linear approximation from the derivative	f(x + h) is about f(x) + f'(x) h for small h.	brainzap::02-math-foundations::09-derivatives
 Product rule	(f g)' = f' g + f g'.	brainzap::02-math-foundations::09-derivatives
 Chain rule	(f(g(x)))' = f'(g(x)) * g'(x).	brainzap::02-math-foundations::09-derivatives
-Derivatives of e^x and ln x	(e^x)' = e^x; (ln x)' = 1/x for x > 0.	brainzap::02-math-foundations::09-derivatives
-Derivatives of sigmoid and tanh	sigma' = sigma(1 - sigma), at most 1/4; tanh' = 1 - tanh^2.	brainzap::02-math-foundations::09-derivatives
-Forward vs central difference: error order	Forward (f(x+h) - f(x))/h: O(h). Central (f(x+h) - f(x-h))/(2h): O(h^2).	brainzap::02-math-foundations::09-derivatives
-Good step sizes for numerical derivatives in float64	Forward: h about sqrt(eps), 1e-8. Central: h about eps^(1/3), 1e-5 to 1e-6. Scale by |x| when |x| is large.	brainzap::02-math-foundations::09-derivatives
-Partial derivative df/dx_i	The ordinary derivative of f in x_i with every other variable held constant.	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
-Gradient of f: R^n -> R	The vector of all partial derivatives (df/dx_1, ..., df/dx_n); same shape as the input.	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
-Directional derivative along a unit vector u (f differentiable)	D_u f(x) = grad f(x) . u	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
+Derivatives of eˣ and ln x	(eˣ)' = eˣ; (ln x)' = 1/x for x > 0.	brainzap::02-math-foundations::09-derivatives
+Derivatives of sigmoid and tanh	σ' = σ(1 - σ), at most 1/4; tanh' = 1 - tanh².	brainzap::02-math-foundations::09-derivatives
+Forward vs central difference: error order	Forward (f(x+h) − f(x))/h: O(h). Central (f(x+h) − f(x-h))/(2h): O(h²).	brainzap::02-math-foundations::09-derivatives
+Good step sizes for numerical derivatives in float64	Forward: h about √(eps), 1e-8. Central: h about eps^(1/3), 1e-5 to 1e-6. Scale by |x| when |x| is large.	brainzap::02-math-foundations::09-derivatives
+Partial derivative df/dxᵢ	The ordinary derivative of f in xᵢ with every other variable held constant.	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
+Gradient of f: ℝⁿ → R	The vector of all partial derivatives (df/dx₁, ..., df/dxₙ); same shape as the input.	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
+Directional derivative along a unit vector u (f differentiable)	Dᵤ f(x) = grad f(x) . u	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
 Direction and rate of steepest ascent	Direction grad f / |grad f|, rate |grad f| (from Cauchy-Schwarz).	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
 Gradient vs. contour lines	The gradient is perpendicular to the level set {x : f(x) = c} through the point.	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
-Gradient of mean squared error (1/n)|Xw - y|^2	(2/n) X^T (Xw - y)	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
+Gradient of mean squared error (1/n)|Xw − y|²	(2/n) Xᵀ (Xw − y)	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
 Cost of a central-difference gradient in n variables	2n function evaluations: fine for checking, too slow for training.	brainzap::02-math-foundations::10-partial-derivatives-and-gradients
-Jacobian of f: R^n -> R^m (this book's layout)	m x n matrix with J[i, j] = d f_i / d x_j; f(x + h) is about f(x) + J h.	brainzap::02-math-foundations::11-chain-rule-and-jacobians
+Jacobian of f: ℝⁿ → ℝᵐ (this book's layout)	m × n matrix with J[i, j] = d fᵢ / d xⱼ; f(x + h) is about f(x) + J h.	brainzap::02-math-foundations::11-chain-rule-and-jacobians
 Multivariate chain rule	J_(g o f)(x) = J_g(f(x)) J_f(x); entrywise, sum over intermediate variables of products of partials.	brainzap::02-math-foundations::11-chain-rule-and-jacobians
-Jacobian of x -> A x + b	A	brainzap::02-math-foundations::11-chain-rule-and-jacobians
-Jacobian of an elementwise function sigma(x)	diag(sigma'(x_1), ..., sigma'(x_n))	brainzap::02-math-foundations::11-chain-rule-and-jacobians
-Hessian	n x n matrix of second partials of a scalar f; the Jacobian of the gradient; symmetric if the second partials are continuous.	brainzap::02-math-foundations::11-chain-rule-and-jacobians
+Jacobian of x → A x + b	A	brainzap::02-math-foundations::11-chain-rule-and-jacobians
+Jacobian of an elementwise function σ(x)	diag(σ'(x₁), ..., σ'(xₙ))	brainzap::02-math-foundations::11-chain-rule-and-jacobians
+Hessian	n × n matrix of second partials of a scalar f; the Jacobian of the gradient; symmetric if the second partials are continuous.	brainzap::02-math-foundations::11-chain-rule-and-jacobians
 Second-derivative test with the Hessian	All eigenvalues > 0: local min. All < 0: local max. Mixed signs: saddle. Some zero: inconclusive.	brainzap::02-math-foundations::11-chain-rule-and-jacobians
 Backpropagation	Reverse-mode differentiation: multiply the chain of Jacobians starting from the scalar loss, carrying one gradient vector backwards.	brainzap::02-math-foundations::11-chain-rule-and-jacobians
-Softmax Jacobian	diag(p) - p p^T, where p = softmax(z).	brainzap::02-math-foundations::11-chain-rule-and-jacobians
+Softmax Jacobian	diag(p) − p pᵀ, where p = softmax(z).	brainzap::02-math-foundations::11-chain-rule-and-jacobians
 Gradient layout used in this book (and by PyTorch .grad)	grad_X f has the same shape as X: entry (i, j) is df / dX[i, j].	brainzap::02-math-foundations::12-matrix-calculus
-Reading a gradient from a differential	If df = tr(B dX) then grad_X f = B^T.	brainzap::02-math-foundations::12-matrix-calculus
-Three trace rules	sum G_ij H_ij = tr(G^T H); tr(M) = tr(M^T); tr(ABC) = tr(CAB) (cyclic only).	brainzap::02-math-foundations::12-matrix-calculus
-d(X^-1)	-X^-1 dX X^-1	brainzap::02-math-foundations::12-matrix-calculus
-Gradient of ||Ax - b||^2	2 A^T (Ax - b); zero gives the normal equations A^T A x = A^T b.	brainzap::02-math-foundations::12-matrix-calculus
-Gradient of a^T X b with respect to X	a b^T	brainzap::02-math-foundations::12-matrix-calculus
-Gradient of log|det X|	X^-T (X^-1 for symmetric X).	brainzap::02-math-foundations::12-matrix-calculus
-Linear layer Y = X W^T + b backward pass	dX = G W, dW = G^T X, db = column sums of G, where G = dL/dY.	brainzap::02-math-foundations::12-matrix-calculus
-Taylor polynomial of degree n around a	T_n(x) = sum_{k=0}^{n} f^(k)(a) (x - a)^k / k!	brainzap::02-math-foundations::13-taylor-series-and-approximation
-Lagrange remainder	f(x) - T_n(x) = f^(n+1)(xi) (x - a)^(n+1) / (n+1)! for some xi between a and x.	brainzap::02-math-foundations::13-taylor-series-and-approximation
-Second-order Taylor model in several variables	f(x + h) ~ f(x) + grad f(x)^T h + 0.5 h^T H(x) h	brainzap::02-math-foundations::13-taylor-series-and-approximation
+Reading a gradient from a differential	If df = tr(B dX) then grad_X f = Bᵀ.	brainzap::02-math-foundations::12-matrix-calculus
+Three trace rules	sum Gᵢⱼ Hᵢⱼ = tr(GᵀH); tr(M) = tr(Mᵀ); tr(ABC) = tr(CAB) (cyclic only).	brainzap::02-math-foundations::12-matrix-calculus
+d(X⁻¹)	-X⁻¹ dX X⁻¹	brainzap::02-math-foundations::12-matrix-calculus
+Gradient of ‖Ax − b‖²	2 Aᵀ (Ax − b); zero gives the normal equations AᵀA x = Aᵀb.	brainzap::02-math-foundations::12-matrix-calculus
+Gradient of aᵀX b with respect to X	a bᵀ	brainzap::02-math-foundations::12-matrix-calculus
+Gradient of log|det X|	X⁻ᵀ (X⁻¹ for symmetric X).	brainzap::02-math-foundations::12-matrix-calculus
+Linear layer Y = XWᵀ + b backward pass	dX = G W, dW = GᵀX, db = column sums of G, where G = dL/dY.	brainzap::02-math-foundations::12-matrix-calculus
+Taylor polynomial of degree n around a	Tₙ(x) = sumₖ₌₀ⁿ f^(k)(a) (x − a)ᵏ / k!	brainzap::02-math-foundations::13-taylor-series-and-approximation
+Lagrange remainder	f(x) − Tₙ(x) = f^(n+1)(ξ) (x − a)^(n+1) / (n+1)! for some ξ between a and x.	brainzap::02-math-foundations::13-taylor-series-and-approximation
+Second-order Taylor model in several variables	f(x + h) ~ f(x) + grad f(x)ᵀh + 0.5 hᵀH(x) h	brainzap::02-math-foundations::13-taylor-series-and-approximation
 L-smooth function	Its gradient changes slowly: for twice-differentiable f, every Hessian eigenvalue lies in [-L, L].	brainzap::02-math-foundations::13-taylor-series-and-approximation
-Descent lemma	For L-smooth f: f(x - eta grad f) <= f(x) - eta (1 - L eta / 2) |grad f|^2.	brainzap::02-math-foundations::13-taylor-series-and-approximation
-Newton step	h = -H^-1 grad f, the minimizer of the quadratic Taylor model.	brainzap::02-math-foundations::13-taylor-series-and-approximation
-Series of log(1 + x) and where it converges	x - x^2/2 + x^3/3 - ...; converges for -1 < x <= 1.	brainzap::02-math-foundations::13-taylor-series-and-approximation
-Riemann sum	sum of f(c_i) * h over n pieces of width h; the integral is its limit as n -> infinity.	brainzap::02-math-foundations::14-integrals
-Fundamental theorem of calculus (two parts)	d/dx integral_a^x f = f(x); integral_a^b f = F(b) - F(a) for any antiderivative F.	brainzap::02-math-foundations::14-integrals
-Error rates: one-sided Riemann, midpoint, trapezoid, Simpson	O(1/n), O(1/n^2), O(1/n^2), O(1/n^4) for smooth functions.	brainzap::02-math-foundations::14-integrals
-Composite midpoint rule error	(b - a) h^2 f''(xi) / 24; the trapezoid rule's is -(b - a) h^2 f''(xi) / 12.	brainzap::02-math-foundations::14-integrals
-Monte Carlo integral over a region of volume V	V times the mean of f at N uniform samples; standard error V sigma_f / sqrt(N).	brainzap::02-math-foundations::14-integrals
-Curse of dimensionality for grid integration	m points per axis in d dimensions is m^d evaluations.	brainzap::02-math-foundations::14-integrals
-Gaussian integral	integral of e^(-x^2/2) over the real line = sqrt(2 pi).	brainzap::02-math-foundations::14-integrals
-Gradient descent update	x_{k+1} = x_k - eta grad f(x_k)	brainzap::02-math-foundations::15-gradient-descent
-Error recursion of GD on 0.5 x^T A x - b^T x	e_{k+1} = (I - eta A) e_k; along eigenvector i the factor is 1 - eta lambda_i.	brainzap::02-math-foundations::15-gradient-descent
-Convergence condition for GD on a quadratic with largest eigenvalue L	0 < eta < 2/L	brainzap::02-math-foundations::15-gradient-descent
-Best fixed learning rate and its rate	eta = 2/(mu + L); error factor (kappa - 1)/(kappa + 1) per step, kappa = L/mu.	brainzap::02-math-foundations::15-gradient-descent
-Heavy-ball momentum	v <- beta v - eta grad f(x); x <- x + v.	brainzap::02-math-foundations::15-gradient-descent
-Tuned heavy-ball rate on a quadratic	About (sqrt(kappa) - 1)/(sqrt(kappa) + 1) per step, versus (kappa - 1)/(kappa + 1) for GD.	brainzap::02-math-foundations::15-gradient-descent
-Why standardize features before gradient descent	It makes the Hessian X^T X better conditioned (smaller kappa), so GD needs far fewer steps.	brainzap::02-math-foundations::15-gradient-descent
-Definition of a convex function	f(t x + (1 - t) y) <= t f(x) + (1 - t) f(y) for all x, y in the domain and t in [0, 1].	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
+Descent lemma	For L-smooth f: f(x - η grad f) ≤ f(x) - η (1 - L η / 2) |grad f|².	brainzap::02-math-foundations::13-taylor-series-and-approximation
+Newton step	h = -H⁻¹ grad f, the minimizer of the quadratic Taylor model.	brainzap::02-math-foundations::13-taylor-series-and-approximation
+Series of log(1 + x) and where it converges	x − x²/2 + x³/3 - ...; converges for -1 < x ≤ 1.	brainzap::02-math-foundations::13-taylor-series-and-approximation
+Riemann sum	sum of f(cᵢ) * h over n pieces of width h; the integral is its limit as n → infinity.	brainzap::02-math-foundations::14-integrals
+Fundamental theorem of calculus (two parts)	d/dx integralₐˣ f = f(x); integralₐᵇ f = F(b) − F(a) for any antiderivative F.	brainzap::02-math-foundations::14-integrals
+Error rates: one-sided Riemann, midpoint, trapezoid, Simpson	O(1/n), O(1/n²), O(1/n²), O(1/n⁴) for smooth functions.	brainzap::02-math-foundations::14-integrals
+Composite midpoint rule error	(b − a) h² f''(ξ) / 24; the trapezoid rule's is -(b − a) h² f''(ξ) / 12.	brainzap::02-math-foundations::14-integrals
+Monte Carlo integral over a region of volume V	V times the mean of f at N uniform samples; standard error V σ_f / √(N).	brainzap::02-math-foundations::14-integrals
+Curse of dimensionality for grid integration	m points per axis in d dimensions is mᵈ evaluations.	brainzap::02-math-foundations::14-integrals
+Gaussian integral	integral of e^(-x²/2) over the real line = √(2 π).	brainzap::02-math-foundations::14-integrals
+Gradient descent update	xₖ₊₁ = xₖ - η grad f(xₖ)	brainzap::02-math-foundations::15-gradient-descent
+Error recursion of GD on 0.5 xᵀA x − bᵀx	eₖ₊₁ = (I - η A) eₖ; along eigenvector i the factor is 1 - η λᵢ.	brainzap::02-math-foundations::15-gradient-descent
+Convergence condition for GD on a quadratic with largest eigenvalue L	0 < η < 2/L	brainzap::02-math-foundations::15-gradient-descent
+Best fixed learning rate and its rate	η = 2/(μ + L); error factor (κ - 1)/(κ + 1) per step, κ = L/μ.	brainzap::02-math-foundations::15-gradient-descent
+Heavy-ball momentum	v ← β v - η grad f(x); x ← x + v.	brainzap::02-math-foundations::15-gradient-descent
+Tuned heavy-ball rate on a quadratic	About (√(κ) - 1)/(√(κ) + 1) per step, versus (κ - 1)/(κ + 1) for GD.	brainzap::02-math-foundations::15-gradient-descent
+Why standardize features before gradient descent	It makes the Hessian XᵀX better conditioned (smaller κ), so GD needs far fewer steps.	brainzap::02-math-foundations::15-gradient-descent
+Definition of a convex function	f(t x + (1 - t) y) ≤ t f(x) + (1 - t) f(y) for all x, y in the domain and t in [0, 1].	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
 Second-order test for convexity	f twice differentiable on a convex set is convex iff its Hessian is positive semidefinite everywhere.	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
 Why convexity matters for optimization	Every local minimum is global; any stationary point is a global minimizer.	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
-Lagrangian for min f s.t. h_j = 0, g_i <= 0	L = f + sum_j lam_j h_j + sum_i mu_i g_i	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
-The four KKT conditions	Stationarity, primal feasibility, dual feasibility (mu_i >= 0), complementary slackness (mu_i g_i = 0).	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
+Lagrangian for min f s.t. hⱼ = 0, gᵢ ≤ 0	L = f + sumⱼ lamⱼ hⱼ + sumᵢ μᵢ gᵢ	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
+The four KKT conditions	Stationarity, primal feasibility, dual feasibility (μᵢ ≥ 0), complementary slackness (μᵢ gᵢ = 0).	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
 Meaning of a Lagrange multiplier	The sensitivity of the optimal value to the constraint level (a shadow price).	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
-When KKT is necessary and sufficient	Convex f and g_i, affine h_j, and Slater's condition (a strictly feasible point).	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
-Jensen's inequality	For convex f: f(E[X]) <= E[f(X)].	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
-Machine epsilon of float64 and float32	float64: 2^-52, about 2.2e-16 (about 16 digits). float32: 2^-23, about 1.2e-7 (about 7 digits).	brainzap::02-math-foundations::17-numerical-stability
-Stable log-sum-exp	log sum exp(z_i) = m + log sum exp(z_i - m) with m = max z.	brainzap::02-math-foundations::17-numerical-stability
-Stable log-softmax	log softmax(z)_i = z_i - logsumexp(z).	brainzap::02-math-foundations::17-numerical-stability
-Stable softplus	softplus(z) = log(1 + e^z) = max(z, 0) + log1p(e^-|z|).	brainzap::02-math-foundations::17-numerical-stability
-Binary cross-entropy from a logit	softplus(z) - y z, which is what BCEWithLogitsLoss computes.	brainzap::02-math-foundations::17-numerical-stability
-Catastrophic cancellation	Subtracting nearly equal numbers cancels their correct leading digits, leaving mostly rounding error. Fix by rewriting the formula (two-pass variance, 1 - cos x = 2 sin^2(x/2)).	brainzap::02-math-foundations::17-numerical-stability
-Condition number and lost digits	kappa(A) = sigma_max / sigma_min; a linear solve loses roughly log10(kappa) significant digits.	brainzap::02-math-foundations::17-numerical-stability
-Ill-conditioned problem vs unstable algorithm	Ill-conditioned: the problem itself amplifies input errors (large kappa). Unstable: the algorithm loses more accuracy than the conditioning forces.	brainzap::02-math-foundations::17-numerical-stability
+When KKT is necessary and sufficient	Convex f and gᵢ, affine hⱼ, and Slater's condition (a strictly feasible point).	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
+Jensen's inequality	For convex f: f(E[X]) ≤ E[f(X)].	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
+Machine ε of float64 and float32	float64: 2⁻⁵², about 2.2e-16 (about 16 digits). float32: 2⁻²³, about 1.2e-7 (about 7 digits).	brainzap::02-math-foundations::17-numerical-stability
+Stable log-sum-exp	log sum exp(zᵢ) = m + log sum exp(zᵢ - m) with m = max z.	brainzap::02-math-foundations::17-numerical-stability
+Stable log-softmax	log softmax(z)ᵢ = zᵢ - logsumexp(z).	brainzap::02-math-foundations::17-numerical-stability
+Stable softplus	softplus(z) = log(1 + eᶻ) = max(z, 0) + log1p(e^-|z|).	brainzap::02-math-foundations::17-numerical-stability
+Binary cross-entropy from a logit	softplus(z) − y z, which is what BCEWithLogitsLoss computes.	brainzap::02-math-foundations::17-numerical-stability
+Catastrophic cancellation	Subtracting nearly equal numbers cancels their correct leading digits, leaving mostly rounding error. Fix by rewriting the formula (two-pass variance, 1 - cos x = 2 sin²(x/2)).	brainzap::02-math-foundations::17-numerical-stability
+Condition number and lost digits	κ(A) = σₘₐₓ / σₘᵢₙ; a linear solve loses roughly log10(κ) significant digits.	brainzap::02-math-foundations::17-numerical-stability
+Ill-conditioned problem vs unstable algorithm	Ill-conditioned: the problem itself amplifies input errors (large κ). Unstable: the algorithm loses more accuracy than the conditioning forces.	brainzap::02-math-foundations::17-numerical-stability
 Kolmogorov's three axioms	P(A) >= 0; P(Omega) = 1; P of a union of pairwise disjoint events equals the sum of their probabilities.	brainzap::03-probability-and-statistics::01-probability-basics
 Inclusion-exclusion for two events	P(A or B) = P(A) + P(B) - P(A and B).	brainzap::03-probability-and-statistics::01-probability-basics
 Union bound	P(A1 or ... or An) <= P(A1) + ... + P(An), for any events.	brainzap::03-probability-and-statistics::01-probability-basics
@@ -810,8 +812,8 @@ PyTorch nn.Linear default weight init	U(-1/sqrt(n_in), 1/sqrt(n_in)), i.e. kaimi
 GELU and SiLU definitions	GELU(z) = z * Phi(z) (Phi = standard normal CDF). SiLU (Swish) = z * sigmoid(z).	brainzap::08-deep-learning-core::07-activations-and-initialization
 Uniform distribution with a given standard deviation s	U(-a, a) with a = sqrt(3) * s, since Var = a^2 / 3.	brainzap::08-deep-learning-core::07-activations-and-initialization
 Why initialize weights randomly	To break symmetry: identical weights give identical units and identical gradients forever.	brainzap::08-deep-learning-core::07-activations-and-initialization
-SGD with momentum, PyTorch form	b <- mu b + g; theta <- theta - lr * b. Long-run step along a consistent gradient is lr * g / (1 - mu).	brainzap::08-deep-learning-core::08-optimizers
-Nesterov momentum in PyTorch	Same buffer b <- mu b + g, but the step uses g + mu * b instead of b.	brainzap::08-deep-learning-core::08-optimizers
+SGD with momentum, PyTorch form	b <- beta b + g; theta <- theta - lr * b. Long-run step along a consistent gradient is lr * g / (1 - beta).	brainzap::08-deep-learning-core::08-optimizers
+Nesterov momentum in PyTorch	Same buffer b <- beta b + g, but the step uses g + beta * b instead of b.	brainzap::08-deep-learning-core::08-optimizers
 RMSprop update	v <- rho v + (1 - rho) g^2; theta <- theta - lr * g / (sqrt(v) + eps). Presented by Tieleman and Hinton in a 2012 lecture, never published as a paper.	brainzap::08-deep-learning-core::08-optimizers
 Adam update	m <- b1 m + (1-b1) g; v <- b2 v + (1-b2) g^2; m_hat = m/(1-b1^t); v_hat = v/(1-b2^t); theta <- theta - lr * m_hat / (sqrt(v_hat) + eps). Defaults 1e-3, 0.9, 0.999, 1e-8.	brainzap::08-deep-learning-core::08-optimizers
 Why bias-correct Adam's moments?	They start at 0, so after t steps a constant gradient is underestimated by the factor 1 - beta^t. Dividing by that factor fixes it.	brainzap::08-deep-learning-core::08-optimizers

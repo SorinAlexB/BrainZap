@@ -46,6 +46,9 @@ def softplus_inverse(y: float) -> float:
     """x = ln(e^y - 1), defined for y > 0."""
     if y <= 0:
         raise ValueError("softplus only takes values y > 0")
+    if y > 30:
+        # e^y overflows for y > ~709; ln(e^y - 1) = y + ln(1 - e^-y)
+        return y + math.log(-math.expm1(-y))
     return math.log(math.expm1(y))           # expm1(y) = e^y - 1, accurate for small y
 
 

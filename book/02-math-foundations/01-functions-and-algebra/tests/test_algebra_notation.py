@@ -105,6 +105,8 @@ def test_softplus_round_trip_and_domain():
         assert y > 0
         assert softplus_inverse(y) == pytest.approx(x, rel=1e-9, abs=1e-12)
     assert softplus(1000.0) == pytest.approx(1000.0)
+    assert softplus_inverse(1000.0) == pytest.approx(1000.0)
+    assert softplus_inverse(40.0) == pytest.approx(40.0)
     assert softplus(2.0) == pytest.approx(math.log(1 + math.e ** 2))
     with pytest.raises(ValueError):
         softplus_inverse(0.0)

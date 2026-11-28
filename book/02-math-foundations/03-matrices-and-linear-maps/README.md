@@ -119,7 +119,7 @@ So the area is |ad − bc|. The number
 det [a b; c d] = ad − bc
 ```
 
-is the **determinant**. Its absolute value is the factor by which the map scales every area (every shape is approximated by tiny squares, each scaled the same way). Its sign says whether the map keeps orientation (positive) or flips it like a mirror (negative). The determinant of a product is the product of determinants, det(AB) = det(A)·det(B), which is just "scale by det B, then by det A". When det A = 0 the plane is squashed onto a line or a point, information is lost, and no map can undo A; that is the subject of [2.4](../04-linear-systems-and-inverses/README.md). Larger determinants have the same meaning (volume scaling) and are covered there.
+is the **determinant**. Its absolute value is the factor by which the map scales every area (every shape is approximated by tiny squares, each scaled the same way). Its sign says whether the map keeps orientation (positive) or flips it like a mirror (negative). The determinant of a product is the product of determinants, det(AB) = det(A)·det(B), which is just "scale by det B, then by det A". When det A = 0 the plane is squashed onto a line or a point, information is lost, and no map can undo A; that is the subject of [2.4](../04-linear-systems-and-inverses/README.md). Larger determinants have the same meaning (volume scaling); 2.4 defines the n×n determinant and shows how to compute it.
 
 ### A neural-network layer in shapes
 
@@ -361,7 +361,7 @@ error: mat1 and mat2 shapes cannot be multiplied (32x784 and 10x784)
 - **Multiplying in the wrong order.** AB means "B first". In a pipeline written as code `A @ (B @ x)` the rightmost matrix acts first.
 - **Shape errors.** (m×k)(k×n): the inner sizes must match and the outer sizes give the result. Write shapes next to every line when debugging; a transpose in the wrong place is the most common bug in hand-written models.
 - **Using `*` instead of `@`.** On NumPy arrays and PyTorch tensors `*` is elementwise (and broadcasts silently), so `A * B` can run without error and give nonsense.
-- **Forgetting that (AB)ᵀ = BᵀAᵀ reverses the order.** Writing AᵀBᵀ fails on non-square shapes and is wrong on square ones.
+- **Forgetting that (AB)ᵀ = BᵀAᵀ reverses the order.** Writing AᵀBᵀ is undefined or has the wrong shape for most non-square factors (for A of shape m×n and B of shape n×m it runs but returns n×n instead of m×m), and it is wrong in value for square ones.
 - **Computing (AB)x when A(Bx) is cheaper.** With A, B both n×n, forming AB costs n³ while two matrix-vector products cost 2n². Associativity lets you choose.
 
 ## Summary

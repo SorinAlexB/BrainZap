@@ -1,6 +1,6 @@
 # 2.6 Norms, inner products, and projections
 
-> Track: **Core** · Time: ~80 min · Prerequisites: [2.2 Vectors](../02-vectors/README.md), [2.4 Linear systems and inverses](../04-linear-systems-and-inverses/README.md)
+> Track: **Core** · Time: ~80 min · Prerequisites: [2.2 Vectors](../02-vectors/README.md), [2.4 Linear systems and inverses](../04-linear-systems-and-inverses/README.md), [2.5 Vector spaces, basis, and rank](../05-vector-spaces-basis-rank/README.md)
 >
 > You will be able to: compute and compare L1, L2 and L∞ norms, prove the Cauchy–Schwarz inequality, project a vector onto a line and onto a subspace, derive least squares as a projection, and build an orthonormal basis with Gram–Schmidt, knowing why the "modified" version is the one to use.
 
@@ -71,7 +71,7 @@ Vectors **q**₁, …, **q**ₖ are **orthonormal** if each has length 1 and eac
 
 Orthonormal bases make coordinates free. If **x** = c₁**q**₁ + … + cₙ**q**ₙ, take the dot product with **q**ⱼ: every term vanishes except cⱼ, so **cⱼ = q**ⱼ **· x**. No linear system to solve.
 
-A square Q with QᵀQ = I is an **orthogonal matrix**. Then Q⁻¹ = Qᵀ, and Q preserves lengths and dot products: (Q**x**) · (Q**y**) = **x**ᵀQᵀQ**y** = **x** · **y**. Orthogonal matrices are the rotations and reflections, and their determinant is ±1.
+A square Q with QᵀQ = I is an **orthogonal matrix**. Then Q⁻¹ = Qᵀ, and Q preserves lengths and dot products: (Q**x**) · (Q**y**) = **x**ᵀQᵀQ**y** = **x** · **y**. In 2D the orthogonal matrices are exactly the rotations (det +1) and the reflections (det −1); in general they are products of reflections, and their determinant is ±1.
 
 ### Projection onto a line
 
@@ -95,7 +95,7 @@ AᵀA x̂ = Aᵀ b                               (the normal equations)
 x̂ = (AᵀA)⁻¹ Aᵀ b,     p = A x̂ = A (AᵀA)⁻¹ Aᵀ b,     P = A (AᵀA)⁻¹ Aᵀ
 ```
 
-AᵀA is invertible because A has independent columns (rank(AᵀA) = rank(A), [2.5](../05-vector-spaces-basis-rank/README.md)).
+AᵀA is invertible because A has independent columns ([2.5](../05-vector-spaces-basis-rank/README.md)): if AᵀA**v** = **0**, then **v**ᵀAᵀA**v** = ‖A**v**‖² = 0, so A**v** = **0**, and independent columns force **v** = **0**. (The same argument shows rank(AᵀA) = rank(A).)
 
 Why this is the *closest* point, not just a point with perpendicular error: for any other **x**, write **b** − A**x** = (**b** − A**x̂**) + A(**x̂** − **x**). The first part is orthogonal to the column space and the second lies in it, so by Pythagoras
 

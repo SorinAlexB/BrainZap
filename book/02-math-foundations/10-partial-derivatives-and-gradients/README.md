@@ -10,6 +10,8 @@
 
 A model has many parameters, from 2 in a straight-line fit to billions in a large language model. The loss is one number that depends on all of them. Training asks, at every step: "if I nudge each parameter a little, which way does the loss go, and how fast?" The answer is the gradient, one partial derivative per parameter. Every optimizer in this book (gradient descent, momentum, Adam) consumes gradients, and every deep learning library exists mainly to compute them. If you cannot compute or check a gradient, you cannot debug a model that refuses to learn.
 
+*Notation.* Chapters 2.2 to 2.7 wrote vectors in bold to separate them from numbers. From this chapter on, vectors and matrices are written in plain type (x, w, ∇f, X); the context says which is which.
+
 ## Intuition
 
 Stand on a hillside where the height is f(x, y): x is how far east you are, y how far north. Ask two simple questions:
@@ -136,7 +138,7 @@ The functions live in [`src/partials_gradients.py`](src/partials_gradients.py). 
 
 ### Step 1: a numerical partial derivative
 
-Freeze every coordinate but one and use the central difference from [2.9](../09-derivatives/README.md): [f(x + h eᵢ) − f(x − h eᵢ)] / (2h), whose error shrinks like h². A step of about 10⁻⁶ balances that error against floating-point rounding.
+Freeze every coordinate but one and use the central difference from [2.9](../09-derivatives/README.md): [f(x + h eᵢ) − f(x − h eᵢ)] / (2h), whose error shrinks like h². A step of about 10⁻⁵ to 10⁻⁶ balances that error against floating-point rounding ([2.9](../09-derivatives/README.md)).
 
 ```python
 import numpy as np

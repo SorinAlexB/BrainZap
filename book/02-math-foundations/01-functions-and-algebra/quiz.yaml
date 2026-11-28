@@ -29,7 +29,7 @@ quiz:
     answer: 1
     why: "Σ xᵢ − n·x̄ = n·x̄ − n·x̄ = 0 for every dataset."
   - q: "Does f(x) = x² have an inverse as a function from ℝ to ℝ?"
-    choices: ["Yes, √x", "No, because f(3) = f(−3), so it is not one-to-one", "Yes, 1/x²", "No, because x² is not continuous"]
+    choices: ["Yes, √x", "No, because f(3) = f(−3), so it is not one-to-one", "Yes, 1/x²", "Yes, ±√y, because every y has a square root"]
     answer: 1
     why: "Two inputs share each positive output, so no single rule can undo f. Restricting the domain to [0, ∞) gives the inverse √y."
 cards:
@@ -37,10 +37,14 @@ cards:
     back: "Domain A: allowed inputs. Codomain B: where outputs live. Range: the outputs f actually takes."
   - front: "(g ∘ f)(x)"
     back: "g(f(x)): apply f first, then g."
-  - front: "ln(xy), ln(x/y), ln(xᵏ)"
-    back: "ln x + ln y, ln x − ln y, k·ln x. There is no rule for ln(x + y)."
-  - front: "Sigmoid σ(z) and its inverse"
-    back: "σ(z) = 1/(1 + e⁻ᶻ) maps ℝ to (0, 1); logit(p) = ln(p/(1 − p)), the log-odds."
+  - front: "ln(xy) and ln(x/y)"
+    back: "ln x + ln y and ln x − ln y (for x, y > 0)."
+  - front: "ln(xᵏ), and ln(x + y)"
+    back: "ln(xᵏ) = k·ln x. There is no rule for ln(x + y)."
+  - front: "Sigmoid σ(z)"
+    back: "σ(z) = 1/(1 + e⁻ᶻ); maps ℝ to (0, 1)."
+  - front: "Logit, the inverse of the sigmoid"
+    back: "logit(p) = ln(p/(1 − p)), the log-odds; it maps (0, 1) to ℝ."
   - front: "Σᵢ₌₁ⁿ i"
     back: "n(n + 1)/2"
   - front: "argmin vs. min"

@@ -34,7 +34,7 @@ Everything depends on η times the curvature (here f'' = 2). Converging needs |1
 
 ### The algorithm
 
-To minimize a differentiable f: Rᵈ → R, start somewhere and repeat
+To minimize a differentiable f: ℝᵈ → ℝ, start somewhere and repeat
 
 ```text
 x_{k+1} = x_k − η ∇f(x_k)
@@ -236,7 +236,7 @@ Theory predicted about a 10-fold saving from tuned momentum, (√κ − 1)/(√�
 
 ## Use it
 
-PyTorch's `torch.optim.SGD` implements the same two methods. Its momentum form is v ← βv + g, x ← x − ηv, which is the heavy-ball update with the velocity scaled by −η, so the iterates are identical.
+PyTorch's `torch.optim.SGD` implements the same two methods. Its momentum form keeps a buffer b: b ← βb + g, x ← x − ηb. With v = −ηb this is exactly the heavy-ball update above, so the iterates are identical. The equivalence holds while η is constant; with a learning-rate schedule the two forms differ, because PyTorch applies the current η to the whole accumulated buffer.
 
 ```python
 import torch

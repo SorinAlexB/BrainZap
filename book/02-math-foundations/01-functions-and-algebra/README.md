@@ -14,7 +14,7 @@ Here is the loss of logistic regression as it appears in papers and textbooks:
 L(θ) = −(1/n) Σᵢ₌₁ⁿ [ yᵢ ln σ(θᵀxᵢ) + (1 − yᵢ) ln(1 − σ(θᵀxᵢ)) ],     θ̂ = argmin_θ L(θ)
 ```
 
-If any symbol in that line is a mystery, every later chapter is harder than it needs to be. Each piece is a small idea from this chapter: a function σ, a composition σ(θᵀxᵢ), a logarithm, a sum Σ, and argmin. One of them also hides a practical trap. The likelihood of a dataset is a *product* of many probabilities, and that product underflows to 0.0 in floating point after a few hundred factors. Taking a logarithm turns the product into a sum and the problem disappears. That trick is used by almost every model you will train.
+If any symbol in that line is a mystery, every later chapter is harder than it needs to be. Each piece is a small idea from this chapter (θᵀxᵢ is a dot product, defined in [2.2](../02-vectors/README.md)): a function σ, a composition σ(θᵀxᵢ), a logarithm, a sum Σ, and argmin. One of them also hides a practical trap. The likelihood of a dataset is a *product* of many probabilities, and that product underflows to 0.0 in floating point after a few hundred factors. Taking a logarithm turns the product into a sum and the problem disappears. That trick is used by almost every model you will train.
 
 ## Intuition
 
@@ -162,8 +162,6 @@ A classic closed form: write S = 1 + 2 + … + n forwards and backwards and add 
  S =   n    + (n − 1) + … +   1
 2S = (n+1)  + (n + 1) + … + (n + 1)   = n(n + 1)      →   Σᵢ₌₁ⁿ i = n(n + 1)/2
 ```
-
-Taking ln of a product gives a sum: ln Πᵢ pᵢ = Σᵢ ln pᵢ.
 
 ### min, max, argmin, argmax
 
@@ -349,7 +347,7 @@ empty sum: 0.0  empty product: 1.0
 mean: 5.0  sum of deviations: 0.0
 ```
 
-Code indexes from 0 while most math indexes from 1. Translating Σᵢ₌₁ⁿ to `range(n)` and xᵢ to `xs[i - 1]` (or shifting the index) is a routine source of off-by-one bugs.
+Code indexes from 0 while most math indexes from 1. Σᵢ₌₁ⁿ xᵢ becomes either `for i in range(1, n + 1): ... xs[i - 1]` or `for i in range(n): ... xs[i]`. Mixing the two (`range(n)` with `xs[i - 1]`) is the classic off-by-one bug: at i = 0 it reads `xs[-1]`, the last element.
 
 ### Step 5: why models use log-likelihoods
 

@@ -119,10 +119,10 @@ def test_adamax_matches_torch():
 
 def test_nesterov_sutskever_equals_torch_style():
     _, grad = quadratic([10.0, 1.0])
-    lr, mu = 0.05, 0.9
-    ours = nesterov_sutskever(grad, [1.0, 1.0], lr, mu, 30)
+    lr, beta = 0.05, 0.9
+    ours = nesterov_sutskever(grad, [1.0, 1.0], lr, beta, 30)
     # PyTorch's iterates are phi_t; start from phi_0 = x0 (v = 0 so phi_0 = theta_0)
-    path = run(lambda p: SGD(p, lr=lr, momentum=mu, nesterov=True), grad, [1.0, 1.0], 30)
+    path = run(lambda p: SGD(p, lr=lr, momentum=beta, nesterov=True), grad, [1.0, 1.0], 30)
     np.testing.assert_allclose(ours, path, atol=1e-10)
 
 

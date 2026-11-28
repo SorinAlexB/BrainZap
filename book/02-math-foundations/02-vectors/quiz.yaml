@@ -3,7 +3,7 @@ quiz:
   - q: "What is the length of x = (2, −3, 6)?"
     choices: ["11", "7", "5", "49"]
     answer: 1
-    why: "√(4 + 9 + 36) = √49 = 7. 11 is the plain sum of absolute values (the L1 norm), and 49 is the squared length."
+    why: "√(4 + 9 + 36) = √49 = 7. 11 is the plain sum of absolute values (the sum of absolute values, the L1 norm, defined in 2.6), and 49 is the squared length."
   - q: "x · y = 0 for two nonzero vectors. What does that tell you?"
     choices: ["One of them is the zero vector", "They point in opposite directions", "They are orthogonal: the angle between them is 90°", "They have the same length"]
     answer: 2

@@ -51,11 +51,11 @@ Convex functions you will meet, with the reason:
 
 The rules used in that table: a non-negative weighted sum of convex functions is convex, a convex function of an affine function (Ax + b) is convex, and the pointwise maximum of convex functions is convex. A neural network's loss as a function of its weights is in general **not** convex; there, gradient descent finds a good stationary point, not a certified global one.
 
-**Jensen's inequality.** Applying the chord condition to many points with weights that sum to 1 gives f(Σ tᵢ xᵢ) ≤ Σ tᵢ f(xᵢ), and in the limit f(E[X]) ≤ E[f(X)] for a random variable X. Variational inference (Part 9) uses it to bound an intractable log-likelihood, since log is concave (−log is convex).
+**Jensen's inequality.** Applying the chord condition to many points with weights that sum to 1 gives f(Σ tᵢ xᵢ) ≤ Σ tᵢ f(xᵢ), and in the limit f(E[X]) ≤ E[f(X)] for a random variable X. Variational inference ([7.9](../../07-statistical-learning-theory/09-variational-inference/README.md)) uses it to bound an intractable log-likelihood, since log is concave (−log is convex).
 
 ### Equality constraints: Lagrange multipliers
 
-Problem: minimize f(x) subject to h(x) = 0, with f, h: Rⁿ → R differentiable. At a solution x* where ∇h(x*) ≠ 0:
+Problem: minimize f(x) subject to h(x) = 0, with f, h: ℝⁿ → ℝ differentiable. At a solution x* where ∇h(x*) ≠ 0:
 
 1. Any direction t in which we can move while staying on the constraint satisfies ∇h(x*)·t = 0 (h does not change to first order).
 2. At a constrained minimum, f cannot decrease to first order in any such direction, so ∇f(x*)·t = 0 for all those t.
@@ -91,7 +91,7 @@ Check: the distance from the origin to the line x + 2y = 5 is 5/√(1² + 2²) =
 
 The normalization constraint fixes e^(1+λ) = Σⱼ e^(θ vⱼ), so p = softmax(θ v): an exponential-family distribution, and with no mean constraint (θ = 0), the uniform one. θ is chosen to hit the mean m. This is why softmax outputs and Boltzmann distributions appear whenever a model must be "as uncertain as possible given what it knows" ([Jaynes 1957](#references)). The non-negativity constraints pᵢ ≥ 0 turn out to be inactive, because log pᵢ → −∞ as pᵢ → 0 pushes the optimum away from 0.
 
-**Worked example 3: eigenvectors.** Maximize xᵀAx (A symmetric) subject to ‖x‖² = 1. ℒ = xᵀAx − λ(xᵀx − 1) gives 2Ax − 2λx = 0: x must be an eigenvector, and the value xᵀAx = λ is its eigenvalue. The maximum is the top eigenvalue. This is exactly the problem principal component analysis solves (Part 5).
+**Worked example 3: eigenvectors.** Maximize xᵀAx (A symmetric) subject to ‖x‖² = 1. ℒ = xᵀAx − λ(xᵀx − 1) gives 2Ax − 2λx = 0: x must be an eigenvector, and the value xᵀAx = λ is its eigenvalue. The maximum is the top eigenvalue. This is exactly the problem principal component analysis solves ([6.15](../../06-classical-ml/15-pca/README.md)).
 
 ### Inequality constraints: the KKT conditions
 
@@ -242,7 +242,7 @@ for c_ in [4.0, 2.0]:
     g = x.sum() - c_                                    # our convention: g(x) <= 0
     grad_f = 2 * (x - target)
     mu = -grad_f[0]                                    # stationarity: grad f + mu * (1, 1) = 0
-    print(f"c = {c_}: x = {np.round(x, 6)}, g(x) = {g:+.6f}, mu = {mu:.6f}, "
+    print(f"c = {c_}: x = {np.round(x, 6)}, g(x) = {round(g, 6) + 0.0:+.6f}, mu = {mu:.6f}, "
           f"stationarity residual = {np.abs(grad_f + mu).max():.1e}, mu*g = {mu * g:.1e}")
 ```
 
@@ -250,7 +250,7 @@ Expected output:
 
 ```text
 c = 4.0: x = [2. 1.], g(x) = -1.000000, mu = 0.000000, stationarity residual = 2.0e-08, mu*g = -5.8e-09
-c = 2.0: x = [1.5 0.5], g(x) = -0.000000, mu = 1.000000, stationarity residual = 4.3e-09, mu*g = -4.4e-16
+c = 2.0: x = [1.5 0.5], g(x) = +0.000000, mu = 1.000000, stationarity residual = 4.3e-09, mu*g = -4.4e-16
 ```
 
 ### Step 5: non-negative least squares

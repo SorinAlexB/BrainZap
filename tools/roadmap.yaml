@@ -31,7 +31,7 @@ parts:
       - [02-vectors, "Vectors", C]
       - [03-matrices-and-linear-maps, "Matrices and linear maps", C]
       - [04-linear-systems-and-inverses, "Linear systems and inverses", C]
-      - [05-vector-spaces-basis-rank, "Vector spaces, basis, and rank", D]
+      - [05-vector-spaces-basis-rank, "Vector spaces, basis, and rank", C]
       - [06-norms-inner-products-projections, "Norms, inner products, and projections", C]
       - [07-eigenvalues-and-eigenvectors, "Eigenvalues and eigenvectors", C]
       - [08-singular-value-decomposition, "Singular value decomposition", C]

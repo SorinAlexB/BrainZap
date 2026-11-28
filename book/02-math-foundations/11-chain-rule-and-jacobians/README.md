@@ -4,7 +4,7 @@
 >
 > You will be able to: write down the Jacobian of a vector function, compose Jacobians with the chain rule, use the Hessian to classify a stationary point, and compute every gradient of a small neural network by hand, matching PyTorch.
 
-**Origin.** The Jacobian is named after Carl Jacobi, who studied determinants of such matrices in 1841 ([Jacobi 1841](#references)). Computing derivatives of a long chain of operations from the output backwards, now called reverse-mode automatic differentiation, was described by Seppo Linnainmaa in 1970 ([Griewank and Walther 2008](#references)); Rumelhart, Hinton and Williams made it the standard way to train neural networks under the name backpropagation ([Rumelhart et al. 1986](#references)).
+**Origin.** The Jacobian is named after Carl Jacobi, who studied determinants of such matrices in 1841 ([Jacobi 1841](#references)). Computing derivatives of a long chain of operations from the output backwards, now called reverse-mode automatic differentiation, was described by Seppo Linnainmaa in 1970 ([Griewank and Walther 2008](#references)); Werbos proposed it for training neural networks in his 1974 thesis ([Werbos 1982](#references)), and Rumelhart, Hinton and Williams popularized it under the name backpropagation ([Rumelhart et al. 1986](#references)).
 
 ## Why this matters
 
@@ -34,7 +34,7 @@ flowchart LR
 
 ### The Jacobian
 
-Let f map Rⁿ to Rᵐ: n inputs, m outputs f₁, ..., fₘ. Its **Jacobian** at x is the m × n matrix of all first partial derivatives,
+Let f map ℝⁿ to ℝᵐ: n inputs, m outputs f₁, ..., fₘ. Its **Jacobian** at x is the m × n matrix of all first partial derivatives,
 
 ```text
 J_f(x)[i, j] = ∂fᵢ/∂xⱼ (x)      (row i: output i, column j: input j)
@@ -60,7 +60,7 @@ The determinant of the polar Jacobian is r cos²θ + r sin²θ = r. A determinan
 
 ### The chain rule
 
-Let f: Rⁿ → Rᵐ and g: Rᵐ → Rᵏ be differentiable, and h = g ∘ f, so h(x) = g(f(x)). Then
+Let f: ℝⁿ → ℝᵐ and g: ℝᵐ → ℝᵏ be differentiable, and h = g ∘ f, so h(x) = g(f(x)). Then
 
 ```text
 J_h(x) = J_g(f(x)) · J_f(x)        shapes: (k × n) = (k × m)(m × n)
@@ -78,7 +78,7 @@ Worked example. f(x, y) = xy with x = e^t and y = t². By the chain rule df/dt =
 
 ### The Hessian
 
-For a scalar f: Rⁿ → R, the **Hessian** is the n × n matrix of second partial derivatives,
+For a scalar f: ℝⁿ → ℝ, the **Hessian** is the n × n matrix of second partial derivatives,
 
 ```text
 H_f(x)[i, j] = ∂²f / ∂xᵢ ∂xⱼ (x).
@@ -113,12 +113,12 @@ A network computes x → z → a → ŷ → L, and its loss L is a single number
 
 Matrix multiplication is associative, so you may multiply in any order and get the same answer, but not at the same cost. Starting from the right (forward mode) multiplies big matrices together, or equivalently needs one pass per input direction. Starting from the left (reverse mode) keeps a single row vector, called the upstream gradient, and multiplies it by one Jacobian at a time: every step is a cheap vector-times-matrix product. For a scalar loss, reverse mode computes the gradient with respect to all parameters for a small constant multiple of the cost of one forward pass, however many parameters there are ([Griewank and Walther 2008](#references)). Backpropagation is reverse mode applied to a network.
 
-The tiny network we will differentiate, for one example (x, y) with x ∈ R^d and p hidden units:
+The tiny network we will differentiate, for one example (x, y) with x ∈ ℝᵈ and p hidden units:
 
 ```text
-z = W₁ x + b₁          W₁ is p × d, b₁ ∈ Rᵖ
+z = W₁ x + b₁          W₁ is p × d, b₁ ∈ ℝᵖ
 a = tanh(z)            elementwise
-ŷ = w₂ · a + b₂        w₂ ∈ Rᵖ, b₂ a number
+ŷ = w₂ · a + b₂        w₂ ∈ ℝᵖ, b₂ a number
 L = (ŷ − y)²
 ```
 
@@ -185,11 +185,11 @@ det J = 2.000000  (r = 2.0)
 Compose two vector functions and compare the Jacobian of the composition with the product of the two Jacobians.
 
 ```python
-def f_inner(x):                          # R^3 -> R^2
+def f_inner(x):                          # ℝ³ -> ℝ²
     return np.array([x[0] * x[1], np.sin(x[2]) + x[0]])
 
 
-def g_outer(u):                          # R^2 -> R^2
+def g_outer(u):                          # ℝ² -> ℝ²
     return np.array([u[0] ** 2 + u[1], np.exp(u[0] - u[1])])
 
 
@@ -333,7 +333,7 @@ b2 gradient matches torch: True
 
 ## Summary
 
-- The Jacobian of f: Rⁿ → Rᵐ is the m × n matrix of ∂fᵢ/∂xⱼ, and f(x + h) ≈ f(x) + J h.
+- The Jacobian of f: ℝⁿ → ℝᵐ is the m × n matrix of ∂fᵢ/∂xⱼ, and f(x + h) ≈ f(x) + J h.
 - Chain rule: J_(g∘f)(x) = J_g(f(x)) J_f(x). Entry by entry: multiply along each path, add the paths.
 - The Hessian is the symmetric matrix of second partials; at a stationary point its eigenvalues say minimum (all positive), maximum (all negative) or saddle (mixed).
 - Backpropagation multiplies the chain of Jacobians from the loss end, carrying one gradient vector; for a scalar loss this costs a few forward passes regardless of the number of parameters.
@@ -346,6 +346,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Baydin, A. G., Pearlmutter, B. A., Radul, A. A., Siskind, J. M. (2018). Automatic differentiation in machine learning: a survey. *Journal of Machine Learning Research*, 18(153), 1–43. https://jmlr.org/papers/v18/17-468.html
 - Dauphin, Y. N., Pascanu, R., Gulcehre, C., Cho, K., Ganguli, S., Bengio, Y. (2014). Identifying and attacking the saddle point problem in high-dimensional non-convex optimization. *Advances in Neural Information Processing Systems 27*. https://arxiv.org/abs/1406.2572
 - Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §5.2.2 (chain rule), §5.3 (Jacobians), §5.6 (backpropagation and automatic differentiation), §5.7 (higher-order derivatives). https://mml-book.com
+- Werbos, P. J. (1982). Applications of advances in nonlinear sensitivity analysis. In *System Modeling and Optimization*, Lecture Notes in Control and Information Sciences 38, Springer, 762–770.
 - Griewank, A., Walther, A. (2008). *Evaluating Derivatives: Principles and Techniques of Algorithmic Differentiation*, 2nd ed. SIAM. https://doi.org/10.1137/1.9780898717761
 - Jacobi, C. G. J. (1841). De determinantibus functionalibus. *Journal für die reine und angewandte Mathematik*, 22, 319–359.
 - Rumelhart, D. E., Hinton, G. E., Williams, R. J. (1986). Learning representations by back-propagating errors. *Nature*, 323, 533–536. https://doi.org/10.1038/323533a0

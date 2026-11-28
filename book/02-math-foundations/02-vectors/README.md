@@ -17,7 +17,7 @@ A vector in two dimensions is an arrow from the origin to a point, or equivalent
 - **Adding** two arrows means walking one, then the other: (3, 1) + (1, 2) = (4, 3).
 - **Scaling** stretches or flips an arrow: 2·(3, 1) = (6, 2) is twice as long; −1·(3, 1) points the other way.
 - The **length** of (3, 4) is 5, by Pythagoras: √(3² + 4²) = √25.
-- The **angle** between two arrows tells you how much they point the same way. Arrows at 0° agree, at 90° they are unrelated, at 180° they are opposite.
+- The **angle** between two arrows tells you how much they point the same way. Arrows at 0° agree, at 90° neither has any component along the other, at 180° they are opposite.
 
 Nothing changes in higher dimensions except that you can no longer draw the picture. A vector in ℝ⁷⁶⁸ is still an arrow; you compute its length and angles with exactly the same formulas.
 
@@ -83,7 +83,7 @@ The two right sides are equal. Cancel ‖**x**‖² and ‖**y**‖², divide by
 x · y = ‖x‖ ‖y‖ cos θ          so          cos θ = (x · y) / (‖x‖ ‖y‖).
 ```
 
-The sign of the dot product tells you the kind of angle: positive means θ < 90°, zero means exactly 90°, negative means θ > 90°. Two vectors with **x** · **y** = 0 are called **orthogonal** (perpendicular). Since |cos θ| ≤ 1, the formula also shows |**x** · **y**| ≤ ‖**x**‖‖**y**‖, the **Cauchy–Schwarz inequality**. We used the 2D law of cosines here; [2.6](../06-norms-inner-products-projections/README.md) proves Cauchy–Schwarz in any dimension and then *defines* angles through this formula.
+The sign of the dot product tells you the kind of angle: positive means θ < 90°, zero means exactly 90°, negative means θ > 90°. Two vectors with **x** · **y** = 0 are called **orthogonal** (perpendicular). Since |cos θ| ≤ 1, the formula is consistent with |**x** · **y**| ≤ ‖**x**‖‖**y**‖, the **Cauchy–Schwarz inequality**. That is a preview, not a proof: it presupposes that the angle exists, which we have only shown in 2D by the law of cosines. [2.6](../06-norms-inner-products-projections/README.md) proves Cauchy–Schwarz in any dimension without assuming angles, and then *defines* angles through this formula.
 
 A second reading: if **u** is a unit vector, **x** · **u** = ‖**x**‖ cos θ is the signed length of the shadow of **x** on the line through **u**. A dot product with a unit vector measures "how much of **x** points along **u**". This is the seed of projections (2.6) and of PCA.
 
