@@ -1,0 +1,52 @@
+# Self-check for chapter 15.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What does the A in ACID promise?"
+    choices: ["Concurrent transactions never interfere", "If a transaction aborts, none of its writes take effect", "Committed data survives a crash", "The data satisfies the application's invariants"]
+    answer: 1
+    why: "Atomicity means all-or-nothing, which is what makes aborting and retrying safe. Non-interference is isolation, crash survival is durability, and invariants are consistency, which is the application's responsibility."
+  - q: "Two transactions each read counter x = 5, add 1 and write 6. Both commit. Which anomaly is this?"
+    choices: ["Dirty read", "Lost update", "Phantom", "Read skew"]
+    answer: 1
+    why: "One increment is lost: the second write did not incorporate the first. Atomic updates, locks, compare-and-set or automatic detection (first committer wins) prevent it."
+  - q: "Two doctors on call each check that two doctors are on call and then take themselves off, in separate rows. Which anomaly, and which level stops it?"
+    choices: ["Dirty write; read committed", "Write skew; only a serializable level (or locking the rows the check reads)", "Lost update; snapshot isolation", "Read skew; snapshot isolation"]
+    answer: 1
+    why: "The transactions write different rows, so lost-update detection sees no conflict. The invariant spans both rows, so you need serializability, locks on the premise, or a constraint."
+  - q: "Why can a snapshot-isolated transaction read without ever blocking a writer?"
+    choices: ["It reads uncommitted data", "The database keeps several versions of each object and the reader sees the version from its snapshot", "Reads take shared locks that writers ignore", "Writers wait until readers finish"]
+    answer: 1
+    why: "MVCC keeps old versions, so a reader uses the version that was committed when it began and writers create new versions. Readers and writers do not block each other."
+  - q: "What does read committed guarantee that read uncommitted does not?"
+    choices: ["No read skew", "No dirty reads", "No lost updates", "No phantoms"]
+    answer: 1
+    why: "Read committed shows only committed data. A transaction can still see different committed states in two reads (read skew), lose updates and see phantoms."
+  - q: "How does serializable snapshot isolation differ from two-phase locking?"
+    choices: ["It is pessimistic and blocks readers", "It is optimistic: transactions proceed without blocking and are aborted at commit if what they read has changed", "It runs one transaction at a time", "It does not need snapshots"]
+    answer: 1
+    why: "SSI detects stale premises and aborts instead of waiting. Two-phase locking makes readers and writers wait for each other, and actual serial execution runs one transaction at a time."
+  - q: "Why does the 'check that no booking exists, then insert one' pattern need more than locking rows?"
+    choices: ["Bookings are too large", "There is no row to lock for the absence of a booking (a phantom), so you must materialise the conflict, use a constraint, or serialise", "Inserts cannot be locked", "Snapshots forbid inserts"]
+    answer: 1
+    why: "A lock needs an existing object. A unique constraint or a pre-created slot row gives the database something to detect the conflict on, or serializable isolation covers the predicate."
+  - q: "DuckDB and SQLite are given the same two-doctor transactions. What happens and what does it show?"
+    choices: ["Both reject the second write, so all databases are the same", "SQLite refuses the second write while DuckDB commits both: guarantees differ between engines and must be tested", "Both commit, as they use read committed", "Both deadlock"]
+    answer: 1
+    why: "SQLite (WAL) refuses a write on a stale snapshot and so serialises the doctors; DuckDB's snapshot isolation allows the write skew. Isolation level names do not transfer between databases."
+
+cards:
+  - front: "ACID"
+    back: "Atomicity (abort discards all writes), Consistency (application invariants), Isolation (concurrent transactions do not interfere), Durability (committed data survives crashes)."
+  - front: "Dirty read vs dirty write"
+    back: "Dirty read: reading another transaction's uncommitted write. Dirty write: overwriting it. Read committed prevents both."
+  - front: "Read skew (non-repeatable read)"
+    back: "A transaction sees parts of different committed states in two reads. Fixed by snapshot isolation (MVCC)."
+  - front: "MVCC"
+    back: "Multi-version concurrency control: keep several versions of each object, each tagged with its creator, so a transaction reads the versions committed before its snapshot."
+  - front: "Lost update: four fixes"
+    back: "Atomic operation, explicit lock (SELECT FOR UPDATE), automatic detection (first committer wins), compare-and-set."
+  - front: "Write skew"
+    back: "Two transactions read the same data and write different objects, jointly breaking an invariant. Needs serializability, locks on the premise, or a constraint."
+  - front: "Phantom"
+    back: "A write changes the result of another transaction's search query, for example a new row appears. Makes checks for absence unsafe below serializable."
+  - front: "Three ways to get serializability"
+    back: "Actual serial execution (one thread), two-phase locking (pessimistic), serializable snapshot isolation (optimistic, aborts when a read premise changed)."
