@@ -1,0 +1,47 @@
+# Self-check for chapter 7.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can we maximize the ELBO even though the posterior p(z | x) is intractable?"
+    choices: ["The ELBO is computed from posterior samples", "log p(x) = ELBO + KL(q || p(z | x)), and log p(x) does not depend on q, so raising the ELBO lowers the KL; the ELBO needs only the joint p(x, z)", "The ELBO equals the log evidence for any q", "The KL term is always zero for exponential-family q"]
+    answer: 1
+    why: "The ELBO involves log p(x, z) = log p(x | z) + log p(z), which we can evaluate, never the normalizing constant p(x). The gap to log p(x) is the KL, zero only when q is the posterior."
+  - q: "What does a mean-field approximation assume?"
+    choices: ["The posterior is Gaussian", "The approximating distribution factorizes over blocks of latent variables, q(z) = prod_j q_j(z_j)", "All latent variables have the same mean", "The data are independent"]
+    answer: 1
+    why: "Mean-field is an independence assumption on q only. Each factor can be non-Gaussian; the optimal factors come from exp(E_-j[log p(x, z)])."
+  - q: "Mean-field CAVI is run on a strongly correlated Gaussian posterior. What does it return?"
+    choices: ["The correct mean and variances that are too small", "Correct variances and a biased mean", "A mean and variances that are both too large", "It fails to converge"]
+    answer: 0
+    why: "The fixed point has the true mean and variance 1/Lambda_ii, which is below the true marginal variance (Lambda^-1)_ii whenever coordinates are correlated; for correlation 0.9 with unit variances it is 0.19 instead of 1."
+  - q: "VI minimizes KL(q || p) rather than KL(p || q). What behaviour does that cause for a bimodal posterior and a unimodal Gaussian q?"
+    choices: ["q spreads over both modes and sits between them", "q concentrates on one mode and ignores the other", "q becomes uniform", "q splits into two components automatically"]
+    answer: 1
+    why: "KL(q || p) is large when q puts mass where p is near zero, so q avoids the valley between the modes. Minimizing KL(p || q) would instead match the mean and variance of p and fall between the modes."
+  - q: "When is the score-function (REINFORCE) estimator preferable to the reparameterization trick?"
+    choices: ["When z is continuous and f is differentiable", "When z is discrete or f is not differentiable in z", "Never: it is always biased", "When the variance of the gradient matters most"]
+    answer: 1
+    why: "Reparameterization needs z = g(eps, phi) with a differentiable path from phi to the sample. For discrete z there is no such path, while the score-function estimator only needs log q to be differentiable in phi. It is unbiased but noisy."
+  - q: "In the reparameterized gradient for q = N(m, diag(s^2)), why does the derivative with respect to log s contain a +1 per dimension?"
+    choices: ["It comes from the prior", "It is the derivative of the entropy of q, sum of log s_i plus a constant", "It is a bias correction", "It keeps s positive"]
+    answer: 1
+    why: "The ELBO is E[log p(x, z)] plus the entropy of q. The entropy of a Gaussian is sum log s_i + const, whose derivative with respect to log s_i is 1. Dropping it lets s collapse toward zero (a MAP estimate)."
+  - q: "A VI run reports a higher ELBO than another run on the same model and data with the same family. What does that tell you?"
+    choices: ["The first run is a better approximation: its KL to the posterior is smaller", "The first run has a higher test accuracy", "Nothing, because the ELBO is not comparable", "The posterior is bimodal"]
+    answer: 0
+    why: "Same model and data means the same log p(x), so a higher ELBO is a smaller KL(q || posterior). This comparison is not valid across different models, where log p(x) differs."
+cards:
+  - front: "Evidence lower bound"
+    back: "L(q) = E_q[log p(x, z)] - E_q[log q(z)] = log p(x) - KL(q(z) || p(z | x))."
+  - front: "ELBO as reconstruction minus complexity"
+    back: "L(q) = E_q[log p(x | z)] - KL(q(z) || p(z))."
+  - front: "CAVI update"
+    back: "q_j(z_j) proportional to exp(E_{-j}[log p(x, z)]), the expectation over all other factors."
+  - front: "Mean-field result on a Gaussian target"
+    back: "Correct mean, variance 1 / Lambda_ii (precision diagonal), which is smaller than the true marginal variance when coordinates are correlated."
+  - front: "Mode-seeking vs mass-covering"
+    back: "KL(q || p) is mode-seeking (zero-forcing); KL(p || q) is mass-covering and matches moments for Gaussian q."
+  - front: "Reparameterization trick"
+    back: "Write z = g(eps, phi) with eps from a fixed distribution, e.g. z = m + s * eps; then differentiate through the sample."
+  - front: "Score-function estimator"
+    back: "grad E_q[f(z)] = E_q[f(z) grad log q(z)]; works for discrete z but has high variance."
+  - front: "Gradient of the Gaussian ELBO with respect to log s"
+    back: "E[(grad_w log p)_i * eps_i * s_i] + 1, the +1 coming from the entropy."
