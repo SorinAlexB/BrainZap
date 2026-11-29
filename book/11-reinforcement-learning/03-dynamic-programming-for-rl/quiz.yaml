@@ -5,7 +5,7 @@ quiz:
     answer: 3
     why: "Error <= gamma^k * ||v_0 - v*|| = 0.9^22 * 10, and 0.9^22 is about 0.098, so the bound is about 0.98."
   - q: "Value iteration stopped because the largest change in a sweep was below theta = 1e-4, with gamma = 0.99. What can you say about the error?"
-    choices: ["It is below about 0.0099", "It is below 1e-4", "It is exactly 0", "Nothing"]
+    choices: ["It is below about 0.0099", "It is below 1e-4", "It is exactly 0", "It is below about 1e-8, the square of the change"]
     answer: 0
     why: "||v - v*|| <= gamma/(1 - gamma) * change = 99 * 1e-4 = 0.0099. A small change does not mean an equally small error when gamma is near 1."
   - q: "What does the policy improvement theorem guarantee for the greedy policy pi' with respect to v_pi?"
@@ -13,19 +13,19 @@ quiz:
     answer: 1
     why: "Greedy improvement is never worse anywhere. It is optimal only if it no longer changes, which is when policy iteration stops."
   - q: "Why does policy iteration stop after a finite number of rounds on a finite MDP?"
-    choices: ["Because gamma < 1", "Because value iteration does", "There are finitely many deterministic policies and each round strictly improves unless the policy is already optimal", "It does not; it only converges in the limit"]
+    choices: ["Because each evaluation is an exact linear solve", "Because the discount factor is below 1", "Finitely many deterministic policies, and rounds strictly improve", "It does not; it only converges in the limit"]
     answer: 2
-    why: "No policy can repeat (values strictly increase until optimal) and there are only |A|^|S| deterministic policies, so it must stop."
+    why: "Each round strictly improves the values unless the policy is already optimal, so no policy can repeat, and there are only |A|^|S| deterministic policies, so the loop must stop. An exact solve and gamma < 1 do not by themselves limit the number of rounds."
   - q: "Policy iteration and value iteration on the same MDP both return a policy. How do their optimal values compare?"
     choices: ["Policy iteration's are higher", "Value iteration's are higher", "They can differ arbitrarily", "They are the same v*, up to the stopping tolerance"]
     answer: 3
     why: "v* is the unique fixed point of the Bellman optimality operator. Both algorithms find it; the policies can differ only between actions that tie."
   - q: "In policy iteration with ties broken by plain argmax, what can go wrong?"
-    choices: ["The values become wrong", "The policy can flip between equally good actions forever, so the 'policy unchanged' test never fires", "It becomes value iteration", "Nothing"]
+    choices: ["The values diverge because of rounding", "The policy can flip between tied actions, so the stop test never fires", "It turns into value iteration", "The policy becomes stochastic"]
     answer: 1
     why: "If two actions tie, a small numerical difference can flip which one argmax picks from round to round. Keeping the old action on ties fixes it."
   - q: "What is the main practical limitation of dynamic programming for RL?"
-    choices: ["It needs the full model p(s'|s, a) and a sweep over all states", "It only works for gamma = 1", "It cannot find optimal policies", "It needs a neural network"]
+    choices: ["It needs the full model and a sweep over all states", "It only works when gamma equals 1", "It cannot find optimal policies exactly", "It needs a neural network to run"]
     answer: 0
     why: "DP is planning with a known model. Learning methods (Monte Carlo, TD, Q-learning) replace the sums over the model with samples of experience."
 cards:

@@ -5,7 +5,7 @@ quiz:
     answer: 2
     why: "E[R_{t+1} + gamma V_pi(S_{t+1}) | s, a] = Q_pi(s, a), and subtracting V_pi(s) gives the advantage. The TD error is therefore an unbiased one-step advantage estimate when the critic is exact, and biased when it is not."
   - q: "What does GAE with lambda = 1 compute?"
-    choices: ["The TD error delta_t", "G_t - V(S_t): the full return-to-go minus the critic's value (with the time-limit bootstrap if truncated)", "A weighted average with weight 1 on the first step only", "The entropy bonus"]
+    choices: ["The TD error delta_t", "G_t - V(S_t), the return-to-go minus the critic's value", "A weighted average with weight 1 on the first step only", "The entropy bonus"]
     answer: 1
     why: "The sum of gamma^l delta_{t+l} telescopes into the discounted rewards plus gamma^T V(S_T) minus V(S_t). Nothing depends on the critic except the baseline V(S_t) (and the bootstrap at truncation), so the estimate is unbiased and noisy."
   - q: "You raise lambda from 0.9 to 1.0 in GAE while the critic is poor. What do you expect?"
@@ -21,19 +21,19 @@ quiz:
     answer: 2
     why: "min(r A, 1.2 A) = 1.2 A when r = 1.5 and A > 0. That term does not depend on r, so there is no incentive to raise this action's probability further."
   - q: "In PPO the advantage is positive and the ratio is 0.5 with epsilon = 0.2. What is the gradient of the clipped objective with respect to the ratio?"
-    choices: ["A: the min picks the unclipped term r A, so the policy is still pushed to raise this action", "0, because the ratio is outside the clip range", "-A", "It depends on the learning rate"]
+    choices: ["A, because the unclipped term is the smaller one", "0, because the ratio is outside the clip range", "-A", "0.8 A, the lower clip bound"]
     answer: 0
     why: "min(0.5 A, 0.8 A) = 0.5 A for A > 0. The clip only removes incentives to move further in the favourable direction. A bad move, a good action whose probability has fallen, is never hidden."
   - q: "What does the PPO clip guarantee?"
-    choices: ["The new policy stays within epsilon of the old one in KL", "Every ratio stays in [1 - epsilon, 1 + epsilon]", "The objective never decreases", "Nothing is guaranteed: samples outside the range stop contributing gradient, but a step can still move far, and states outside the minibatch shift too"]
+    choices: ["The new policy stays within epsilon of the old one in KL", "Every ratio stays in [1 - epsilon, 1 + epsilon]", "The expected advantage-weighted ratio is maximised within the KL ball", "Nothing: samples outside the range stop contributing, but steps can still move far"]
     answer: 3
     why: "The clip changes the objective, not the optimiser. Overshoot within a step, momentum, and parameter sharing can all push ratios outside the range, which is why practitioners monitor the clip fraction and the approximate KL."
   - q: "In a PPO implementation the log-probabilities used for the ratio are recomputed with the current network just before every minibatch step, instead of being stored at collection time. What happens?"
-    choices: ["Nothing, they are the same thing", "The ratio is always 1, so the clip never acts and PPO degenerates into repeated vanilla policy-gradient steps on stale data", "The ratio is always 0", "Training becomes off-policy and is more stable"]
+    choices: ["Nothing, they are the same thing", "The ratio is always 1, so the clip never acts", "The ratio is always 0, so training stalls", "Training becomes off-policy and is more stable"]
     answer: 1
     why: "pi_old is the policy that collected the data. Its log-probabilities must be stored (as constants) when the data are collected. Recomputing them makes pi_new / pi_old equal 1 at every step."
   - q: "The mean of (log pi_old(a | s) - log pi_new(a | s)) over a batch of actions sampled from pi_old estimates what?"
-    choices: ["The entropy of pi_new", "KL(pi_old || pi_new)", "The clip fraction", "The advantage"]
+    choices: ["KL(pi_new || pi_old)", "KL(pi_old || pi_new)", "The expected clipped ratio", "The entropy gap between the two policies"]
     answer: 1
     why: "KL(old || new) = E_{a ~ old}[log old(a) - log new(a)], so the sample mean over actions drawn from the old policy is an unbiased estimate of it."
 cards:

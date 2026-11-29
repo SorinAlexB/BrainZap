@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-You run a website with five headline variants and want as many clicks as possible. A classic A/B test shows each variant to a fixed share of visitors until the test ends: you learn which is best, but every visitor sent to a bad variant is a lost click. A bandit algorithm learns and earns at the same time, shifting traffic toward the winners as evidence comes in. The same trade-off, called **exploration versus exploitation**, sits at the heart of all of reinforcement learning: an agent must sometimes try actions that look worse to find out whether they are actually better. Bandits are the simplest setting where you can see this trade-off clearly and measure it exactly.
+You run a website with five headline variants and want as many clicks as possible. A classic A/B test shows each variant to a fixed share of visitors until the test ends: you learn which is best, but every visitor sent to a worse variant costs clicks in expectation. A bandit algorithm learns and earns at the same time, shifting traffic toward the winners as evidence comes in. The same trade-off, called **exploration versus exploitation**, sits at the heart of all of reinforcement learning: an agent must sometimes try actions that look worse to find out whether they are actually better. Bandits are the simplest setting where you can see this trade-off clearly and measure it exactly.
 
 ## Intuition
 
@@ -82,7 +82,7 @@ Put a prior on each arm's success probability. For 0/1 rewards the convenient ch
 Beta(α, β)  →  Beta(α + r, β + 1 − r)
 ```
 
-so the posterior simply counts successes and failures (Beta(1, 1) is the uniform prior). At each step Thompson sampling draws one sample θ(a) from each arm's posterior and pulls the arm with the largest sample. As a result it pulls each arm with exactly the posterior probability that this arm is the best one: an arm that is probably bad is rarely pulled, and an arm whose posterior is still wide gets a fair number of chances. Agrawal and Goyal proved that it achieves logarithmic regret ([Agrawal and Goyal 2012](#references)), and it usually beats UCB1 in practice ([Chapelle and Li 2011](#references)).
+so the posterior simply counts successes and failures (Beta(1, 1) is the uniform prior). At each step Thompson sampling draws one sample θ(a) from each arm's posterior and pulls the arm with the largest sample. As a result it pulls each arm with exactly the posterior probability that this arm is the best one: an arm that is probably bad is rarely pulled, and an arm whose posterior is still wide gets a fair number of chances. Agrawal and Goyal proved that it achieves logarithmic regret ([Agrawal and Goyal 2012](#references)), and in the experiments of Chapelle and Li ([2011](#references)) it matched or beat UCB-style methods.
 
 ## Build it
 
@@ -312,7 +312,7 @@ The full module [`src/bandits.py`](src/bandits.py) has the same classes with inp
 ## Common mistakes
 
 - **Greedy with all-zero estimates and `np.argmax`.** `argmax` returns the first maximum, so a greedy agent starting at zeros always pulls arm 0 first and, with 0/1 rewards, may never move. Break ties at random, or start with optimistic values (exercise 3).
-- **Giving the environment and the agent the same seed.** Two generators created with `default_rng(0)` produce the same numbers. If the agent's random choice and the bandit's random reward come from identical streams, they are correlated and results are nonsense (a softmax agent that draws a high number picks a high-index arm, and the same high number then makes that arm's reward 0). Use different seeds, or spawn independent streams with `np.random.SeedSequence(0).spawn(2)`.
+- **Giving the environment and the agent the same seed.** Two generators created with `default_rng(0)` produce the same numbers. If the agent's random choice and the bandit's random reward come from identical streams, they are correlated and results are nonsense (an epsilon-greedy agent's exploration draw and the bandit's reward draw would be the same number, so exploring would always coincide with one particular reward). Use different seeds, or spawn independent streams with `np.random.SeedSequence(0).spawn(2)`.
 - **Measuring with realized reward on a single run.** Random rewards hide the difference between algorithms. Average many runs and use pseudo-regret, which uses the true means.
 - **Using UCB1's bonus with rewards outside [0, 1].** Hoeffding's inequality, and so the sqrt(2 ln t / n) bonus, assumes rewards in [0, 1]. Rescale rewards first, or the bonus is far too small or too large.
 - **Constant ε forever.** Constant exploration means linear regret. Decay ε over time or use a method whose exploration shrinks on its own.
@@ -325,6 +325,7 @@ The full module [`src/bandits.py`](src/bandits.py) has the same classes with inp
 - Greedy and constant-ε epsilon-greedy have linear regret; the best possible is logarithmic (Lai and Robbins 1985).
 - UCB1 pulls argmax Q(a) + sqrt(2 ln t / N_a), a bonus derived from Hoeffding's inequality, and has O(Σ ln T / Δ) regret.
 - Thompson sampling samples from the Beta posterior of each arm and pulls the best sample; it picks each arm with the probability that it is best, and works very well in practice.
+- When each visitor comes with features (age, device, time of day), the problem is a contextual bandit, for example LinUCB; that setting is outside this chapter's scope.
 
 Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exercises](exercises.md). Next: [11.2 Markov decision processes](../02-markov-decision-processes/README.md) adds states, so that actions also change what happens next.
 

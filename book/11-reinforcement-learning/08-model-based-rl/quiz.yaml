@@ -1,7 +1,7 @@
 # Self-check for chapter 11.8. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In Dyna-Q, what is a planning step?"
-    choices: ["A real step in the environment taken without exploration", "A policy-gradient step", "A step of value iteration over all states", "A Q-learning update applied to a transition produced by the model for a previously experienced state-action pair"]
+    choices: ["A real step in the environment taken without exploration", "A policy-gradient step on simulated episodes", "A step of value iteration over all states", "A Q-learning update on a model-generated transition"]
     answer: 3
     why: "Planning picks a pair (s, a) the agent has tried, asks the model for (r, s'), and applies the usual Q-learning update. It costs computation, not interaction."
   - q: "What is Dyna-Q with zero planning steps?"
@@ -9,31 +9,31 @@ quiz:
     answer: 2
     why: "Without the planning loop only the direct update of the real transition remains, which is Q-learning's update."
   - q: "On a maze, Dyna-Q with n = 50 needs far fewer episodes than n = 0 to reach short paths. What does n = 50 cost?"
-    choices: ["More computation per real step (51 updates instead of 1), but no extra real interaction", "Many more real environment steps", "A bias that prevents convergence", "Nothing"]
+    choices: ["More computation per real step, but no extra real interaction", "Many more real environment steps", "A bias that prevents convergence", "A larger Q-table, one entry per planned step"]
     answer: 0
     why: "The extra updates are made on simulated transitions from the model, so the number of real steps is unchanged. Sample efficiency improves because each real transition is exploited many times."
   - q: "A model's row P_hat(. | s, a) is fitted from N independent samples. How does its L1 error scale with N?"
     choices: ["1 / N", "1 / sqrt(N)", "It does not shrink", "log N"]
     answer: 1
     why: "Each entry is an empirical proportion with standard deviation of order 1 / sqrt(N), so the error of the row shrinks like 1 / sqrt(N): four times more data halves it."
-  - q: "The bound ||V_hat - V|| <= (eps_r + gamma eps_P ||V||) / (1 - gamma) says that, for a fixed model error, which value error is larger?"
-    choices: ["The one with a small gamma, such as 0.5", "They are equal", "The one with a small reward scale only", "The one with gamma close to 1, because the error is amplified by the effective horizon"]
+  - q: "The bound ||V_hat - V|| <= (eps_r + gamma eps_P ||V||) / (1 - gamma) says that, for a fixed model error, which case allows a larger value error?"
+    choices: ["A small gamma, such as 0.5", "They are equal", "A small reward scale only", "Gamma close to 1, which amplifies the error"]
     answer: 3
     why: "The factor 1 / (1 - gamma) multiplies the error, and ||V|| itself can be as large as R_max / (1 - gamma). Long-horizon planning with a slightly wrong model is more dangerous."
   - q: "A deterministic last-observed model is used in a stochastic environment. What goes wrong?"
-    choices: ["It stores only the most recent outcome of each pair and plans as if that outcome were certain", "Nothing, deterministic models are exact", "It cannot be updated", "It makes planning impossible"]
+    choices: ["It plans as if the last outcome of each pair were certain", "Its Q-table grows without bound", "It cannot be updated after the first visit", "It makes the value estimates too low"]
     answer: 0
     why: "The model remembers one sampled next state. The planned updates then follow that sample instead of the expectation over outcomes. Count-based or learned probabilistic models avoid this."
   - q: "What problem does the bonus kappa * sqrt(tau) of Dyna-Q+ address?"
-    choices: ["Slow planning", "Overestimation bias of the max operator", "A model that has become wrong because the environment changed, in places the agent has not visited for a long time", "The vanishing gradient"]
+    choices: ["Slow planning", "Overestimation bias of the max operator", "A model gone stale because the world changed", "Too little exploration at the start"]
     answer: 2
     why: "A pair not tried for tau steps gets a planning reward bonus that grows with tau, so the agent is drawn back to re-test it and can notice a change that its stale model hides."
   - q: "A neural dynamics model has a very small one-step error on held-out transitions. Why can planning with it over 50 steps still fail?"
-    choices: ["The one-step error is measured incorrectly", "Predictions are chained, so errors compound, especially for unstable dynamics, and the rollout visits states that were rare in the training data", "Neural networks cannot predict physics", "Planning ignores the model"]
+    choices: ["The one-step error is measured incorrectly", "Chained predictions compound their errors", "The one-step test set was drawn from the same distribution, so its error hides noise", "Planning ignores the model"]
     answer: 1
-    why: "A k-step prediction feeds its own output back in. For x' = a x the error is |a^k - a_hat^k| |x0|, which grows geometrically when the dynamics are unstable. Short horizons and re-planning from the real state limit this."
+    why: "Predictions are chained, so errors compound, and the rollout visits states that were rare in the training data. A k-step prediction feeds its own output back in. For x' = a x the error is |a^k - a_hat^k| |x0|, which grows geometrically when the dynamics are unstable. Short horizons and re-planning from the real state limit this."
   - q: "How does random-shooting MPC use a model?"
-    choices: ["It fits a value function with the model and discards the model", "It trains the model online with policy gradients", "It replaces the real environment permanently", "At every step it samples action sequences, simulates them with the model, applies only the first action of the best sequence and plans again at the next step"]
+    choices: ["It fits a value function with the model and discards the model", "It trains the model online with policy gradients", "It replaces the real environment after training", "It simulates sampled action sequences, plays the first action of the best, and replans"]
     answer: 3
     why: "This is decision-time planning: the plan is short and is re-anchored to the observed state at each step, which limits compounding model error."
 cards:

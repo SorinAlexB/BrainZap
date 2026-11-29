@@ -1,6 +1,6 @@
 # 11.3 Dynamic programming: value and policy iteration
 
-> Track: **Deep** · Time: ~75 min · Prerequisites: [11.2 Markov decision processes](../02-markov-decision-processes/README.md), [1.9 Dynamic programming](../../01-cs-foundations/09-dynamic-programming/README.md)
+> Track: **Core** · Time: ~75 min · Prerequisites: [11.2 Markov decision processes](../02-markov-decision-processes/README.md)
 >
 > You will be able to: implement iterative policy evaluation, policy iteration and value iteration, prove why they converge, and check that both reach the same optimal values on a slippery FrozenLake-style grid and as the solution of a linear program.
 
@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-When you know the rules of the environment (the transition probabilities p and rewards r), you do not need to learn by trial and error: you can compute the optimal policy. That is planning, and it is the reference point for everything that follows. Every learning method in this part (Monte Carlo, TD, Q-learning, DQN, actor-critic) is an approximation of one of the two algorithms in this chapter, run on samples instead of the full model. Inventory control, maintenance scheduling and queueing problems with a few thousand states are still solved exactly this way. Being able to compute the true optimum on a small problem is also how you test a learning agent.
+When you know the rules of the environment (the transition probabilities p and rewards r), you do not need to learn by trial and error: you can compute the optimal policy. That is planning, and it is the reference point for everything that follows. Most value-based learning methods in this part (Monte Carlo, TD, Q-learning, DQN) approximate the evaluation and improvement steps of this chapter from samples instead of the full model (generalized policy iteration). Inventory control, maintenance scheduling and queueing problems with a few thousand states are still solved exactly this way. Being able to compute the true optimum on a small problem is also how you test a learning agent.
 
 ## Intuition
 
@@ -262,7 +262,7 @@ v*:
 policy: <^^^ <H>H ^v<H H>vG
 ```
 
-The two algorithms agree to 1e-11 and choose the same actions. The policy looks strange until you remember the slipping: from the start it pushes *left*, into the wall. Pushing left can only slide it up (into the wall, staying put) or down (toward the goal), never right along the dangerous top row. In the cell just left of the first hole (second row) it pushes left too, so it can never slip right into that hole. Being careful beats being fast.
+The two algorithms agree to 1e-11 and choose the same actions. The policy looks strange until you remember the slipping: from the start it pushes *left*, into the wall. Pushing left can only slide it up (into the wall, staying put) or down (toward the goal), never right along the dangerous top row. In the cell just left of the first hole (second row) it pushes left too, so it can never slip right into that hole. Being careful beats being fast. (In the second row, third column, between the two holes, left and right are exactly tied, since each slips into a hole with probability 1/3; `argmax` picks the first of the tied actions in the order up, right, down, left, which gives `>`.)
 
 Two more checks. The optimal values must satisfy the Bellman optimality equation, and without slipping the problem becomes a shortest path: 6 moves to the goal, with the reward discounted 5 times.
 
@@ -336,7 +336,7 @@ Optimization terminated successfully. (HiGHS Status 7: Optimal)
 max |v_LP - v_VI| = 2.8e-09
 ```
 
-Three algorithms, one answer. The LP view matters beyond small MDPs: its dual variables are discounted state-action visitation frequencies, an idea that reappears in offline RL ([11.9](../09-offline-rl/README.md)).
+Three algorithms, one answer. The LP view matters beyond small MDPs: the dual variables of this LP are, up to normalisation, the discounted state-action occupancy measure d(s, a), the expected discounted number of visits to each pair under a policy, which is a way to describe a policy by where it spends its time.
 
 ## Common mistakes
 

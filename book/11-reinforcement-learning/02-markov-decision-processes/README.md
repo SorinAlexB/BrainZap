@@ -106,7 +106,7 @@ Solving the system costs O(|S|³) with a dense solver, so this is the method of 
 
 ### Optimality
 
-Policy π is at least as good as π′ if v_π(s) ≥ v_π′(s) in every state. For finite MDPs there is always an **optimal policy** π* that is at least as good as every other policy in every state, and there is always a deterministic one. Its values v* = v_π* satisfy the **Bellman optimality equation**
+Policy π is at least as good as π′ if v_π(s) ≥ v_π′(s) in every state. For finite MDPs there is always an **optimal policy** π* that is at least as good as every other policy in every state, and there is always a deterministic one (for γ < 1, or for γ = 1 when policies are guaranteed to terminate). Its values v* = v_π* satisfy the **Bellman optimality equation**
 
 ```text
 v*(s)    = max_a [ r(s, a) + γ Σ_{s′} p(s′|s, a) v*(s′) ]
@@ -264,7 +264,7 @@ print(v_greedy.reshape(4, 4))
  [-3. -2. -1.  0.]]
 ```
 
-The value of each cell is now minus its distance to the nearest exit, which is the best possible: one greedy step turned the worst sensible policy into an optimal one. That is lucky here; in general you must alternate evaluation and greedy improvement several times, which is policy iteration in [11.3](../03-dynamic-programming-for-rl/README.md).
+The value of each cell is now minus its distance to the nearest exit, which is the best possible: one greedy step turned the uniform random policy into an optimal one. That is lucky here; in general you must alternate evaluation and greedy improvement several times, which is policy iteration in [11.3](../03-dynamic-programming-for-rl/README.md).
 
 ## Use it
 
@@ -301,6 +301,8 @@ dense and sparse agree: True
 nonzeros in P_pi: 6392 of 2560000
 dense 2.82 s, sparse 0.007 s (timings vary)
 ```
+
+The absolute times depend on the machine and thread count (this run was single-threaded); what matters is the gap, which grows because a dense solve costs O(|S|³) while a sparse solve costs roughly in proportion to the number of nonzeros.
 
 (Building the dense P_π first, as here, defeats the point at real scale: a production version builds the sparse matrix directly.)
 

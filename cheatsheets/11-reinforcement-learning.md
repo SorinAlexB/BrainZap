@@ -1,13 +1,14 @@
 # Cheatsheet: Part 11, Reinforcement learning
 
 ## Formulas (all symbols defined)
-- **Bandit regret**: R_T = Σ_a Δ(a) E[N_a(T)] (Δ(a) = gap of arm a). Greedy and constant-ε epsilon-greedy have linear regret; the best possible is logarithmic (Lai and Robbins 1985). UCB1 pulls argmax Q(a) + √(2 ln t / N_a), regret O(Σ ln T / Δ). Thompson sampling samples each arm's Beta posterior.
+- **Bandit regret**: R_T = Σ_a Δ(a) E[N_a(T)] (Δ(a) = gap of arm a). Greedy and constant-ε epsilon-greedy have linear regret; the best possible is logarithmic (Lai and Robbins 1985). UCB1 pulls argmax Q(a) + √(2 ln t / N_a), regret O(Σ ln T / Δ). Thompson sampling samples each arm's Beta posterior; a 0/1 reward r updates it to Beta(α + r, β + 1 − r).
 - **MDP** (S, A, p, r, γ): return G_t = R_{t+1} + γ G_{t+1}; v_π(s) = E_π[G_t | S_t = s]. Bellman expectation v_π(s) = Σ_a π(a|s)[r(s, a) + γ Σ p(s′|s, a) v_π(s′)]; matrix form v_π = (I − γ P_π)⁻¹ r_π. Bellman optimality v*(s) = max_a [r(s, a) + γ Σ p(s′|s, a) v*(s′)].
-- **DP**: T_π v = r_π + γ P_π v is a γ-contraction; stopping below θ guarantees error below γθ/(1 − γ).
+- **DP**: T_π v = r_π + γ P_π v is a γ-contraction; stopping below θ guarantees error below γθ/(1 − γ) (γ < 1; no such bound for γ = 1).
 - **TD(0)**: V(S_t) toward R_{t+1} + γ V(S_{t+1}); TD error δ_t; G_t − V(S_t) = Σ_k γ^k δ_{t+k}. **SARSA**: Q(S, A) += α [R + γ Q(S′, A′) − Q(S, A)]. **Q-learning**: Q(S, A) += α [R + γ max_a′ Q(S′, a′) − Q(S, A)].
-- **DQN target**: y = r + γ (1 − d) max_a′ Q_θ⁻(s′, a′), no gradient through y.
+- **DQN target**: y = r + γ (1 − d) max_a′ Q_θ⁻(s′, a′), no gradient through y. **Double DQN**: y = r + γ (1 − d) Q_θ⁻(s′, argmax_a′ Q_θ(s′, a′)).
 - **Policy gradient**: ∇J = E[Σ_t G_t ∇log π_θ(A_t | S_t)]; softmax policy ∇ log π(a) = e_a − π; a baseline b(S_t) leaves the expectation unchanged.
 - **GAE**: Σ_l (γλ)^l δ_{t+l}, computed by Â_t = δ_t + γλ Â_{t+1}. **PPO**: maximise min(r Â, clip(r, 1 − ε, 1 + ε) Â), r = π_new/π_old.
+- **Dyna-Q+**: planned reward r + κ√τ, τ = real steps since (s, a) was last tried.
 - **Model-based**: model error ε gives value error at most (ε_r + γ ε_P ‖V‖_∞)/(1 − γ). **CQL** penalty α (log Σ_a exp Q − Q(s, a_D)).
 
 ## Use X when
@@ -33,7 +34,7 @@
 |---|---|---|
 | [11.1](../book/11-reinforcement-learning/01-bandits/README.md) | Multi-armed bandits | Core |
 | [11.2](../book/11-reinforcement-learning/02-markov-decision-processes/README.md) | Markov decision processes | Core |
-| [11.3](../book/11-reinforcement-learning/03-dynamic-programming-for-rl/README.md) | Dynamic programming: value and policy iteration | Deep |
+| [11.3](../book/11-reinforcement-learning/03-dynamic-programming-for-rl/README.md) | Dynamic programming: value and policy iteration | Core |
 | [11.4](../book/11-reinforcement-learning/04-monte-carlo-and-td/README.md) | Monte Carlo and temporal-difference learning | Core |
 | [11.5](../book/11-reinforcement-learning/05-q-learning-and-dqn/README.md) | Q-learning and DQN | Core |
 | [11.6](../book/11-reinforcement-learning/06-policy-gradients/README.md) | Policy gradients and REINFORCE | Core |

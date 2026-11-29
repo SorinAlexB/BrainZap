@@ -66,7 +66,7 @@ The remedy of CQL is to add a penalty that lowers Q at actions the data do not s
 L(Q) = ½ E_D[ (Q(s, a) − y)² ]  +  α E_{s ~ D}[ log Σ_a exp Q(s, a)  −  Q(s, a_D) ]
 ```
 
-where a_D is the logged action and α ≥ 0 sets the strength. The log-sum-exp is a smooth maximum: it is large when any action has a high value, and its gradient is softmax(Q), so it pushes down all actions in proportion to how large they already are, while the second term pushes up the logged action. The penalty is zero only when Q puts all its softmax mass on logged actions.
+where a_D is the logged action and α ≥ 0 sets the strength. The log-sum-exp is a smooth maximum: it is large when any action has a high value, and its gradient is softmax(Q), so it pushes down all actions in proportion to how large they already are, while the second term pushes up the logged action. The penalty is always positive; it shrinks toward 0 as softmax(Q) concentrates on the logged action.
 
 To see what the penalty does, take one state and write the more general form: lower Q under a distribution μ over actions and raise it under the data distribution π̂_β(a | s), with Bellman targets y_a:
 
@@ -236,7 +236,7 @@ Bellman targets     : [ 1.   0.5 -0.3]
 largest |gradient| of the objective at that Q: 0.0
 ```
 
-Action 0 is favoured by μ (0.6) more than by the data (0.2), so its value is pushed far below its target; action 1, favoured by the data, is lifted.
+Action 0 is favoured by μ (0.6) more than by the data (0.2), so its value is pushed far below its target; actions 1 and 2, favoured by the data, are lifted.
 
 ### Step 6: too much conservatism
 
@@ -263,7 +263,7 @@ A small α costs nothing here, and a large one gives up the improvement: the pol
 
 ## Use it
 
-There is a neat identity worth knowing: log Σ_a exp Q(s, a) − Q(s, a_D) is the cross-entropy loss of a classifier whose logits are the Q-values and whose label is the logged action. So the CQL(H) penalty is a behaviour-cloning loss applied to Q, and PyTorch's `cross_entropy` computes it.
+The CQL(H) penalty is exactly a cross-entropy loss: log Σ_a exp Q(s, a) − Q(s, a_D) is the cross-entropy loss of a classifier whose logits are the Q-values and whose label is the logged action. So the CQL(H) penalty is a behaviour-cloning loss applied to Q, and PyTorch's `cross_entropy` computes it.
 
 ```python
 net = fitted_q_iteration(env, datasets["narrow"], gamma, seed=0, **kw)

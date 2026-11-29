@@ -1,25 +1,25 @@
 # Self-check for chapter 11.9. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What defines the offline (batch) RL setting?"
-    choices: ["The agent learns from a fixed dataset and cannot interact with the environment while learning", "The agent learns without rewards", "The agent uses a model of the environment", "The agent acts greedily"]
+    choices: ["The agent learns from a fixed dataset and never interacts", "The agent learns without rewards", "The agent uses a model of the environment", "The agent acts greedily"]
     answer: 0
     why: "In offline RL the dataset comes from some behaviour policy and no new data can be collected. That removes the usual correction mechanism of trying an action and observing its true outcome."
   - q: "Why can plain Q-learning on a fixed dataset overestimate values?"
-    choices: ["The dataset has too few rewards", "Q-learning is on-policy", "Discounting is too strong", "The target contains max_a' Q(s', a'), which queries Q at actions that may not appear in the data, where the network's values are unconstrained guesses and the max picks the largest"]
+    choices: ["The dataset has too few rewards", "Q-learning is on-policy, so old data are biased", "Discounting is too strong", "The max in the target queries Q at actions absent from the data"]
     answer: 3
-    why: "The loss only constrains Q at logged state-action pairs. Values elsewhere are extrapolation, and bootstrapping propagates an optimistic guess to the pairs that lead to it. Online, the agent would try the action and see the truth."
+    why: "The target contains max_a' Q(s', a'), and the network's values at actions that may not appear in the data are unconstrained guesses, where the max picks the largest. The loss only constrains Q at logged state-action pairs. Values elsewhere are extrapolation, and bootstrapping propagates an optimistic guess to the pairs that lead to it. Online, the agent would try the action and see the truth."
   - q: "Adding ten times more logged transitions from the same behaviour policy that never takes action 'left'. Does extrapolation error at 'left' go away?"
     choices: ["Yes, more data always reduces it", "No: the new data contain no information about 'left'; only coverage of that action would help", "Yes, but only with a larger network", "Yes, if the learning rate is lowered"]
     answer: 1
     why: "The unsupported action has no training signal, however many transitions are added for the supported ones. The issue is coverage, not dataset size."
   - q: "A behaviour-cloned policy makes a mistake with probability eps per step in states the expert visits. Why does its cost over horizon T grow roughly like eps * T^2 and not eps * T?"
-    choices: ["Mistakes are more likely later in the episode", "The expert's actions are random", "After an error the agent is in states unlike the training data and keeps making errors, so an early mistake is paid for at every later step", "Behaviour cloning uses a discount factor"]
+    choices: ["Mistakes are more likely later in the episode", "The expert's actions are random", "An early mistake is paid for at every later step", "Behaviour cloning uses a discount factor"]
     answer: 2
-    why: "If the first mistake happens by step t with probability about eps * t, and all later steps are then bad, the expected cost sums to about eps * T * (T + 1) / 2."
+    why: "After an error the agent is in states unlike the training data and keeps making errors. If the first mistake happens by step t with probability about eps * t, and all later steps are then bad, the expected cost sums to about eps * T * (T + 1) / 2."
   - q: "On a dataset collected by a random policy, behaviour cloning is poor but fitted Q iteration can be good. Why?"
-    choices: ["BC copies the logged actions and cannot beat the policy that produced them, while FQI uses the rewards and, because random data cover many state-action pairs, its bootstrapped values can be accurate", "BC is slower", "FQI ignores the data", "BC needs more parameters"]
+    choices: ["BC copies the logged actions, while FQI uses the rewards", "FQI is unbiased because it uses all transitions, BC only the actions", "BC needs a model of the environment", "BC needs more parameters"]
     answer: 0
-    why: "BC ignores rewards. FQI can find the good actions if the data cover them; wide coverage also limits extrapolation error."
+    why: "BC cannot beat the policy that produced the data and ignores rewards. FQI can find the good actions if the data cover them; wide coverage also limits extrapolation error."
   - q: "What does the CQL(H) penalty log sum_a exp Q(s, a) - Q(s, a_D) equal if the Q-values are read as classifier logits?"
     choices: ["The entropy of the policy", "The Bellman error", "The cross-entropy of the logged action: -log softmax(Q)[a_D]", "The advantage"]
     answer: 2
@@ -29,11 +29,11 @@ quiz:
     answer: 1
     why: "mu_a / pibeta_a > 1 makes the correction negative: the penalty lowers values that the policy-sampling distribution likes more than the data support."
   - q: "You increase the CQL coefficient alpha far beyond what is needed. What do you expect on a dataset with good coverage?"
-    choices: ["The policy keeps improving", "Q-values reflect how often actions were logged more than how good they are, and the learned policy moves toward the behaviour policy", "The Bellman error vanishes", "Nothing changes"]
+    choices: ["The policy keeps improving", "The learned policy moves toward the behaviour policy", "The Bellman error vanishes", "Q-values become larger overall"]
     answer: 1
-    why: "The penalty becomes the dominant term, so it behaves like behaviour cloning on Q. On our grid with random data, large alpha made the greedy policy as bad as the random behaviour."
+    why: "The penalty becomes the dominant term, so it behaves like behaviour cloning on Q. On our grid with random data, large alpha made the greedy policy nearly as bad as the random behaviour, and Q-values then reflect how often actions were logged more than how good they are."
   - q: "What is the relation between the offline RL setting and RLHF or DPO for language models?"
-    choices: ["None", "RLHF is exactly CQL", "DPO needs an online simulator", "Preference data are a fixed dataset, and a penalty keeping the policy near a reference policy plays a role analogous to conservatism: it keeps the policy where the data are informative"]
+    choices: ["DPO is offline RL with a learned dynamics model", "RLHF is exactly CQL", "DPO needs an online simulator", "Both learn from fixed data, and a KL penalty plays a conservative role"]
     answer: 3
     why: "DPO trains on a fixed preference dataset, and the reward model of RLHF is fitted to fixed comparisons. The KL term to the reference policy limits how far the policy moves from where the data (and the reward model) are reliable. The analogy is structural; the algorithms differ."
 cards:

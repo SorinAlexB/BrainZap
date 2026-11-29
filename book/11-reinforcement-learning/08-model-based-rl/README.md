@@ -76,6 +76,8 @@ repeat n times:                                                  (planning)
 
 With n = 0 it is exactly Q-learning ([11.5](../05-q-learning-and-dqn/README.md)); we test that. Planning is the same update applied to simulated rather than real transitions, so the cost is computation, not interaction. A deterministic last-seen model is right only for deterministic environments. For stochastic ones, use the count model above, or sample from a learned distribution.
 
+**Prioritized sweeping** ([Moore and Atkeson 1993](#references)) makes planning less wasteful. Instead of picking pairs uniformly, keep a priority queue of pairs ordered by the size of their pending TD error |r + γ max_a′ Q(s′, a′) − Q(s, a)|, update the largest first, and then push the pairs that lead into the updated state (its predecessors) onto the queue. Planning effort then follows the places where values are changing instead of being spread evenly.
+
 ### Dyna-Q+: when the world changes
 
 If the environment changes, the model is silently wrong: Dyna-Q keeps planning with a world that no longer exists, and an ε-greedy agent may never retest it. Dyna-Q+ gives each pair a planning bonus for neglect. If τ is the number of real steps since (s, a) was last tried, the planned reward is r + κ√τ with a small κ, and every action can be planned from any state already visited (untried ones default to "stay put, reward 0"). A pair ignored for a long time eventually looks attractive in planning and the agent goes to check. The bonus κ√τ exceeds a reward difference g after (g/κ)² steps.
@@ -164,7 +166,7 @@ for n in [300, 3000, 30000]:
   30000   0.079           0.074      6.7
 ```
 
-The bound holds in all three rows and is very loose (the worst row, not the typical one, and a worst-case direction for the error). What it gets right is the scaling: both sides shrink with the model error.
+The bound holds in all three rows and is very loose (the bound uses the worst (s, a) row for ε_P and assumes every row's error points in the direction that hurts V most; real errors are mostly in mixed directions and partly cancel). What it gets right is the scaling: both sides shrink with the model error.
 
 ### Step 4: Dyna-Q on a maze
 
@@ -209,7 +211,7 @@ for name, kappa in [("Dyna-Q", 0.0), ("Dyna-Q+", 1e-3)]:
    Dyna-Q+        61.6        93.6       142.2
 ```
 
-Both agents earn little after the change, because the old path is blocked and the new one is long. Dyna-Q+ is ahead before the change (its bonus also drives exploration of the initial maze) and gains far more afterwards: 80.6 against 22.7 in the last 2,000 steps. The mechanism is the one described above: Dyna-Q's model keeps saying that the old route works until a real step contradicts it, while the bonus keeps sending Dyna-Q+ back to pairs it has neglected, which is how it finds the new gap sooner (we measured the totals, not the moment of discovery). This is one maze with one κ; the bonus is not free, because it costs reward when the world does not change.
+Right after the change both agents earn little, because the old path is blocked and the new one is long. Dyna-Q+ is ahead before the change (its bonus also drives exploration of the initial maze) and gains far more afterwards: 80.6 against 22.7 in the last 2,000 steps. The mechanism is the one described above: Dyna-Q's model keeps saying that the old route works until a real step contradicts it, while the bonus keeps sending Dyna-Q+ back to pairs it has neglected, which is how it finds the new gap sooner (we measured the totals, not the moment of discovery). This is one maze with one κ; the bonus is not free, because it costs reward when the world does not change.
 
 ### Step 6: a neural dynamics model and compounding error
 

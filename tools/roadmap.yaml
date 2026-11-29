@@ -168,7 +168,7 @@ parts:
     chapters:
       - [01-bandits, "Multi-armed bandits", C]
       - [02-markov-decision-processes, "Markov decision processes", C]
-      - [03-dynamic-programming-for-rl, "Dynamic programming: value and policy iteration", D]
+      - [03-dynamic-programming-for-rl, "Dynamic programming: value and policy iteration", C]
       - [04-monte-carlo-and-td, "Monte Carlo and temporal-difference learning", C]
       - [05-q-learning-and-dqn, "Q-learning and DQN", C]
       - [06-policy-gradients, "Policy gradients and REINFORCE", C]

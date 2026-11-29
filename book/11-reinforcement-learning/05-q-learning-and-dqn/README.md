@@ -1,6 +1,6 @@
 # 11.5 Q-learning and deep Q-networks
 
-> Track: **Core** · Time: ~80 min · Prerequisites: [11.4 Monte Carlo and temporal-difference learning](../04-monte-carlo-and-td/README.md), [8.4 An autograd engine from scratch](../../08-deep-learning-core/04-autograd-from-scratch/README.md)
+> Track: **Core** · Time: ~80 min · Prerequisites: [11.4 Monte Carlo and temporal-difference learning](../04-monte-carlo-and-td/README.md), [8.4 An autograd engine from scratch](../../08-deep-learning-core/04-autograd-from-scratch/README.md), [8.5 PyTorch essentials](../../08-deep-learning-core/05-pytorch-essentials/README.md)
 >
 > You will be able to: write the Q-learning update, explain why it is off-policy and how that changes its behaviour on the cliff compared with SARSA, and build a small DQN with a replay buffer and a target network, checking it against known optimal values.
 
@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-SARSA ([11.4](../04-monte-carlo-and-td/README.md)) learns the value of the policy it is following, exploration and all. Often you want something else: learn the best policy while behaving some other way, for example from old logs, from a human demonstrator, or from a cautious exploring agent. Q-learning does that with a one-word change to SARSA's target. Deep Q-learning then lets the table become a neural network, so states can be images or sensor vectors. The same ideas, bootstrapped targets, off-policy data, replay, and slowly moving targets, appear again in offline RL ([11.9](../09-offline-rl/README.md)) and in the value heads of policy methods ([11.7](../07-actor-critic-and-ppo/README.md)).
+SARSA ([11.4](../04-monte-carlo-and-td/README.md)) learns the value of the policy it is following, exploration and all. Often you want something else: learn the best policy while behaving some other way, for example from old logs (with care: [11.9](../09-offline-rl/README.md) shows what goes wrong when the logs never try some actions), from a human demonstrator, or from a cautious exploring agent. Q-learning does that with a one-word change to SARSA's target. Deep Q-learning then lets the table become a neural network, so states can be images or sensor vectors. The same ideas, bootstrapped targets, off-policy data, replay, and slowly moving targets, appear again in offline RL ([11.9](../09-offline-rl/README.md)) and in the value heads of policy methods ([11.7](../07-actor-critic-and-ppo/README.md)).
 
 ## Intuition
 
@@ -60,7 +60,7 @@ where d = 1 if s′ is a true terminal state, and the target y is treated as a c
 1. **Experience replay.** Store transitions (s, a, r, s′, d) in a buffer D and train on random minibatches from it. Consecutive transitions from one episode are strongly correlated; shuffling them makes minibatches look closer to independent samples, and each transition is reused many times.
 2. **Target network.** y uses a copy θ⁻ of the weights that is refreshed from θ only every C steps. Without it, every update changes the target it is chasing.
 
-Two details that often go wrong: a time-limit cut (the episode is stopped, not finished) is not a terminal state, so d must stay 0 there and the target must still bootstrap; and the loss is usually Huber (smooth L1) with gradient clipping, since targets can be large. The `train_dqn` function below uses both.
+Two details that often go wrong: a time-limit cut (the episode is stopped, not finished) is not a terminal state, so d must stay 0 there and the target must still bootstrap; and the loss is usually Huber with gradient clipping, since targets can be large. The Huber loss (smooth L1) is squared for small errors and linear for large ones (|e| − 1/2 for |e| > 1), so one huge TD error cannot produce a huge gradient. The `train_dqn` function below uses both.
 
 ## Build it
 
@@ -124,7 +124,7 @@ The more the agent explores, the more the edge path costs while learning, and th
 
 ### Step 2: check against the exact answer
 
-The cliff is deterministic, so value iteration on its model (built by querying the environment) gives q* exactly, as in [11.3](../03-dynamic-programming-for-rl/README.md). `optimal_q_by_value_iteration` does that.
+The cliff is deterministic, so value iteration on its model (built by querying the environment) gives q* exactly. Value iteration ([11.3](../03-dynamic-programming-for-rl/README.md)) repeatedly applies the Bellman optimality equation of [11.2](../02-markov-decision-processes/README.md) as an update, here q(s, a) ← r(s, a) + γ max_a′ q(s′, a′) (the goal counts as 0), starting from zero, until nothing changes. `optimal_q_by_value_iteration` does that.
 
 ```python
 from q_learning import optimal_q_by_value_iteration
@@ -190,7 +190,7 @@ For the terminal transition, the whole bootstrap term is switched off, exactly l
 
 ### Step 5: DQN on a corridor where we know the answer
 
-A corridor of six cells: start at cell 0, move left or right, reward 1 for reaching cell 5. Observations are one-hot vectors so a network has something to learn from. With discount γ = 0.9 the exact answer is q*(s, right) = γ^(4−s) and q*(s, left) = γ × v*(max(s−1, 0)), so we can measure the error of the learned network.
+A corridor of six cells: start at cell 0, move left or right, reward 1 for reaching cell 5. Observations are one-hot vectors of the cell, so the network sees the state as a 6-number input rather than an index. With discount γ = 0.9 the exact answer is q*(s, right) = γ^(4−s) and q*(s, left) = γ × v*(max(s−1, 0)), so we can measure the error of the learned network.
 
 ```python
 from q_learning import Corridor

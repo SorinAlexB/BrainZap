@@ -5,9 +5,9 @@ quiz:
     answer: 3
     why: "Regret = sum of gap x pulls = 0.6*10 + 0.3*30 = 6 + 9 = 15. Pseudo-regret uses the true means, so reward noise does not enter."
   - q: "Why does epsilon-greedy with a constant epsilon = 0.1 have linear regret?"
-    choices: ["Its estimates never converge", "It gets stuck on a bad arm like greedy", "It keeps pulling random arms at a fixed rate, and each random pull costs the average gap", "Because 0.1 is too small"]
+    choices: ["Its estimates never converge", "It gets stuck on a bad arm like greedy", "It keeps pulling random arms at a fixed rate", "Its value estimates are biased by the random pulls"]
     answer: 2
-    why: "Even after it has learned which arm is best, 10% of pulls are random, costing about 0.1 * mean gap per step forever. Its estimates do converge; the waste comes from the exploration rule."
+    why: "Each random pull costs the average gap. Even after it has learned which arm is best, 10% of pulls are random, costing about 0.1 * mean gap per step forever. Its estimates do converge; the waste comes from the exploration rule."
   - q: "In UCB1, an arm has been pulled 4 times out of t = 100 total pulls. What is its exploration bonus sqrt(2 ln t / n)?"
     choices: ["about 0.15", "about 1.52", "about 2.15", "about 3.03"]
     answer: 1
@@ -21,13 +21,13 @@ quiz:
     answer: 3
     why: "Drawing one sample per arm and taking the argmax picks arm a exactly when its sample is the largest, which happens with probability P(arm a is best | data). Pulling the highest posterior mean would be greedy."
   - q: "On your 5,000-step test UCB1 has more regret than epsilon-greedy with epsilon = 0.1. What is the best conclusion?"
-    choices: ["Over a longer horizon UCB1's logarithmic regret will overtake the linear regret of epsilon-greedy; on short horizons constants matter", "The UCB1 regret bound is wrong", "UCB1 is worse in general", "Epsilon-greedy also has logarithmic regret"]
+    choices: ["UCB1 should overtake it over a longer horizon", "The UCB1 regret bound is wrong", "UCB1 is worse in general", "Epsilon-greedy also has logarithmic regret once its estimates converge"]
     answer: 0
-    why: "Regret bounds describe growth. UCB1's per-step regret keeps falling, epsilon-greedy's stays at about epsilon times the mean gap."
+    why: "Regret bounds describe growth, and on short horizons constants matter. UCB1's per-step regret keeps falling, epsilon-greedy's stays at about epsilon times the mean gap."
   - q: "Why does UCB1's bonus use ln t, which grows with time, rather than a constant?"
-    choices: ["To make the algorithm faster", "Because rewards grow over time", "So that every arm keeps being retried occasionally, ruling out locking onto a bad arm forever", "It is an arbitrary choice with no effect"]
+    choices: ["So that the bonus shrinks to zero as t grows", "Because rewards grow over time", "So that every arm keeps being retried occasionally", "To make exploration constant over time"]
     answer: 2
-    why: "An arm not pulled for a long time sees its bonus rise slowly with ln t, so it is eventually retried. Because ln t grows so slowly, these retries become rare, giving logarithmic regret."
+    why: "The slowly growing bonus rules out locking onto a bad arm forever. An arm not pulled for a long time sees its bonus rise slowly with ln t, so it is eventually retried. Because ln t grows so slowly, these retries become rare, giving logarithmic regret."
 cards:
   - front: "Exploration versus exploitation"
     back: "Exploit: take the action that looks best now. Explore: try other actions to learn whether they are better. Every RL agent must balance the two."
