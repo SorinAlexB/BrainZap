@@ -4,7 +4,7 @@
 >
 > You will be able to: assemble a retrieval-augmented agent with a search tool and a calculator, measure retrieval recall and answer accuracy on a labelled set with confidence intervals, compare it fairly against a one-shot RAG baseline, and use the eval suite to catch a regression that a component metric misses.
 
-**Origin.** Retrieval-augmented generation was named and evaluated by Lewis et al. at NeurIPS 2020 ([Lewis et al. 2020](#references)); the loop that interleaves reasoning with tool calls is ReAct ([Yao et al. 2023](#references)). Neither paper is a capstone: this chapter is a synthesis of the Part 13 chapters, following the general advice of AI-engineering texts to evaluate the whole application, not only its parts ([Huyen 2025](#references)).
+**Origin.** Retrieval-augmented generation was named and evaluated by Lewis et al. at NeurIPS 2020 ([Lewis et al. 2020](#references)); the loop that interleaves reasoning with tool calls is ReAct ([Yao et al. 2023](#references)). This chapter combines the Part 13 chapters, following the general advice of AI-engineering texts to evaluate the whole application, not only its parts ([Huyen 2025](#references)).
 
 ## Why this matters
 
@@ -17,7 +17,7 @@ The application is a help-center assistant for a fictional note-taking product, 
 | Kind | Example | What it needs |
 | --- | --- | --- |
 | fact | "How long do deleted notes stay in the trash?" | one search, then read the right sentence |
-| calc | "What do 10 seats on the Team plan cost for a year with annual billing?" | two facts from two documents (price, discount), then arithmetic |
+| calc | "What do 10 seats on the Team plan cost for a year with annual billing?" | one or two facts from one or two documents (price, discount), then arithmetic |
 | unanswerable | "Who is the CEO of Quillpad?" | recognise that the help center does not say, and decline |
 
 A one-shot RAG pipeline ([13.4](../04-retrieval-augmented-generation/README.md)) retrieves once with the question and reads once. It can handle facts and should decline the third kind, but a calc question needs a search for each number and a tool for the arithmetic: that is what the agent adds.
@@ -51,11 +51,11 @@ The eval suite measures five things, each answering a different question about a
 recall@k = |G ∩ T| / |G|
 ```
 
-averaged over the answerable questions. A calc question has |G| = 2 (a price document and a discount document), so a single query has to bring in both. We measure recall at document level because a chunk is an implementation choice that we will change in Step 7.
+averaged over the answerable questions. Four of the eight calc questions need two documents (a price and a discount, |G| = 2), so a single query has to bring in both; the other four need one document and arithmetic (|G| = 1). We measure recall at document level because a chunk is an implementation choice that we will change in Step 7.
 
 **Answer accuracy.** Over all N questions, accuracy is the share answered correctly, where correct means: for a fact, the normalised gold phrase appears in the answer; for a calc, some number in the answer equals the gold value to the cent; for an unanswerable question, the system abstained. We also report each kind separately, because an average over three kinds hides which one broke.
 
-**Uncertainty.** With 36 questions, 0.92 may really be 0.80 or 1.00. We use the 95 percent percentile bootstrap of [13.13](../13-evaluating-agents/README.md): resample the questions with replacement many times and take the middle 95 percent of the resampled means. To compare two systems on the same questions we bootstrap the per-question difference (paired), which is much tighter than comparing two separate intervals.
+**Uncertainty.** With 36 questions, 0.92 may really be 0.80 or 1.00. We use the 95 percent percentile bootstrap of [13.13](../13-evaluating-agents/README.md) ([Efron and Tibshirani 1993](#references)): resample the questions with replacement many times and take the middle 95 percent of the resampled means. To compare two systems on the same questions we bootstrap the per-question difference (paired), which is much tighter than comparing two separate intervals.
 
 **Regression gate.** A change is blocked if the lower end of the interval of the change is below zero, or if more than a stated number of questions that used to pass now fail ([13.13](../13-evaluating-agents/README.md)).
 
@@ -118,7 +118,7 @@ k=3 {'fact': 1.0, 'calc': 0.938}
 k=5 {'fact': 1.0, 'calc': 1.0}
 ```
 
-On this set facts are always found at k = 3. Calc questions are harder: one query has to rank a price paragraph and a discount paragraph in the same top 3, and only at k = 5 does that always work. Raising k is not free: every extra paragraph is more text in the prompt ([13.8](../08-memory-and-context-engineering/README.md)). The agent's answer is to ask twice.
+On this set facts are always found at k = 3. Calc questions are harder: for the four two-document questions one query has to rank a price paragraph and a discount paragraph in the same top 3, and only at k = 5 does that always work. Raising k is not free: every extra paragraph is more text in the prompt ([13.8](../08-memory-and-context-engineering/README.md)). The agent's answer is to ask twice.
 
 ### Step 3: the agent, one trace
 
@@ -318,7 +318,7 @@ scipy [0.861, 1.000]
 
 Both are percentile bootstraps of the same data with different random draws, so they can differ in the last digit; here they agree to the three digits printed.
 
-Second, replace the stand-in with a real model, and the TF-IDF retriever with embeddings ([13.3](../03-embeddings-and-vector-search/README.md)). The loop of [13.7](../07-the-agent-loop/README.md) already takes any function from a list of messages to a string, so only the model function changes. The sketch is not run in this book because it needs a network and a paid key; model names change often, so use a current one from your provider's documentation.
+Second, replace the stand-in with a real model, and the TF-IDF retriever with embeddings ([13.3](../03-embeddings-and-vector-search/README.md); [Alammar and Grootendorst 2024](#references) build this with a real embedding model). The loop of [13.7](../07-the-agent-loop/README.md) already takes any function from a list of messages to a string, so only the model function changes. The sketch is not run in this book because it needs a network and a paid key; model names change often, so use a current one from your provider's documentation.
 
 ```python
 # no-run
@@ -333,7 +333,7 @@ def real_model(messages: list[dict]) -> str:
     turns = messages[1:]
     reply = client.messages.create(model=MODEL, max_tokens=300, system=system, messages=turns,
                                    stop_sequences=["\nObservation:"])
-    return reply.content[0].text
+    return next(b.text for b in reply.content if b.type == "text")
 
 # result = run_agent(real_model, item["q"], make_tools(retriever), max_observation_chars=1200)
 ```

@@ -232,9 +232,14 @@ Now run the demo server as a separate process and talk to it through pipes. The 
 
 ```python
 import sys
+from pathlib import Path
+
+import mcp_jsonrpc
 from mcp_jsonrpc import MCPClient
 
-client = MCPClient([sys.executable, "src/mcp_demo_server.py"])
+DEMO_SERVER = Path(mcp_jsonrpc.__file__).with_name("mcp_demo_server.py")   # works from any folder
+
+client = MCPClient([sys.executable, str(DEMO_SERVER)])
 info = client.initialize()
 print("server:", info["serverInfo"], "speaks", info["protocolVersion"])
 print("tools:", [t["name"] for t in client.list_tools()])
@@ -321,7 +326,7 @@ wire = (
     'this is not json\n'
     '{"jsonrpc":"2.0","id":3,"method":"no/such/method"}\n'
 )
-out = subprocess.run([sys.executable, "src/mcp_demo_server.py"], input=wire,
+out = subprocess.run([sys.executable, str(DEMO_SERVER)], input=wire,
                      capture_output=True, text=True, timeout=10).stdout
 replies = [json.loads(l) for l in out.splitlines()]
 print(len(replies), "replies for 5 messages")
@@ -361,7 +366,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 ## References
 
 - Anthropic (2024, November 25). Introducing the Model Context Protocol. https://www.anthropic.com/news/model-context-protocol
-- Anthropic (2025, December). Donating the Model Context Protocol and establishing the Agentic AI Foundation. https://www.anthropic.com/news
+- Anthropic (2025, 9 December). Donating the Model Context Protocol and establishing the Agentic AI Foundation. https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation
 - Model Context Protocol specification, revisions 2024-11-05 to 2025-11-25: architecture, lifecycle, transports, server features (tools, resources, prompts), client features (sampling, roots, elicitation). https://modelcontextprotocol.io/specification
 - JSON-RPC Working Group (2010, updated 2013). JSON-RPC 2.0 Specification. https://www.jsonrpc.org/specification
 - Microsoft. Language Server Protocol Specification. https://microsoft.github.io/language-server-protocol/

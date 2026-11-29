@@ -51,7 +51,7 @@ and it ends when the model replies with text. Each round is one more model reque
 
 **The executor** is the function that maps a call to a result. Its contract is that it never raises. For a call (id, name, arguments) it returns an error result if the name is unknown, the arguments are not valid JSON, the arguments fail schema validation, a side-effect tool was not approved, or the function raises. Otherwise it returns the function's output, truncated to a maximum length so a large result cannot flood the context. An error result is information, not a crash: the model sees it and can fix the call, try another tool, or tell the user.
 
-**Tool choice.** Most APIs let the application constrain the decision per request: `auto` (the model decides), `none` (no tool calls), `required` or `any` (at least one call), or one named tool. Forcing a tool is useful for extraction, where the "tool" is just a schema for structured output.
+**Tool choice.** Most APIs let the application constrain the decision per request: `auto` (the model decides), `none` (no tool calls), `required` or `any` (at least one call), or one named tool. Forcing a tool is useful for extraction, where the "tool" is just a schema for structured output. Forcing has a cost: on Anthropic's API, `tool_choice` of type `"tool"` or `"any"` works on current Claude models but is not compatible with extended thinking (as of 2026), so for extraction with thinking on, prefer schema-constrained output (chapter [13.2](../02-structured-output/README.md)).
 
 **Side effects.** A tool is read-only if calling it twice is harmless (look up an order) and has a side effect if it changes the world (refund, send, delete). A model's choice to call a side-effect tool can be wrong, or can be planted by text the model read (chapter [13.12](../12-guardrails/README.md)), so side-effect tools need a gate outside the model: an approval step, a policy, or both.
 
@@ -170,7 +170,7 @@ c5 ERROR Error: refund_order changes data and was not approved by the user
 c6 ok    Order 1001: shipped (2026-03-02), total 40.00 USD.
 ```
 
-Each failure is caught at a different layer: the tool registry (c1), the JSON parser (c2), the schema (c3), the function itself (c4, which raised `ValueError`), and the side-effect gate (c5). Every message says what was wrong in words the model can act on. "Unknown tool" lists the real names, so the model can correct a hallucinated one on the next round. The error text of c2 comes from Python's `json` module and may differ between Python versions.
+Each failure is caught at a different layer: the tool registry (c1), the JSON parser (c2), the schema (c3), the function itself (c4, which raised `ValueError`), and the side-effect gate (c5). Every message says what was wrong in words the model can act on. "Unknown tool" lists the real names, so the model can correct a hallucinated one on the next round. Inventing tool names that do not exist is a known failure of models given large API collections ([Patil et al. 2023](#references)). The error text of c2 comes from Python's `json` module and may differ between Python versions.
 
 The calculator tool deserves a note. The tempting implementation is `eval(expression)`, which would run any Python the model writes, including `__import__('os').system(...)`. `safe_eval` parses the expression with `ast` and evaluates only numbers, `+ - * /`, signs and parentheses; anything else raises.
 
@@ -298,7 +298,7 @@ The main differences, as of 2026:
 | Tool spec | `name`, `description`, `parameters` | `name`, `description`, `input_schema` | `{"type": "function", "function": {name, description, parameters}}` |
 | Call in the reply | `tool_calls: [{id, name, arguments}]` | content block `{"type": "tool_use", id, name, input}` with `input` already parsed | `message.tool_calls: [{id, function: {name, arguments}}]` with `arguments` as a JSON string |
 | Result | message with role `tool`, `tool_call_id` | user message with content block `{"type": "tool_result", tool_use_id, content, is_error}` | message with role `tool`, `tool_call_id` |
-| Tool choice | `auto`, `none`, `required`, a name | `{"type": "auto"}`, `"any"`, `"tool"` with a name, `"none"` | `"auto"`, `"none"`, `"required"`, or a named function |
+| Tool choice | `auto`, `none`, `required`, a name | `{"type": "auto"}`, `"any"`, `"tool"` with a name, `"none"` (forcing `any` or `tool` is not compatible with extended thinking) | `"auto"`, `"none"`, `"required"`, or a named function |
 
 A real round trip with the Anthropic Python SDK looks like this. It needs an API key and is optional:
 
@@ -321,7 +321,7 @@ if results:
     messages.append({"role": "user", "content": results})
     response = client.messages.create(model="<current-model-id>", max_tokens=1024,
                                       tools=[to_anthropic(t.spec()) for t in tools], messages=messages)
-print(response.content[0].text)
+print(next(b.text for b in response.content if b.type == "text"))
 ```
 
 Two provider features change what you need to build. Strict or schema-constrained tool calling (available from the major providers as of 2026, for a subset of JSON Schema) makes schema errors like the `"1,200"` one rare; keep the validator anyway, for the keywords the provider does not enforce and for models that do not support it. And the model's choice of *which* tool, and the values it puts in valid fields, are never guaranteed by any API: only your evaluation set tells you how often they are right.

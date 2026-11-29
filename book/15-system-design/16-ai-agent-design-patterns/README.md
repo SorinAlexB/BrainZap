@@ -1,6 +1,6 @@
 # 15.16 AI agent design patterns
 
-> Track: **Core** · Time: ~85 min · Prerequisites: [13.7 The agent loop](../../13-llm-and-agent-engineering/07-the-agent-loop/README.md), [13.10 Multi-agent systems](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md), [15.11 A method for system design](../11-system-design-method/README.md)
+> Track: **Core** · Time: ~85 min · Prerequisites: [13.7 The agent loop](../../13-llm-and-agent-engineering/07-the-agent-loop/README.md), [15.11 A method for system design](../11-system-design-method/README.md)
 >
 > You will be able to: name the patterns used to build LLM applications (prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer, ReAct, reflection, plan-and-execute, multi-agent topologies, guardrails, human-in-the-loop), implement each as a small function over any text-to-text model, test its control flow against a fake model, and estimate its calls, latency and failure modes before choosing it.
 
@@ -38,7 +38,7 @@ Each step to the right gives the model more freedom and costs more calls, latenc
 | ReAct | The path depends on what tools return | Thought, action, observation, repeat | up to the step limit | Loops, drift, long transcripts |
 | Reflection | Learn from a failed attempt within one task | Attempt, test, write lesson, retry | trials x 2 | Reflection that blames the wrong thing |
 | Plan-and-execute | Many steps, mostly predictable | One plan, run steps, replan on failure | 1 + replans | A stale plan |
-| Multi-agent | Context or roles do not fit one prompt | Pipeline, supervisor, debate | by topology | Cost, error compounding ([13.10](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md)) |
+| Multi-agent | Context or roles do not fit one prompt | Pipeline, supervisor, debate | by topology | Cost, error compounding (the Deep chapter [13.10](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md) measures this) |
 | Guardrails | Bad inputs and outputs | Checks before and after | + checks | False positives; evasion |
 | Human-in-the-loop | Some actions are too costly to automate | Approval gate by risk | 0 | Humans become the bottleneck |
 
@@ -54,7 +54,7 @@ Each step to the right gives the model more freedom and costs more calls, latenc
 P(majority correct) = Σ_{k = (n+1)/2}^{n}  C(n, k) · p^k · (1 − p)^(n − k)
 ```
 
-For p = 0.7 this is 0.7 (n = 1), 0.837 (n = 5), 0.901 (n = 9). It needs independence: if the voters share the same blind spot, adding voters changes little ([13.10](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md)). The model must also be sampled with temperature above 0, or all voters give the same answer.
+For p = 0.7 this is 0.7 (n = 1), 0.837 (n = 5), 0.901 (n = 9). It needs independence: if the voters share the same blind spot, adding voters changes little (the Deep chapter [13.10](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md) measures this). The model must also be sampled with temperature above 0, or all voters give the same answer.
 
 **Chains compound errors.** If each of n steps is right with probability p and errors are not caught, the whole chain is right with probability p^n: 0.9 per step over 5 steps gives 0.59. A gate (a cheap programmatic check after a step) stops a bad output from being passed on.
 
@@ -196,7 +196,7 @@ print(answer[:70], "...")
 f0.py: 5 characters in its name, 1 summary line | f1.py: 5 characters  ...
 ```
 
-The planner is now a single point of failure: if it drops a file, no worker notices. Check the plan against something known (here, the list of files) before running the workers. The code is the same shape as the multi-agent example of [13.10](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md), which measures its token cost.
+The planner is now a single point of failure: if it drops a file, no worker notices. Check the plan against something known (here, the list of files) before running the workers. The code is the same shape as the multi-agent example of the Deep chapter [13.10](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md), which measures its token cost.
 
 ### Step 5: evaluator-optimizer
 
@@ -303,7 +303,7 @@ agents rounds  calls  formula  input tokens
 4 agents: pipeline, supervisor, debate (2 rounds): [4, 6, 9]
 ```
 
-Calls follow the formula exactly; input tokens grow faster, because each debater re-reads the others. Multi-agent systems earn their cost when separate contexts help (a long document split between agents, tools that should not share a prompt, an independent reviewer) and not when one prompt would do. They also compound errors along a chain and can pass wrong claims between agents; [13.10](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md) measures this.
+Calls follow the formula exactly; input tokens grow faster, because each debater re-reads the others. Multi-agent systems earn their cost when separate contexts help (a long document split between agents, tools that should not share a prompt, an independent reviewer) and not when one prompt would do. They also compound errors along a chain and can pass wrong claims between agents; the Deep chapter [13.10](../../13-llm-and-agent-engineering/10-multi-agent-systems/README.md) measures this.
 
 ### Step 9: guardrails and human-in-the-loop
 

@@ -3,17 +3,17 @@ quiz:
   - q: "A model has a 4,096-token window. You reserve 500 tokens for the reply, the system prompt takes 200 and the tool definitions 1,800. How many tokens are left for the conversation?"
     choices: ["1,596", "2,096", "3,596", "4,096"]
     answer: 0
-    why: "4,096 - 500 - 200 - 1,800 = 1,596. Tool definitions are resent on every call, so they count in full each time; 2,096 forgets the system prompt's share of the fixed part, and 3,596 forgets both fixed parts."
+    why: "4,096 - 500 - 200 - 1,800 = 1,596. Tool definitions are resent on every call, so they count in full each time; 2,096 forgets the 500-token reply reserve, and 3,596 forgets both fixed parts."
   - q: "A long chat is cut with a plain sliding window. Which information is lost first?"
-    choices: ["The newest messages", "The messages the model found least important", "Random messages", "The oldest messages, including any goal stated at the start"]
+    choices: ["The newest messages", "The messages the model finds least important", "Random messages", "The oldest messages, including the first goal"]
     answer: 3
     why: "A sliding window is first in, first out: it keeps the longest suffix that fits. It does not look at content, so importance plays no role."
   - q: "A summary says 'budget 500'. Later the user says 'my budget is now 300'. The next summary lists both numbers. What went wrong?"
-    choices: ["Nothing: summaries should keep all facts", "The summariser appended instead of replacing the fact that changed, leaving a stale value", "The window was too large", "Summaries cannot contain numbers"]
+    choices: ["Nothing, summaries should keep all facts", "It appended instead of replacing", "The window was too large", "Summaries cannot contain numbers"]
     answer: 1
-    why: "A summary is a state, not a log. Keeping both values makes the model choose between them, and it may pick the stale one."
+    why: "A summary is a state, not a log. Appending the new value left a stale one next to it; keeping both makes the model choose between them, and it may pick the stale one."
   - q: "Retrieval scoring uses only TF-IDF relevance. The store holds 'My budget is 500 dollars.' and 'My budget is now 300 dollars.' The question is 'What is my budget?'. What is the problem?"
-    choices: ["Neither sentence matches the question", "Both match about equally well, so relevance cannot tell the old fact from its replacement", "TF-IDF cannot see numbers", "Retrieval always returns the oldest memory"]
+    choices: ["Neither sentence matches the question", "Relevance cannot tell old from new", "TF-IDF cannot see numbers", "Retrieval always returns the oldest memory"]
     answer: 1
     why: "The two sentences share the same words with the question, so their relevance is nearly equal. A recency term (or storing facts by slot) is needed to separate them."
   - q: "A memory store uses recency = decay ** age with decay = 0.5 per turn. What is the recency of a memory that is 3 turns old?"
@@ -21,15 +21,15 @@ quiz:
     answer: 2
     why: "0.5 ** 3 = 0.125. The half-life of decay 0.5 is one turn; for decay 0.99 it is about 69 turns."
   - q: "An agent's web-search tool returns a 30,000-character page on every step. What is the better design?"
-    choices: ["Append it to the history so nothing is lost", "Delete it immediately and tell the model nothing", "Store the page outside the context and put a preview and a handle in the history, with a tool to read more", "Switch to a model with a larger window and change nothing else"]
+    choices: ["Append it to the history so nothing is lost", "Delete it and tell the model nothing", "Offload it, keep a handle and preview", "Switch to a larger window and change nothing else"]
     answer: 2
-    why: "The page is resent on every later step, so it keeps costing tokens and crowding out the task. Offloading keeps the full text readable on demand. Deleting without a trace removes information the agent may need; a bigger window only delays the problem and raises cost."
+    why: "The page is resent on every later step, so it keeps costing tokens and crowding out the task. Offloading keeps the full text readable on demand through a tool. Deleting without a trace removes information the agent may need; a bigger window only delays the problem and raises cost."
   - q: "What does a scratchpad give an agent that the message history does not?"
-    choices: ["Notes that are re-inserted on every step, so trimming or summarising the history cannot delete them", "Unlimited size", "Faster model calls", "A guarantee that the notes are correct"]
+    choices: ["Notes re-inserted on every step", "Unlimited size", "Faster model calls", "A guarantee that the notes are correct"]
     answer: 0
-    why: "The scratchpad is kept outside the message list and rendered into every prompt. It still needs its own size cap, and its contents are only as correct as what the agent wrote."
+    why: "The scratchpad is kept outside the message list and rendered into every prompt, so trimming or summarising the history cannot delete the notes. It still needs its own size cap, and its contents are only as correct as what the agent wrote."
   - q: "Liu et al. (2024) found that models often use information in the middle of a long context less reliably than at the start or end. What follows for context construction?"
-    choices: ["Place the most important items at the start or end and keep the context short", "Never use contexts longer than 1,000 tokens", "Always put the question first", "Sort items alphabetically"]
+    choices: ["Put key items at the ends, keep context short", "Never use contexts over 1,000 tokens", "Always put the question first", "Sort items alphabetically"]
     answer: 0
     why: "It is a tendency seen on particular models and tasks, not a law, but it justifies ordering by relevance toward the ends, as `order_for_attention` does."
 cards:

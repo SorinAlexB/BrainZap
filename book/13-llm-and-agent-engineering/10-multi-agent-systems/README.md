@@ -70,7 +70,7 @@ k = 5:  C(5,5) · 0.7⁵        =  1 · 0.16807      = 0.16807
 total                                             = 0.83692
 ```
 
-Five independent 70% agents give an 84% majority. Condorcet (1785) proved the general result: if p > 0.5 and votes are independent, majority accuracy rises toward 1 as n grows; if p < 0.5 it falls toward 0. This is also why self-consistency, sampling one model several times and taking the most common answer, improves accuracy on reasoning tasks ([Wang et al. 2023](#references)).
+Five independent 70% agents give an 84% majority. Condorcet (1785) stated the general result: if p > 0.5 and votes are independent, majority accuracy rises toward 1 as n grows; if p < 0.5 it falls toward 0. This is also why self-consistency, sampling one model several times and taking the most common answer, improves accuracy on reasoning tasks ([Wang et al. 2023](#references)).
 
 **Correlation breaks it.** Let each agent, with probability ρ, copy one shared per-question answer instead of thinking independently. Each agent is still right 70% of the time, but at ρ = 1 the five agents are one agent and the majority is right exactly 70% of the time. In between, the gain shrinks. In practice ρ is high when agents share a model, a prompt and retrieved documents, which is the default.
 
@@ -308,7 +308,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
-- Du, Y., Li, S., Torralba, A., Tenenbaum, J. B., Mordatch, I. (2023). Improving Factuality and Reasoning in Language Models through Multiagent Debate. arXiv:2305.14325. https://arxiv.org/abs/2305.14325
+- Du, Y., Li, S., Torralba, A., Tenenbaum, J. B., Mordatch, I. (2023). Improving Factuality and Reasoning in Language Models through Multiagent Debate. *ICML 2024*. arXiv:2305.14325. https://arxiv.org/abs/2305.14325
 - Schluntz, E., Zhang, B. (2024, December). Building effective agents. Anthropic. https://www.anthropic.com/engineering/building-effective-agents
 - Anthropic (2025, June). How we built our multi-agent research system. https://www.anthropic.com/engineering/multi-agent-research-system
 - OpenAI (2024). Swarm: an educational framework for multi-agent orchestration. https://github.com/openai/swarm ; OpenAI Agents SDK documentation, https://openai.github.io/openai-agents-python/

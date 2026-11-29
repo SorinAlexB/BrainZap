@@ -283,3 +283,26 @@ def trajectory_metrics(traces: list[dict], tool_names: set[str]) -> dict[str, fl
         "invalid_args_rate": sum(s["tool"] in tool_names and not s["valid_args"] for s in calls) / n_calls,
         "mean_cost": sum(t["cost"] for t in traces) / len(traces),
     }
+
+
+def pass_hat_k(n: int, c: int, k: int) -> float:
+    """Unbiased pass^k for ONE task run n times with c successes (Yao et al. 2024, tau-bench).
+
+    pass^k = C(c, k) / C(n, k): the chance that k runs drawn without replacement
+    from the n runs all succeeded. The benchmark score averages this over tasks.
+    """
+    if not 0 <= c <= n or not 1 <= k <= n:
+        raise ValueError("need 0 <= c <= n and 1 <= k <= n")
+    return math.comb(c, k) / math.comb(n, k)
+
+
+def pass_at_k(n: int, c: int, k: int) -> float:
+    """Unbiased pass@k for ONE task: 1 - C(n - c, k) / C(n, k) (Chen et al. 2021, as in chapter 12.19)."""
+    if not 0 <= c <= n or not 1 <= k <= n:
+        raise ValueError("need 0 <= c <= n and 1 <= k <= n")
+    return 1.0 - math.comb(n - c, k) / math.comb(n, k)
+
+
+def mean_over_tasks(estimator: Callable[[int, int, int], float], runs: dict[str, list[bool]], k: int) -> float:
+    """Average a per-task estimator (`pass_hat_k` or `pass_at_k`) over tasks, given each task's list of run outcomes."""
+    return sum(estimator(len(r), sum(r), k) for r in runs.values()) / len(runs)

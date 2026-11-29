@@ -175,10 +175,18 @@ def recall_at_k(approx, exact: np.ndarray) -> float:
     return float(np.mean([len(set(a) & set(e)) / k for a, e in zip(approx, exact)]))
 
 
-def make_clustered_data(n: int, dim: int, n_clusters: int, noise: float, seed: int) -> np.ndarray:
-    """Unit vectors scattered around random cluster centres: a stand-in for real embeddings."""
+def make_clustered_data(n: int, dim: int, n_clusters: int, noise: float, seed: int,
+                        centre_seed: int | None = None) -> np.ndarray:
+    """Unit vectors scattered around random cluster centres: a stand-in for real embeddings.
+
+    The centres come from `centre_seed` (default: `seed`). Give a base set and a query set the
+    same `centre_seed` and different `seed` values to draw queries from the base's distribution.
+    """
     rng = np.random.default_rng(seed)
-    centres = l2_normalize(rng.normal(size=(n_clusters, dim)))
+    own = rng.normal(size=(n_clusters, dim))                  # always drawn, so streams do not depend on centre_seed
+    if centre_seed is not None:
+        own = np.random.default_rng(centre_seed).normal(size=(n_clusters, dim))
+    centres = l2_normalize(own)
     which = rng.integers(n_clusters, size=n)
     return l2_normalize(centres[which] + noise * rng.normal(size=(n, dim)) / math.sqrt(dim))
 

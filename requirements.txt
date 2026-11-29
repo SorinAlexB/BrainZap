@@ -18,3 +18,4 @@ torch==2.15.0
 duckdb==2.0.1
 networkx==3.7
 pyarrow==26.0.1
+jsonschema==4.26.0

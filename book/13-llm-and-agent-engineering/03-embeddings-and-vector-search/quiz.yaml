@@ -1,32 +1,32 @@
 # Self-check for chapter 13.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "All stored vectors and queries are normalised to unit length. Which statement is true?"
-    choices: ["Ranking by dot product, cosine and Euclidean distance give the same order", "Only cosine is valid", "Euclidean distance reverses the cosine order", "Dot product is meaningless for unit vectors"]
+    choices: ["All three give one ranking", "Only cosine similarity gives a valid ranking", "Euclidean distance reverses the cosine order", "Dot product is meaningless for unit vectors"]
     answer: 0
     why: "For unit vectors ||a - b||^2 = 2 - 2 cos(a, b), and a.b = cos(a, b). Smallest distance, largest dot product and largest cosine are the same item."
   - q: "A TF-IDF search for 'How do I bake a cake?' returns a sauce recipe with score 0.0. What happened?"
-    choices: ["TF-IDF found the semantically closest document", "The idf of 'cake' is negative", "No document shares a term with the query, so every score is 0 and the ranking is arbitrary", "The vectors were not normalised"]
-    answer: 2
-    why: "Sparse vectors only overlap on shared terms. With no overlap every cosine is 0 and the 'top' hit is just the first by index. Check scores, not just ranks."
-  - q: "Why do dense embeddings put 'bake' near 'simmer' even if the two never share a sentence?"
-    choices: ["They have similar spellings", "The SVD sorts words alphabetically", "Dense embeddings use a dictionary of synonyms", "They co-occur with the same other words, so their co-occurrence rows (and vectors) are similar"]
+    choices: ["TF-IDF found the semantically closest document", "The idf of 'cake' is negative", "The vectors were not normalised", "No document shares a term with the query"]
     answer: 3
-    why: "The distributional hypothesis: words in similar contexts get similar representations. Shared neighbours, not direct co-occurrence, drive the similarity."
-  - q: "An IVF index with nprobe = 1 returns results very fast but recall@10 is 0.33. What is the cause?"
-    choices: ["The index is broken", "Many true neighbours lie in clusters whose centroid is not the closest one to the query", "k-means did not converge", "The queries are not normalised"]
+    why: "Sparse vectors only overlap on shared terms. With no overlap every cosine is 0, every score ties, and the 'top' hit is just the first by index. Check scores, not just ranks."
+  - q: "Why do dense embeddings put 'bake' near 'simmer' even if the two never share a sentence?"
+    choices: ["They have similar spellings", "Both appear with the same other words", "The SVD sorts words alphabetically", "A dictionary of synonyms is built in"]
     answer: 1
-    why: "Neighbours near a cluster boundary are filed under another centroid. Scanning more lists (higher nprobe) recovers them at more cost."
+    why: "The distributional hypothesis: words in similar contexts get similar representations, so their co-occurrence rows and vectors are similar. Shared neighbours, not direct co-occurrence, drive the similarity."
+  - q: "An IVF index with nprobe = 1 scans under 1% of the vectors, yet recall@10 is only 0.76. What is the most likely cause?"
+    choices: ["The index has a bug in its lists", "k-means has not converged fully", "True neighbours sit under other centroids", "The queries are not unit length"]
+    answer: 2
+    why: "Each vector is filed under its nearest centroid, and a query's nearest centroid is not always its neighbours'. Scanning more lists (higher nprobe) recovers them at more cost. Queries drawn around different centres than the base would give a much lower, misleading recall."
   - q: "How should you evaluate an approximate nearest neighbour index?"
-    choices: ["By recall@k against exact brute-force results on held-out queries, together with speed or work", "By queries per second only", "By the number of clusters", "By using stored vectors as queries"]
-    answer: 0
-    why: "Any index can be made fast by scanning less. Recall against the exact answer says what the speed costs; stored vectors as queries inflate recall because they find themselves."
+    choices: ["Queries per second", "Recall@k against exact search, plus speed", "The number of clusters it uses", "Recall using stored vectors as queries"]
+    answer: 1
+    why: "Any index can be made fast by scanning less. Recall against the exact answer on held-out queries says what the speed costs; stored vectors as queries inflate recall because they find themselves."
   - q: "With N = 1,000,000 vectors and nprobe = 16, roughly what nlist minimises nlist + nprobe * N / nlist?"
     choices: ["100", "1,000", "4,000", "1,000,000"]
     answer: 2
     why: "The minimum is at nlist = sqrt(nprobe * N) = sqrt(16,000,000) = 4,000."
   - q: "You upgrade your embedding model. What must you do with the vectors already in the index?"
-    choices: ["Nothing", "Normalise them again", "Re-embed the whole collection with the new model", "Only re-embed new documents"]
-    answer: 2
+    choices: ["Nothing, old vectors still match", "Normalise them again", "Re-embed only the new documents", "Re-embed the whole collection"]
+    answer: 3
     why: "Different models (or versions) produce vectors in unrelated spaces; comparing a new query vector with old document vectors is meaningless."
 cards:
   - front: "Cosine similarity"

@@ -5,29 +5,29 @@ quiz:
     answer: 2
     why: "Request i sends S + i·s + (i − 1)·o tokens, so the sum over n steps contains n(n + 1)/2 and n(n − 1)/2 terms: quadratic."
   - q: "Anthropic's default cache charges 1.25× the input price to write a prefix and 0.1× to read it. For one request that never reuses its prefix, caching:"
-    choices: ["Costs 25% more on the cached part and saves nothing", "Saves 90%", "Has no effect", "Doubles the output cost"]
+    choices: ["Costs 25% more on the cached part", "Saves 90% of the input cost", "Has no effect on cost", "Doubles the output cost"]
     answer: 0
-    why: "The prefix is written (1.25×) and never read. Caching pays when the prefix is reused: with these multipliers, from the second request on."
+    why: "The prefix is written (1.25×) and never read, so it saves nothing. Caching pays when the prefix is reused: with these multipliers, from the second request on."
   - q: "A prompt starts with the current timestamp, then the long fixed instructions. What is the effect on prompt caching?"
-    choices: ["None", "Every request is a cache miss, because caching matches exact prefixes and the timestamp changes the prefix", "The instructions are cached anyway", "Caching only works for the first request of the day"]
+    choices: ["None, the instructions are cached anyway", "Every request misses the cache", "Only the first request of the day misses", "Only the timestamp is recomputed"]
     answer: 1
-    why: "Put stable content first and variable content last."
+    why: "Caching matches exact prefixes; a changing first token breaks every match. Put stable content first and variable content last."
   - q: "Which statement about TTFT and TPOT is correct?"
-    choices: ["A long prompt mostly raises TPOT", "TTFT is independent of prompt length", "TPOT is measured before the first token", "A long prompt mostly raises TTFT (prefill), a long answer mostly raises total time through decode"]
+    choices: ["A long prompt mostly raises TPOT per token", "TTFT does not depend on prompt length at all", "TPOT is the time before the first token appears", "Prompt length drives TTFT, answer length decode"]
     answer: 3
-    why: "Prefill processes the input in parallel and sets the time to first token; decode produces the output one token at a time, TPOT apart."
+    why: "Prefill processes the input in parallel and sets the time to first token; decode produces the output one token at a time, TPOT apart, so a long answer mostly raises total time."
   - q: "Why report p95 and p99 latency instead of the mean?"
-    choices: ["A few slow requests drag the mean up, and the tail is what the unluckiest users experience", "Percentiles are cheaper to compute", "The mean is always equal to the median", "Providers only publish percentiles"]
+    choices: ["The tail is what slow-path users feel", "Percentiles are cheaper to compute", "The mean always equals the median", "Providers only publish percentiles"]
     answer: 0
-    why: "Latency distributions have long right tails. In the chapter's sample, p99 was four times the median."
+    why: "A few slow requests drag the mean up, and latency distributions have long right tails: the unluckiest users experience them. In the chapter's sample, p99 was four times the median."
   - q: "A service handles 20 requests per second, each taking 6 s in the system on average. About how many requests are in flight?"
     choices: ["About 3", "About 26", "About 120", "About 6"]
     answer: 2
     why: "Little's law: L = λW = 20 × 6 = 120."
   - q: "A semantic cache with threshold 0.8 answers 'How do I reset my router?' with the stored answer to 'How do I reset my password?'. What is this and how do you detect it?"
-    choices: ["A cache miss, detected by logging", "A feature of semantic caches", "An eviction", "A false hit, detected by evaluating the cache on labelled pairs of same/different questions"]
+    choices: ["A cache miss; log every request made", "A designed behaviour of semantic caches", "An eviction; check the cache size limit", "A false hit; measure on labelled pairs"]
     answer: 3
-    why: "The two questions are close in word space. The threshold trades hit rate against wrong answers, so measure precision and recall of the cache on labelled pairs."
+    why: "The two questions are close in word space. The threshold trades hit rate against wrong answers, so evaluate the cache on labelled pairs of same and different questions and measure its precision and recall."
 cards:
   - front: "Token cost formula"
     back: "cost = (input · p_in + output · p_out) / 10⁶, plus cache writes and reads at their own multipliers."

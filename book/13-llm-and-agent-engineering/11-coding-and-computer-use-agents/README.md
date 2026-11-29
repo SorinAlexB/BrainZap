@@ -64,7 +64,7 @@ When an agent may try several times, report **pass@k**: the probability that at 
 pass@k = 1 − C(n − c, k) / C(n, k)
 ```
 
-the chance that a random k-subset of the n attempts is not all failures (you will implement it in the exercises).
+the chance that a random k-subset of the n attempts is not all failures (you will implement it in the exercises). It is derived and checked against brute force in chapter [12.19](../../12-llms/19-evaluating-llms/README.md).
 
 ### The repair loop as search
 
@@ -105,7 +105,7 @@ r = run_python("import os\nprint('OPENAI_API_KEY' in os.environ, sorted(os.listd
 print("secrets visible / files in cwd:", r.stdout.strip())
 ```
 
-Expected output:
+Expected output (Linux; on macOS the memory cap is not enforced and on Windows only the timeout applies, so your output will differ there):
 
 ```text
 True '45\n'
@@ -323,12 +323,13 @@ Expected output:
 our harness: 9 passed
 ```
 
-For real isolation, run the same command in a container with no network, a memory cap, a read-only root file system and only the work folder mounted. This is a shell command for a machine with Docker, so it is not run here:
+For real isolation, run the same command in a container with no network, a memory cap, a read-only root file system and only the work folder mounted. The stock `python:3.13-slim` image has no pytest, and with `--network none` it cannot install it at run time, so build a small image first. These are shell commands for a machine with Docker, so they are not run here:
 
 ```bash
+printf 'FROM python:3.13-slim\nRUN pip install pytest\n' | docker build -t agent-sandbox -
 docker run --rm --network none --memory 512m --cpus 1 --pids-limit 128 \
-  --read-only --tmpfs /tmp -v "$PWD/work:/work:ro" python:3.13-slim \
-  timeout 30 python -m pytest -q /work
+  --read-only --tmpfs /tmp -v "$PWD/work:/work:ro" agent-sandbox \
+  timeout 30 python -m pytest -q -p no:cacheprovider /work
 ```
 
 Hosted coding agents (Claude Code, Codex, Devin, SWE-agent's environments) and model providers' code-execution tools run code in containers or micro-VMs of this kind. The shape of the loop is the one you built: propose, apply, test, keep or revert, stop on green or on budget.

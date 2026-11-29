@@ -6,6 +6,8 @@
 
 **Origin.** BM25 came out of the probabilistic relevance framework developed by Robertson, Spärck Jones and colleagues in the 1970s to 1990s; the "Okapi BM25" weighting was introduced at TREC-3 in 1994 ([Robertson and Zaragoza 2009](#references) give the history and derivation). Reciprocal rank fusion was proposed by Cormack, Clarke and Büttcher ([2009](#references)). Reranking retrieved passages with a BERT cross-encoder was shown by Nogueira and Cho ([2019](#references)). nDCG is due to Järvelin and Kekäläinen ([2002](#references)).
 
+Chunk size and overlap were compared in chapter 13.4 (Step 7). This chapter adds the other chunking idea, contextual chunk headers (Step 5), together with BM25, rank fusion, reranking and query rewriting.
+
 ## Why this matters
 
 Chapter 13.4 ended with a retrieval error: "dog" did not match "dogs". Real users make it worse. They misspell ("montly pass"), use other words than the documents ("pensioners" for "riders aged 65 and over"), and ask follow-ups that mean nothing alone ("And on buses?"). Every one of these lands as a retrieval error, and no generator can answer from a chunk it never sees. The techniques in this chapter fix specific failure types. Each also has a cost (latency, complexity, a model to train or call), and on a given dataset some of them do not help at all. The skill is to match techniques to failures you have measured.
@@ -165,7 +167,7 @@ exact         2    4    3  can I put a monthly pass on my contactless bank card
 paraphrase    2    1    2  share my pass with my partner
 ```
 
-Most misses are paraphrases, and the reasons differ. "Full size bicycles on trains at rush hour" has only one word in common with the answer chunk ("Full-size bikes are allowed on trains..."), namely "trains": "bicycles" is not "bikes", and our tokenizer keeps "full-size" as one term, so "full" and "size" do not match it. BM25 ranks the chunk 13th. The character n-gram retriever shares the pieces of "full-size" and ranks it first. Both retrievers still fail on other paraphrases, in different places. The real fix for "pensioners" or "rush hour" is a dense embedding model trained on large data; with no downloadable model in this book we cannot run one, but the fusion code is the same: add its ranking to the list passed to `reciprocal_rank_fusion`.
+Most misses are paraphrases, and the reasons differ. "Full size bicycles on trains at rush hour" has only one word in common with the answer chunk ("Full-size bikes are allowed on trains..."), namely "trains": "bicycles" is not "bikes", and our tokenizer keeps "full-size" as one term, so "full" and "size" do not match it. BM25 ranks the chunk 13th. The character n-gram retriever shares the pieces of "full-size" and ranks it first. Both retrievers still fail on other paraphrases, in different places. The real fix for "pensioners" or "rush hour" is a dense embedding model trained on large data. The toy co-occurrence embedder of chapter 13.3 is too small for this handbook, and no downloadable model runs in this book, so the hybrid here fuses two lexical retrievers (word-level BM25 and character n-grams). The canonical hybrid is sparse plus dense; the fusion code is the same: add the dense ranking to the list passed to `reciprocal_rank_fusion`.
 
 ### Step 4: rerank the shortlist, with cross-validation
 

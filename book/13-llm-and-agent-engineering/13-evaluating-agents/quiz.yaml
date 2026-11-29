@@ -5,29 +5,29 @@ quiz:
     answer: 3
     why: "Normalized prediction is 'answer is 57' (3 tokens). Overlap 1: precision 1/3, recall 1, F1 = 2(1/3)(1)/(4/3) = 0.5. The strings differ, so EM is 0."
   - q: "Your eval has 200 questions and accuracy is about 90%. Roughly how wide is the 95% confidence interval?"
-    choices: ["+/- 0.4 points", "+/- 15 points", "+/- 4 points", "It has no uncertainty; every question was scored"]
+    choices: ["+/- 0.4 points", "+/- 15 points", "+/- 4 points", "No uncertainty, every question was scored"]
     answer: 2
     why: "1.96 * sqrt(0.9 * 0.1 / 200) = 0.042. The score estimates performance on the population the questions were drawn from."
   - q: "Why compare two prompt versions with a paired bootstrap of per-example differences rather than two separate confidence intervals?"
-    choices: ["It is faster", "Both versions answer the same questions and their errors are correlated; pairing removes the shared difficulty and gives a narrower, correct interval", "Separate intervals are always wrong", "Pairing increases the sample size"]
+    choices: ["It is faster to compute than two intervals", "Errors are correlated; pairing removes shared difficulty", "Separate intervals are wrong whenever they overlap", "Pairing doubles the effective sample size"]
     answer: 1
-    why: "Hard questions are hard for both versions. The variance of the difference is smaller than the sum of variances when the two are positively correlated."
+    why: "Hard questions are hard for both versions. The variance of the difference is smaller than the sum of variances when the two are positively correlated, so the paired interval is narrower and correct."
   - q: "A pairwise judge picks answer A when A is shown first and answer B when B is shown first. What is this?"
-    choices: ["Position bias; count the pair as a tie or average both orders", "Verbosity bias", "Self-preference", "Good calibration"]
+    choices: ["Position bias", "Verbosity bias", "Self-preference", "Good calibration"]
     answer: 0
-    why: "The verdict depends on order, not content. Running both orders exposes it."
+    why: "The verdict depends on order, not content. Running both orders exposes it; count the pair as a tie or average both orders."
   - q: "A judge agrees with human labels 90% of the time, but 90% of all answers are correct and the judge passes everything. What is Cohen's kappa?"
     choices: ["0.9", "0", "1", "0.5"]
     answer: 1
     why: "Expected chance agreement p_e is 0.9 * 1 + 0.1 * 0 = 0.9, observed p_o = 0.9, so kappa = (0.9 - 0.9) / (1 - 0.9) = 0. The judge adds nothing."
   - q: "Accuracy rose from 87% to 90%, but 16 examples that used to pass now fail. What should a regression gate do?"
-    choices: ["Report the regressed examples (and slices) for review, and fail if the paired CI says the change could be negative", "Pass, because the mean went up", "Delete the failing examples", "Retrain the judge"]
+    choices: ["Fail or flag it, list regressions", "Pass, because the mean went up", "Delete the failing examples from the set", "Retrain the judge on the new data"]
     answer: 0
-    why: "Averages hide regressions. A good gate surfaces every newly failing example and uses the paired interval to decide."
-  - q: "An agent succeeds on a task 80% of the time per run. What is pass^4, the chance it succeeds on all of 4 runs?"
-    choices: ["About 0.998", "About 0.41", "0.8", "0.2"]
-    answer: 1
-    why: "0.8^4 = 0.4096. pass^k measures reliability; pass@4 = 1 - 0.2^4 = 0.998 measures capability."
+    why: "Averages hide regressions. A good gate surfaces every newly failing example (and slice) and uses the paired interval to decide whether the change could be negative."
+  - q: "A task was run 5 times and succeeded in 4 of them. What is the unbiased pass^3 estimate for this task?"
+    choices: ["0.8", "0.512", "0.4", "0.6"]
+    answer: 2
+    why: "pass^k = C(c, k)/C(n, k) = C(4, 3)/C(5, 3) = 4/10 = 0.4: the chance that k runs drawn from the n all succeed. The plug-in 0.8^3 = 0.512 treats the observed rate as the true one and is biased. The benchmark score averages this over tasks."
 cards:
   - front: "Token F1 (SQuAD)"
     back: "On normalized tokens: precision = overlap/|pred|, recall = overlap/|ref|, F1 = 2PR/(P+R), max over references."

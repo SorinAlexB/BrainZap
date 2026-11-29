@@ -7,9 +7,10 @@ from sklearn.metrics import cohen_kappa_score
 
 from llm_evals import (Criterion, bootstrap_ci, cohen_kappa, exact_match, extract_final_number,
                        fake_model, fake_pairwise_judge, fake_pointwise_judge, make_golden_set, normal_ci,
-                       normalize_answer, paired_bootstrap_diff, regression_gate, rubric_score, run_eval,
+                       mean_over_tasks, normalize_answer, paired_bootstrap_diff, pass_at_k, pass_hat_k, regression_gate, rubric_score, run_eval,
                        swap_consistency, token_f1, trajectory_metrics)
-from llm_evals_solutions import cluster_bootstrap_ci, debiased_pairwise, mcnemar_exact, required_n
+from llm_evals_solutions import (cluster_bootstrap_ci, debiased_pairwise, mcnemar_exact, pass_hat_k_brute,
+                                 pass_hat_k_product, required_n)
 
 GOLD = make_golden_set()
 EXT = lambda p, r: exact_match(extract_final_number(p) or "", r)  # noqa: E731
@@ -142,3 +143,37 @@ def test_cluster_bootstrap_is_wider_for_correlated_clusters():
     assert (chi - clo) > (hi - lo)
     same = cluster_bootstrap_ci(scores, np.arange(200), seed=0)
     assert same[0] == pytest.approx(scores.mean())
+
+
+def test_pass_hat_k_matches_brute_force_over_subsets():
+    for outcomes in ([True] * 5, [True, True, True, True, False], [True, False, False, True, False], [False] * 5):
+        n, c = len(outcomes), sum(outcomes)
+        for k in range(1, n + 1):
+            assert pass_hat_k(n, c, k) == pytest.approx(pass_hat_k_brute(outcomes, k))
+            assert pass_hat_k_product(n, c, k) == pytest.approx(pass_hat_k(n, c, k))
+
+
+def test_pass_hat_k_worked_example_and_edges():
+    assert pass_hat_k(5, 4, 3) == pytest.approx(0.4)
+    assert pass_hat_k(10, 7, 3) == pytest.approx(35 / 120)
+    assert pass_hat_k(5, 5, 5) == 1.0 and pass_hat_k(5, 4, 5) == 0.0 and pass_hat_k(5, 3, 1) == pytest.approx(0.6)
+    with pytest.raises(ValueError):
+        pass_hat_k(3, 4, 1)
+    with pytest.raises(ValueError):
+        pass_hat_k(3, 2, 4)
+
+
+def test_pass_hat_k_is_unbiased_for_p_to_the_k():
+    n, k, p = 6, 3, 0.7
+    expected = sum(math.comb(n, c) * p ** c * (1 - p) ** (n - c) * pass_hat_k(n, c, k) for c in range(n + 1))
+    assert expected == pytest.approx(p ** k)
+    expected_at = sum(math.comb(n, c) * p ** c * (1 - p) ** (n - c) * pass_at_k(n, c, k) for c in range(n + 1))
+    assert expected_at == pytest.approx(1 - (1 - p) ** k)
+
+
+def test_pass_at_k_matches_chapter_12_19_values_and_task_average():
+    assert pass_at_k(5, 2, 3) == pytest.approx(0.9) and pass_at_k(10, 2, 10) == 1.0
+    runs = {"a": [True] * 5, "b": [True] * 4 + [False], "c": [True, False, False, True, False], "d": [False] * 5}
+    assert mean_over_tasks(pass_hat_k, runs, 3) == pytest.approx((1 + 0.4 + 0 + 0) / 4)
+    pooled = 11 / 20
+    assert mean_over_tasks(pass_hat_k, runs, 3) != pytest.approx(pooled ** 3, abs=0.05)

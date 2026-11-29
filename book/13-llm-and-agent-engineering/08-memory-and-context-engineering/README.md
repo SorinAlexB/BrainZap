@@ -4,7 +4,7 @@
 >
 > You will be able to: split a context window into fixed, reserved and usable tokens; compare truncation, rolling summaries and retrieval memory on the same conversation and explain why each fails where it does; score memories by relevance, recency and importance; and keep an agent's long tool outputs and working notes out of the way without losing them.
 
-**Origin.** A model has no memory between calls: everything it "remembers" is text in the prompt. Retrieval-augmented generation (Lewis et al. 2020) moved facts from the weights into a store searched per question. Park et al. (2023, "Generative Agents") gave simulated characters a memory stream scored by recency, importance and relevance, the scheme implemented below. MemGPT (Packer et al. 2023) framed the same problem as an operating system moving data between a small fast memory (the context) and a large slow one (external storage). Liu et al. (2024) showed that models use information in the middle of a long context less reliably than at its start or end. See [References](#references).
+**Origin.** A model has no memory between calls: everything it "remembers" is text in the prompt. Retrieval-augmented generation ([Lewis et al. 2020](#references)) moved facts from the weights into a store searched per question. Park et al. ([2023](#references), "Generative Agents") gave simulated characters a memory stream scored by recency, importance and relevance, the scheme implemented below. MemGPT ([Packer et al. 2023](#references)) framed the same problem as an operating system moving data between a small fast memory (the context) and a large slow one (external storage). Liu et al. ([2024](#references)) showed that models use information in the middle of a long context less reliably than at its start or end.
 
 ## Why this matters
 
@@ -313,13 +313,14 @@ In production the pieces are swapped for real components, with the same structur
 # no-run
 # 1. Count tokens exactly with the provider's tokenizer or token-counting endpoint, not len(text) / 4.
 # 2. When history_tokens > budget: ask a model to write the summary.
-summary = client.messages.create(
+summary_reply = client.messages.create(
     model=MODEL,
     max_tokens=300,
     system="Summarise the conversation so far. Keep every stated fact, name, number and open task. "
            "If a fact changed, keep only the newest value.",
     messages=old_turns,
-).content[0].text
+)
+summary = next(b.text for b in summary_reply.content if b.type == "text")
 # 3. Long-term memory: embed each fact (13.3) and search a vector store per question; combine the
 #    cosine score with recency and importance as above.
 # 4. Some providers also offer prompt caching: a long, unchanging prefix (system prompt, tools,

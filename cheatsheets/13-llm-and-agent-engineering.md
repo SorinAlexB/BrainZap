@@ -1,15 +1,16 @@
 # Cheatsheet: Part 13, LLM and agent engineering
 
-## Formulas (all symbols defined)
-- **Accuracy SE**: √(p(1−p)/n); Wilson interval for small n; compare prompts on the same items with McNemar's test (only the items where they disagree).
-- **Embeddings**: for unit vectors ‖a − b‖² = 2 − 2cos, so cosine, dot product and Euclidean distance rank identically. IVF cost ≈ nlist + nprobe·N/nlist; check recall@k against brute force.
-- **RRF**: Σ 1/(60 + rank). **nDCG@k** discounts relevance by log₂(rank + 1) and normalises by the ideal ordering. BM25 uses term-frequency saturation (k1) and length normalisation (b).
-- **Agent loop**: input tokens of an n-step run grow like n²; reliability of an n-step run decays like pⁿ.
+## Formulas
+- **Accuracy SE**: √(p(1−p)/n) for accuracy p on n items; Wilson interval for small n, centre (p + z²/2n)/(1 + z²/n) with z = 1.96 for 95%; compare prompts on the same items with McNemar's test (only the items where they disagree).
+- **Embeddings**: for unit vectors a, b: ‖a − b‖² = 2 − 2cos(a, b), so cosine, dot product and Euclidean distance rank identically. IVF cost ≈ nlist + nprobe·N/nlist, with N stored vectors, nlist k-means lists and nprobe lists scanned per query; check recall@k (share of the true top k found) against brute force.
+- **RRF**: score(d) = Σ over retrievers of 1/(60 + rank of d in that retriever's list). **nDCG@k** discounts relevance by log₂(rank + 1) and normalises by the ideal ordering. BM25 uses term-frequency saturation (k1) and length normalisation (b).
+- **Agent loop**: input tokens of an n-step run grow like n²; reliability of an n-step run decays like pⁿ when each step succeeds with probability p.
 - **Memory score**: relevance + recency (`decay ** age`) + importance, each in [0, 1] (Park et al. 2023). Window budget: `available = window - reserve_output - fixed`.
-- **MCP**: JSON-RPC 2.0; N + M integrations instead of N × M; error codes −32700 to −32603; `initialize` then `notifications/initialized`.
-- **Majority voting** over n independent agents with accuracy p > 0.5 beats one agent (Condorcet). pass@k = 1 − C(n−c, k)/C(n, k).
-- **Evals**: a 0/1 metric near 90% on 200 examples has a bootstrap CI of about ±4 points; use a paired bootstrap to compare versions.
-- **Cost**: (input · p_in + output · p_out)/10⁶; resending agent history: n·S + s·n(n+1)/2 + o·n(n−1)/2 input tokens over n steps. Latency = TTFT + TPOT × (output − 1); Little's law L = λW.
+- **MCP**: JSON-RPC 2.0; N + M integrations instead of N × M (N host apps, M servers); error codes −32700 to −32603; `initialize` then `notifications/initialized`.
+- **Majority voting** over n independent agents, each correct with probability p > 0.5, beats one agent (Condorcet).
+- **pass@k and pass^k**, per task run n times with c successes: pass@k = 1 − C(n−c, k)/C(n, k) (at least one of k succeeds; capability); pass^k = C(c, k)/C(n, k) (all k succeed; reliability, Yao et al. 2024). Average each over tasks; do not plug the pooled rate into pᵏ.
+- **Evals**: a 0/1 metric near 90% on 200 examples has a bootstrap CI of about ±4 points; use a paired bootstrap to compare versions. Cohen's κ = (p_o − p_e)/(1 − p_e), observed agreement p_o against chance agreement p_e, checks a judge against human labels.
+- **Cost**: (input · p_in + output · p_out)/10⁶, with token counts and prices p_in, p_out per million tokens. An agent resending its history over n steps sends n·S + s·n(n+1)/2 + o·n(n−1)/2 input tokens (S system-prompt tokens, s new input tokens such as a tool result and o output tokens added per step). Latency = TTFT (time to first token) + TPOT (time per output token) × (output tokens − 1); Little's law L = λW (requests in flight = arrival rate × time in system).
 
 ## Use X when
 - Prompting: system rules, task, allowed outputs, format, examples, delimited input; iterate on dev, score once on test.

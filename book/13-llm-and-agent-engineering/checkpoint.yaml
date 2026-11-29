@@ -1,16 +1,19 @@
 # Checkpoint for Part 13. Take it from memory after the part. `answer` is the 0-based index.
-# 10 or more right: go on. Fewer: reread the chapters named in each `why`.
+# 17 questions: 13 on the Core chapters and 4 on the Deep chapters (marked "(Deep track)").
+# Fast track (you skipped the Deep chapters): 11 or more right out of the 13 non-Deep questions, then go on.
+# Whole part (you read every chapter): 14 or more right out of all 17.
+# Fewer: reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "You compare two prompts on the same 100 items, scored right or wrong. Which test uses the right information?"
-    choices: ["McNemar's test on the items where the two prompts disagree", "A chi-squared test on the vocabulary", "A two-sample t-test on all 200 scores", "Comparing the overall accuracies without a test"]
-    answer: 0
-    why: "The prompts are scored on the same items, so the data are paired, and only discordant pairs carry information. 13.1."
-  - q: "A prompt scores 90% on 100 test items. What is the standard error of that accuracy?"
-    choices: ["0.90", "0.30", "0.09", "0.03"]
+    choices: ["A chi-squared test on the vocabulary", "A two-sample t-test on all 200 scores", "Comparing overall accuracies without a test", "McNemar's test on the disagreements"]
     answer: 3
-    why: "sqrt(p(1 - p)/n) = sqrt(0.09/100) = 0.03, so a gain of one or two points is within noise. 13.1."
+    why: "The prompts are scored on the same items, so the data are paired, and only discordant pairs carry information. 13.1."
+  - q: "About how many test items give a 95% confidence interval of roughly plus or minus 5 points for an accuracy near 50%?"
+    choices: ["About 100", "About 385", "About 50", "About 1,500"]
+    answer: 1
+    why: "n = 1.96^2 p(1 - p) / h^2 = 3.84 * 0.25 / 0.0025 = 384.2, so 385. At 100 items the interval is about plus or minus 10 points. 13.1."
   - q: "Constrained decoding masks every token that would break a JSON schema. What does it guarantee?"
-    choices: ["The model cannot refuse", "The output is shorter", "The output has the required format, but not that the content is correct", "The values in the output are factually correct"]
+    choices: ["The model cannot refuse", "The output is shorter", "The format, not the content", "The values are factually correct"]
     answer: 2
     why: "It restricts the sampling space, so syntax and schema hold, but a wrong value is still a valid value. 13.2."
   - q: "Two embedding vectors are unit length and have cosine similarity 0.8. What is the squared Euclidean distance between them?"
@@ -22,30 +25,50 @@ quiz:
     answer: 3
     why: "recall@k = relevant in the top k / all relevant = 2/3. 13.4."
   - q: "A RAG system answers incorrectly and none of the retrieved chunks contains the answer. What kind of error is it, and where do you look first?"
-    choices: ["A guardrail error", "A retrieval error: improve chunking, embeddings or the retriever", "A generation error: lower the temperature", "A tokenizer error"]
+    choices: ["A guardrail error, so the filters", "A retrieval error, so retrieval", "A generation error, so the temperature", "A tokenizer error, so the vocabulary"]
     answer: 1
-    why: "If a relevant chunk is in the prompt and the answer is still wrong, it is a generation error instead. They need different fixes. 13.4."
+    why: "If a relevant chunk is in the prompt and the answer is still wrong, it is a generation error instead. They need different fixes: for a retrieval error improve chunking, embeddings or the retriever. 13.4."
   - q: "In function calling, who actually executes the tool?"
-    choices: ["The API provider's tokenizer", "The model itself, inside its weights", "The user's browser, automatically", "Your application: the model only emits the tool name and JSON arguments"]
+    choices: ["The API provider's tokenizer", "The model, inside its weights", "The user's browser", "Your application"]
     answer: 3
-    why: "The model replies with a call, the application validates and runs it, then returns the result in a new message. 13.6."
+    why: "The model only emits the tool name and JSON arguments; the application validates and runs the call, then returns the result in a new message. 13.6."
   - q: "Which pair of stopping conditions should every agent loop have?"
-    choices: ["The model answers without requesting a tool, and a hard cap on steps or budget", "A vector index and a cache", "A fixed temperature and a fixed prompt", "A system prompt and a tool list"]
+    choices: ["A final answer, and a hard cap on steps or budget", "A vector index and a cache", "A fixed temperature and a fixed prompt", "A system prompt and a tool list"]
     answer: 0
     why: "The loop calls the model, runs requested tools and appends results until the model gives a final answer; the cap guards against loops that never end. 13.7."
   - q: "An LLM API call is stateless. How does an agent 'remember' something from a previous session?"
-    choices: ["The model weights are updated after each call", "It cannot remember anything at all", "The application stores it externally and puts it, or a retrieved piece of it, into the next prompt", "The provider keeps a hidden session per user that the model reads"]
+    choices: ["The model weights change after each call", "It cannot remember anything at all", "The application stores it and re-inserts it", "The provider keeps a hidden session per user"]
     answer: 2
-    why: "Memory is context engineering: store, retrieve and insert. The model's weights do not change during inference. 13.8."
+    why: "Memory is context engineering: store, retrieve and insert the fact, or a retrieved piece of it, into the next prompt. The model's weights do not change during inference. 13.8."
   - q: "Five host applications each want to use eight tools. With a shared protocol such as MCP, how many integrations are needed, versus point-to-point?"
-    choices: ["8 instead of 5", "13 instead of 40", "13 instead of 13", "40 instead of 13"]
+    choices: ["8 instead of 5", "13 instead of 40", "20 instead of 40", "40 instead of 13"]
     answer: 1
     why: "Each host implements the client side once and each tool the server side once, N + M = 13, instead of N x M = 40. 13.9."
   - q: "What is the root cause that makes prompt injection possible?"
-    choices: ["Instructions and data share one channel, the context window, so the model cannot reliably tell them apart", "JSON is not a secure format", "Models cannot read long inputs", "Embeddings leak information"]
+    choices: ["Instructions and data share one channel", "JSON is not a secure format", "Models cannot read long inputs", "Embeddings leak information"]
     answer: 0
-    why: "Text from a web page or document sits next to the developer's instructions. Limiting capabilities is the defense that holds. 13.12."
+    why: "Text from a web page or document sits next to the developer's instructions in the context window, so the model cannot reliably tell them apart. Limiting capabilities is the defence that holds. 13.12."
   - q: "An LLM judge prefers whichever answer is shown first. What is a standard check or fix?"
-    choices: ["Raise the judge's temperature", "Run each comparison twice with the order swapped and count only consistent verdicts", "Make answers longer", "Ask the judge to explain at length"]
+    choices: ["Raise the judge's temperature", "Run both orders and keep consistent verdicts", "Make the answers longer", "Ask the judge to explain at length"]
     answer: 1
     why: "Position bias is a known judge bias; swap consistency, and agreement with human labels (Cohen's kappa), measure it. 13.13."
+  - q: "A component metric (recall@5) is unchanged after a chunker change, but end-to-end accuracy falls 30 points. What does this show?"
+    choices: ["The accuracy metric is broken", "The change cannot be the cause", "Retrieval recall is enough to track", "Components can pass while the whole fails"]
+    answer: 3
+    why: "Document-level recall only checks that the right documents appear; chunks that split the needed facts still break the answer. Evaluate the whole application end to end as well as its parts. 13.15."
+  - q: "(Deep track) Reciprocal rank fusion with k = 60 combines two retrievers. A document is ranked 1st by one and 3rd by the other. What is its RRF score?"
+    choices: ["About 1.33", "About 0.5", "About 0.032", "About 0.016"]
+    answer: 2
+    why: "RRF sums 1/(k + rank) over retrievers: 1/61 + 1/63 = 0.0323. It uses ranks because BM25 scores and cosine similarities are on incomparable scales. 13.5."
+  - q: "(Deep track) Three independent agents, each correct with probability 0.8, answer a yes/no question and vote by majority. What is the majority's accuracy?"
+    choices: ["About 0.90", "Exactly 0.80", "About 0.51", "About 0.96"]
+    answer: 0
+    why: "P(at least 2 of 3 correct) = 3(0.8^2)(0.2) + 0.8^3 = 0.384 + 0.512 = 0.896. It needs independence: copies of one model with the same inputs fail together and gain little. 13.10."
+  - q: "(Deep track) An agent makes n = 5 attempts at a task and c = 2 pass. What is the unbiased pass@3?"
+    choices: ["0.4", "0.784", "0.9", "0.064"]
+    answer: 2
+    why: "pass@k = 1 - C(n - c, k)/C(n, k) = 1 - C(3, 3)/C(5, 3) = 1 - 1/10 = 0.9. The plug-in 1 - (1 - 0.4)^3 = 0.784 is biased. 13.11."
+  - q: "(Deep track) A request has 1,000 input tokens at $3 per million and 200 output tokens at $15 per million. What does it cost?"
+    choices: ["$0.003", "$0.018", "$0.009", "$0.006"]
+    answer: 3
+    why: "Input 1,000 * 3 / 1,000,000 = $0.003 and output 200 * 15 / 1,000,000 = $0.003, so $0.006. Output tokens cost more per token, and the totals multiply fast across agent steps. 13.14."

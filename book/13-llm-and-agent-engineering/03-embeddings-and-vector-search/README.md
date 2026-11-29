@@ -4,7 +4,7 @@
 >
 > You will be able to: turn text into vectors two ways (sparse TF-IDF and small dense embeddings), rank by cosine similarity, build an inverted-file (IVF) index, and measure the speed-recall trade-off of approximate search against exact search.
 
-**Origin.** Representing documents as vectors and ranking them by the cosine of the angle to a query vector is the vector space model of Salton, Wong and Yang ([1975](#references)). Weighting terms by inverse document frequency comes from Spärck Jones ([1972](#references)). The idea that words used in similar contexts have similar meanings, which dense embeddings exploit, is usually traced to Harris ([1954](#references)). Searching only the nearest clusters of an inverted file goes back to Sivic and Zisserman ([2003](#references)); graph-based search with hierarchical navigable small worlds (HNSW) is due to Malkov and Yashunin ([2020](#references)).
+**Origin.** Representing documents as vectors and ranking them by the cosine of the angle to a query vector is the vector space model of Salton, Wong and Yang ([1975](#references)). Weighting terms by inverse document frequency comes from Spärck Jones ([1972](#references)). The idea that words used in similar contexts have similar meanings, which dense embeddings exploit, is usually traced to Harris ([1954](#references)). Inverted files over cluster ids were used for visual search by Sivic and Zisserman ([2003](#references)); probing only the `nprobe` nearest coarse clusters, the IVF index used here, is from Jégou, Douze and Schmid ([2011](#references)); graph-based search with hierarchical navigable small worlds (HNSW) is due to Malkov and Yashunin ([2020](#references)).
 
 ## Why this matters
 
@@ -19,7 +19,7 @@ An **embedding** maps an item (a sentence, an image, a user) to a list of number
 | Vector length | vocabulary size, tens of thousands | a few hundred to a few thousand |
 | Non-zeros | the words in the text | all |
 | Matches | shared words | shared meaning, learned from data |
-| Fails on | synonyms ("bake" vs "oven") | rare names, codes, exact strings |
+| Fails on | synonyms and related words ("bake" vs "roast") | rare names, codes, exact strings |
 
 **Search** compares the query vector with stored vectors. Comparing with all N of them (brute force) is exact and costs N dot products per query. An approximate index trades a little recall for a large speed-up. The IVF idea: cluster the vectors once, like sorting library books onto shelves by topic. At query time, find the few shelves whose centre is closest to the query and search only those books. You might miss a relevant book shelved elsewhere; scanning more shelves (`nprobe`) misses fewer.
 
@@ -175,22 +175,22 @@ The dense vectors bridge the vocabulary gap that TF-IDF cannot. The price: words
 
 ### Step 3: exact search at scale
 
-For the index we need many vectors. `make_clustered_data` draws unit vectors scattered around 100 random centres in 64 dimensions, a stand-in for real embeddings, which are also clustered by topic. The queries are fresh draws from the same distribution, not copies of stored vectors (a stored vector would trivially find itself).
+For the index we need many vectors. `make_clustered_data` draws unit vectors scattered around 100 random centres in 64 dimensions, a stand-in for real embeddings, which are also clustered by topic. The queries are fresh draws from the same distribution as the stored vectors: they share the base's cluster centres (`centre_seed=0`) but have their own random noise, so they are not copies of stored vectors (a stored vector would trivially find itself). Queries drawn around different centres would sit far from every stored vector and would not test the index fairly.
 
 ```python
-base = make_clustered_data(n=20_000, dim=64, n_clusters=100, noise=1.0, seed=0)
-queries = make_clustered_data(n=200, dim=64, n_clusters=100, noise=1.0, seed=1)
+base = make_clustered_data(n=20_000, dim=64, n_clusters=100, noise=1.6, seed=0)
+queries = make_clustered_data(n=200, dim=64, n_clusters=100, noise=1.6, seed=1, centre_seed=0)
 
 t0 = time.perf_counter()
 exact = brute_force_search(queries, base, k=10)
 t_exact = time.perf_counter() - t0
-print(exact.shape, f"brute force: {t_exact * 1000 / len(queries):.2f} ms per query")
+print(exact.shape, f"brute force: {t_exact * 1000 / len(queries):.2f} ms per query (time varies)")
 ```
 
 Expected output (the time varies by machine):
 
 ```text
-(200, 10) brute force: 1.80 ms per query
+(200, 10) brute force: 1.80 ms per query (time varies)
 ```
 
 Brute force did 200 × 20,000 = 4 million dot products. It is exact, so it is the ground truth for every approximate method. At this size it is perfectly usable; with 100 million vectors it would be 5,000 times slower per query.
@@ -213,17 +213,17 @@ for nprobe in [1, 2, 4, 8, 16, 32]:
 Expected output:
 
 ```text
-list sizes: smallest [3, 6, 26] largest [235, 250, 377]
+list sizes: smallest [32, 37, 37] largest [226, 228, 247]
 nprobe recall@10  scanned
-     1     0.331     0.9%
-     2     0.509     1.6%
-     4     0.683     3.3%
-     8     0.827     6.6%
-    16     0.940    13.0%
-    32     0.989    25.7%
+     1     0.761     0.9%
+     2     0.867     1.6%
+     4     0.912     3.2%
+     8     0.943     6.3%
+    16     0.966    12.4%
+    32     0.984    24.8%
 ```
 
-Read the table as a menu. Scanning 13% of the data finds 94% of the true top 10; scanning a quarter finds 99%. Scanning one list is fast and misses two thirds of the neighbours, because with 128 lists many true neighbours sit just across a cluster boundary. Which row you choose depends on what a missed neighbour costs you, and you can only choose if you measured recall. The "scanned" column is a machine-independent measure of work; timing it on your hardware is exercise 3.
+Read the table as a menu. Scanning 12% of the data finds 97% of the true top 10; scanning a quarter finds 98%. Scanning one list is fast and misses about a quarter of the neighbours: the noise is large enough that many of a query's true neighbours are filed under a different centroid than the one nearest the query, and only a higher `nprobe` reaches them. Which row you choose depends on what a missed neighbour costs you, and you can only choose if you measured recall. The "scanned" column is a machine-independent measure of work; timing it on your hardware is exercise 3.
 
 ## Use it
 

@@ -11,7 +11,7 @@ from vector_search_solutions import (build_knn_graph, build_nsw_graph, cosine, g
 @pytest.fixture(scope="module")
 def data():
     base = make_clustered_data(5000, 32, 40, 1.0, 0)
-    queries = make_clustered_data(50, 32, 40, 1.0, 1)
+    queries = make_clustered_data(50, 32, 40, 1.0, 1, centre_seed=0)
     return base, queries, brute_force_search(queries, base, 10)
 
 
@@ -111,7 +111,7 @@ def test_ivf_curve_and_smallest_nprobe(data):
 
 def test_graph_indexes():
     base = make_clustered_data(1000, 16, 10, 1.0, 0)
-    queries = make_clustered_data(40, 16, 10, 1.0, 1)
+    queries = make_clustered_data(40, 16, 10, 1.0, 1, centre_seed=0)
     g = build_nsw_graph(base, 8)
     assert all(len(set(nb)) == len(nb) and i not in nb for i, nb in enumerate(g))
     assert all(i in g[j] for i, nb in enumerate(g) for j in nb)          # links go both ways
@@ -119,3 +119,11 @@ def test_graph_indexes():
     nsw_rec, frac = graph_recall(base, queries, 10, 8, 50, kind="nsw")
     assert nsw_rec > knn_rec and nsw_rec > 0.7 and frac < 1.0
     assert len(build_knn_graph(base, 4)[0]) == 4
+
+
+def test_queries_share_the_base_cluster_centres():
+    base = make_clustered_data(2000, 32, 10, 0.5, 0)
+    same = make_clustered_data(100, 32, 10, 0.5, 1, centre_seed=0)
+    other = make_clustered_data(100, 32, 10, 0.5, 1)
+    assert (same @ base.T).max(axis=1).mean() > (other @ base.T).max(axis=1).mean() + 0.2
+    np.testing.assert_allclose(make_clustered_data(50, 8, 4, 0.5, 2), make_clustered_data(50, 8, 4, 0.5, 2, centre_seed=2))

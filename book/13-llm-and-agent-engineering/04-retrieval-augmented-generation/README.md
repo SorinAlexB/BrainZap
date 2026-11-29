@@ -4,7 +4,7 @@
 >
 > You will be able to: build a RAG pipeline (chunking, retrieval, prompt assembly with numbered sources, cited answers), measure the retriever with recall@k, hit@k and MRR, measure the answers with accuracy, abstention and a faithfulness check, and tell retrieval errors from generation errors.
 
-**Origin.** Answering questions by first retrieving passages and then reading them goes back to open-domain question answering systems such as DrQA ([Chen et al. 2017](#references)). The name retrieval-augmented generation comes from Lewis et al. ([2020](#references)), who combined a dense passage retriever with a sequence-to-sequence generator and trained them together. Today's common form, retrieving with a fixed index and pasting the results into an LLM prompt, keeps their idea and drops the joint training.
+**Origin.** Answering questions by first retrieving passages and then reading them goes back to open-domain question answering systems such as DrQA ([Chen et al. 2017](#references)). The name retrieval-augmented generation comes from Lewis et al. ([2020](#references)), who combined a dense passage retriever (DPR, [Karpukhin et al. 2020](#references)) with a BART sequence-to-sequence generator and fine-tuned the query encoder and the generator together. Today's common form, retrieving with a fixed index and pasting the results into an LLM prompt, keeps their idea and drops the fine-tuning.
 
 ## Why this matters
 
@@ -258,7 +258,7 @@ Small fixed windows cut sentences in half: the answer phrase lands in a fragment
 
 ## Use it
 
-Libraries such as LlamaIndex and LangChain (as of 2026) package these steps: loaders, splitters, vector stores, retrievers and prompt templates. They save code, not evaluation: you still need the questions, the gold answers and the metrics above. With a real model, the generation step is a single call with the same messages; this sketch is optional and needs an API key:
+Libraries such as LlamaIndex and LangChain (as of 2026) package these steps: loaders, splitters, vector stores, retrievers and prompt templates. They save code, not evaluation: you still need the questions, the gold answers and the metrics above ([Alammar and Grootendorst 2024](#references), ch. 8, walks through the same retrieve-then-read pipeline with a real embedding model). With a real model, the generation step is a single call with the same messages; this sketch is optional and needs an API key:
 
 ```python
 # no-run
@@ -270,7 +270,7 @@ messages = build_messages(q["q"], retriever.retrieve(q["q"], k=3))
 client = anthropic.Anthropic()
 reply = client.messages.create(model="<current-model-id>", max_tokens=300,
                                system=messages[0]["content"], messages=messages[1:])
-answer = reply.content[0].text
+answer = next(b.text for b in reply.content if b.type == "text")
 
 client = OpenAI()          # any OpenAI-compatible server
 answer = client.chat.completions.create(model="<current-model-id>", messages=messages,

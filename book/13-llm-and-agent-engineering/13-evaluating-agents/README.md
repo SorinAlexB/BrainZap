@@ -86,7 +86,13 @@ A **regression gate** runs in CI on every change to a prompt, model, retriever o
 
 ### Agents
 
-For agents, score the outcome (did the task succeed?) and the trajectory: number of steps, invalid tool names, valid tools with invalid arguments, cost and time per task ([Huyen 2025](#references), chapter 6). Because agents are stochastic, run each task k times. pass@k (at least one success in k) measures capability; **pass^k** (all k succeed) measures reliability, which is what a user experiences ([Yao et al. 2024](#references)). If one run succeeds with probability p, pass^k = pᵏ, so an agent at 80% per run succeeds on all of 4 tries only 0.8⁴ ≈ 41% of the time.
+For agents, score the outcome (did the task succeed?) and the trajectory: number of steps, invalid tool names, valid tools with invalid arguments, cost and time per task ([Huyen 2025](#references), chapter 6). Because agents are stochastic, run each task n times. pass@k (at least one success in k runs) measures capability; **pass^k** (all k runs succeed) measures reliability, which is what a user experiences ([Yao et al. 2024](#references)). Both are defined per task and then averaged over tasks. For one task run n ≥ k times with c successes:
+
+```text
+pass^k = C(c, k) / C(n, k)             pass@k = 1 − C(n − c, k) / C(n, k)
+```
+
+Each is the chance that k runs drawn at random from the n are all successes (pass^k) or not all failures (pass@k); the second is the unbiased estimator of chapter [12.19](../../12-llms/19-evaluating-llms/README.md) (Chen et al. [2021](#references)), and the first is its mirror, the one used by τ-bench. The benchmark score is the mean of these numbers over tasks. If every run of a task succeeds independently with probability p, then pass^k = pᵏ and pass@k = 1 − (1 − p)ᵏ, so an agent at 80% per run on one task succeeds on all of 4 tries only 0.8⁴ ≈ 41% of the time. Do not plug the pooled success rate over all tasks into pᵏ: tasks differ in difficulty, the average of pᵢᵏ is not the k-th power of the average of pᵢ, and Step 7 shows the gap.
 
 ## Build it
 
@@ -271,7 +277,7 @@ The gate refuses to call this release safe: the change might be anywhere from �
 ### Step 7: agent trajectories
 
 ```python
-from llm_evals import trajectory_metrics
+from llm_evals import mean_over_tasks, pass_at_k, pass_hat_k, trajectory_metrics
 
 traces = [
     {"success": True,  "cost": 0.012, "steps": [{"tool": "search", "valid_args": True}, {"tool": "answer", "valid_args": True}]},
@@ -281,18 +287,33 @@ traces = [
                                                  {"tool": "answer", "valid_args": True}]},
 ]
 print(trajectory_metrics(traces, tool_names={"search", "answer"}))
-p = 2 / 3
-print(f"per-run success {p:.2f}: pass^4 = {p**4:.3f}, pass@4 = {1 - (1 - p)**4:.3f}")
+
+# Reliability needs several runs per task. Outcomes of 5 runs on each of 4 tasks:
+runs = {"refund order":   [True, True, True, True, True],
+        "change address": [True, True, True, True, False],
+        "cancel order":   [True, False, False, True, False],
+        "merge accounts": [False, False, False, False, False]}
+for task, r in runs.items():
+    n, c = len(r), sum(r)
+    print(f"{task:15} n={n} c={c}  pass^3 = {pass_hat_k(n, c, 3):.2f}  pass@3 = {pass_at_k(n, c, 3):.2f}")
+print(f"mean over tasks: pass^3 = {mean_over_tasks(pass_hat_k, runs, 3):.3f}, pass@3 = {mean_over_tasks(pass_at_k, runs, 3):.3f}")
+pooled = sum(sum(r) for r in runs.values()) / sum(len(r) for r in runs.values())
+print(f"pooled plug-in (wrong): pass^3 = {pooled**3:.3f}, pass@3 = {1 - (1 - pooled)**3:.3f}")
 ```
 
 Expected output:
 
 ```text
 {'success_rate': 0.6666666666666666, 'mean_steps': 3.0, 'invalid_tool_rate': 0.1111111111111111, 'invalid_args_rate': 0.1111111111111111, 'mean_cost': 0.01933333333333333}
-per-run success 0.67: pass^4 = 0.198, pass@4 = 0.988
+refund order    n=5 c=5  pass^3 = 1.00  pass@3 = 1.00
+change address  n=5 c=4  pass^3 = 0.40  pass@3 = 1.00
+cancel order    n=5 c=2  pass^3 = 0.00  pass@3 = 0.90
+merge accounts  n=5 c=0  pass^3 = 0.00  pass@3 = 0.00
+mean over tasks: pass^3 = 0.350, pass@3 = 0.725
+pooled plug-in (wrong): pass^3 = 0.166, pass@3 = 0.909
 ```
 
-The failed run called a tool that does not exist (`bing_search`) and then called a real tool with bad arguments: two distinct failure modes with distinct fixes (tool descriptions versus argument schemas). And an agent that succeeds two times in three is almost certain to succeed once in four tries, but succeeds on all four only one time in five.
+The failed run called a tool that does not exist (`bing_search`) and then called a real tool with bad arguments: two distinct failure modes with distinct fixes (tool descriptions versus argument schemas). The second half separates capability from reliability. "Change address" succeeded in 4 of 5 runs: it is solved by any 3 runs (pass@3 = 1.00, because only one run failed and 3 runs cannot all fail), yet 3 runs are all successes only 4 times in 10 (C(4, 3)/C(5, 3) = 0.40). Averaged over the four tasks, pass@3 = 0.725 while pass^3 = 0.350. The last line shows the mistake of pooling: 11 successes in 20 runs is p = 0.55, which would give pass^3 = 0.55³ = 0.166 and pass@3 = 0.909, both different from the per-task averages because the tasks are very unequal. With only n = 5 runs per task these are noisy estimates.
 
 ## Use it
 
@@ -337,7 +358,7 @@ The percentile interval matches ours to three decimals (different random draws, 
 - Exact match and token F1 need normalization and often answer extraction; rubrics turn explicit requirements into weighted, checkable criteria.
 - LLM judges scale but have position, verbosity and self-preference biases: check swap consistency and Cohen's κ against human labels.
 - The bootstrap gives a confidence interval for any score; for a 0/1 metric near 90% on 200 examples it is about ±4 points. Compare versions with a paired bootstrap of per-example differences.
-- A regression gate fails when the paired CI's lower end crosses −tolerance and lists every example that regressed; agents also need trajectory metrics and pass^k for reliability.
+- A regression gate fails when the paired CI's lower end crosses −tolerance and lists every example that regressed; agents also need trajectory metrics and pass^k for reliability, computed per task as C(c, k) / C(n, k) and then averaged over tasks.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -349,5 +370,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations. arXiv:2411.00640. https://arxiv.org/abs/2411.00640
 - Cohen, J. (1960). A Coefficient of Agreement for Nominal Scales. *Educational and Psychological Measurement*, 20(1), 37–46. https://doi.org/10.1177/001316446002000104
 - Yao, S., Shinn, N., Razavi, P., Narasimhan, K. (2024). τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains. arXiv:2406.12045 (pass^k). https://arxiv.org/abs/2406.12045
+- Chen, M., Tworek, J., Jun, H., et al. (2021). Evaluating Large Language Models Trained on Code. arXiv:2107.03374 (the unbiased pass@k estimator). https://arxiv.org/abs/2107.03374
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 3 ("Evaluation Methodology": exact and lexical metrics, AI as a judge and its biases), Chapter 4 ("Evaluate AI Systems": evaluation sets, bootstrapping, slicing) and Chapter 6 (agent failure modes).
 - SciPy documentation: `scipy.stats.bootstrap`. https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html

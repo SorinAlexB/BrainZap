@@ -71,3 +71,27 @@ def cluster_bootstrap_ci(scores: np.ndarray, clusters: np.ndarray, n_boot: int =
     means = sums[pick].sum(axis=1) / counts[pick].sum(axis=1)
     alpha = (1 - level) / 2
     return float(scores.mean()), float(np.quantile(means, alpha)), float(np.quantile(means, 1 - alpha))
+
+
+def pass_hat_k_brute(outcomes: list[bool], k: int) -> float:
+    """Exercise 6: average of 'all k succeed' over every k-subset of the n run outcomes."""
+    from itertools import combinations
+    subsets = list(combinations(range(len(outcomes)), k))
+    return sum(all(outcomes[i] for i in s) for s in subsets) / len(subsets)
+
+
+def pass_hat_k_product(n: int, c: int, k: int) -> float:
+    """Exercise 6: C(c, k) / C(n, k) as prod_{i<k} (c - i) / (n - i); no huge binomials.
+
+    For 10 runs with 7 successes and k = 3 the unbiased value is 35/120 = 0.292,
+    while the plug-in (7/10)^3 = 0.343 is larger: sampling without replacement
+    from a finite set of runs makes 'all k succeed' less likely than independent
+    draws would. Averaged over tasks of unequal difficulty, the pooled plug-in
+    differs from the mean of the per-task values because E[p_i^k] != (E p_i)^k.
+    """
+    if not 0 <= c <= n or not 1 <= k <= n:
+        raise ValueError("need 0 <= c <= n and 1 <= k <= n")
+    out = 1.0
+    for i in range(k):
+        out *= (c - i) / (n - i)
+    return max(out, 0.0)

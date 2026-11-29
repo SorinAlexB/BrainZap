@@ -218,7 +218,7 @@ total input: 1247  total output: 128
 6 steps:  1622 input tokens,  154 output tokens, ratio 10.5
 ```
 
-Input tokens are 7 to 10 times the output tokens, and total cost grows faster than the step count: the 6-step run used 1,776 tokens against 420 for the 2-step run, 4.2 times as many for 3 times the steps. That is the n² effect from "The idea, precisely" (the fake model's replies are short and similar in length, so this is a clean illustration, not a measurement of any real model).
+Input tokens are about 7 to 10.5 times the output tokens, and total cost grows faster than the step count: the 6-step run used 1,776 tokens against 420 for the 2-step run, 4.2 times as many for 3 times the steps. That is the start of the n² effect from "The idea, precisely": with a large fixed prompt P the linear term still dominates at six steps, and the quadratic term takes over as runs get longer (the fake model's replies are short and similar in length, so this is a clean illustration, not a measurement of any real model).
 
 ### Step 5: the guards
 

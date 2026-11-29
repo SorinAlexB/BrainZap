@@ -31,7 +31,7 @@ This part is about building applications on top of language models, and measurin
 | 13.14 | [Cost and latency](14-cost-and-latency/README.md) | Deep | ~75 min |
 | 13.15 | [Capstone: a RAG agent with evals](15-capstone-rag-agent/README.md) | Core | ~75 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (13.5, 13.10, 13.11, 13.14); nothing in a Core chapter depends on them.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (13.5, 13.10, 13.11, 13.14); no Core chapter in this part depends on them, and the one Core chapter elsewhere that mentions 13.10 (15.16) only points to it as further reading.
 
 ## Placement check
 
@@ -42,7 +42,7 @@ This part assumes Part 12 (how LLMs work, decoding and fine-tuning) and Part 5 (
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering the Core chapters) from memory. With 10 or more right, go on to [Part 14: ML engineering and production](../14-ml-production/01-reproducibility/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) from memory. It has 17 questions: 13 on the Core chapters and 4 marked "(Deep track)" on 13.5, 13.10, 13.11 and 13.14. On the Fast track (Deep chapters skipped), answer the 13 non-Deep questions and go on with 11 or more right. If you read every chapter, answer all 17 and go on with 14 or more right. Otherwise, reread the chapters named in the `why` of the questions you missed, then go on to [Part 14: ML engineering and production](../14-ml-production/01-reproducibility/README.md).
 
 ## After this part
 

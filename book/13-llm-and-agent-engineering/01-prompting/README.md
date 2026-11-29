@@ -4,7 +4,7 @@
 >
 > You will be able to: write a chat prompt with a clear task, allowed outputs, examples and delimited input, parse the reply robustly, and decide between two prompts with accuracy, a confidence interval and a paired test on a labelled set instead of by feel.
 
-**Origin.** Steering a pretrained language model with instructions and a few worked examples in its input, with no weight updates, was shown at scale by GPT-3, which named it in-context learning ([Brown et al. 2020](#references)). Chain-of-thought prompting, asking the model to write intermediate steps before the answer, followed in 2022 ([Wei et al. 2022](#references)).
+**Origin.** Steering a pretrained language model with instructions and a few worked examples in its input, with no weight updates, was shown at scale by GPT-3, which named it in-context learning ([Brown et al. 2020](#references)). Chain-of-thought prompting, asking the model to write intermediate steps before the answer, followed in 2022, first with worked reasoning examples ([Wei et al. 2022](#references)) and then with just the instruction "Let's think step by step" ([Kojima et al. 2022](#references)).
 
 ## Why this matters
 
@@ -192,7 +192,7 @@ The examples taught words such as "locked" and "courier". The fallback changed t
 
 ### Step 5: ask for reasoning, and parse it
 
-Chain-of-thought asks the model to reason before answering. The reply now has two parts, so the parser must find the answer line.
+Chain-of-thought asks the model to reason before answering. Wei et al. showed it with worked reasoning examples; the version below is the zero-shot form of Kojima et al., which only adds the instruction "Think step by step" ([Kojima et al. 2022](#references)). The reply now has two parts, so the parser must find the answer line.
 
 ```python
 COT = SYSTEM.replace("Reply with only the label.",
@@ -302,7 +302,7 @@ reply = client.messages.create(
     model="<current-model-id>", max_tokens=16,
     system=messages[0]["content"], messages=messages[1:],
 )
-print(reply.content[0].text)
+print(next(b.text for b in reply.content if b.type == "text"))   # the first block may be a thinking block
 
 # OpenAI-compatible Chat Completions API (OpenAI, vLLM, Ollama, ...): system is a message.
 client = OpenAI()                     # or OpenAI(base_url="http://localhost:8000/v1", api_key="x")
@@ -316,7 +316,7 @@ The principles from this chapter, as a checklist:
 
 1. State the task, the allowed outputs and the output format explicitly.
 2. Give the model the context it needs, and mark data with delimiters.
-3. Show a few examples that cover the hard cases, in the same message shape as the real request.
+3. Show a few examples that cover the hard cases, in the same message shape as the real request ([Alammar and Grootendorst 2024](#references), ch. 6 covers few-shot and chain-of-thought prompts).
 4. Break a complex task into steps or into several prompts, each easy to test ([Huyen 2025](#references), ch. 5).
 5. Ask for reasoning when the task needs multiple steps, and parse the final answer out of it.
 6. Change one thing at a time and score every change on a labelled dev set; score the winner once on test.

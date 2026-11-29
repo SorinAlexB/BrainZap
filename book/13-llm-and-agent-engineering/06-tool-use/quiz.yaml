@@ -1,29 +1,29 @@
 # Self-check for chapter 13.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "When a model 'calls a tool', what does the model itself actually do?"
-    choices: ["It executes the function inside the provider's servers", "It sends an HTTP request to the tool's URL", "It loads the function's source code into its context", "It writes a tool name and JSON arguments; the application decides whether and how to run the function"]
+    choices: ["It runs the function on the provider's servers", "It sends an HTTP request to the tool's URL", "It loads the function's source into its context", "It writes a tool name and JSON arguments"]
     answer: 3
-    why: "The model only produces text in a structured shape. Execution, validation and permissions are the application's job, which is why the executor is where safety checks belong."
+    why: "The model only produces text in a structured shape. The application decides whether and how to run the function; execution, validation and permissions are its job, which is why the executor is where safety checks belong."
   - q: "The model calls convert_currency with {\"amount\": \"1,200\", ...} and your code passes it straight to the function, which raises TypeError. What should the executor do?"
-    choices: ["Let the exception propagate so the bug is visible", "Silently drop the call", "Return an error result naming the field and the expected type, so the model can send a corrected call", "Retry the same call three times"]
+    choices: ["Let the exception end the run so the bug is visible", "Silently drop the call", "Return an error result the model can act on", "Retry the same call three times"]
     answer: 2
-    why: "An error result with a path and a reason ('$.amount: expected number, got string') lets the model repair the call in one round. Retrying unchanged arguments repeats the same failure."
+    why: "An error result with a path and a reason ('$.amount: expected number, got string') lets the model send a corrected call in one round. Retrying unchanged arguments repeats the same failure."
   - q: "A model returns two tool calls in one reply. What must each tool result carry?"
-    choices: ["The id of the call it answers", "The full conversation so far", "The tool's JSON Schema", "Nothing extra: results are matched by order"]
+    choices: ["The id of the call it answers", "The full conversation so far", "The tool's JSON Schema", "Nothing extra, results are matched by order"]
     answer: 0
     why: "Parallel calls may run in any order or concurrently. The id is what lets the model match each result to its call, especially when both use the same tool."
   - q: "Your tools are named tool_1 to tool_4 with one-word descriptions, and the model often picks the wrong one. What is the first thing to change?"
-    choices: ["Use a larger model", "Give each tool a meaningful name and a description of what it does, when to use it, and its argument formats", "Lower the temperature", "Add more tools"]
+    choices: ["Use a larger model", "Rewrite names and descriptions", "Lower the temperature", "Add more tools to choose from"]
     answer: 1
-    why: "Name, description and schema are all the model knows about a function. The chapter's measurement showed tool accuracy collapsing when that information was removed."
+    why: "Name, description and schema are all the model knows about a function: give each tool a meaningful name and say what it does, when to use it and what its arguments look like. The chapter's measurement showed tool accuracy collapsing when that information was removed."
   - q: "Why are side-effect tools such as refunds gated outside the model rather than by an instruction like 'only refund when appropriate'?"
-    choices: ["Instructions cost too many tokens", "Providers forbid side effects", "Gates make the model faster", "The model's decision can be wrong or planted by text it read; a gate in the executor cannot be talked out of its rule"]
-    answer: 3
-    why: "An instruction is one more input to a fallible model, and injected text can override it (chapter 13.12). Approval or policy checks on the validated arguments run in ordinary code."
+    choices: ["Instructions cost too many tokens each call", "Providers forbid tools with side effects", "The model can be wrong or be injected", "Gates make the model answer faster"]
+    answer: 2
+    why: "An instruction is one more input to a fallible model, and injected text can override it (chapter 13.12). Approval or policy checks on the validated arguments run in ordinary code in the executor and cannot be talked out of their rule."
   - q: "Strict, schema-constrained tool calling is enabled. Which problem does it NOT solve?"
-    choices: ["Arguments with the wrong JSON type", "Choosing the wrong tool, or a valid but wrong value such as the wrong order id", "Missing required arguments", "Invented argument names"]
+    choices: ["Arguments with the wrong JSON type", "The wrong tool, or the wrong valid value", "Missing required arguments in a call", "Argument names the tool never defined"]
     answer: 1
-    why: "Constrained decoding guarantees the format, not the judgement. Only an evaluation set measures whether the tool and the values are right."
+    why: "Constrained decoding guarantees the format, not the judgement, such as the wrong order id. Only an evaluation set measures whether the tool and the values are right."
   - q: "A turn uses three rounds of tool calls before the model answers in text. How many model requests did it take?"
     choices: ["1", "3", "4", "6"]
     answer: 2

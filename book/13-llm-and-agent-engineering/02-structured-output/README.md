@@ -4,7 +4,7 @@
 >
 > You will be able to: get machine-readable JSON out of a model by combining a schema, a validator you wrote yourself, and a repair loop that feeds errors back; explain how constrained decoding guarantees the format; and measure validity and correctness separately.
 
-**Origin.** JSON was specified by Douglas Crockford in the early 2000s and standardised as RFC 8259 ([Bray 2017](#references)). JSON Schema, a JSON vocabulary for describing what a valid document looks like, has been developed as a series of drafts since 2009; the current one is draft 2020-12 ([JSON Schema 2022](#references)). Constraining an LLM's sampling so that it can only emit text matching a regular expression or grammar was made efficient by indexing the grammar against the token vocabulary ([Willard and Louf 2023](#references)).
+**Origin.** JSON was specified by Douglas Crockford in the early 2000s and first standardised in 2006 as RFC 4627, and the current standard is RFC 8259 ([Bray 2017](#references)). JSON Schema, a JSON vocabulary for describing what a valid document looks like, has been developed as a series of drafts since 2009; the current one is draft 2020-12 ([JSON Schema 2022](#references)). Constraining an LLM's sampling so that it can only emit text matching a regular expression or grammar was made efficient by indexing the grammar against the token vocabulary ([Willard and Louf 2023](#references)).
 
 ## Why this matters
 
@@ -51,7 +51,7 @@ All four guarantee nothing about whether the values are true.
 | `minLength`, `maxLength`, `pattern` | string | length bounds, a regular expression the string must contain a match for |
 | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum` | number | numeric bounds |
 
-Two details trip up hand-written validators. In JSON Schema `true` is a boolean and not an integer, but in Python `isinstance(True, int)` is `True`. And `1.0` counts as an integer, because JSON does not distinguish `1` from `1.0`.
+Two details trip up hand-written validators. In JSON Schema `true` is a boolean and not an integer, but in Python `isinstance(True, int)` is `True`. And `1.0` counts as an integer, because JSON Schema defines an integer as any number whose fractional part is zero.
 
 **Validation is recursive.** valid(d, S) holds when every keyword of S holds at the top, and for each property, item or nested schema, the same check holds one level down. Writing it as a recursive function that carries a path (`$.attendees[2]`) gives error messages that point at the exact box on the form.
 
@@ -140,22 +140,27 @@ Every message carries the path to the offending value. `True` is rejected as an 
 What does the model send first for a few emails?
 
 ```python
+def short(error: str) -> str:
+    """Hide the parser's own wording, which differs between Python versions."""
+    return "not valid JSON" if error.startswith("not valid JSON") else error
+
+
 model = FakeJSONModel()
 for email, gold, defects in EMAILS[2:5]:
     reply = model(meeting_messages(email))
     value, errors = check_reply(reply, MEETING_SCHEMA)
-    print(defects, "->", errors)
+    print(defects, "->", [short(e) for e in errors])
 ```
 
 Expected output:
 
 ```text
-['trailing_comma'] -> ['not valid JSON: Illegal trailing comma before end of object: line 1 column 133 (char 132)']
+['trailing_comma'] -> ['not valid JSON']
 ['string_attendees'] -> ['$.attendees: expected array, got string']
 ['missing_duration'] -> ["$: missing required property 'duration_minutes'"]
 ```
 
-(The wording of the JSON parse error comes from Python's `json` module and can differ between Python versions.) Now let the loop hand each error back to the model:
+(The `short` helper hides the wording of the JSON parse error, which comes from Python's `json` module and differs between Python versions; the full message is what the repair loop sends the model.) Now let the loop hand each error back to the model:
 
 ```python
 result = generate_structured(model, meeting_messages(EMAILS[6][0]), MEETING_SCHEMA, max_attempts=3)
@@ -164,7 +169,7 @@ for turn in result.messages[2:]:
     if turn["role"] == "assistant":
         print("[assistant]", turn["content"][:60].rstrip(), "...")
     else:
-        print("[user]     ", turn["content"].splitlines()[1:])
+        print("[user]     ", [short(line.removeprefix("- ")) for line in turn["content"].splitlines()[1:]])
 ```
 
 Expected output:
@@ -172,9 +177,9 @@ Expected output:
 ```text
 ok: True after 3 attempts
 [assistant] {'title': 'Vendor call', 'date': '2026-03-12', 'attendees': ...
-[user]      ['- not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)']
+[user]      ['not valid JSON']
 [assistant] {"title": "Vendor call", "date": "2026-03-12", "attendees": ...
-[user]      ['- $.duration_minutes: expected integer, got string']
+[user]      ['$.duration_minutes: expected integer, got string']
 [assistant] {"title": "Vendor call", "date": "2026-03-12", "attendees": ...
 ```
 
@@ -241,32 +246,29 @@ At the first step only `p` and `n` begin an allowed string, so the higher-scorin
 
 ## Use it
 
-The `jsonschema` package is the standard validator in Python. It is not in this book's requirements, so the block below skips itself if the package is missing (`pip install jsonschema` to run it). It agrees with our validator on every reply the fake produces:
+The `jsonschema` package is the standard validator in Python. It is installed with `nbformat`, which this book requires. It agrees with our validator on every reply the fake produces:
 
 ```python
-try:
-    import jsonschema
-except ImportError:
-    print("jsonschema not installed; skipping the comparison")
-else:
-    checker = jsonschema.Draft202012Validator(MEETING_SCHEMA)
-    docs = [bad]
-    for email, _, _ in EMAILS:
-        try:
-            docs.append(json.loads(extract_json(FakeJSONModel()(meeting_messages(email)))))
-        except ValueError:
-            pass                                  # the two replies that are not JSON at all
-    agree = sum((not validate(d, MEETING_SCHEMA)) == checker.is_valid(d) for d in docs)
-    print(f"jsonschema and our validator agree on {agree}/{len(docs)} documents")
+import jsonschema
+
+checker = jsonschema.Draft202012Validator(MEETING_SCHEMA)
+docs = [bad]
+for email, _, _ in EMAILS:
+    try:
+        docs.append(json.loads(extract_json(FakeJSONModel()(meeting_messages(email)))))
+    except ValueError:
+        pass                                      # the two replies that are not JSON at all
+agree = sum((not validate(d, MEETING_SCHEMA)) == checker.is_valid(d) for d in docs)
+print(f"jsonschema and our validator agree on {agree}/{len(docs)} documents")
 ```
 
-Expected output (with jsonschema installed):
+Expected output:
 
 ```text
 jsonschema and our validator agree on 11/11 documents
 ```
 
-The tests in [`tests/`](tests/test_structured_output.py) run a larger comparison, including the `True`-versus-integer edge case, whenever `jsonschema` is available.
+The tests in [`tests/`](tests/test_structured_output.py) run a larger comparison, including the `True`-versus-integer edge case.
 
 In application code, many teams describe the schema as a typed class (for example with Pydantic) and generate the JSON Schema from it, so the same definition drives validation and the prompt.
 
