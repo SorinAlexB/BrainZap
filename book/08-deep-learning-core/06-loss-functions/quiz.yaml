@@ -1,9 +1,9 @@
 # Self-check for chapter 8.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "House prices in your data have a few extreme mansions. You train with MSE. What does the model estimate for a given house?"
-    choices: ["The conditional median price", "The most common price", "The conditional mean price, pulled up by the mansions", "The price with the lowest absolute error"]
+    choices: ["The conditional median price", "The most common price", "The conditional mean price", "The price with the lowest absolute error"]
     answer: 2
-    why: "The constant minimising expected squared error is the mean. MAE would give the median, which is robust to the mansions."
+    why: "The constant minimising expected squared error is the mean, which the mansions pull up. MAE would give the median, which is robust to the mansions."
   - q: "Which probabilistic assumption turns maximum likelihood into minimising MSE?"
     choices: ["Bernoulli targets", "Gaussian noise with fixed variance around the prediction", "Laplace noise", "Uniform noise"]
     answer: 1
@@ -13,21 +13,21 @@ quiz:
     answer: 0
     why: "Nearly uniform predictions give -ln(1/100) = ln 100 = 4.605 per example. A first loss far from this suggests a bug."
   - q: "Why compute binary cross-entropy from logits (BCEWithLogitsLoss) rather than applying a sigmoid and then BCELoss?"
-    choices: ["It is a different loss with better accuracy", "BCELoss does not support batches", "Sigmoid outputs cannot be differentiated", "The logit form max(z,0) - yz + ln(1 + e^-|z|) never takes log(0), so confident mistakes give a large finite loss instead of inf"]
+    choices: ["It is a different loss with better accuracy", "BCELoss does not support batches", "Sigmoid outputs cannot be differentiated", "The logit form never takes log(0)"]
     answer: 3
-    why: "In float64 sigmoid(40) rounds to 1 and ln(1 - 1) = -inf. The fused form is mathematically identical and stable."
+    why: "Confident mistakes then give a large finite loss instead of inf. In float64 sigmoid(40) rounds to 1 and ln(1 - 1) = -inf. The fused form is mathematically identical and stable."
   - q: "Your 10-class model's training loss plateaus at about 1.46 although its accuracy reaches 100%. What is the most likely bug?"
-    choices: ["A softmax applied before nn.CrossEntropyLoss, which applies log-softmax again", "Learning rate too low", "Label smoothing of 0.1", "Too few epochs"]
+    choices: ["A softmax applied before nn.CrossEntropyLoss", "Learning rate too low", "Label smoothing of 0.1", "Too few epochs"]
     answer: 0
     why: "With probabilities fed as logits the best achievable loss is -1 + ln(e + 9) = 1.461. Label smoothing 0.1 would plateau near 0.50 instead."
   - q: "Cross-entropy H(t, p) equals H(t) + KL(t || p). Why does minimising CE over the model p minimise the KL divergence?"
-    choices: ["Because H(t) is always zero", "Because H(t) depends only on the fixed targets, not on the model", "Because KL is always smaller than CE", "It does not"]
+    choices: ["Because H(t) is always zero", "Because H(t) does not depend on the model", "Because KL is always smaller than CE", "It does not: their minimisers differ"]
     answer: 1
-    why: "The entropy of the targets is a constant with respect to the model parameters, so CE and KL differ by a constant. For one-hot targets H(t) = 0."
+    why: "H(t) depends only on the fixed targets. The entropy of the targets is a constant with respect to the model parameters, so CE and KL differ by a constant. For one-hot targets H(t) = 0."
   - q: "What does label smoothing with eps = 0.1 and K = 10 change about the optimum?"
-    choices: ["Nothing", "The optimum is the uniform distribution", "It removes the need for softmax", "The optimal predicted probabilities become 0.91 for the true class and 0.01 for the others, so logits stop growing"]
+    choices: ["Nothing: the optimum is still one-hot", "The optimum becomes the uniform distribution", "The softmax is no longer needed", "True-class probability 0.91, others 0.01"]
     answer: 3
-    why: "The target is (1 - eps) onehot + eps/K, which the softmax can match exactly with a finite logit gap ln(91) = 4.51."
+    why: "The logits stop growing. The target is (1 - eps) onehot + eps/K, which the softmax can match exactly with a finite logit gap ln(91) = 4.51."
 cards:
   - front: "Stable binary cross-entropy from a logit z"
     back: "max(z, 0) - y z + ln(1 + exp(-|z|)); gradient sigmoid(z) - y."

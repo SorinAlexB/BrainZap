@@ -412,7 +412,7 @@ Symptom: a jagged training loss that jumps between steps (each batch is a differ
 Work down the list and stop at the first failure.
 
 1. **Look at the data.** Plot or print a few inputs with their labels; check shapes, dtypes, label range, and that inputs and labels are shuffled together.
-2. **Check the loss at initialization.** About ln K for K balanced classes (for regression, about the variance of the targets). Far from it means a bad output layer, loss, or label encoding.
+2. **Check the loss at initialization.** About ln K for K balanced classes (for regression with MSE, about the mean of y², which is the variance if the targets are centred). Far from it means a bad output layer, loss, or label encoding.
 3. **Overfit one small batch.** Loss to about 0 and accuracy 1.00 in a few hundred steps. If not: loss inputs (Bug 3), shapes (Bug 4), optimizer not given the parameters, `step()` missing, or an architecture bug.
 4. **Run a learning-rate range test** and pick η a factor of 10 below the loss minimum.
 5. **Use a schedule:** warmup then cosine (or linear) decay.

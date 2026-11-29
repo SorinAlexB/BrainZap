@@ -79,7 +79,7 @@ More generally, if the target is a distribution t over classes rather than one l
 H(t, p) = H(t) + KL(t ‖ p)
 ```
 
-where H(t) = −Σ tₖ ln tₖ is the entropy of the target and KL(t ‖ p) = Σ tₖ ln(tₖ/pₖ) ≥ 0. The targets are fixed, so minimising cross-entropy is minimising the KL divergence from the target distribution to the model's. With one-hot targets H(t) = 0 and the two are equal. Notation: chapter [3.14](../../03-probability-and-statistics/14-information-theory/README.md) writes the cross-entropy H(p, q) with p the data or target and q the model; here the model's softmax output is p, as in PyTorch, and the target is t, so the same quantity is H(t, p). Read the first slot as the target in both.
+where H(t) = −Σ tₖ ln tₖ is the entropy of the target and KL(t ‖ p) = Σ tₖ ln(tₖ/pₖ) ≥ 0. The targets are fixed, so minimising cross-entropy is minimising the KL divergence from the target distribution to the model's. With one-hot targets H(t) = 0 and the two are equal. Notation: chapter [3.14](../../03-probability-and-statistics/14-information-theory/README.md) writes the cross-entropy H(p, q) with p the data or target and q the model; here the model's softmax output is p, as in most deep-learning texts, and the target is t, so the same quantity is H(t, p). Read the first slot as the target in both.
 
 **A sanity check worth memorising.** A freshly initialised classifier with small logits predicts nearly uniform probabilities 1/K, so its cross-entropy should start near ln K: 0.693 for 2 classes, 2.303 for 10, 6.908 for 1,000. A first loss far from ln K means a bug or a bad initialisation ([8.11](../11-training-recipes-and-debugging/README.md)).
 
@@ -285,7 +285,7 @@ BCE gradient max |diff|: 3.5e-18
 
 ## Common mistakes
 
-- **Softmax before `CrossEntropyLoss`.** `nn.CrossEntropyLoss` applies log-softmax itself. Feeding it probabilities applies softmax twice: the loss still decreases, but more slowly and to the wrong optimum. Feed logits.
+- **Softmax before `CrossEntropyLoss`.** `nn.CrossEntropyLoss` applies log-softmax itself. Feeding it probabilities applies softmax twice: the loss stalls at a floor of −1 + ln(e + K − 1) (1.46 for K = 10, exercise 3) and gradients shrink, even when every prediction is right. Feed logits.
 - **Sigmoid before `BCELoss` instead of `BCEWithLogitsLoss`.** The separate sigmoid loses precision and can produce `inf` for confident mistakes. Output logits and use the `WithLogits` loss.
 - **MSE on heavy-tailed targets.** A few outliers dominate the gradient and the fit. Check the residual distribution; consider Huber or MAE, or transform the target (for example log of prices).
 - **Wrong reduction.** `reduction="sum"` makes the gradient scale with the batch size; `F.kl_div` with the default `"mean"` divides by N·K instead of N. Know which one you are using when you compare losses or tune learning rates.

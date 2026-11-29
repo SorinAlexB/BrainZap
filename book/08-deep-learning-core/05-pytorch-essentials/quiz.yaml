@@ -1,11 +1,11 @@
 # Self-check for chapter 8.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You build a tensor with torch.from_numpy(X) where X is a NumPy float array and pass it to an nn.Linear. What happens?"
-    choices: ["A dtype error: the tensor is float64 while the layer's weights are float32", "It works: PyTorch converts silently", "The layer switches to float64", "The values are rounded to integers"]
+    choices: ["A dtype error", "It works: PyTorch converts silently", "The layer switches to float64", "The values are rounded to integers"]
     answer: 0
-    why: "NumPy's default float is float64 and from_numpy keeps it. nn.Linear weights are float32. Convert with .float() or torch.tensor(X, dtype=torch.float32)."
+    why: "The tensor is float64 while the layer's weights are float32: NumPy's default float is float64 and from_numpy keeps it. nn.Linear weights are float32. Convert with .float() or torch.tensor(X, dtype=torch.float32)."
   - q: "pred has shape (N, 1) and target has shape (N,). What does ((pred - target) ** 2).mean() compute?"
-    choices: ["The MSE", "The mean over an N x N table of every prediction minus every target", "An error is raised", "The MSE divided by N"]
+    choices: ["The MSE", "An N x N table of differences, averaged", "An error is raised", "The MSE divided by N"]
     answer: 1
     why: "Broadcasting aligns from the right: (N, 1) and (N,) become (N, N). Squeeze the prediction to (N,) first."
   - q: "What does model.eval() change?"
@@ -13,13 +13,13 @@ quiz:
     answer: 2
     why: "eval() only sets the training flag that layers such as Dropout and BatchNorm read. Gradient recording is controlled by torch.no_grad()."
   - q: "Why do we write `with torch.no_grad(): p -= lr * p.grad` for a manual update?"
-    choices: ["It is faster but optional", "To zero the gradient", "To convert p to float64", "Otherwise the update would be recorded in the graph, and in-place changes to a leaf that requires grad raise an error"]
+    choices: ["It is faster but optional", "To zero the gradient", "To convert p to float64", "To avoid recording the update"]
     answer: 3
-    why: "The update is not part of the model's computation. PyTorch refuses an in-place operation on a leaf that requires grad unless recording is off."
+    why: "Otherwise the update would be recorded in the graph. The update is not part of the model's computation. PyTorch refuses an in-place operation on a leaf that requires grad unless recording is off."
   - q: "You log `running += loss` every step instead of `running += loss.item()`. What goes wrong?"
-    choices: ["Each step's graph stays referenced through `running`, so memory grows every step", "Nothing", "The loss is rounded", "The optimiser sees a larger loss"]
+    choices: ["Memory grows every step", "Nothing", "The loss is rounded", "The optimiser sees a larger loss"]
     answer: 0
-    why: "loss is a tensor with a grad_fn; adding it keeps the whole computation graph alive. .item() returns a plain Python float."
+    why: "Each step's graph stays referenced through `running`. loss is a tensor with a grad_fn; adding it keeps the whole computation graph alive. .item() returns a plain Python float."
   - q: "nn.Linear(128, 10).weight has which shape?"
     choices: ["(128, 10)", "(10, 128)", "(10,)", "(128,)"]
     answer: 1

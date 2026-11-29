@@ -83,7 +83,7 @@ The weights move toward u by at least γ per mistake but grow in length only lik
 (1,1) -> 0:  w₁ + w₂ + b < 0
 ```
 
-Adding the middle two gives w₁ + w₂ + 2b ≥ 0, so w₁ + w₂ + b ≥ −b > 0, which contradicts the last line. No weights exist. On data that is not separable the convergence theorem says nothing, and in practice the weights cycle forever. Minsky and Papert proved much stronger versions of this for parity and connectedness on images, for perceptrons whose units each see only a limited part of the input. The way out, stacking units into layers, was known; how to *train* the hidden layers was not, until backpropagation ([8.3](../03-backpropagation-by-hand/README.md)).
+Adding the middle two gives w₁ + w₂ + 2b ≥ 0, so w₁ + w₂ + b ≥ −b > 0, which contradicts the last line. No weights exist. On data that is not separable the convergence theorem says nothing, and in practice the weights cycle forever. Minsky and Papert proved much stronger versions of this for parity and connectedness on images, for perceptrons whose units each see only a limited part of the input. The way out, stacking units into layers, was known; how to *train* the hidden layers was not widely practical until backpropagation was popularised in the 1980s ([8.3](../03-backpropagation-by-hand/README.md)).
 
 ## Build it
 
@@ -241,7 +241,7 @@ The ±1 form stops at (−0.5, −0.8, 2) instead of our (−0.6, −0.8, 2) bec
 - **Running it on non-separable data and waiting.** Without separability the rule never settles, and the final weights depend on where you stopped. Cap the epochs, or use the *pocket* or *averaged* perceptron variants, which keep the best or the average weight vector.
 - **Forgetting the bias.** Without b, the boundary must pass through the origin. AND, for instance, then becomes impossible: (0, 0) gives z = 0, which the step maps to 1.
 - **Unscaled features.** The update adds raw inputs to the weights. A feature measured in thousands dominates every update and slows convergence; standardise first.
-- **Mixing label conventions.** The 0/1 rule with y ∈ {−1, +1} gives errors of −2, 0 or 2 and wrong updates. Check which form your code expects.
+- **Mixing label conventions.** The 0/1 rule with y ∈ {−1, +1} gives errors of −2, −1, 0 or +1: a correctly rejected negative (y = −1, ŷ = 0) still triggers an update of −x, and misses are scaled unevenly. Check which form your code expects.
 
 ## Summary
 

@@ -90,7 +90,7 @@ The scalar engine is in [`src/scalar_autograd.py`](src/scalar_autograd.py), the 
 
 ### Step 1: the smallest working engine
 
-Here is the core idea in 30 lines: a `Value` that stores its number, its gradient, its parents, and a closure that applies its backward rule.
+Here is the core idea in one short class: a `Value` that stores its number, its gradient, its parents, and a closure that applies its backward rule.
 
 ```python
 import math

@@ -5,29 +5,29 @@ quiz:
     answer: 0
     why: "Batch norm keeps one mean and variance per feature, computed across the batch. Layer norm is the one that averages along a row."
   - q: "You evaluate a trained network containing batch norm layers but forget to call model.eval(). What happens?"
-    choices: ["Nothing; the layers behave identically in both modes", "Batch norm layers are skipped", "The gradients are computed anyway but the outputs are the same", "Outputs depend on the other examples in the batch, and the running averages keep being updated"]
+    choices: ["Nothing: the modes are identical", "Batch norm layers are skipped", "Gradients are computed but outputs are the same", "Outputs depend on the other examples"]
     answer: 3
-    why: "In training mode batch norm normalizes with the current batch's statistics and updates its running estimates, so predictions change with batch composition and the stored statistics get corrupted."
+    why: "The running averages also keep being updated. In training mode batch norm normalizes with the current batch's statistics and updates its running estimates, so predictions change with batch composition and the stored statistics get corrupted."
   - q: "Why does PyTorch's batch norm store the unbiased variance (divide by m - 1) in running_var while normalizing with the biased one (divide by m)?"
-    choices: ["It is a bug that was never fixed", "The unbiased variance is cheaper to compute", "The running estimate is meant to estimate the population variance, while normalization only needs the batch's own spread", "Because the biased variance is negative for small batches"]
+    choices: ["It is a bug that was never fixed", "The unbiased variance is cheaper to compute", "The running estimate targets the population variance", "Because the biased variance is negative for small batches"]
     answer: 2
-    why: "Dividing by m - 1 gives an unbiased estimate of the population variance, which is what evaluation mode should use. Within a batch, normalization uses the batch's own mean and variance, so the biased version makes the normalized values have variance exactly 1."
+    why: "Normalization only needs the batch's own spread. Dividing by m - 1 gives an unbiased estimate of the population variance, which is what evaluation mode should use. Within a batch, normalization uses the batch's own mean and variance, so the biased version makes the normalized values have variance exactly 1."
   - q: "Why is a bias term redundant in a linear layer that is immediately followed by batch norm?"
-    choices: ["Batch norm has its own bias, but it does not subtract the mean", "Batch norm subtracts the per-feature batch mean, which removes any constant added to the feature", "Biases always get zero gradient", "The bias is absorbed into the weights"]
+    choices: ["Batch norm has its own bias but keeps the mean", "Batch norm subtracts the per-feature batch mean", "Biases always get zero gradient", "The bias is absorbed into the weights"]
     answer: 1
-    why: "Adding a constant b to a feature shifts its batch mean by b and nothing else, so (x + b) - mean(x + b) = x - mean(x). The shift beta of batch norm takes over the job of the bias."
+    why: "That removes any constant added to the feature. Adding a constant b to a feature shifts its batch mean by b and nothing else, so (x + b) - mean(x + b) = x - mean(x). The shift beta of batch norm takes over the job of the bias."
   - q: "Which statement about layer norm is true?"
     choices: ["It needs running averages for evaluation", "Its output for one example does not depend on the other examples in the batch", "It fails for a batch of size 1", "It normalizes over the batch axis"]
     answer: 1
     why: "Layer norm computes statistics over the features of each example separately, so it behaves the same in training and evaluation and works with any batch size, which is why Transformers use it."
   - q: "In the batch norm backward pass, why can dL/dx_j not be written as dL/dxhat_j divided by the standard deviation alone?"
-    choices: ["Because gamma depends on x", "Because the division by the standard deviation is not differentiable", "Because the batch mean and variance also depend on every x_j, adding two correction terms", "Because epsilon depends on x"]
+    choices: ["Because gamma depends on x", "Because the division by the standard deviation is not differentiable", "Because the mean and variance also depend on every x_j", "Because epsilon depends on x"]
     answer: 2
-    why: "Changing one input moves the mean and the variance, and so every output in the batch. The chain rule adds the terms -mean(dxhat) and -xhat * mean(dxhat * xhat); the input gradients then sum to zero over the batch."
+    why: "That adds two correction terms. Changing one input moves the mean and the variance, and so every output in the batch. The chain rule adds the terms -mean(dxhat) and -xhat * mean(dxhat * xhat); the input gradients then sum to zero over the batch."
   - q: "A batch of size 2 is passed through batch norm in training mode. What is true of the normalized values of each feature (before gamma and beta)?"
-    choices: ["They are exactly +1 and -1 (up to epsilon), whatever the inputs", "They are the original values", "They are both 0", "They are random"]
+    choices: ["Exactly +1 and -1, whatever the inputs", "They are the original values", "They are both 0", "They are random"]
     answer: 0
-    why: "For two values the mean is their midpoint and the biased standard deviation is half their difference, so xhat is +1 and -1 for any pair of distinct values. All information about the feature is gone; tiny batches make batch norm useless."
+    why: "This holds up to epsilon. For two values the mean is their midpoint and the biased standard deviation is half their difference, so xhat is +1 and -1 for any pair of distinct values. All information about the feature is gone; tiny batches make batch norm useless."
 cards:
   - front: "Batch norm forward (one feature)"
     back: "xhat = (x - batch mean) / sqrt(batch variance + eps); y = gamma * xhat + beta. Biased variance in training."

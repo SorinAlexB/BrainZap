@@ -4,7 +4,7 @@
 >
 > You will be able to: write the forward pass of a multilayer perceptron for a whole batch as matrix products, explain why the non-linearity is essential, build a network by hand that computes XOR or approximates a curve, and reproduce scikit-learn's `MLPClassifier` predictions from its weights.
 
-**Origin.** Stacked layers of threshold units were studied from the 1960s, but there was no good way to train the hidden layers until Rumelhart, Hinton and Williams showed in 1986 that backpropagated gradients let hidden units learn useful features ([Rumelhart et al. 1986](#references)). In 1989 Cybenko, and independently Hornik, Stinchcombe and White, proved that one hidden layer is already enough to approximate any continuous function on a bounded region ([Cybenko 1989](#references); [Hornik et al. 1989](#references)).
+**Origin.** Stacked layers of threshold units were studied from the 1960s, but Rumelhart, Hinton and Williams popularised training hidden layers with backpropagated gradients in 1986, showing that hidden units learn useful features (the method itself is older; see [8.3](../03-backpropagation-by-hand/README.md)) ([Rumelhart et al. 1986](#references)). In 1989 Cybenko, and independently Hornik, Stinchcombe and White, proved that one hidden layer is already enough to approximate any continuous function on a bounded region ([Cybenko 1989](#references); [Hornik et al. 1989](#references)).
 
 ## Why this matters
 
@@ -130,9 +130,10 @@ Ws, bs = init_mlp([64, 32, 10], seed=0)
 
 H = X
 for l, (W, b) in enumerate(zip(Ws, bs), start=1):
-    Z = H @ W + b
+    H_prev = H
+    Z = H_prev @ W + b
     H = np.maximum(0, Z) if l < len(Ws) else softmax(Z)
-    print(f"layer {l}: H_prev {H.shape[0]}x{W.shape[0]} @ W {W.shape} + b {b.shape} -> {Z.shape}")
+    print(f"layer {l}: H_prev {H_prev.shape[0]}x{H_prev.shape[1]} @ W {W.shape} + b {b.shape} -> {Z.shape}")
 
 probs = mlp_forward(X, Ws, bs, hidden="relu", output="softmax")
 print("rows sum to 1:", np.allclose(probs.sum(axis=1), 1.0))

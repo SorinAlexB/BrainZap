@@ -5,21 +5,21 @@ quiz:
     answer: 2
     why: "He initialization: Var(w) = 2/n_in, so std = sqrt(2/512) = 0.0625. The 2 compensates for ReLU zeroing half of a symmetric input. 2/512 is the variance, not the standard deviation."
   - q: "Why does the variance derivation use E[h^2] of the layer's input rather than Var(h)?"
-    choices: ["Var(z) = n_in Var(w) E[h^2] holds for zero-mean independent weights even when h has nonzero mean, as ReLU outputs do", "They are always equal", "E[h^2] is easier to estimate", "Because the biases are zero"]
+    choices: ["ReLU outputs do not have zero mean", "They are always equal", "E[h^2] is easier to estimate", "Because the biases are zero"]
     answer: 0
-    why: "E[(h w)^2] = E[h^2] E[w^2] when w has mean 0 and is independent of h. ReLU outputs have a positive mean, so Var(h) < E[h^2], and using Var(h) would get the factor wrong."
+    why: "Var(z) = n_in Var(w) E[h^2] holds for zero-mean independent weights even when h has nonzero mean. E[(h w)^2] = E[h^2] E[w^2] when w has mean 0 and is independent of h. ReLU outputs have a positive mean, so Var(h) < E[h^2], and using Var(h) would get the factor wrong."
   - q: "A 10-layer ReLU MLP with PyTorch's default nn.Linear init sits at loss ln 10 from the first epoch. What is the most likely cause?"
-    choices: ["The learning rate is too high", "The default variance 1/(3 n_in) multiplies the ReLU signal's second moment by 1/6 per layer, so almost nothing reaches the output", "Cross-entropy is the wrong loss", "ReLU units cannot learn digits"]
+    choices: ["The learning rate is too high", "The default init shrinks the signal at every layer", "Cross-entropy is the wrong loss", "ReLU units cannot learn digits"]
     answer: 1
-    why: "n_in * 1/(3 n_in) * 1/2 = 1/6 per layer; after 10 layers the input signal is about 8,000 times smaller in rms, and so are the gradients reaching early layers. He init fixes it."
+    why: "The default variance 1/(3 n_in) multiplies the ReLU signal's second moment by 1/6 per layer. n_in * 1/(3 n_in) * 1/2 = 1/6 per layer; after 10 layers the input signal is about 8,000 times smaller in rms, and so are the gradients reaching early layers. He init fixes it."
   - q: "All weights of a hidden layer are initialized to 0.5 (biases 0). What happens during training?"
-    choices: ["Training is slower but works", "The loss is nan", "The units diverge from each other after the first step", "All hidden units stay identical forever, so the layer acts like one unit"]
+    choices: ["Training is slower but works", "The loss is nan", "The units diverge from each other after the first step", "All hidden units stay identical forever"]
     answer: 3
-    why: "Identical units compute identical outputs and receive identical gradients, so the update keeps them identical. Random initialization is what breaks the symmetry."
+    why: "The layer acts like one unit. Identical units compute identical outputs and receive identical gradients, so the update keeps them identical. Random initialization is what breaks the symmetry."
   - q: "Why do deep networks of sigmoid hidden units train poorly even with Glorot initialization?"
-    choices: ["Sigmoid is not differentiable", "Sigmoid outputs can be negative", "Glorot initialization is only for ReLU", "Its slope is at most 1/4 and near 0 when saturated, so gradients shrink at every layer; its outputs are also not centred at 0"]
+    choices: ["Sigmoid is not differentiable", "Glorot's variance is too large, so units start saturated", "Glorot initialization is only for ReLU", "Its slope is at most 1/4, so gradients shrink at every layer"]
     answer: 3
-    why: "E[sigma'(z)^2] is about 0.045 for z ~ N(0,1): each layer cuts gradient variance roughly 20-fold. Glorot initialization was designed for this regime but cannot remove the small slope."
+    why: "The slope is near 0 when saturated, and the outputs are not centred at 0. E[sigma'(z)^2] is about 0.045 for z ~ N(0,1): each layer cuts gradient variance roughly 20-fold. Glorot initialization was designed for this regime but cannot remove the small slope."
   - q: "A ReLU unit has a large negative bias after a huge update, so its pre-activation is negative for every training example. What gradient do its incoming weights receive?"
     choices: ["A large one, pushing the bias back up", "A random one", "Exactly 0, so it can never recover by gradient descent", "The same as the other units"]
     answer: 2

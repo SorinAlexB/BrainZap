@@ -182,7 +182,10 @@ def test_ex2_warmup_linear():
     assert warmup_linear(4, T, W, base) == pytest.approx(base)
     assert warmup_linear(T - 1, T, W, base) == pytest.approx(0.0, abs=1e-12)
     opt = torch.optim.SGD([nn.Parameter(torch.zeros(1))], lr=base)
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda t: warmup_linear(t, T, W, 1.0))
+    sch = torch.optim.lr_scheduler
+    sched = sch.SequentialLR(opt, [sch.LinearLR(opt, start_factor=1 / W, end_factor=1.0, total_iters=W - 1),
+                                   sch.LinearLR(opt, start_factor=1.0, end_factor=0.0, total_iters=T - W - 1)],
+                             milestones=[W])
     for t in range(T):
         assert opt.param_groups[0]["lr"] == pytest.approx(warmup_linear(t, T, W, base), abs=1e-12)
         opt.step()

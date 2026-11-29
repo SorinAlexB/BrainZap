@@ -76,13 +76,7 @@ Replace each training example, at every epoch, by a randomly transformed copy th
 
 ### Label smoothing
 
-With K classes and smoothing ε, replace the one-hot target by
-
-```text
-q = (1 − ε) · onehot(y) + ε / K            (ε = 0.1, K = 4:  [0.925, 0.025, 0.025, 0.025])
-```
-
-and use cross-entropy against q. The gradient with respect to the logits keeps its simple form, softmax − q, so the loss is minimized when the network outputs exactly q. The unsmoothed loss keeps falling as the logit margin of the correct class grows without limit; the smoothed loss has a finite best margin. With all wrong logits equal and K classes, the softmax equals q when the margin is ln((K − (K − 1) ε)/ε) (exercise 3). The network is therefore discouraged from extreme logits. A side effect is that predicted probabilities are less confident, which sometimes improves calibration and can hurt knowledge distillation ([Müller et al. 2019](#references)).
+Label smoothing, derived in [8.6](../06-loss-functions/README.md), regularizes the targets: it replaces the one-hot target by t = (1 − ε) · onehot(y) + ε / K (ε = 0.1, K = 4: [0.925, 0.025, 0.025, 0.025]) and uses cross-entropy against t, so the logit gradient is softmax − t and the best margin of the correct class is finite (exercise 3). A side effect is that predicted probabilities are less confident, which sometimes improves calibration and can hurt knowledge distillation ([Müller et al. 2019](#references)).
 
 The code is in [`src/regularization_deepnets.py`](src/regularization_deepnets.py).
 
@@ -351,7 +345,7 @@ for name, cfg in configs.items():
           f"{m('weight_norm'):>6.1f} {m('epochs_run'):>6.0f}")
 ```
 
-Output (training takes a minute; your last digits may differ with the PyTorch version):
+Output (training takes about 15 to 30 seconds on a laptop CPU; your last digits may differ with the PyTorch version):
 
 ```text
         regularizer train loss test loss test acc shifted acc    |W| epochs
@@ -381,7 +375,7 @@ One lesson holds across all of them: tune a regularizer against a validation set
 - **Treating `Adam(weight_decay=λ)` as AdamW.** It is an L2 penalty fed through Adam's rescaling. Use `AdamW` when you want decoupled decay, and remember that λ in AdamW is multiplied by the learning rate, so values of 0.01 to 0.1 are typical while L2 values are much smaller.
 - **Decaying biases and normalization parameters.** Shrinking γ toward 0 changes what the layer computes, not just its smoothness. Put them in a group with `weight_decay=0`.
 - **Early stopping on the test set, or restoring the last weights.** Choosing the best epoch by test score leaks the test set into model selection; and stopping without restoring the best state returns weights from `patience` epochs after the optimum.
-- **Augmenting the validation or test data, or using transforms that change the label.** Augment only the training data, and check by eye that the label survives every transform (a 6 flipped upside down is a 9).
+- **Augmenting the validation or test data, or using transforms that change the label.** Augment only the training data, and check by eye that the label survives every transform (a 6 rotated by 180 degrees is a 9).
 - **Regularizing an underfitting model.** If the training loss is high, regularization will not help: make the model larger or train longer first.
 
 ## Summary
@@ -397,12 +391,12 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 ## References
 
 - Krogh, A. and Hertz, J. A. (1991). A simple weight decay can improve generalization. *Advances in Neural Information Processing Systems 4*, 950-957.
-- Hinton, G. E., Srivastava, N., Krizhevsky, A., Sutskever, I. and Salakhutdinov, R. R. (2012). Improving neural networks by preventing co-adaptation of feature detectors. arXiv:1207.0580.
-- Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I. and Salakhutdinov, R. (2014). Dropout: a simple way to prevent neural networks from overfitting. *Journal of Machine Learning Research*, 15(56), 1929-1958.
+- Hinton, G. E., Srivastava, N., Krizhevsky, A., Sutskever, I. and Salakhutdinov, R. R. (2012). Improving neural networks by preventing co-adaptation of feature detectors. arXiv:1207.0580. https://arxiv.org/abs/1207.0580
+- Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I. and Salakhutdinov, R. (2014). Dropout: a simple way to prevent neural networks from overfitting. *Journal of Machine Learning Research*, 15(56), 1929-1958. https://jmlr.org/papers/v15/srivastava14a.html
 - Prechelt, L. (1998). Early stopping - but when? In *Neural Networks: Tricks of the Trade*, Lecture Notes in Computer Science 1524, 55-69. Springer.
-- Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J. and Wojna, Z. (2016). Rethinking the Inception architecture for computer vision. *CVPR*. arXiv:1512.00567.
-- Müller, R., Kornblith, S. and Hinton, G. E. (2019). When does label smoothing help? *Advances in Neural Information Processing Systems 32*. arXiv:1906.02629.
-- Loshchilov, I. and Hutter, F. (2019). Decoupled weight decay regularization. *ICLR*. arXiv:1711.05101.
-- Kingma, D. P. and Ba, J. (2015). Adam: a method for stochastic optimization. *ICLR*. arXiv:1412.6980.
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapters on training deep networks (regularization section).
+- Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J. and Wojna, Z. (2016). Rethinking the Inception architecture for computer vision. *CVPR*. arXiv:1512.00567. https://arxiv.org/abs/1512.00567
+- Müller, R., Kornblith, S. and Hinton, G. E. (2019). When does label smoothing help? *Advances in Neural Information Processing Systems 32*. arXiv:1906.02629. https://arxiv.org/abs/1906.02629
+- Loshchilov, I. and Hutter, F. (2019). Decoupled weight decay regularization. *ICLR*. arXiv:1711.05101. https://arxiv.org/abs/1711.05101
+- Kingma, D. P. and Ba, J. (2015). Adam: a method for stochastic optimization. *ICLR*. arXiv:1412.6980. https://arxiv.org/abs/1412.6980
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 11, "Training Deep Neural Networks", section on regularization.
 - PyTorch documentation: `torch.nn.Dropout`, `torch.optim.AdamW`, `torch.nn.functional.cross_entropy` (`label_smoothing`).

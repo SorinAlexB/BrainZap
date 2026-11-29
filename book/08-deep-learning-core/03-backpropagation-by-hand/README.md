@@ -323,7 +323,7 @@ max |ours - torch| over all gradients: 4.2e-17
 - **Not summing over the batch for the bias.** db has the shape of b, (n_out,). Using dZ itself (shape (N, n_out)) either crashes or broadcasts into nonsense; `dZ.sum(axis=0)` is right.
 - **Using the activation's output where its input belongs, or the reverse.** σ′ is σ(z)(1 − σ(z)) in terms of the *output* h; ReLU′ needs the *input* z > 0. Keep both in the cache and use the right one.
 - **Gradient-checking in float32 or with a bad ε.** In float32, rounding error of order 10⁻⁷/ε swamps the check. Check in float64 with ε around 10⁻⁶, and on a ReLU net avoid points where some z is within ε of 0, where the derivative jumps.
-- **Overwriting cached values in place.** If the forward pass modifies Z₁ in place (for example a ReLU applied with `Z1[Z1 < 0] = 0`), the backward pass reads the modified array. PyTorch raises an error for this; NumPy silently gives wrong gradients.
+- **Overwriting cached values in place.** If the forward pass modifies Z₁ in place (for example a ReLU applied with `Z1[Z1 < 0] = 0`), the backward pass reads the modified array. PyTorch raises an error when the overwritten tensor was saved for the backward pass; NumPy never warns and silently gives wrong gradients.
 
 ## Summary
 
@@ -342,4 +342,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Rumelhart, D. E., Hinton, G. E., Williams, R. J. (1986). Learning representations by back-propagating errors. *Nature*, 323, 533–536. https://doi.org/10.1038/323533a0
 - Griewank, A., Walther, A. (2008). *Evaluating Derivatives: Principles and Techniques of Algorithmic Differentiation*, 2nd ed. SIAM. https://doi.org/10.1137/1.9780898717761
 - Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Section 5.6, "Backpropagation and Automatic Differentiation". https://mml-book.com
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 9, "The Multilayer Perceptron and Backpropagation".
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 9, "Introduction to Artificial Neural Networks", section "The Multilayer Perceptron and Backpropagation".

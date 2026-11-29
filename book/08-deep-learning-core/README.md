@@ -1,6 +1,6 @@
 # Part 8: Deep learning core
 
-This part builds neural networks from the neuron up. You start with the perceptron and multilayer perceptrons, derive backpropagation by hand, write a tiny autograd engine, and then switch to PyTorch. You study loss functions, activations and initialization, optimizers from SGD to Adam, normalization, regularization with dropout, weight decay and augmentation, and a chapter on training recipes and debugging. All eleven chapters are Core.
+This part builds neural networks from the neuron up. You start with the perceptron and multilayer perceptrons, derive backpropagation by hand, write a tiny autograd engine, and then switch to PyTorch. You study loss functions, activations and initialization, optimizers from SGD to Adam, normalization, regularization with dropout, weight decay and augmentation, and a chapter on training recipes and debugging.
 
 ## What you will be able to do
 
@@ -38,7 +38,7 @@ This part assumes Part 2 (matrices, chain rule, gradient descent), Part 3 (proba
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering the Core chapters) from memory. With 10 or more right, go on to [Part 9: Architectures and generative models](../09-architectures/01-convolutional-networks/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering the Core chapters) from memory. All chapters are Core, so one rule serves both the fast track and the whole part: with 10 or more right, go on to [Part 9: Architectures and generative models](../09-architectures/01-convolutional-networks/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

@@ -89,7 +89,7 @@ With β = 0 it is plain gradient descent. Along the valley floor the gradient ke
 
 ### Stochastic gradients, in one paragraph
 
-A loss over n training examples is an average, L(w) = (1/n) Σᵢ ℓᵢ(w), so its gradient is the average of the n per-example gradients. For n in the millions, computing it exactly for every step is wasteful. **Stochastic gradient descent** (SGD) uses the average over a small random **mini-batch** instead: an unbiased but noisy estimate of the true gradient. The noise means a fixed learning rate no longer converges exactly; in practice the learning rate is decreased during training. [8.8](../../08-deep-learning-core/08-optimizers/README.md) treats SGD properly.
+A loss over n training examples is an average, L(w) = (1/n) Σᵢ ℓᵢ(w), so its gradient is the average of the n per-example gradients. For n in the millions, computing it exactly for every step is wasteful. **Stochastic gradient descent** (SGD) uses the average over a small random **mini-batch** instead: an unbiased but noisy estimate of the true gradient. The noise means a fixed learning rate no longer converges exactly; in practice the learning rate is decreased during training. [8.8](../../08-deep-learning-core/08-optimizers/README.md) treats SGD properly, including why the noise of a mini-batch gradient falls like 1/B.
 
 ## Build it
 

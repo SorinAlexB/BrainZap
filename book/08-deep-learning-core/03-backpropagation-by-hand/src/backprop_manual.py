@@ -138,7 +138,7 @@ def numerical_gradient(f: Callable[[], float], arr: Array, eps: float = 1e-6) ->
 
 
 def relative_error(a: Array, b: Array) -> float:
-    """max |a - b| / max(|a| + |b|), a scale-free gradient-check score."""
+    """max|a - b| / (max|a| + max|b|), a scale-free gradient-check score."""
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     denom = max(np.abs(a).max() + np.abs(b).max(), 1e-12)
     return float(np.abs(a - b).max() / denom)

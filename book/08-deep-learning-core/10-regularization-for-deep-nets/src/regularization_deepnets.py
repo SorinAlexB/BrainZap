@@ -44,22 +44,22 @@ def log_softmax(z: Array) -> Array:
 
 def smoothed_targets(y: Array, num_classes: int, eps: float) -> Array:
     """(1 - eps) * one_hot(y) + eps / K for each row."""
-    q = np.full((len(y), num_classes), eps / num_classes)
-    q[np.arange(len(y)), y] += 1.0 - eps
-    return q
+    t = np.full((len(y), num_classes), eps / num_classes)
+    t[np.arange(len(y)), y] += 1.0 - eps
+    return t
 
 
 def smoothed_cross_entropy(logits: Array, y: Array, eps: float = 0.1):
     """Mean cross-entropy against smoothed targets. Returns (loss, dlogits).
 
-    loss = mean_i  -sum_k q_ik log softmax(z_i)_k,   dlogits = (softmax - q) / N.
+    loss = mean_i  -sum_k t_ik log softmax(z_i)_k,   dlogits = (softmax - t) / N.
     With eps = 0 this is the ordinary cross-entropy.
     """
     n, k = logits.shape
     logp = log_softmax(logits)
-    q = smoothed_targets(y, k, eps)
-    loss = float(-(q * logp).sum() / n)
-    return loss, (np.exp(logp) - q) / n
+    t = smoothed_targets(y, k, eps)
+    loss = float(-(t * logp).sum() / n)
+    return loss, (np.exp(logp) - t) / n
 
 
 # --------------------------------------------------------- early stopping

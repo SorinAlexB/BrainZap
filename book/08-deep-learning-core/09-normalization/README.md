@@ -8,11 +8,11 @@
 
 ## Why this matters
 
-[Chapter 8.7](../07-activations-and-initialization/README.md) fixed the scale of the signal at initialization. Nothing keeps it there once training starts: after a few updates the weights change and the activations of a deep network drift again. Normalization layers re-impose a fixed scale at every layer, at every step. The effect is large. In this chapter an 8-layer tanh network that cannot learn at all at learning rate 0.05 trains to 97% test accuracy when a batch norm layer is added after each linear layer, and it tolerates a ten times larger learning rate. Every Transformer in [Part 12](../../12-llms/README.md) also contains a normalization layer in every block, so you will meet them again; getting their train/eval behaviour wrong is one of the most common silent bugs in deployed models.
+[Chapter 8.7](../07-activations-and-initialization/README.md) fixed the scale of the signal at initialization. Nothing keeps it there once training starts: after a few updates the weights change and the activations of a deep network drift again. Normalization layers re-impose a fixed scale at every layer, at every step. The effect is large. In this chapter an 8-layer tanh network that cannot learn at all at learning rate 0.05 trains to 97% test accuracy (mean over 5 seeds) when a batch norm layer is added after each linear layer, and it tolerates a ten times larger learning rate. Every Transformer in [Part 12](../../12-llms/README.md) also contains a normalization layer in every block, so you will meet them again; getting their train/eval behaviour wrong is one of the most common silent bugs in deployed models.
 
 ## Intuition
 
-Suppose one neuron's pre-activation z over a mini-batch comes out as 40, 55, 38, 61. The next layer has to cope with whatever scale and offset the previous layers happen to produce today, and tomorrow's weights will change both. Normalization removes that moving target: subtract the mean, divide by the standard deviation, so the values become about -1.0, 0.9, -1.2, 1.3, and then let the network *relearn* the scale and offset it wants through two trainable numbers per neuron, γ (scale) and β (shift).
+Suppose one neuron's pre-activation z over a mini-batch comes out as 40, 55, 38, 61. The next layer has to cope with whatever scale and offset the previous layers happen to produce today, and tomorrow's weights will change both. Normalization removes that moving target: subtract the mean, divide by the standard deviation, so the values become about -0.87, 0.67, -1.08, 1.28, and then let the network *relearn* the scale and offset it wants through two trainable numbers per neuron, γ (scale) and β (shift).
 
 The two methods differ in what they average over. Take a table of activations with one row per example and one column per feature:
 
@@ -82,7 +82,7 @@ RMSNorm keeps only the rescaling: yⱼ = γⱼ xⱼ / √(mean(x²) + ε). It sk
 
 - Put it between the linear (or convolution) layer and the activation, as in the original paper, or after the activation; both are used. Because the mean is subtracted, a bias added right before batch norm has no effect, so layers followed by batch norm are usually built with `bias=False` (you will verify this below).
 - Batch norm makes a layer insensitive to the scale of its weights: multiplying W by 10 does not change the output. The effective learning rate of such weights then shrinks as their norm grows, a side effect that interacts with weight decay ([8.10](../10-regularization-for-deep-nets/README.md)).
-- Batch norm needs reasonably large batches: with m small the batch statistics are noisy, and with m = 1 they are undefined. Layer norm has no such limit.
+- Batch norm needs reasonably large batches: with m small the batch statistics are noisy, and with m = 1 the batch variance is 0 and every output collapses to β. Layer norm has no such limit.
 - In Transformers, layer norm (or RMSNorm) is applied either after each residual addition ("post-LN", as in the original Transformer) or before each sub-block ("pre-LN"). Pre-LN trains more stably without careful warm-up ([Xiong et al. 2020](#references)), and most recent language models use it; [Part 9](../../09-architectures/README.md) and [Part 12](../../12-llms/README.md) return to this.
 
 The module layout lives in [`src/normalization_scratch.py`](src/normalization_scratch.py).
@@ -196,7 +196,7 @@ running var : [9.0832 9.017  8.187 ]
 eval on a single example: [[-1.1495  1.1647  0.6291]]
 ```
 
-The running averages land near 5 and 9, the true mean and variance, and a single example can now be normalized. In training mode the same call would raise an error, because the variance of one value is undefined.
+The running averages land near 5 and 9, the true mean and variance, and a single example can now be normalized. In training mode the same call would raise an error: with one value the batch variance is 0, so every output would be β, and the unbiased running variance would divide by zero.
 
 ### Step 4: layer norm, forward and backward
 
@@ -317,10 +317,11 @@ At m = 2 the normalized value of each feature is always ±1 (the two values are 
 
 ### Match PyTorch layer by layer
 
-Everything in float64 so differences are rounding errors. We compare the forward output, the gradients of the input, γ and β, the running statistics after one training batch, and the evaluation-mode output.
+Everything in float64 so differences are rounding errors. We first pin PyTorch to one CPU thread: floating-point sums are added in an order that depends on the thread count, so the last digits of the printed rounding errors (and, in the training run below, the whole trajectory) would otherwise differ from machine to machine. We compare the forward output, the gradients of the input, γ and β, the running statistics after one training batch, and the evaluation-mode output.
 
 ```python
 import torch, torch.nn as nn
+torch.set_num_threads(1)          # float32 and float64 sums depend on the thread count
 from normalization_scratch import (BatchNorm, layernorm_forward, layernorm_backward,
                                    rmsnorm_forward, rmsnorm_backward)
 
@@ -406,7 +407,7 @@ max difference with and without a bias before batch norm: 4.4e-16
 
 ### What it buys: an 8-layer network
 
-The same experiment as in [8.7](../07-activations-and-initialization/README.md) in spirit: a deep, narrow tanh network (8 hidden layers of 32 units, PyTorch's default initialization) on the 8×8 digits data, trained with plain SGD for 20 epochs, with no normalization, batch norm, or layer norm after every linear layer. Evaluation uses `net.eval()`, so batch norm runs on its running statistics.
+The same experiment as in [8.7](../07-activations-and-initialization/README.md) in spirit: a deep, narrow tanh network (8 hidden layers of 32 units, PyTorch's default initialization) on the 8×8 digits data, trained with plain SGD for 20 epochs, with no normalization, batch norm, or layer norm after every linear layer. A single run of such a network is chaotic (a different shuffling order or summation order can move the final loss a lot), so each cell below is the mean over 5 seeds, with the lowest and highest test accuracy next to it. Evaluation uses `net.eval()`, so batch norm runs on its running statistics.
 
 ```python
 import torch.nn.functional as F
@@ -418,7 +419,7 @@ Xtr, Xte, ytr, yte = train_test_split(X / 16.0, y, test_size=0.3, random_state=0
 Xtr, Xte = torch.tensor(Xtr, dtype=torch.float32), torch.tensor(Xte, dtype=torch.float32)
 ytr, yte = torch.tensor(ytr), torch.tensor(yte)
 
-def make_net(norm, depth=8, width=32, seed=0):
+def make_net(norm, seed, depth=8, width=32):
     torch.manual_seed(seed)
     layers, d = [], 64
     for _ in range(depth):
@@ -432,14 +433,14 @@ def make_net(norm, depth=8, width=32, seed=0):
     layers.append(nn.Linear(d, 10))
     return nn.Sequential(*layers)
 
-def train(norm, lr, epochs=20, batch=64):
-    net = make_net(norm)
+def train(norm, lr, seed, epochs=20, batch=64):
+    net = make_net(norm, seed)
     opt = torch.optim.SGD(net.parameters(), lr=lr)
-    gen = torch.Generator().manual_seed(0)
+    gen = torch.Generator().manual_seed(seed)
     for _ in range(epochs):
         net.train()
         for idx in torch.randperm(len(Xtr), generator=gen).split(batch):
-            if len(idx) < 2:                  # batch norm cannot normalize one example
+            if len(idx) < 2:
                 continue
             opt.zero_grad()
             F.cross_entropy(net(Xtr[idx]), ytr[idx]).backward()
@@ -448,26 +449,27 @@ def train(norm, lr, epochs=20, batch=64):
     with torch.no_grad():
         return F.cross_entropy(net(Xtr), ytr).item(), (net(Xte).argmax(1) == yte).float().mean().item()
 
-print(f"{'norm':>6} {'lr':>5} {'train loss':>11} {'test acc':>9}")
+seeds = range(5)
+print(f"{'norm':>6} {'lr':>5} {'train loss':>11} {'test acc':>9} {'min acc':>8} {'max acc':>8}")
 for norm in ["none", "batch", "layer"]:
     for lr in [0.05, 0.5]:
-        loss_, acc = train(norm, lr)
-        print(f"{norm:>6} {lr:>5} {loss_:>11.3f} {acc:>9.3f}")
+        res = np.array([train(norm, lr, seed) for seed in seeds])      # one row per seed
+        print(f"{norm:>6} {lr:>5} {res[:, 0].mean():>11.3f} {res[:, 1].mean():>9.3f} {res[:, 1].min():>8.3f} {res[:, 1].max():>8.3f}")
 ```
 
 Output:
 
 ```text
-  norm    lr  train loss  test acc
-  none  0.05       2.300     0.146
-  none   0.5       1.001     0.644
- batch  0.05       0.040     0.970
- batch   0.5       0.079     0.946
- layer  0.05       0.113     0.948
- layer   0.5       0.381     0.835
+  norm    lr  train loss  test acc  min acc  max acc
+  none  0.05       2.299     0.175    0.102    0.263
+  none   0.5       0.884     0.647    0.576    0.713
+ batch  0.05       0.041     0.969    0.961    0.976
+ batch   0.5       0.226     0.925    0.807    0.978
+ layer  0.05       0.072     0.965    0.948    0.974
+ layer   0.5       0.661     0.719    0.513    0.852
 ```
 
-Without normalization at learning rate 0.05 the loss stays at ln 10 = 2.30 (chance), and even at 0.5 it reaches only 64%. With batch norm the same network trains at both rates. Layer norm also fixes the training at 0.05 but is worse than batch norm here, and worse at the large rate; on plain MLPs and CNNs batch norm usually wins when batches are large, and layer norm earns its place where batch statistics are unavailable or unreliable (sequences, small batches, autoregressive generation). This is one small experiment on one dataset: treat it as a demonstration of the effect, not a ranking.
+Without normalization at learning rate 0.05 the loss stays at ln 10 = 2.30 (chance level: 17% mean test accuracy over 5 seeds), and even at 0.5 it reaches only 65% on average. With batch norm the same network trains at both rates: 97% at 0.05 and 92% on average at 0.5, a learning rate ten times larger, though one of the five seeds at 0.5 stays at 81%. Layer norm matches batch norm at 0.05 (96.5% against 96.9%, a difference far smaller than the spread between seeds), so this experiment does not rank the two there. At 0.5 layer norm does clearly worse here (72% on average, 51% to 85%), so in this experiment only batch norm tolerates the ten times larger rate. On plain MLPs and CNNs batch norm usually wins when batches are large, and layer norm earns its place where batch statistics are unavailable or unreliable (sequences, small batches, autoregressive generation). This is one small experiment on one dataset with five seeds: treat it as a demonstration of the effect, not a ranking.
 
 ## Common mistakes
 
@@ -484,15 +486,15 @@ Without normalization at learning rate 0.05 the loss stays at ln 10 = 2.30 (chan
 - Batch norm has two modes: batch statistics in training, running averages in evaluation (momentum 0.1, unbiased variance for the running estimate). Layer norm has one.
 - Batch norm couples the examples in a batch and needs large enough batches; layer norm does not, which is why Transformers use it (or RMSNorm).
 - A bias before batch norm is redundant, and normalization makes a layer invariant to the scale of its weights.
-- With normalization an 8-layer network that did not train at all in this chapter's experiment trained well, and tolerated a ten times larger learning rate.
+- With normalization an 8-layer network that did not train at all in this chapter's experiment trained well with batch norm (and with layer norm at the smaller rate), and batch norm tolerated a ten times larger learning rate. Averaged over seeds, the batch-versus-layer difference at the small rate is within noise.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## References
 
-- Ioffe, S. and Szegedy, C. (2015). Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. ICML. arXiv:1502.03167.
-- Ba, J. L., Kiros, J. R. and Hinton, G. E. (2016). Layer Normalization. arXiv:1607.06450.
-- Zhang, B. and Sennrich, R. (2019). Root Mean Square Layer Normalization. NeurIPS. arXiv:1910.07467.
-- Santurkar, S., Tsipras, D., Ilyas, A. and Madry, A. (2018). How Does Batch Normalization Help Optimization? NeurIPS. arXiv:1805.11604.
-- Xiong, R. et al. (2020). On Layer Normalization in the Transformer Architecture. ICML. arXiv:2002.04745.
-- Géron, A. (2025). Hands-On Machine Learning with Scikit-Learn and PyTorch. O'Reilly. Chapters on training deep networks.
+- Ioffe, S. and Szegedy, C. (2015). Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. ICML. arXiv:1502.03167. https://arxiv.org/abs/1502.03167
+- Ba, J. L., Kiros, J. R. and Hinton, G. E. (2016). Layer Normalization. arXiv:1607.06450. https://arxiv.org/abs/1607.06450
+- Zhang, B. and Sennrich, R. (2019). Root Mean Square Layer Normalization. NeurIPS. arXiv:1910.07467. https://arxiv.org/abs/1910.07467
+- Santurkar, S., Tsipras, D., Ilyas, A. and Madry, A. (2018). How Does Batch Normalization Help Optimization? NeurIPS. arXiv:1805.11604. https://arxiv.org/abs/1805.11604
+- Xiong, R. et al. (2020). On Layer Normalization in the Transformer Architecture. ICML. arXiv:2002.04745. https://arxiv.org/abs/2002.04745
+- Géron, A. (2025). Hands-On Machine Learning with Scikit-Learn and PyTorch. O'Reilly. Chapter 11, "Training Deep Neural Networks".

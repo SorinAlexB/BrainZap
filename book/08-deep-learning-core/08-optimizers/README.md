@@ -26,7 +26,9 @@ Notation: θ is the parameter vector, g_t the mini-batch gradient at step t (t =
 
 ### SGD, momentum and Nesterov
 
-Plain SGD is θ ← θ − η g_t. The mini-batch gradient is an unbiased estimate of the full gradient whose variance falls like 1/B for batch size B ([2.15](../../02-math-foundations/15-gradient-descent/README.md)); the noise is why a fixed η never settles exactly at a minimum and why schedules that decay η help ([8.11](../11-training-recipes-and-debugging/README.md)).
+Plain SGD is θ ← θ − η g_t. The mini-batch gradient is an unbiased estimate of the full gradient whose variance falls like 1/B for batch size B (derived below and checked in Step 7); the noise is why a fixed η never settles exactly at a minimum and why schedules that decay η help ([8.11](../11-training-recipes-and-debugging/README.md)).
+
+**Why 1/B.** Let gᵢ be the gradient of example i's loss, ḡ = (1/n) Σ gᵢ the full gradient and σ² = (1/n) Σ ‖gᵢ − ḡ‖² the per-example variance (total over coordinates). A mini-batch draws B indices i₁, ..., i_B independently and uniformly (sampling with replacement) and averages: ĝ = (1/B) Σₖ g_{iₖ}. Each term has mean ḡ, so E[ĝ] = ḡ (unbiased). The terms are independent, so their variances add, and the 1/B in front of the sum squares to 1/B²: E‖ĝ − ḡ‖² = B σ² / B² = σ²/B. The noise standard deviation therefore falls like 1/√B: halving it takes four times the batch. Real data loaders sample *without* replacement (one epoch is a shuffled pass); the draws are then slightly negatively correlated and the variance becomes (σ²/B) · (n − B)/(n − 1), which is below σ²/B and reaches 0 when B = n (the batch is the whole dataset). For B much smaller than n the factor is close to 1, so σ²/B is the right rule of thumb.
 
 PyTorch writes momentum with a buffer b and coefficient β (default `dampening` 0):
 
@@ -106,11 +108,11 @@ For Adam they are not. With L2, the term λθ enters m and v and is divided by �
 θ_t = (1 − ηλ) θ_(t−1) − η m̂_t / (√v̂_t + ε)        (m̂, v̂ computed from the data gradient only)
 ```
 
-PyTorch's `AdamW` multiplies λ by the learning rate as written here (default λ = 0.01); the paper multiplies it by the schedule multiplier only. In PyTorch's `Adam`, `SGD`, `RMSprop` and `Adagrad`, `weight_decay` is the L2 version.
+PyTorch's `AdamW` multiplies λ by the learning rate as written here (default λ = 0.01); the paper multiplies it by the schedule multiplier only. In PyTorch's `Adam`, `SGD`, `RMSprop` and `Adagrad`, `weight_decay` is the L2 version (unless you pass `decoupled_weight_decay=True` to `Adam`, which makes it AdamW).
 
 ### Which one to use
 
-There is no universal winner, and benchmarks that compare optimizers at a single learning rate mostly measure the learning rate. Common practice (as of 2026): AdamW for Transformers and most new architectures; SGD with momentum 0.9 (often Nesterov) for convolutional networks on images, where it often generalizes as well or better ([Wilson et al. 2017](#references)). All of them need a tuned learning rate and usually a schedule ([8.11](../11-training-recipes-and-debugging/README.md)). The memory cost differs: SGD with momentum stores one extra number per parameter, Adam two, which matters when the model has billions of parameters ([Part 12](../../12-llms/18-inference-optimization/README.md)).
+There is no universal winner, and benchmarks that compare optimizers at a single learning rate mostly measure the learning rate. Common practice (as of 2026): AdamW for Transformers and most new architectures; SGD with momentum 0.9 (often Nesterov) for convolutional networks on images, where it often generalizes as well or better ([Wilson et al. 2017](#references)). All of them need a tuned learning rate and usually a schedule ([8.11](../11-training-recipes-and-debugging/README.md)). The memory cost differs: SGD with momentum stores one extra number per parameter, Adam two, which matters when the model has billions of parameters and the optimizer state is a large part of the training memory ([12.13 LoRA and PEFT](../../12-llms/13-lora-and-peft/README.md)).
 
 ## Build it
 
@@ -204,8 +206,8 @@ rotated     1000     5918      805     6562     1636
 
 Read the columns:
 
-- **Gradient descent** needs about κ steps (the rate (κ − 1)/(κ + 1) from 2.15), aligned or not.
-- **Nesterov momentum** needs 6 to 8 times fewer steps at κ ≥ 100, even with β = 0.9 not tuned for κ, and rotation does not matter: momentum treats every direction alike.
+- **Gradient descent** needs a number of steps proportional to κ (about 6κ here, for a 10⁻⁸ tolerance; the rate is (κ − 1)/(κ + 1) from 2.15), aligned or not.
+- **Nesterov momentum** needs about 5 to 8 times fewer steps at κ ≥ 100, even with β = 0.9 not tuned for κ, and rotation does not matter: momentum treats every direction alike.
 - **AdaGrad and Adam** are almost unaffected by κ when the valley is aligned with the axes: dividing each coordinate by its own gradient size undoes the bad scaling. Rotated by 30°, each coordinate mixes the steep and the flat direction, and AdaGrad falls back to gradient-descent speed. Adam slows down too, and at large κ keeps some advantage from its momentum.
 
 Real loss surfaces are neither perfectly aligned nor fully rotated. Per-parameter scaling helps most where whole groups of parameters have systematically different gradient sizes: different layers, embeddings of rare and common tokens, biases versus weights.
@@ -302,6 +304,43 @@ Expected output:
 
 Each optimizer has a good region, and they sit in different places. SGD with momentum 0.9 behaves like plain SGD with a learning rate ten times larger (compare its row with SGD's row shifted one column right), the 1/(1 − β) factor from the theory, and diverges at η = 1. Adam's best region is around 10⁻³ to 10⁻², where its step of "about η per parameter per step" is sensible for weights of size 0.1 to 1. Any comparison of optimizers that does not tune η for each is a comparison of learning rates.
 
+### Step 7: the 1/B law for mini-batch noise
+
+Check the derivation on a tiny problem: 100 per-example gradients of a one-parameter least-squares loss, and the variance of the mini-batch average over 20,000 random batches, with and without replacement:
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(0)
+n = 100
+x = rng.normal(size=n)
+y = 2 * x + rng.normal(size=n)
+g = (0 - y) * x                      # per-example gradient of (w x - y)^2 / 2 at w = 0
+sigma2 = g.var()                     # population variance (divide by n)
+trials = 20000
+print(f"full gradient {g.mean():.4f}, per-example variance {sigma2:.3f}")
+print("   B   with repl.   sigma2/B   without repl.   sigma2/B * (n-B)/(n-1)")
+for B in (1, 4, 16, 64, 100):
+    with_r = g[rng.integers(0, n, size=(trials, B))].mean(axis=1)
+    without = g[np.argsort(rng.random((trials, n)), axis=1)[:, :B]].mean(axis=1)
+    fpc = (n - B) / (n - 1)
+    print(f"{B:4d}   {with_r.var():9.4f}  {sigma2 / B:9.4f}   {without.var():12.4f}   {sigma2 / B * fpc:12.4f}")
+```
+
+Expected output:
+
+```text
+full gradient -1.9114, per-example variance 5.037
+   B   with repl.   sigma2/B   without repl.   sigma2/B * (n-B)/(n-1)
+   1      4.9349     5.0366         4.9580         5.0366
+   4      1.2453     1.2591         1.2368         1.2210
+  16      0.3140     0.3148         0.2687         0.2671
+  64      0.0785     0.0787         0.0284         0.0286
+ 100      0.0507     0.0504         0.0000         0.0000
+```
+
+With replacement the measured variance matches σ²/B to within the sampling error of 20,000 trials (about 1%). Without replacement it matches σ²/B · (n − B)/(n − 1): at B = 64 of 100 the variance is already 3 times smaller than σ²/B, and at B = n it is exactly 0, because every batch is the whole dataset. A batch 16 times larger cuts the noise standard deviation by 4 (compare B = 4 and B = 64 with replacement: 1.2453 to 0.0785).
+
 ## Use it
 
 In PyTorch you pass parameters to the optimizer and call `step()` after `backward()` ([8.5](../05-pytorch-essentials/README.md)). Two features matter in practice. **Parameter groups** give different settings to different parameters; the standard use is to exempt biases and normalization parameters from weight decay. And the optimizer's **state** holds the buffers you have just implemented, which is why checkpoints must save `optimizer.state_dict()` together with the model.
@@ -356,6 +395,7 @@ The buffers are the same; the weights agree to float32 rounding (NumPy and PyTor
 ## Summary
 
 - SGD: θ ← θ − η g. Momentum (PyTorch form): b ← β b + g, θ ← θ − η b; it multiplies the effective step by 1/(1 − β). Nesterov uses g + β b in the step.
+- Mini-batch gradient noise: variance σ²/B with replacement, times (n − B)/(n − 1) without; four times the batch halves the noise standard deviation.
 - AdaGrad divides by √(Σ g²) (steps shrink forever); RMSprop by √(EMA of g²).
 - Adam: EMAs m and v of g and g², bias-corrected by 1/(1 − βᵗ) because they start at 0; step η m̂/(√v̂ + ε), about η per coordinate and invariant to rescaling the loss. Defaults 10⁻³, 0.9, 0.999, 10⁻⁸.
 - Per-coordinate scaling fixes axis-aligned ill-conditioning, not rotated; momentum helps both.

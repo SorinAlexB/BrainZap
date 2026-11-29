@@ -38,7 +38,7 @@ for xb, yb in loader:              # 1. get a batch
 | Python ints | `torch.int64` |
 | a NumPy float array | `torch.float64` (NumPy's default) |
 
-Neural network weights are float32 by default, labels for classification losses must be int64 (`torch.long`), and mixing float64 inputs with float32 weights raises a dtype error. `torch.from_numpy(a)` shares memory with `a` (no copy), so changing one changes the other; `torch.tensor(a)` copies.
+Neural network weights are float32 by default, labels for classification losses must be int64 (`torch.long`), and passing float64 inputs to a float32 `nn.Linear` raises a dtype error (elementwise operations instead promote silently to float64). `torch.from_numpy(a)` shares memory with `a` (no copy), so changing one changes the other; `torch.tensor(a)` copies.
 
 Many operations (`view`, slicing, `transpose`, `.T`) return a **view**: a new tensor object pointing at the same memory with different shape or strides. Writing into a view writes into the original. `reshape` returns a view when it can and a copy otherwise; `.clone()` always copies.
 
@@ -242,7 +242,7 @@ batch: (64, 64) torch.float32 (64,) torch.int64
 batches per epoch: 22  training examples: 1347
 ```
 
-The last of the 22 batches has 1347 − 21·64 = 3 examples; pass `drop_last=True` to skip it. Drawing this one batch advanced the loader's random generator, so the shuffles in the next step continue from there.
+The last of the 22 batches has 1347 − 21·64 = 3 examples; pass `drop_last=True` to skip it. Creating this iterator consumed one permutation from the loader's random generator, so the shuffles in the next step continue from there.
 
 ### Step 7: the standard loop
 

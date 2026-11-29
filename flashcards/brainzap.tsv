@@ -836,7 +836,7 @@ Backward pass of dropout	Multiply the upstream gradient by the same scaled mask 
 Weight decay update	w <- (1 - eta lambda) w - eta g. Equals an L2 penalty (lambda/2)|w|^2 for SGD.	brainzap::08-deep-learning-core::10-regularization-for-deep-nets
 L2 vs decoupled weight decay in Adam	Adam(weight_decay) adds lambda w to the gradient (then rescaled); AdamW shrinks w by (1 - eta lambda) outside the adaptive step.	brainzap::08-deep-learning-core::10-regularization-for-deep-nets
 Early stopping	Stop after `patience` epochs without validation-loss improvement and restore the best weights.	brainzap::08-deep-learning-core::10-regularization-for-deep-nets
-Label smoothing target	q = (1 - eps) onehot(y) + eps/K; gradient wrt logits is softmax - q.	brainzap::08-deep-learning-core::10-regularization-for-deep-nets
+Label smoothing target	t = (1 - eps) onehot(y) + eps/K; gradient wrt logits is softmax - t.	brainzap::08-deep-learning-core::10-regularization-for-deep-nets
 Rule for data augmentation	Label-preserving transforms that resemble real test-time variation, applied to training data only.	brainzap::08-deep-learning-core::10-regularization-for-deep-nets
 Cross-entropy of a uniform prediction over K classes	ln K (2.303 for K = 10). A correctly initialized classifier starts near it.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
 Overfit-one-batch test: what should happen, and what does failure mean?	Loss goes to about 0 and accuracy to 100% on one small batch. Failure points to a wiring bug (loss inputs, shapes, optimizer) or a learning rate far off, not to a modelling problem.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
