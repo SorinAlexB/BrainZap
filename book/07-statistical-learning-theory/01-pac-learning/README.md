@@ -164,9 +164,6 @@ x=0.6370  y=1
 x=0.7295  y=1
 x=0.8133  y=1
 x=0.9128  y=1
-```
-
-```text
 337 consistent thresholds, from 0.270 to 0.606
 ```
 

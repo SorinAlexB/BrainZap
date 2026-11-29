@@ -91,7 +91,7 @@ Sections `## Why this matters`, `## Summary`, `## References` and the `Track:` l
 - **Fast.** Every README must run in under 2 minutes on a laptop CPU, and each chapter's tests in under 30 seconds. Shrink datasets and epochs; say what you'd change at full scale.
 - **Deterministic.** Seed every random source (`random`, `numpy.random.default_rng(seed)`, `torch.manual_seed`). Never print a number in the README that a rerun would change, unless you say it will vary.
 - **Every ```python block runs**, in order, in one namespace, with the chapter folder as working directory and `src/` importable. `tools/run_markdown.py` enforces this. Use ```text for output and ```bash for shell commands.
-- **Expected output** shown in the README must match what the code prints (except values explicitly marked as varying, such as timings).
+- **Expected output** shown in the README must match what the code prints (except values explicitly marked as varying, such as timings). `tools/run_markdown.py` checks this: put the output in a ```text block right after a line starting "Expected output". End a line with a parenthesis that mentions "varies" (for example `(varies)` or `(time varies)`) to skip comparing its numbers; write "Expected output for the first line" (or "first 3 lines") to compare only those lines.
 - **Module names are unique across the whole book** (CI checks). Name modules after the chapter topic: `bigo.py`, `kmeans_scratch.py`. Never `utils.py`, `helpers.py`, `main.py`, `model.py`, `data.py`, `common.py`.
 - Readable over clever. Type hints on public functions. Docstrings say what, not how.
 

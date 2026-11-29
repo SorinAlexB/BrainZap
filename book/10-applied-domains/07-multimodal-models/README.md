@@ -322,7 +322,7 @@ Expected output:
 model                                         params  accuracy
 prefix tokens (LLaVA-style)                    27238     1.000
 gated cross-attention (Flamingo-style)          8455     1.000
-prefix tokens, no position info                27078     0.432
+prefix tokens, no position info                27078     0.433
 average patches + question (late fusion)        3142     0.454
 ```
 

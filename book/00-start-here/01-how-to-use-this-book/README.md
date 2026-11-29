@@ -154,7 +154,7 @@ print(f"{score}/{len(questions)} correct, missed questions {missed}")
 Expected output:
 
 ```text
-3/6 correct, missed questions [1, 2, 3]
+2/6 correct, missed questions [0, 1, 2, 3]
 ```
 
 Take the real quiz later, from memory, and pass your own list.
@@ -242,9 +242,9 @@ for per_week in [4, 8, 12]:  # reading hours per week (sessions only, not review
 Expected output (the counts change if the roadmap changes):
 
 ```text
-Core: 136, Deep: 73
- 4 reading h/week: Fast track ~68 weeks, Full track ~105 weeks
- 8 reading h/week: Fast track ~34 weeks, Full track ~53 weeks
+Core: 137, Deep: 72
+ 4 reading h/week: Fast track ~69 weeks, Full track ~105 weeks
+ 8 reading h/week: Fast track ~35 weeks, Full track ~53 weeks
 12 reading h/week: Fast track ~23 weeks, Full track ~35 weeks
 ```
 
