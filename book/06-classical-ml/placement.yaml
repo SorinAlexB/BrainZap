@@ -1,43 +1,43 @@
-# Placement check for Part 6. Take it before reading the part. `answer` is the 0-based index.
-# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+# Placement check for Part 6. Take it before reading the part; the questions test this part's own content (the last one a prerequisite). `answer` is the 0-based index.
+# 8 or more right: take checkpoint.yaml. Fewer: read the part, starting with the chapters named in the `why` of the questions you missed.
 quiz:
-  - q: "What is the derivative of (w - 3)^2 at w = 5?"
-    choices: ["16", "8", "2", "4"]
-    answer: 3
-    why: "d/dw (w - 3)^2 = 2(w - 3) = 4. 2.9."
-  - q: "X has shape n x d and w has shape d. What is the shape of Xw?"
-    choices: ["d", "n", "n x d", "d x d"]
+  - q: "Model A has 1% training error and 14% validation error. Model B has 18% training error and 19% validation error. What is the most likely diagnosis?"
+    choices: ["A underfits; B overfits", "A overfits; B underfits", "Both overfit", "Both are well fit"]
     answer: 1
-    why: "Each of the n rows is dotted with w. 2.3."
+    why: "A large gap between training and validation error means high variance (overfitting); a high error on both means high bias (underfitting). Chapter 6.3."
+  - q: "Which method can set some coefficients exactly to zero, giving a sparse model?"
+    choices: ["Lasso (L1 penalty)", "Ridge (L2 penalty)", "Ordinary least squares", "Weighted least squares"]
+    answer: 0
+    why: "The L1 penalty has a corner at zero, so the optimum often lands on an axis; ridge only shrinks. Chapter 6.4."
+  - q: "A fraud detector flags nothing and is 99.9% accurate on data with 0.1% fraud. What does this show?"
+    choices: ["The detector is nearly perfect", "The threshold is too high but the model is fine", "The data contain no fraud at all", "Accuracy misleads on imbalanced data"]
+    answer: 3
+    why: "Predicting the majority class scores 99.9% accuracy while catching no fraud at all (recall 0). Use precision, recall or average precision. Chapter 6.6."
+  - q: "A classifier has TP = 30, FP = 10 and FN = 30. What are its precision and recall?"
+    choices: ["Precision 0.50, recall 0.75", "Precision 0.75, recall 0.75", "Precision 0.75, recall 0.50", "Precision 0.50, recall 0.50"]
+    answer: 2
+    why: "Precision = TP/(TP + FP) = 30/40 and recall = TP/(TP + FN) = 30/60. Chapter 6.6."
+  - q: "You try ten models, pick the one with the best test score and report that score as its expected accuracy on new data. What is wrong?"
+    choices: ["Choosing on the test set makes the score optimistic", "Ten models are too few to compare", "The test score is pessimistic", "Nothing, the test set is for exactly this"]
+    answer: 0
+    why: "Every choice made by looking at the test score turns the test set into a validation set. Pick on cross-validation and use the test set once. Chapters 6.6 and 6.7."
+  - q: "A k-nearest-neighbors model uses age (20 to 70) and income in dollars (20,000 to 200,000). What happens without scaling?"
+    choices: ["Age dominates the distances", "Income dominates the distances", "Both count equally", "k must be set to 1"]
+    answer: 1
+    why: "Distances add squared differences, so the feature with the larger numeric range decides who the neighbors are. Standardize first. Chapter 6.8."
+  - q: "Why does a random forest usually beat a single fully grown tree?"
+    choices: ["It prunes each tree to a single split", "It fits each tree to the previous trees' errors", "It averages many decorrelated trees", "It puts a linear model in every leaf"]
+    answer: 2
+    why: "Deep trees have low bias but high variance; averaging trees trained on different bootstrap samples and feature subsets cuts the variance. Fitting to previous errors is boosting. Chapter 6.11."
+  - q: "k-means with k = 2 is run on two interlocking crescents. What do you expect?"
+    choices: ["Each crescent is recovered exactly", "Both crescents are labeled noise", "The algorithm fails to terminate", "A straight-line cut through both crescents"]
+    answer: 3
+    why: "Nearest-center assignment splits the plane by a straight line, so k-means clusters are convex. DBSCAN or single linkage can follow crescents. Chapter 6.14."
+  - q: "A centered data set has covariance eigenvalues 4 and 1. What fraction of the variance does the first principal component explain?"
+    choices: ["50%", "80%", "25%", "400%"]
+    answer: 1
+    why: "4 / (4 + 1) = 0.8: the explained variance ratio is an eigenvalue divided by the sum of eigenvalues. Chapter 6.15."
   - q: "A disease has prevalence 2%. The test has 95% sensitivity and a 5% false-positive rate. Which is closest to P(disease | positive)?"
-    choices: ["28%", "95%", "2%", "50%"]
+    choices: ["28%", "95%", "50%", "2%"]
     answer: 0
-    why: "0.019/(0.019 + 0.98*0.05) = 0.279. Base rates matter. 3.2."
-  - q: "The mean of n = 25 iid observations has what standard error if each has standard deviation 10?"
-    choices: ["50", "10", "2", "0.4"]
-    answer: 2
-    why: "SE = sigma/sqrt(n) = 10/5 = 2. 3.7 and 3.8."
-  - q: "You see 7 heads in 10 flips. What is the maximum likelihood estimate of P(heads)?"
-    choices: ["0.07", "0.5", "0.7", "7"]
-    answer: 2
-    why: "The Bernoulli MLE is the sample proportion. 3.9."
-  - q: "What is the sigmoid function at 0?"
-    choices: ["1", "0", "0.25", "0.5"]
-    answer: 3
-    why: "1/(1 + e^0) = 1/2. It is the logistic regression link. 6.5."
-  - q: "What is the entropy of a fair coin flip?"
-    choices: ["0.5 bits", "2 bits", "0 bits", "1 bit"]
-    answer: 3
-    why: "-2 * (1/2) log2(1/2) = 1. 3.14."
-  - q: "Predictions are (1, 3, 5) for targets (1, 2, 3). What is the mean squared error?"
-    choices: ["3", "5", "5/3, about 1.67", "1"]
-    answer: 2
-    why: "Squared errors are 0, 1, 4; their mean is 5/3. 6.2."
-  - q: "You standardize features using the mean and standard deviation of the whole dataset and then split into train and test. What is the problem?"
-    choices: ["Information from the test set leaks into training", "Nothing", "Standardization needs integers", "The model becomes linear"]
-    answer: 0
-    why: "Fit preprocessing on the training split only. 5.5."
-  - q: "For a normal distribution, about what fraction of values lies within two standard deviations of the mean?"
-    choices: ["95%", "50%", "99.7%", "68%"]
-    answer: 0
-    why: "The 68-95-99.7 rule. 3.5."
+    why: "0.019 / (0.019 + 0.98 x 0.05) = 0.279. Base rates matter, which is also why precision falls on rare classes. This is Bayes' rule from chapter 3.2."

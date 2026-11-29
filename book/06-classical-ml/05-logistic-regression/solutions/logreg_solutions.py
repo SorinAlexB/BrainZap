@@ -36,27 +36,27 @@ def base_rate_check(X: np.ndarray, y: np.ndarray, C: float = 1.0) -> tuple[float
     return float(p.mean()), float(np.mean(y))
 
 
-def linear_probability_range(X: np.ndarray, y: np.ndarray) -> tuple[float, float]:
+def linear_probability_range(X_raw: np.ndarray, y: np.ndarray) -> tuple[float, float]:
     """Exercise 2: min and max of least-squares predictions on 0/1 labels."""
-    A = np.column_stack([np.ones(len(X)), X])
-    w, *_ = np.linalg.lstsq(A, y, rcond=None)
-    pred = A @ w
+    X = np.column_stack([np.ones(len(X_raw)), X_raw])
+    w, *_ = np.linalg.lstsq(X, y, rcond=None)
+    pred = X @ w
     return float(pred.min()), float(pred.max())
 
 
-def irls(X: np.ndarray, y: np.ndarray, n_iter: int = 25) -> np.ndarray:
+def irls(X_raw: np.ndarray, y: np.ndarray, n_iter: int = 25) -> np.ndarray:
     """Exercise 3: unpenalized logistic regression by iteratively reweighted least squares.
 
     Each step solves the weighted least-squares problem
-    (A^T S A) theta = A^T S z with S = diag(p(1-p)) and z = A theta + (y - p) / (p(1-p)).
+    (X^T S X) theta = X^T S z with S = diag(p(1-p)) and z = X theta + (y - p) / (p(1-p)).
     """
-    A = np.column_stack([np.ones(len(X)), X])
-    theta = np.zeros(A.shape[1])
+    X = np.column_stack([np.ones(len(X_raw)), X_raw])
+    theta = np.zeros(X.shape[1])
     for _ in range(n_iter):
-        p = sigmoid(A @ theta)
+        p = sigmoid(X @ theta)
         s = p * (1 - p)
-        z = A @ theta + (y - p) / s
-        theta = np.linalg.solve(A.T @ (A * s[:, None]), A.T @ (s * z))
+        z = X @ theta + (y - p) / s
+        theta = np.linalg.solve(X.T @ (X * s[:, None]), X.T @ (s * z))
     return theta
 
 

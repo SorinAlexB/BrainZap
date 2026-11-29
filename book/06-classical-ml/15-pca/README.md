@@ -49,7 +49,7 @@ so w must be an eigenvector of Σ, and then the variance is wᵀΣw = λwᵀw = 
 Σ = XᵀX/(n-1) = V S Uᵀ U S Vᵀ/(n-1) = V (S²/(n-1)) Vᵀ
 ```
 
-which is an eigendecomposition: the **columns of V are the principal directions** and λⱼ = sⱼ²/(n − 1). The scores are XV = US. Libraries use the SVD of X rather than forming Σ, because squaring the data in XᵀX squares its condition number and loses precision (chapter 2.17).
+which is an eigendecomposition: the **columns of V are the principal directions** and λⱼ = sⱼ²/(n − 1). The scores are XV = US. Forming XᵀX squares the condition number (chapter 2.17), so the SVD of X is the numerically safer route; scikit-learn still forms the covariance when d is small and n is much larger than d, where that is much faster and accurate enough.
 
 **Explained variance ratio.** Total variance is the trace of Σ, Σⱼ λⱼ, the sum of the column variances. Component j explains the fraction λⱼ / Σλ. A common rule picks the smallest k whose cumulative ratio passes a threshold such as 90% or 95%.
 
@@ -227,7 +227,7 @@ PCA(0.90) picks 21 components
 raw comparison after a sign flip: False | after align_signs: True
 ```
 
-`PCA` picks its SVD routine with `svd_solver="auto"`: for large inputs where k is much smaller than the dimensions it uses a randomized SVD ([Halko et al. 2011](#references)), which is approximate but fast. Related tools: `IncrementalPCA` for data that do not fit in memory, `KernelPCA` for nonlinear structure, and `TruncatedSVD` for sparse matrices (it skips centering, which would make them dense).
+`PCA` picks its routine with `svd_solver="auto"` (scikit-learn 1.9): it forms the covariance matrix and calls `eigh` (`covariance_eigh`) when d ≤ 1,000 and n ≥ 10d, as for the digits data here; it uses a randomized SVD ([Halko et al. 2011](#references)), approximate but fast, for larger inputs with k well below the dimensions; and the full SVD otherwise. Related tools: `IncrementalPCA` for data that do not fit in memory, `KernelPCA` for nonlinear structure, and `TruncatedSVD` for sparse matrices (it skips centering, which would make them dense).
 
 PCA is often a preprocessing step. Fit it inside a pipeline so that the components are learned from training folds only:
 
@@ -257,7 +257,7 @@ Accuracy climbs with k and 40 components come within a point of all 64 pixels, b
 
 ## Common mistakes
 
-- **Not centering.** An uncentered SVD finds the direction of the mean first. Libraries center for you; your own SVD code must do it.
+- **Not centering.** An uncentered SVD mixes in the mean: when the mean is far from the origin, the first "component" just points at it. Libraries center for you; your own SVD code must do it.
 - **Not scaling features with different units.** PCA then mostly finds the column with the biggest numbers, as the wine example showed.
 - **Comparing components without handling sign.** v and −v are the same component. Align signs (or compare absolute cosine similarity) before declaring two results different.
 - **Fitting PCA on all data before cross-validation.** The components then carry information from the validation folds. Put PCA inside the pipeline.

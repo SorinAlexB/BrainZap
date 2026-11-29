@@ -35,24 +35,25 @@ def log_loss_from_logits(y: np.ndarray, z: np.ndarray) -> np.ndarray:
     return np.logaddexp(0.0, z) - np.asarray(y, float) * z
 
 
-def _augment(X: np.ndarray) -> np.ndarray:
-    X = np.asarray(X, float)
-    return np.column_stack([np.ones(len(X)), X])
+def _augment(X_raw: np.ndarray) -> np.ndarray:
+    """Design matrix X: the features with a column of ones in front."""
+    X_raw = np.asarray(X_raw, float)
+    return np.column_stack([np.ones(len(X_raw)), X_raw])
 
 
-def objective(theta: np.ndarray, X: np.ndarray, y: np.ndarray, C: float) -> float:
+def objective(theta: np.ndarray, X_raw: np.ndarray, y: np.ndarray, C: float) -> float:
     """Penalized objective J at theta = (b, w)."""
-    A = _augment(X)
-    data = float(np.sum(log_loss_from_logits(y, A @ theta)))
+    X = _augment(X_raw)
+    data = float(np.sum(log_loss_from_logits(y, X @ theta)))
     if math.isinf(C):
         return data
     return 0.5 * float(theta[1:] @ theta[1:]) + C * data
 
 
-def gradient(theta: np.ndarray, X: np.ndarray, y: np.ndarray, C: float) -> np.ndarray:
-    """Gradient of J: C * A^T (p - y) + (0, w)   (just A^T (p - y) when C = inf)."""
-    A = _augment(X)
-    g = A.T @ (sigmoid(A @ theta) - y)
+def gradient(theta: np.ndarray, X_raw: np.ndarray, y: np.ndarray, C: float) -> np.ndarray:
+    """Gradient of J: C * X^T (p - y) + (0, w)   (just X^T (p - y) when C = inf)."""
+    X = _augment(X_raw)
+    g = X.T @ (sigmoid(X @ theta) - y)
     if math.isinf(C):
         return g
     reg = theta.copy()
@@ -60,11 +61,11 @@ def gradient(theta: np.ndarray, X: np.ndarray, y: np.ndarray, C: float) -> np.nd
     return C * g + reg
 
 
-def hessian(theta: np.ndarray, X: np.ndarray, y: np.ndarray, C: float) -> np.ndarray:
-    """Hessian of J: C * A^T diag(p(1-p)) A + diag(0, 1, ..., 1)."""
-    A = _augment(X)
-    p = sigmoid(A @ theta)
-    H = A.T @ (A * (p * (1 - p))[:, None])
+def hessian(theta: np.ndarray, X_raw: np.ndarray, y: np.ndarray, C: float) -> np.ndarray:
+    """Hessian of J: C * X^T diag(p(1-p)) X + diag(0, 1, ..., 1)."""
+    X = _augment(X_raw)
+    p = sigmoid(X @ theta)
+    H = X.T @ (X * (p * (1 - p))[:, None])
     if math.isinf(C):
         return H
     R = np.eye(len(theta))
@@ -72,39 +73,39 @@ def hessian(theta: np.ndarray, X: np.ndarray, y: np.ndarray, C: float) -> np.nda
     return C * H + R
 
 
-def fit_newton(X: np.ndarray, y: np.ndarray, C: float = 1.0, max_iter: int = 50,
+def fit_newton(X_raw: np.ndarray, y: np.ndarray, C: float = 1.0, max_iter: int = 50,
                tol: float = 1e-10) -> tuple[np.ndarray, int]:
     """Newton's method (equivalently, iteratively reweighted least squares).
 
     theta <- theta - H^{-1} g. Returns (theta, iterations used).
     """
-    theta = np.zeros(np.asarray(X).shape[1] + 1)
+    theta = np.zeros(np.asarray(X_raw).shape[1] + 1)
     for it in range(1, max_iter + 1):
-        g = gradient(theta, X, y, C)
-        step = np.linalg.solve(hessian(theta, X, y, C), g)
+        g = gradient(theta, X_raw, y, C)
+        step = np.linalg.solve(hessian(theta, X_raw, y, C), g)
         theta = theta - step
         if np.max(np.abs(step)) < tol:
             return theta, it
     return theta, max_iter
 
 
-def fit_gradient_descent(X: np.ndarray, y: np.ndarray, C: float = 1.0, lr: float | None = None,
+def fit_gradient_descent(X_raw: np.ndarray, y: np.ndarray, C: float = 1.0, lr: float | None = None,
                          n_iter: int = 5000) -> tuple[np.ndarray, list[float]]:
     """Plain gradient descent on J. Returns (theta, objective before each step).
 
-    The default step 1/L uses the bound L = C * lambda_max(A^T A) / 4 + 1 on the
+    The default step 1/L uses the bound L = C * lambda_max(X^T X) / 4 + 1 on the
     Hessian's largest eigenvalue, since p(1-p) <= 1/4.
     """
-    A = _augment(X)
+    X = _augment(X_raw)
     if lr is None:
         c = 1.0 if math.isinf(C) else C
-        L = c * np.linalg.eigvalsh(A.T @ A).max() / 4 + (0.0 if math.isinf(C) else 1.0)
+        L = c * np.linalg.eigvalsh(X.T @ X).max() / 4 + (0.0 if math.isinf(C) else 1.0)
         lr = 1.0 / L
-    theta = np.zeros(A.shape[1])
-    history = [objective(theta, X, y, C)]
+    theta = np.zeros(X.shape[1])
+    history = [objective(theta, X_raw, y, C)]
     for _ in range(n_iter):
-        theta = theta - lr * gradient(theta, X, y, C)
-        history.append(objective(theta, X, y, C))
+        theta = theta - lr * gradient(theta, X_raw, y, C)
+        history.append(objective(theta, X_raw, y, C))
     return theta, history
 
 

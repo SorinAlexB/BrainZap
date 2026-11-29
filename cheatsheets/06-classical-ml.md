@@ -3,24 +3,24 @@
 ## Formulas (all symbols defined)
 - **Risk**: R(h) = E[ℓ(h(x), y)] under the unknown distribution; ERM minimizes the training average. Irreducible error for y = f(x) + ε is Var(ε); test-set standard error is about s/√m.
 - **Bias-variance**: expected squared test error = σ² (noise) + bias² + variance.
-- **Linear regression** (design matrix A): L(w) = (1/n)‖y − Aw‖²; ∇L = (2/n)Aᵀ(Aw − y); normal equations AᵀAw = Aᵀy; R² = 1 − SS_res/SS_tot. Gradient descent needs 0 < η < 2/λ_max of the Hessian (2/n)AᵀA.
-- **Ridge**: minimize ‖y − Xw‖² + α‖w‖², solution (XᵀX + αI)⁻¹Xᵀy; shrinks each principal direction by dⱼ²/(dⱼ² + α). **Lasso**: (1/2n)‖y − Xw‖² + α‖w‖₁, soft-thresholding wⱼ = S(ρⱼ, α)/zⱼ; all weights are zero for α ≥ α_max = max|xⱼᵀy|/n.
+- **Linear regression** (design matrix X, n × (d+1) with a ones column): L(w) = (1/n)‖y − Xw‖²; ∇L = (2/n)Xᵀ(Xw − y); normal equations XᵀXw = Xᵀy; R² = 1 − SS_res/SS_tot. Gradient descent needs 0 < η < 2/λ_max, where λ_max is the largest eigenvalue of the Hessian (2/n)XᵀX.
+- **Ridge**: minimize ‖y − Xw‖² + α‖w‖², solution (XᵀX + αI)⁻¹Xᵀy; shrinks each principal direction by dⱼ²/(dⱼ² + α), with dⱼ the singular values of X. **Lasso**: (1/2n)‖y − Xw‖² + α‖w‖₁, soft-thresholding wⱼ = S(ρⱼ, α)/zⱼ, with ρⱼ = (1/n)xⱼᵀ(y − X₋ⱼw₋ⱼ) and zⱼ = (1/n)‖xⱼ‖²; all weights are zero for α ≥ α_max = max|xⱼᵀy|/n.
 - **Logistic regression**: P(y = 1 | x) = σ(wᵀx + b); log-loss ℓ = log(1 + e^z) − yz; gradient Xᵀ(p − y); Hessian XᵀSX, S = diag(p(1 − p)). scikit-learn minimizes ½‖w‖² + C·Σℓᵢ (C is inverse strength).
 - **Metrics**: precision = TP/(TP+FP); recall = TP/(TP+FN); F1 is their harmonic mean; cost-optimal threshold p > c_FP/(c_FP + c_FN) for calibrated probabilities. ROC-AUC = P(random positive outscores random negative); random AP ≈ prevalence.
-- **LOOCV** for least squares = mean(((yᵢ − ŷᵢ)/(1 − hᵢ))²).
-- **Naive Bayes**: argmax_c [log P(c) + Σⱼ log P(xⱼ | c)]; multinomial θ_cj = (n_cj + α)/(N_c + αV).
+- **LOOCV** for least squares = mean(((yᵢ − ŷᵢ)/(1 − hᵢ))²), with hᵢ the i-th diagonal entry of the hat matrix X(XᵀX)⁻¹Xᵀ.
+- **Naive Bayes**: argmax_c [log P(c) + Σⱼ log P(xⱼ | c)]; multinomial θ_cj = (n_cj + α)/(N_c + αV), with n_cj the count of word j in class c, N_c the total word count in class c, and V the vocabulary size.
 - **Trees**: impurity decrease I(parent) − (n_L/n)I(L) − (n_R/n)I(R); Gini 1 − Σp_k², entropy −Σp_k log₂ p_k; cost-complexity R(T) + α|leaves(T)|.
 - **Forests**: variance of an average of B trees with correlation ρ is ρσ² + (1 − ρ)σ²/B; about 63.2% distinct rows per bootstrap, about 36.8% of trees have a row out of bag.
 - **Boosting**: F_M = F₀ + ν·Σ hₘ, hₘ fit to pseudo-residuals rᵢ = −∂L/∂F; log-loss leaf value = Σ(y − p)/Σ p(1 − p).
 - **SVM**: margin width 2/‖w‖; soft margin ½‖w‖² + C Σ max(0, 1 − yᵢf(xᵢ)); f(x) = Σ αᵢyᵢK(xᵢ, x) + b.
 - **Clustering**: inertia Σ‖xᵢ − μ_c(i)‖²; silhouette s = (b − a)/max(a, b).
 - **PCA**: X = USVᵀ (centered), λⱼ = sⱼ²/(n − 1), scores US.
-- **t-SNE**: minimize KL(P‖Q), gradient 4Σ(p_ij − q_ij)(yᵢ − yⱼ)/(1 + ‖yᵢ − yⱼ‖²). **Isolation forest**: s = 2^(−E[h]/c(ψ)).
-- **Time series**: ARIMA(p, d, q) is ARMA on the d-times differenced series; forecast error variance σ² Σ ψⱼ².
+- **t-SNE**: minimize KL(P‖Q), gradient 4Σ(p_ij − q_ij)(yᵢ − yⱼ)/(1 + ‖yᵢ − yⱼ‖²). **Isolation forest**: s = 2^(−E[h]/c(ψ)), with E[h] the mean path length and c(ψ) the expected path length for a subsample of ψ points.
+- **Time series**: ARIMA(p, d, q) is ARMA on the d-times differenced series; forecast error variance σ² Σ ψⱼ², with ψⱼ the MA(∞) weights.
 
 ## Use X when
 - Always: a baseline first; split once; every data-dependent step inside a `Pipeline`; choose the threshold by minimizing cost on out-of-fold predictions.
-- Solve least squares with QR or SVD, not (AᵀA)⁻¹. Lasso when the truth is sparse, ridge when it is dense, elastic net for correlated groups.
+- Solve least squares with QR or SVD, not (XᵀX)⁻¹. Lasso when the truth is sparse, ridge when it is dense, elastic net for correlated groups.
 - Class imbalance or rare anomalies: precision-recall and average precision; ROC-AUC ignores the base rate. Probabilities matter: log-loss, Brier, ECE.
 - CV: k = 5 or 10, stratified for classification; grid search for one or two knobs, random search for more; simplest setting within one SE.
 - kNN with standardized features and k from CV; Naive Bayes when data is small; trees for rule-like readable models; random forests for little tuning; gradient boosting (small ν, early stopping) for best tabular accuracy.
@@ -28,7 +28,7 @@
 - Anomalies: isolation forest as tabular default; LOF near dense regions; median/MAD over z-scores.
 - Recommender: start with μ + b_u + b_i, ALS or SGD factorization, report a popularity baseline.
 - Time series: split by time, rolling-origin backtests, beat seasonal naive, report MASE.
-- Importance: permutation importance (check against MDI); SHAP via tree-specific algorithm for large d.
+- Importance: permutation importance on held-out data (not MDI, which favors high-cardinality features); group correlated features; SHAP via a tree-specific algorithm for large d.
 
 ## Pitfalls
 - More data reduces variance, not bias. Both errors high and close means bias; a large gap means variance.

@@ -90,7 +90,7 @@ def test_newton_leaf_value_minimizes_leaf_loss_approximately():
     grid = np.linspace(-3, 3, 6001)
     losses = [log_loss_from_logits(y, f + g) for g in grid]
     exact = grid[int(np.argmin(losses))]
-    assert abs(gamma - exact) < 0.5          # one Newton step lands near the optimum
+    assert abs(gamma - exact) < 0.15          # one Newton step lands near the optimum
     assert log_loss_from_logits(y, f + gamma) < log_loss_from_logits(y, f)
 
 

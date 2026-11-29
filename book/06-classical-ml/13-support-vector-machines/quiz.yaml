@@ -9,25 +9,25 @@ quiz:
     answer: 2
     why: "Hinge loss max(0, 1 - 1.7) = 0, and complementary slackness forces alpha = 0 for points strictly outside the margin. Such points do not affect the solution."
   - q: "You increase C in a soft-margin SVM. What typically happens?"
-    choices: ["Violations get more expensive, so the margin narrows and the model can overfit", "The margin widens and more points become support vectors", "Nothing changes for separable data or otherwise", "The kernel becomes smoother"]
+    choices: ["The margin narrows and the model can overfit", "The margin widens and more points become support vectors", "The margin stays put and only the intercept moves", "The kernel becomes smoother and the model simpler"]
     answer: 0
-    why: "C multiplies the total hinge loss. Larger C means the optimizer accepts a smaller margin to reduce violations: lower bias, higher variance."
+    why: "Violations get more expensive. C multiplies the total hinge loss. Larger C means the optimizer accepts a smaller margin to reduce violations: lower bias, higher variance."
   - q: "Why can SVMs use kernels at all?"
-    choices: ["Because hinge loss is convex", "Because support vectors are sparse", "Because the primal has no constraints", "Because in the dual problem and in the decision function the data appear only through inner products x_i . x_j"]
+    choices: ["The hinge loss is convex", "The support vectors are sparse", "The primal problem has no constraints", "The data enter the dual only through inner products"]
     answer: 3
-    why: "Replacing every inner product by K(x, z) = phi(x).phi(z) is exactly training in feature space. Sparsity and convexity are nice properties, but not what makes the trick possible."
+    why: "In the dual and in the decision function the data appear only as inner products x_i . x_j. Replacing every inner product by K(x, z) = phi(x).phi(z) is exactly training in feature space. Sparsity and convexity are nice properties, but not what makes the trick possible."
   - q: "An RBF SVM gets 100% training accuracy and 80% test accuracy, and almost every training point is a support vector. What should you try first?"
-    choices: ["Increase gamma", "Decrease gamma (and/or C)", "Remove feature scaling", "Switch to a degree-10 polynomial kernel"]
+    choices: ["Increase gamma to widen each influence", "Decrease gamma to smooth the boundary", "Remove feature scaling to keep raw distances", "Switch to a degree-10 polynomial kernel"]
     answer: 1
     why: "Large gamma makes each support vector's influence very local, so the boundary wraps individual points: overfitting. A smaller gamma gives a smoother boundary; smaller C also regularizes."
   - q: "Which statement about scikit-learn's LinearSVC default settings is true?"
-    choices: ["It uses the RBF kernel", "It minimizes the squared hinge loss and also penalizes the intercept", "It is identical to SVC(kernel='linear')", "It outputs calibrated probabilities"]
+    choices: ["It uses the RBF kernel by default", "It uses squared hinge loss and penalizes the intercept", "It is identical to SVC(kernel='linear')", "It outputs calibrated probabilities directly"]
     answer: 1
     why: "LinearSVC defaults to loss='squared_hinge' and treats the intercept as a regularized weight (intercept_scaling), so it differs slightly from SVC(kernel='linear'), which solves the standard hinge-loss problem."
   - q: "In the SVM dual, a point has alpha = C. Where can it be?"
-    choices: ["Inside the margin or misclassified (y*f(x) <= 1)", "Only exactly on the margin", "Only outside the margin on the correct side", "Anywhere; alpha says nothing about position"]
+    choices: ["Inside the margin or misclassified", "Only exactly on the margin", "Only outside the margin on the correct side", "Anywhere, since alpha says nothing about position"]
     answer: 0
-    why: "alpha = C means the slack may be positive: the point is on or inside the margin, possibly on the wrong side. Points exactly on the margin usually have 0 < alpha < C."
+    why: "That means y*f(x) <= 1. alpha = C means the slack may be positive: the point is on or inside the margin, possibly on the wrong side. Points exactly on the margin usually have 0 < alpha < C."
 cards:
   - front: "Soft-margin SVM primal (hinge form)"
     back: "minimize 0.5*||w||^2 + C * sum_i max(0, 1 - y_i (w.x_i + b))"

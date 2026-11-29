@@ -1,51 +1,88 @@
-# Checkpoint for Part 6. Take it from memory after the part. `answer` is the 0-based index.
-# 10 or more right: go on. Fewer: reread the chapters named in each `why`.
+# Checkpoint for Part 6: 21 questions, one per chapter, taken from memory after the part. `answer` is the 0-based index.
+# Questions 1-15 cover the Core chapters; questions 16-21 (marked "(Deep track)") cover the six Deep chapters 6.9, 6.13, 6.16, 6.17, 6.18 and 6.19.
+# Fast track: 12 or more of questions 1-15 is a pass. Whole part: 17 or more of 21 is a pass. Otherwise reread the chapters named in the `why` of the questions you missed.
 quiz:
-  - q: "Fit y = w x with no intercept to the points (1, 2), (2, 4), (3, 5) by least squares. What is w?"
-    choices: ["25/14, about 1.79", "11/3", "2", "5/3"]
-    answer: 0
-    why: "w = sum(x y)/sum(x^2) = (2 + 8 + 15)/14 = 25/14. 6.2."
-  - q: "A model has very low training error and much higher validation error. What is this, and what helps?"
-    choices: ["Data leakage; remove the test set", "Nothing; this is normal", "Underfitting (high bias); a bigger model", "Overfitting (high variance); more data, simpler model or regularization"]
-    answer: 3
-    why: "A large gap between training and validation error signals variance. 6.3."
-  - q: "For the same data and no intercept, ridge with penalty lambda = 14 gives which weight?"
-    choices: ["0", "25/28, about 0.89", "25/42", "25/14"]
-    answer: 1
-    why: "Ridge: w = sum(x y)/(sum(x^2) + lambda) = 25/(14 + 14). It shrinks the OLS value. 6.4."
-  - q: "What distinguishes lasso (L1) from ridge (L2) regularization?"
-    choices: ["L2 gives sparse models", "L1 never shrinks coefficients", "L1 can set coefficients exactly to zero, giving sparse models", "They are identical"]
+  - q: "Why is a model's training error an optimistic estimate of its error on new data?"
+    choices: ["Training uses a smaller loss than testing", "Training rows are always noisier", "The parameters were chosen to fit those very rows", "New data always follow another distribution"]
     answer: 2
-    why: "The L1 penalty has a corner at zero. 6.4."
-  - q: "A logistic regression coefficient is 0.69. By what factor does a one-unit increase in that feature multiply the odds?"
-    choices: ["Exactly 0.5", "About 1.69", "About 0.69", "About 2 (e^0.69)"]
+    why: "Fitting selects parameters that happen to suit the training sample, noise included, so the error on fresh rows is higher on average. This is why a held-out set is needed. Chapter 6.1."
+  - q: "Fit y = w x with no intercept to the points (1, 2), (2, 4), (3, 5) by least squares. What is w?"
+    choices: ["25/14", "11/3", "2", "5/3"]
+    answer: 0
+    why: "w = sum(x y) / sum(x^2) = (2 + 8 + 15) / 14 = 25/14. Chapter 6.2."
+  - q: "A model has training error 2% and validation error 15%. What is the most likely problem and fix?"
+    choices: ["Underfitting; use a bigger model", "Overfitting; add data or regularize", "Leakage; discard the test set", "Noise; nothing can help"]
+    answer: 1
+    why: "A large gap between training and validation error signals high variance. More data, a simpler model or regularization narrow it. Chapter 6.3."
+  - q: "For the same data and no intercept, ridge with penalty lambda = 14 gives which weight?"
+    choices: ["0", "25/42", "25/14", "25/28"]
     answer: 3
-    why: "The coefficient is a change in log-odds, and exp(0.69) is about 1.99. 6.5."
+    why: "Ridge: w = sum(x y) / (sum(x^2) + lambda) = 25 / (14 + 14), which shrinks the least-squares value 25/14 toward 0. Chapter 6.4."
+  - q: "A logistic regression coefficient is 0.69. By what factor does a one-unit increase in that feature multiply the odds?"
+    choices: ["About 2", "Exactly 0.5", "About 1.69", "About 0.69"]
+    answer: 0
+    why: "The coefficient is a change in log-odds, and exp(0.69) is about 1.99. Chapter 6.5."
   - q: "A classifier has TP = 40, FP = 10, FN = 20, TN = 930. Which is correct?"
     choices: ["Precision 0.67, recall 0.80, F1 0.73", "Precision 0.97, recall 0.67, F1 0.80", "Precision 0.80, recall 0.67, F1 0.73", "Precision 0.80, recall 0.80, F1 0.80"]
     answer: 2
-    why: "Precision = 40/50, recall = 40/60, F1 = 2PR/(P + R) = 0.727. Accuracy (0.97) hides the 20 misses. 6.6."
-  - q: "With 5-fold cross-validation on 1000 samples, how many samples does each model train on?"
-    choices: ["1000", "500", "800", "200"]
-    answer: 2
-    why: "Each fold holds out 200 samples and the other 4 folds (800) train. 6.7."
+    why: "Precision = 40/50, recall = 40/60, F1 = 2PR/(P + R) = 0.727. Accuracy (0.97) hides the 20 misses. Chapter 6.6."
+  - q: "You tune hyperparameters with 5-fold cross-validation and report the best cross-validation score as your final estimate. What is wrong?"
+    choices: ["Cross-validation cannot be used for tuning", "The best of many noisy scores is biased upward", "Five folds are too few to tune with", "The score should come from the training folds"]
+    answer: 1
+    why: "Selecting the maximum of noisy estimates picks partly lucky settings. Use nested cross-validation or a test set touched once. Chapter 6.7."
+  - q: "Why does feature scaling matter for k-nearest neighbors?"
+    choices: ["Scaling makes the decision boundary linear", "It speeds up the search but changes no prediction", "Scaling lowers the best k", "Large-range features dominate the distances"]
+    answer: 3
+    why: "Nearness is computed from raw differences, so the feature with the largest numeric range decides who the neighbors are. Chapter 6.8."
   - q: "A decision-tree node holds 6 examples of class A and 2 of class B. What is its Gini impurity?"
     choices: ["0.375", "0.25", "0.5", "0.75"]
     answer: 0
-    why: "1 - (0.75^2 + 0.25^2) = 1 - 0.625. A pure node has impurity 0. 6.10."
+    why: "1 - (0.75^2 + 0.25^2) = 1 - 0.625 = 0.375. A pure node has impurity 0. Chapter 6.10."
   - q: "In a random forest each tree is trained on a bootstrap sample of n rows. About what fraction of rows is left out of a given tree (its out-of-bag rows)?"
-    choices: ["About 37%", "About 10%", "Exactly 50%", "About 63%"]
-    answer: 0
-    why: "P(row never drawn) = (1 - 1/n)^n, which tends to 1/e = 0.368. Averaging many decorrelated trees lowers variance. 6.11."
+    choices: ["About 10%", "About 50%", "About 37%", "About 63%"]
+    answer: 2
+    why: "P(row never drawn) = (1 - 1/n)^n, which tends to 1/e = 0.368. Chapter 6.11."
   - q: "What does each new tree in gradient boosting with squared error fit?"
-    choices: ["The original targets again", "The residuals (negative gradient of the loss) of the current ensemble", "The predictions of the previous tree", "A random subset of the features only"]
+    choices: ["The original targets again", "The residuals of the current ensemble", "The previous tree's predictions", "A random subset of the features"]
     answer: 1
-    why: "Boosting adds weak learners stagewise, each step a gradient step in function space. 6.12."
+    why: "Boosting adds weak learners stagewise; for squared error the negative gradient of the loss is the residual y - F. Chapter 6.12."
+  - q: "Two runs of k-means with different random starts end with different inertia. What does this show?"
+    choices: ["The data have no clusters", "k-means++ is required to converge", "One of the runs has a bug", "Lloyd's algorithm finds only a local minimum"]
+    answer: 3
+    why: "Each step cannot increase the inertia, but the objective is not convex, so the end point depends on the start. Use several starts or k-means++. Chapter 6.14."
   - q: "A centered data set has covariance eigenvalues 4 and 1. What fraction of variance does the first principal component explain?"
     choices: ["50%", "25%", "80%", "400%"]
     answer: 2
-    why: "4/(4 + 1) = 0.8. The principal components are the eigenvectors of the covariance matrix. 6.15."
-  - q: "Why is feature scaling important for k-nearest neighbors?"
-    choices: ["It removes the need for training data", "k-NN has no distances", "Scaling lowers k", "Distances are dominated by features with large numeric ranges"]
+    why: "4 / (4 + 1) = 0.8. The principal components are the eigenvectors of the covariance matrix. Chapter 6.15."
+  - q: "Two columns are near-copies and a forest uses both. What does single-column permutation importance say about each?"
+    choices: ["Each understates what the pair is worth", "Each overstates what the pair is worth", "One gets all the importance, the other none", "Each equals the importance of the pair"]
+    answer: 0
+    why: "When one copy is shuffled the other still carries the information, so the error grows less than if both were lost. Shuffle them together as a group. Chapter 6.20."
+  - q: "Where should the decision threshold be chosen, and what is it when a miss costs 3 and a false alarm costs 1?"
+    choices: ["On the test set, 0.25", "On out-of-fold predictions, 0.25", "On out-of-fold predictions, 0.75", "On the test set, 0.5"]
+    answer: 1
+    why: "Flag when p c_FN >= (1 - p) c_FP, that is p >= 1/(3 + 1) = 0.25. Choosing it on the test set would turn that set into a validation set. Chapter 6.21."
+  - q: "(Deep track) A word never appears in the spam training emails. Without smoothing, what happens to a new email that contains it?"
+    choices: ["The word is ignored in the product", "The email is classified as spam", "The classifier raises an error", "Its spam likelihood becomes zero"]
     answer: 3
-    why: "k-NN's notion of nearness depends entirely on the feature scales. 6.8."
+    why: "Naive Bayes multiplies per-word probabilities, so one zero wipes out the product whatever the other words say. Laplace smoothing adds a pseudo-count to avoid it. Chapter 6.9."
+  - q: "(Deep track) A training point has dual variable alpha = 0 in a soft-margin SVM. What does that say?"
+    choices: ["It lies outside the margin and does not affect the solution", "It is misclassified", "It lies exactly on the margin", "It is an outlier the optimizer removed"]
+    answer: 0
+    why: "Complementary slackness gives alpha = 0 for points strictly outside the margin; only support vectors (alpha > 0) define the classifier. Chapter 6.13."
+  - q: "(Deep track) In a t-SNE plot, cluster A looks three times wider than cluster B. What does that tell you?"
+    choices: ["A has three times the variance", "A has three times as many points", "Very little about their true spreads", "The perplexity was too low"]
+    answer: 2
+    why: "Perplexity calibration gives each point the same effective neighbor count, so cluster sizes and between-cluster distances are not preserved. Chapter 6.16."
+  - q: "(Deep track) Anomalies are 0.5% of the data. Why report average precision rather than accuracy?"
+    choices: ["Accuracy is undefined for imbalanced data", "Predicting all normal already scores 99.5%", "Average precision ignores false positives", "Accuracy rewards flagging every point"]
+    answer: 1
+    why: "Accuracy cannot tell a useful detector from one that never flags anything; average precision measures how many flags are real anomalies. Chapter 6.17."
+  - q: "(Deep track) A recommender has the lowest test RMSE but loses to 'recommend the most popular items' on precision@10. What is the most likely reason?"
+    choices: ["The RMSE computation has a bug", "The popularity model is overfitting", "Precision@10 is too noisy to use", "Which items get rated is itself a signal"]
+    answer: 3
+    why: "Ratings are missing not at random: users choose what to rate, and a model trained only on rating values ignores that, while popularity uses it. Chapter 6.18."
+  - q: "(Deep track) You tune a forecasting model with shuffled 5-fold cross-validation. Why is the estimate wrong for production?"
+    choices: ["Training rows come after some test rows", "Shuffling changes the mean of the series", "The folds are too small to tune on", "Time series cannot be cross-validated"]
+    answer: 0
+    why: "Production forecasts the future from the past. Use time-ordered folds such as a rolling-origin backtest. Chapter 6.19."

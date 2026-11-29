@@ -1,21 +1,21 @@
 # Self-check for chapter 6.14. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why does Lloyd's k-means algorithm always terminate?"
-    choices: ["Because the inertia is convex in the centers", "Because k-means++ guarantees convergence", "Because the centers are data points", "Because each step cannot increase the inertia and there are finitely many assignments"]
+    choices: ["The inertia is convex in the centers", "k-means++ seeding guarantees convergence", "The centers are always data points", "Each step cannot increase the inertia"]
     answer: 3
-    why: "The assign step and the mean-update step each minimize the inertia over one block of variables, so it never increases, and it can only visit finitely many assignments. The objective is not convex, which is why the result is only a local minimum."
+    why: "There are only finitely many assignments, and each step cannot increase the inertia. The assign step and the mean-update step each minimize the inertia over one block of variables, so it never increases, and it can only visit finitely many assignments. The objective is not convex, which is why the result is only a local minimum."
   - q: "k-means with k = 2 is run on two interlocking crescent shapes. What do you expect?"
-    choices: ["It recovers both crescents", "It labels the crescents as noise", "It splits the plane by a straight line, cutting both crescents", "It fails to converge"]
+    choices: ["It recovers both crescents", "It labels the crescents as noise", "It cuts both crescents with a line", "It fails to converge on non-convex shapes"]
     answer: 2
-    why: "Nearest-center assignment makes the boundary the perpendicular bisector of the two centers, so k-means clusters are convex. DBSCAN or single linkage can follow the crescents."
+    why: "The plane is split by a straight line. Nearest-center assignment makes the boundary the perpendicular bisector of the two centers, so k-means clusters are convex. DBSCAN or single linkage can follow the crescents."
   - q: "In k-means++ seeding, how is each new center chosen?"
     choices: ["The point farthest from all current centers", "At random with probability proportional to the squared distance to the nearest current center", "Uniformly at random", "The mean of the remaining points"]
     answer: 1
     why: "D(x)^2 sampling favours uncovered regions but stays random, so an isolated outlier is not always picked, unlike the deterministic farthest-point rule."
   - q: "Inertia decreases from k = 4 to k = 5. Is k = 5 therefore better?"
-    choices: ["Not necessarily: inertia always decreases (or stays equal) as k grows, reaching 0 at k = n", "Yes, lower inertia is always better", "No, inertia should increase with k", "Only if the silhouette also decreases"]
+    choices: ["Not necessarily", "Yes, lower inertia always means a better clustering", "No, inertia should increase with k", "Only if the silhouette also decreases"]
     answer: 0
-    why: "More centers can always fit at least as well, so inertia alone cannot choose k. Look for an elbow, the silhouette, stability, or usefulness."
+    why: "Inertia always decreases (or stays equal) as k grows, reaching 0 at k = n. More centers can always fit at least as well, so inertia alone cannot choose k. Look for an elbow, the silhouette, stability, or usefulness."
   - q: "In DBSCAN with min_samples = 5, a point has 3 neighbours within eps (itself included) and one of them is a core point. What is it?"
     choices: ["A border point, assigned to that core point's cluster", "A core point", "Noise", "Its own cluster"]
     answer: 0
@@ -25,7 +25,7 @@ quiz:
     answer: 1
     why: "Single linkage uses the minimum pairwise distance, so one close pair is enough to merge two clusters. That follows curved shapes but also chains through noise."
   - q: "A point has silhouette s = -0.4. What does that suggest?"
-    choices: ["It is well clustered", "It is noise", "It is on average closer to the points of another cluster than to its own", "The clustering has 4 clusters"]
+    choices: ["It is well clustered", "It is noise", "It is nearer another cluster than its own", "The clustering has too many clusters"]
     answer: 2
     why: "s = (b - a)/max(a, b) is negative exactly when a > b: the mean distance to its own cluster exceeds the mean distance to the nearest other cluster."
 cards:

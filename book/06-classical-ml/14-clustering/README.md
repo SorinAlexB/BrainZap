@@ -55,13 +55,15 @@ Start with n singleton clusters. Repeat n − 1 times: merge the two clusters A 
 | single | min over a ∈ A, b ∈ B of d(a, b) | long chains, arbitrary shapes; sensitive to noise bridges |
 | complete | max over pairs | compact clusters of similar diameter |
 | average | mean over all pairs | in between |
-| Ward | increase in total within-cluster sum of squares caused by the merge | compact, k-means-like clusters |
+| Ward | merge the pair whose union least increases the within-cluster sum of squares (ΔSSE) | compact, k-means-like clusters |
 
 After a merge we need the distance from the new cluster A∪B to every other cluster C. The **Lance-Williams** formulas give it from the old distances without touching the points: single uses min(d(A,C), d(B,C)), complete uses max, average uses the size-weighted mean (|A|·d(A,C) + |B|·d(B,C)) / (|A| + |B|), and Ward on squared distances uses
 
 ```text
 d²(A∪B, C) = [ (|A|+|C|)·d²(A,C) + (|B|+|C|)·d²(B,C) - |C|·d²(A,B) ] / (|A|+|B|+|C|)
 ```
+
+SciPy and our code report the Ward height √(2·ΔSSE), which is √(2|A||B|/(|A|+|B|))·‖μ_A − μ_B‖ for cluster means μ_A, μ_B; the merge order is the same as with ΔSSE, only the numbers differ.
 
 The naive algorithm costs O(n³) time and O(n²) memory, fine for a few thousand points. The result is a tree: cutting it at a height h gives the clusters that exist below h.
 
@@ -221,7 +223,7 @@ complete: ARI vs true moons 0.433, last merge height 3.127
     ward: ARI vs true moons 0.433, last merge height 14.573
 ```
 
-Single linkage follows each moon like a chain and recovers both exactly. The other linkages prefer compact groups and cut the moons across (here all three happen to make the same cut). The last merge heights are on different scales because each linkage defines distance differently; Ward's is a variance increase, not a distance between points. With more noise, single linkage would instead chain the two moons together through a few stray points; no linkage is best everywhere.
+Single linkage follows each moon like a chain and recovers both exactly. The other linkages prefer compact groups and cut the moons across (here all three happen to make the same cut). The last merge heights are on different scales because each linkage defines distance differently; Ward's is √(2 × the increase in within-cluster sum of squares), not a distance between points. With more noise, single linkage would instead chain the two moons together through a few stray points; no linkage is best everywhere.
 
 ### Step 5: DBSCAN
 
@@ -261,7 +263,7 @@ init = kmeans_plusplus_init(X4, 4, np.random.default_rng(0))
 ours_c, ours_lab, ours_J, ours_iter = lloyd(X4, init)
 sk_km = KMeans(n_clusters=4, init=init, n_init=1, tol=0.0).fit(X4)
 print(f"KMeans: inertia ours {ours_J:.4f} vs sklearn {sk_km.inertia_:.4f}, "
-      f"max center difference {np.abs(ours_c - sk_km.cluster_centers_).max():.1e}")
+      f"centers agree to 1e-12: {np.allclose(ours_c, sk_km.cluster_centers_, atol=1e-12, rtol=0)}")
 
 for link in ["single", "ward"]:
     lab, merges = agglomerative(Xm, 2, link)
@@ -269,7 +271,7 @@ for link in ["single", "ward"]:
     Z = scipy_linkage(Xm, method=link)
     heights_diff = np.abs(np.array([m[2] for m in merges]) - Z[:, 2]).max()
     print(f"{link:>6}: ARI ours vs sklearn {adjusted_rand_score(lab, sk_lab):.3f}, "
-          f"max merge-height difference vs scipy {heights_diff:.1e}")
+          f"merge heights agree with scipy to 1e-9: {heights_diff < 1e-9}")
 
 sk_db = DBSCAN(eps=0.2, min_samples=5).fit_predict(Xn)
 print("DBSCAN identical labels:", np.array_equal(sk_db, labels))
@@ -279,9 +281,9 @@ print(f"silhouette ours {silhouette_score(X4, ours_lab):.6f} vs sklearn {sk_silh
 Expected output:
 
 ```text
-KMeans: inertia ours 702.6645 vs sklearn 702.6645, max center difference 2.0e-15
-single: ARI ours vs sklearn 1.000, max merge-height difference vs scipy 7.9e-14
-  ward: ARI ours vs sklearn 1.000, max merge-height difference vs scipy 7.9e-14
+KMeans: inertia ours 702.6645 vs sklearn 702.6645, centers agree to 1e-12: True
+single: ARI ours vs sklearn 1.000, merge heights agree with scipy to 1e-9: True
+  ward: ARI ours vs sklearn 1.000, merge heights agree with scipy to 1e-9: True
 DBSCAN identical labels: True
 silhouette ours 0.500283 vs sklearn 0.500283
 ```

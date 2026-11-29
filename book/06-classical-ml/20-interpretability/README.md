@@ -75,7 +75,7 @@ The two lines are equal: in a uniformly random ordering, the set S of features b
 - **Symmetry.** Two features that always contribute equally get equal values.
 - **Linearity.** The value of a sum of two models is the sum of their values.
 
-Shapley (1953) proved it is the only rule with these properties. For a linear model f̂(x) = w·x + b the sum collapses to φ_j = w_j (x_j − mean_B(x_j)), the weight times the feature's distance from the background mean. An interaction term such as x_a·x_b is split equally between the two features.
+Shapley (1953) proved it is the only rule with these properties. For a linear model f̂(x) = w·x + b the sum collapses to φ_j = w_j (x_j − mean_B(x_j)), the weight times the feature's distance from the background mean. The pure interaction part (x_a − c_a)(x_b − c_b) of a product term, with background values c, is split equally between the two features; the rest is credited as main effects.
 
 The price: 2^d coalitions, each costing m model evaluations. For trees there is an exact polynomial-time algorithm (TreeSHAP, Lundberg et al. 2020); for other models, sampling orderings gives unbiased estimates. This chapter implements the exponential version, which is right and small, and the sampling one.
 
@@ -176,6 +176,11 @@ pd3 = partial_dependence(forest.predict, X_tr, feature=3, grid=grid)
 print("x3 grid:       ", np.round(grid, 2))
 print("PD (forest):   ", np.round(pd3, 2))
 print("PD (truth, up to a constant):", np.round(10 * (grid - grid[0]) + pd3[0], 2))
+no_copy = RandomForestRegressor(n_estimators=100, min_samples_leaf=3, max_features=0.5,
+                                random_state=0).fit(X_tr[:, :10], y_tr)
+pd_no_copy = partial_dependence(no_copy.predict, X_tr[:, :10], feature=3, grid=grid)
+print(f"rise over the grid: truth {10 * (grid[-1] - grid[0]):.1f}, forest {pd3[-1] - pd3[0]:.1f}, "
+      f"forest refit without the copy {pd_no_copy[-1] - pd_no_copy[0]:.1f}")
 ```
 
 Expected output:
@@ -184,9 +189,10 @@ Expected output:
 x3 grid:        [0.04 0.24 0.41 0.61 0.78 0.95]
 PD (forest):    [11.41 11.82 13.09 15.32 16.07 17.11]
 PD (truth, up to a constant): [11.41 13.45 15.19 17.17 18.84 20.53]
+rise over the grid: truth 9.1, forest 5.7, forest refit without the copy 7.7
 ```
 
-The forest's curve follows the line but is a staircase: trees predict constants, so a forest cannot be smoother than its leaves. Now the case where averaging hides something. Let y = a·b with a uniform in [−1, 1] and b = ±1: increasing a raises y when b = +1 and lowers it when b = −1.
+The forest's curve rises about 5.7 where the truth rises 9.1. Part of the effect lives on `x3_copy`, which partial dependence holds fixed while x3 moves (refit without the copy, the same forest gives 7.7); the rest is the staircase and edge flattening of averaged trees. Partial dependence of one of two correlated features understates the effect of the pair. Now the case where averaging hides something. Let y = a·b with a uniform in [−1, 1] and b = ±1: increasing a raises y when b = +1 and lowers it when b = −1.
 
 ```python
 rng = np.random.default_rng(0)

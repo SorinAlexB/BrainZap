@@ -98,7 +98,7 @@ So the pseudo-residual is rᵢ = yᵢ − pᵢ: the gap between the label and th
 
 **Initial value.** Setting the derivative of Σᵢ L(yᵢ, c) to zero gives σ(c) = ȳ, so F_0 = log(ȳ / (1 − ȳ)), the log-odds of the base rate.
 
-**Leaf values.** The leaf problem has no closed form, so Friedman takes one Newton step from γ = 0. A second-order Taylor expansion (chapter 2.13) of the leaf loss is
+**Leaf values.** The leaf problem has no closed form, so Friedman takes one Newton step from γ = 0. For a function of one variable, ℓ(γ) ≈ ℓ(0) + ℓ′(0)γ + ½ℓ″(0)γ², and minimizing this parabola gives γ = −ℓ′(0)/ℓ″(0), one Newton step (chapter 2.13 has more, but you do not need it here). The second-order expansion of the leaf loss is
 
 ```text
 Σ L(y_i, F_i + γ) ≈ Σ [ L(y_i, F_i) + g_i·γ + ½·h_i·γ² ],   g_i = p_i - y_i,  h_i = p_i(1 - p_i)
@@ -299,6 +299,8 @@ sk_clf = GradientBoostingClassifier(n_estimators=100, learning_rate=0.1, max_dep
 print("classifier, max |difference| in log-odds on train: "
       f"{np.abs(sk_clf.decision_function(Xc_train) - gbc.decision_function(Xc_train)).max():.1e}")
 print("classifier, test labels that agree:", (sk_clf.predict(Xc_test) == gbc.predict(Xc_test)).mean())
+dp = np.abs(sk_clf.predict_proba(Xc_test)[:, 1] - gbc.predict_proba(Xc_test)[:, 1])
+print(f"classifier, test probabilities that differ: {(dp > 1e-9).sum()} of {len(dp)}, by at most {dp.max():.2f}")
 ```
 
 Expected output:
@@ -307,9 +309,10 @@ Expected output:
 regressor, max |difference| on test: 0.0
 classifier, max |difference| in log-odds on train: 3.6e-15
 classifier, test labels that agree: 1.0
+classifier, test probabilities that differ: 8 of 143, by at most 0.04
 ```
 
-On the classifier the training scores agree to rounding error, but a few test *probabilities* differ slightly. The reason is a tie: features such as "worst radius" and "worst area" are monotone functions of each other, so they split the training rows identically and score exactly the same. Which one a tree picks then depends on random draws, and the two thresholds disagree only on test points that fall between them. Same model on the training data, slightly different function elsewhere.
+On the classifier the training scores agree to rounding error, but a few test *probabilities* differ. The reason is a tie: two features can send exactly the same training rows of a node left and right (for example radius error and perimeter error), so they score the same. Which one wins depends on the random feature order, and the two thresholds disagree only on test points that fall between them. Same model on the training data, slightly different function elsewhere.
 
 ### Histogram-based gradient boosting
 

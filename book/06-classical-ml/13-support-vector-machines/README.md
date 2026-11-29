@@ -108,7 +108,7 @@ corresponds to an infinite-dimensional φ. Its γ sets how fast similarity decay
 
 ### Solving the dual: SMO in one paragraph
 
-The dual is a quadratic program with a box constraint and one equality constraint. Changing a single αᵢ would break Σαᵢyᵢ = 0, so SMO changes *two* at a time, αᵢ by +yᵢd and αⱼ by −yⱼd, which keeps the equality. Along that direction the objective is a one-dimensional quadratic with an exact minimizer, clipped to the box. Which pair? Write G = Qα − 1 for the gradient of the (minimized) dual, with Q_ij = yᵢyⱼK(xᵢ, xⱼ). The KKT conditions hold exactly when the largest value of −yₜGₜ over points that can move "up" is no bigger than the smallest over points that can move "down"; the **maximal violating pair** is the pair achieving these two extremes, and the algorithm stops when the gap is below a tolerance. This is the working-set rule used by LIBSVM, the library behind scikit-learn's `SVC` ([Keerthi et al. 2001; Chang and Lin 2011](#references)).
+The dual is a quadratic program with a box constraint and one equality constraint. Changing a single αᵢ would break Σαᵢyᵢ = 0, so SMO changes *two* at a time, αᵢ by +yᵢd and αⱼ by −yⱼd, which keeps the equality. Along that direction the objective is a one-dimensional quadratic with an exact minimizer, clipped to the box. Which pair? Write G = Qα − 1 for the gradient of the (minimized) dual, with Q_ij = yᵢyⱼK(xᵢ, xⱼ). The KKT conditions hold exactly when the largest value of −yₜGₜ over points that can move "up" is no bigger than the smallest over points that can move "down"; the **maximal violating pair** is the pair achieving these two extremes, and the algorithm stops when the gap is below a tolerance. The maximal violating pair is the first-order rule of [Keerthi et al. (2001)](#references). LIBSVM, the library behind scikit-learn's `SVC`, keeps the first index but picks the second with second-order information (the partner that most decreases the objective), which converges in fewer steps ([Fan et al. 2005; Chang and Lin 2011](#references)). Both stop at the same KKT tolerance and reach the same optimum.
 
 ## Build it
 
@@ -145,7 +145,7 @@ The two support vectors sit exactly on the margin (y·f = 1). The other two poin
 
 ### Step 2: a linear soft-margin SVM by subgradient descent
 
-`LinearSVMScratch` minimizes (λ/2)‖w‖² + (1/n)Σ hinge with λ = 1/(nC). That is the C-form objective divided by nC, so it has the same minimizer, and the scaling lets us use the Pegasos step size ηₜ = 1/(λt) for λ-strongly convex objectives ([Shalev-Shwartz et al. 2011](#references)). Each iteration:
+`LinearSVMScratch` minimizes (λ/2)‖w‖² + (1/n)Σ hinge with λ = 1/(nC). That is the C-form objective divided by nC, so it has the same minimizer, and the scaling lets us use the Pegasos step size ηₜ = 1/(λt) for λ-strongly convex objectives ([Shalev-Shwartz et al. 2011](#references)). The guarantee is for w without an intercept; with an unpenalized b it is a heuristic that works well here. Each iteration:
 
 ```text
 active = rows with y_i (w·x_i + b) < 1
@@ -373,6 +373,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Cortes, C., Vapnik, V. (1995). Support-vector networks. *Machine Learning*, 20(3), 273–297. https://doi.org/10.1007/BF00994018
 - Platt, J. C. (1998). Sequential minimal optimization: a fast algorithm for training support vector machines. Microsoft Research Technical Report MSR-TR-98-14.
 - Keerthi, S. S., Shevade, S. K., Bhattacharyya, C., Murthy, K. R. K. (2001). Improvements to Platt's SMO algorithm for SVM classifier design. *Neural Computation*, 13(3), 637–649. https://doi.org/10.1162/089976601300014493
+- Fan, R.-E., Chen, P.-H., Lin, C.-J. (2005). Working set selection using second order information for training support vector machines. *Journal of Machine Learning Research*, 6, 1889–1918.
 - Chang, C.-C., Lin, C.-J. (2011). LIBSVM: a library for support vector machines. *ACM Transactions on Intelligent Systems and Technology*, 2(3), 27. https://doi.org/10.1145/1961189.1961199
 - Fan, R.-E., Chang, K.-W., Hsieh, C.-J., Wang, X.-R., Lin, C.-J. (2008). LIBLINEAR: a library for large linear classification. *Journal of Machine Learning Research*, 9, 1871–1874.
 - Shalev-Shwartz, S., Singer, Y., Srebro, N., Cotter, A. (2011). Pegasos: primal estimated sub-gradient solver for SVM. *Mathematical Programming*, 127(1), 3–30. https://doi.org/10.1007/s10107-010-0420-4

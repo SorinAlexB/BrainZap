@@ -1,9 +1,9 @@
 # Self-check for chapter 6.19. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You estimate a forecasting model's error with shuffled 5-fold cross-validation and get MAE 0.5; a rolling-origin backtest gives 1.5. Which number should you expect in production, and why?"
-    choices: ["0.5, since cross-validation averages over more data", "Neither, only the training error matters", "1.5: shuffled folds put the neighbours of each test point in the training set, so the model only interpolates, while production requires extrapolating forward in time", "0.5, because the backtest uses less data"]
+    choices: ["0.5, since cross-validation averages over more data", "Neither, only the training error matters", "1.5", "0.5, because the backtest uses less data"]
     answer: 2
-    why: "Forecasting uses the past to predict the future. Random folds leak information from both sides of each test point (and trees cannot extrapolate a trend), so they are optimistic. Time-ordered folds reproduce the production situation."
+    why: "Shuffled folds put the neighbours of each test point in the training set, so the model only interpolates, while production requires extrapolating forward in time. Forecasting uses the past to predict the future. Random folds leak information from both sides of each test point (and trees cannot extrapolate a trend), so they are optimistic. Time-ordered folds reproduce the production situation."
   - q: "Which series is stationary?"
     choices: ["White noise around a constant mean", "A random walk y_t = y_{t-1} + e_t", "A series with a linear upward trend plus noise", "Monthly sales with a strong December peak"]
     answer: 0
@@ -17,29 +17,29 @@ quiz:
     answer: 3
     why: "The partial autocorrelation at lag k is the last coefficient of an AR(k) fit, which is zero beyond the true order p. The ACF of an AR model decays (geometrically for AR(1))."
   - q: "For an MA(1) process with theta = 0.7, what is the lag-1 autocorrelation?"
-    choices: ["0.7", "0.47 (= 0.7 / (1 + 0.49))", "0.49", "0"]
+    choices: ["0.7", "0.47", "0.49", "0"]
     answer: 1
     why: "rho_1 = theta / (1 + theta^2) = 0.7 / 1.49 = 0.47. It never exceeds 0.5 in absolute value, and rho_k = 0 for k >= 2."
   - q: "What does ARIMA(2, 1, 1) mean?"
-    choices: ["Differencing twice, then an ARMA(1, 1)", "A seasonal model with period 2", "Difference the series once, then fit an ARMA with 2 autoregressive and 1 moving-average terms, and sum the forecasts back", "A model with 2 + 1 + 1 = 4 differences"]
+    choices: ["Difference twice, then ARMA(1, 1)", "A seasonal model with period 2", "Difference once, then ARMA(2, 1)", "Four differences, then a constant"]
     answer: 2
-    why: "ARIMA(p, d, q): p autoregressive terms, d differences, q moving-average terms, in that order. Forecasts are made for the differenced series and integrated back to the original scale."
+    why: "The forecasts are summed back to the original scale. ARIMA(p, d, q): p autoregressive terms, d differences, q moving-average terms, in that order. Forecasts are made for the differenced series and integrated back to the original scale."
   - q: "An ARIMA forecast for 12 steps ahead has a prediction interval that widens with the horizon. Why?"
-    choices: ["The forecast error is a sum of future shocks with weights psi_j; more shocks accumulate with the horizon, and for an integrated model the weights do not decay", "The model forgets older data", "The optimizer was stopped early", "Seasonal models always produce wide intervals"]
+    choices: ["Future shocks accumulate, and integrated weights do not decay", "The model forgets older data as time passes", "The optimizer was stopped before convergence", "Seasonal models always produce wide intervals"]
     answer: 0
-    why: "Var(error at h) = sigma^2 sum_{j<h} psi_j^2 grows with h. For a stationary model it levels off at the series variance; with differencing it keeps growing."
+    why: "The forecast error is a sum of future shocks with weights psi_j. Var(error at h) = sigma^2 sum_{j<h} psi_j^2 grows with h. For a stationary model it levels off at the series variance; with differencing it keeps growing."
   - q: "How is simple exponential smoothing with parameter alpha related to ARIMA?"
     choices: ["It is an AR(1) model with phi = alpha", "It gives the same one-step forecasts as ARIMA(0, 1, 1) with theta = alpha - 1", "It is an ARIMA(1, 1, 0) model", "It has no relation to ARIMA"]
     answer: 1
     why: "SES updates level_t = level_{t-1} + alpha e_t. The ARIMA(0,1,1) one-step forecast y_{t-1} + theta e_{t-1} with theta = alpha - 1 equals that level, so the two forecast sequences coincide."
   - q: "Why is MASE preferred to MAPE when comparing forecasts across many series?"
-    choices: ["MASE is always smaller", "MAPE cannot be computed for seasonal data", "MASE uses squared errors", "MASE scales the error by the in-sample error of a naive forecast, so it is comparable across series and defined when actual values are zero, while MAPE explodes near zero and penalizes over-forecasts more"]
+    choices: ["MASE is always smaller than MAPE", "MAPE cannot be computed for seasonal data", "MASE uses squared errors", "It is scale-free and defined at zero"]
     answer: 3
-    why: "MAPE divides by the actual value: undefined at zero, huge for small values, and asymmetric (an over-forecast can cost more than 100%). MASE divides the MAE by the training MAE of the (seasonal) naive method; below 1 means better than that benchmark in-sample."
+    why: "MASE scales the error by the in-sample error of a naive forecast, so it is comparable across series, while MAPE explodes near zero and penalizes over-forecasts more. MAPE divides by the actual value: undefined at zero, huge for small values, and asymmetric (an over-forecast can cost more than 100%). MASE divides the MAE by the training MAE of the (seasonal) naive method; below 1 means better than that benchmark in-sample."
   - q: "A rolling-origin backtest uses origins every 12 months with a 12-month horizon. What must hold for each fold?"
-    choices: ["The test window may overlap the training window if it is small", "The training window must always be the same size", "The test windows must not cover the last year", "Every observation in the test window comes strictly after every observation in the training window, and any feature or scaling constant is computed from the training window only"]
+    choices: ["The test window may overlap the training window if it is short", "The training window must always keep the same size", "The test windows must not cover the final year", "Test strictly after training, features from training only"]
     answer: 3
-    why: "Backtesting must mimic production: forecasts are made from the past only. Windows can expand or slide, and the horizon should match the decision. Using statistics from the whole series leaks the future."
+    why: "Every test observation comes strictly after every training observation, and any feature or scaling constant is computed from the training window only. Backtesting must mimic production: forecasts are made from the past only. Windows can expand or slide, and the horizon should match the decision. Using statistics from the whole series leaks the future."
 cards:
   - front: "Weak stationarity"
     back: "Constant mean and variance, and covariance between y_t and y_(t-k) that depends only on the lag k."

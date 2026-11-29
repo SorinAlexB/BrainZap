@@ -1,29 +1,29 @@
 # Self-check for chapter 6.15. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "The first principal component of centered data X is..."
-    choices: ["The column of X with the largest variance", "The unit vector w maximizing the variance of Xw, i.e. the top eigenvector of the covariance matrix", "The direction that best separates the classes", "The mean of the rows of X"]
+    choices: ["The column of X with the largest variance", "The top eigenvector of the covariance matrix", "The direction that best separates the classes", "The row of X closest to the mean"]
     answer: 1
-    why: "Maximizing w^T Sigma w with ||w|| = 1 gives Sigma w = lambda w, maximized by the largest eigenvalue. PCA ignores labels, so it need not separate classes, and it mixes columns rather than picking one."
+    why: "It is the unit vector w maximizing the variance of Xw. Maximizing w^T Sigma w with ||w|| = 1 gives Sigma w = lambda w, maximized by the largest eigenvalue. PCA ignores labels, so it need not separate classes, and it mixes columns rather than picking one."
   - q: "The SVD of the centered n x d data is X = U S V^T. How do you get the explained variance of component j?"
     choices: ["s_j", "s_j / n", "s_j^2 / (n - 1)", "U_jj"]
     answer: 2
     why: "Sigma = X^T X/(n-1) = V (S^2/(n-1)) V^T, so the eigenvalues of the covariance are s_j^2/(n-1)."
   - q: "Two correct PCA implementations return components that are exact negatives of each other. What does this mean?"
-    choices: ["Nothing: eigenvectors are defined only up to sign; the scores flip sign too and nothing else changes", "One of them has a bug", "The data were not centered", "The explained variances must differ"]
+    choices: ["Nothing; they are the same components", "One of them has a bug", "One of them did not center the data", "Their explained variances must differ"]
     answer: 0
-    why: "If v is an eigenvector, so is -v. scikit-learn fixes a convention (largest-magnitude entry positive), but other tools or versions may choose differently. Align signs before comparing."
+    why: "Eigenvectors are defined only up to sign, and the scores flip sign too. If v is an eigenvector, so is -v. scikit-learn fixes a convention (largest-magnitude entry positive), but other tools or versions may choose differently. Align signs before comparing."
   - q: "You run PCA on raw features where one column is income in dollars and the others are ratios near 1. What will PC1 be?"
-    choices: ["A balanced mix of all features", "The ratio with the largest correlation to income", "Undefined", "Almost exactly the income axis, because its variance dwarfs the others"]
+    choices: ["A balanced mix of all features", "The ratio most correlated with income", "A direction set by the labels", "Almost exactly the income axis"]
     answer: 3
-    why: "PCA maximizes variance, which depends on units. Standardize features (PCA on the correlation matrix) when units differ."
+    why: "Its variance dwarfs the others. PCA maximizes variance, which depends on units. Standardize features (PCA on the correlation matrix) when units differ."
   - q: "You keep k = 10 of 64 components and they explain 74% of the variance. What is the total squared reconstruction error over the training set?"
-    choices: ["(n - 1) times the sum of the 54 discarded eigenvalues", "26% of the number of rows", "Zero, since PCA is lossless", "The sum of the 10 kept eigenvalues"]
+    choices: ["(n - 1) times the 54 discarded eigenvalues, summed", "26% of the number of training rows", "Zero, because PCA is a lossless rotation", "(n - 1) times the 10 kept eigenvalues, summed"]
     answer: 0
     why: "By Eckart-Young the error of the rank-k reconstruction is the sum of the discarded squared singular values, s_j^2 = (n - 1) lambda_j for j > k."
   - q: "Why should PCA be fit inside a cross-validation pipeline rather than on the full dataset first?"
-    choices: ["PCA is too slow otherwise", "Fitting it on all rows lets the components use information from the validation folds, which makes the validation score optimistic", "PCA needs labels", "Pipelines change the explained variance"]
+    choices: ["PCA is too slow on the full dataset", "It leaks validation-fold information into the components", "PCA needs the labels to find directions", "Pipelines change the explained variance"]
     answer: 1
-    why: "Any step that learns from data (scaler, PCA, imputer) is part of the model and must be fit on training folds only."
+    why: "Fitting on all rows makes the validation score optimistic. Any step that learns from data (scaler, PCA, imputer) is part of the model and must be fit on training folds only."
 cards:
   - front: "PCA as an optimization problem"
     back: "Maximize w^T Sigma w subject to ||w|| = 1; the solution is the top eigenvector of the covariance Sigma, with variance equal to its eigenvalue."

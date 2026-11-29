@@ -23,7 +23,7 @@ TARGET = "churned"
 def make_churn_data(n: int = 4000, seed: int = 0) -> pd.DataFrame:
     """Synthetic subscription customers. Churn depends on contract type, tenure,
     support calls and an interaction between charge and contract; usage_hours has
-    about 10% missing values (more for new customers); age is pure noise."""
+    about 8% missing values (more for new customers); age is pure noise."""
     rng = np.random.default_rng(seed)
     contract = rng.choice(["monthly", "yearly", "two_year"], n, p=[0.55, 0.25, 0.20])
     payment = rng.choice(["card", "transfer", "cheque"], n, p=[0.5, 0.3, 0.2])

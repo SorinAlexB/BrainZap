@@ -52,7 +52,7 @@ With mean μ and covariance matrix Σ, the squared Mahalanobis distance of x is
 d²(x) = (x − μ)ᵀ Σ⁻¹ (x − μ)
 ```
 
-It rescales every direction by its spread and accounts for correlation, so a point that is ordinary in each coordinate but breaks the correlation structure gets a large d². If the data are p-dimensional Gaussian, d² follows a chi-square distribution with p degrees of freedom ([3.6](../../03-probability-and-statistics/06-multivariate-gaussian/README.md)), which gives a principled threshold, for example the 99th percentile of χ²_p. This is a **one-class** model: fit a single Gaussian to the normal data and score the distance from it. Like the z-score, μ and Σ are distorted by outliers in the training data; the minimum covariance determinant estimator (Rousseeuw 1984, `EllipticEnvelope` in scikit-learn) fits them on the most tightly packed subset instead. And a single Gaussian cannot describe data with several clusters or curved shapes.
+It rescales every direction by its spread and accounts for correlation, so a point that is ordinary in each coordinate but breaks the correlation structure gets a large d². If the data are p-dimensional Gaussian, d² follows a chi-square distribution with p degrees of freedom (with the true μ and Σ; with estimates from a large sample it is close) ([3.6](../../03-probability-and-statistics/06-multivariate-gaussian/README.md)), which gives a principled threshold, for example the 99th percentile of χ²_p. This is a **one-class** model: fit a single Gaussian to the normal data and score the distance from it. Like the z-score, μ and Σ are distorted by outliers in the training data; the minimum covariance determinant estimator (Rousseeuw 1984, `EllipticEnvelope` in scikit-learn) fits them on the most tightly packed subset instead. And a single Gaussian cannot describe data with several clusters or curved shapes.
 
 ### Isolation forest
 
@@ -268,7 +268,7 @@ LOF (k=20)                   0.953  0.870   0.80
 ring anomalies (of 10) among the 20 top-scored points: {'max |z| over features': 0, 'Mahalanobis': 0, '20th-neighbour distance': 0, 'isolation forest': 6, 'LOF (k=20)': 10}
 ```
 
-The single-Gaussian and per-feature rules fail badly: there are two clusters, so the mean sits in empty space between them. The distance to the 20th neighbour finds the scattered anomalies (ROC-AUC 0.96) but none of the ring points, which are no farther from the dense cluster than ordinary points of the sparse cluster are from their neighbours. The isolation forest finds some of them (6 of 10 in the top 20),. LOF compares each point with its own neighbourhood and finds all 10. No detector wins on every kind of anomaly, and a high ROC-AUC (the kth-distance row) can coexist with a mediocre average precision.
+The single-Gaussian and per-feature rules fail badly: there are two clusters, so the mean sits in empty space between them. The distance to the 20th neighbour finds the scattered anomalies (ROC-AUC 0.96) but none of the ring points, which are no farther from the dense cluster than ordinary points of the sparse cluster are from their neighbours. The isolation forest finds some of them (6 of 10 in the top 20). LOF compares each point with its own neighbourhood and finds all 10. No detector wins on every kind of anomaly, and a high ROC-AUC (the kth-distance row) can coexist with a mediocre average precision.
 
 ### Step 6: why ROC-AUC is not enough
 
@@ -348,7 +348,7 @@ All five reach a ROC-AUC near 0.96, yet their average precisions range from abou
 
 ## Use it
 
-scikit-learn provides `IsolationForest`, `LocalOutlierFactor`, `OneClassSVM` and `EllipticEnvelope`. All have `score_samples` (higher is more normal, the opposite sign of ours). `contamination` tells `IsolationForest` and `LocalOutlierFactor` what fraction of the training data to call outliers when they choose their threshold for `predict`; it does not change the scores.
+scikit-learn provides `IsolationForest`, `LocalOutlierFactor`, `OneClassSVM` and `EllipticEnvelope`. All have `score_samples` (`LocalOutlierFactor` only with `novelty=True`; otherwise read `negative_outlier_factor_`), where higher is more normal, the opposite sign of ours). `contamination` tells `IsolationForest` and `LocalOutlierFactor` what fraction of the training data to call outliers when they choose their threshold for `predict`; it does not change the scores.
 
 ```python
 from sklearn.ensemble import IsolationForest as SkIsolationForest

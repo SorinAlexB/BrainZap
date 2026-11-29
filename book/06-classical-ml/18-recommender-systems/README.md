@@ -21,7 +21,7 @@ Four people have rated four films, two action (A1, A2) and two romance (R1, R2),
 | Cat | 4 | ? | 2 | 1 |
 | Dan | 1 | 2 | ? | 5 |
 
-You can fill in the gaps without knowing anything about the films. Ann and Cat agree on everything they both rated, and so do Bob and Dan. Ann should dislike R2; Dan should like R1. That is **collaborative filtering**: predictions come from patterns across users, not from item descriptions (which would be **content-based** filtering).
+You can fill in the gaps without knowing anything about the films. Ann and Cat have the same tastes on everything they both rated (both like action, dislike romance), and so do Bob and Dan. Ann should dislike R2; Dan should like R1. That is **collaborative filtering**: predictions come from patterns across users, not from item descriptions (which would be **content-based** filtering).
 
 There are two ways to turn this into an algorithm.
 
@@ -83,7 +83,7 @@ q_i ← q_i + γ (e · p_u − λ q_i)      (p_u and q_i updated simultaneously)
 p_u = (Q_uᵀ Q_u + λ I)⁻¹ Q_uᵀ (r_u − μ)
 ```
 
-where Q_u stacks the rows q_i for the items u rated and r_u are those ratings. Then fix P and solve for every q_i the same way. Each half-step finds the exact minimum over half the variables, so J can never increase. Every user's solve is independent of every other user's, which is why ALS parallelizes well and was the method of choice for the Netflix data on clusters ([Zhou et al. 2008](#references)). Our ALS uses the model μ + p_uᵀq_i without explicit biases; the factors absorb them.
+where Q_u stacks the rows q_i for the items u rated and r_u are those ratings. Then fix P and solve for every q_i the same way. Each half-step finds the exact minimum over half the variables, so J can never increase. Every user's solve is independent of every other user's, which is why ALS parallelizes well and was the method of choice for the Netflix data on clusters ([Zhou et al. 2008](#references); they scale λ by n_u, the number of the user's ratings, which recovers the per-rating penalty of the SGD objective). Our ALS uses the model μ + p_uᵀq_i without explicit biases; the factors absorb them.
 
 **Ranking metrics.** In the end each user sees a list. For one user, let `rec` be the top-k recommended items and `rel` the set of relevant held-out items (here: held-out items rated 4 or 5).
 
