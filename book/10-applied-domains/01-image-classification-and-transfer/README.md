@@ -56,7 +56,7 @@ The functions live in [`src/transfer_cnn.py`](src/transfer_cnn.py).
 
 ### Step 1: two tasks from one dataset
 
-scikit-learn's digits are 1,797 images of 8×8 pixels. Classifying them is too easy to show anything (a CNN reaches over 95% from 50 images), so we make the problem harder in a realistic way: each digit is pasted at a random position on a 16×16 canvas with noise, like an object somewhere in a photo.
+scikit-learn's digits are 1,797 images of 8×8 pixels. Classifying them is too easy to show anything (a small CNN reaches about 0.89 test accuracy on the five-class task of Step 4 from 5 plain 8×8 images per class), so we make the problem harder in a realistic way: each digit is pasted at a random position on a 16×16 canvas with noise, like an object somewhere in a photo.
 
 ```python
 import copy
@@ -64,6 +64,8 @@ import copy
 import numpy as np
 import torch
 from torch import nn
+
+torch.set_num_threads(1)   # same thread count everywhere, so the printed numbers reproduce
 
 from transfer_cnn import (SmallCNN, accuracy, confusion_matrix_scratch, count_params,
                           extract_features, freeze, load_digit_tasks, make_cluttered,
@@ -130,7 +132,7 @@ The backbone now detects the strokes of 0 to 4. It has never seen a 5, 6, 7, 8 o
 
 ### Step 4: three ways to learn the target task from 25 images
 
-All three get the same 25 images and the same random initial head. A small helper keeps the comparison fair.
+All three get the same 25 images; the probe and the fine-tuned model also start from the same random head. A small helper keeps the comparison fair.
 
 ```python
 def new_head(net, seed):
@@ -231,7 +233,7 @@ rows = true digit 5..9, columns = predicted digit 5..9
 per-class recall: [0.62 0.92 0.69 0.6  0.51]
 ```
 
-The 6s are easy (recall 0.92). The 9s are the hardest: 45 of them are called 5, which share the top loop and the lower curve at 8×8 resolution. Errors like these tell you what extra data to collect; a single accuracy number does not.
+The 6s are easy (recall 0.92). The 9s are the hardest: 45 of them are called 5, which share the lower curve and, at 8×8 resolution, a similar closed upper part. Errors like these tell you what extra data to collect; a single accuracy number does not.
 
 ## Use it
 
@@ -292,7 +294,7 @@ Two details matter in practice. First, use the *same preprocessing* the backbone
 
 - **Fine-tuning with the from-scratch learning rate.** Large updates in the first steps, driven by a random head, wreck the pretrained features. Use a learning rate 10 to 100 times smaller for the backbone, or train the head alone first for a few epochs, then unfreeze.
 - **Mismatched preprocessing.** Feeding 0-255 pixels to a backbone trained on normalised inputs, or BGR images to an RGB model, silently costs accuracy. Copy the pretrained model's transforms.
-- **Forgetting to freeze in the optimizer, not just the model.** If you build the optimizer from `model.parameters()` before freezing, or never set `requires_grad=False`, the "frozen" backbone still trains. Count trainable parameters, as in Step 4.
+- **Freezing the wrong thing.** Setting `requires_grad=False` is what freezes a weight; an optimizer built before freezing simply skips it, because its gradient stays `None`. The real traps are forgetting to set the flag at all, or leaving BatchNorm in `train()` mode so its running statistics keep changing. Count trainable parameters, as in Step 4.
 - **Judging on one seed with tiny data.** With 25 training images, test accuracy can move several points between seeds. Compare strategies over a few seeds.
 - **Leaking target test data into pretraining.** If the "source" dataset contains your test images (common with web-scraped pretraining sets), the transfer result is inflated. Check for overlap.
 

@@ -6,6 +6,27 @@ a k x k kernel has c_in*c_out*k^2 + c_out parameters. 3x3 conv, 64 -> 128:
 10-class linear layer gives 512*10 + 10 = 5,130 trainable parameters for a
 linear probe, against about 11.7 million in the whole network.
 
+Exercise 2 (augmentation). On the 25-image target task, from-scratch training
+with 100 epochs of Adam at lr 1e-3 (seed 1) reaches test accuracy 0.315 without
+shifts and 0.371 with random shifts of up to 2 pixels. It helps, because the
+shifts teach the model that the digit can sit anywhere, but it stays far below
+the probe (0.635) and the fine-tuned model (0.668).
+
+Exercise 3 (is the ranking real). For seeds 1, 2, 3 compare_strategies gives
+scratch 0.315, 0.323, 0.294; probe 0.635, 0.637, 0.639; fine-tune 0.668, 0.668,
+0.676. Yes, probe beats scratch for every seed. The spread between seeds within
+a strategy is about 0.03 at most, the gap between probe and scratch is about 0.33,
+ten times larger, so the ranking is not seed noise. (The seed changes the new
+head and the from-scratch initialisation, not the 25 images, so this does not
+measure variation from the choice of training images.)
+
+Exercise 4 (gradual unfreezing). A new head is random, so at first its errors
+are large and arbitrary, and the gradients it sends back into the backbone are
+large and point in useless directions. Updating the backbone with them would
+overwrite good features. Training the head first makes the head roughly correct,
+so by the time the backbone is unfrozen its gradients are small and informative
+and only nudge the features towards the new task.
+
 Exercise 5 (BatchNorm and probing). In train() mode a BatchNorm layer
 normalises with the statistics of the current batch and updates its running
 mean and variance, even if its weights have requires_grad=False. During a

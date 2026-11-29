@@ -1,7 +1,7 @@
 # Self-check for chapter 10.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You have 30 labelled images per class and a backbone pretrained on ImageNet. Which plan is the usual best first try?"
-    choices: ["Train a new CNN from random weights", "Fine-tune all layers with the same large learning rate used for pretraining", "Freeze the backbone and train a new head (linear probe), then try fine-tuning with a small backbone learning rate", "Keep the original 1000-class head and map its classes to yours"]
+    choices: ["Train a new CNN from random weights", "Fine-tune all layers with the same large learning rate used for pretraining", "Train a linear probe first, then fine-tune with a small backbone learning rate", "Keep the original 1000-class head and map its classes to yours"]
     answer: 2
     why: "With very little data the probe is cheap and hard to overfit; fine-tuning with a small backbone learning rate often adds a few points. A large learning rate early on, driven by a random head, destroys pretrained features."
   - q: "What exactly is a linear probe, mathematically?"
@@ -9,21 +9,21 @@ quiz:
     answer: 0
     why: "The features g(x) are fixed, and a linear layer plus softmax trained with cross-entropy is logistic regression on g(x). That is why sklearn's LogisticRegression on extracted features gives a comparable result."
   - q: "In the chapter, from-scratch training beat the linear probe once there were 50 images per class. Why?"
-    choices: ["The probe overfits more than a full CNN", "The frozen features were learned for digits 0-4 and cannot adapt to 5-9; with enough data, learning task-specific features wins", "From-scratch models always win with more than 100 images", "The probe's learning rate was too small"]
+    choices: ["The probe overfits more than a full CNN, because a linear head has too many parameters per image", "The frozen 0-4 features cannot adapt to 5-9", "From-scratch models always win with more than 100 images in total", "The probe's learning rate was too small, so it never converged"]
     answer: 1
     why: "A probe is limited by the quality of fixed features. Once the target data can support learning its own features, a model that adapts them wins, and fine-tuning, which adapts the pretrained ones, did best of all."
   - q: "Why use a smaller learning rate for the backbone than for the new head when fine-tuning?"
-    choices: ["The backbone has fewer parameters", "Smaller learning rates always generalise better", "PyTorch requires it for frozen layers", "The head starts random and must move far; the backbone already starts near good values and large steps would undo them"]
+    choices: ["The backbone has fewer parameters, so it needs fewer updates", "Smaller learning rates always generalise better than larger ones", "PyTorch requires a smaller rate for pretrained layers", "The head must move far; the backbone is already near good values"]
     answer: 3
-    why: "Discriminative learning rates match the step size to how far each part needs to travel from its starting point."
+    why: "The head starts random and has far to travel, while large steps on a backbone that is already near good values would undo them. Discriminative learning rates match the step size to how far each part needs to travel from its starting point."
   - q: "You fine-tune an ImageNet model but feed it images scaled to 0-255 without the ImageNet mean/std normalisation. What happens?"
-    choices: ["Nothing, the first layer adapts instantly", "The backbone sees inputs far from its training distribution, so its features are poor and accuracy drops", "Training crashes with a shape error", "It only matters at test time"]
+    choices: ["Nothing, the first layer adapts instantly", "Its features are computed on unfamiliar inputs and degrade", "Training crashes with a shape error in the first layer", "Only test-time accuracy is affected, not training"]
     answer: 1
-    why: "Pretrained filters and normalisation statistics assume the original preprocessing. Mismatched inputs silently degrade the features."
-  - q: "Which layers of a CNN transfer best to a new vision task, according to Yosinski et al. (2014)?"
-    choices: ["The last layers, which encode class identity", "All layers transfer equally", "The early layers, which learn general edge- and blob-like filters", "None; features never transfer between datasets"]
+    why: "The backbone sees inputs far from its training distribution. Pretrained filters and normalisation statistics assume the original preprocessing, so mismatched inputs silently degrade the features."
+  - q: "Your target domain is X-ray images, far from ImageNet. Which layers should you expect to keep, and which to retrain?"
+    choices: ["Keep the last layers and retrain the early ones", "Keep every layer unchanged and retrain only the head", "Keep the early layers and retrain the later ones", "Retrain every layer from random weights"]
     answer: 2
-    why: "Early-layer features are general; later layers become increasingly specific to the source classes."
+    why: "Early layers learn general edge- and blob-like filters that transfer even across distant domains, while later layers become specific to the source classes (Yosinski et al. 2014). The further the target is from the source, the more of the later layers need retraining."
 cards:
   - front: "Backbone vs. head"
     back: "Backbone: the layers that map the input to a feature vector (transferable). Head: the final layer(s) mapping features to task outputs (replaced for a new task)."

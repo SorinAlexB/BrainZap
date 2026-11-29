@@ -1,43 +1,43 @@
 # Placement check for Part 10. Take it before reading the part. `answer` is the 0-based index.
-# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+# 8 or more right: skim the chapters named in your misses and take checkpoint.yaml. Fewer: read the part.
 quiz:
-  - q: "A convolutional layer has 64 input channels, 128 output channels, 3x3 kernels and a bias per output channel. How many parameters does it have?"
-    choices: ["589,824", "8,192", "73,728", "73,856"]
-    answer: 3
-    why: "Weights: 3 x 3 x 64 x 128 = 73,728, plus 128 biases = 73,856. The weight count does not depend on the image size. 9.1."
-  - q: "A 32x32 image goes through one 5x5 convolution with stride 1 and no padding. What is the output height and width?"
-    choices: ["27x27", "32x32", "28x28", "30x30"]
+  - q: "In a linear probe of a pretrained CNN on a new task, which weights are updated?"
+    choices: ["Every layer, each with a small learning rate", "The first convolutional layer only", "Only the new final linear layer", "Only the BatchNorm statistics of the backbone"]
     answer: 2
-    why: "Output size = (32 - 5)/1 + 1 = 28. 9.1."
-  - q: "A 10-class classifier is initialized so that it predicts the uniform distribution on every input. What is its cross-entropy loss in nats?"
-    choices: ["0", "10", "1", "ln 10, about 2.30"]
-    answer: 3
-    why: "The loss is -ln(1/10) = ln 10 for every example. It is the sanity check for the loss at step 0. 8.6."
-  - q: "Training loss keeps falling while validation loss rises after epoch 12. What does this show?"
-    choices: ["The model is overfitting, so stop early or regularize", "The model is underfitting", "The learning rate is too small", "The validation set is too small to say anything"]
-    answer: 0
-    why: "A growing gap between training and validation loss is the signature of overfitting; early stopping, weight decay, dropout, augmentation and more data all address it. 6.3 and 8.10."
-  - q: "A detector makes 10 predictions, 8 of which are correct, and misses 4 real objects. What are its precision and recall?"
-    choices: ["Precision 0.67, recall 0.80", "Precision 0.80, recall 8/12 = 0.67", "Precision 8/14 = 0.57, recall 0.80", "Precision 0.80, recall 0.80"]
+    why: "A linear probe freezes the backbone and trains a new head, which is logistic regression on fixed features. Updating all layers is fine-tuning. 10.1."
+  - q: "Box A has corners (0, 0) and (2, 2); box B has corners (1, 1) and (3, 3). What is their IoU?"
+    choices: ["1/4", "1/7", "1/3", "1/2"]
     answer: 1
-    why: "Precision = TP/(TP + FP) = 8/10. Recall = TP/(TP + FN) = 8/(8 + 4). 6.6."
-  - q: "In self-attention over n tokens, how does the cost of forming the attention score matrix grow with n?"
-    choices: ["It does not depend on n", "Linearly in n", "Logarithmically in n", "Quadratically: every token is scored against every token, n x n scores"]
-    answer: 3
-    why: "Scores QK^T form an n x n matrix, which is why long sequences and many image patches get expensive. 9.4 and 9.5."
-  - q: "What does multiplying a one-hot vector by an embedding matrix E (V x d) compute?"
-    choices: ["A softmax over the vocabulary", "The row of E for the hot index, so an embedding layer is a table lookup", "The column of E for the hot index", "The sum of all rows of E"]
-    answer: 1
-    why: "x^T E with x = e_i selects row i. Frameworks implement it as indexing instead of a matrix product. 9.6."
-  - q: "What is the cosine similarity of the vectors (1, 0) and (1, 1)?"
-    choices: ["1", "0.5", "1/sqrt(2), about 0.71", "0"]
+    why: "The intersection is the 1 x 1 square, area 1. The union is 4 + 4 - 1 = 7. IoU = 1/7. 1/4 divides by one box's area instead of the union. 10.2."
+  - q: "A ViT cuts a 32 x 32 image into 8 x 8 patches and adds one [CLS] token. How many tokens does the Transformer see?"
+    choices: ["16", "64", "17", "65"]
     answer: 2
-    why: "cos = (1 x 1 + 0 x 1)/(1 x sqrt 2) = 0.707, the cosine of a 45 degree angle. 2.6."
-  - q: "You tuned hyperparameters on the validation set. How should you report final performance?"
-    choices: ["On a separate test set that was used once, after all choices were made", "The validation score averaged with the training score", "The best validation score", "The training score"]
-    answer: 0
-    why: "Any set used to make choices is optimistically biased for the final estimate. 6.7."
-  - q: "What does a softmax output layer guarantee about its outputs?"
-    choices: ["They are all below 0.5", "They are integers", "They sum to the number of classes", "They are positive and sum to 1"]
+    why: "(32/8)^2 = 16 patches plus one [CLS] token = 17. 10.3."
+  - q: "How does CLIP classify an image into K classes without training a classifier on labelled images?"
+    choices: ["It clusters the image embeddings into K groups", "It fine-tunes the image encoder on K example photos", "It reads the class name from a detection box", "It picks the class whose text prompt embeds closest to the image"]
     answer: 3
-    why: "softmax(z)_i = exp(z_i)/sum_j exp(z_j), so every entry is positive and the entries add to 1. 8.6."
+    why: "Both encoders map into one space where matching image-text pairs are close, so one prompt per class (\"a photo of a cat\") acts as the classifier weights. 10.3."
+  - q: "A collection has 5 documents and the word \"the\" appears in all 5. With scikit-learn's default smoothed IDF, what is idf(\"the\")?"
+    choices: ["1", "0", "ln 5", "ln 6"]
+    answer: 0
+    why: "idf = ln((1 + 5)/(1 + 5)) + 1 = 0 + 1 = 1. The textbook log(n/df) would give 0, which would erase the word. 10.4."
+  - q: "Why does a bag-of-words model give \"dog bites man\" and \"man bites dog\" the same vector?"
+    choices: ["It lowercases the words and so merges them", "It keeps only word counts and discards word order", "It removes the verb as a stop word", "It averages the vectors of neighbouring words"]
+    answer: 1
+    why: "A bag of words counts each word and forgets where it occurred. Bigrams (\"dog bites\" versus \"man bites\") would tell the sentences apart. 10.4."
+  - q: "What are the negative samples in skip-gram with negative sampling for?"
+    choices: ["They show the model what unrelated word pairs look like", "They enlarge the vocabulary with rare words", "They provide labels for a supervised classifier", "They keep the vectors at unit length"]
+    answer: 0
+    why: "If only real (word, context) pairs were used, scoring every pair high would minimise the loss. Random noise pairs push unrelated pairs to score low. 10.5."
+  - q: "A 700 Hz sine tone is sampled at 1,000 Hz. At what frequency does it show up in the FFT?"
+    choices: ["700 Hz", "500 Hz", "200 Hz", "300 Hz"]
+    answer: 3
+    why: "The Nyquist frequency is 500 Hz, so 700 Hz aliases to |700 - 1000| = 300 Hz. 10.6."
+  - q: "In CTC, why must a blank symbol separate two repeated labels such as the two a's of \"aa\"?"
+    choices: ["The blank marks where the audio is silent", "A blank is needed before the first label", "Without it, consecutive repeats collapse into one letter", "A repeated label would get probability zero"]
+    answer: 2
+    why: "CTC collapses consecutive repeats of a symbol into one, so \"a a\" would become \"a\". A blank between them keeps both. 10.6."
+  - q: "A label is 1 only when the image and the text agree. Why can a linear classifier on the concatenated features not do better than chance?"
+    choices: ["The features are too high dimensional", "The text and image features have different scales", "The classifier has too few training examples", "It adds the two modalities' effects, so it cannot model agreement"]
+    answer: 3
+    why: "A linear model's score is a sum of an image term and a text term, but agreement is an interaction between them. An outer product, an MLP or attention can express it. 10.7."

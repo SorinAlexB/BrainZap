@@ -13,6 +13,11 @@ order 0, 3, 2, 4, 1 with scores 0.9, 0.85, 0.1244, 0.1229, 0.0282: the two
 cluster leaders keep their scores and the duplicates are pushed far down the
 ranking instead of being deleted, so they cost little precision but can still
 be recovered if they were in fact a second object.
+
+Exercise 5 (when to use Dice). Dice is popular when the object covers a tiny
+fraction of the image (medical lesions), because cross-entropy is dominated by
+the many easy background pixels, while Dice only looks at the overlap with the
+object. Many segmenters add the two losses.
 """
 from __future__ import annotations
 

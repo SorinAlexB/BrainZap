@@ -7,6 +7,22 @@ because every u is 0. The gradients for the u's are (sigma(0) - 1) v_w = -v_w / 
 real context and v_w / 2 for each negative, so the first step moves only U, and V starts
 moving one step later. That is why word2vec can initialize U at exactly zero but not V:
 if V were zero too, every gradient would be zero forever.
+
+Exercise 2 (3CosMul). On the chapter's 184 analogy questions, 3CosMul and 3CosAdd
+both reach 0.940 on the GloVe vectors; on the PPMI + SVD vectors 3CosMul gets
+0.696 against 0.707 for 3CosAdd. On this small corpus the two rules are
+equivalent within noise.
+
+Exercise 4 (smoothed context distribution). PPMI + SVD (dim 16) scores 0.707 on
+the analogies with cds = 1 (plain PPMI) and 0.582 with cds = 0.75. Here the
+smoothing hurts: the benefit reported by Levy, Goldberg and Dagan (2015) comes
+from real corpora with many rare context words, and this artificial corpus has
+few.
+
+Exercise 5 (why small d falls short). V Uᵀ has rank at most d, so it can only
+approximate the n x n matrix x*. The loss weights each entry by
+X_wc + k X_w P_n(c), so the frequent pairs are fitted best, as the frequent-pair
+correlation of Step 5 shows; rare pairs are sacrificed.
 """
 from __future__ import annotations
 

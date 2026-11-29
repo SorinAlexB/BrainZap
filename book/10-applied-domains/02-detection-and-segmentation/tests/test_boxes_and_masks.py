@@ -108,11 +108,11 @@ def test_ap_perfect_and_known_values():
     tp = np.array([True, False, True])
     assert average_precision(tp, 2, "raw") == pytest.approx(0.5 * 1 + 0.5 * 2 / 3)
     assert average_precision(tp, 2, "all-point") == pytest.approx(0.5 * 1 + 0.5 * 2 / 3)
-    # FP first: raw and all-point differ
-    tp = np.array([False, True, False, True])
-    raw = 0.5 * 0.5 + 0.5 * 0.5
-    assert average_precision(tp, 2, "raw") == pytest.approx(raw)
-    assert average_precision(tp, 2, "all-point") == pytest.approx(0.5 * 0.5 + 0.5 * 0.5)
+    # smoothing matters: tp = T, F, T, T with 3 gt
+    # precision 1, 1/2, 2/3, 3/4; recall 1/3, 1/3, 2/3, 1
+    tp = np.array([True, False, True, True])
+    assert average_precision(tp, 3, "raw") == pytest.approx((1 + 2 / 3 + 3 / 4) / 3)
+    assert average_precision(tp, 3, "all-point") == pytest.approx((1 + 3 / 4 + 3 / 4) / 3)
     tp = np.array([True, False, False, True])
     assert average_precision(tp, 2, "101-point") == pytest.approx((51 * 1.0 + 50 * 0.5) / 101)
 

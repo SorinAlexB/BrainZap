@@ -1,7 +1,7 @@
 # Self-check for chapter 10.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A label depends only on whether the image and the text agree. Which model can do better than chance?"
-    choices: ["Logistic regression on the concatenated features", "A logistic regression on the outer product of the two feature vectors", "Average of a logistic regression on the image and one on the text", "Any model that sees the image alone"]
+    choices: ["Logistic regression on the concatenated features", "Logistic regression on the outer product of the two features", "Average of a logistic regression on the image and one on the text", "Any model that sees the image alone"]
     answer: 1
     why: "Concatenation and averaging both compute a sum of a function of the image and a function of the text, which cannot express agreement. The outer product contains the products x_i y_j, which a linear model can use. Neither modality alone carries information."
   - q: "In a batch of N pairs, all similarity logits are equal. What is the symmetric InfoNCE loss?"
@@ -17,19 +17,19 @@ quiz:
     answer: 0
     why: "I >= log N - L and L >= 0, so the bound is at most log N. To certify high mutual information you need many negatives, one reason for very large contrastive batches."
   - q: "How does CLIP-style zero-shot classification pick a class?"
-    choices: ["It embeds a text prompt for each class and picks the class whose text embedding is most similar to the image embedding", "It trains a new linear classifier on the image embeddings", "It looks up the nearest training image", "It fine-tunes the text encoder on the new labels"]
+    choices: ["It picks the class whose prompt embedding is most similar to the image", "It trains a new linear classifier on the image embeddings", "It looks up the nearest training image and copies its label", "It fine-tunes the text encoder on the new class labels"]
     answer: 0
     why: "No class-specific training takes place: class names are embedded as text in the shared space."
   - q: "Why does Flamingo-style gated cross-attention multiply the attention output by tanh(g) with g initialised to 0?"
-    choices: ["To make the attention faster", "To normalise the attention weights", "So the frozen language model's behaviour is unchanged at the start of training, and image influence is introduced gradually", "To make the layer symmetric"]
+    choices: ["To keep the attention weights small so training is numerically stable", "To normalise the attention weights across the image tokens", "So the layer starts as the identity", "To make the layer symmetric between text and image tokens"]
     answer: 2
-    why: "tanh(0) = 0 makes the layer the identity at initialisation. The gate itself has a nonzero gradient, so it can open as training proceeds."
+    why: "tanh(0) = 0 makes the layer the identity at initialisation, so the frozen language model's behaviour is unchanged at the start of training and image influence is introduced gradually. The gate itself has a nonzero gradient, so it can open as training proceeds."
   - q: "In the patch toy task, a model averages the patch features before fusing them with the question. Why can it not answer reliably?"
-    choices: ["Averaging adds noise", "Averaging discards which patch has which colour, so the question about patch k cannot be answered", "The question embedding is too small", "Averaging makes the features negative"]
+    choices: ["Averaging adds too much noise to the features", "It discards which patch has which colour", "The question embedding is too small to carry the patch index", "Averaging pushes the features towards negative values"]
     answer: 1
-    why: "The mean is the same for any rearrangement of the patches. The model knows which colours are present but not where, so it can only guess among them."
+    why: "The question about patch k cannot be answered. The mean is the same for any rearrangement of the patches. The model knows which colours are present but not where, so it can only guess among them."
   - q: "What do the projector (LLaVA), the resampler (Flamingo) and the Q-Former (BLIP-2) have in common?"
-    choices: ["All train the whole language model from scratch", "All replace the vision encoder", "All remove the need for text", "All are small trainable adapters that turn image features into inputs the language model can use"]
+    choices: ["All train the whole language model from scratch", "All replace the vision encoder with a learned one", "All remove the need for text input entirely", "All are small trainable adapters between image features and the language model"]
     answer: 3
     why: "They connect a vision encoder and a language model that are typically pretrained and mostly frozen; the adapter is the part trained first."
 cards:

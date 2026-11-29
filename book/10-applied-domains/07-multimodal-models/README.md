@@ -40,7 +40,7 @@ cross-attention:        text tokens are queries, image tokens are keys and value
 
 A linear model on [x ; y] computes wᵀx + vᵀy, a sum of a function of x and a function of y. A linear model on the outer product x yᵀ computes Σ_ij w_ij x_i y_j, which is bilinear: it can express "x and y have the same sign".
 
-**InfoNCE and CLIP.** Let u_i and v_i be the L2-normalized image and text embeddings of pair i, and s_ij = τ · u_i · v_j the scaled cosine similarity, where τ > 0 is the inverse temperature (CLIP learns it; it is stored as log τ so it stays positive). The row loss treats row i as an N-way classification of which text goes with image i, the column loss does the same for texts:
+**InfoNCE and CLIP.** Let u_i and v_i be the L2-normalized image and text embeddings of pair i, and s_ij = s · u_i · v_j the scaled cosine similarity, where s = 1/τ is the inverse of the temperature τ, as in [10.3](../03-vision-transformers-and-clip/README.md) (CLIP learns it; it is stored as log s so it stays positive). The row loss treats row i as an N-way classification of which text goes with image i, the column loss does the same for texts:
 
 ```text
 L = ½ · [ (1/N) Σ_i ( −s_ii + log Σ_j exp(s_ij) )   +   (1/N) Σ_j ( −s_jj + log Σ_i exp(s_ij) ) ]
@@ -78,6 +78,8 @@ import torch
 import torch.nn.functional as F
 from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
+
+torch.set_num_threads(1)   # same thread count everywhere, so the printed numbers reproduce
 
 import multimodal_fusion as mm
 
@@ -130,8 +132,8 @@ torch_ce = ((F.cross_entropy(logits, target) + F.cross_entropy(logits.T, target)
 print(f"from scratch {mine:.6f} | float64 reference {ref:.6f} | F.cross_entropy {torch_ce:.6f}")
 
 print(f"scale 0 gives exactly log N: {mm.info_nce(img_emb, txt_emb, 0.0).item():.5f} = log 8 = {np.log(8):.5f}")
-print("random embeddings, scale 10:", round(mine, 3), "(above log N: the softmax is confidently wrong)")
-print("identical embeddings, scale 50:", f"{mm.info_nce(img_emb, img_emb, 50.0).item():.2e}")
+print("random embeddings, scale 10:", round(mine, 3), "(above log N: in 16 dimensions the softmax is confidently wrong)")
+print("identical embeddings, scale 50: loss < 1e-6:", bool(mm.info_nce(img_emb, img_emb, 50.0).item() < 1e-6))
 print("huge scale stays finite:", bool(torch.isfinite(mm.info_nce(img_emb, txt_emb, 1e4))))
 ```
 
@@ -140,8 +142,8 @@ Expected output:
 ```text
 from scratch 3.202767 | float64 reference 3.202767 | F.cross_entropy 3.202767
 scale 0 gives exactly log N: 2.07944 = log 8 = 2.07944
-random embeddings, scale 10: 3.203 (above log N: the softmax is confidently wrong)
-identical embeddings, scale 50: 0.00e+00
+random embeddings, scale 10: 3.203 (above log N: in 16 dimensions the softmax is confidently wrong)
+identical embeddings, scale 50: loss < 1e-6: True
 huge scale stays finite: True
 ```
 
@@ -350,7 +352,7 @@ Under the hood `logits_per_image` is the matrix s of Step 2 with the learned sca
 
 - **Concatenating and hoping.** A linear head on concatenated features cannot model "x agrees with y". Add an interaction (MLP, bilinear, attention) and test with Step 1's recipe.
 - **Forgetting to normalize.** CLIP's loss uses cosine similarity. Without L2 normalization the loss can be reduced by growing norms rather than aligning directions.
-- **Temperature too small or too large.** The scale τ multiplies cosines in [−1, 1]; with τ near 1 the softmax cannot become peaked, and a huge τ makes gradients vanish for all but the hardest negatives. CLIP learns it (as log τ, clamped).
+- **Temperature too small or too large.** The scale s = 1/τ multiplies cosines in [−1, 1]; with s near 1 the softmax cannot become peaked, and a huge s makes gradients vanish for all but the hardest negatives. CLIP learns it (as log s, clamped).
 - **Duplicate items in a batch.** Two captions of the same concept make the "negative" a true match, which puts a floor under the loss. Deduplicate or use a loss that allows several positives.
 - **Reading zero-shot accuracy as general ability.** It depends on the prompts and on whether the class names appeared in the training captions. Evaluate with several prompt templates.
 - **Losing the layout.** Pooling image tokens before fusion discards where things are (Step 8). If the task needs localization or counting, keep tokens separate and position-aware.
@@ -363,7 +365,7 @@ Under the hood `logits_per_image` is the matrix s of Step 2 with the learned sca
 - InfoNCE with N − 1 negatives lower-bounds mutual information by log N − L, which is why bigger batches help.
 - The sigmoid loss turns each pair into an independent binary decision, with the same trained encoders and no batch-wide normalization.
 - Contrastive pretraining on pairs gives retrieval and zero-shot classification with no class labels: new classes are just new text.
-- Vision-language models feed image information to a language model as prefix tokens, through gated cross-attention, or through a learned-query resampler; all train small adapters on top of frozen encoders and keep image tokens separate and position-aware.
+- Vision-language models feed image information to a language model as prefix tokens, through gated cross-attention, or through a learned-query resampler; all start by training a small adapter between pretrained encoders (LLaVA then fine-tunes the language model as well), and keep image tokens separate and position-aware.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

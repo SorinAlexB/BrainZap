@@ -114,6 +114,16 @@ def test_transfer_beats_scratch_on_few_shot(tasks, pretrained):
         assert res["finetune"][i] > res["scratch"][i] + 0.1
 
 
+def test_shift_augmentation_helps_scratch_on_few_shot(tasks):
+    accs = []
+    for max_shift in (0, 2):
+        torch.manual_seed(1)
+        m = SmallCNN(n_classes=5)
+        train_augmented(m, tasks["xt"], tasks["yt"], epochs=100, lr=1e-3, max_shift=max_shift)
+        accs.append(accuracy(m, tasks["xte"], tasks["yte"]))
+    assert accs[1] > accs[0] + 0.03
+
+
 def test_gradual_unfreeze(tasks, pretrained):
     net = gradual_unfreeze(pretrained, tasks["xt"], tasks["yt"], head_epochs=20, full_epochs=20)
     assert count_params(net, trainable_only=True) == count_params(net)

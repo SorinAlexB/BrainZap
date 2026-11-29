@@ -5,29 +5,29 @@ quiz:
     answer: 1
     why: "Intersection is the 2x4 strip, area 8. Union = 16 + 16 - 8 = 24. IoU = 8/24 = 1/3. 0.5 is the intersection divided by one box's area, a common slip."
   - q: "You forget to run NMS before computing mAP. What happens to the score?"
-    choices: ["It goes down, because duplicate detections of found objects count as false positives", "It goes up, because recall is higher", "Nothing, mAP ignores duplicates", "It becomes undefined"]
+    choices: ["It goes down, since the duplicates become false positives", "It goes up, because recall is higher", "Nothing, since mAP ignores repeated detections of an object", "It becomes undefined, because matching needs unique boxes"]
     answer: 0
-    why: "Each ground-truth box can be matched once. Extra detections of the same object are false positives, often with high scores, which lowers precision along the whole curve."
+    why: "Duplicate detections of found objects count as false positives. Each ground-truth box can be matched once. Extra detections of the same object are false positives, often with high scores, which lowers precision along the whole curve."
   - q: "Why does Faster R-CNN predict tw = log(w / wa) instead of w directly?"
-    choices: ["To make the loss convex", "Because widths are always larger than anchors", "It makes the target scale-free relative to the anchor, and exp() of any prediction gives a positive width", "To save memory"]
+    choices: ["To make the loss convex in the box size", "Because predicted widths must always exceed the anchor width", "It expresses the width relative to the anchor size", "To save memory by storing smaller numbers"]
     answer: 2
-    why: "Dividing by the anchor size makes a 10% change look the same for small and large anchors, and decoding with exp guarantees w > 0."
+    why: "The target is scale-free relative to the anchor. Dividing by the anchor size makes a 10% change look the same for small and large anchors, and decoding with exp guarantees w > 0."
   - q: "A paper reports 0.62 mAP and another 0.41 mAP on the same dataset. What should you check first?"
-    choices: ["Which GPU they used", "Their learning rates", "Nothing, higher is better", "Whether one is mAP@0.5 (VOC style) and the other mAP@[.5:.95] (COCO style)"]
+    choices: ["Which GPU and batch size they used for evaluation", "Their learning rates and training schedules", "Nothing, since the higher number is the better detector", "Whether one is mAP@0.5 (VOC) and the other mAP@[.5:.95] (COCO)"]
     answer: 3
     why: "The COCO average over IoU thresholds up to 0.95 is much stricter than AP at IoU 0.5; the same detector can score very differently under the two definitions."
   - q: "What do U-Net's skip connections provide?"
-    choices: ["Faster training only, like in ResNets", "A second loss function", "Translation invariance", "High-resolution encoder features to the decoder, restoring spatial detail lost by pooling"]
+    choices: ["Extra gradient paths so the deep decoder trains faster, as in ResNets", "A second loss function at an intermediate layer", "Translation invariance of the output mask", "High-resolution encoder features for the decoder"]
     answer: 3
-    why: "The decoder upsamples coarse, semantic features; concatenating the same-resolution encoder maps brings back precise edges. In the chapter, removing them dropped IoU from 0.929 to 0.890."
+    why: "The decoder upsamples coarse, semantic features; concatenating the same-resolution encoder maps restores the precise edges that pooling lost. In the chapter's experiment, removing the skips lowered IoU."
   - q: "In a segmentation dataset 95% of pixels are background. A model predicts background everywhere. Which statement is true?"
     choices: ["Both pixel accuracy and IoU are 0.95", "Dice is 0.95", "Pixel accuracy is 0.95 and the object-class IoU is 0", "The model is good"]
     answer: 2
     why: "Pixel accuracy rewards the majority class. Per-class IoU for the object is 0 / (number of object pixels) = 0, which exposes the failure."
   - q: "How does a one-stage detector like YOLO differ from a two-stage detector like Faster R-CNN?"
-    choices: ["YOLO does not use a CNN", "YOLO predicts boxes and classes in one pass over a dense grid; Faster R-CNN first proposes regions, then classifies and refines each", "Two-stage detectors never need NMS", "One-stage detectors cannot detect more than one object"]
+    choices: ["YOLO does not use a CNN, so it needs no anchors", "YOLO skips the proposal stage and predicts from a dense grid", "Two-stage detectors never need NMS, since proposals are unique", "One-stage detectors cannot detect more than one object per image"]
     answer: 1
-    why: "The proposal stage is what makes a detector two-stage. Both families still score many candidates and typically use NMS."
+    why: "YOLO predicts boxes and classes in one pass over a grid, while Faster R-CNN first proposes regions, then classifies and refines each. The proposal stage is what makes a detector two-stage. Both families still score many candidates and typically use NMS."
 cards:
   - front: "IoU of two boxes"
     back: "area(intersection) / area(union), with union = area(A) + area(B) - intersection."

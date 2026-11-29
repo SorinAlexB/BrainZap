@@ -45,7 +45,7 @@ L_text→image = (1/N) Σ_j  −log( exp(ℓ_jj) / Σ_i exp(ℓ_ij) )      (soft
 L = (L_image→text + L_text→image) / 2
 ```
 
-Each term is the cross-entropy of an N-way classification whose correct answer is the matching pair, which is the InfoNCE form. Two facts follow directly. The loss of a random encoder is about log N (every option equally likely), so a bigger batch is a harder task with more negatives; CLIP used N = 32,768. And the temperature sets how peaked the softmax is: with unit vectors, cosine similarities lie in [−1, 1], so without a large s even a perfect alignment could not push the probabilities near 1.
+Each term is the cross-entropy of an N-way classification whose correct answer is the matching pair, which is the InfoNCE form. Two facts follow directly. The loss is log N when all logits are equal (every option equally likely), so a bigger batch is a harder task with more negatives; CLIP used N = 32,768. And the temperature sets how peaked the softmax is: with unit vectors, cosine similarities lie in [−1, 1], so without a large s even a perfect alignment could not push the probabilities near 1.
 
 **Worked example.** N = 2, s = 1. Images u_1 = (1, 0), u_2 = (0, 1); texts v_1 = (1, 0), v_2 = (0.6, 0.8). Logits [[1, 0.6], [0, 0.8]].
 
@@ -72,6 +72,8 @@ import torch.nn.functional as F
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 from torch import nn
+
+torch.set_num_threads(1)   # same thread count everywhere, so the printed numbers reproduce
 
 from vit_clip import (NUMBER_WORDS, TEST_TEMPLATE, TRAIN_TEMPLATES, PatchEmbedding, TinyCLIP,
                       TinyViT, build_vocab, caption, clip_loss, clip_loss_reference, encode_text,
@@ -162,6 +164,8 @@ ours = clip_loss(a, b, 14.3).item()
 ref = clip_loss_reference(a.numpy(), b.numpy(), 14.3)
 print(f"random batch: torch {ours:.6f}, loops {ref:.6f}")
 print(f"log N = log 8 = {np.log(8):.3f}; the loss at s = 1e-6 is {clip_loss(a, b, 1e-6).item():.3f}")
+a512, b512 = torch.randn(8, 512, generator=g), torch.randn(8, 512, generator=g)
+print(f"same scale 14.3, random 512-dimensional embeddings: {clip_loss(a512, b512, 14.3).item():.3f}")
 ```
 
 Expected output:
@@ -170,9 +174,10 @@ Expected output:
 worked example, s=1: 0.4489, s=10: 0.0364
 random batch: torch 9.757744, loops 9.757744
 log N = log 8 = 2.079; the loss at s = 1e-6 is 2.079
+same scale 14.3, random 512-dimensional embeddings: 2.270
 ```
 
-As s → 0 all logits become equal and the loss is exactly log N, the "no information" value. At a large scale such as 14.3, random embeddings give a loss far above log N, because the softmax is confidently wrong. A large scale only pays off once the embeddings are aligned, which is one reason CLIP starts at a moderate temperature and learns it.
+As s → 0 all logits become equal and the loss is exactly log N, the "no information" value. In 5 dimensions random unit vectors have large cosines, so at scale 14.3 the softmax is confidently wrong and the loss is far above log N. In CLIP's 512 dimensions random cosines are about ±1/√512 ≈ 0.04, the logits are typically around ±0.6, and the initial loss is close to log N (2.270 against 2.079 in the last line above); that is why starting at s = 14.3 is safe. A large scale only pays off once the embeddings are aligned.
 
 ### Step 5: a tiny CLIP and zero-shot classification
 

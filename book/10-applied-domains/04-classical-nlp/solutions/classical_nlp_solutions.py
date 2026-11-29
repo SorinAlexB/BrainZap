@@ -97,7 +97,12 @@ def char_wb_ngrams(text: str, n_min: int = 2, n_max: int = 4) -> list[str]:
 
 
 def char_cosine(a: str, b: str, n_min: int = 2, n_max: int = 4) -> float:
-    """Cosine similarity of the character n-gram count vectors of two strings."""
+    """Cosine similarity of the character n-gram count vectors of two strings.
+
+    For "battery" and "battrey" with char_wb n-grams of length 2 to 4 it is 0.476,
+    because they share most of their short n-grams. With word features it is 0:
+    the two strings are different words, so they share no column at all.
+    """
     from collections import Counter
     ca, cb = Counter(char_wb_ngrams(a, n_min, n_max)), Counter(char_wb_ngrams(b, n_min, n_max))
     dot = sum(ca[g] * cb[g] for g in ca)
@@ -129,6 +134,11 @@ def expected_collisions(n_terms: int, n_features: int) -> float:
     """Expected number of terms that share a column with at least one other term.
 
     A given term avoids all n_terms - 1 others with probability (1 - 1/m)^(n_terms - 1).
+    For the 488 distinct words of the reviews and 1,024 columns this is about 185:
+    roughly 185 of the 488 words share a column with another word. Gain: no
+    vocabulary to store or fit, constant memory, unseen words need no special
+    case. Loss: collisions blur different words together, and a column can no
+    longer be read back as a word.
     """
     m = n_features
     return n_terms * (1 - (1 - 1 / m) ** (n_terms - 1))
@@ -155,7 +165,13 @@ def vetoed_documents(train_counts: np.ndarray, train_y, test_counts: np.ndarray)
 
 
 def alpha_sweep(texts: list[str], labels: list[str], alphas, k: int = 5) -> dict[float, float]:
-    """Mean k-fold accuracy (pairs kept together) of unigram-count naive Bayes per smoothing value."""
+    """Mean k-fold accuracy (pairs kept together) of unigram-count naive Bayes per smoothing value.
+
+    Accuracy falls for large alpha because a large alpha adds the same pseudo-count
+    to every word in both classes, which pulls every theta_c,t towards the uniform
+    1/V and shrinks the log-ratios that separate the classes. With very few counts
+    per word, alpha = 5 drowns most of the evidence.
+    """
     labels = np.asarray(labels)
     out = {}
     for a in alphas:

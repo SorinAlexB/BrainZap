@@ -1,18 +1,24 @@
 # Checkpoint for Part 10. Take it from memory after the part. `answer` is the 0-based index.
-# 8 or more right: go on. Fewer: reread the chapters named in each `why`.
+# Fast track (Core chapters only): answer the 10 questions not marked "(Deep track)"; 8 or more right: go on.
+# Whole part (Full track): answer all 14; 11 or more right: go on.
+# Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "A pretrained backbone, a new head, and only 20 labelled images per class from a domain close to ImageNet. Which first attempt is the best default?"
-    choices: ["A linear probe: freeze the backbone and train only the new head", "Train the whole network from random initialization", "Fine-tune everything with the pretraining learning rate", "Skip the head and use the backbone's ImageNet class scores"]
+    choices: ["A linear probe on the frozen backbone's features", "Training the whole network from random weights", "Fine-tuning all layers at the pretraining learning rate", "Using the backbone's ImageNet class scores directly"]
     answer: 0
     why: "With very little data a frozen backbone plus logistic regression on its features is cheap and hard to overfit; pretraining is worth the most when target data is scarce. 10.1."
   - q: "You fine-tune a pretrained ImageNet classifier. Why must your input pipeline use the pretrained model's preprocessing (resize, crop, mean and standard deviation)?"
-    choices: ["Preprocessing is only needed at training time", "The backbone's weights were fit to inputs with that statistics; different scaling shifts every feature it computes", "The mean and standard deviation are required by the loss function", "Different preprocessing changes the number of classes"]
+    choices: ["Preprocessing is only needed at training time, never at test time", "The backbone's weights were fit to inputs with those statistics", "The mean and standard deviation are required by the loss function itself", "Different preprocessing changes the number of output classes"]
     answer: 1
-    why: "Pretrained features assume the input distribution they were trained on. Mismatched normalization silently lowers accuracy without raising an error. 10.1."
+    why: "Different scaling shifts every feature the backbone computes. Pretrained features assume the input distribution they were trained on, and mismatched normalization silently lowers accuracy without raising an error. 10.1."
   - q: "Why is the ImageNet classification head replaced when you transfer to a new task?"
-    choices: ["It is too small to store features", "It contains no trained parameters", "It has one output per ImageNet class, while the new task has its own set of classes", "It cannot be differentiated"]
+    choices: ["It is too small to store the learned features", "It contains no trained parameters after pretraining", "It has one output per ImageNet class", "Its operations cannot be differentiated"]
     answer: 2
-    why: "The backbone produces general features; the head maps them to task-specific scores, so it must match the new label set. 10.1."
+    why: "The backbone produces general features; the head maps them to task-specific scores, so it must match the new task's own set of classes. 10.1."
+  - q: "(Deep track) Why is non-maximum suppression run per class (or with class offsets) instead of across all classes at once?"
+    choices: ["Boxes of different classes cannot have an IoU computed", "Class scores are comparable only within one image", "Per-class NMS is faster because each class has fewer anchors", "A box of one class must not suppress an overlapping box of another"]
+    answer: 3
+    why: "A cat and the dog lying in front of it overlap heavily, yet they are different objects. Suppressing across classes would delete one of them; NMS only removes duplicate detections of the same class. 10.2."
   - q: "A ViT with 224 x 224 input and 16 x 16 patches (and a [CLS] token) processes how many tokens?"
     choices: ["196", "197", "14", "256"]
     answer: 1
@@ -22,22 +28,34 @@ quiz:
     answer: 3
     why: "With equal similarities each row of the N x N matrix gives probability 1/N to the right pair, so the cross-entropy is ln N. 10.3."
   - q: "How does CLIP classify an image zero-shot into a set of classes?"
-    choices: ["Run object detection and read the box labels", "Embed one text prompt per class, embed the image, and pick the class whose text embedding is most similar", "Ask the text encoder to generate the label token by token", "Train a new softmax head on labelled images"]
+    choices: ["It runs object detection and reads the box labels", "It embeds one prompt per class and picks the one most similar to the image", "It asks the text encoder to generate the label word by word", "It trains a new softmax head on a few labelled images"]
     answer: 1
     why: "Both encoders map into a shared space trained so that matching pairs have high cosine similarity, so class names written as prompts act as the classifier weights. 10.3."
   - q: "Why does a Vision Transformer usually need more pretraining data than a CNN to reach the same accuracy?"
-    choices: ["It has far fewer parameters", "It cannot use pretrained weights", "It has weaker built-in assumptions (no locality or translation equivariance), so it must learn them from data", "It processes pixels one at a time"]
+    choices: ["It has far fewer parameters, so it underfits small datasets", "It cannot use pretrained weights from other datasets", "It has weaker built-in assumptions, so it must learn them from data", "It processes pixels one at a time, which is slow to train"]
     answer: 2
-    why: "Convolutions bake in locality and weight sharing; a ViT with a shared patch projection and global attention does not, and pays for that with data. 10.3."
+    why: "Convolutions bake in locality and translation equivariance through weight sharing; a ViT with a shared patch projection and global attention does not, and pays for that with data. 10.3."
+  - q: "(Deep track) Naive Bayes uses additive smoothing with alpha = 1 over a vocabulary of V = 1,000 words. A class has 4,000 word occurrences in total, and a word never occurred in it. What is theta, the class-conditional probability of that word?"
+    choices: ["0", "1/4,000", "1/5,000", "1/1,000"]
+    answer: 2
+    why: "theta = (N_ct + alpha)/(N_c + alpha V) = (0 + 1)/(4000 + 1000) = 1/5,000. Without smoothing it would be 0 and one such word would veto the class. 10.4."
   - q: "In skip-gram with negative sampling, noise words are drawn with probability proportional to count^(3/4). A word with count 16 and another with count 1 are drawn with what ratio?"
     choices: ["12 to 1", "16 to 1", "4 to 1", "8 to 1"]
     answer: 3
     why: "16^(3/4) = 2^3 = 8 and 1^(3/4) = 1. The 3/4 power flattens the unigram distribution so rare words are sampled more often than their raw frequency. 10.5."
-  - q: "What do word2vec vectors capture, and what is the idea behind it?"
-    choices: ["Words that occur in similar contexts get similar vectors (the distributional hypothesis)", "Words with similar spelling get similar vectors", "Words that are rare get large vectors", "Words with similar dictionary definitions get similar vectors"]
+  - q: "What do word2vec vectors capture?"
+    choices: ["Words that occur in similar contexts get similar vectors", "Words with similar spelling get similar vectors", "Words that are rare get vectors with large norm", "Words with similar dictionary definitions get similar vectors"]
     answer: 0
-    why: "Skip-gram and GloVe both fit co-occurrence statistics, so similarity of vectors reflects similarity of contexts. 10.5."
+    why: "This is the distributional hypothesis: skip-gram and GloVe both fit co-occurrence statistics, so similarity of vectors reflects similarity of contexts. 10.5."
   - q: "Levy and Goldberg showed that skip-gram with negative sampling implicitly factorizes which matrix?"
-    choices: ["The covariance matrix of pixel values", "The adjacency matrix of the vocabulary graph", "A word-context matrix of pointwise mutual information, shifted by log k", "The identity matrix"]
-    answer: 2
-    why: "At its optimum u_c . v_w = PMI(w, c) - log k, so SGNS is close in spirit to PPMI + SVD. 10.5."
+    choices: ["The raw word-context count matrix", "A word-context PMI matrix, shifted by log k", "The covariance matrix of the pixel values", "The adjacency matrix of the vocabulary graph"]
+    answer: 1
+    why: "At its optimum u_c . v_w = PMI(w, c) - log k, so SGNS is close in spirit to PPMI + SVD. Raw counts would make frequent words dominate. 10.5."
+  - q: "(Deep track) What is the minimum number of frames CTC needs to be able to output the label sequence (1, 1, 2)?"
+    choices: ["3", "4", "5", "6"]
+    answer: 1
+    why: "The two repeated 1s need a blank between them: 1, blank, 1, 2 is 4 frames. The minimum is the number of labels (3) plus the number of adjacent repeats (1). 10.6."
+  - q: "(Deep track) A Flamingo-style layer multiplies its cross-attention output by tanh(g), with g initialised to 0. What does this achieve at the start of training?"
+    choices: ["The attention weights are normalised", "The image tokens are dropped permanently", "The attention is computed faster", "The layer starts as the identity"]
+    answer: 3
+    why: "tanh(0) = 0, so the new layer adds nothing and the frozen language model behaves as before; the gate has a nonzero gradient, so image influence grows gradually. 10.7."

@@ -7,7 +7,25 @@ makes attention about 16x more expensive (the MLPs only 4x).
 
 Exercise 2. Self-attention and the per-token MLP treat the tokens as a set:
 permuting the inputs permutes the outputs in the same way, and the [CLS]
-output does not change. Position embeddings are the only source of "where".
+output does not change. Position embeddings are the only source of "where",
+so without them a ViT sees the image as a bag of patches: it can recognise
+which patches occur but not how they are arranged.
+
+Exercise 3. Logistic regression on the 64 raw pixels scores 0.969 on the
+README split; the TinyViT of Step 3 scores 0.944. With 1,347 training images
+the ViT has to learn from data what a linear model on pixels gets for free:
+digits of one class occupy similar pixel positions, so a fixed linear readout
+of position already works. A ViT has weak built-in assumptions (no locality,
+no translation structure beyond what position embeddings learn), which is a
+handicap on small data; its advantage appears only with large pretraining sets.
+
+Exercise 4. For the Step 5 TinyCLIP (test images as queries, training images
+as the database, image embeddings only), Recall@1 = 0.956 and Recall@5 = 0.976.
+
+Exercise 5. Each pair's term depends only on that pair's logit, so there is no
+row or column normalisation. Devices can compute their blocks of the N x N
+matrix independently and sum, instead of gathering all embeddings to compute a
+softmax over full rows.
 """
 from __future__ import annotations
 

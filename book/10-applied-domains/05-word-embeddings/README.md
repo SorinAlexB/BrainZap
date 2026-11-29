@@ -142,6 +142,8 @@ print(len(vocab), "words,", sum(len(s) for s in sentences), "tokens")
 print("most frequent:", vocab.words[:6], vocab.counts[:6])
 ```
 
+Expected output:
+
 ```text
 people in japan speak spanish
 paris is a big city
@@ -171,6 +173,8 @@ for w in ["the", "king", "throne"]:
     f = vocab.counts[i] / vocab.counts.sum()
     print(f"{w:7s} frequency {f:.4f}  noise prob {pn[i]:.4f}  keep prob {keep[i]:.2f}")
 ```
+
+Expected output:
 
 ```text
 18 pairs; those with center 'sat': ['the', 'king', 'on', 'his']
@@ -224,13 +228,15 @@ def numeric_grad(M, h=1e-6):
         G[idx] = (up - down) / (2 * h)
     return G
 
-print("max |dV - numeric|:", f"{np.abs(dV - numeric_grad(V0)).max():.1e}")
-print("max |dU - numeric|:", f"{np.abs(dU - numeric_grad(U0)).max():.1e}")
+print("max |dV - numeric| < 1e-6:", bool(np.abs(dV - numeric_grad(V0)).max() < 1e-6))
+print("max |dU - numeric| < 1e-6:", bool(np.abs(dU - numeric_grad(U0)).max() < 1e-6))
 ```
 
+Expected output:
+
 ```text
-max |dV - numeric|: 7.3e-10
-max |dU - numeric|: 9.0e-10
+max |dV - numeric| < 1e-6: True
+max |dU - numeric| < 1e-6: True
 ```
 
 ### Step 4: train skip-gram
@@ -246,6 +252,8 @@ print("mean loss per pair, by epoch:", np.round(history, 3))
 for w in ["king", "paris", "school"]:
     print(f"{w:7s} ->", ", ".join(f"{x} {s:.2f}" for x, s in nearest(V, vocab, w, 3)))
 ```
+
+Expected output:
 
 ```text
 mean loss per pair, by epoch: [2.151 1.78  1.705 1.631 1.569]
@@ -264,6 +272,8 @@ questions = analogy_questions()
 print(len(questions), "analogy questions; accuracy with V:", round(analogy_accuracy(V, vocab), 3),
       " with V + U:", round(analogy_accuracy(V + U, vocab), 3))
 ```
+
+Expected output:
 
 ```text
 man : king :: woman : queen
@@ -294,6 +304,8 @@ print(frequent.sum(), "frequent pairs; correlation of u_c . v_w with x*:",
 print("mean |u_c . v_w - x*|:", round(np.abs(learned - x_star)[frequent].mean(), 3))
 ```
 
+Expected output:
+
 ```text
 1318 frequent pairs; correlation of u_c . v_w with x*: 0.971
 mean |u_c . v_w - x*|: 0.155
@@ -313,6 +325,8 @@ E_svd = svd_embeddings(M, dim=16)
 print("king ->", ", ".join(f"{x} {s:.2f}" for x, s in nearest(E_svd, vocab, "king", 3)))
 print("analogy accuracy, PPMI + SVD:", round(analogy_accuracy(E_svd, vocab), 3))
 ```
+
+Expected output:
 
 ```text
 PPMI matrix (91, 91) 19% positive
@@ -350,12 +364,16 @@ print("king ->", ", ".join(f"{x} {s:.2f}" for x, s in nearest(E_glove, vocab, "k
 print("analogy accuracy, GloVe:", round(analogy_accuracy(E_glove, vocab), 3))
 ```
 
+Expected output:
+
 ```text
 f(x) for x = 1, 10, 100, 1000: [0.032 0.178 1.    1.   ]
 GloVe loss: 32939 at the start, 8.2 after 500 epochs
 king -> man 0.89, prince 0.85, the 0.85
 analogy accuracy, GloVe: 0.94
 ```
+
+The third neighbour of "king" is "the", which is not a person. GloVe's final vector w + w̃ keeps a large frequency component, and "the" co-occurs with every person noun, so it lands near all of them. Subtracting the mean vector removes much of this effect (the top five neighbours then no longer include "the"); excluding very frequent words from the neighbour list is the other common fix.
 
 On this corpus GloVe and SGNS with V + U both get most analogies right, and plain PPMI + SVD does worse. That ordering is specific to this small, artificial corpus and these settings. On real benchmarks the gap between well-tuned methods is small, and Levy, Goldberg and Dagan ([2015](#references)) found that much of it comes from hyperparameters (window, subsampling, adding context vectors), not from the algorithm.
 
@@ -386,12 +404,15 @@ loss_t.backward()
 loss_np, dV_np, dU_np = sgns_loss_and_grads(emb_in.weight.detach().double().numpy(),
                                             emb_out.weight.detach().double().numpy(), cen, ctx, neg)
 print(f"loss: torch {loss_t.item():.4f}, ours {loss_np:.4f}")
-print("max grad difference:", f"{max(np.abs(emb_in.weight.grad.numpy() - dV_np).max(), np.abs(emb_out.weight.grad.numpy() - dU_np).max()):.1e}")
+grad_diff = max(np.abs(emb_in.weight.grad.numpy() - dV_np).max(), np.abs(emb_out.weight.grad.numpy() - dU_np).max())
+print("max grad difference < 1e-5:", bool(grad_diff < 1e-5))
 ```
+
+Expected output:
 
 ```text
 loss: torch 216.6331, ours 216.6331
-max grad difference: 5.5e-07
+max grad difference < 1e-5: True
 ```
 
 The two agree to float32 precision. In PyTorch the whole model is two embedding tables and a binary cross-entropy loss; with `nn.Embedding(..., sparse=True)` and `torch.optim.SparseAdam` it scales to large vocabularies.
@@ -405,13 +426,15 @@ svd = TruncatedSVD(n_components=16, n_iter=10, random_state=0).fit(M)
 exact = np.linalg.svd(M, compute_uv=False)[:16]
 print("top singular values, sklearn:", svd.singular_values_[:4].round(3))
 print("top singular values, numpy:  ", exact[:4].round(3))
-print("max relative difference over 16:", f"{np.abs(svd.singular_values_ / exact - 1).max():.1e}")
+print("max relative difference over 16 < 1e-6:", bool(np.abs(svd.singular_values_ / exact - 1).max() < 1e-6))
 ```
+
+Expected output:
 
 ```text
 top singular values, sklearn: [26.349 19.283 15.873 15.541]
 top singular values, numpy:   [26.349 19.283 15.873 15.541]
-max relative difference over 16: 3.9e-08
+max relative difference over 16 < 1e-6: True
 ```
 
 For real work the standard tool is gensim, which implements word2vec in optimized C and reads pretrained vectors. It is not installed for this book, so this block is optional and does not run:

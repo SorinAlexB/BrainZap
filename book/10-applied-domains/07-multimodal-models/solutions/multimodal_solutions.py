@@ -2,7 +2,8 @@
 
 Exercise 1 (written part). If every logit is equal (temperature scale 0), each row is a uniform
 distribution over N texts, so the loss is log N in both directions. With a large scale and random
-embeddings the loss starts above log N, because the softmax is confidently wrong.
+low-dimensional embeddings (here 16 dimensions) the loss starts above log N, because the softmax is
+confidently wrong. In CLIP-width embeddings random cosines are about 1/sqrt(d), so the start is near log N.
 
 Exercise 2 (written part). For one row, loss = -s_ii + log sum_j exp(s_ij), so d loss / d s_ij =
 softmax(s_i)_j - [i = j]. Averaging over N rows divides by N. The gradient pulls the matching

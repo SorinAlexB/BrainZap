@@ -986,7 +986,7 @@ Bag of words	A document represented by its term counts; word order is discarded.
 n-gram	A run of n consecutive tokens; bigrams of 'not good at all': 'not good', 'good at', 'at all'.	brainzap::10-applied-domains::04-classical-nlp
 Multinomial naive Bayes decision rule	argmax_c log P(c) + sum_t x_t log theta_c,t, with theta_c,t = (N_c,t + alpha)/(N_c + alpha V).	brainzap::10-applied-domains::04-classical-nlp
 Feature hashing	Map each term to column hash(term) mod m (with a hash-based sign) instead of storing a vocabulary; no fit needed, at the cost of collisions.	brainzap::10-applied-domains::04-classical-nlp
-Who proposed inverse document frequency, and when?	Karen Sparck Jones, 1972.	brainzap::10-applied-domains::04-classical-nlp
+Why does smoothed IDF add 1 outside the log?	So a term that occurs in every document keeps weight 1 instead of 0.	brainzap::10-applied-domains::04-classical-nlp
 Distributional hypothesis	Words that occur in similar contexts tend to have similar meanings (Harris 1954; Firth 1957: 'you shall know a word by the company it keeps').	brainzap::10-applied-domains::05-word-embeddings
 SGNS loss for one pair (w, c) with negatives n_1..n_k	−log σ(u_c · v_w) − Σ_i log σ(−u_{n_i} · v_w)	brainzap::10-applied-domains::05-word-embeddings
 Gradient of the SGNS loss with respect to v_w	(σ(u_c·v_w) − 1) u_c + Σ_i σ(u_{n_i}·v_w) u_{n_i}	brainzap::10-applied-domains::05-word-embeddings

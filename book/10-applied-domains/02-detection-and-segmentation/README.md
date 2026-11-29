@@ -18,7 +18,7 @@ Three tasks, from coarse to fine:
 | --- | --- | --- |
 | Classification | one label | accuracy |
 | Detection | a list of (box, class, score) | mAP |
-| Semantic segmentation | a class for every pixel | mean IoU over classes |
+| Semantic segmentation | a class for every pixel | IoU of the object class (mean IoU averages it over classes) |
 
 (Instance segmentation combines the last two: one mask per object. Mask R-CNN, [He et al. 2017](#references), adds a mask head to Faster R-CNN.)
 
@@ -95,6 +95,8 @@ A = (0, 0, 4, 4) and B = (2, 2, 6, 6) are 4×4 squares overlapping in the 2×2 s
 import numpy as np
 import torch
 
+torch.set_num_threads(1)   # same thread count everywhere, so the printed numbers reproduce
+
 from boxes_and_masks import (TinyUNet, average_precision, box_iou, decode_boxes, dice,
                              encode_boxes, fake_detector, label_anchors, make_anchors,
                              make_shapes, mask_iou, match_detections, mean_average_precision,
@@ -133,7 +135,7 @@ kept indices: [0, 3]
 IoU of box 0 with boxes 1, 2: [[0.862 0.822]]
 ```
 
-Greedy NMS kept the best box of each cluster. Its weakness is visible too: two different people standing close together overlap heavily, and NMS will delete one of them. The threshold trades duplicates against such misses.
+Greedy NMS kept the best box of each cluster. Its weakness is visible too: two different people standing close together overlap heavily, and NMS deletes one of them whenever their IoU exceeds the threshold. The threshold trades duplicates against such misses.
 
 ### Step 3: anchors and box encoding
 
@@ -266,18 +268,21 @@ for skips in (True, False):
         pred = net(x_test).argmax(dim=1).numpy()
     truth = y_test.numpy()
     results[skips] = pred
-    print(f"skips={skips!s:>5}: final loss {losses[-1]:.3f}, "
-          f"IoU {mask_iou(pred == 1, truth == 1):.3f}, Dice {dice(pred == 1, truth == 1):.3f}")
+    n_params = sum(p.numel() for p in net.parameters())
+    iou_obj, iou_bg = mask_iou(pred == 1, truth == 1), mask_iou(pred == 0, truth == 0)
+    print(f"skips={skips!s:>5}: {n_params} parameters, final loss {losses[-1]:.3f}, "
+          f"object IoU {iou_obj:.3f}, mean IoU {(iou_obj + iou_bg) / 2:.3f}, "
+          f"Dice {dice(pred == 1, truth == 1):.3f}")
 ```
 
 Expected output:
 
 ```text
-skips= True: final loss 0.028, IoU 0.929, Dice 0.963
-skips=False: final loss 0.038, IoU 0.890, Dice 0.942
+skips= True: 29330 parameters, final loss 0.028, object IoU 0.929, mean IoU 0.958, Dice 0.963
+skips=False: 26450 parameters, final loss 0.038, object IoU 0.890, mean IoU 0.935, Dice 0.942
 ```
 
-IoU here is computed over all test pixels at once (the standard way to score a dataset). Without skips, the decoder only sees the 8×8 bottleneck and must guess the exact boundary; with skips it can copy the precise edges from the full-resolution encoder. Check the Dice-IoU identity on the first line: 2 · 0.929 / 1.929 ≈ 0.963.
+IoU here is computed over all test pixels at once (the standard way to score a dataset). "Object IoU" scores the object class alone; the mean IoU of the table in the Intuition section averages it with the background class, which is easy and pulls the number up. The no-skip model is also about 10% smaller, because its decoder blocks take fewer input channels, so this compares two designs, not two models of equal size. Without skips, the decoder only sees the 8×8 bottleneck and must guess the exact boundary; with skips it can copy the precise edges from the full-resolution encoder. Check the Dice-IoU identity on the first line: 2 · 0.929 / 1.929 ≈ 0.963.
 
 ## Use it
 

@@ -174,4 +174,6 @@ def test_models_that_lose_the_layout_cannot_solve_it():
     pooled, bag = mm.PooledBaseline(), mm.PrefixVLM(use_position=False)
     for m in (pooled, bag):
         mm.train_patch_model(m, steps=500)
-        assert 0.3 < mm.patch_accuracy(m, 1000) < 0.6
+        # ceiling: E[max colour count]/4 = 0.456 for 4 patches of 6 colours, so guessing among
+        # the colours present cannot beat about 0.456; allow 0.05 of sampling noise
+        assert 0.3 < mm.patch_accuracy(m, 1000) <= 0.456 + 0.05

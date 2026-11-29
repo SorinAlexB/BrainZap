@@ -4,7 +4,7 @@
 >
 > You will be able to: explain sampling and aliasing, compute a short-time Fourier transform, a mel spectrogram and MFCCs from scratch and check them against SciPy and PyTorch, and derive and implement the CTC loss, checking it against brute-force enumeration and `torch.nn.CTCLoss`.
 
-**Origin.** The Fourier transform dates to Fourier's work on heat (1822), and the fast algorithm that made it practical to Cooley and Tukey (1965). The sampling theorem is associated with Nyquist (1928) and Shannon (1949). The mel scale was proposed by Stevens, Volkman and Newman (1937) from listening experiments, and MFCC features were introduced for speech recognition by Davis and Mermelstein (1980). The CTC loss is from Graves, Fernández, Gomez and Schmidhuber (2006). Whisper ([Radford et al. 2022](#references)) is a recent example of the pipeline you build here: log-mel features feeding a Transformer.
+**Origin.** The Fourier transform dates to [Fourier's work on heat (1822)](#references), and the fast algorithm that made it practical to [Cooley and Tukey (1965)](#references). The sampling theorem is associated with [Nyquist (1928)](#references) and [Shannon (1949)](#references). The mel scale was proposed by [Stevens, Volkmann and Newman (1937)](#references) from listening experiments, and MFCC features were introduced for speech recognition by [Davis and Mermelstein (1980)](#references). The CTC loss is from [Graves, Fernández, Gomez and Schmidhuber (2006)](#references). Whisper ([Radford et al. 2022](#references)) is a recent example of the pipeline you build here: log-mel features feeding a Transformer.
 
 ## Why this matters
 
@@ -422,11 +422,13 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
-1. Cooley, J. W., Tukey, J. W. (1965). An algorithm for the machine calculation of complex Fourier series. Mathematics of Computation 19(90), 297-301.
-2. Shannon, C. E. (1949). Communication in the presence of noise. Proceedings of the IRE 37(1), 10-21.
-3. Stevens, S. S., Volkman, J., Newman, E. B. (1937). A scale for the measurement of the psychological magnitude pitch. Journal of the Acoustical Society of America 8(3), 185-190.
-4. Davis, S. B., Mermelstein, P. (1980). Comparison of parametric representations for monosyllabic word recognition in continuously spoken sentences. IEEE Transactions on Acoustics, Speech, and Signal Processing 28(4), 357-366.
-5. Graves, A., Fernández, S., Gomez, F., Schmidhuber, J. (2006). Connectionist temporal classification: labelling unsegmented sequence data with recurrent neural nets. ICML 2006.
-6. Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C., Sutskever, I. (2022). Robust speech recognition via large-scale weak supervision. arXiv:2212.04356.
-7. Baevski, A., Zhou, H., Mohamed, A., Auli, M. (2020). wav2vec 2.0: A framework for self-supervised learning of speech representations. NeurIPS 2020. arXiv:2006.11477.
-8. Graves, A. (2012). Supervised sequence labelling with recurrent neural networks, chapter 7. Springer.
+- Fourier, J. (1822). *Théorie analytique de la chaleur*. Paris: Firmin Didot.
+- Nyquist, H. (1928). Certain topics in telegraph transmission theory. *Transactions of the American Institute of Electrical Engineers*, 47(2), 617-644.
+- Cooley, J. W., Tukey, J. W. (1965). An algorithm for the machine calculation of complex Fourier series. *Mathematics of Computation*, 19(90), 297-301.
+- Shannon, C. E. (1949). Communication in the presence of noise. *Proceedings of the IRE*, 37(1), 10-21.
+- Stevens, S. S., Volkmann, J., Newman, E. B. (1937). A scale for the measurement of the psychological magnitude pitch. *Journal of the Acoustical Society of America*, 8(3), 185-190.
+- Davis, S. B., Mermelstein, P. (1980). Comparison of parametric representations for monosyllabic word recognition in continuously spoken sentences. IEEE Transactions on Acoustics, Speech, and Signal Processing 28(4), 357-366.
+- Graves, A., Fernández, S., Gomez, F., Schmidhuber, J. (2006). Connectionist temporal classification: labelling unsegmented sequence data with recurrent neural nets. ICML 2006.
+- Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C., Sutskever, I. (2022). Robust speech recognition via large-scale weak supervision. arXiv:2212.04356.
+- Baevski, A., Zhou, H., Mohamed, A., Auli, M. (2020). wav2vec 2.0: A framework for self-supervised learning of speech representations. NeurIPS 2020. arXiv:2006.11477.
+- Graves, A. (2012). Supervised sequence labelling with recurrent neural networks, chapter 7. Springer.
