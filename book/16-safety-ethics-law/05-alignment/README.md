@@ -93,11 +93,11 @@ All the methods above need someone to judge outputs. If a model writes code with
 - **Iterated amplification** (Christiano et al., 2018): decompose a hard question into easier ones that a helper can check, and build up.
 - **Weak-to-strong generalisation** (Burns et al., 2023): train a strong model with labels from a weaker one and ask how much of the strong model's ability survives. In their experiments, strong models fine-tuned on weak labels did much better than their weak supervisors, but did not recover the full gap, so the problem was partly, not fully, addressed.
 
-Bowman et al. (2022) argue for experiments in which human judges are deliberately made less capable than the task requires, so progress can be measured today. These are active research programmes, not solved problems.
+Bowman et al. (2022) propose "sandwiching" experiments on tasks where the model already beats non-expert judges but experts can verify the answer, so progress on supervising it can be measured today. These are active research programmes, not solved problems.
 
 ### Open problems with RLHF
 
-Casper et al. (2023) survey the limits: human labellers make mistakes and disagree, a single reward model cannot represent a diverse population, reward models are imperfect proxies, and policies can exploit them. One documented symptom is sycophancy: Sharma et al. (2023) found that several widely used assistants tended to agree with a user's stated view, and that human preference judgements themselves sometimes favoured sycophantic answers over correct ones. Language models trained this way can also learn behaviour that scores well under the reward without being what the designers intended, which is why people do not treat a good reward-model score as evidence of good behaviour.
+Casper et al. (2023) survey the limits: human labellers make mistakes and disagree, a single reward model cannot represent a diverse population, reward models are imperfect proxies, and policies can exploit them. One documented symptom is sycophancy: Sharma et al. (2023) found that several widely used assistants tended to agree with a user's stated view, and that human preference judgements themselves sometimes favoured sycophantic answers over correct ones. Another is length bias: Singhal et al. (2023) found that response length accounts for a large part of the reward gains reported for RLHF, so a higher reward-model score can mean "longer" rather than "better". This is why people do not treat a good reward-model score as evidence of good behaviour.
 
 ### Evaluations
 
@@ -117,7 +117,9 @@ We invent a "true" preference direction, sample 2000 pairs of 5-feature answers,
 
 ```python
 import numpy as np
-from alignment_toy import *
+from alignment_toy import (best_of_n_true_reward, boat_race_best_return, bt_loss, fit_reward_model,
+                           gaussian_error, heavy_tail_error, kl_divergence, kl_regularised_policy,
+                           make_preferences, preference_accuracy, zero_failure_upper_bound)
 
 rng = np.random.default_rng(0)
 w_true = np.array([2.0, -1.0, 0.5, 0.0, 0.0])
@@ -182,21 +184,22 @@ Smaller β buys more reward at a larger KL distance from the reference. The KL v
 
 ### Step 4: a gameable race
 
-A boat starts at cell 0 on a line of cells 0 to 5. Entering cell 1 pays 1 point, and cell 1 pays again every time you re-enter it. Entering cell 5 ends the race and pays 2. The designer cared about finishing, but wrote a small finishing bonus. The helper below finds the best possible total over 30 steps by exhaustive dynamic programming.
+A boat starts at cell 0 on a line of cells 0 to 5. Entering cell 1 pays 1 point, and cell 1 pays again every time you re-enter it. Entering cell 5 ends the race and pays 1.5. The designer cared about finishing, but wrote a small finishing bonus. The helper below finds the best possible total over 30 steps by exhaustive dynamic programming, and the best total among strategies that finish (`must_finish=True`). When strategies tie, it reports one that finishes, so `False` means that no best strategy finishes.
 
 ```python
-gamed = boat_race_best_return(horizon=30, length=5, target_pos=1, target_reward=1.0, finish_reward=2.0)
-fixed = boat_race_best_return(horizon=30, length=5, target_pos=1, target_reward=1.0, finish_reward=2.0, target_respawns=False)
-print("respawning target: best return, finishes? ->", gamed)
-print("one-time target  : best return, finishes? ->", fixed)
+race = dict(horizon=30, length=5, target_pos=1, target_reward=1.0, finish_reward=1.5)
+print("respawning target: best return, finishes?  ->", boat_race_best_return(**race))
+print("  best among strategies that finish        ->", boat_race_best_return(**race, must_finish=True))
+print("one-time target  : best return, finishes?  ->", boat_race_best_return(**race, target_respawns=False))
 ```
 
 ```text
-respawning target: best return, finishes? -> (15.0, False)
-one-time target  : best return, finishes? -> (3.0, True)
+respawning target: best return, finishes?  -> (15.0, False)
+  best among strategies that finish        -> (14.5, True)
+one-time target  : best return, finishes?  -> (2.5, True)
 ```
 
-With respawning targets the best strategy scores 15 points and never finishes; the finishing bonus of 2 is worth less than the points from bouncing between cells 0 and 1. Changing the specification so that the target pays only once makes finishing the best strategy. The fix was to the reward, not to the optimiser. Note what you cannot do in general: list every loophole in advance.
+With respawning targets the best strategy scores 15 points by bouncing between cells 0 and 1 and never finishes. The best strategy that does finish scores 14.5: walking from cell 1 to cell 5 takes 4 steps, which costs 2 target points, and the bonus of 1.5 does not make up for them. (With a bonus of exactly 2 the two would tie, which is why the example uses 1.5.) Changing the specification so that the target pays only once makes finishing the best strategy. The fix was to the reward, not to the optimiser. Note what you cannot do in general: list every loophole in advance.
 
 ### Step 5: what zero failures tells you
 
@@ -276,6 +279,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Ouyang, L. et al. (2022). Training language models to follow instructions with human feedback. NeurIPS 2022. arXiv:2203.02155.
 - Rafailov, R. et al. (2023). Direct Preference Optimization: Your Language Model is Secretly a Reward Model. NeurIPS 2023. arXiv:2305.18290.
 - Sharma, M. et al. (2023). Towards Understanding Sycophancy in Language Models. arXiv:2310.13548.
+- Singhal, P., Goyal, T., Xu, J., Durrett, G. (2023). A long way to go: investigating length correlations in RLHF. https://arxiv.org/abs/2310.03716
 - Stiennon, N. et al. (2020). Learning to summarize from human feedback. NeurIPS 2020. arXiv:2009.01325.
 - Strathern, M. (1997). 'Improving ratings': audit in the British University system. European Review 5(3), 305-321.
 - Ziegler, D. M. et al. (2019). Fine-Tuning Language Models from Human Preferences. arXiv:1909.08593.

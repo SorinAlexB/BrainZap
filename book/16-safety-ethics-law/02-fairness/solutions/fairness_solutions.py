@@ -25,7 +25,9 @@ def implied_fpr_gap() -> float:
 
 def bootstrap_gap_ci(y_hat: np.ndarray, a: np.ndarray, n_boot: int = 500, seed: int = 0,
                      level: float = 0.95) -> tuple[float, float]:
-    """Exercise 3: percentile bootstrap interval for the demographic parity difference (two groups)."""
+    """Exercise 3: percentile bootstrap interval for the demographic parity difference (two groups).
+
+    A 200-person subsample gives an interval about sqrt(n/200) times wider than the full test set of n decisions."""
     rng = np.random.default_rng(seed)
     n = len(y_hat)
     gaps = []

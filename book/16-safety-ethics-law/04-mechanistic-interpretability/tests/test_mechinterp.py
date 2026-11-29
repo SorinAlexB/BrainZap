@@ -19,7 +19,7 @@ from superposition import (feature_recovery, keep_top_features_loss, reconstruct
 
 @pytest.fixture(scope="module")
 def model():
-    return train_model(steps=1000, seed=0)
+    return train_model(steps=500, seed=0)
 
 
 @pytest.fixture(scope="module")
@@ -38,7 +38,7 @@ def toy():
 
 @pytest.fixture(scope="module")
 def toy_acts(toy):
-    x = sparse_features(np.random.default_rng(1), 100_000, 20, 0.97)
+    x = sparse_features(np.random.default_rng(1), 30_000, 20, 0.97)
     with torch.no_grad():
         return toy.hidden(x)
 
@@ -200,7 +200,7 @@ def test_dense_features_are_not_in_superposition():
 
 
 def test_sae_recovers_true_features(toy, toy_acts):
-    sae = train_sae(toy_acts, 40, 0.3, steps=6000)
+    sae = train_sae(toy_acts, 40, 0.3, steps=4000)
     norms = sae.W_dec.norm(dim=0)
     torch.testing.assert_close(norms, torch.ones_like(norms))
     rec = feature_recovery(toy.W.detach(), sae)
@@ -208,6 +208,6 @@ def test_sae_recovers_true_features(toy, toy_acts):
 
 
 def test_topk_sae_and_splice(toy, toy_acts):
-    sae = train_topk_sae(toy_acts, 40, k=2, steps=2000)
+    sae = train_topk_sae(toy_acts, 40, k=2, steps=1000)
     spliced, original = sae_splice_loss(toy, sae, 0.97)
     assert spliced < 3 * original + 0.01

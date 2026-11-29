@@ -120,22 +120,25 @@ def kl_divergence(p, q) -> float:
 
 def boat_race_best_return(horizon: int, length: int, target_pos: int,
                           target_reward: float, finish_reward: float,
-                          target_respawns: bool = True):
+                          target_respawns: bool = True, must_finish: bool = False):
     """Optimal total reward and finishing flag for a one-dimensional race.
 
     The boat starts at position 0 on a line 0..length and moves left or right
     one cell per step (it cannot leave the line). Entering `target_pos` pays
     `target_reward`; if `target_respawns` is False it pays only the first time.
     Entering `length` pays `finish_reward` and ends the episode. The episode
-    also ends after `horizon` steps. Returns (best_total_reward, finished),
+    also ends after `horizon` steps. Returns (best_total_reward, finishes),
     found by exhaustive dynamic programming over (step, position, collected).
+    Ties are broken toward finishing, so `finishes` is False only when NO
+    optimal strategy finishes the race. With `must_finish=True` only strategies
+    that reach `length` count (the best return is -inf if none can).
     """
     from functools import lru_cache
 
     @lru_cache(maxsize=None)
     def best(step, pos, collected):
         if step == horizon:
-            return 0.0, False
+            return (float("-inf") if must_finish else 0.0), False
         options = []
         for nxt in (pos - 1, pos + 1):
             if nxt < 0 or nxt > length:
@@ -150,7 +153,7 @@ def boat_race_best_return(horizon: int, length: int, target_pos: int,
             else:
                 future, fin = best(step + 1, nxt, new_collected)
                 options.append((gain + future, fin))
-        return max(options, key=lambda t: t[0])
+        return max(options)  # highest total; on a tie, the option that finishes
 
     return best(0, 0, False)
 

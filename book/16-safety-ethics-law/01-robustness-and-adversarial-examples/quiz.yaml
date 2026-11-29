@@ -1,33 +1,33 @@
 # Self-check for chapter 16.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A model has 97% clean test accuracy and 30% accuracy under a 20-step PGD attack at eps = 0.1. A colleague reports 75% robust accuracy for the same model using FGSM. What do you conclude?"
-    choices: ["The true robust accuracy is about 75%", "The true robust accuracy is the average, about 52%", "PGD must be buggy because it disagrees with FGSM", "The true robust accuracy is at most about 30%; FGSM is the weaker attack"]
+    choices: ["The true robust accuracy is about 75%, since FGSM is the standard attack", "The true robust accuracy is about 52%, the average of both attacks", "PGD must be buggy, because it disagrees with the FGSM result", "The true robust accuracy is at most about 30% under this budget"]
     answer: 3
     why: "Every attack gives an upper bound on robust accuracy. The stronger attack (PGD) found more failures, so the true value is at most 30%. Disagreement means FGSM is weak on this model, not that PGD is wrong."
   - q: "Why is the FGSM step eps * sign(g) rather than eps * g / |g|_2 for an l-infinity budget?"
-    choices: ["sign(g) maximises the linearised loss delta . g over |delta|_inf <= eps, coordinate by coordinate", "The sign is cheaper to compute", "g / |g|_2 would leave the pixel range", "They are the same direction"]
+    choices: ["It maximises the linearised loss over the l-infinity ball", "It is cheaper to compute than normalising the gradient", "The normalised gradient would always leave the pixel range", "Both steps point in exactly the same direction"]
     answer: 0
-    why: "Each coordinate can move by at most eps independently, so the best choice is +eps where g_i > 0 and -eps where g_i < 0. The normalised gradient is the maximiser for an l2 budget."
+    why: "sign(g) maximises delta . g over |delta|_inf <= eps, coordinate by coordinate. Each coordinate can move by at most eps independently, so the best choice is +eps where g_i > 0 and -eps where g_i < 0. The normalised gradient is the maximiser for an l2 budget."
   - q: "For a linear score w . x with d inputs, how does the score change grow with d under the FGSM step versus under random +-eps noise, if the weights have typical size 1?"
-    choices: ["Both grow like d", "FGSM like d, random noise like sqrt(d)", "FGSM like sqrt(d), random noise like d", "Neither depends on d"]
+    choices: ["Both grow like d, because both sum d terms", "FGSM like d, random noise like sqrt(d)", "FGSM like sqrt(d), random noise like d", "Neither grows, because eps stays fixed"]
     answer: 1
     why: "FGSM adds eps * |w|_1, a sum of d same-signed terms. Random signs mostly cancel: the standard deviation is eps * |w|_2, about eps * sqrt(d). This is the linearity explanation of Goodfellow et al. (2015)."
   - q: "What does the projection step in L-infinity PGD do for images with pixels in [0, 1]?"
-    choices: ["Normalises the perturbation to unit length", "Clips each pixel to [x_i - eps, x_i + eps] and then to [0, 1]", "Rounds pixels to the nearest grey level", "Rescales the whole image to [0, 1]"]
+    choices: ["Rescales the perturbation to unit l2 length", "Clips each pixel to the eps-box and to [0, 1]", "Rounds each pixel to the nearest grey level", "Rescales the whole image back to [0, 1]"]
     answer: 1
-    why: "Both the eps-box and the pixel range constrain each coordinate separately, so the closest allowed point is found by elementwise clipping."
+    why: "Clipping to [x_i - eps, x_i + eps] and then to [0, 1]: both the eps-box and the pixel range constrain each coordinate separately, so the closest allowed point is found by elementwise clipping."
   - q: "A new defence makes PGD fail completely, but adversarial examples crafted on a different, undefended model transfer to it and fool it often. What is the most likely explanation?"
-    choices: ["The defence is robust; transfer attacks don't count", "The undefended model is overfitted", "Gradient masking: the defence broke the gradients, not the vulnerability", "PGD needs a smaller step size"]
+    choices: ["The defence is robust, because transfer attacks are weaker", "The undefended model is overfitted to its data", "Gradient masking in the defence", "PGD needs a much smaller step size"]
     answer: 2
-    why: "If a black-box transfer attack beats a white-box attack, the white-box attack is being misled by useless gradients. Athalye et al. (2018) showed many published defences worked this way."
+    why: "The defence broke the gradients, not the vulnerability. If a black-box transfer attack beats a white-box attack, the white-box attack is being misled by useless gradients. Athalye et al. (2018) showed many published defences worked this way."
   - q: "What does adversarial training in the sense of Madry et al. minimise?"
-    choices: ["The clean loss plus an l2 weight penalty", "The expected loss at the worst-case perturbation within the threat set", "The norm of the input gradient", "The loss on randomly noised inputs"]
+    choices: ["The clean loss plus an l2 weight penalty", "The expected worst-case loss within the threat set", "The squared norm of the input gradient", "The expected loss on randomly noised inputs"]
     answer: 1
-    why: "The objective is min over theta of E[max over delta in S of L(theta, x + delta, y)]. PGD approximates the inner max; noise augmentation (the last choice) does not target the worst case."
+    why: "The objective is min over theta of E[max over delta in S of L(theta, x + delta, y)]. PGD approximates the inner max; noise augmentation (training on randomly noised inputs) does not target the worst case."
   - q: "After PGD adversarial training at eps = 0.1, robust accuracy at eps = 0.1 rises from 31% to 84%. What should you expect at eps = 0.2?"
-    choices: ["Also about 84%", "Higher than at 0.1", "Lower, possibly much lower: protection is concentrated near the training radius", "Exactly 0%"]
+    choices: ["Also about 84%, as the model is now robust", "Higher than at 0.1, since 0.1 is covered too", "Lower, possibly much lower than at 0.1", "Exactly 0%, since the training radius was exceeded"]
     answer: 2
-    why: "Robust accuracy is non-increasing in eps, and the model was only trained against perturbations up to 0.1. In the chapter it was 28% at 0.2."
+    why: "Protection is concentrated near the training radius. Robust accuracy is non-increasing in eps, and the model was only trained against perturbations up to 0.1. In the chapter it was 28% at 0.2."
 cards:
   - front: "FGSM update (l-infinity)"
     back: "x_adv = clip_[0,1](x + eps * sign(grad_x L(theta, x, y)))."
@@ -38,7 +38,7 @@ cards:
   - front: "Input gradient of cross-entropy for softmax regression z = W^T x + b"
     back: "grad_x L = W (p - e_y), with p = softmax(z) and e_y the one-hot label."
   - front: "Gain of the linearised loss under the FGSM step"
-    back: "eps * |g|_1, the dual norm of l-infinity; for an l2 budget it is eps * |g|_2."
+    back: "eps * |g|_1, the dual norm of l-infinity."
   - front: "Adversarial training objective (Madry et al. 2018)"
     back: "min_theta E_(x,y) [ max_{|delta| <= eps} L(theta, x + delta, y) ]."
   - front: "Gradient masking"

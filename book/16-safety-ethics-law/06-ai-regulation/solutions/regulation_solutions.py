@@ -17,10 +17,12 @@ Exercise 4 (answer). For both the AI Act's prohibited-practice ceiling (35 M
 or 7%) and the GDPR's severe ceiling (20 M or 4%), the percentage is the binding
 amount above EUR 500 million of turnover (35 M / 0.07 = 20 M / 0.04 = 500 M).
 
-Exercise 5 (answer). The dates are written in the Regulation but the Regulation
-can be amended, and amendments to the timeline have been proposed, so a function
-that hard-codes them is only as good as its date stamp. Cite Article 113 and the
-Official Journal version you checked, and re-check before relying on it.
+Exercise 5 (answer). The dates are written in the Regulation, and the Regulation
+has been amended: Regulation (EU) 2026/1744 moved Annex III high-risk from
+2 August 2026 to 2 December 2027 and Annex I from 2 August 2027 to 2 August
+2028. A function that hard-codes dates is only as good as its date stamp, so
+cite Arts. 111 and 113 as amended and the Official Journal version you checked
+(as of November 2026), and re-check before relying on it.
 
 Exercise 6 (written). A compliance plan for a CV-screening product (Annex III,
 employment, so high-risk if the Act applies): (1) risk management, Art. 9: list
@@ -59,7 +61,7 @@ def classify_examples() -> dict[str, str]:
 def generalise(rows: list[dict], zip_digits: int, age_band: int) -> list[dict]:
     """Coarsen ZIP codes to their first `zip_digits` digits and ages to bands of
     width `age_band`."""
-    return [{**r, "zip": r["zip"][:zip_digits], "age": (r["age"] // age_band) * age_band} for r in rows]
+    return [{**r, "zip": r["zip"][:zip_digits], "age": 18 + (r["age"] - 18) // age_band * age_band} for r in rows]
 
 
 def smallest_generalisation(rows: list[dict], k: int) -> tuple[int, int] | None:
@@ -83,12 +85,14 @@ def fine_ceilings(turnover_eur: float) -> dict[str, float]:
 
 
 def applicable_obligations(on: date) -> list[str]:
-    """Which groups of AI Act obligations apply on a given date, per Article 113
-    as written (before any later amendment)."""
+    """Which groups of AI Act obligations apply on a given date, as amended by
+    Regulation (EU) 2026/1744 (as of November 2026)."""
     names = {
         "prohibitions_and_ai_literacy": "prohibited practices and AI literacy",
         "general_purpose_ai": "general-purpose AI model obligations (for models placed on the market after this date)",
-        "high_risk_annex_iii_and_transparency": "Annex III high-risk systems and Article 50 transparency",
+        "transparency_art_50": "Article 50 transparency duties",
+        "new_art_5_practices_and_art_50_2_marking_for_older_systems": "the two prohibitions added in 2026 and Art. 50(2) marking for systems placed on the market before 2 August 2026",
+        "high_risk_annex_iii": "Annex III high-risk systems",
         "high_risk_annex_i_products": "high-risk systems that are safety components of Annex I products",
     }
     return [names[k] for k, d in APPLICATION_DATES.items() if on >= d]

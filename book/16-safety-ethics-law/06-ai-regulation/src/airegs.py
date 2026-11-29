@@ -1,7 +1,8 @@
 """Teaching tools for AI regulation. NOT LEGAL ADVICE.
 
 `classify` is a deliberately simplified decision procedure that follows the
-structure of the EU AI Act (Regulation (EU) 2024/1689) as of mid-2026:
+structure of the EU AI Act (Regulation (EU) 2024/1689) as amended by the Digital
+Omnibus on AI (Regulation (EU) 2026/1744, in force 27 July 2026), as of November 2026:
 scope, prohibited practices, high-risk, transparency duties, general-purpose
 AI. It ignores most exceptions and edge cases, and it cannot replace reading
 the Regulation. `k_anonymity` is a small data-protection measurement tool.
@@ -22,6 +23,9 @@ PROHIBITED_PRACTICES = {
     "emotion_recognition_work_school": "inferring emotions in the workplace or education (medical and safety exceptions)",
     "biometric_categorisation_sensitive": "biometric categorisation to infer sensitive attributes",
     "realtime_remote_biometric_id_police": "real-time remote biometric identification in public spaces for law enforcement (narrow exceptions)",
+    # added by Regulation (EU) 2026/1744; apply from 2 December 2026
+    "ai_generated_csam": "AI systems that generate or manipulate child sexual abuse material (added by Regulation (EU) 2026/1744)",
+    "nonconsensual_intimate_deepfakes": "AI systems that generate non-consensual intimate or sexually explicit images, video or audio of identifiable people (added by Regulation (EU) 2026/1744)",
 }
 
 # Annex III areas (abbreviated tags).
@@ -36,13 +40,20 @@ ANNEX_III_AREAS = {
     "justice_democracy": "assisting judicial decisions, influencing elections",
 }
 
-# Application dates written into Article 113 (the Regulation entered into force on 1 August 2024).
+# Application dates. The Regulation entered into force on 1 August 2024 (original dates in Arts. 111 and 113);
+# Regulation (EU) 2026/1744 (OJ 24 July 2026, in force 27 July 2026) moved the two high-risk dates and added two
+# prohibitions. Original dates in comments. As of November 2026; re-check the Official Journal.
 APPLICATION_DATES = {
     "prohibitions_and_ai_literacy": date(2025, 2, 2),
     "general_purpose_ai": date(2025, 8, 2),
-    "high_risk_annex_iii_and_transparency": date(2026, 8, 2),
-    "high_risk_annex_i_products": date(2027, 8, 2),
+    "transparency_art_50": date(2026, 8, 2),
+    "new_art_5_practices_and_art_50_2_marking_for_older_systems": date(2026, 12, 2),
+    "high_risk_annex_iii": date(2027, 12, 2),       # originally 2026-08-02
+    "high_risk_annex_i_products": date(2028, 8, 2),  # originally 2027-08-02
 }
+
+# Practices added to Article 5 by Regulation (EU) 2026/1744 apply later than the original ones.
+NEW_PRACTICE_TAGS = {"ai_generated_csam", "nonconsensual_intimate_deepfakes"}
 
 GPAI_SYSTEMIC_RISK_FLOPS = 1e25   # Article 51(2): presumption of systemic risk above this training compute
 
@@ -104,7 +115,9 @@ def classify(s: AISystem) -> Classification:
             "prohibited",
             [f"Art. 5 practice: {PROHIBITED_PRACTICES[t]}" for t in sorted(s.practices)],
             ["do not place on the EU market or use; check the narrow exceptions in Art. 5"],
-            gpai, APPLICATION_DATES["prohibitions_and_ai_literacy"])
+            gpai, min(APPLICATION_DATES["new_art_5_practices_and_art_50_2_marking_for_older_systems"]
+                      if t in NEW_PRACTICE_TAGS else APPLICATION_DATES["prohibitions_and_ai_literacy"]
+                      for t in s.practices))
 
     high_risk_dates = []
     if s.annex_i_safety_component:
@@ -118,7 +131,7 @@ def classify(s: AISystem) -> Classification:
         else:
             for a in sorted(s.annex_iii_areas):
                 reasons.append(f"Annex III area: {a} ({ANNEX_III_AREAS[a]})")
-            high_risk_dates.append(APPLICATION_DATES["high_risk_annex_iii_and_transparency"])
+            high_risk_dates.append(APPLICATION_DATES["high_risk_annex_iii"])
 
     transparency = []
     if s.interacts_directly_with_people:
@@ -140,8 +153,8 @@ def classify(s: AISystem) -> Classification:
 
     if transparency:
         return Classification("transparency", reasons + ["transparency duties only"], duties + transparency,
-                              gpai, APPLICATION_DATES["high_risk_annex_iii_and_transparency"])
-    return Classification("minimal", reasons + ["no Act-specific duty besides AI literacy (Art. 4); codes of conduct are voluntary"],
+                              gpai, APPLICATION_DATES["transparency_art_50"])
+    return Classification("minimal", reasons + ["no Act-specific duty besides the AI literacy measures of Art. 4; codes of conduct are voluntary"],
                           duties, gpai, None)
 
 

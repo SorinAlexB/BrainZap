@@ -78,7 +78,7 @@ Can a layer with m dimensions hold more than m features? If features are **spars
 h = W x   (W is m × n),         x̂ = ReLU( Wᵀ h + b ),         loss = mean (x̂ − x)²
 ```
 
-where each feature is zero with probability S (the **sparsity**) and uniform on [0, 1] otherwise. Column i of W is the direction of feature i. If S = 0, the best the model can do is a compressed code of the strongest components. As S grows, the model stores more and more features at the cost of interference.
+where each feature is zero with probability S (the **sparsity**) and uniform on [0, 1] otherwise. Column i of W is the direction of feature i. If S = 0, the best the model can do is keep about m dimensions' worth of features, with no interference. As S grows, the model stores more and more features at the cost of interference.
 
 If the hidden vectors h of such a model are all we observe, how do we recover the n feature directions? A **sparse autoencoder** (SAE) learns an over-complete dictionary: it encodes `f = ReLU(W_enc (h − b_dec) + b_enc)` into d_dict > m latents, decodes `ĥ = W_dec f + b_dec`, and is trained to minimise reconstruction error plus an L1 penalty that makes f sparse:
 
@@ -97,7 +97,9 @@ The code is in [`src/mechinterp.py`](src/mechinterp.py) (model, cache, tools) an
 ```python
 import numpy as np
 import torch
-from mechinterp import *
+from mechinterp import (ablate_head_accuracy, accuracy, attention_on_matching_value,
+                        direct_logit_attribution, logit_lens, make_batch, ov_copy_score,
+                        patch_head, probe_features, qk_match_matrix, swap_two_keys, train_model)
 
 torch.manual_seed(0)
 model = train_model(steps=1500, seed=0)
@@ -157,7 +159,7 @@ L1H0: OV copy score 2.99;  QK diagonal 7.7 vs off-diagonal -0.8;  argmax on diag
 L1H1: OV copy score 2.65;  QK diagonal 6.1 vs off-diagonal -0.6;  argmax on diagonal for 8/8 keys
 ```
 
-This is the whole algorithm, read from parameters: L1 heads match the query against keys that L0H0 wrote into the value positions, then copy the value they find. Notice what we did not do: we did not run any data, so there is no distribution shift in this evidence, and also no proof that the model uses these pathways at inference time. That needs interventions.
+This is the whole algorithm, read from parameters: L1 heads match the query against keys that L0H0 wrote into the value positions, then copy the value they find. Notice what we did not do: we did not run any data: this evidence is independent of the input distribution, and for the same reason it cannot show that the model uses these pathways on real inputs. That needs interventions.
 
 ### Step 4: logit lens and direct logit attribution
 
@@ -249,7 +251,7 @@ ablate L1H0: accuracy 0.955
 ablate L1H1: accuracy 0.979
 ```
 
-Removing L0H0 cuts accuracy from 1.0 to 0.44, so it is the critical early head. Removing a single late head costs little (the other still copies), which is why the patching shares add to 1. Removing L0H1 costs more than patching suggested (accuracy 0.78): zero ablation puts the stream in a state the model never saw, so it breaks things the head does not normally do. This is the standard warning about zero ablation; replacing the head's output with its mean is gentler (exercise 3). Another seed we tried distributed the layer-0 work differently between the two heads, so a circuit story from one training run needs checking on others before it is called a property of the task.
+Removing L0H0 cuts accuracy from 1.0 to 0.44, so it is the critical early head. Removing a single late head costs little: the other still copies, and half the logit difference is still enough to keep the argmax. (The patching shares add to 1 for a different reason: layer 1 writes directly to the logits, so each head's restored share is its direct contribution.) Removing L0H1 costs more than patching suggested (accuracy 0.78): zero ablation puts the stream in a state the model never saw, so it breaks things the head does not normally do. This is the standard warning about zero ablation; replacing the head's output with its mean is gentler (exercise 3). Another seed we tried distributed the layer-0 work differently between the two heads, so a circuit story from one training run needs checking on others before it is called a property of the task.
 
 ### Step 7: superposition
 
@@ -273,7 +275,7 @@ sparsity 0.90: represented 19/20   loss 0.0136   no-superposition baseline 0.023
 sparsity 0.97: represented 20/20   loss 0.0021   no-superposition baseline 0.0073
 ```
 
-With dense features (S = 0) no feature is represented cleanly and the loss only equals the baseline: nothing is gained by sharing. At S = 0.5 the model packs 10 features into 5 dimensions and beats the baseline; at S = 0.9 it packs 19, and at S = 0.97 all 20, at about a third of the baseline loss. Five dimensions cannot hold 20 orthogonal directions, so these directions overlap and the model is tolerating interference to reduce its loss. The representation of one feature is spread across many dimensions, so looking at individual neurons would be misleading: the features are directions, not coordinates.
+With dense features (S = 0) no feature is represented cleanly and the loss only equals the baseline: nothing is gained by sharing. At S = 0 the model still uses all 5 dimensions (the squared column norms of W sum to about 5), but because every feature is equally important it spreads them over a 5-dimensional subspace rather than picking 5 features; Elhage et al. see "the top m features" because their features have decaying importance. At S = 0.5 the model packs 10 features into 5 dimensions and beats the baseline; at S = 0.9 it packs 19, and at S = 0.97 all 20, at about a third of the baseline loss. Five dimensions cannot hold 20 orthogonal directions, so these directions overlap and the model is tolerating interference to reduce its loss. The representation of one feature is spread across many dimensions, so looking at individual neurons would be misleading: the features are directions, not coordinates.
 
 ### Step 8: a sparse autoencoder recovers the features
 
@@ -310,7 +312,7 @@ l1=0.3    reconstruction error 0.042  active latents 1.15  mean best cosine 0.99
 random 40-direction dictionary: mean best cosine 0.812
 ```
 
-Everything hinges on the penalty. With a weak L1 term the SAE reconstructs the vectors almost perfectly with many latents active, but the latents are mixtures: only a few true features are recovered. With λ = 0.3 it recovers all 20 directions (mean cosine 0.99) at a price: the reconstruction error is about 16% of the mean squared norm, because the L1 penalty shrinks the activations. A random dictionary of the same size gets a mean best cosine of 0.81 (last line), so 0.99 is far from chance, while the two weak-penalty dictionaries (0.84 and 0.85) are barely better than random. The lessons carry over to real SAEs: sparsity versus reconstruction is a trade-off you choose, the dictionary must be larger than the number of true features (a 20-latent dictionary got stuck below full recovery in our trials), and, unlike here, with real models there is no ground truth to compare against. Variants such as top-k SAEs (Gao et al., 2024) drop the L1 penalty and so avoid its shrinkage; exercise 5 builds one.
+Everything hinges on the penalty. With a weak L1 term the SAE reconstructs the vectors almost perfectly with many latents active, but the latents are mixtures: only a few true features are recovered. With λ = 0.3 it recovers all 20 directions (mean cosine 0.99) at a price: the reconstruction error is about 16% of the mean squared norm, because the L1 penalty shrinks the activations. A random dictionary of the same size gets a mean best cosine of 0.81 (last line), so 0.99 is far from chance, while the two weak-penalty dictionaries (0.84 and 0.85) are barely better than random. The lessons carry over to real SAEs: sparsity versus reconstruction is a trade-off you choose, in practice an over-complete dictionary is needed to find the true features reliably (a 20-latent dictionary got stuck below full recovery in our trials), and, unlike here, with real models there is no ground truth to compare against. Variants such as top-k SAEs (Gao et al., 2024) drop the L1 penalty and so avoid its shrinkage; exercise 5 builds one.
 
 ## Use it
 
@@ -323,11 +325,11 @@ with torch.no_grad():
     x0 = cache["resid_pre.0"]
     q, k, v = (x0 @ W[0][0] for W in (model.W_Q, model.W_K, model.W_V))
     z = F.scaled_dot_product_attention(q[:, None], k[:, None], v[:, None], is_causal=True)[:, 0]
-    print("max |difference| with torch attention:", float((z @ model.W_O[0][0] - cache["head_out.0"][:, :, 0]).abs().max()))
+    print("matches torch attention to 1e-5:", bool(torch.allclose(z @ model.W_O[0][0], cache["head_out.0"][:, :, 0], atol=1e-5)))
 ```
 
 ```text
-max |difference| with torch attention: 7.152557373046875e-07
+matches torch attention to 1e-5: True
 ```
 
 For real pretrained models, researchers use libraries that add the same hooks to existing architectures. TransformerLens (Nanda and contributors) is one; it needs downloaded weights, so the snippet below is optional and not run here:

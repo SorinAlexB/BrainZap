@@ -29,10 +29,22 @@ def test_high_risk_routes():
     assert tier(annex_iii_areas={"employment"}) == "high_risk"
     assert tier(annex_iii_areas={"essential_services"}) == "high_risk"
     r = classify(AISystem("x", annex_i_safety_component=True))
-    assert r.tier == "high_risk" and r.earliest_date == date(2027, 8, 2)
+    assert r.tier == "high_risk" and r.earliest_date == date(2028, 8, 2)
     r = classify(AISystem("x", annex_iii_areas={"education"}))
-    assert r.earliest_date == date(2026, 8, 2)
+    assert r.earliest_date == date(2027, 12, 2)
     assert any("Art. 9" in d for d in r.duties) and any("Art. 14" in d for d in r.duties)
+
+
+def test_new_prohibitions_apply_from_december_2026():
+    r = classify(AISystem("x", practices={"nonconsensual_intimate_deepfakes"}))
+    assert r.tier == "prohibited" and r.earliest_date == date(2026, 12, 2)
+    # a system with an old and a new practice is prohibited from the earlier date
+    r = classify(AISystem("x", practices={"ai_generated_csam", "social_scoring"}))
+    assert r.earliest_date == date(2025, 2, 2)
+
+
+def test_art_50_transparency_date_is_unchanged():
+    assert classify(AISystem("x", interacts_directly_with_people=True)).earliest_date == date(2026, 8, 2)
 
 
 def test_art_6_3_exemption_and_profiling_override():
@@ -64,7 +76,7 @@ def test_unknown_tags_rejected():
 
 
 def test_tables_are_complete():
-    assert len(PROHIBITED_PRACTICES) == 8 and len(ANNEX_III_AREAS) == 8
+    assert len(PROHIBITED_PRACTICES) == 10 and len(ANNEX_III_AREAS) == 8
     assert list(APPLICATION_DATES.values()) == sorted(APPLICATION_DATES.values())
 
 
@@ -104,6 +116,9 @@ def test_solutions():
     assert fine_ceilings(2e9) == {"ai_prohibited": pytest.approx(140e6), "gdpr_severe": pytest.approx(80e6)}
     assert applicable_obligations(date(2025, 3, 1)) == ["prohibited practices and AI literacy"]
     assert len(applicable_obligations(date(2026, 9, 1))) == 3
+    assert len(applicable_obligations(date(2026, 12, 2))) == 4
+    assert len(applicable_obligations(date(2027, 12, 2))) == 5
+    assert len(applicable_obligations(date(2028, 8, 2))) == 6
     assert applicable_obligations(date(2024, 12, 1)) == []
     rows = _population()
     best = smallest_generalisation(rows, 5)

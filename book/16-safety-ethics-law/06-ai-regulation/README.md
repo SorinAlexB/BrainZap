@@ -4,9 +4,9 @@
 >
 > You will be able to: place an AI system in the EU AI Act's risk tiers with a simple checklist, name the duties each tier brings and the dates on which they apply, explain the GDPR concepts that matter when you train on personal data, describe the US, UK and Chinese approaches in outline, and say what a regulation does not decide for you.
 
-**This chapter is not legal advice.** It is an engineer's map of a legal landscape. The facts below were checked against the texts of the Regulations and reflect what was settled by mid-2026; the field is moving, and anything dated "as of" may have changed since. Before you rely on a rule for a real product, read the primary text and ask a lawyer.
+**This chapter is not legal advice.** It is an engineer's map of a legal landscape. The facts below were checked against the texts of the Regulations and against the sources in the references, and are stated **as of November 2026**; the field is moving, and anything dated "as of" may have changed since. Before you rely on a rule for a real product, read the primary text and ask a lawyer.
 
-**Origin.** The European Union's Artificial Intelligence Act is Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024. It was published in the Official Journal on 12 July 2024 and entered into force on 1 August 2024. The General Data Protection Regulation (GDPR) is Regulation (EU) 2016/679, applicable since 25 May 2018. The US NIST AI Risk Management Framework 1.0 was published in January 2023 ([references](#references)).
+**Origin.** The European Union's Artificial Intelligence Act is Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024. It was published in the Official Journal on 12 July 2024 and entered into force on 1 August 2024. It was amended by the Digital Omnibus on AI, Regulation (EU) 2026/1744, published on 24 July 2026 and in force since 27 July 2026, which changed several dates (see the timeline). The General Data Protection Regulation (GDPR) is Regulation (EU) 2016/679, applicable since 25 May 2018. The US NIST AI Risk Management Framework 1.0 was published in January 2023 ([references](#references)).
 
 ## Why this matters
 
@@ -44,7 +44,7 @@ The Act applies to providers who place AI systems or general-purpose AI models o
 
 ### The tiers
 
-**Prohibited practices (Art. 5).** Among others: AI that uses subliminal, manipulative or deceptive techniques to distort behaviour and cause significant harm; exploiting vulnerabilities linked to age, disability or social or economic situation; social scoring that leads to detrimental treatment; predicting that a person will commit a crime based solely on profiling or personality traits; untargeted scraping of facial images from the internet or CCTV to build face-recognition databases; inferring emotions in the workplace or in education (with exceptions for medical or safety reasons); biometric categorisation to infer sensitive attributes such as race, political opinions or sexual orientation; and real-time remote biometric identification in public spaces for law enforcement, which is permitted only under narrow exceptions and safeguards. Several of these have exceptions that matter; the checklist below flags a practice and leaves the exceptions to you.
+**Prohibited practices (Art. 5).** Among others (the original list; two practices were added in 2026, see the timeline): AI that uses subliminal, manipulative or deceptive techniques to distort behaviour and cause significant harm; exploiting vulnerabilities linked to age, disability or social or economic situation; social scoring that leads to detrimental treatment; predicting that a person will commit a crime based solely on profiling or personality traits; untargeted scraping of facial images from the internet or CCTV to build face-recognition databases; inferring emotions in the workplace or in education (with exceptions for medical or safety reasons); biometric categorisation to infer sensitive attributes such as race, political opinions or sexual orientation; and real-time remote biometric identification in public spaces for law enforcement, which is permitted only under narrow exceptions and safeguards. Several of these have exceptions that matter; the checklist below flags a practice and leaves the exceptions to you.
 
 **High-risk systems (Art. 6).** Two routes:
 
@@ -55,24 +55,27 @@ High-risk **providers** must establish a risk management system (Art. 9); use tr
 
 **Transparency duties (Art. 50).** People must be told when they interact with an AI system, unless that is obvious; synthetic audio, image, video or text must be marked in a machine-readable way; deepfakes must be disclosed; and people exposed to emotion recognition or biometric categorisation must be informed.
 
-**Minimal risk.** Everything else, such as spam filters and recommendation features in games, has no Act-specific duty beyond the general **AI literacy** obligation of providers and deployers (Art. 4); voluntary codes of conduct are encouraged.
+**Minimal risk.** Everything else, such as spam filters and recommendation features in games, has no Act-specific duty beyond the general **AI literacy** obligation of providers and deployers (Art. 4, which Regulation (EU) 2026/1744 softened from ensuring a sufficient level of literacy to taking measures to support it); voluntary codes of conduct are encouraged.
 
 ### General-purpose AI models
 
-Providers of general-purpose AI (GPAI) models, which includes large language models, must (Art. 53) keep technical documentation, give downstream providers the information they need to comply, put in place a policy to comply with EU copyright law, and publish a summary of the training content. A GPAI model is presumed to have **systemic risk** if the compute used to train it exceeds 10²⁵ floating-point operations (Art. 51(2); the Commission can also designate models and the threshold can be amended). Systemic-risk models carry extra duties (Art. 55): model evaluation including adversarial testing, assessment and mitigation of systemic risks, serious-incident reporting, and adequate cybersecurity. Some obligations are relaxed for models released under free and open-source licences, but not for systemic-risk models. A voluntary General-Purpose AI Code of Practice was published by the Commission's AI Office in July 2025 as a way to demonstrate compliance.
+Providers of general-purpose AI (GPAI) models, which includes large language models, must (Art. 53) keep technical documentation, give downstream providers the information they need to comply, put in place a policy to comply with EU copyright law, and publish a summary of the training content. A GPAI model is presumed to have **systemic risk** if the compute used to train it exceeds 10²⁵ floating-point operations (Art. 51(2); the Commission can also designate models and the threshold can be amended). Systemic-risk models carry extra duties (Art. 55): model evaluation including adversarial testing, assessment and mitigation of systemic risks, serious-incident reporting, and adequate cybersecurity. Some obligations are relaxed for models released under free and open-source licences, but not for systemic-risk models. A voluntary General-Purpose AI Code of Practice, drafted by independent experts in a process the Commission's AI Office ran, was published on 10 July 2025, and the Commission and the AI Board confirmed it as an adequate way to demonstrate compliance on 1 August 2025.
 
 ### Timeline
 
-The Regulation entered into force on 1 August 2024 and applies in stages (Art. 113):
+The Regulation entered into force on 1 August 2024 and applies in stages (Arts. 111 and 113). Regulation (EU) 2026/1744, the Digital Omnibus on AI, was published in the Official Journal on 24 July 2026 and entered into force on 27 July 2026. The table gives the dates as amended, with the original date where it changed:
 
-| Date | What starts to apply |
-| --- | --- |
-| 2 February 2025 | General provisions, AI literacy (Art. 4) and the prohibited practices (Art. 5) |
-| 2 August 2025 | Obligations for general-purpose AI models (for models placed on the market after this date), governance, penalties |
-| 2 August 2026 | Most of the rest, including Annex III high-risk systems and the Art. 50 transparency duties |
-| 2 August 2027 | High-risk systems that are safety components of Annex I products; GPAI models placed on the market before August 2025 must comply |
+| Date | What starts to apply | Original date |
+| --- | --- | --- |
+| 2 February 2025 | General provisions, AI literacy (Art. 4) and the prohibited practices (Art. 5) | same |
+| 2 August 2025 | Obligations for general-purpose AI models (for models placed on the market after this date), governance, penalties | same |
+| 2 August 2026 | Art. 50 transparency duties, and most of the rest | same |
+| 2 December 2026 | Two new prohibitions (AI that generates child sexual abuse material, and AI that generates non-consensual intimate or sexually explicit images, video or audio of identifiable people); machine-readable marking of synthetic content for generative systems already on the market before 2 August 2026 | new |
+| 2 August 2027 | GPAI models placed on the market before August 2025 must comply (Art. 111(3)) | same |
+| 2 December 2027 | Annex III high-risk systems | 2 August 2026 |
+| 2 August 2028 | High-risk systems that are safety components of Annex I products | 2 August 2027 |
 
-**This table is the Regulation as adopted.** In late 2025 the European Commission proposed changes that would delay parts of the high-risk timeline. Whether, when and in what form those changes were adopted is something to check against the Official Journal and the Commission's AI Act pages, not something to take from this chapter.
+Regulation 2026/1744 also changed Art. 4: providers and deployers must now take measures to support AI literacy, instead of ensuring a sufficient level of it. The other Art. 50 duties, such as telling people they are talking to an AI system, still apply from 2 August 2026. Other changes in the Omnibus are not covered here. These dates come from the Regulation and from law-firm summaries of it listed in the references; check the Official Journal and the Commission's AI Act pages, because further amendments or guidance may follow.
 
 ### Penalties
 
@@ -87,7 +90,7 @@ The GDPR governs the processing of **personal data**: any information relating t
 - **Special categories (Art. 9).** Data revealing racial or ethnic origin, political opinions, religious or philosophical beliefs or trade-union membership; genetic data; biometric data used to identify a person; health data; and data on sex life or sexual orientation. Processing is prohibited unless a listed condition applies, such as explicit consent.
 - **Pseudonymised is not anonymous.** Replacing identifiers with codes is pseudonymisation, and the data is still personal data if re-identification is possible with additional information (Art. 4(5), Recital 26). Truly anonymous data is outside the GDPR, but the test is whether a person is identifiable by any means reasonably likely to be used, a high bar that [chapter 16.3](../03-privacy-and-federated-learning/README.md) shows is easily missed.
 - **Rights of the data subject (Arts. 12-22).** Access, rectification, erasure, restriction, portability, objection. How erasure applies to a model trained on someone's data is an open and actively debated question.
-- **Automated decisions (Art. 22).** People have the right not to be subject to a decision based solely on automated processing that has legal or similarly significant effects, with exceptions and required safeguards (human intervention, the ability to express a view and to contest the decision). In the SCHUFA case (C-634/21, December 2023) the Court of Justice of the EU held that a credit score can itself count as such a decision when a third party draws strongly on it. Whether the GDPR gives a general "right to explanation" is debated; what is settled is that you must give meaningful information about the logic involved (Arts. 13-15).
+- **Automated decisions (Art. 22).** People have the right not to be subject to a decision based solely on automated processing that has legal or similarly significant effects, with exceptions and required safeguards (human intervention, the ability to express a view and to contest the decision). In the SCHUFA case (C-634/21, December 2023) the Court of Justice of the EU held that a credit score can itself count as such a decision when a third party draws strongly on it. In *Dun & Bradstreet Austria* (C-203/22, 27 February 2025) the Court held that a person subject to an automated decision is entitled, under Art. 15(1)(h), to an explanation of the procedure and principles actually applied, in a concise and intelligible form (handing over the algorithm is not enough), and that trade secrets are weighed case by case by the supervisory authority or court, not used as a blanket refusal. How far this goes beyond Art. 22 decisions is still debated.
 - **Data protection by design and default (Art. 25) and impact assessments (Art. 35).** A data protection impact assessment is required for processing likely to result in high risk, which large-scale profiling usually is.
 - **Penalties (Art. 83).** Up to €20 million or 4% of worldwide annual turnover for the most serious infringements, and up to €10 million or 2% for others.
 
@@ -95,11 +98,11 @@ The AI Act applies in addition to the GDPR and does not displace it.
 
 Copyright is a separate question. In the EU, text and data mining for commercial purposes is allowed under Directive (EU) 2019/790, Art. 4, unless the rightholder has reserved their rights, and the AI Act requires GPAI providers to have a policy to respect such reservations. How copyright law treats training in other jurisdictions is being litigated and is not covered here.
 
-### Elsewhere (as of mid-2026, in outline)
+### Elsewhere (as of November 2026, in outline)
 
-- **United States.** No single comprehensive federal AI statute. Existing law is applied to AI: the FTC Act on unfair or deceptive practices, the Equal Credit Opportunity Act and Fair Credit Reporting Act in lending, Title VII and the ADA in employment. Federal policy has shifted with administrations: Executive Order 14110 of October 2023 on safe, secure and trustworthy AI was rescinded in January 2025. States legislate: New York City's Local Law 144 requires bias audits of automated employment decision tools and has been enforced since July 2023; Colorado enacted a law in 2024 on high-risk AI systems and algorithmic discrimination, whose start date has been postponed at least once; California's governor vetoed the frontier-model bill SB 1047 in September 2024 and signed SB 53 on transparency for frontier AI developers in September 2025. NIST's AI Risk Management Framework (voluntary; functions Govern, Map, Measure, Manage) and its generative-AI profile (NIST AI 600-1, July 2024) are widely used. Check current federal and state developments, because this is the least settled of the regimes here.
-- **United Kingdom.** As of mid-2026 there is no AI Act equivalent; the 2023 white paper approach asks existing sector regulators to apply five cross-sector principles (safety, security and robustness; appropriate transparency and explainability; fairness; accountability and governance; contestability and redress). The UK AI Safety Institute, set up in 2023, was renamed the AI Security Institute in 2025.
-- **China.** Targeted rules rather than one law: provisions on algorithmic recommendation (in force March 2022), on deep synthesis (January 2023), and the Interim Measures for the Management of Generative AI Services (August 2023). Rules requiring labelling of AI-generated content took effect in September 2025.
+- **United States.** No single comprehensive federal AI statute. Existing law is applied to AI: the FTC Act on unfair or deceptive practices, the Equal Credit Opportunity Act and Fair Credit Reporting Act in lending, Title VII and the ADA in employment. Federal policy has shifted with administrations: Executive Order 14110 of October 2023 on safe, secure and trustworthy AI was rescinded in January 2025, and Executive Order 14365 of 11 December 2025, "Ensuring a National Policy Framework for Artificial Intelligence", directs the Attorney General to set up a task force to challenge state AI laws that are inconsistent with its policy, and directs agencies to prepare, among other things, a Commerce evaluation of state laws and a legislative recommendation for a uniform federal framework. States have legislated, and now face that federal pressure: New York City's Local Law 144 requires bias audits of automated employment decision tools and has been enforced since July 2023; Colorado's 2024 AI Act (SB 24-205), on high-risk systems and algorithmic discrimination, was repealed before it took effect and replaced in May 2026 by a narrower law on automated decision-making technology (SB 26-189, signed 14 May 2026), which applies from 1 January 2027 and centres on notice, disclosure after adverse decisions, correction of data and human review on request; California's governor vetoed the frontier-model bill SB 1047 in September 2024 and signed SB 53 on transparency for frontier AI developers in September 2025. NIST's AI Risk Management Framework (voluntary; functions Govern, Map, Measure, Manage) and its generative-AI profile (NIST AI 600-1, July 2024) are widely used. Check current federal and state developments, because this is the least settled of the regimes here.
+- **United Kingdom.** As of November 2026 there is no AI Act equivalent; the 2023 white paper approach asks existing sector regulators to apply five cross-sector principles (safety, security and robustness; appropriate transparency and explainability; fairness; accountability and governance; contestability and redress). The UK AI Safety Institute, set up in 2023, was renamed the AI Security Institute in 2025.
+- **China.** Targeted rules rather than one law: provisions on algorithmic recommendation (in force March 2022), on deep synthesis (January 2023), and the Interim Measures for the Management of Generative AI Services (August 2023). Rules requiring labelling of AI-generated content took effect in September 2025. This list is as of November 2026 and is not complete; for example, China's amended Cybersecurity Law, in force since 1 January 2026, added AI-specific provisions.
 - **International.** The OECD AI Principles (2019, updated 2024) are a common reference. The Council of Europe's Framework Convention on AI and human rights, democracy and the rule of law opened for signature in September 2024 as the first legally binding international treaty on AI. ISO/IEC 42001:2023 is a certifiable management-system standard for organisations that develop or use AI.
 
 ## Build it
@@ -130,10 +133,10 @@ for s in systems:
 ```text
 spam filter                          minimal       None
 customer-support chatbot             transparency  2026-08-02
-CV ranking tool                      high_risk     2026-08-02
-loan scoring model                   high_risk     2026-08-02
+CV ranking tool                      high_risk     2027-12-02
+loan scoring model                   high_risk     2027-12-02
 mood scoring of call-centre staff    prohibited    2025-02-02
-medical-device safety component      high_risk     2027-08-02
+medical-device safety component      high_risk     2028-08-02
 internal research prototype          out_of_scope  None
 ```
 
@@ -204,22 +207,22 @@ qi = ["zip", "age", "sex"]
 print("raw: k =", k_anonymity(rows, qi), " unique fraction =", round(fraction_unique(rows, qi), 3))
 
 def coarsen(rows, zip_digits, band):
-    return [{**r, "zip": r["zip"][:zip_digits], "age": r["age"] // band * band} for r in rows]
+    return [{**r, "zip": r["zip"][:zip_digits], "age": 18 + (r["age"] - 18) // band * band} for r in rows]
 
-for zd, band in ((5, 10), (4, 5), (4, 10), (4, 20)):
+for zd, band in ((5, 10), (4, 5), (3, 1), (3, 5)):
     c = coarsen(rows, zd, band)
     print(f"zip prefix {zd}, age band {band:2d}: k = {k_anonymity(c, qi)}  unique fraction = {fraction_unique(c, qi):.3f}")
 ```
 
 ```text
 raw: k = 1  unique fraction = 0.543
-zip prefix 5, age band 10: k = 1  unique fraction = 0.012
-zip prefix 4, age band  5: k = 7  unique fraction = 0.000
-zip prefix 4, age band 10: k = 7  unique fraction = 0.000
-zip prefix 4, age band 20: k = 7  unique fraction = 0.000
+zip prefix 5, age band 10: k = 1  unique fraction = 0.009
+zip prefix 4, age band  5: k = 9  unique fraction = 0.000
+zip prefix 3, age band  1: k = 12  unique fraction = 0.000
+zip prefix 3, age band  5: k = 48  unique fraction = 0.000
 ```
 
-Removing names from this table still leaves more than half of the people unique on three innocuous columns; coarsening trades detail for protection, and the unique fraction falls to zero once ZIP codes are shortened and ages grouped. k-anonymity has well-known weaknesses: if everyone in a group has the same diagnosis, knowing the group reveals the diagnosis, and it says nothing about linking attacks that use other data. It is a quick audit, not a definition of anonymity under the GDPR, and not a substitute for the guarantee that [differential privacy](../03-privacy-and-federated-learning/README.md) gives.
+Removing names from this table still leaves more than half of the people unique on three innocuous columns; coarsening trades detail for protection, and the unique fraction falls to zero once ZIP codes are shortened and ages grouped. Shortening the ZIP code is what moves k the most here: with 40 ZIP codes sharing the same first three digits, a 3-digit prefix merges them all, so only age and sex are left to tell people apart. k-anonymity has well-known weaknesses: if everyone in a group has the same diagnosis, knowing the group reveals the diagnosis, and it says nothing about linking attacks that use other data. It is a quick audit, not a definition of anonymity under the GDPR, and not a substitute for the guarantee that [differential privacy](../03-privacy-and-federated-learning/README.md) gives.
 
 ## Use it
 
@@ -237,13 +240,13 @@ A useful habit: for every product, keep a one-page record of its intended purpos
 - **Classifying the model instead of the use.** The tier depends on the system's intended purpose. A sentiment classifier is minimal-risk for product analytics and could be high-risk if it ranks job applicants.
 - **Assuming pseudonymised or "anonymised" data is outside the GDPR.** Test re-identification, with k-anonymity as a first look and stronger methods after it.
 - **Treating the AI Act as the only law.** The GDPR, product-safety rules, consumer protection, anti-discrimination law and sector rules still apply.
-- **Quoting old dates.** The AI Act applies in stages and amendments have been proposed. State the date and the source you took it from.
+- **Quoting old dates.** The AI Act applies in stages and has already been amended once (Regulation (EU) 2026/1744 moved the high-risk dates). State the date and the source you took it from.
 - **Using the exemption as a loophole.** The Art. 6(3) exemption needs a documented assessment and never covers profiling of people.
 - **Believing compliance equals safety or fairness.** Regulation sets a floor of process and documentation. Whether your model is fair and robust is decided by the measurements of chapters 16.1 and 16.2.
 
 ## Summary
 
-- The EU AI Act (Regulation (EU) 2024/1689) sorts AI systems by use into prohibited, high-risk, transparency-only and minimal-risk, with a separate track for general-purpose AI models; it entered into force on 1 August 2024 and applies in stages from February 2025.
+- The EU AI Act (Regulation (EU) 2024/1689) sorts AI systems by use into prohibited, high-risk, transparency-only and minimal-risk, with a separate track for general-purpose AI models; it entered into force on 1 August 2024 and applies in stages from February 2025, with the high-risk dates moved to December 2027 and August 2028 by Regulation (EU) 2026/1744.
 - High-risk providers must run risk management, data governance, documentation, logging, human oversight, accuracy and robustness measures, and a quality system; deployers have their own duties.
 - Fines are ceilings set as the higher of a fixed sum and a share of worldwide turnover (lower for SMEs under the AI Act): up to 7% or €35 million for prohibited practices.
 - The GDPR applies whenever training data is personal data: you need a lawful basis, minimisation, special care for sensitive categories, and safeguards for solely automated significant decisions. Pseudonymised data is still personal data.
@@ -255,12 +258,16 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 - Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024 laying down harmonised rules on artificial intelligence (Artificial Intelligence Act). Official Journal of the European Union, 12 July 2024. http://data.europa.eu/eli/reg/2024/1689/oj
 - Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation). Official Journal L 119, 4 May 2016. http://data.europa.eu/eli/reg/2016/679/oj
+- Regulation (EU) 2026/1744 of the European Parliament and of the Council (Digital Omnibus on AI), amending Regulation (EU) 2024/1689. Official Journal, 24 July 2026; in force 27 July 2026. http://data.europa.eu/eli/reg/2026/1744/oj (status as of November 2026; the dates in this chapter were cross-checked against law-firm summaries: White & Case, "EU AI Omnibus enters into force, amending the AI Act"; Lewis Silkin, 27 July 2026; Cooley, "Digital AI Omnibus delays key deadlines, introduces new rules").
 - Directive (EU) 2019/790 on copyright and related rights in the Digital Single Market, Article 4.
 - European Data Protection Board (2024). Opinion 28/2024 on certain data protection aspects related to the processing of personal data in the context of AI models.
 - Court of Justice of the European Union, Case C-634/21, SCHUFA Holding (Scoring), judgment of 7 December 2023.
+- Court of Justice of the European Union, Case C-203/22, *Dun & Bradstreet Austria*, judgment of 27 February 2025 (press release no. 22/25, https://curia.europa.eu/jcms/upload/docs/application/pdf/2025-02/cp250022en.pdf).
+- Colorado General Assembly, SB 26-189, Automated Decision-Making Technology (2026). https://leg.colorado.gov/bills/SB26-189 (signing date, 14 May 2026, from Constangy, Brooks, Smith and Prophete, "That was fast! Colorado repeals and replaces 2024 AI law").
 - Sweeney, L. (2002). k-anonymity: a model for protecting privacy. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems 10(5), 557-570.
 - NIST (2023). Artificial Intelligence Risk Management Framework (AI RMF 1.0), NIST AI 100-1. https://doi.org/10.6028/NIST.AI.100-1
 - NIST (2024). Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile, NIST AI 600-1.
+- Executive Order 14365 (11 December 2025), Ensuring a National Policy Framework for Artificial Intelligence. 90 Federal Register 58499 (16 December 2025).
 - Executive Order 14110 (30 October 2023), Safe, Secure, and Trustworthy Development and Use of Artificial Intelligence; rescinded January 2025.
 - UK Department for Science, Innovation and Technology (2023). A pro-innovation approach to AI regulation (white paper).
 - OECD (2019, updated 2024). Recommendation of the Council on Artificial Intelligence.

@@ -4,7 +4,7 @@
 >
 > You will be able to: compute demographic parity, equalized odds, predictive parity and group calibration for a classifier, prove why they cannot all hold at once when base rates differ, and apply and evaluate reweighing and group-specific thresholds.
 
-**Origin.** The legal idea that a neutral-looking rule can discriminate through its effects ("disparate impact") comes from the US Supreme Court case *Griggs v. Duke Power Co.* (1971). Dwork et al. (2012) started the formal study of fairness in machine learning; Hardt, Price and Srebro (2016) defined equalized odds and equal opportunity; Kleinberg, Mullainathan and Raghavan (2017) and Chouldechova (2017) proved that common fairness criteria are mutually incompatible ([references](#references)).
+**Origin.** The legal idea that a neutral-looking rule can discriminate through its effects ("disparate impact") comes from the US Supreme Court case *Griggs v. Duke Power Co.* (1971). Dwork et al. (2012) gave one of the first formal definitions (individual fairness), after earlier work on discrimination-aware data mining; Hardt, Price and Srebro (2016) defined equalized odds and equal opportunity; Kleinberg, Mullainathan and Raghavan (2017) and Chouldechova (2017) proved that common fairness criteria are mutually incompatible ([references](#references)).
 
 ## Why this matters
 
@@ -12,7 +12,7 @@ Models decide who gets a loan, an interview, extra medical care or bail. When th
 
 - A commercial algorithm used across US hospitals predicted health *costs* as a stand-in for health *needs*. Because less money had been spent on Black patients with the same illnesses, the model judged them healthier than equally sick white patients (Obermeyer et al. 2019). The bias came from the choice of label, not from the learning algorithm.
 - Commercial face-analysis systems classified gender with error rates up to 34.7% for darker-skinned women and at most 0.8% for lighter-skinned men (Buolamwini and Gebru 2018).
-- ProPublica reported that the COMPAS recidivism score wrongly flagged Black defendants who did not reoffend as high risk at about twice the rate of white defendants; the vendor answered that the score was equally *calibrated* for both groups (Angwin et al. 2016). Both statements can be true at once, and this chapter shows why.
+- ProPublica reported that the COMPAS recidivism score wrongly flagged Black defendants who did not reoffend as high risk at about twice the rate of white defendants; the vendor answered that the score was equally *predictive* (equal PPV, and calibrated) for both groups (Angwin et al. 2016). Both statements can be true at once, and this chapter shows why.
 
 You cannot fix what you do not measure, and you cannot measure "fairness" until you say which of several incompatible definitions you mean.
 
@@ -31,7 +31,7 @@ Each sounds like a reasonable meaning of "fair". If the groups repay at differen
 
 ## The idea, precisely
 
-Notation: Y ∈ {0, 1} is the true outcome (1 = repays), Ŷ ∈ {0, 1} the decision (1 = approve), S ∈ [0, 1] a score with Ŷ = 1 when S ≥ t, and A the protected attribute (here a group g ∈ {0, 1}). For each group, from its confusion matrix (TP, FP, TN, FN):
+Notation: Y ∈ {0, 1} is the true outcome (1 = repays), Ŷ ∈ {0, 1} the decision (1 = approve), S ∈ [0, 1] a score with Ŷ = 1 when S ≥ t, and A the protected attribute (here a group g ∈ {0, 1}). For each group, from its confusion matrix (TP, FP, TN, FN), with n the number of people in group g:
 
 ```text
 base rate        p   = P(Y = 1 | A = g)          = (TP + FN) / n
@@ -45,7 +45,7 @@ The criteria, as conditional independence statements (Barocas, Hardt and Narayan
 
 - **Demographic parity (independence):** Ŷ ⊥ A. Equal selection rates. The US EEOC's *four-fifths rule* treats a selection-rate ratio below 0.8 between groups as evidence of adverse impact in hiring (29 CFR 1607.4(D)).
 - **Equalized odds (separation):** Ŷ ⊥ A | Y. Equal TPR and equal FPR. **Equal opportunity** asks only for equal TPR.
-- **Predictive parity:** equal PPV. **Calibration within groups (sufficiency):** Y ⊥ A | S, that is P(Y = 1 | S = s, A = g) = s for every s and g.
+- **Predictive parity:** equal PPV. **Sufficiency:** Y ⊥ A | S. **Calibration within groups**, P(Y = 1 | S = s, A = g) = s for every s and g, is a stronger condition that implies it.
 
 **The impossibility, in three lines.** From the definitions, TP = TPR·p·n and FP = FPR·(1 − p)·n. Substitute into PPV = TP / (TP + FP) and solve for FPR:
 
@@ -53,7 +53,7 @@ The criteria, as conditional independence statements (Barocas, Hardt and Narayan
 FPR = p / (1 − p) · (1 − PPV) / PPV · TPR          (Chouldechova 2017)
 ```
 
-This holds for every group. Suppose two groups have the same PPV and the same TPR. Then their FPRs are in the ratio of their odds p/(1 − p). If the base rates differ, the FPRs differ, so predictive parity and equalized odds cannot hold together, unless PPV = 1 (no false positives) or TPR = 0 (nobody approved).
+This holds for every group. Suppose two groups have the same PPV and the same TPR. Then their FPRs are in the ratio of their odds p/(1 − p). If the base rates differ, the FPRs differ, so predictive parity and equalized odds cannot hold together, unless PPV = 1 (no false positives, for example a perfect classifier) or the classifier approves no one (TPR = FPR = 0).
 
 Worked example: base rates 0.6 and 0.4, PPV = 0.75 and TPR = 0.75 in both groups.
 
@@ -181,7 +181,7 @@ group  base   select  TPR    FPR    PPV    acc
 DP difference 0.081, impact ratio 0.858, EO difference 0.040
 ```
 
-By construction the training TPRs are both 0.75. On the test set they are 0.746 and 0.786: the thresholds are estimated from finite samples, so equality holds only up to sampling noise of a few points. The EO difference falls from 0.202 to 0.040 and the selection-rate gap from 0.259 to 0.081, for a 0.5-point accuracy cost. As the identity predicts, PPV has split (0.787 versus 0.662): an approved applicant from group 1 is now less likely to repay than one from group 0. Group-specific thresholds use the protected attribute at decision time, which some laws forbid in some domains (for example US employment law restricts adjusting scores by race or sex); always check what applies.
+By construction the training TPRs are both 0.75. On the test set they are 0.746 and 0.786: the thresholds are estimated from finite samples, so equality holds only up to sampling noise of a few points. The EO difference falls from 0.202 to 0.040 and the selection-rate gap from 0.259 to 0.081, for a 0.5-point accuracy cost. As the identity predicts, PPV has split (0.787 versus 0.662): an approved applicant from group 1 is now less likely to repay than one from group 0. Group-specific thresholds use the protected attribute at decision time, which some laws forbid in some domains (for example, the US Civil Rights Act of 1991, 42 U.S.C. § 2000e-2(l), bans adjusting scores or using different cutoffs on employment tests by race, colour, religion, sex or national origin); always check what applies.
 
 ### Step 6: pre-processing by reweighing
 
@@ -278,4 +278,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Agarwal, A., Beygelzimer, A., Dudík, M., Langford, J., Wallach, H. (2018). A reductions approach to fair classification. *ICML 2018*. https://arxiv.org/abs/1803.02453
 - Obermeyer, Z., Powers, B., Vogeli, C., Mullainathan, S. (2019). Dissecting racial bias in an algorithm used to manage the health of populations. *Science*, 366(6464), 447–453. https://doi.org/10.1126/science.aax2342
 - Barocas, S., Hardt, M., Narayanan, A. (2023). *Fairness and Machine Learning: Limitations and Opportunities*. MIT Press. https://fairmlbook.org
+- Civil Rights Act of 1991, Pub. L. 102-166, § 106, codified at 42 U.S.C. § 2000e-2(l). https://www.law.cornell.edu/uscode/text/42/2000e-2
 - US Equal Employment Opportunity Commission. Uniform Guidelines on Employee Selection Procedures, 29 CFR 1607.4(D) (the four-fifths rule). https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XIV/part-1607

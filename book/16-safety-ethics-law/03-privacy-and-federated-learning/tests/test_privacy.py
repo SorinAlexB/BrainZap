@@ -273,6 +273,14 @@ def test_solution_tpr_at_fpr(digits):
     ln = example_losses(W, Xte, yte)
     assert tpr_at_fpr(lm, ln, 0.01) <= tpr_at_fpr(lm, ln, 0.5)
     assert 0 <= tpr_at_fpr(lm, ln, 0.01) <= 1
+    # the guarantee: the threshold used keeps FPR <= target, and the TPR is the brute-force optimum
+    for target in (0.01, 0.05, 0.3):
+        got = tpr_at_fpr(lm, ln, target)
+        best = max((lm < t).mean() for t in np.r_[np.unique(ln), np.inf] if (ln < t).mean() <= target)
+        assert np.isclose(got, best)
+        k = int(np.floor(target * len(ln) + 1e-9))
+        t = np.sort(ln)[k]
+        assert (ln < t).mean() <= target
 
 
 def test_solution_dp_fedavg_aggregate():

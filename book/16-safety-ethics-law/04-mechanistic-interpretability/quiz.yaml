@@ -1,39 +1,39 @@
 # Self-check for chapter 16.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In an attention-only transformer with no layer norm, why is direct logit attribution exact?"
-    choices: ["The residual stream is a sum of the embedding and each head's output, and logits are linear in it", "Attention patterns sum to 1", "The unembedding is orthogonal", "It is not exact; it is a first-order approximation"]
+    choices: ["The stream is a plain sum of components, and logits are linear in it", "Each attention pattern sums to 1", "The unembedding matrix is orthogonal", "It is not exact, only a first-order approximation"]
     answer: 0
-    why: "Everything is added to the stream and nothing is normalised, so logits = (sum of components) times W_U, which splits into one term per component. With layer norm or MLPs the split holds only approximately."
+    why: "The residual stream is the embedding plus each head's output. Everything is added to the stream and nothing is normalised, so logits = (sum of components) times W_U, which splits into one term per component. With layer norm or MLPs the split holds only approximately."
   - q: "A linear probe decodes a property from layer L with 100% accuracy. What does that show?"
     choices: ["That the model uses the property in later layers", "That the property is linearly decodable at layer L", "That layer L computed the property", "That the property is causally responsible for the output"]
     answer: 1
     why: "Decodability is not use. The information may have arrived from an earlier layer, or be present and ignored. Interventions such as patching or ablation test use."
   - q: "In the chapter's model, the probe for the preceding key at a value position is at chance at the input (resid_pre.0) and perfect after layer 0. What does this locate?"
-    choices: ["Where the model stores the answer", "That the probe is overfitting", "Where the key information first becomes available, consistent with a head in layer 0 having copied it", "That layer 1 is unnecessary"]
+    choices: ["Where the model stores the answer", "That the probe is overfitting", "Where the key information first appears", "That layer 1 is unnecessary"]
     answer: 2
-    why: "At the input the vector has no key information, so chance is guaranteed. A jump after layer 0 says layer 0 wrote the information. It does not by itself show that layer 1 reads it; patching does."
+    why: "At the input the vector has no key information, so chance is guaranteed. A jump after layer 0 says layer 0 wrote the information, consistent with a head there having copied it. It does not by itself show that layer 1 reads it; patching does."
   - q: "You patch one head's output from the clean run into the corrupted run and the logit difference is 0% restored. What should you conclude?"
-    choices: ["The head is unimportant for the behaviour", "The head is broken", "The corrupted prompt is invalid", "The head carries nothing that distinguishes the two runs at that position; it may still matter in other ways, or another component may back it up"]
+    choices: ["The head is unimportant for the behaviour", "The head is broken or has a bug", "The corrupted prompt must be invalid", "Nothing here separates the two runs at that position"]
     answer: 3
-    why: "A zero result is specific: nothing that differs between these two prompts passes through this activation. A head can be essential yet identical in both runs, or have a backup that takes over."
+    why: "The head may still matter in other ways, or another component may back it up. A zero result is specific: nothing that differs between these two prompts passes through this activation. A head can be essential yet identical in both runs, or have a backup that takes over."
   - q: "What is the difference between denoising and noising patches?"
-    choices: ["Denoising removes noise from the input; noising adds it", "They are the same experiment run in different libraries", "Noising is used only for probes", "Denoising patches clean activations into a corrupted run to test sufficiency; noising patches corrupted activations into a clean run to test necessity"]
+    choices: ["Denoising tests necessity; noising tests sufficiency", "Denoising removes noise from the input; noising adds it", "Noising is only used for linear probes", "Denoising tests sufficiency; noising tests necessity"]
     answer: 3
-    why: "The two directions answer different questions and can disagree when components are redundant, so report which you ran."
+    why: "Denoising patches clean activations into a corrupted run, which tests sufficiency; noising patches corrupted activations into a clean run, which tests necessity. The two directions answer different questions and can disagree when components are redundant, so report which you ran."
   - q: "Why can zero ablation overstate a head's importance?"
-    choices: ["Zero ablation is always smaller than mean ablation", "Zero ablation removes the residual stream", "Zero is outside the activations the model has seen, so downstream components can fail for reasons unrelated to the head's normal function", "It does not; zero ablation is the unbiased choice"]
+    choices: ["Zero ablation is always larger than mean ablation", "Zero ablation also removes the residual stream", "Zero is off-distribution for downstream components", "It does not; zero ablation is the unbiased choice"]
     answer: 2
-    why: "Replacing an output with zeros creates an off-distribution state. Mean ablation keeps the typical value and removes only input-dependent variation."
+    why: "Downstream components can fail for reasons unrelated to the head's normal function. Replacing an output with zeros creates an off-distribution state. Mean ablation keeps the typical value and removes only input-dependent variation."
   - q: "In the toy model of superposition, what makes it possible to store more features than hidden dimensions?"
-    choices: ["Features are orthogonal", "Features are sparse, so interference between overlapping directions is rarely triggered", "A larger learning rate", "The ReLU makes the weights negative"]
+    choices: ["The feature directions are orthogonal", "The features are sparse", "A larger learning rate", "The ReLU makes the weights negative"]
     answer: 1
-    why: "If features seldom co-occur, non-orthogonal directions rarely interfere, and the ReLU output with a bias can clean up small interference. With dense features, the model stores about m features instead."
+    why: "Interference between overlapping directions is rarely triggered. If features seldom co-occur, non-orthogonal directions rarely interfere, and the ReLU output with a bias can clean up small interference. With dense features, the model only keeps about m dimensions' worth of features, with no interference."
   - q: "A sparse autoencoder with a very weak L1 penalty reconstructs hidden vectors almost perfectly. Did it find the true features?"
-    choices: ["Not necessarily: many dictionaries reconstruct well, and in our toy test the weak-penalty ones recovered only a few true features", "Yes; low reconstruction error means the dictionary matches the features", "Yes, as long as the dictionary is larger than the input", "No, because SAEs cannot reconstruct"]
+    choices: ["Not necessarily, many dictionaries reconstruct well", "Yes, low reconstruction error means the features match", "Yes, as long as the dictionary is over-complete", "No, because SAEs cannot reconstruct well"]
     answer: 0
-    why: "Reconstruction alone does not select the true directions; the sparsity penalty does. Too weak a penalty gives mixtures of features."
+    why: "In our toy test the weak-penalty dictionaries recovered only a few true features. Reconstruction alone does not select the true directions; the sparsity penalty does. Too weak a penalty gives mixtures of features."
   - q: "Why do SAE decoder columns get normalised to unit norm?"
-    choices: ["To speed up training", "Otherwise the model can shrink the latents and grow the decoder to dodge the L1 penalty", "To make the encoder orthogonal", "It is a convention with no effect"]
+    choices: ["To speed up training of the encoder", "To stop latents shrinking while the decoder grows", "To make the encoder weights orthogonal", "It is a convention with no real effect"]
     answer: 1
     why: "The L1 penalty is on latent magnitudes. Without a norm constraint, scaling latents down and decoder columns up lowers the penalty without changing the reconstruction."
 cards:

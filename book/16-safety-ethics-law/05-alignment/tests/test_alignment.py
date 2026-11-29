@@ -90,10 +90,16 @@ def test_kl_policy_limits():
 
 
 def test_boat_race():
-    gamed = boat_race_best_return(30, 5, 1, 1.0, 2.0)
-    fixed = boat_race_best_return(30, 5, 1, 1.0, 2.0, target_respawns=False)
+    gamed = boat_race_best_return(30, 5, 1, 1.0, 1.5)
+    fixed = boat_race_best_return(30, 5, 1, 1.0, 1.5, target_respawns=False)
+    best_finishing = boat_race_best_return(30, 5, 1, 1.0, 1.5, must_finish=True)
     assert gamed == (15.0, False)
-    assert fixed == (3.0, True)
+    assert fixed == (2.5, True)
+    # gaming is strictly better than every finishing strategy, so no optimal strategy finishes
+    assert best_finishing == (14.5, True)
+    assert best_finishing[0] < gamed[0]
+    # with a bonus of exactly 2 the best finishing strategy ties with bouncing
+    assert boat_race_best_return(30, 5, 1, 1.0, 2.0, must_finish=True)[0] == 15.0
     # a big enough finishing bonus makes finishing optimal even when gameable
     assert boat_race_best_return(30, 5, 1, 1.0, 20.0)[1] is True
 

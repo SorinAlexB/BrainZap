@@ -23,7 +23,8 @@ FPR. Averages hide that, so report TPR at a fixed low FPR (Carlini et al. 2022).
 
 Exercise 6 (written). One client's clipped update has norm at most `clip`, so
 adding or removing a client changes the SUM of updates by at most `clip`, and
-the average by at most clip / m. Noise of standard deviation sigma * clip / m
+the average by at most clip / m, treating m as fixed and public (divide by the
+expected or fixed number of clients, not the realised count). Noise of standard deviation sigma * clip / m
 on the average is therefore the Gaussian mechanism with noise multiplier sigma.
 If the server samples clients at random, a client is in a round only with some
 probability, and subsampling amplifies privacy exactly as in DP-SGD, so the
@@ -80,8 +81,10 @@ def sigma_for_epsilon(q: float, steps: int, delta: float, target_epsilon: float)
 
 def tpr_at_fpr(loss_members: np.ndarray, loss_non: np.ndarray, fpr: float) -> float:
     """TPR of the best loss-threshold attack whose false-positive rate is <= fpr."""
-    t = np.quantile(loss_non, fpr)
-    # predict member when loss < t; strict inequality keeps FPR <= fpr
+    k = int(np.floor(fpr * len(loss_non) + 1e-9))
+    # predict member when loss < t. With t the k-th smallest (0-based) non-member loss, at most k
+    # non-members have loss < t, so FPR <= k / n <= fpr; any larger threshold admits k + 1 or more.
+    t = np.inf if k >= len(loss_non) else np.sort(loss_non)[k]
     return float((loss_members < t).mean())
 
 

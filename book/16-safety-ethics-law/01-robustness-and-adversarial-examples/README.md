@@ -204,7 +204,7 @@ print("matches W (p - e_y):", np.allclose(g_torch.numpy(), input_gradient(W, b, 
 matches W (p - e_y): True
 ```
 
-Now a one-hidden-layer network (64 → 128 → 10, ReLU), trained normally and with PGD adversarial training at ε = 0.1 (7 PGD steps per mini-batch). Each takes about a second on a laptop CPU.
+Now a one-hidden-layer network (64 → 128 → 10, ReLU), trained normally and with PGD adversarial training at ε = 0.1 (7 PGD steps per mini-batch). Each takes a few seconds on a laptop CPU. On a model this small, fixed overheads hide the (steps + 1)× training cost that dominates on real networks.
 
 ```python
 Xtr_t, ytr_t = torch.tensor(X_tr, dtype=torch.float32), torch.tensor(y_tr)
@@ -240,7 +240,7 @@ Exact digits can differ slightly across PyTorch versions and CPUs; the pattern d
 2. On the network, PGD finds failures FGSM misses (0.002 versus 0.052 at ε = 0.2). Always evaluate with a multi-step attack.
 3. PGD training lifts robust accuracy at ε = 0.1 from 0.311 to 0.841. At ε = 0.2, beyond the training radius, robustness falls off. On these tiny, easy images clean accuracy even went up; on harder datasets such as CIFAR-10 adversarial training typically costs several points of clean accuracy (Tsipras et al. 2019), and PGD training multiplies training cost by roughly the number of attack steps plus one.
 
-Empirical defences can only be tested, never proven. *Certified* defences prove that no perturbation within a radius changes the prediction; randomized smoothing (Cohen, Rosenfeld and Kolter 2019), which classifies by majority vote over Gaussian-noised copies of the input, is the best-known method that scales to ImageNet-size models; it certifies ℓ₂ radii, and those are much smaller than the radii at which empirical attacks fail.
+Empirical defences can only be tested, never proven. *Certified* defences prove that no perturbation within a radius changes the prediction; randomized smoothing (Cohen, Rosenfeld and Kolter 2019), which classifies by majority vote over Gaussian-noised copies of the input, is the best-known method that scales to ImageNet-size models; it certifies ℓ₂ radii, and the radii it can certify are much smaller than the radii at which empirical defences still resist attacks.
 
 For real evaluations people use maintained attack suites such as AutoAttack (Croce and Hein 2020), which combine several parameter-free attacks so that a weak, badly tuned attack cannot make a model look robust.
 
