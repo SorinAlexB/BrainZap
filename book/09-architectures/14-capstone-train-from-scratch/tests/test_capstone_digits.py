@@ -11,7 +11,7 @@ from capstone_digits import (Config, SmallCNN, ascii_digit, confusion_matrix, co
                              expected_calibration_error, evaluate, initial_loss, lr_range_test, overfit_batch,
                              per_class_recall, random_shift, split_digits, suggest_lr, top_confusions, train,
                              warmup_cosine, wilson_interval)
-from capstone_digits_solutions import (baseline_scores, fit_temperature, paired_seed_gain, shift_accuracy,
+from capstone_digits_solutions import (baseline_scores, fit_temperature, learning_curve, paired_seed_gain, shift_accuracy,
                                        shift_images, temperature_report, required_test_size)
 
 SPLIT = split_digits(0, 200)
@@ -148,6 +148,14 @@ def test_ex2_baselines():
     r = baseline_scores(SPLIT)
     assert r["majority_val"] == pytest.approx(0.1, abs=0.02)
     assert r["logreg_C"] in (0.01, 0.1, 1, 10) and r["logreg_val"] > 0.85 and r["logreg_test"] > 0.85
+
+
+def test_ex3_learning_curve():
+    curve = learning_curve(sizes=(50, 200), seeds=(0, 1))
+    assert set(curve) == {50, 200}
+    for mean, std in curve.values():
+        assert 0.1 < mean <= 1.0 and std >= 0.0
+    assert curve[200][0] > curve[50][0]                         # more data does not hurt here
 
 
 def test_ex4_shift_images_and_accuracy():

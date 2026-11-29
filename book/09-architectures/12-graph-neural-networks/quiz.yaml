@@ -1,11 +1,11 @@
 # Self-check for chapter 9.12. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why must the aggregation in a message-passing layer be unchanged by reordering the neighbours?"
-    choices: ["So the layer is differentiable", "Because a node's neighbours have no natural order, and the output must not depend on how nodes are numbered", "So the layer can use ReLU", "To make the adjacency matrix symmetric"]
+    choices: ["So the layer is differentiable", "Neighbours have no natural order", "So the layer can use ReLU", "To make the adjacency matrix symmetric"]
     answer: 1
-    why: "A graph has no first or second neighbour. Sum, mean and max are order-independent, which makes the whole layer permutation equivariant. Differentiability and symmetry are separate matters."
+    why: "A graph has no first or second neighbour, and the output must not depend on how nodes are numbered. Sum, mean and max are order-independent, which makes the whole layer permutation equivariant. Differentiability and symmetry are separate matters."
   - q: "In the GCN layer, why is Ã = A + I used instead of A?"
-    choices: ["Without self-loops a node's own features would not reach its own output", "It makes A symmetric", "It reduces the number of parameters", "It makes the graph connected"]
+    choices: ["A node's own features would not reach its output", "It makes A symmetric", "It reduces the number of parameters", "It makes the graph connected"]
     answer: 0
     why: "(A H)_v sums only neighbours. Adding I lets h_v contribute to h_v'. It does not change symmetry (A is already symmetric), the parameter count, or connectivity."
   - q: "Â = D̃^(-1/2) Ã D̃^(-1/2) has entry Â_uv for an edge u ~ v equal to"
@@ -13,21 +13,22 @@ quiz:
     answer: 3
     why: "Scaling row u by d̃_u^(-1/2) and column v by d̃_v^(-1/2) multiplies the 1 in Ã by both factors. Dividing by only one degree gives a row- or column-normalized mean, which is a different layer."
   - q: "A 3-layer GCN computes the output for node v. Which nodes can influence it?"
-    choices: ["Only v's direct neighbours", "Every node in the graph", "Exactly the nodes within 3 hops of v (including v)", "Only nodes exactly 3 hops away"]
+    choices: ["Only v's direct neighbours", "Every node in the graph", "Nodes within 3 hops of v, including v", "Only nodes exactly 3 hops away"]
     answer: 2
     why: "Each layer adds one hop. Self-loops keep the closer nodes in, so the receptive field is everything within 3 hops, not just the boundary."
   - q: "You stack 40 GCN layers and node-classification accuracy collapses. The most likely cause is"
-    choices: ["The adjacency matrix became asymmetric", "The edge list ran out of memory", "ReLU made all weights zero", "Over-smoothing: repeated Â application makes all node features nearly proportional to one vector"]
+    choices: ["The adjacency matrix became asymmetric", "The edge list ran out of memory", "ReLU made all weights zero", "Over-smoothing of the node features"]
     answer: 3
-    why: "Âᵏ H converges to a projection onto the top eigenvector of Â, so the features that separate nodes vanish. Training is not what failed; the representation is the problem."
+    why: "Repeated application of Â makes all node features nearly proportional to one vector: Âᵏ H converges to a projection onto the top eigenvector of Â. Even with perfect training the representation has lost the information that separates nodes."
   - q: "Node X has two neighbours with feature 1 and node Y has one neighbour with feature 1. Which aggregators give different outputs for X and Y?"
     choices: ["Mean and max", "Sum only", "Sum and mean", "None of them"]
     answer: 1
     why: "Mean gives 1 and 1; max gives 1 and 1; sum gives 2 and 1. Sum keeps the count of identical neighbours, which is the reason GIN uses it."
   - q: "On the karate-club graph, a GCN with one-hot node features and two labelled nodes reaches about 97% accuracy, while an MLP with the same features is near chance. What does the MLP lack?"
-    choices: ["More parameters", "Access to neighbours' features, so labels cannot spread along edges", "A softmax output", "A bias term"]
+    choices: ["More parameters", "Neighbours' features, so labels spread along edges", "A softmax output", "A bias term in each layer"]
     answer: 1
     why: "The MLP treats each node alone. An unlabelled node's one-hot input never appeared in training, so there is nothing to generalize from. The GCN sends information along edges."
+
 cards:
   - front: "GCN layer formula (Kipf and Welling)"
     back: "H' = σ(Â H W + b), with Â = D̃^(-1/2) (A + I) D̃^(-1/2)."

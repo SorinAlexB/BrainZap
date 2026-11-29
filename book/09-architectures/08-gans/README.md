@@ -4,7 +4,7 @@
 >
 > You will be able to: derive the optimal discriminator and the Jensen-Shannon form of the GAN objective, train a GAN and a WGAN-GP on a 2-D mixture, and measure mode coverage and MMD to tell a good generator from a collapsed one.
 
-**Origin.** Ian Goodfellow and colleagues introduced generative adversarial networks at NeurIPS 2014 ([Goodfellow et al. 2014](#references)). Arjovsky, Chintala and Bottou replaced the Jensen-Shannon divergence with the Wasserstein distance in 2017 ([Arjovsky et al. 2017](#references)), and Gulrajani et al. made that practical with a gradient penalty the same year.
+**Origin.** Ian Goodfellow and colleagues introduced generative adversarial networks at NIPS 2014 (now called NeurIPS) ([Goodfellow et al. 2014](#references)). Arjovsky, Chintala and Bottou replaced the Jensen-Shannon divergence with the Wasserstein distance in 2017 ([Arjovsky et al. 2017](#references)), and Gulrajani et al. made that practical with a gradient penalty the same year.
 
 ## Why this matters
 
@@ -292,7 +292,7 @@ critic estimate of W1: 2.128 (true value 2)
 largest |slope| of the critic on [-3, 5]: 1.135
 ```
 
-The estimate is about 6% high, and the slope readout says why: the penalty only discourages slopes above 1, it does not forbid them, so the critic is about 1.13-Lipschitz and inflates the distance by about that factor. For training a generator this is harmless, because only the direction of the critic's gradient matters. One more trap: the two-sided penalty is zero for slope +1 as well as −1, and a critic that starts with the wrong sign must pass through slope 0, paying the penalty, to flip. With `make_mlp(1, 32, 1)` and the same seed it stays stuck at the wrong sign and reports about −1.4 for W1 between N(0, 1) and N(1.5, 1). A negative estimate is the symptom.
+The estimate is about 6% high, and the slope readout says why: the penalty only discourages slopes above 1, it does not forbid them, so the critic is about 1.13-Lipschitz, so it can inflate the distance by up to that factor; here it does so by about 6%. For training a generator this is harmless, because only the direction of the critic's gradient matters. One more trap: the two-sided penalty is zero for slope +1 as well as −1, and a critic that starts with the wrong sign must pass through slope 0, paying the penalty, to flip. With `make_mlp(1, 32, 1)` and the same seed it stays stuck at the wrong sign and reports about −1.4 for W1 between N(0, 1) and N(1.5, 1). A negative estimate is the symptom.
 
 ### Step 6: train a WGAN-GP generator
 
@@ -374,7 +374,7 @@ A classifier trained on samples recovers D* to about two decimals, the critic's 
 
 ## Summary
 
-- A GAN trains a generator against a discriminator: max over D, min over G of E log D(x) + E log(1 − D(G(z))).
+- A GAN trains a generator against a discriminator: min over G, max over D of E log D(x) + E log(1 − D(G(z))).
 - For a fixed G the best discriminator is D* = p_data/(p_data + p_g); at D* the generator minimises −log 4 + 2·JSD(p_data‖p_g), which is zero exactly at p_g = p_data.
 - Use the non-saturating generator loss −log D(G(z)); the minimax loss has vanishing gradient when D rejects fakes confidently.
 - Mode collapse, oscillation and disjoint supports make training unstable. WGAN replaces JSD with W1, estimated by a Lipschitz critic, usually enforced with a gradient penalty.

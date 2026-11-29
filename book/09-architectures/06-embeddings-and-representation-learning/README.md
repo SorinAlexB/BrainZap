@@ -66,7 +66,7 @@ It ignores length. The plain dot product u · v = |u| |v| cos(u, v) rewards long
 L   = (1 / 2B) Σ_k ℓ_k
 ```
 
-Each view must pick out its partner among the 2B − 1 other views: a (2B − 1)-way classification whose label comes free. With random features every candidate is about equally likely, so an untrained model scores about ln(2B − 1); for B = 128 that is ln 255 ≈ 5.54. The temperature τ (0.2 here) sharpens the softmax. After training, g is discarded and f(x) is the representation; Chen et al. found the layer before the head transfers better than the head's output. What the encoder learns to ignore is decided by the augmentations: if every pair differs by a shift, it learns to be insensitive to shifts. Chapter [12.5](../../12-llms/05-training-embedding-models/README.md) uses the same loss, under the name InfoNCE, to train text embeddings for retrieval.
+Each view must pick out its partner among the 2B − 1 other views: a (2B − 1)-way classification whose label comes free. With random features every candidate is about equally likely, so an untrained model scores about ln(2B − 1); for B = 128 that is ln 255 ≈ 5.54. The loss is NT-Xent, SimCLR's variant of the InfoNCE loss ([van den Oord, Li and Vinyals 2018](#references)). The temperature τ (0.2 here) sharpens the softmax. After training, g is discarded and f(x) is the representation; Chen et al. found the layer before the head transfers better than the head's output. What the encoder learns to ignore is decided by the augmentations: if every pair differs by a shift, it learns to be insensitive to shifts. Chapter [12.5](../../12-llms/05-training-embedding-models/README.md) uses the same loss, under the name InfoNCE, to train text embeddings for retrieval.
 
 ## Build it
 
@@ -128,7 +128,7 @@ dim 2: trained MSE 0.0927, best possible (SVD) 0.0927
 dim 3: trained MSE 0.0894, best possible (SVD) 0.0894
 ```
 
-Training reaches the SVD optimum for every dimension. The noise alone has variance 0.3² = 0.09, so dimension 3 is already at the noise floor; extra dimensions would only fit noise. Dimension 1 can express "weekday versus weekend" but not the difference between Saturday and Sunday.
+Training reaches the SVD optimum for every dimension. The noise alone has variance 0.3² = 0.09, so dimension 3 is already at the noise floor; extra dimensions would only fit noise. Dimension 1 can scale one shared hourly profile per day, so Saturday and Sunday can differ in level but not in shape.
 
 ### Step 3: look at the learned vectors
 
@@ -294,8 +294,8 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bengio, Y., Courville, A., Vincent, P. (2013). Representation learning: a review and new perspectives. *IEEE Transactions on Pattern Analysis and Machine Intelligence*, 35(8), 1798-1828. https://arxiv.org/abs/1206.5538
 - Guo, C., Berkhahn, F. (2016). Entity embeddings of categorical variables. arXiv:1604.06737. https://arxiv.org/abs/1604.06737
 - Chen, T., Kornblith, S., Norouzi, M., Hinton, G. (2020). A simple framework for contrastive learning of visual representations. *ICML 2020*. https://arxiv.org/abs/2002.05709
+- van den Oord, A., Li, Y., Vinyals, O. (2018). Representation learning with contrastive predictive coding. arXiv:1807.03748. https://arxiv.org/abs/1807.03748
 - Wang, T., Isola, P. (2020). Understanding contrastive representation learning through alignment and uniformity on the hypersphere. *ICML 2020*. https://arxiv.org/abs/2005.10242
 - Eckart, C., Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika*, 1(3), 211-218. https://doi.org/10.1007/BF02288367
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*, O'Reilly. Chapters on embeddings and representation learning.
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*, O'Reilly. Chapter 2, "Tokens and Embeddings".
 - PyTorch documentation: `torch.nn.Embedding`, `torch.nn.EmbeddingBag`. https://pytorch.org/docs/stable/generated/torch.nn.Embedding.html

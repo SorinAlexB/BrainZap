@@ -302,11 +302,11 @@ CNN     9930  0.980    0.649
 MLP     7510  0.967    0.442
 ```
 
-Two lessons. First, with fewer than 10,000 parameters the CNN beats the MLP on clean digits. Second, both lose a lot on shifted digits, the CNN less. Its convolutions are shift-equivariant, but the final dense layer reads each pooled position with its own weights, so a shift that moves features into different pooling cells still changes the answer. Global average pooling ([9.2](../02-modern-cnns-and-resnets/README.md)) and data augmentation ([8.10](../../08-deep-learning-core/10-regularization-for-deep-nets/README.md)) are the usual fixes. Shift equivariance is a property of the convolution, not a guarantee about the whole network.
+Two lessons. First, on clean digits the CNN scores slightly higher than the MLP (one seed; the gap is a few images, so do not read much into it). Second, both lose a lot on shifted digits, the CNN less, and that gap is the real lesson. Its convolutions are shift-equivariant, but the final dense layer reads each pooled position with its own weights, so a shift that moves features into different pooling cells still changes the answer. Global average pooling ([9.2](../02-modern-cnns-and-resnets/README.md)) and data augmentation ([8.10](../../08-deep-learning-core/10-regularization-for-deep-nets/README.md)) are the usual fixes. Shift equivariance is a property of the convolution, not a guarantee about the whole network.
 
 ## Common mistakes
 
-- **Mixing up the formula's floor.** With stride 2, n = 7, k = 3, p = 0 the output is floor(4/2) + 1 = 3, and the last input column is never read. PyTorch silently drops it. If the size you expected is off by one, check the floor.
+- **Mixing up the formula's floor.** With stride 2, n = 8, k = 3, p = 0 the output is floor(5/2) + 1 = 3; the windows cover columns 0..2, 2..4 and 4..6, so column 7 is never read. PyTorch silently drops it. If the size you expected is off by one, check the floor.
 - **Wrong tensor layout.** PyTorch wants (N, C, H, W). An image loaded as (H, W, C) and passed straight in gives an error at best and a nonsense model at worst. `x.permute(0, 3, 1, 2)` fixes it.
 - **Forgetting that every filter spans all input channels.** A 3×3 layer from 64 to 128 channels has 128·64·9 weights, not 128·9. Parameter and memory estimates off by a factor of C come from this.
 - **Expecting full translation invariance.** As the table above shows, a CNN with a flatten-and-dense head is only partly robust to shifts.

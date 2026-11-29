@@ -9,25 +9,26 @@ quiz:
     answer: 0
     why: "Substituting D* gives -log 4 + 2 JSD. Maximum likelihood would be KL(p_data || p_g); the Wasserstein distance belongs to WGAN."
   - q: "Early in training the discriminator rejects fakes with logit -6. Why is the non-saturating loss -log D(G(z)) preferred over log(1 - D(G(z)))?"
-    choices: ["It has a different optimum that gives sharper samples", "It makes the discriminator converge faster", "Its gradient with respect to the logit is about -1 instead of about -0.0025, so the generator still learns", "It is the only one that can be written with softplus"]
+    choices: ["A different optimum with sharper samples", "It makes the discriminator converge faster", "A gradient near -1, not -0.0025", "It is the only form writable with softplus"]
     answer: 2
-    why: "Both losses share the same fixed point; the difference is the gradient size when D is confident. d/dl log(1 - sigmoid(l)) = -sigmoid(l), which vanishes as l goes to -infinity."
+    why: "Both losses share the same fixed point; the difference is the gradient size when D is confident. d/dl log(1 - sigmoid(l)) = -sigmoid(l), about -0.0025 at l = -6, which vanishes as l goes to -infinity, while -log sigmoid(l) has slope near -1."
   - q: "Your GAN's samples all land on two of the eight modes, and every few hundred steps they jump to two different modes. What is this?"
-    choices: ["Overfitting of the discriminator", "Vanishing gradients from the minimax loss", "A sign that training has converged", "Mode collapse: the generator chases whatever region the current discriminator rates most real"]
+    choices: ["Overfitting of the discriminator", "Vanishing gradients from the minimax loss", "Training has converged", "Mode collapse"]
     answer: 3
-    why: "Against a fixed D the generator's best response is a point mass at argmax D. Only D's pressure keeps G spread out, so if D lags, G collapses and then hops."
+    why: "Mode collapse: the generator chases whatever region the current discriminator rates most real. Against a fixed D the generator's best response is a point mass at argmax D; only D's pressure keeps G spread out, so if D lags, G collapses and then hops."
   - q: "Real and generated distributions have disjoint supports. Which quantity still changes smoothly as the generator moves toward the data?"
     choices: ["The Jensen-Shannon divergence", "KL(p_data || p_g)", "The Wasserstein-1 distance", "None of them"]
     answer: 2
     why: "With disjoint supports JSD is stuck at log 2 and KL is infinite. W1 is the transport cost, which shrinks with the distance between the supports."
   - q: "What does the gradient penalty in WGAN-GP enforce, and how strictly?"
-    choices: ["That the critic outputs a probability, exactly", "That the critic's gradient norm is near 1 on points between real and fake samples, as a soft penalty", "That every weight lies in [-0.01, 0.01], exactly", "That the generator is 1-Lipschitz"]
+    choices: ["The critic outputs a probability, exactly", "Critic gradient norm near 1 between samples, softly", "Every critic weight lies in [-0.01, 0.01], exactly", "The generator is 1-Lipschitz"]
     answer: 1
-    why: "The penalty lambda * (||grad f|| - 1)^2 is evaluated on interpolates. It is soft, so the critic can be slightly more than 1-Lipschitz; weight clipping is the original WGAN method."
+    why: "The penalty lambda * (||grad f|| - 1)^2 is evaluated on interpolates between real and fake points. It is soft, so the critic can be slightly more than 1-Lipschitz; weight clipping to a small box is the original WGAN method."
   - q: "During training the generator loss falls steadily. What can you conclude about sample quality?"
-    choices: ["It is improving", "Nothing on its own: GAN losses describe the current state of the game, so check samples and a metric such as MMD or FID", "The discriminator has overfit", "Mode collapse has been avoided"]
+    choices: ["Sample quality is improving", "Nothing on its own; check samples and FID", "The discriminator has overfit", "Mode collapse has been avoided"]
     answer: 1
-    why: "Each loss is measured against a moving opponent. A falling generator loss can mean the discriminator got worse."
+    why: "GAN losses describe the current state of the game, measured against a moving opponent. A falling generator loss can mean the discriminator got worse, so judge samples and a metric such as MMD or FID."
+
 cards:
   - front: "GAN value function"
     back: "V(D, G) = E_data[log D(x)] + E_z[log(1 - D(G(z)))]; D maximises, G minimises."

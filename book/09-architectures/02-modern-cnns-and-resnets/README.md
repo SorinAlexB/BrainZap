@@ -67,9 +67,13 @@ The code is in [`src/resnet_blocks.py`](src/resnet_blocks.py).
 
 ### Step 1: parameter arithmetic, checked
 
+Training results on a CPU can change slightly with the number of threads, because the order of floating-point additions changes. The first line below fixes one thread so that your numbers match the ones printed here.
+
 ```python
 import torch
 from torch import nn
+
+torch.set_num_threads(1)   # same thread count everywhere, so the printed numbers reproduce
 
 def weights(m):
     return sum(p.numel() for p in m.parameters())
@@ -188,7 +192,7 @@ blocks  params plain loss resid loss plain acc resid acc
     16   75098      1.238      0.041     0.609     0.980
 ```
 
-This takes about 30 seconds on a laptop CPU; the exact values can differ slightly on other machines and PyTorch versions, the pattern will not. The plain network gets *worse* as it gets deeper, on the training set, even though deeper plain networks contain the shallower ones as a special case. The residual network gets better with depth. Both have identical parameter counts at each depth, and all of them use batch norm, so normalization alone does not fix this.
+This takes about 30 seconds on a laptop CPU; with the single thread set above the numbers should repeat on your machine, but other PyTorch versions can change the last digits. This is one seed, so read the pattern, not the third decimal. The plain network gets *worse* as it gets deeper, on the training set, even though deeper plain networks contain the shallower ones as a special case. The residual network does not degrade with depth; here its training loss keeps falling. Both have identical parameter counts at each depth, and all of them use batch norm, so normalization alone does not fix this.
 
 ## Use it
 

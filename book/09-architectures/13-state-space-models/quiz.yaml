@@ -1,9 +1,9 @@
 # Self-check for chapter 9.13. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why can a linear time-invariant SSM be trained as a convolution but a tanh RNN cannot?"
-    choices: ["The SSM has fewer parameters", "The RNN has no hidden state", "The SSM has no nonlinearity inside the recurrence, so unrolling it gives a fixed kernel K_j = C A^j B applied to the input", "Convolutions are always faster than recurrences"]
+    choices: ["The SSM has fewer parameters", "The RNN has no hidden state", "The SSM has no nonlinearity in its recurrence", "Convolutions are always faster than recurrences"]
     answer: 2
-    why: "Linearity and time-invariance make y a sum of past inputs times a fixed kernel. A nonlinearity at each step prevents that unrolling. Parameter count and the existence of a hidden state are not the reason."
+    why: "Linearity and time-invariance make y a sum of past inputs times a fixed kernel K_j = C Abar^j Bbar, so unrolling gives a convolution. A nonlinearity at each step prevents that unrolling. Parameter count and the existence of a hidden state are not the reason."
   - q: "Zero-order hold discretization assumes that between samples the input"
     choices: ["is zero", "is constant", "varies linearly", "is Gaussian noise"]
     answer: 1
@@ -13,25 +13,26 @@ quiz:
     answer: 0
     why: "Eigenvalues of exp(delta A) are exp(delta lambda), with modulus exp(delta Re lambda) < 1. Forward Euler, with 1 + delta lambda, is the one that can become unstable for large delta."
   - q: "You make delta smaller in an SSM layer with fixed A. What happens to the memory, measured in steps?"
-    choices: ["It gets shorter", "It does not change", "The layer becomes unstable", "It gets longer: Abar moves toward 1 so the state fades more slowly per step"]
+    choices: ["It gets shorter", "It does not change", "The layer becomes unstable", "It gets longer"]
     answer: 3
-    why: "Abar = exp(delta a) approaches 1 as delta shrinks, so the state decays more slowly per step. For a scalar system the half-life in steps is ln 2 / (a delta)."
+    why: "Abar = exp(delta a) approaches 1 as delta shrinks, so the state fades more slowly per step. For a scalar system with a < 0 the half-life in steps is ln 2 / (|a| delta), which grows as delta shrinks."
   - q: "What does Mamba change relative to S4?"
-    choices: ["It replaces the state with attention", "It removes the state entirely", "It makes delta, B and C depend on the current input, giving up the single convolution kernel and using a scan instead", "It makes A a dense random matrix"]
+    choices: ["It replaces the state with attention", "It removes the state entirely", "delta, B and C depend on the input; a scan replaces the kernel", "It makes A a dense random matrix"]
     answer: 2
     why: "Selectivity breaks time-invariance, so there is no fixed kernel and no FFT shortcut. The recurrence h_t = a_t h_{t-1} + b_t is computed with a parallel scan. A stays an input-independent diagonal matrix."
   - q: "Why can h_t = a_t h_{t-1} + b_t be computed in logarithmic depth even though it looks sequential?"
-    choices: ["Because a_t is always zero", "Because it is secretly a convolution", "Because GPUs skip dependent steps", "Because the pairs (a, b) compose associatively: (a2, b2) after (a1, b1) is (a2 a1, a2 b1 + b2)"]
+    choices: ["a_t is always zero", "It is secretly a convolution", "GPUs skip dependent steps", "The pairs (a, b) compose associatively"]
     answer: 3
-    why: "Any associative operation can be prefix-scanned in parallel. With input-dependent a_t it is not a convolution, which is why the scan is needed."
+    why: "(a2, b2) after (a1, b1) is (a2 a1, a2 b1 + b2), an associative operation, and any associative operation can be prefix-scanned in parallel. With input-dependent a_t it is not a convolution, which is why the scan is needed."
   - q: "In a selective SSM, a token should be skipped without changing the state. Which setting does that?"
-    choices: ["Very large delta", "delta close to 0, so exp(delta A) is near 1 and delta B u is near 0", "Making A positive", "Setting C = 0"]
+    choices: ["Very large delta", "delta near 0", "Making A positive", "Setting C = 0"]
     answer: 1
-    why: "A tiny delta keeps the old state (Abar is about 1) and adds almost nothing (Bbar u is about 0). A large delta does the opposite: it forgets the old state and writes the token."
+    why: "A tiny delta keeps the old state (Abar = exp(delta A) is about 1) and adds almost nothing (Bbar u is about 0). A large delta does the opposite: it forgets the old state and writes the token."
   - q: "What is a real limitation of SSMs compared with attention?"
-    choices: ["The state has a fixed size, so they cannot store arbitrary old tokens exactly", "Their cost grows quadratically with length", "They cannot be trained in parallel", "They have no nonlinearity at all"]
+    choices: ["The state has a fixed size", "Their cost grows quadratically with length", "They cannot be trained in parallel", "They have no nonlinearity at all"]
     answer: 0
-    why: "Attention keeps all tokens in the KV cache, at a cost that grows with length. An SSM compresses the history into N numbers per channel. Its cost is linear in length, it trains in parallel, and its layers are separated by nonlinearities."
+    why: "An SSM compresses the history into N numbers per channel, so it cannot store arbitrary old tokens exactly. Attention keeps all tokens in the KV cache, at a cost that grows with length. An SSM's cost is linear in length, it trains in parallel, and its layers are separated by nonlinearities."
+
 cards:
   - front: "Continuous SSM"
     back: "x'(t) = A x(t) + B u(t), y(t) = C x(t) + D u(t)."

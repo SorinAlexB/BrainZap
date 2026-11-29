@@ -48,10 +48,17 @@ Two habits run through all of it. First, the **validation set is for decisions a
 
 ### Step 1: data and honest splits
 
+One thread keeps the results repeatable: with several threads PyTorch adds floating-point numbers in a different order, and in a long training run the tiny differences can change the numbers in this chapter by a few tenths of a point.
+
 ```python
 import numpy as np
 import torch
-from capstone_digits import *
+from capstone_digits import (Config, SmallCNN, ascii_digit, confusion_matrix, count_params, evaluate,
+                             expected_calibration_error, initial_loss, lr_range_test, overfit_batch,
+                             per_class_recall, split_digits, suggest_lr, top_confusions, train,
+                             wilson_interval)
+
+torch.set_num_threads(1)   # same thread count everywhere, so the printed numbers reproduce
 
 split = split_digits(seed=0, n_train=300)
 print("train / validation / test sizes:", len(split.Xtr), len(split.Xva), len(split.Xte))
@@ -244,7 +251,7 @@ shift 1 + dropout 0.3              0.9749  0.0077     0.073 +0.0228
 shift 1 + dropout + schedule       0.9755  0.0071     0.088 +0.0234
 ```
 
-Applying the rule: the schedule and weight decay change the mean by less than half a point, so they are not adopted here. Dropout and 1-pixel shifts both help individually, and shifts help most. Shifting by 2 pixels hurts a lot: on an 8-pixel-wide image that moves a quarter of the digit out of frame, so the augmentation no longer preserves the label. Greedily, the 1-pixel shift goes in first. Dropout on top of it adds 0.1 points and the schedule another 0.06, both below the threshold, so the final model is the baseline plus 1-pixel shifts only. (Dropout would have been adopted had we not already had the augmentation: the two fight the same overfitting, so the second one has less left to fix.)
+Applying the rule: the schedule and weight decay change the mean by less than half a point, so they are not adopted here. Dropout and 1-pixel shifts both help individually, and shifts help most. Shifting by 2 pixels hurts a lot: on an 8-pixel-wide image that moves a quarter of the digit out of frame, so the augmentation no longer preserves the label. Greedily, the 1-pixel shift goes in first. Dropout on top of it adds 0.1 points and the schedule another 0.06, both below the threshold and both far smaller than the seed-to-seed standard deviation of about 0.7 points, so the final model is the baseline plus 1-pixel shifts only. At such margins the choice is a judgement call, not a finding: a different thread count or PyTorch version can move the dropout gain by half a point, which is why the code above pins one thread. [Exercise 6](exercises.md) turns the comparison into a paired per-seed gain. (Dropout would have been adopted had we not already had the augmentation: the two fight the same overfitting, so the second one has less left to fix.)
 
 ### Step 8: the final model and the one test evaluation
 
@@ -371,7 +378,7 @@ Grade a project against this table.
 - **Comparing single runs.** Here the run-to-run standard deviation of validation accuracy is 0.6 to 1.2 points, the same size as the effect of several of the changes. Compare means over seeds.
 - **Augmentation that changes the label.** A 2-pixel shift on an 8-pixel image removes part of the digit; accuracy fell. Check that each transformation keeps the answer the same.
 - **Skipping the baseline.** A neural network at 97% sounds good until a logistic regression gets 93%. Know what the simple model scores.
-- **Reading a confusion matrix of a handful of errors as a law.** With 10 mistakes, each cell is 1 or 2; the pattern may not repeat on new data.
+- **Reading a confusion matrix of a handful of errors as a law.** With 10 mistakes, each off-diagonal cell is 3 or less; the pattern may not repeat on new data.
 
 ## Summary
 

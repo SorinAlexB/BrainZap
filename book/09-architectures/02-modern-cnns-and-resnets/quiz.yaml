@@ -1,33 +1,34 @@
 # Self-check for chapter 9.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A 56-layer plain CNN has higher training error than a 20-layer one. What is the best description?"
-    choices: ["An optimization problem (degradation): the deeper net could match the shallow one but the optimizer does not find that solution", "Overfitting: add dropout", "Too few parameters", "A bug, since deeper nets always fit the training set better"]
+    choices: ["Degradation: the deeper net could copy the shallow one, but the optimizer does not find that solution", "Overfitting: the extra layers memorized the training set", "Underfitting: the 56-layer net has too few parameters", "A bug: deeper nets always fit the training set better"]
     answer: 0
-    why: "Overfitting would show low training error and high test error. Here the training error itself is higher, which is what residual connections fix."
+    why: "Overfitting would show low training error and high test error. Here the training error itself is higher, an optimization failure that residual connections fix. More layers means more parameters, so a lack of parameters is not the cause, and a deeper plain net is not guaranteed to fit better."
   - q: "A residual block changes 64 channels at 16x16 into 128 channels at 8x8. What shortcut do you use?"
-    choices: ["The identity", "No shortcut is possible", "A 1x1 convolution with stride 2 (usually followed by batch norm)", "A 3x3 max-pool"]
+    choices: ["The identity", "No shortcut is possible", "A 1x1 convolution with stride 2", "A 3x3 max-pool"]
     answer: 2
     why: "The identity cannot be added to a tensor of a different shape. A 1x1 stride-2 conv matches both the channel count and the spatial size."
   - q: "Two stacked 3x3 conv layers (C channels in and out, no bias) compared with one 5x5 layer:"
-    choices: ["Smaller receptive field, fewer weights", "Same weights, larger receptive field", "Larger receptive field, more weights", "Same receptive field, 18C^2 vs 25C^2 weights, plus an extra non-linearity"]
+    choices: ["Smaller receptive field, fewer weights", "Same weights, larger receptive field", "Larger receptive field, more weights", "Same receptive field, fewer weights"]
     answer: 3
-    why: "Receptive field 1 + 2 + 2 = 5 for both; 2*9*C^2 = 18C^2 against 25C^2."
+    why: "Receptive field 1 + 2 + 2 = 5 for both; 2*9*C^2 = 18C^2 weights against 25C^2. The two-layer stack also has an extra non-linearity (and, with batch norm, extra normalization), which is a bonus, not part of this comparison."
   - q: "What does a 1x1 convolution compute?"
-    choices: ["Nothing useful, it is the identity", "A linear map over the channel vector at each pixel, shared across all pixels", "A spatial blur", "A max over channels"]
+    choices: ["The identity map on every pixel", "A linear map over each pixel's channels", "A spatial blur over a 1-pixel neighborhood", "A max over the channels"]
     answer: 1
     why: "It sees one pixel, so it can only mix channels. It is the same as applying one dense layer to every pixel's channel vector."
   - q: "In x_L = x_l + sum of F_i(x_i), why does the gradient reach early blocks even when each F_i has small weights?"
-    choices: ["Batch norm rescales it", "ReLU has derivative 1", "dx_L/dx_l contains an identity term, so the upstream gradient passes through unchanged plus corrections", "The learning rate is larger for early layers"]
+    choices: ["Batch norm rescales the gradient", "ReLU has derivative 1 on its active side", "dx_L/dx_l contains an identity term", "Early layers use a larger learning rate"]
     answer: 2
-    why: "In a plain chain the Jacobian is a product of small matrices and shrinks exponentially; the identity term in the residual form prevents that."
+    why: "dx_L/dx_l = I + (terms from the blocks), so the upstream gradient passes through unchanged plus corrections. In a plain chain the Jacobian is a product of small matrices and shrinks exponentially. Batch norm and ReLU do not remove that product."
   - q: "Why does ResNet-18 (11.7 M parameters) have far fewer parameters than VGG-16 (about 138 M)?"
-    choices: ["It replaces VGG's large flatten-plus-dense head with global average pooling and one linear layer", "It has fewer conv layers", "It uses 1x1 kernels everywhere", "Residual connections remove weights"]
+    choices: ["Global average pooling replaces the big dense head", "Far fewer convolutional layers than VGG", "1x1 kernels in every layer", "Residual connections remove weights"]
     answer: 0
     why: "Most of VGG-16's parameters are in the dense layers after flattening 512x7x7. Shortcuts add no parameters at all (identity) or very few (1x1 projections)."
   - q: "Your BN ResNet gives 97% test accuracy in one run and 85% in another with the same weights. The likely cause?"
-    choices: ["Random weight initialization", "The learning rate", "Too many residual blocks", "Evaluating in training mode, so batch norm uses each batch's statistics instead of the running averages"]
+    choices: ["Random weight initialization", "The learning rate", "Too many residual blocks", "Evaluating in training mode"]
     answer: 3
-    why: "With fixed weights only the evaluation procedure can change the result. Call model.eval() before evaluating."
+    why: "With fixed weights only the evaluation procedure can change the result. In training mode batch norm uses each batch's statistics instead of the running averages; call model.eval() before evaluating."
+
 cards:
   - front: "Residual block formula"
     back: "y = ReLU(F(x) + S(x)); F is conv-BN-ReLU-conv-BN, S is the identity or a 1x1 projection when the shape changes."

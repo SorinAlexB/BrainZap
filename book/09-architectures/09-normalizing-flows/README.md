@@ -72,7 +72,7 @@ It is lower triangular, so log |det J| = Σ s(x_kept): no matrix ever has to be 
 x_changed = ( y_changed - t(y_kept) ) ⊙ exp( -s(y_kept) )
 ```
 
-One layer leaves half the coordinates untouched, so layers alternate masks. With D = 2 our masks are simply "keep x₁" and "keep x₂". NICE, the predecessor, used only the shift t, so its layers are volume-preserving (log det = 0, exercise 2). Glow ([Kingma and Dhariwal 2018](#references)) added learned 1×1 convolutions as the permutation between couplings.
+One layer leaves half the coordinates untouched, so layers alternate masks. With D = 2 our masks are simply "keep x₁" and "keep x₂". NICE, the predecessor, used only the shift t in its coupling layers, which are therefore volume-preserving (log det = 0, exercise 2), plus one final diagonal scaling layer. Glow ([Kingma and Dhariwal 2018](#references)) added learned 1×1 convolutions as the permutation between couplings.
 
 Two implementation details in [`src/flows_scratch.py`](src/flows_scratch.py) matter in practice. The scale is squashed, s = tanh(raw), so one layer can change volume by at most a factor e per coordinate and training cannot blow up. And the last layer of each s, t network starts at zero, so every coupling starts as the identity map.
 
@@ -234,7 +234,7 @@ samples within 0.2 of a training point: 0.988
 latent mean: [-0.046 -0.089]  latent std: [1.042 0.901]
 ```
 
-About 99% of samples land on the moons (a standardised moon is about 0.1 wide). Going the other way, the held-out data mapped into z-space have mean near 0 and standard deviation near 1, not exactly, because the fit is imperfect: the flow has "normalized" the data, which is where the name comes from.
+About 99% of samples land on the moons (a standardised moon's cross-section has a standard deviation of about 0.06 to 0.1). Going the other way, the held-out data mapped into z-space have mean near 0 and standard deviation near 1, not exactly, because the fit is imperfect: the flow has "normalized" the data, which is where the name comes from.
 
 ### Step 6: a planar flow
 

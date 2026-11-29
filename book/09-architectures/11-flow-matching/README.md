@@ -2,7 +2,7 @@
 
 > Track: **Deep** · Time: ~75 min · Prerequisites: [9.9 Normalizing flows](../09-normalizing-flows/README.md), [9.10 Diffusion models](../10-diffusion-models/README.md), [3.6 The multivariate Gaussian](../../03-probability-and-statistics/06-multivariate-gaussian/README.md)
 >
-> You will be able to: derive the conditional flow matching loss and prove it has the same gradient as the intractable marginal loss, train a velocity network on 2-D data, sample it with an ODE solver, compute exact log-likelihoods with the divergence, and straighten its paths with rectified flow so that one step is enough.
+> You will be able to: derive the conditional flow matching loss and prove it has the same gradient as the intractable marginal loss, train a velocity network on 2-D data, sample it with an ODE solver, compute log-likelihoods with the divergence, exact up to the ODE solver's error, and straighten its paths with rectified flow so that one step is enough.
 
 **Origin.** Three groups published closely related versions of one idea in autumn 2022, all at ICLR 2023: Lipman, Chen, Ben-Hamu, Nickel and Le named it flow matching ([Lipman et al. 2023](#references)), Liu, Gong and Liu called it rectified flow and added the reflow procedure ([Liu et al. 2023](#references)), and Albergo and Vanden-Eijnden called it stochastic interpolants ([Albergo and Vanden-Eijnden 2023](#references)). Stable Diffusion 3 is a rectified-flow model ([Esser et al. 2024](#references)).
 
@@ -251,9 +251,9 @@ MMD^2 train vs test (the floor): 0.0036
 
 With 100 steps about 99% of samples land on the moons and MMD² is close to the floor set by two real samples, comparable to the 1,000-step DDPM of [9.10](../10-diffusion-models/README.md) with a tenth of its network calls. With one step, every sample collapses onto the data mean (a standard deviation of 0.05, against 1 for the data), as the prediction v*(x, 0) = E[x₁] − x says; the small spread is the network's error. The straightness of 0.90 says the paths are far from straight.
 
-### Step 5: exact log-likelihood through the divergence
+### Step 5: log-likelihood through the divergence
 
-`log_prob_ode` integrates the flow backwards from a data point at t = 1 to t = 0 with the Runge–Kutta 4 method, accumulating the divergence, computed exactly with one autograd pass per dimension. First check it on the Gaussian, where the answer is known in closed form:
+The likelihood is exact up to the ODE solver's error: the Gaussian check below needs 100 Runge–Kutta steps to match six decimals. `log_prob_ode` integrates the flow backwards from a data point at t = 1 to t = 0 with the Runge–Kutta 4 method, accumulating the divergence, computed exactly with one autograd pass per dimension. First check it on the Gaussian, where the answer is known in closed form:
 
 ```python
 from scipy import stats
@@ -367,7 +367,7 @@ x1 = odeint(lambda t, x: model(x, t.expand(len(x))), z, torch.tensor([0.0, 1.0])
 
 - Flow matching learns a velocity field v(x, t) whose ODE carries N(0, I) at t = 0 to the data at t = 1.
 - With the straight path x_t = (1 − t)x₀ + t x₁, the loss is E‖v_θ(x_t, t) − (x₁ − x₀)‖²; it equals the marginal loss plus a constant, so it learns v*(x, t) = E[x₁ − x₀ | x_t = x], which provably generates the right marginals.
-- Training needs no ODE solve; sampling and exact likelihood need one (likelihood via −∫ tr(∂v/∂x) dt).
+- Training needs no ODE solve; sampling and the likelihood (exact up to the solver error) need one (likelihood via −∫ tr(∂v/∂x) dt).
 - v*(x, 0) = E[x₁] − x, so one-step sampling of a plain model collapses to the mean; rectified flow's reflow straightens paths so one or two steps suffice.
 - Diffusion's probability-flow ODE is flow matching with a different Gaussian path; flow matching chooses straight paths.
 

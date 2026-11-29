@@ -1,37 +1,38 @@
 # Self-check for chapter 9.14. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You standardize pixels with the mean and standard deviation of all 1,797 digit images before splitting. What is wrong?"
-    choices: ["The statistics use information from validation and test images, a small leak; compute them on the training images only", "Nothing, standardization has no parameters", "The images should be normalized to [-1, 1] instead", "Standardization is only for text"]
+    choices: ["A small leak: use training pixels only", "Nothing; standardization has no parameters", "Nothing; it should be [-1, 1] normalization", "Standardization is only for text"]
     answer: 0
-    why: "Any quantity fitted to data must be fitted on the training set only. The leak from a mean and a standard deviation is small, but it is a bad habit that causes large leaks with other statistics."
+    why: "The mean and standard deviation of all images use information from validation and test images. Any quantity fitted to data must be fitted on the training set only. The leak here is small, but it is a bad habit that causes large leaks with other statistics."
   - q: "A freshly initialized 10-class classifier on balanced data shows a loss of 6.9 on the first batch. What does that tell you?"
-    choices: ["Training will be fast", "Ten classes always give 6.9", "Something is off: a model that knows nothing should be near ln 10 = 2.30; check the initialization, the loss and the labels", "The learning rate is too low"]
+    choices: ["Training will be fast", "Ten classes always give 6.9", "Something is off; expect about ln 10 = 2.30", "The learning rate is too low"]
     answer: 2
-    why: "ln 10 is the loss of a uniform prediction. A far larger value means confident wrong outputs at initialization, usually from too-large weights or a bug."
+    why: "ln 10 is the loss of a uniform prediction, so a far larger value means confident wrong outputs at initialization, usually from too-large weights or a bug. Check the initialization, the loss and the labels."
   - q: "What does 'overfit one batch' test, and what do you do if the loss does not go to nearly zero?"
-    choices: ["It tests generalization; collect more data", "It tests that the whole pipeline (data, labels, model, loss, optimizer) can learn at all; if it cannot, look for a bug before tuning anything", "It tests the validation set", "It tests dropout; remove it"]
+    choices: ["Generalization; collect more data", "That the pipeline can learn at all; else look for a bug", "The validation set; shuffle it", "Dropout; remove it"]
     answer: 1
-    why: "A model with thousands of parameters can memorize 16 images. If it cannot, labels may be misaligned, gradients may not flow, or the learning rate may be wrong."
+    why: "A model with thousands of parameters can memorize 16 images. If it cannot, labels may be misaligned, gradients may not flow, or the learning rate may be wrong: look for a bug before tuning anything."
   - q: "In the learning-rate range test the smoothed loss is lowest at lr = 0.1 and explodes at 0.3. Which rate does the rule of thumb suggest for training?"
-    choices: ["0.3", "0.1", "1e-6", "about 0.01, one tenth of the rate at the bottom"]
+    choices: ["0.3, where the loss explodes", "0.1, where the loss is lowest", "1e-6, the smallest tested", "About 0.01, a tenth of the lowest-loss rate"]
     answer: 3
     why: "The lowest loss in the test is reached while the rate is already close to unstable; a rate about an order of magnitude lower is a safer starting point. Confirm it with a real run."
   - q: "Two settings differ by 0.4 points in validation accuracy, each from one run. The run-to-run standard deviation is about 1 point. What should you conclude?"
-    choices: ["The better one wins", "The worse one is broken", "Nothing yet: the difference is smaller than the seed noise, so repeat with several seeds before deciding", "Increase the batch size"]
+    choices: ["The better one wins", "The worse one is broken", "Nothing yet; repeat with several seeds", "Increase the batch size"]
     answer: 2
-    why: "One run is an anecdote. Comparing means over seeds, against the spread, separates a real effect from noise."
+    why: "The difference is smaller than the seed noise, and one run is an anecdote. Comparing means over seeds, against the spread, separates a real effect from noise."
   - q: "Why did shifting the 8x8 images by 2 pixels hurt accuracy, while 1 pixel helped?"
-    choices: ["Two-pixel shifts are slower to compute", "Augmentation only works with dropout", "The test set is shifted", "On an 8-pixel image a 2-pixel shift moves a large part of the digit out of frame, so the augmented image no longer shows the same digit; augmentations must preserve the label"]
+    choices: ["Two-pixel shifts are slower to compute", "Augmentation only works with dropout", "The test set is shifted", "A 2-pixel shift destroys the label's evidence"]
     answer: 3
-    why: "Augmentation encodes the belief that the label does not change under the transformation. That is true for small shifts and false when the transformation destroys the evidence."
+    why: "On an 8-pixel image a 2-pixel shift moves a large part of the digit out of frame, so the augmented image no longer shows the same digit. Augmentation encodes the belief that the label does not change under the transformation; that holds for small shifts and fails when the transformation destroys the evidence."
   - q: "The final model scores 350 of 360 on the test set (97.2%) with a 95% Wilson interval of [0.950, 0.985]. A colleague's model scores 352 of 360. Is theirs better?"
-    choices: ["Not demonstrably: a two-image difference is well inside the interval; a paired comparison on the same test images would be needed, and still the two could be tied", "Yes, 2 more images are correct", "No, since intervals overlap theirs is worse", "Yes, because 352 is closer to 360"]
+    choices: ["Not demonstrably; two images is inside the interval", "Yes, 2 more images are correct", "No; overlapping intervals mean theirs is worse", "Yes, because 352 is closer to 360"]
     answer: 0
-    why: "Differences of one or two images are within sampling noise at n = 360. Report intervals and avoid ranking models on such gaps."
+    why: "Differences of one or two images are within sampling noise at n = 360, so report intervals and avoid ranking models on such gaps. A paired comparison on the same test images would be needed, and even then the two could be tied."
   - q: "Why is the test set evaluated only once, at the end?"
-    choices: ["It is expensive to compute", "Every decision made after looking at test results leaks information from it, so it stops being an unbiased estimate of performance on new data", "The test set is smaller", "Because the optimizer needs it"]
+    choices: ["It is expensive to compute", "Later decisions would leak it into the model", "The test set is smaller", "The optimizer needs it"]
     answer: 1
-    why: "Tuning against the test score adapts the model, and the choice of what to keep, to that particular sample. Use the validation set for decisions."
+    why: "Every decision made after looking at test results leaks information from it, so it stops being an unbiased estimate of performance on new data. Tuning against the test score adapts the model, and the choice of what to keep, to that particular sample. Use the validation set for decisions."
+
 cards:
   - front: "The order of a deep-learning project"
     back: "Data and splits, baselines, sanity checks (initial loss, overfit one batch), learning rate, first run, ablations over seeds, final test once, error analysis."

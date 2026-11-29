@@ -4,7 +4,7 @@
 >
 > You will be able to: write RNN, LSTM and GRU cells in NumPy that match `torch.nn.RNNCell`, `LSTMCell` and `GRUCell` to 1e-12 with copied weights, implement backpropagation through time and check it against autograd, and measure why vanilla RNNs forget while LSTMs remember.
 
-**Origin.** Recurrent networks with a hidden state fed back at every step were popularized by Elman ([Elman 1990](#references)), and trained with backpropagation through time ([Werbos 1990](#references)). Hochreiter's 1991 thesis and [Bengio et al. (1994)](#references) showed that their gradients vanish over long gaps. The long short-term memory (LSTM) of [Hochreiter & Schmidhuber (1997)](#references) was designed to fix this; the forget gate was added by [Gers et al. (2000)](#references), and the simpler gated recurrent unit (GRU) came from [Cho et al. (2014)](#references).
+**Origin.** Recurrent networks with a hidden state fed back at every step were popularized by Elman ([Elman 1990](#references)), and trained with backpropagation through time ([Werbos 1990](#references)). [Hochreiter's 1991 thesis](#references) and [Bengio et al. (1994)](#references) showed that their gradients vanish over long gaps. The long short-term memory (LSTM) of [Hochreiter & Schmidhuber (1997)](#references) was designed to fix this; the forget gate was added by [Gers et al. (2000)](#references), and the simpler gated recurrent unit (GRU) came from [Cho et al. (2014)](#references).
 
 ## Why this matters
 
@@ -29,7 +29,7 @@ A one-number example with W = 1, U = 0.5, b = 0, h_0 = 0, and the input sequence
 | 3 | 0 | tanh(0.1817) = 0.1797 |
 | 4 | 0 | tanh(0.0898) = 0.0896 |
 
-The memory of the first input roughly halves each step. That is the whole problem with plain RNNs in one table: information, and with it the gradient, fades geometrically with distance. Making U larger does not help for long: above 1 the state saturates at ±1 or the gradients explode.
+The memory of the first input roughly halves each step. That is the whole problem with plain RNNs in one table: information, and with it the gradient, fades geometrically with distance. Making U larger does not help for long: above 1 the state either saturates at ±1 (where tanh′ ≈ 0, so the gradient vanishes again) or, in the linear regime, the gradient explodes.
 
 The LSTM adds a second vector, the **cell state** c, that is updated by *addition* instead of being squashed through a matrix every step. Gates, numbers between 0 and 1 produced by sigmoids, decide how much of the old cell to keep (forget gate f), how much new content to write (input gate i), and how much of the cell to expose as h (output gate o). If f stays near 1 and i near 0, the cell carries a value across hundreds of steps unchanged.
 
@@ -315,6 +315,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 - Elman, J. L. (1990). Finding structure in time. *Cognitive Science*, 14(2), 179–211. https://doi.org/10.1207/s15516709cog1402_1
 - Werbos, P. J. (1990). Backpropagation through time: What it does and how to do it. *Proceedings of the IEEE*, 78(10), 1550–1560. https://doi.org/10.1109/5.58337
+- Hochreiter, S. (1991). *Untersuchungen zu dynamischen neuronalen Netzen*. Diploma thesis, Technische Universität München.
 - Bengio, Y., Simard, P., Frasconi, P. (1994). Learning long-term dependencies with gradient descent is difficult. *IEEE Transactions on Neural Networks*, 5(2), 157–166. https://doi.org/10.1109/72.279181
 - Hochreiter, S., Schmidhuber, J. (1997). Long short-term memory. *Neural Computation*, 9(8), 1735–1780. https://doi.org/10.1162/neco.1997.9.8.1735
 - Gers, F. A., Schmidhuber, J., Cummins, F. (2000). Learning to forget: Continual prediction with LSTM. *Neural Computation*, 12(10), 2451–2471. https://doi.org/10.1162/089976600300015015

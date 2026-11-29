@@ -1,11 +1,11 @@
 # Self-check for chapter 9.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why can a linear autoencoder with a k-dimensional code not reconstruct better than PCA with k components?"
-    choices: ["PCA uses more training data", "PCA gives the best rank-k linear reconstruction in squared error, and a linear autoencoder is a rank-k linear map", "Linear autoencoders cannot be trained with gradient descent", "PCA also uses nonlinear features"]
+    choices: ["PCA uses more training data", "PCA is the best rank-k linear reconstruction", "Linear autoencoders cannot use gradient descent", "PCA also uses nonlinear features"]
     answer: 1
-    why: "Both produce a map x -> W2 W1 x of rank at most k. PCA's projection minimizes squared error over all such maps (Eckart-Young), so the autoencoder can at best tie it."
+    why: "Both produce a map x -> W2 W1 x of rank at most k. PCA's projection minimizes squared error over all such maps (Eckart-Young), so the linear autoencoder can at best tie it."
   - q: "What does the identity log p(x) = ELBO(q) + KL(q(z) || p(z | x)) imply?"
-    choices: ["The ELBO is at most log p(x), with equality when q equals the posterior", "The ELBO is always above log p(x)", "The ELBO equals log p(x) for every q", "The KL term is negative when q is poor"]
+    choices: ["The ELBO is at most log p(x), with equality when q is the posterior", "The ELBO is always above log p(x)", "The ELBO equals log p(x) for every q", "The KL term is negative when q is poor"]
     answer: 0
     why: "KL is nonnegative, so ELBO = log p(x) - KL <= log p(x). The gap is zero only when q is the true posterior."
   - q: "For q = N(mu, sigma^2) and p = N(0, 1) in one dimension, which is the KL divergence?"
@@ -13,25 +13,26 @@ quiz:
     answer: 2
     why: "The closed form 0.5 * (mu^2 + sigma^2 - 1 - log sigma^2) is zero at mu = 0, sigma = 1, as a KL between identical distributions must be. (mu^2 + sigma^2) / 2 is 0.5 there."
   - q: "What does the reparameterization trick change about training a VAE?"
-    choices: ["It writes the sample as z = mu + sigma * eps with eps ~ N(0, I), so gradients flow to mu and sigma through the sample", "It makes the decoder deterministic", "It removes the need for the KL term", "It makes the encoder output a single point"]
+    choices: ["It writes z = mu + sigma * eps, so gradients reach mu and sigma", "It makes the decoder deterministic", "It removes the need for the KL term", "It makes the encoder output a single point"]
     answer: 0
-    why: "The randomness is moved into eps, which does not depend on the parameters, so z is a differentiable function of mu and sigma. The distribution of z is unchanged."
+    why: "The randomness is moved into eps ~ N(0, I), which does not depend on the parameters, so z is a differentiable function of mu and sigma. The distribution of z is unchanged, the decoder and the KL term are untouched."
   - q: "Compared with the score-function (REINFORCE) estimator, the reparameterized gradient estimator for a Gaussian is"
-    choices: ["biased but lower variance", "unbiased with the same variance", "only usable for discrete z", "unbiased and usually much lower variance, but it needs f to be differentiable and z to be reparameterizable"]
+    choices: ["biased but lower variance", "unbiased with the same variance", "only usable for discrete z", "unbiased and usually lower variance"]
     answer: 3
-    why: "Both are unbiased. Differentiating through the sample uses the slope of f and typically has far less noise; the score-function rule works for any f and discrete z, at the price of high variance."
+    why: "Both are unbiased. Differentiating through the sample uses the slope of f and typically has far less noise, but it needs f to be differentiable and z to be reparameterizable; the score-function rule works for any f and for discrete z, at the price of high variance."
   - q: "A VAE is trained with a very large decoder standard deviation sigma. What is the likely outcome?"
-    choices: ["Perfect reconstructions", "The KL term becomes negative", "Posterior collapse: the KL goes to zero and the decoder outputs roughly the same image for every x", "Faster convergence with no change in the optimum"]
+    choices: ["Perfect reconstructions", "The KL term becomes negative", "Posterior collapse: KL near zero, one average image", "Faster convergence with the same optimum"]
     answer: 2
-    why: "A large sigma makes squared error cheap relative to the KL, so the optimum switches latent dimensions off: the encoder returns the prior, and the decoder can only produce an average image."
+    why: "A large sigma makes squared error cheap relative to the KL, so the optimum switches latent dimensions off: the encoder returns the prior (KL goes to zero) and the decoder can only produce roughly the same average image for every x. KL is never negative."
   - q: "You sample z from N(0, I) and decode with a plain autoencoder (no KL term) and get noise-like images. What is the most likely reason?"
-    choices: ["The decoder is too small", "Nothing makes the codes of real images fill the region near the prior, so a random z falls where the decoder was never trained", "The learning rate was too high", "Autoencoders cannot reconstruct images"]
+    choices: ["The decoder is too small", "Real-image codes do not fill the prior's region", "The learning rate was too high", "Autoencoders cannot reconstruct images"]
     answer: 1
-    why: "The autoencoder only constrains codes of training images. The VAE's KL term pulls every encoding toward N(0, I), which makes prior samples meaningful."
+    why: "The autoencoder only constrains codes of training images, so a random z falls where the decoder was never trained. The VAE's KL term pulls every encoding toward N(0, I), which makes prior samples meaningful."
   - q: "Inside a VAE training loop you draw z with torch.normal(mu, std) (a non-reparameterized draw). What happens?"
-    choices: ["An error is raised", "Training is unchanged", "The decoder stops training", "The decoder trains but the encoder gets no reconstruction gradient"]
+    choices: ["An error is raised", "Training is unchanged", "The decoder stops training", "The encoder gets no reconstruction gradient"]
     answer: 3
     why: "The sample is a constant as far as autograd is concerned, so no gradient reaches mu and std through the reconstruction term. No error is raised, which is why it is a silent bug."
+
 cards:
   - front: "ELBO identity"
     back: "log p(x) = E_q[log p(x, z) - log q(z)] + KL(q(z) || p(z | x)). The first term is the ELBO; since KL >= 0, ELBO <= log p(x)."

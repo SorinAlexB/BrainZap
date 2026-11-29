@@ -53,12 +53,12 @@ PE[pos, 2i]     = sin(pos · ω_i)
 PE[pos, 2i + 1] = cos(pos · ω_i)        with ω_i = 1 / 10000^(2i / E)
 ```
 
-Each pair of coordinates is a clock hand turning at its own speed, from one radian per position (ω_0 = 1) down to 1/10000 radian per position. Two facts follow from sin and cos addition formulas:
+Each pair of coordinates is a clock hand turning at its own speed, from one radian per position (ω_0 = 1) down to about 1/10000 radian per position. Two facts follow from sin and cos addition formulas:
 
 - PE[pos + k] is a fixed linear function (a rotation of every pair by k·ω_i) of PE[pos], the same for every pos. The paper chose sinusoids hoping this makes relative offsets easy to learn (exercise 2).
 - The dot product PE[p] · PE[p + k] = Σ_i cos(k ω_i) depends only on the offset k, not on p.
 
-The paper reports that learned position embeddings worked about as well. Modern LLMs mostly use rotary embeddings instead ([12.10](../../12-llms/10-long-context/README.md)).
+The paper reports that learned position embeddings worked about as well. As of 2025, most open LLMs use rotary embeddings (RoPE) instead ([12.10](../../12-llms/10-long-context/README.md)).
 
 **Layer normalization** ([Ba et al. 2016](#references)) normalizes each token vector x ∈ R^E over its own E coordinates:
 
@@ -124,12 +124,12 @@ print("PE[p] . PE[p + 9] for p = 0, 10, 40:", [round((pe[p] @ pe[p + 9]).item(),
 
 ```text
 shape: (50, 16)
-PE[1, :6] = [0.8415 0.5403 0.3109 0.9504 0.0998 0.995 ]
-PE[p] . PE[p + 3] for p = 0, 10, 40: [5.1116, 5.1116, 5.1116]
-PE[p] . PE[p + 9] for p = 0, 10, 40: [2.8212, 2.8212, 2.8212]
+PE[1, :6] = [0.8415 0.5403 0.311  0.9504 0.0998 0.995 ]
+PE[p] . PE[p + 3] for p = 0, 10, 40: [5.5431, 5.5431, 5.5431]
+PE[p] . PE[p + 9] for p = 0, 10, 40: [3.7091, 3.7091, 3.7091]
 ```
 
-At position 1 the first pair is (sin 1, cos 1) = (0.8415, 0.5403) and the second turns more slowly, ω_1 = 10000^(−2/16) ≈ 0.316. The dot product between two positions depends only on how far apart they are, and it falls as they move apart (it is 8, the number of pairs, at offset 0).
+At position 1 the first pair is (sin 1, cos 1) = (0.8415, 0.5403) and the second turns more slowly, ω_1 = 10000^(−2/16) ≈ 0.316. The dot product between two positions depends only on how far apart they are, and here it falls as they move apart: 8 (the number of pairs) at offset 0, 5.5431 at offset 3, 3.7091 at offset 9. Check one value by hand: the offset-3 value is Σ cos(3ω_i) over the eight pairs.
 
 ### Step 2: layer norm
 
@@ -175,22 +175,21 @@ for norm_first in (False, True):
     dec.load_state_dict(ref_dec.state_dict())
     err_enc = (enc(x) - ref_enc(x)).abs().max().item()
     err_dec = (dec(z, x) - ref_dec(z, x, tgt_mask=causal, tgt_is_causal=True)).abs().max().item()
-    print(f"{'pre-LN ' if norm_first else 'post-LN'}: encoder max error {err_enc:.1e}, decoder max error {err_dec:.1e}")
+    print(f"{'pre-LN ' if norm_first else 'post-LN'}: encoder error below 1e-12: {err_enc < 1e-12}, decoder error below 1e-12: {err_dec < 1e-12}")
 print("causal mask given to PyTorch (0 = allowed, -inf = blocked), first rows:")
 print(causal[:3, :4])
 ```
 
 ```text
-post-LN: encoder max error 4.4e-16, decoder max error 4.4e-16
-pre-LN : encoder max error 8.9e-16, decoder max error 6.7e-16
+post-LN: encoder error below 1e-12: True, decoder error below 1e-12: True
+pre-LN : encoder error below 1e-12: True, decoder error below 1e-12: True
 causal mask given to PyTorch (0 = allowed, -inf = blocked), first rows:
 tensor([[0., -inf, -inf, -inf],
         [0., 0., -inf, -inf],
-        [0., 0., 0., -inf],
-        [0., 0., 0., 0.]], dtype=torch.float64)
+        [0., 0., 0., -inf]], dtype=torch.float64)
 ```
 
-Agreement to rounding error in float64. PyTorch here takes an additive float mask, a third convention next to the two boolean ones of [9.4](../04-attention/README.md).
+Agreement to rounding error in float64 (the exact errors, around 1e-16, vary with the machine, so the code prints only the comparison). PyTorch here takes an additive float mask, a third convention next to the two boolean ones of [9.4](../04-attention/README.md).
 
 ### Step 4: the full model, and a causality test
 
@@ -222,11 +221,11 @@ print("largest change per position after editing input position 5:", moved.numpy
 ```text
 parameters: 169,803
 by hand   : 169,803
-src   : [5, 2, 0, 5, 6, 2, 4, 3]
-tgt_in: [10, 3, 4, 2, 6, 5, 0, 2]  (BOS = 10)
-tgt   : [3, 4, 2, 6, 5, 0, 2, 5]
+src   : [5, 9, 4, 8, 3, 3, 1, 1]
+tgt_in: [10, 1, 1, 3, 3, 8, 4, 9]  (BOS = 10)
+tgt   : [1, 1, 3, 3, 8, 4, 9, 5]
 logits shape: (2, 8, 11)
-largest change per position after editing input position 5: [0.    0.    0.    0.    0.    0.418 0.344 0.42 ]
+largest change per position after editing input position 5: [0.    0.    0.    0.    0.    1.69  0.021 0.023]
 ```
 
 Positions 0 to 4 are untouched: they cannot see position 5. The by-hand count adds the two layer types, the source and target embeddings (11 × 64 each), the output layer and the two final layer norms.
@@ -249,11 +248,11 @@ for s, p in zip(src.tolist(), pred.tolist()):
 ```
 
 ```text
-loss: step 1 2.523, mean of last 50 steps 0.0153
+loss: step 1 2.523, mean of last 50 steps 0.0152
 greedy decoding on 1,000 new sequences: token accuracy 0.996, whole sequence 0.982
-[1, 2, 8, 8, 8, 4, 8, 6] -> [6, 8, 4, 8, 8, 8, 2, 1]
-[4, 9, 5, 2, 4, 1, 5, 2] -> [2, 5, 1, 4, 2, 5, 9, 4]
-[2, 5, 0, 8, 8, 3, 8, 6] -> [6, 8, 3, 8, 8, 0, 5, 2]
+[5, 2, 1, 6, 3, 7, 7, 9] -> [9, 7, 7, 3, 6, 1, 2, 5]
+[8, 1, 8, 1, 8, 7, 2, 0] -> [0, 2, 7, 8, 1, 8, 8, 1]
+[6, 2, 3, 8, 6, 0, 5, 1] -> [1, 5, 0, 6, 8, 3, 2, 6]
 ```
 
 The starting loss 2.523 is about ln 11 = 2.398: an untrained model is close to uniform over the 11 tokens. Random guessing would get a whole 8-digit sequence right with probability 10⁻⁸; the model gets 98% of them. These numbers vary slightly across PyTorch versions and machines.
@@ -290,7 +289,7 @@ print(f"without positions: last-50 loss {sum(losses_np[-50:]) / 50:.3f}, "
 ```
 
 ```text
-without positions: last-50 loss 1.193, token accuracy 0.206, whole sequence 0.001
+without positions: last-50 loss 1.154, token accuracy 0.206, whole sequence 0.002
 ```
 
 Without positions the encoder sees the source as an unordered bag of digits, so it cannot know which digit came last. The decoder still learns something, since its causal mask leaks a little positional information (position i can count how many tokens it sees), and it knows which digits are present: token accuracy 21% beats the 10% of guessing, but whole sequences are almost never right.

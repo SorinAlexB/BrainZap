@@ -1,6 +1,6 @@
 # Part 9: Architectures and generative models
 
-This part covers the major neural architectures and generative models. You start with convolutional networks and ResNets, move to recurrent networks and LSTMs, derive attention and write a Transformer from scratch, then study embeddings, autoencoders and VAEs. Diffusion models are Core; Deep chapters cover GANs, normalizing flows, flow matching, graph neural networks, state-space models, and a capstone in which you train a model from scratch. Nine chapters are Core, including diffusion models and the capstone; five are Deep.
+This part covers the major neural architectures and generative models. You start with convolutional networks and ResNets, move to recurrent networks and LSTMs, derive attention and write a Transformer from scratch, then study embeddings, autoencoders and VAEs. Deep chapters cover GANs, normalizing flows, flow matching, graph neural networks and state-space models. Nine chapters are Core, including diffusion models and the capstone, in which you train a model from scratch.
 
 ## What you will be able to do
 
@@ -8,7 +8,8 @@ This part covers the major neural architectures and generative models. You start
 - Explain why RNNs struggle with long dependencies and how LSTMs gate information.
 - Derive scaled dot-product attention and implement a Transformer block with causal masking.
 - Learn and use embeddings, and train autoencoders and a VAE with the reparameterization trick.
-- Describe GANs, flows, diffusion and state-space models (Deep).
+- Derive the DDPM forward process and train a diffusion model; describe GANs, flows, flow matching, graph neural networks and state-space models (Deep).
+- Run a full training project with splits, baselines, ablations and one test evaluation (capstone).
 
 ## Chapters
 
@@ -33,14 +34,18 @@ Times are for a first careful read with the code; exercises take about as long a
 
 ## Placement check
 
-This part assumes Part 8 (MLPs, backpropagation, PyTorch, optimizers, normalization). If you have written attention and a Transformer block and trained a VAE, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
+This part assumes Part 8 (MLPs, backpropagation, PyTorch, optimizers, normalization). If you already know convolutions, recurrent gating, attention, Transformers and VAEs, take [placement.yaml](placement.yaml) (10 questions on the content of this part, no preparation, answers are 0-based indexes) before reading:
 
-- **8 or more right:** read 9.1 and 9.3 if convolution shapes or recurrent gating are new, then take the checkpoint. The `why` of a missed question names the chapter that covers it.
-- **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
+- **8 or more right:** take the checkpoint now and reread the chapters named in the `why` of the questions you missed.
+- **Fewer than 8:** read the part, starting with the chapters named in the `why` of the questions you missed.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering the Core chapters) from memory. With 10 or more right, go on to [Part 10: Applied domains: vision, language, speech](../10-applied-domains/01-image-classification-and-transfer/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) from memory: 18 questions, one or more per chapter, with the five Deep-chapter questions marked "(Deep track)".
+
+- **Fast track:** answer the 13 Core questions only. With 11 or more right, go on to [Part 10: Applied domains: vision, language, speech](../10-applied-domains/01-image-classification-and-transfer/README.md).
+- **Whole part (Full track):** answer all 18. With 15 or more right, go on.
+- Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

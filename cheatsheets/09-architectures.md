@@ -7,9 +7,9 @@
 - **Attention**: Attention(Q, K, V) = softmax(Q Kᵀ / √d_k) V; cost O(T²·d) per head. Parameters per encoder layer ≈ 4E² + 2·E·d_ff.
 - **Post-LN**: x ← LN(x + f(x)); **Pre-LN**: x ← x + f(LN(x)) plus a final LN.
 - **VAE**: ELBO = E_q[log p(x | z)] − KL(q(z | x) ‖ p(z)); for q = N(μ, σ²), p = N(0, 1), KL = ½(μ² + σ² − 1 − log σ²) per dimension; z = μ + σε.
-- **GAN**: max_D min_G E log D(x) + E log(1 − D(G(z))); D* = p_data/(p_data + p_g); the generator then minimises −log 4 + 2·JSD(p_data‖p_g).
+- **GAN**: min_G max_D E log D(x) + E log(1 − D(G(z))); D* = p_data/(p_data + p_g); the generator then minimises −log 4 + 2·JSD(p_data‖p_g).
 - **Flows**: log p_X(x) = log p_Z(f(x)) + log |det J_f(x)|; affine coupling log det = Σ s.
-- **Diffusion**: x_t = √ᾱ_t x_0 + √(1 − ᾱ_t) ε, ᾱ_t = Π(1 − β_s); loss E‖ε − ε_θ(x_t, t)‖²; sample x_{t−1} = (x_t − β_t/√(1 − ᾱ_t) ε_θ)/√α_t + σ_t z.
+- **Diffusion**: x_t = √ᾱ_t x_0 + √(1 − ᾱ_t) ε, ᾱ_t = Π(1 − β_s); loss E‖ε − ε_θ(x_t, t)‖²; sample x_{t−1} = (x_t − β_t/√(1 − ᾱ_t) ε_θ)/√α_t + σ_t z (σ_t² = β_t, z = 0 at t = 1).
 - **Flow matching**: path x_t = (1 − t)x₀ + t x₁, loss E‖v_θ(x_t, t) − (x₁ − x₀)‖²; v*(x, 0) = E[x₁] − x.
 - **GCN**: H' = σ(Â H W + b), Â = D̃^(-1/2)(A + I)D̃^(-1/2).
 - **SSM**: x' = Ax + Bu, y = Cx + Du; Ā = exp(ΔA), B̄ = A⁻¹(exp(ΔA) − I)B; kernel K_j = C Ā^j B̄.
@@ -19,7 +19,7 @@
 - Sequences with long-range dependencies: Transformers (attention); RNNs need a forget gate near 1 (positive forget-gate bias) and gradient clipping against explosion.
 - Pre-LN for deep Transformers (more stable). Training uses teacher forcing on the target shifted right.
 - Embeddings: judge them with a linear probe, k-NN, few labels. Contrastive learning (NT-Xent/InfoNCE) when no labels.
-- Generative: VAE for a sampleable latent with a bound; diffusion or flow matching for image quality; flows for exact density; GANs when sample sharpness matters and instability is tolerable.
+- Generative: VAE for a sampleable latent with a bound; diffusion or flow matching for image quality; flows (and CNFs trained by flow matching) for exact density; GANs when sample sharpness matters and instability is tolerable.
 - Long sequences with constant-memory generation: SSMs (convolution view to train, recurrence to generate; parallel scan for Mamba).
 - Graph data: GNNs; GIN for maximum 1-WL power; sum aggregation if neighbour counts matter.
 - Capstone method: splits, baselines, overfit one batch, learning rate, first run, ablations, final test, error analysis.

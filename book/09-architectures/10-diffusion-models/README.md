@@ -139,7 +139,7 @@ Expected output:
 1000  0.00004  [0.002 0.006]  [ 0.01  -0.003]  1.0125     1.0000
 ```
 
-Simulation and closed form agree to the sampling noise of 20,000 draws (about ±0.01 on the means). The jump x_t = sqrt(ᾱ_t) x_0 + sqrt(1 − ᾱ_t) ε is exact, not an approximation, so training can sample any t directly with `q_sample`.
+Simulation and closed form agree to the sampling noise of 20,000 draws (about ±0.02 on the means, two standard errors). The jump x_t = sqrt(ᾱ_t) x_0 + sqrt(1 − ᾱ_t) ε is exact, not an approximation, so training can sample any t directly with `q_sample`.
 
 ### Step 2: test the sampler with the exact denoiser
 

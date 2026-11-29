@@ -1,43 +1,44 @@
 # Placement check for Part 9. Take it before reading the part. `answer` is the 0-based index.
-# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+# 8 or more right: take checkpoint.yaml now and reread the chapters named in the `why` of what you missed.
+# Fewer than 8: read the part, starting with the chapters named in the `why` of what you missed.
 quiz:
-  - q: "How many parameters does a dense layer from 100 inputs to 50 outputs with biases have?"
-    choices: ["5,050", "5,000", "150", "100"]
-    answer: 0
-    why: "100*50 + 50. 8.2."
-  - q: "What does dropout do at inference time?"
-    choices: ["It drops half the units", "It is trained again", "It drops units at random again", "Nothing is dropped; the full network is used"]
-    answer: 3
-    why: "Dropout is a training-time regularizer (with scaling so activations match). 8.10."
-  - q: "Which loss is standard for multi-class classification with softmax outputs?"
-    choices: ["L1 loss", "Cross-entropy", "Hinge loss only", "Mean squared error"]
+  - q: "A 3x3 convolution with stride 2 and dilation 2, no padding, is applied to an 11x11 input. What is the output height and width?"
+    choices: ["5x5", "4x4", "7x7", "3x3"]
     answer: 1
-    why: "It is the negative log-likelihood of the categorical distribution. 8.6."
-  - q: "Sigmoid derivatives are at most 0.25. Ten stacked sigmoid layers can multiply the gradient by at most about:"
-    choices: ["2.5", "1e-2", "0.25", "1e-6"]
-    answer: 3
-    why: "0.25^10 = 9.5e-7. This is the vanishing gradient problem. 8.7."
-  - q: "What two running quantities does Adam keep per parameter?"
-    choices: ["A moving average of the gradient and of its square", "The weights and the biases", "The loss and its gradient", "The learning rate and the batch size"]
+    why: "floor((11 - 2*(3-1) - 1)/2) + 1 = floor(6/2) + 1 = 4. Without dilation it would be 5, with stride 1 it would be 7. 9.1."
+  - q: "Ten scalar blocks each have dF/dx = 0.1. Through the whole stack, how large is dy/dx with y = F(x) + x per block, and without the + x?"
+    choices: ["2.6 and 1e-10", "1e-10 and 2.6", "1.0 and 1e-10", "1.1 and 0.1"]
     answer: 0
-    why: "First and second moment estimates. 8.8."
-  - q: "Why is initializing all weights to zero a problem for an MLP?"
-    choices: ["The gradients explode", "The loss is infinite", "All hidden units get identical gradients and stay identical", "It slows the GPU"]
+    why: "With skips each block contributes 1 + 0.1, so 1.1^10 = 2.6; without them the gradient is 0.1^10 = 1e-10. The identity path is what keeps deep networks trainable. 9.2."
+  - q: "In an LSTM the forget gate is 0.9 at each of 20 steps. By about how much is the gradient along the direct cell-state path scaled?"
+    choices: ["0.9", "0.12", "0.0", "1.0"]
+    answer: 1
+    why: "dc_t/dc_{t-1} = diag(f_t) on the direct path, so the product is 0.9^20 = 0.12: slow decay, unlike a tanh RNN's repeated Jacobians. 9.3."
+  - q: "Queries and keys have independent unit-variance entries and d_k = 64. What is the standard deviation of a raw score q . k?"
+    choices: ["1", "64", "0.125", "8"]
+    answer: 3
+    why: "The variance of a sum of 64 independent unit-variance products is 64, so the standard deviation is 8; dividing by sqrt(d_k) restores 1 and keeps the softmax from saturating. 9.4."
+  - q: "A boolean causal mask (True where attention is allowed) works in F.scaled_dot_product_attention. Passed unchanged as attn_mask to nn.MultiheadAttention it:"
+    choices: ["Blocks the allowed positions instead", "Works the same", "Raises an error", "Is ignored"]
+    answer: 0
+    why: "nn.MultiheadAttention treats True as blocked, the opposite of SDPA, so the mask is inverted and no error is raised. 9.4."
+  - q: "To train a decoder on the target y1 y2 y3 EOS with teacher forcing, what is its input?"
+    choices: ["BOS y1 y2 y3", "y1 y2 y3 EOS", "BOS only", "y2 y3 EOS"]
+    answer: 0
+    why: "The target is shifted right with BOS in front, so position i predicts the target at i having seen only earlier tokens. Feeding the unshifted target lets each position copy its own answer. 9.5."
+  - q: "A batch of token ids [2, 2, 4] goes through nn.Embedding(6, d) and the loss backpropagates. Which rows of the table receive a nonzero gradient?"
+    choices: ["Rows 0 to 4", "Rows 2 and 4", "All six rows", "Row 2 only"]
+    answer: 1
+    why: "Only the rows that were looked up get gradient, and row 2 gets the sum of its two positions' gradients; the unused rows get exactly zero. 9.6."
+  - q: "The encoder of a VAE outputs mu = 2 and sigma^2 = 1 for a 1-D latent. What is KL(q || N(0, 1)) = 0.5(mu^2 + sigma^2 - 1 - ln sigma^2)?"
+    choices: ["4", "1", "2", "0.5"]
     answer: 2
-    why: "Symmetry is never broken. 8.7."
-  - q: "Inputs of shape (B x d) go through a layer with weight (d x k). What is the output shape?"
-    choices: ["k x B", "B x k", "B x d", "d x k"]
-    answer: 1
-    why: "Inner dimensions cancel. 2.3."
-  - q: "If epsilon is drawn from N(0, 1), then x = mu + sigma * epsilon with mu = 2, sigma = 3 and epsilon = 0.5 equals:"
-    choices: ["1.5", "3.5", "2.5", "5"]
-    answer: 1
-    why: "2 + 3*0.5 = 3.5; x then has distribution N(2, 9). 3.5."
-  - q: "KL(p || q) between two distributions is:"
-    choices: ["Symmetric in p and q", "Possibly negative", "Always 1", "Never negative, and zero only when p = q"]
-    answer: 3
-    why: "Gibbs' inequality. 3.14."
-  - q: "Validation loss starts rising while training loss still falls. What does early stopping do?"
-    choices: ["Stops training and keeps the weights from the best validation epoch", "Raises the learning rate", "Restarts from scratch", "Deletes the validation set"]
+    why: "0.5 * (4 + 1 - 1 - 0) = 2. The KL grows with the squared distance of the mean from the prior's mean. 9.7."
+  - q: "In DDPM abar_t = 0.81. What is the distribution of x_t given x_0?"
+    choices: ["mean 0.9 x_0, variance 0.19", "mean 0.81 x_0, variance 0.19", "mean 0.9 x_0, variance 0.436", "mean 0.81 x_0, variance 0.81"]
     answer: 0
-    why: "It limits overfitting by selecting the epoch on held-out data. 6.3 and 8.10."
+    why: "x_t = sqrt(abar) x_0 + sqrt(1 - abar) eps, so the mean is 0.9 x_0 and the variance is 1 - 0.81 = 0.19; 0.436 is the standard deviation. 9.10."
+  - q: "In a training project, which set do you use to choose the learning rate, and how often do you evaluate on the test set?"
+    choices: ["The test set; after every change", "The validation set; after every epoch", "The training set; once at the end", "The validation set; once at the end"]
+    answer: 3
+    why: "Decisions use validation data. Every look at the test set that influences a choice leaks information from it, so evaluate it once, at the end. 9.14."
