@@ -165,7 +165,7 @@ for k in (1, 5, 15, 51):
 
 ```text
 p = 0.6, independent samples: [0.6, 0.683, 0.826]
-k=1   mixed accuracy = 0.55
+k=1   mixed accuracy = 0.550
 k=5   mixed accuracy = 0.553
 k=15  mixed accuracy = 0.523
 k=51  mixed accuracy = 0.501

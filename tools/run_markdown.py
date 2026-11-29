@@ -1,8 +1,9 @@
 """Run every runnable ```python block of one or more README.md files.
 
-It also checks pasted outputs: when a python block is followed by a line that
-starts with "Expected output" and then a ```text block, the text must equal
-what the block printed (trailing spaces ignored). Numbers are not compared on a
+It also checks pasted outputs: when a python block is followed by a ```text
+block, either directly or after one line starting "Expected output", "Typical
+output" or "Output", the text must equal what the block printed (trailing
+spaces ignored). Numbers are not compared on a
 line that ends with "(varies)"; if the "Expected output" line says values
 vary and no line is marked that way, numbers are not compared in that block.
 When it says "first line" or "first N lines", only that many lines are compared.
@@ -49,6 +50,7 @@ sys.__stdout__.write(json.dumps(outs))
 NUM = re.compile(r"[-+]?(?:\d[\d,_]*\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 VARY = re.compile(r"\bvar(?:y|ies|ying)\b", re.I)
 VARY_LINE = re.compile(r"\([^()]*\bvar(?:y|ies|ying)\b[^()]*\)\s*$", re.I)
+LABEL = re.compile(r"(?:expected |typical )?output\b", re.I)
 PREFIX = re.compile(r"\bfirst (?:line|\w+ lines)\b", re.I)
 
 
@@ -62,7 +64,7 @@ def expectations(text: str) -> dict[int, tuple[str, bool, int]]:
         start = text.index("\n", sum(len(l) + 1 for l in text.splitlines()[:a.line - 1]))
         between = text[text.find("```", start + 1) + 3:]
         between = between[:between.find("```")].strip() if "```" in between else ""
-        if not between.startswith("Expected output"):
+        if between and not LABEL.match(between):
             continue
         marked = any(VARY_LINE.search(l) for l in b.code.splitlines())
         out[a.line] = (b.code, bool(VARY.search(between)) and not marked, b.line,

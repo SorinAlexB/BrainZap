@@ -103,6 +103,8 @@ import numpy as np
 import torch
 from offline_rl import *
 
+torch.set_num_threads(1)  # parallel float sums differ slightly between thread counts; one thread makes these numbers reproducible
+
 env = OfflineGrid()
 gamma = 0.95
 Q_star = optimal_q(env, gamma)
@@ -166,7 +168,7 @@ for name, d in datasets.items():
 ```text
  dataset       BC      FQI   CQL(1)   per seed: FQI / CQL
   expert     -4.6    -18.7     -4.2   [-26.5, -25.4, -4.2] / [-4.2, -4.2, -4.2]
-  random    -23.1     -4.2     -4.2   [-4.2, -4.2, -4.2] / [-4.2, -4.2, -4.2]
+  random    -22.9     -4.2     -4.2   [-4.2, -4.2, -4.2] / [-4.2, -4.2, -4.2]
   narrow     -6.3    -30.0     -4.2   [-30.0, -30.0, -30.0] / [-4.2, -4.2, -4.2]
 ```
 

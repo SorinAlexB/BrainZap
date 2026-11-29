@@ -202,7 +202,7 @@ accuracy 0.7365
 group  base   select  TPR    FPR    PPV    acc
     0  0.598  0.578   0.756  0.314  0.782  0.728
     1  0.409  0.465   0.763  0.259  0.671  0.750
-DP difference 0.113, impact ratio 0.805, EO difference 0.055
+DP difference 0.113, impact ratio 0.805, EO difference 0.054
 ```
 
 The postcode weight flips sign: the model now uses the proxy to counteract the skill gap, which shows that a mitigation can make a model *more* dependent on the protected attribute, not less. Results are close to the threshold method. Neither method is "the fair one"; each moves along a trade-off between accuracy, selection-rate parity, error-rate parity and calibration.
