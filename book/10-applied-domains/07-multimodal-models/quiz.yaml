@@ -3,7 +3,7 @@ quiz:
   - q: "A label depends only on whether the image and the text agree. Which model can do better than chance?"
     choices: ["Logistic regression on the concatenated features", "A logistic regression on the outer product of the two feature vectors", "Average of a logistic regression on the image and one on the text", "Any model that sees the image alone"]
     answer: 1
-    why: "The first two compute a sum of a function of the image and a function of the text, which cannot express agreement. The outer product contains the products x_i y_j, which a linear model can use. Neither modality alone carries information."
+    why: "Concatenation and averaging both compute a sum of a function of the image and a function of the text, which cannot express agreement. The outer product contains the products x_i y_j, which a linear model can use. Neither modality alone carries information."
   - q: "In a batch of N pairs, all similarity logits are equal. What is the symmetric InfoNCE loss?"
     choices: ["0", "N", "1 / N", "log N"]
     answer: 3

@@ -27,7 +27,7 @@ quiz:
   - q: "Which model is NOT linear regression in the sense of this chapter?"
     choices: ["y = w0 + w1 x + w2 x^2", "y = w0 + exp(w1 x)", "y = w0 + w1 log(x)", "y = w0 + w1 x1 x2"]
     answer: 1
-    why: "Linear means linear in the weights. The first three are linear in w on transformed columns; exp(w1 x) is not."
+    why: "Linear means linear in the weights. The polynomial, log and product models are linear in w on transformed columns; exp(w1 x) is not."
 cards:
   - front: "Normal equations"
     back: "A^T A w = A^T y; their solution minimizes ||y - A w||^2."
