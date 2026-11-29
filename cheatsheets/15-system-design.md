@@ -10,7 +10,7 @@
 - **Cold-start probability** (simple serverless model) exp(−rate × keep-warm).
 - **Rate limiters**: fixed window allows 2L at boundaries; token bucket ≤ C + r·T in any interval of length T. 7 base62 characters give 3.5 × 10¹² codes; hashed ids collide at about √N links.
 - **ML system design**: flag when p > c_FP/(c_FP + c_FN) for calibrated p; with mean label delay d, the freshest W days show 1 − (d/W)(1 − e^(−W/d)) of true positives (28% for d = 10, W = 7).
-- **Hashed Feature** collision probability 1 − (1 − 1/B)^(n−1) (B buckets, n values). **Voting** of n = 5 agents at p = 0.7 gives 0.837.
+- **Hashed Feature** collision probability 1 − (1 − 1/B)^(n−1) (B buckets, n values). **Voting** over n = 5 samples at p = 0.7 gives 0.837.
 - **Agent topology cost**: n (pipeline), n + 2 (supervisor), n · r + 1 (debate) calls.
 
 ## Use X when
@@ -19,22 +19,22 @@
 - Encoding: add optional fields or fields with defaults; remove only optional fields. Tagged formats (Protocol Buffers, Thrift): never reuse a field number. Avro: the writer's schema must travel with the data.
 - Replication: single-leader by default; multi-leader or leaderless only if you can avoid, merge or accept conflicts; version vectors to detect concurrent writes.
 - Partitioning: key-range for scans, hash for even load, compound key for both. Local secondary indexes are cheap to write (scatter-gather reads); global indexes read from one place.
-- Transactions: read committed, snapshot isolation (MVCC), serializability (serial execution, 2PL, SSI) in increasing strength; test your database's real behaviour.
+- Transactions, in increasing strength: read committed; repeatable read (snapshot reads, InnoDB-style: can lose updates); snapshot isolation (adds first-committer-wins: no lost updates, still write skew); serializable (serial execution, 2PL, SSI). Names differ by product; test your database's real behaviour.
 - Consensus (Raft) for linearizable state; avoid two-phase commit where blocking hurts.
 - Batch: broadcast hash join for a small side, sort-merge for any size, salt hot keys. Stream: event time for reproducible results; point-in-time joins; idempotent effects for exactly-once.
 - System design: requirements (with numbers), estimates, API, data model, high-level design, bottlenecks. Modular monolith as a sound default; sagas instead of distributed transactions; outbox pattern for atomic event publishing.
-- Agents patterns: start with workflows (chaining, routing, sectioning, voting); orchestrator-workers or evaluator-optimizer when needed; agents only when the model must choose the path.
+- Agent patterns: start with workflows (chaining, routing, sectioning, voting); orchestrator-workers or evaluator-optimizer when needed; agents only when the model must choose the path.
 
 ## Pitfalls
 - Never average percentiles; add histograms.
-- Software and human faults are correlated and cause most outages.
+- Software faults are correlated across machines, so replicas fail together. Human configuration errors are the leading cause of outages.
 - Asynchronous replication may lose confirmed writes on failover; replication lag causes stale reads; last write wins loses data.
 - Reused field numbers and wrong Avro schemas fail silently.
 - Dual writes diverge. A watermark trades latency against dropped late events.
 - CAP: with a partition a linearizable register cannot answer every request; safety never depends on timing, liveness does (FLP).
 - Training-serving skew inflates offline metrics (0.56 offline, 0.30 deployed in the chapter's fraud simulation). Feedback loops starve the model of data on what it did not show.
 - Every service boundary multiplies availabilities, adds latency and removes cross-boundary transactions.
-- Rebalancing changes the operating point, not the ranking.
+- Rebalancing mostly changes the operating point; the ranking barely changes.
 
 ## Chapters
 

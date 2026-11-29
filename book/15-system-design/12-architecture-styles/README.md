@@ -6,7 +6,7 @@
 
 This chapter accompanies chapter 12 of Kleppmann's *Designing Data-Intensive Applications* (DDIA, 2017), "The Future of Data Systems", and the architecture material that surrounds it. Text is paraphrased; the models and the event-sourcing example are our own. Where the chapter gives prices or latencies they are labelled illustrative parameters, not any provider's real numbers, because those change.
 
-**Origin.** Parnas argued in 1972 that modules should be cut so that each hides a design decision ([Parnas 1972](#references)). Conway observed in 1968 that organisations design systems that mirror their own communication structure ([Conway 1968](#references)). Garcia-Molina and Salem introduced sagas, long transactions split into steps with compensating actions, in 1987 ([Garcia-Molina and Salem 1987](#references)). Meyer's command-query separation (1988) is the root of CQRS; event sourcing was described by Fowler in 2005 ([Fowler 2005](#references)). The end-to-end argument that DDIA uses for correctness is from Saltzer, Reed and Clark (1984) ([Saltzer et al. 1984](#references)). Berkeley researchers set out the case for serverless computing in 2019 ([Jonas et al. 2019](#references)); Fowler and Lewis's 2014 article popularised the microservice style ([Lewis and Fowler 2014](#lewis-fowler)).
+**Origin.** Parnas argued in 1972 that modules should be cut so that each hides a design decision ([Parnas 1972](#references)). Conway observed in 1968 that organisations design systems that mirror their own communication structure ([Conway 1968](#references)). Garcia-Molina and Salem introduced sagas, long transactions split into steps with compensating actions, in 1987 ([Garcia-Molina and Salem 1987](#references)). Meyer's command-query separation (1988) is the root of CQRS, which Greg Young named and developed around 2010; event sourcing was described by Fowler in 2005 ([Fowler 2005](#references)). The end-to-end argument that DDIA uses for correctness is from Saltzer, Reed and Clark (1984) ([Saltzer et al. 1984](#references)). Berkeley researchers set out the case for serverless computing in 2019 ([Jonas et al. 2019](#references)); Fowler and Lewis's 2014 article popularised the microservice style ([Lewis and Fowler 2014](#lewis-fowler)).
 
 ## Why this matters
 
@@ -59,7 +59,7 @@ A saga splits a business transaction into local transactions *T*₁ … *T*ₙ, 
 
 ### Serverless
 
-A function-as-a-service platform runs your code per event on demand. Scale-to-zero means an idle function costs nothing; a request that finds no warm instance pays a **cold start** while one is created. Functions are stateless between calls and run for a limited time, so state lives in external services. The cost model has two parts: compute time (memory × duration) and a per-request fee. Because a provider charges for what you use but also for the idle capacity it keeps ready, there is a request volume above which an always-on instance is cheaper, which Step 2 computes.
+A function-as-a-service platform runs your code per event on demand. Scale-to-zero means an idle function costs nothing; a request that finds no warm instance pays a **cold start** while one is created. Functions are stateless between calls and run for a limited time, so state lives in external services. The cost model has two parts: compute time (memory × duration) and a per-request fee. Because the pay-per-use price of a busy second is higher than the amortised price of a second on an always-on instance that is kept busy enough, there is a request volume above which the always-on instance is cheaper, which Step 2 computes.
 
 ### CQRS and event sourcing
 
@@ -74,7 +74,7 @@ A function-as-a-service platform runs your code per event on demand. Scale-to-ze
 
 ### Unbundling the database
 
-A database bundles storage, indexes, a replication log, caches and materialised views, under one transaction manager. Kleppmann's argument in DDIA chapter 12 is that a data system today is a set of specialised stores (an OLTP database, a search index, a cache, a data warehouse, a feature store), and the real question is how to keep them consistent with each other. The fragile way is **dual writes**: the application writes to each store itself. Two concurrent clients can order their writes differently at different stores, so the stores permanently disagree, and a crash between the two writes leaves one behind, with no one noticing. The robust way is to have one **log** of changes as the system of record, in one agreed order, with every other store a **derived view** maintained by consuming it. That makes derived data replaceable: fix a bug in the indexing code, replay the log into a new index, switch over (a stream-based version of the "lambda architecture" without maintaining two code paths). It also moves the hard requirement: the log itself must have a single order, which is total order broadcast ([15.8](../08-consistency-and-consensus/README.md)).
+A database bundles storage, indexes, a replication log, caches and materialised views, under one transaction manager. Kleppmann's argument in DDIA chapter 12 is that a data system today is a set of specialised stores (an OLTP database, a search index, a cache, a data warehouse, a feature store), and the real question is how to keep them consistent with each other. The fragile way is **dual writes**: the application writes to each store itself. Two concurrent clients can order their writes differently at different stores, so the stores permanently disagree, and a crash between the two writes leaves one behind, with no one noticing. The robust way is to have one **log** of changes as the system of record, in one agreed order, with every other store a **derived view** maintained by consuming it. That makes derived data replaceable: fix a bug in the indexing code, replay the log into a new index, switch over (one log replayed through one code path, the alternative to the "lambda architecture" with its two parallel code paths, often called the kappa architecture, [Kreps 2014](#references)). It also moves the hard requirement: the log itself must have a single order, which is total order broadcast ([15.8](../08-consistency-and-consensus/README.md)).
 
 Two further ideas from the chapter. **Integrity versus timeliness**: a derived view may be late (timeliness is eventual) but must never be wrong in a way that violates a constraint (integrity); uniqueness, for example, can be enforced by routing all requests for a key through one partition of the log and processing them in order. And the **end-to-end argument**: a lower layer's exactly-once guarantee does not cover a client that retries after a timeout, so give every request an idempotency key that the *application* checks, rather than trusting the infrastructure.
 
@@ -106,28 +106,32 @@ services in series    availability  with 2 retries each   p50 ms   p99 ms  sum o
 to keep 99.9% overall through 10 serial services, each needs 99.99000%
 ```
 
-Each added hop costs availability multiplicatively and adds tens of milliseconds, here on top of work a monolith would do in-process. The p99 of the whole chain is well below the sum of the individual p99s (it is unlikely that every call is slow at once), but it rises steadily; and these numbers assume independent failures and no shared dependency, which flatters the microservice case. Real outages are often correlated (a bad deploy, a full network link). The figures do not say "avoid microservices"; they say each service boundary has a price that must buy something: independent deployment, independent scaling, fault isolation or team autonomy.
+Each added hop costs availability multiplicatively, and the chain's latency adds up because the calls are sequential: the network part of a hop is around a millisecond in one datacenter ([15.11](../11-system-design-method/README.md)) plus serialisation, and the tail comes from each callee's own variability. The p99 of the whole chain is well below the sum of the individual p99s (it is unlikely that every call is slow at once), but it rises steadily; and these numbers assume independent failures and no shared dependency, which flatters the microservice case. Real outages are often correlated (a bad deploy, a full network link). The figures do not say "avoid microservices"; they say each service boundary has a price that must buy something: independent deployment, independent scaling, fault isolation or team autonomy.
 
 ### Step 2: serverless: cold starts and the break-even point
 
-For one function instance that stays warm for `keep_warm` seconds after each request, with Poisson arrivals, the chance that a request arrives to a cold instance is the chance that the gap since the previous request exceeds `keep_warm`: exp(−rate × keep_warm). We check the formula by simulation, then find the monthly volume at which one always-on instance becomes cheaper than pay-per-use, using illustrative prices.
+For one function instance that stays warm for `keep_warm` seconds after each request, with Poisson arrivals, the chance that a request arrives to a cold instance is the chance that the gap since the previous request exceeds `keep_warm`: exp(−rate × keep_warm). We check the formula by simulation, then find the monthly volume at which an always-on instance becomes cheaper than pay-per-use, using illustrative prices. The always-on side must be able to carry the volume: an instance that runs one request at a time and takes 0.2 s per request saturates at 5 requests per second, so we give each instance four concurrent request slots, plan it for at most 60% busy, and add instances as the load grows ([15.11](../11-system-design-method/README.md)).
 
 ```python
-from arch_models import (always_on_cost, break_even_requests, cold_start_fraction, serverless_cost,
-                         simulate_cold_fraction)
+from arch_models import (always_on_cost, break_even_requests, cold_start_fraction, instances_needed,
+                         serverless_cost, simulate_cold_fraction)
 
 print(f"{'requests per second':<22}{'formula':>9}{'simulated':>11}   (instance kept warm for 60 s)")
 for rate in (0.001, 0.01, 0.1, 1.0):
     print(f"{rate:<22}{cold_start_fraction(rate, 60):>9.3f}{simulate_cold_fraction(rate, 60):>11.3f}")
 
-# illustrative parameters, not real prices: 0.05 per instance-hour; 0.00002 per GB-second; 0.40 per million requests
+# illustrative parameters, not real prices: 0.05 per instance-hour; 0.00002 per GB-second; 0.40 per million requests.
+# One always-on instance runs 4 requests at once and is planned for at most 60% busy.
 args = dict(duration_s=0.2, memory_gb=0.5, price_per_gb_second=0.00002, price_per_million_requests=0.4)
 instance = always_on_cost(1, 0.05)
 n_star = break_even_requests(instance, **args)
-print(f"always-on instance: {instance:.2f} per month; serverless costs the same at {n_star:,.0f} requests per month "
-      f"(about {n_star / (730 * 3600):.1f} per second on average)")
+capacity = 4 * 0.6 / 0.2 * 730 * 3600
+print(f"always-on instance: {instance:.2f} per month, carries {capacity:,.0f} requests per month at 60% busy; "
+      f"serverless costs the same at {n_star:,.0f} (about {n_star / (730 * 3600):.1f} per second on average)")
 for requests in (1e5, 1e6, 1e7, 1e8):
-    print(f"{requests:>13,.0f} requests per month: serverless {serverless_cost(requests, **args):>9.2f}  vs always-on {instance:.2f}")
+    n = instances_needed(requests, 0.2)
+    print(f"{requests:>13,.0f} requests per month: serverless {serverless_cost(requests, **args):>7.2f}  "
+          f"vs {n} always-on instance(s) {always_on_cost(n, 0.05):>7.2f}")
 ```
 
 ```text
@@ -136,14 +140,14 @@ requests per second     formula  simulated   (instance kept warm for 60 s)
 0.01                      0.549      0.547
 0.1                       0.002      0.003
 1.0                       0.000      0.000
-always-on instance: 36.50 per month; serverless costs the same at 15,208,333 requests per month (about 5.8 per second on average)
-      100,000 requests per month: serverless      0.24  vs always-on 36.50
-    1,000,000 requests per month: serverless      2.40  vs always-on 36.50
-   10,000,000 requests per month: serverless     24.00  vs always-on 36.50
-  100,000,000 requests per month: serverless    240.00  vs always-on 36.50
+always-on instance: 36.50 per month, carries 31,536,000 requests per month at 60% busy; serverless costs the same at 15,208,333 (about 5.8 per second on average)
+      100,000 requests per month: serverless    0.24  vs 1 always-on instance(s)   36.50
+    1,000,000 requests per month: serverless    2.40  vs 1 always-on instance(s)   36.50
+   10,000,000 requests per month: serverless   24.00  vs 1 always-on instance(s)   36.50
+  100,000,000 requests per month: serverless  240.00  vs 4 always-on instance(s)  146.00
 ```
 
-At a request every 1,000 seconds nearly every request is cold; at one per second almost none are. So serverless is a good fit for rare, bursty or unpredictable work (a nightly retraining trigger, a webhook) and a poor fit for latency-critical inference that is called constantly and whose model takes seconds to load. The crossover is a property of the prices you plug in; the method (set the two cost lines equal) is what carries over. Capacity and quotas, GPU availability and execution limits differ by provider and change, so check current documentation.
+At a request every 1,000 seconds nearly every request is cold; at one per second almost none are. So serverless is a good fit for rare, bursty or unpredictable work (a nightly retraining trigger, a webhook) and a poor fit for latency-critical inference that is called constantly and whose model takes seconds to load. With one instance the crossover is at 15.2 million requests a month, well inside what that instance can carry (31.5 million at 60% busy); at 100 million, four instances are needed and still beat pay-per-use. Had we left the instance at one request at a time (concurrency 1, `instances_needed(..., concurrency=1)`), it would saturate at 5 requests per second, below the 5.8 per second break-even, and thirteen instances would be needed at 100 million requests: the always-on side loses its advantage, and serverless wins at every volume with these prices. The crossover is a property of the prices and the concurrency you plug in; the method (set the two cost lines equal) is what carries over. Capacity and quotas, GPU availability and execution limits differ by provider and change, so check current documentation.
 
 ### Step 3: a saga, and what it does not isolate
 
@@ -188,11 +192,12 @@ fail_at=2: compensated
 what a reader sees while the failing saga runs (stock, balance, shipments):
   after 'do reserve stock': stock=3 balance=100 shipments=[]
   after 'do charge card': stock=3 balance=40 shipments=[]
-  after 'FAILED create shipment': stock=3 balance=100 shipments=[]
-  after 'undo charge card': stock=5 balance=100 shipments=[]
+  after 'FAILED create shipment': stock=3 balance=40 shipments=[]
+  after 'undo charge card': stock=3 balance=100 shipments=[]
+  after 'undo reserve stock': stock=5 balance=100 shipments=[]
 ```
 
-When any step fails the world returns to the starting state, and when none fails all three effects are in place: atomicity of outcome. The last listing shows what is missing, isolation. For a while the stock has been taken and the card charged, and an observer sees a customer who has paid and has nothing on the way, or a product that appears sold out. Designs that live with sagas make this state visible and meaningful ("pending") instead of hiding it.
+When any step fails the world returns to the starting state, and when none fails all three effects are in place: atomicity of outcome. The last listing shows what is missing, isolation. From the first step until the last undo, the stock has been taken or the card charged (balance 40 at the failure, stock still 3 until the very last line), and an observer sees a customer who has paid and has nothing on the way, or a product that appears sold out. Designs that live with sagas make this state visible and meaningful ("pending") instead of hiding it.
 
 ### Step 4: event sourcing and CQRS, on a model registry
 
@@ -425,3 +430,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Saltzer, J. H., Reed, D. P. and Clark, D. D. (1984). End-to-end arguments in system design. *ACM Transactions on Computer Systems* 2(4), 277-288.
 - Jonas, E. et al. (2019). Cloud programming simplified: a Berkeley view on serverless computing. Technical report UCB/EECS-2019-3.
 - <a id="lewis-fowler"></a>Lewis, J. and Fowler, M. (2014). Microservices. https://martinfowler.com/articles/microservices.html
+- Kreps, J. (2014). Questioning the Lambda Architecture. O'Reilly Radar (the single-log, replay-based alternative, later called the kappa architecture).

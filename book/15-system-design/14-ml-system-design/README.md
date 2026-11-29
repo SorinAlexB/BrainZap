@@ -4,7 +4,7 @@
 >
 > You will be able to: walk an ML system design question from business problem to monitoring in a fixed order, show with a simulation how a training feature computed differently from its serving twin inflates offline metrics, choose between an alert budget and a cost threshold, size a two-stage recommender and an online model with unit-checked estimates, and explain how a feedback loop starves a model of data.
 
-**Origin.** "ML system design" is the interview and design-review version of what practitioners learned the hard way: the model is a small part of a larger system. Sculley and colleagues named the maintenance costs of that larger system in "Hidden technical debt in machine learning systems" (2015). Chip Huyen's *Designing Machine Learning Systems* (2022) and *AI Engineering* (2025) turned the lifecycle into a teachable sequence ([references](#references)). This chapter follows that sequence with its own simulations, and builds on the estimation method of [15.11](../11-system-design-method/README.md).
+**Origin.** "ML system design" is the interview and design-review version of what practitioners learned the hard way: the model is a small part of a larger system. Sculley and colleagues named the maintenance costs of that larger system in "Hidden technical debt in machine learning systems" (2015). Chip Huyen's *Designing Machine Learning Systems* (2022, chapter 8 develops degenerate feedback loops) and *AI Engineering* (2025) turned the lifecycle into a teachable sequence ([references](#references)). This chapter follows that sequence with its own simulations, and builds on the estimation method of [15.11](../11-system-design-method/README.md).
 
 ## Why this matters
 
@@ -191,7 +191,7 @@ last 60 days of data: labelled rate 0.0083
 simulated, 7-day window:  0.0028
 ```
 
-A model retrained on the freshest week sees a fraud rate of 0.28% where the truth is 1%, and its probabilities come out about 3.6 times too low. The usual remedies are to train on data old enough to be mostly labelled, to use a fast proxy label (a customer dispute opened today) next to the slow one, or to model the delay explicitly. The choice is a trade between freshness and label quality.
+A model retrained on the freshest week sees a fraud rate of 0.28% where the truth is 1%, and its predicted base rate comes out about 3.6 times too low. The usual remedies are to train on data old enough to be mostly labelled, to use a fast proxy label (a customer dispute opened today) next to the slow one, or to model the delay explicitly. The choice is a trade between freshness and label quality.
 
 ## A second worked design: the feed recommender
 
@@ -274,7 +274,7 @@ online:           10,000,000 predictions, only for requests that happen, fresh c
 item table, 100M items x 64 dims x 4 bytes: 25.6 GB
 ```
 
-10 million users with 20% active per day make 10 million requests either way, but batch scoring computes a recommendation for every user once a day (80% of them never read) and is up to 24 hours stale; scoring twice a day halves staleness and doubles the work. Online serving computes only what is asked for and can use the current context, at the price of a latency budget and servers sized for the peak: 116 average QPS becomes 347 at peak, which keeps about 14 requests in flight, and at 4 usable concurrent requests per server (8 cores at 50% utilisation) that is 4 servers. Such a table of the arithmetic is what an interviewer wants to see, with its assumptions listed. A hybrid is common: precompute for heavy users, compute online for the rest. The 25.6 GB table is where the memory question comes from, and it is the reason retrieval stages shard or compress their vectors ([15.6](../06-partitioning/README.md)).
+10 million users with 20% active per day make 10 million requests either way, but batch scoring computes a recommendation for every user once a day (80% of them never read) and is up to 24 hours stale; scoring twice a day halves staleness and doubles the work (the 90% assumes each active user reads only one of the two refreshes; a user with five requests spread over the day often sees both, which would make it nearer 80%). Online serving computes only what is asked for and can use the current context, at the price of a latency budget and servers sized for the peak: 116 average QPS becomes 347 at peak, which keeps about 14 requests in flight, and at 4 usable concurrent requests per server (8 cores at 50% utilisation) that is 4 servers. Such a table of the arithmetic is what an interviewer wants to see, with its assumptions listed. A hybrid is common: precompute for heavy users, compute online for the rest. The 25.6 GB table is where the memory question comes from, and it is the reason retrieval stages shard or compress their vectors ([15.6](../06-partitioning/README.md)).
 
 ## Use it
 
@@ -322,7 +322,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 ## References
 
 - Sculley, D., et al. (2015). Hidden technical debt in machine learning systems. *Advances in Neural Information Processing Systems 28 (NeurIPS 2015)*.
-- Huyen, C. (2022). *Designing Machine Learning Systems*. O'Reilly Media.
+- Huyen, C. (2022). *Designing Machine Learning Systems*. O'Reilly Media. Chapter 8 (data distribution shifts and monitoring; degenerate feedback loops).
 - Huyen, C. (2025). *AI Engineering*. O'Reilly Media. Chapter 10, "AI Engineering Architecture and User Feedback" (degenerate feedback loops).
 - Covington, P., Adams, J., Sargin, E. (2016). Deep neural networks for YouTube recommendations. *Proceedings of the 10th ACM Conference on Recommender Systems (RecSys 2016)*.
 - Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly Media.

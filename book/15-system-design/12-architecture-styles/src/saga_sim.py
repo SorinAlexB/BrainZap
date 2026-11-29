@@ -26,7 +26,7 @@ class Step:
 class SagaResult:
     status: str                                   # "completed" or "compensated"
     trace: list[str] = field(default_factory=list)
-    visible_states: list[dict] = field(default_factory=list)   # world snapshots after every action and compensation
+    visible_states: list[dict] = field(default_factory=list)   # one world snapshot per trace entry (same length as trace)
 
 
 def run_saga(steps: list[Step], world: dict, fail_at: int | None = None) -> SagaResult:
@@ -43,6 +43,7 @@ def run_saga(steps: list[Step], world: dict, fail_at: int | None = None) -> Saga
             res.visible_states.append(_snapshot(world))
     except StepFailed as e:
         res.trace.append(f"FAILED {e}")
+        res.visible_states.append(_snapshot(world))      # the failure itself: nothing is undone yet
         res.status = "compensated"
         for step in reversed(done):
             step.compensate(world)

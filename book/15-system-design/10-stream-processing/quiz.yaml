@@ -1,7 +1,7 @@
 # Self-check for chapter 15.10. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What can a log-based broker do that an acknowledge-and-delete queue cannot?"
-    choices: ["Let a new consumer group read the whole history, and let a group rewind and replay", "Deliver messages faster", "Guarantee order across all partitions", "Avoid using disks"]
+    choices: ["Let a new consumer group read the history and replay it", "Deliver messages faster", "Guarantee order across all partitions", "Avoid using disks"]
     answer: 0
     why: "Records stay in the log until retention removes them and each group has its own offset. A queue deletes a message on acknowledgement, and order across partitions is not promised by a log either."
   - q: "Records with the same key are sent to a partitioned log. What ordering is guaranteed?"
@@ -17,9 +17,9 @@ quiz:
     answer: 2
     why: "Each event is in size/hop = 3 windows. A tumbling window is the special case hop = size, which gives 1."
   - q: "What does a watermark with bound b = 5 s claim, and what happens if it is wrong?"
-    choices: ["Every event is at most 5 s late; a wrong watermark crashes the job", "No event older than (largest event time seen - 5 s) will arrive; events that do are late, and are dropped, side-routed or used to update a result within allowed lateness", "Windows are 5 s long; a wrong watermark merges windows", "Events are delayed by 5 s to sort them; a wrong watermark reorders them"]
+    choices: ["Every event is at most 5 s late; a wrong guess crashes the job", "No event below (largest event time seen - 5 s) will arrive; a wrong guess makes events late", "Windows are 5 s long; a wrong guess merges windows", "Events are held back 5 s to sort them; a wrong guess reorders them"]
     answer: 1
-    why: "The watermark is a heuristic estimate of completeness. A larger bound loses fewer events but delays every result by about the bound."
+    why: "The watermark is a heuristic estimate of completeness; late events are dropped, side-routed or used to update a result within allowed lateness. A larger bound loses fewer events but delays every result by about the bound."
   - q: "A click is enriched with the user's current country by looking up a table that follows a changelog. Why can replaying the same inputs give different outputs?"
     choices: ["Tables are not deterministic", "The changelog is compacted", "The result depends on whether the click or the profile update is processed first", "Lookups are cached"]
     answer: 2
@@ -29,7 +29,7 @@ quiz:
     answer: 3
     why: "Processing before committing never loses an event but can repeat it. Exactly-once effects need idempotent writes or state and offset committed atomically."
   - q: "A stream job checkpoints its state and offsets together and restores them after a crash. What can still be duplicated?"
-    choices: ["The operator state", "Side effects sent to external systems after the last checkpoint, such as sink messages", "The offsets", "Nothing"]
+    choices: ["The operator state it restored", "Messages sent to the sink since the last checkpoint", "The offsets", "Nothing"]
     answer: 1
     why: "The state and position roll back together, so the state is exact; but messages already sent out since the checkpoint are sent again on replay unless the sink is idempotent or part of the commit."
 cards:

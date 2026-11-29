@@ -4,13 +4,13 @@
 >
 > You will be able to: turn a vague product request into requirements and numeric targets, estimate request rates, bandwidth, storage and server counts with unit-checked arithmetic, use Little's law and a queueing model to justify headroom, size a cache for a skewed workload, and write a design in the order requirements, estimates, API, data model, high-level design, bottlenecks.
 
-This chapter pulls together the first half of Kleppmann's *Designing Data-Intensive Applications* (DDIA, 2017): chapter 1's load parameters and percentiles, and the replication and partitioning of chapters 5 and 6, become a repeatable procedure. DDIA does not prescribe a procedure; the one here is a common engineering practice written down. It is a Core chapter.
+This chapter pulls together the first half of Kleppmann's *Designing Data-Intensive Applications* (DDIA, 2017): chapter 1's load parameters and percentiles, and the replication and partitioning of chapters 5 and 6, become a repeatable procedure. DDIA does not prescribe a procedure; the one here is a common engineering practice written down.
 
 **Origin.** There is no single inventor of "back-of-the-envelope" design. The ingredients are older than software: the relation between arrival rate, time in the system and number in the system was proved by John Little ([Little 1961](#references)), the queueing notation used below comes from David Kendall ([Kendall 1953](#references)), and orders of magnitude for latencies of memory, disk and network were popularised for programmers by Jeff Dean's talks around 2009 ([Dean 2009](#references)).
 
 ## Why this matters
 
-A team is asked for "a service that logs user clicks for the recommender". One engineer says it needs a distributed stream platform; another says one Postgres will do. Both are guessing. Ten minutes of arithmetic settles it: 50 million daily users each making 40 clicks is 2 billion events a day, about 23,000 events per second on average and about 69,000 at peak, 21 MB/s of data and over 200 TB stored for three months with replicas. That is not one Postgres. If it had come out at 2,000 events per second, it would be. The method of this chapter produces those numbers before anyone argues about technology, and then tells you which part of the design to worry about.
+A team is asked for "a service that logs user clicks for the recommender". One engineer says it needs a distributed stream platform; another says one Postgres will do. Both are guessing. Ten minutes of arithmetic settles it: 50 million daily users each making 40 clicks is 2 billion events a day, about 23,000 events per second on average and about 69,000 at peak (21 MB/s of data) and over 200 TB stored for three months with replicas. That is not one Postgres. If it had come out at 2,000 events per second, it would be. The method of this chapter produces those numbers before anyone argues about technology, and then tells you which part of the design to worry about.
 
 ## Intuition
 
@@ -79,7 +79,7 @@ Take μ = 100 requests per second (10 ms service). At λ = 50 the mean response 
 
 ### Caches on a skewed workload
 
-Reads concentrate on popular items. If the item of popularity rank r is requested with probability proportional to 1/r (Zipf, as in [15.6](../06-partitioning/README.md)), a cache holding the c most popular of n items has hit rate H_c / H_n, where H_k = 1 + 1/2 + … + 1/k is the harmonic number and H_k ≈ ln k + 0.577. For n = 10⁷ and c = 10⁵ (1% of the items): (ln 10⁵ + 0.577) / (ln 10⁷ + 0.577) = 12.09 / 16.70 = 0.724. A cache with 1% of the data absorbs 72% of the reads, but the next 10% of the items adds only a few points, so cache sizing has strongly diminishing returns. With a hit rate h, hit latency a and miss latency b, the average latency is h·a + (1 − h)·b; the tail is set by the misses.
+Reads concentrate on popular items. If the item of popularity rank r is requested with probability proportional to 1/r (Zipf, as in [15.6](../06-partitioning/README.md)), a cache holding the c most popular of n items has hit rate H_c / H_n, where H_k = 1 + 1/2 + … + 1/k is the harmonic number and H_k ≈ ln k + 0.577. For n = 10⁷ and c = 10⁵ (1% of the items): (ln 10⁵ + 0.577) / (ln 10⁷ + 0.577) = 12.09 / 16.70 = 0.724. A cache with 1% of the data absorbs 72% of the reads, but ten times more cache (10% of the items) adds only about 14 points, so cache sizing has strongly diminishing returns. With a hit rate h, hit latency a and miss latency b, the average latency is h·a + (1 − h)·b; the tail is set by the misses ([Dean and Barroso 2013](#references)).
 
 ## Build it
 
@@ -146,11 +146,11 @@ Check by hand: 50 × 10⁶ × 40 = 2 × 10⁹ events a day; ÷ 86,400 = 23,148 p
 Clients send events in batches of 10, so the peak request rate is a tenth of the event rate. Assume an ingest server does 3,000 requests per second at saturation in a load test (an assumption to replace with a measurement), and plan for 60% utilisation at peak plus one spare for failures.
 
 ```python
-peak_requests = w.peak() / 10                      # events per second divided by events per request
-print("peak requests/s:", round(peak_requests.to("event/s") * 1.0, 1))
-in_flight = littles_law(Q(peak_requests.to("event/s"), "req/s"), Q(20, "ms"))
+peak_requests = w.peak() / Q(10, "event/req")      # events per second divided by events per request: the unit check applies
+print("peak requests/s:", round(peak_requests.to("req/s"), 1))
+in_flight = littles_law(peak_requests, Q(20, "ms"))
 print("requests in flight at 20 ms:", round(in_flight.to("req")))
-n = servers_needed(Q(peak_requests.to("event/s"), "req/s"), Q(3000, "req/s"), max_utilization=0.6, spare=1)
+n = servers_needed(peak_requests, Q(3000, "req/s"), max_utilization=0.6, spare=1)
 print("ingest servers:", n)
 print("downtime allowed per 30 days at 99.9%:", round(downtime_budget(0.999, Q(30, "day")).to("min"), 1), "minutes")
 ```
@@ -186,7 +186,7 @@ for rho in [0.5, 0.7, 0.9, 0.95]:
 0.95     200.0 /   217.9        921.0 /   962.0
 ```
 
-The simulation agrees with the formulas (the highest utilisations vary most between seeds, because queues at ρ near 1 take very long to settle). Going from 50% to 90% utilisation multiplies the mean response by five and the p99 by five, from 92 ms to 460 ms, though the machine did "only" 1.8 times the work. Capacity planning at 90% means every burst becomes a latency incident.
+The simulation agrees with the formulas within about 10% (at 0.9 the p99 is 502 ms against 460 ms; the highest utilisations vary most between seeds, because queues at ρ near 1 take very long to settle). Going from 50% to 90% utilisation multiplies the mean response by five and the p99 by five, from 92 ms to 460 ms, though the machine did "only" 1.8 times the work. Capacity planning at 90% means every burst becomes a latency incident.
 
 ### Step 5: how big a cache?
 
@@ -260,7 +260,7 @@ flowchart LR
 
 ## Use it
 
-The only standard-library check we need is that the closed-form queue results agree with an independent computation, and that our unit conversions agree with plain arithmetic. SciPy's exponential distribution gives the M/M/1 response-time quantile independently:
+The only independent check we need is that the closed-form queue results agree with an independent computation, and that our unit conversions agree with plain arithmetic. SciPy's exponential distribution gives the M/M/1 response-time quantile independently:
 
 ```python
 from scipy import stats
@@ -308,5 +308,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Kleppmann, M. (2017). *Designing Data-Intensive Applications*. O'Reilly. Chapters 1, 5 and 6.
 - Little, J. D. C. (1961). A proof for the queuing formula L = λW. *Operations Research*, 9(3), 383-387. https://doi.org/10.1287/opre.9.3.383
 - Kendall, D. G. (1953). Stochastic processes occurring in the theory of queues and their analysis by the method of the imbedded Markov chain. *Annals of Mathematical Statistics*, 24(3), 338-354. https://doi.org/10.1214/aoms/1177728975
-- Dean, J. (2009). Software engineering advice from building large-scale distributed systems. Lecture slides, Stanford CS295. (Source of the widely circulated latency orders of magnitude; figures are approximate and dated.)
+- Dean, J. (2009). Designs, lessons and advice from building large distributed systems. Keynote, ACM SIGOPS LADIS 2009. (Source of the widely circulated latency orders of magnitude; figures are approximate and dated.)
 - Dean, J., Barroso, L. A. (2013). The tail at scale. *Communications of the ACM*, 56(2), 74-80. https://doi.org/10.1145/2408776.2408794

@@ -88,8 +88,10 @@ class ModelRegistry:
         self.weights = dict(weights)
 
     def route(self, request_id: str) -> str:
-        """Deterministic choice of version: the same request id always goes to the same version."""
-        u = stable_hash(request_id, 10_000) / 10_000
+        """Deterministic choice of version: the same request id always goes to the same version.
+
+        The "route:" prefix is a salt: split membership and traffic assignment must use different hashes of a key."""
+        u = stable_hash("route:" + request_id, 10_000) / 10_000   # own salt: independent of the split hash
         acc = 0.0
         for v, w in self.weights.items():
             acc += w

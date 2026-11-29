@@ -138,10 +138,11 @@ def test_plan_execute_one_call_and_replan():
     tools = {"stock": tool_stock, "price": tool_price}
     llm = make_fake_llm()
     r = run_plan_execute(llm, "Total value of widget and gadget", tools)
-    assert r.value == 120 * 2.5 + 45 * 10 and len(llm.calls) == 1 and r.errors == []
+    assert r.value == 120 * 2.5 + 45 * 10 and len(llm.calls) == 1 and r.errors == [] and r.dropped == []
     llm.reset()
     r = run_plan_execute(llm, "Total value of widget, gadget and gizmo", tools)
     assert r.value == 750 and len(r.plans) == 2 and len(llm.calls) == 2 and "gizmo" in r.errors[0]
+    assert r.dropped == ["gizmo"]                   # the replan answered a smaller question and says so
     stuck = FakeLLM({"plan": lambda b: "answer = stock(nothing)"})
     assert run_plan_execute(stuck, "goal of x", tools, max_replans=1).value is None
     assert len(stuck.calls) == 2

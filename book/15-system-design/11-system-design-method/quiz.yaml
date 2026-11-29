@@ -7,7 +7,7 @@ quiz:
   - q: "A 10 Gbit/s network link carries how many gigabytes per second at best?"
     choices: ["10", "1.25", "0.8", "80"]
     answer: 1
-    why: "Network speeds are in bits, storage in bytes: 10 / 8 = 1.25 GB/s. Choice 80 multiplies by 8 instead of dividing."
+    why: "Network speeds are in bits, storage in bytes: 10 / 8 = 1.25 GB/s. Multiplying by 8 instead of dividing gives 80."
   - q: "A service takes 70,000 requests per second with a 20 ms mean response time. How many requests are in flight on average?"
     choices: ["140", "1,400", "14,000", "3,500,000"]
     answer: 1
@@ -17,7 +17,7 @@ quiz:
     answer: 3
     why: "W = 1 / (mu - lambda): 20 ms at lambda = 50 and 100 ms at lambda = 90. Response time blows up as utilisation approaches 1, which is why peak load should sit at 50 to 70% of capacity."
   - q: "Why use a peak factor rather than the average rate when sizing a system?"
-    choices: ["Traffic follows the day and the system must survive the busiest period, not the typical one", "Averages are hard to compute", "Peaks are always exactly 10 times the average", "Replicas only help at peak"]
+    choices: ["Traffic follows the day and peaks matter", "Averages are expensive to compute", "Peaks are always exactly 10 times the mean", "Replicas only help during the peak"]
     answer: 0
     why: "A system sized for the average fails at the peak. The factor (2 to 5 is a common assumption for consumer products) is itself an assumption to state and later replace by a measurement."
   - q: "A cache holds the most popular 1% of items under a Zipf workload. Ten times more cache memory is added. What is the typical effect on the hit rate?"
@@ -29,9 +29,9 @@ quiz:
     answer: 1
     why: "Functional requirements say what the system does; non-functional ones are qualities such as latency percentiles, availability, durability and freshness, and they are where designs differ."
   - q: "Your estimate says 23,148.1 events per second. How should you report it?"
-    choices: ["About 23,000, because the inputs are known to one or two digits", "23,148.1, it is exact", "About 20,000,000", "As a range of 1 to 100,000"]
+    choices: ["About 23,000, two significant figures", "23,148.1, all digits are exact", "About 20,000, one significant figure", "A range from 1 to 100,000"]
     answer: 0
-    why: "An estimate cannot be more precise than its assumptions. Two significant figures state what the inputs justify; extra digits are false precision."
+    why: "The inputs are known to one or two digits, so the answer is too. An estimate cannot be more precise than its assumptions. Two significant figures state what the inputs justify; extra digits are false precision."
 cards:
   - front: "The six steps of the design method"
     back: "Requirements (with numbers), estimates, API, data model, high-level design, bottlenecks and trade-offs; feed what you learn back into the estimates."

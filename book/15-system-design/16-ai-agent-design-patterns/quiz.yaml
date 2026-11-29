@@ -5,9 +5,9 @@ quiz:
     answer: 0
     why: "The distinction is who controls the control flow. Chaining, routing and the other workflow patterns fix the path in code; an agent loop lets the model choose the next step."
   - q: "A chain extracts an order number, drafts a reply, then polishes it. Extraction sometimes finds no order number. What is the cheapest fix that stops invented numbers reaching customers?"
-    choices: ["Use a bigger model", "Vote five times on the draft", "A programmatic gate after the extraction step that stops the chain when the field is missing", "Remove the polish step"]
+    choices: ["Use a bigger model for the draft", "Vote five times on the draft", "A code gate after extraction that stops the chain", "Remove the polish step"]
     answer: 2
-    why: "A gate is plain code that checks a step's output before the next step runs. It turns a silent wrong output into a visible stop."
+    why: "The gate stops the chain when the field is missing. A gate is plain code that checks a step's output before the next step runs. It turns a silent wrong output into a visible stop."
   - q: "Eight independent subtasks of 540 ms each run with 4 workers. How long does the batch take, and what happens to the cost compared with running them one after another?"
     choices: ["About 540 ms, and the cost halves", "About 4,320 ms, and the cost is the same", "About 1,080 ms, and the cost doubles", "About 1,080 ms, and the cost is the same"]
     answer: 3
@@ -17,17 +17,17 @@ quiz:
     answer: 1
     why: "The binomial tail needs independent errors. Samples from one model share blind spots, so the real gain is smaller. Free text cannot be majority-voted without first mapping it to comparable answers."
   - q: "When is orchestrator-workers a better fit than sectioning?"
-    choices: ["When the subtasks are known in advance", "When the number and content of subtasks depend on the input and are decided at run time", "When there is a single subtask", "When latency does not matter"]
+    choices: ["When the subtasks are known in advance", "When the subtasks depend on the input and are planned at run time", "When there is only a single subtask", "When latency does not matter at all"]
     answer: 1
     why: "Sectioning runs a fixed set of parallel calls. An orchestrator plans the subtasks per input, for example one per changed file, then synthesizes."
   - q: "An evaluator-optimizer loop uses a model that judges its own free-text drafts and never fails them. What is the main flaw?"
-    choices: ["It uses too few calls", "Evaluators cannot be models", "The evaluator has no true signal, so it mostly confirms the draft; a rule, a test or a retrieved fact gives real feedback", "The loop runs forever"]
+    choices: ["It uses too few calls per round", "Evaluators cannot be models", "The evaluator has no true signal and mostly confirms the draft", "The loop runs forever"]
     answer: 2
-    why: "Loops improve output when the feedback is grounded in something checkable. A model agreeing with itself adds cost and no information. A round limit prevents the infinite loop but does not fix the signal."
+    why: "A rule, a test or a retrieved fact gives real feedback; loops improve output when the feedback is grounded in something checkable. A model agreeing with itself adds cost and no information. A round limit prevents the infinite loop but does not fix the signal."
   - q: "How does reflection (Reflexion) differ from a plain evaluator-optimizer loop?"
-    choices: ["Feedback comes from the environment, such as test results, and written lessons are kept in memory across attempts", "It uses no feedback", "It runs the attempts in parallel", "It never retries"]
+    choices: ["It stores written lessons and carries them across attempts", "It uses no feedback at all", "It runs the attempts in parallel", "It never retries a failed attempt"]
     answer: 0
-    why: "Reflexion turns environment feedback into a short verbal lesson that is added to later prompts. The evaluator-optimizer loop passes a critique of the last draft only."
+    why: "Reflexion turns feedback, such as test results, into a short verbal lesson that is added to the prompts of later attempts. The evaluator-optimizer loop passes a critique of the last draft only."
   - q: "For one task with 6 items, ReAct looks up stock and price per item and then answers. Plan-and-execute plans once. Roughly how do the model calls compare?"
     choices: ["Both use about 1 call", "ReAct 1, plan-and-execute about 13", "Both about 13", "ReAct about 13, plan-and-execute 1 (plus one per replan)"]
     answer: 3

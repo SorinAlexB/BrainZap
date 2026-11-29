@@ -96,14 +96,17 @@ def test_lineage_recomputes_only_the_lost_partition_for_narrow_steps():
     before = ds.total_tasks()
     ds.lose_partition(1)
     assert ds.collect() == first
-    assert ds.total_tasks() - before == 3          # source, map, filter for that one partition
+    assert ds.total_tasks() - before == 1          # one fused task for that one partition, not one per operator
 
 
 def test_lost_data_before_a_shuffle_is_recomputed_from_lineage():
     ds = wordcount_dataflow(split(LINES, 4))
     first = ds.collect()
+    assert ds.total_tasks() == 8                   # 4 fused map-stage tasks + 4 reduce tasks
+    before = ds.total_tasks()
     ds.lose_partition(2)
     assert ds.collect() == first
+    assert ds.total_tasks() - before == 2          # one map-stage task and one reduce task
 
 
 def test_exercise_inverted_index():

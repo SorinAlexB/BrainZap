@@ -333,6 +333,12 @@ class PlanResult:
     value: float | None
     plans: list[list[str]]
     errors: list[str]
+    dropped: list[str] = field(default_factory=list)   # items an earlier plan asked about that the final plan no longer does
+
+
+def _plan_args(plan: list[str]) -> set[str]:
+    """The tool arguments (the items) a plan asks about."""
+    return {m.group(2) for ln in plan if (m := re.fullmatch(r"([\w\-]+)\((.*)\)", ln.partition("=")[2].strip()))}
 
 
 def run_plan_execute(llm: LLM, goal: str, tools: dict[str, Callable[[str], float]],
@@ -358,7 +364,8 @@ def run_plan_execute(llm: LLM, goal: str, tools: dict[str, Callable[[str], float
                     env[var] = tools[m.group(1)](m.group(2))
                 else:
                     env[var] = safe_eval(rhs, env)
-            return PlanResult(env["answer"], plans, errors)
+            earlier = set().union(*(_plan_args(p) for p in plans[:-1])) if len(plans) > 1 else set()
+            return PlanResult(env["answer"], plans, errors, sorted(earlier - _plan_args(plan)))
         except Exception as exc:
             errors.append(f"{type(exc).__name__}: {exc}")
             note = f"previous plan failed with {errors[-1]}"

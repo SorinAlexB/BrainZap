@@ -36,6 +36,13 @@ def test_cold_start_fraction_matches_simulation():
     assert cold_start_fraction(100, 60) < 1e-100 and cold_start_fraction(1e-9, 60) > 0.999
 
 
+def test_instances_needed_scales_with_load_and_never_drops_below_one():
+    from arch_models import instances_needed
+    assert instances_needed(1e5, 0.2) == 1
+    assert instances_needed(1e8, 0.2) == 4          # 38 req/s x 0.2 s = 7.6 busy slots / (4 x 0.6)
+    assert instances_needed(1e8, 0.2, concurrency=1) == 13
+
+
 def test_break_even_is_where_costs_cross():
     args = dict(duration_s=0.2, memory_gb=0.5, price_per_gb_second=0.00002, price_per_million_requests=0.4)
     n = break_even_requests(always_on_cost(1, 0.05), **args)
@@ -56,7 +63,12 @@ def test_saga_exposes_intermediate_states_and_compensates_in_reverse():
     world = order_world()
     res = run_saga(order_steps(), world, fail_at=2)
     assert res.trace == ["do reserve stock", "do charge card", "FAILED create shipment", "undo charge card", "undo reserve stock"]
+    assert len(res.visible_states) == len(res.trace)
     assert res.visible_states[1]["balance"] == 40 and res.visible_states[1]["shipments"] == []   # paid, not shipped
+    seen = [(s["stock"], s["balance"]) for s in res.visible_states]
+    # reserve, charge, FAILED (nothing undone yet), undo charge, undo reserve
+    assert seen == [(3, 100), (3, 40), (3, 40), (3, 100), (5, 100)]
+    assert res.visible_states[-1] == order_world()
 
 
 # ---------- event sourcing ----------

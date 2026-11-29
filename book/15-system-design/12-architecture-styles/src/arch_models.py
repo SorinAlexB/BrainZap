@@ -63,6 +63,13 @@ def always_on_cost(instances: int, price_per_hour: float) -> float:
     return instances * price_per_hour * HOURS_PER_MONTH
 
 
+def instances_needed(requests_per_month: float, duration_s: float, concurrency: int = 4,
+                     max_utilization: float = 0.6) -> int:
+    """Always-on instances that carry the load: busy slots = rate x duration, each instance has `concurrency` slots."""
+    rate = requests_per_month / (HOURS_PER_MONTH * 3600.0)
+    return max(1, math.ceil(rate * duration_s / (concurrency * max_utilization)))
+
+
 def serverless_cost(requests_per_month: float, duration_s: float, memory_gb: float,
                     price_per_gb_second: float, price_per_million_requests: float) -> float:
     """Pay per use: compute time (GB-seconds) plus a per-request fee."""
@@ -71,6 +78,8 @@ def serverless_cost(requests_per_month: float, duration_s: float, memory_gb: flo
 
 def break_even_requests(instance_cost_month: float, duration_s: float, memory_gb: float,
                         price_per_gb_second: float, price_per_million_requests: float) -> float:
-    """Monthly request count above which one always-on instance is cheaper than serverless."""
+    """Monthly request count above which one always-on instance is cheaper than serverless.
+
+    Only meaningful if that one instance can carry the volume (see `instances_needed`)."""
     per_request = duration_s * memory_gb * price_per_gb_second + price_per_million_requests / 1e6
     return instance_cost_month / per_request

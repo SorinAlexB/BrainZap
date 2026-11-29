@@ -9,29 +9,29 @@ quiz:
     answer: 0
     why: "In-process calls and local transactions are cheap, and clean module boundaries let you split off a service later if a part has a real need (scaling, team, failure domain). The others add costs before they buy anything."
   - q: "What does a saga guarantee after a failure in step 3 of 3?"
-    choices: ["Isolation: nobody ever sees steps 1 and 2", "Steps 1 and 2 are compensated, so the outcome is all-or-nothing, but others may have seen the intermediate state", "The failed step is retried until it succeeds", "A distributed lock is held until compensation finishes"]
+    choices: ["Isolation: nobody ever sees steps 1 and 2", "Steps 1 and 2 are compensated: all-or-nothing outcome", "The failed step is retried until it succeeds", "A global lock is held until compensation ends"]
     answer: 1
-    why: "Sagas are atomic in outcome through compensating transactions but not isolated. A step that cannot be undone has to come after the point where the saga can only go forward."
+    why: "Sagas are atomic in outcome through compensating transactions but not isolated: others may have seen the intermediate state. A step that cannot be undone has to come after the point where the saga can only go forward."
   - q: "A function instance stays warm for 60 s after a request; requests arrive as a Poisson process at 0.01 per second. About what fraction of requests find it cold?"
     choices: ["About 1%", "About 99%", "About 55%", "0%"]
     answer: 2
     why: "The gap since the previous request exceeds 60 s with probability exp(-0.01 * 60) = exp(-0.6), about 0.55."
   - q: "In event sourcing, what does the 'expected version' on append protect against?"
-    choices: ["Events being delivered twice", "A command deciding on stale state: the append fails if another event was appended to the stream since it was read", "Schema changes in old events", "Projections lagging"]
+    choices: ["Events being delivered twice", "A command deciding on stale state", "Schema changes in old events", "Projections lagging behind"]
     answer: 1
-    why: "It is optimistic concurrency control. The loser re-reads the stream, decides again on fresh state, and the invariant holds without locks."
+    why: "It is optimistic concurrency control: the append fails if another event was appended to the stream since it was read. The loser re-reads the stream, decides again on fresh state, and the invariant holds without locks."
   - q: "A user clicks 'promote' and the page immediately queries the CQRS read model, which still shows the old stage. What is happening?"
-    choices: ["The read model is eventually consistent: the projection has not yet processed the new event", "The write failed", "The event store lost the event", "The command was applied twice"]
+    choices: ["The read model is eventually consistent", "The write failed silently", "The event store lost the event", "The command was applied twice"]
     answer: 0
-    why: "Projections consume the log asynchronously. Return the result from the command, read from the write side, or wait until the projection has passed the event's log position."
+    why: "The projection has not yet processed the new event, because projections consume the log asynchronously. Return the result from the command, read from the write side, or wait until the projection has passed the event's log position."
   - q: "Why do dual writes to a database and a search index leave them permanently inconsistent in some interleavings?"
-    choices: ["Search indexes ignore updates", "The network always drops one of the writes", "Two concurrent clients may apply their writes in different orders at the two stores, and nothing reconciles them", "Databases cannot store the same value as indexes"]
+    choices: ["Search indexes ignore updates", "The network always drops one write", "Two clients may write in different orders at the two stores", "Databases cannot hold the same value twice"]
     answer: 2
-    why: "There is no single order. Enumerating the interleavings shows a third of them end with different final values. A single log gives one order that every derived store applies."
+    why: "Nothing reconciles the stores, and there is no single order. Enumerating the interleavings shows a third of them end with different final values. A single log gives one order that every derived store applies."
   - q: "What is the 'end-to-end argument' as used for exactly-once behaviour?"
-    choices: ["A message broker with exactly-once delivery is sufficient", "Every service must use the same database", "Services should be tested end to end only", "Reliability must be ensured at the application level, e.g. with idempotency keys checked by the receiver, because a lower layer cannot see client retries"]
+    choices: ["A broker with exactly-once delivery is sufficient", "Every service must share one database", "Services should only be tested end to end", "Duplicates must be caught by the application itself"]
     answer: 3
-    why: "A client that times out and resubmits creates a second request that no lower-layer guarantee can recognise as a duplicate; only an application-level request id can."
+    why: "Reliability must be ensured at the application level, for example with idempotency keys checked by the receiver, because a lower layer cannot see client retries. A client that times out and resubmits creates a second request that no lower-layer guarantee can recognise as a duplicate; only an application-level request id can."
 cards:
   - front: "Cost of a service boundary"
     back: "Availability multiplies across serial calls, latency adds, cross-service ACID transactions disappear. It must buy independent deployment, scaling, isolation or team autonomy."

@@ -49,7 +49,7 @@ map:    (k1, v1)        ->  list of (k2, v2)
 reduce: (k2, list of v2) ->  list of output records
 ```
 
-The framework runs `map` on every input record, groups all emitted pairs by `k2`, and calls `reduce` once per distinct `k2`, with the values of that key. The values arrive in key order because the shuffle sorts. An optional **combiner** runs inside each map task on that task's own output before it leaves the machine. For word count it turns `(the, 1), (the, 1), (the, 1)` into `(the, 3)` and shrinks the shuffle. A combiner is only legal when the reduce function stays correct if its input has been partly pre-aggregated: sums, counts, maxima and minima qualify; a mean does not, but (sum, count) pairs do.
+The framework runs `map` on every input record, groups all emitted pairs by `k2`, and calls `reduce` once per distinct `k2`, with the values of that key. Each reducer receives its keys in sorted order; the values of one key come in no particular order. An optional **combiner** runs inside each map task on that task's own output before it leaves the machine. For word count it turns `(the, 1), (the, 1), (the, 1)` into `(the, 3)` and shrinks the shuffle. A combiner is only legal when the reduce function stays correct if its input has been partly pre-aggregated: sums, counts, maxima and minima qualify; a mean does not, but (sum, count) pairs do.
 
 **Fault tolerance** comes from the model rather than from clever machinery. Map and reduce functions have no side effects, inputs are never changed, and a task writes its output only when it finishes. If a machine dies, its tasks are simply started again on another machine with the same input and produce the same result. The cost is that every job writes its full output to the distributed file system (replicated, usually three times) before the next job can read it.
 
@@ -212,7 +212,7 @@ print(f"records moved by the shuffle: sort-merge {stats.shuffled}; broadcast 0, 
 records moved by the shuffle: sort-merge 20500; broadcast 0, but it copied the 500-row table to 4 map tasks = 2000 records
 ```
 
-All four strategies return exactly the same set of joined rows. The difference is in what they move: sort-merge shuffles both tables, broadcast moves nothing through a shuffle but copies the small table to every map task, so it wins when the small table is small relative to the large one and the number of map tasks. In a real cluster with thousands of map tasks and a table of a few hundred megabytes the copy is still usually far cheaper than shuffling terabytes of events.
+All four strategies return exactly the same set of joined rows. The difference is in what they move: sort-merge shuffles both tables, broadcast moves nothing through a shuffle but copies the small table to every map task, so it wins when copying the small table to every map task (small x number of map tasks records) is much less than shuffling both tables (small + large records). In a real cluster with thousands of map tasks and a table of a few hundred megabytes the copy is still usually far cheaper than shuffling terabytes of events.
 
 ### Step 5: a hot key, and salting
 
@@ -257,11 +257,11 @@ print("after losing partition 1, same result:", ds.collect() == result, "| extra
 
 ```text
 stages: [['source', 'flat_map', 'map'], ['reduce_by_key']]
-distinct keys: 511 | records shuffled after map-side combining: 2044 | tasks run: 16
-after losing partition 1, same result: True | extra tasks: 4
+distinct keys: 511 | records shuffled after map-side combining: 2044 | tasks run: 8
+after losing partition 1, same result: True | extra tasks: 2
 ```
 
-Three narrow steps (read, split into words, make pairs) fuse into one stage and a single pass over each partition; only `reduce_by_key` starts a second stage. The shuffle moved far fewer records than the number of words because each partition combined its pairs first. After the simulated failure, one extra task was needed per level of the lineage for the lost partition, not a rerun of the whole job.
+Three narrow steps (read, split into words, make pairs) fuse into one stage and a single pass over each partition; only `reduce_by_key` starts a second stage. The shuffle moved far fewer records than the number of words because each partition combined its pairs first. The eight tasks are four fused map-stage tasks (read, split and pair up in one pass) and four reduce tasks. After the simulated failure, two extra tasks were needed: one map-stage task to rebuild the lost partition from its lineage and one reduce task, not a rerun of the whole job.
 
 How much does skipping the intermediate files save? Take a three-step analysis: count words, group words by their count, then count how many words have each count. As three MapReduce jobs, each job's output is written to the distributed file system and read by the next. As one dataflow, only the final result is written.
 
@@ -332,7 +332,7 @@ All three agree. For a dataset that fits on one machine, DuckDB or pandas will b
 
 ## Common mistakes
 
-1. **A combiner that changes the answer.** Averaging averages, or using a combiner for a non-associative operation, gives a result that depends on how the input was split. Combine sufficient statistics (sum and count) instead.
+1. **A combiner that changes the answer.** Averaging averages, or using a combiner for an operation that is not associative and commutative, gives a result that depends on how the input was split. Combine sufficient statistics (sum and count) instead.
 2. **Ignoring skew.** A job that "uses 200 reducers" but whose key is `country` or `user_id` of a power user has one reducer doing most of the work and 199 idle. Look at the per-task times, not just the total.
 3. **A non-deterministic operator inside a job that relies on recomputation.** Unseeded randomness, `now()`, or hash iteration order in a map or reduce step makes a retried task produce different output from the first try. Seed random generators by record, use a processing date passed as a parameter, and sort before emitting.
 4. **Joining with the large table on the buffered side.** In the sort-merge join the left records of a key are held in memory. If the side that is sent first has many records per key (many events per user), the reducer may run out of memory; send the small or deduplicated side first.

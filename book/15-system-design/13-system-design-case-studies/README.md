@@ -4,7 +4,7 @@
 >
 > You will be able to: design a URL shortener, a rate limiter, a news feed and a search autocomplete from requirements to bottlenecks, and back each key decision with a number you computed or a simulation you ran.
 
-**Origin.** These four problems are the standard warm-ups of system design interviews and of Kleppmann's book, which uses Twitter's home timeline as its running example of load ([Kleppmann 2017](#references), ch. 1). The building blocks are older: the token bucket comes from network traffic shaping in the 1980s ([Turner 1986](#references)), and the trie (prefix tree) from de la Briandais (1959) and Fredkin (1960), who named it after re*trie*val ([Fredkin 1960](#references)).
+**Origin.** These four problems are standard warm-ups of system design interviews ([Xu 2020](#references)); Kleppmann's book uses the home timeline as its running example of load ([Kleppmann 2017](#references), ch. 1). The building blocks are older: the token bucket descends from the leaky bucket of 1980s network traffic policing ([Turner 1986](#references)), and the trie (prefix tree) from de la Briandais (1959) and Fredkin (1960), who named it after re*trie*val ([Fredkin 1960](#references)).
 
 ## Why this matters
 
@@ -15,7 +15,7 @@ A team ships a model behind an HTTP endpoint. A single client's retry loop sends
 Each case study follows the method of [15.11](../11-system-design-method/README.md), restated here in one line per step:
 
 1. **Requirements.** What must it do (functional) and how well (latency, availability, scale: non-functional)?
-2. **Estimates.** Requests per second, storage, read/write ratio. One significant figure is enough.
+2. **Estimates.** Requests per second, storage, read/write ratio. Two significant figures are enough.
 3. **API and data model.** The calls clients make and what is stored.
 4. **High-level design.** Boxes and arrows, one path per request type.
 5. **Deep dive.** The one or two parts that are actually hard.
@@ -54,7 +54,7 @@ Code length: with 62 symbols (0-9, a-z, A-Z), k characters give 62ᵏ codes. 62�
 P(no collision) = (1 − 1/N)(1 − 2/N)···(1 − (n−1)/N)  ≈  exp(−n(n−1) / (2N))
 ```
 
-With N = 62⁷ and n = 10⁶ links: n² / 2N ≈ 10¹² / 7.04 × 10¹² ≈ 0.142, so P(collision) ≈ 1 − e^−0.142 ≈ 0.13. Collisions are certain long before the space fills, so a hash-based design must detect them (check the store before inserting) and retry with a salt.
+With N = 62⁷ and n = 10⁶ links: n² / 2N ≈ 10¹² / 7.04 × 10¹² ≈ 0.142, so P(collision) ≈ 1 − e^−0.142 ≈ 0.13. Collisions are likely long before the space fills (13% at a million links, near certain at ten million), so a hash-based design must detect them (check the store before inserting) and retry with a salt.
 
 ### Rate limiting in windows
 
@@ -157,7 +157,7 @@ Deep-dive decisions that the code does not show:
 
 - **301 or 302.** A 301 (moved permanently) is cached by browsers, so repeat clicks never reach you: less load, no click analytics. A 302 (found, temporary) sends every click through you. Pick 302 if analytics matter.
 - **Caching.** Link popularity is heavy-tailed, so a cache holding a small fraction of codes serves most reads. 11,600 reads/s fit on a few servers; the cache is for latency and headroom.
-- **Partitioning.** 36.5 TB does not fit on one machine; hash-partition by code ([15.6](../06-partitioning/README.md)). Lookups are by exact key, so hash partitioning loses nothing.
+- **Partitioning.** 36.5 TB, about 110 TB with three replicas, is more than one machine should hold; hash-partition by code ([15.6](../06-partitioning/README.md)). Lookups are by exact key, so hash partitioning loses nothing.
 
 ### Step 2: rate limiters and the boundary burst
 
@@ -194,7 +194,7 @@ sliding counter: allowed 10, most in any 60 s window: 10
    token bucket: allowed 10, most in any 60 s window: 10
 ```
 
-The fixed window let through 20 requests in two seconds: the window reset at t = 60. Now a long, irregular stream (Poisson arrivals at 0.5 requests per second, five times the allowed rate):
+The fixed window let through 20 requests in two seconds: the window reset at t = 60. Now a long, irregular stream (Poisson arrivals at 0.5 requests per second, three times the allowed rate):
 
 ```python
 import numpy as np
@@ -223,7 +223,7 @@ Deep-dive decisions:
 
 - **Where the counters live.** With many API servers, counters must be shared (an in-memory store such as Redis, with an atomic increment), or each server enforces 1/n of the limit and accepts some error.
 - **What to return.** HTTP 429 Too Many Requests with a Retry-After header, so well-behaved clients back off.
-- **Cost-based limits.** An LLM endpoint should limit tokens, not only requests: call `TokenBucket.allow(t, cost=n_tokens)`, so one 100,000-token request spends as much budget as 100 small ones.
+- **Cost-based limits.** An LLM endpoint should limit tokens, not only requests: call `TokenBucket.allow(t, cost=n_tokens)`, so one 100,000-token request spends as much budget as 100 requests of 1,000 tokens.
 
 ### Step 3: the news feed, three ways
 

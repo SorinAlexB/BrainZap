@@ -212,7 +212,7 @@ true rate in test 0.0190
 downsampled model: mean prob 0.1668, after prior correction 0.0191
 ```
 
-Two lessons. First, all three remedies move the decision boundary, not the model's ability to rank: average precision barely changes (0.592 to 0.594) while recall jumps from 0.40 to 0.91 and precision falls from 0.77 to 0.15. Rebalancing is a choice of operating point, so pick the threshold by the cost of each error, and compare against a [heuristic benchmark](#pattern-28-heuristic-benchmark-in-one-line). Second, the rebalanced models' probabilities are inflated by a factor you can compute: the mean predicted probability 0.167 is far above the true rate 0.019, and the prior correction of the derivation above brings it back to 0.019. Downsampling throws data away (here, 98% of the majority class); upsampling and weights keep it but make training slower or noisier.
+Two lessons. First, all three remedies mostly move the decision boundary rather than the model's ability to rank: the ranking barely changes (average precision 0.592 to 0.594) while recall jumps from 0.40 to 0.91 and precision falls from 0.77 to 0.15. Rebalancing is a choice of operating point, so pick the threshold by the cost of each error, and compare against a [heuristic benchmark](#pattern-28-heuristic-benchmark-in-one-line). Second, the rebalanced models' probabilities are inflated by a factor you can compute: the mean predicted probability 0.167 is far above the true rate 0.019, and the prior correction of the derivation above brings it back to 0.019. Downsampling throws data away (here, 98% of the majority class); upsampling and weights keep it but make training slower or noisier.
 
 ### Pattern 12: Checkpoints
 
@@ -350,13 +350,13 @@ print("unpinned client:", registry.predict(3, "req5"))
 ```
 
 ```text
-{'v1': 0.897, 'v2': 0.103}
+{'v1': 0.901, 'v2': 0.099}
 same request id, same version: True
 pinned client: ('v1', 6)
 unpinned client: ('v1', 6)
 ```
 
-Hashing the request id makes the split deterministic, so one user does not flip between versions across requests when the id is a user id. Compare outcomes between versions to decide on promotion, and keep the old version until no client pins it. [14.9](../../14-ml-production/09-mlops-pipelines-and-ci-cd/README.md) covers canary and shadow deployments, which build on this.
+Hashing the request id makes the split deterministic (the hash carries its own salt, "route:", so that traffic assignment is independent of the data split of Pattern 22: with the same unsalted hash, the users routed to the new version would be exactly the users with the lowest split percentiles, all in training), so one user does not flip between versions across requests when the id is a user id. Compare outcomes between versions to decide on promotion, and keep the old version until no client pins it. [14.9](../../14-ml-production/09-mlops-pipelines-and-ci-cd/README.md) covers canary and shadow deployments, which build on this.
 
 ### Pattern 28: Heuristic Benchmark in one line
 
@@ -411,7 +411,7 @@ x*y feature gives accuracy 1.0
 
 - The catalogue has 30 patterns in six groups: data representation, problem representation, model training, resilient serving, reproducibility, responsible AI. Each names a problem, a solution and a trade-off.
 - Hashed Feature buckets a fixed hash of the value: no vocabulary, unseen values handled, collisions with probability 1 − (1 − 1/B)^(n−1). Embeddings map high-cardinality inputs to a few learned numbers. A Feature Cross gives each combination its own weight, at multiplicative cost.
-- Rebalancing changes the operating point, not the ranking, and distorts probabilities by a known constant odds factor.
+- Rebalancing mostly changes the operating point (the ranking barely changes), and distorts probabilities by a known constant odds factor.
 - Checkpoints must store weights, optimizer state, step and RNG state to resume exactly. Transform ships the training-time statistics with the model.
 - Repeatable Splitting hashes a key; Feature Stores join by point in time; Model Versioning routes traffic by version and lets clients pin one.
 

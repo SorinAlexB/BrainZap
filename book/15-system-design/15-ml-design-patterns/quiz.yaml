@@ -1,30 +1,30 @@
 # Self-check for chapter 15.15. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why must a hashed feature use a fixed hash algorithm instead of Python's built-in hash()?"
-    choices: ["The built-in hash of a string changes between processes, so training and serving would disagree", "The built-in hash is too slow", "The built-in hash cannot return small numbers", "The built-in hash has too many collisions"]
+    choices: ["The built-in string hash changes between processes", "The built-in string hash is too slow", "The built-in string hash cannot return small numbers", "The built-in string hash has too many collisions"]
     answer: 0
-    why: "String hashing in Python is salted per process. Features must be the same wherever the model is trained or served."
+    why: "String hashing in Python is salted per process, so training and serving would disagree. Features must be the same wherever the model is trained or served."
   - q: "1,000 distinct values are hashed into 1,000 buckets. About what fraction of values share a bucket with at least one other value?"
     choices: ["0.1%", "About 10%", "100%", "About 63%"]
     answer: 3
     why: "1 - (1 - 1/1000)^999 is about 1 - 1/e = 0.63. Many buckets stay empty while others hold several values."
   - q: "A label is the XOR of two binary features. Why does adding a feature cross help a linear model?"
-    choices: ["It lowers the learning rate", "It removes noise from the label", "It gives each combination of the two features its own weight, which an additive score cannot do", "It makes the data linearly separable by scaling"]
+    choices: ["It lowers the effective learning rate", "It removes noise from the label", "It gives each combination of the two features its own weight", "It makes the data linearly separable by scaling"]
     answer: 2
-    why: "An additive score w1*a + w2*b cannot represent XOR. A column that is 1 for exactly one combination can."
+    why: "Each combination gets its own weight, which an additive score cannot do: an additive score w1*a + w2*b cannot represent XOR. A column that is 1 for exactly one combination can."
   - q: "You downsample the majority class to a 50/50 training set. What happens to the model's predicted probabilities on real data?"
     choices: ["They stay calibrated", "They are inflated: the odds are multiplied by a constant factor", "They become exactly 0 or 1", "They are halved"]
     answer: 1
     why: "Resampling changes the prior. By Bayes' rule the odds of the positive class are multiplied by a known constant, which you can divide out."
   - q: "After rebalancing, average precision on an untouched test set barely changes but recall jumps. What does this show?"
-    choices: ["Rebalancing mainly moves the operating point along the same ranking", "The model learned much better features", "The test set leaked", "Average precision is broken for imbalanced data"]
+    choices: ["Rebalancing mostly moves the operating point", "The model learned much better features", "The test set leaked into training", "Average precision breaks on imbalanced data"]
     answer: 0
-    why: "Average precision depends only on the ranking. Recall at a fixed 0.5 threshold changes because the scores shifted upward."
+    why: "Average precision depends only on the ranking, which barely changes. Recall at a fixed 0.5 threshold changes because the scores shifted upward."
   - q: "You checkpoint only the weights of a model trained with momentum and shuffled batches, then resume. What is wrong?"
-    choices: ["Nothing, weights are the model", "The run will not match an uninterrupted run, because momentum and data-order state were lost", "The checkpoint file is too small to load", "Training cannot resume at all"]
+    choices: ["Nothing, weights are the model", "The run will not match an uninterrupted run", "The checkpoint is too small to load", "Training cannot resume at all"]
     answer: 1
-    why: "The model is usable, but optimizer state and RNG state shape the later updates. Exact resumption needs them."
-  - q: "Why recompute the mean and standard deviation at serving time is a bug when using a Transform pattern?"
+    why: "Momentum and data-order state were lost. The model is usable, but optimizer state and RNG state shape the later updates. Exact resumption needs them."
+  - q: "Why is recomputing the mean and standard deviation at serving time a bug?"
     choices: ["It is slower", "Means cannot be computed on one row", "The statistics of one request differ from the training statistics the model expects", "It changes the model weights"]
     answer: 2
     why: "The model learned on inputs standardised with training statistics. They must be stored and reused."

@@ -5,7 +5,7 @@ quiz:
     answer: 1
     why: "Six characters give fewer codes than links. Seven give 48 times more than needed, which leaves room to grow."
   - q: "You mint 7-character codes by truncating a hash of the URL. Roughly when do collisions become likely?"
-    choices: ["Only when the 3.5 x 10^12 codes are nearly used up", "Never, because SHA-256 has no known collisions", "After exactly half the codes are used", "Around the square root of the space, a few million links"]
+    choices: ["Only when nearly all 3.5 x 10^12 codes are used", "Never, because SHA-256 has no known collisions", "After exactly half the codes are used", "Near the square root of the space: millions of links"]
     answer: 3
     why: "The birthday bound: with N codes, n random picks collide with probability about 1 - exp(-n^2 / 2N), which is 13% at a million links. SHA-256 being collision resistant does not help once you keep only 7 characters."
   - q: "A fixed-window limiter allows 100 requests per minute. What is the most it can allow in some 2-second span?"
@@ -25,9 +25,9 @@ quiz:
     answer: 0
     why: "Push makes the frequent operation (reads) cheap; excluding celebrities from push caps the cost of a single post. This is the hybrid Twitter moved to."
   - q: "Why does a top-k cache per trie node stay exact when counts only increase?"
-    choices: ["Any word outside a node's top k is beaten by k words whose counts did not drop, so only the updated word can enter the list", "Because the trie is sorted", "Because k is small", "It does not; the cache must be rebuilt after every insert"]
+    choices: ["The new top k comes from the old top k plus the updated word", "Because the trie is kept sorted", "Because k is small, so errors are rare", "It does not; the cache is rebuilt after every insert"]
     answer: 0
-    why: "The new top k is among the old top k plus the updated word. With decreasing counts (for example time decay) this argument fails and the cache must be rebuilt."
+    why: "Any word outside a node's top k is beaten by k words whose counts did not drop, so only the updated word can enter the list. With decreasing counts (for example time decay) this argument fails and the cache must be rebuilt."
 cards:
   - front: "Six steps of a system design"
     back: "Requirements, estimates, API and data model, high-level design, deep dive, bottlenecks and trade-offs."

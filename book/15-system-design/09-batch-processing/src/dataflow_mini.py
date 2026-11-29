@@ -4,8 +4,8 @@ A `Dataset` is a list of partitions plus a recipe (its lineage): which parent it
 came from and which function to apply. Nothing is computed until `collect`.
 Narrow steps (map, filter, flat_map) work partition by partition and are fused
 into one stage; a wide step (`reduce_by_key`) needs a shuffle and starts a new
-stage. A lost partition is recomputed from its lineage; `tasks` counts how many
-partition computations that takes.
+stage. A lost partition is recomputed from its lineage; `tasks` counts tasks,
+where a fused chain of narrow steps is one task per partition (like a Spark stage).
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class Dataset:
     def __init__(self, n_parts: int, kind: str, parent: Dataset | None = None, fn: Callable | None = None,
                  source: list[list[Any]] | None = None, name: str = ""):
         self.n_parts, self.kind, self.parent, self.fn, self.source, self.name = n_parts, kind, parent, fn, source, name
-        self.tasks = 0                               # partition computations performed on this node
+        self.tasks = 0                               # tasks started at this node; fused narrow steps count once
         self.cache: dict[int, list[Any]] = {}
         self.shuffled = 0                            # records moved by a wide step (counted when it runs)
 
@@ -46,14 +46,16 @@ class Dataset:
         return ds
 
     # ----- execution -----
-    def partition(self, i: int, use_cache: bool = True) -> list[Any]:
+    def partition(self, i: int, use_cache: bool = True, fused: bool = False) -> list[Any]:
+        """Compute partition i. `fused` means a narrow child is already running inside this task."""
         if use_cache and i in self.cache:
             return self.cache[i]
-        self.tasks += 1
+        if not fused:
+            self.tasks += 1                          # one task per partition per stage, not per operator
         if self.kind == "source":
             rows = list(self.source[i])              # type: ignore[index]
         elif self.kind == "narrow":
-            rows = self.fn(self.parent.partition(i, use_cache))    # type: ignore[union-attr, misc]
+            rows = self.fn(self.parent.partition(i, use_cache, fused=True))    # type: ignore[union-attr, misc]
         else:
             rows = self._shuffle_partition(i, use_cache)
         if use_cache:
