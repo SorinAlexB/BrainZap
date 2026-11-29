@@ -24,6 +24,7 @@ BOOK_IMPORT_NAMES = {
     "nbformat": "nbformat", "nbclient": "nbclient", "ipykernel": "ipykernel",
     "scipy": "scipy", "sympy": "sympy", "statsmodels": "statsmodels",
     "torch": "torch", "duckdb": "duckdb", "networkx": "networkx", "pyarrow": "pyarrow",
+    "jsonschema": "jsonschema",
 }
 
 
