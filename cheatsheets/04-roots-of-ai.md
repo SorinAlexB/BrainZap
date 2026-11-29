@@ -4,7 +4,7 @@ Classical AI: search, games, logic, planning, rules, evolution. Only 4.1 and 4.2
 
 ## Key ideas and formulas
 - **Search problem**: initial state, actions, transition model, goal test, action costs. All search algorithms share one loop and differ in which frontier node comes out next: FIFO gives BFS, lowest g(n) gives UCS, LIFO gives DFS.
-- **A\***: expand the smallest f(n) = g(n) + h(n); UCS uses g alone, greedy best-first h alone. Admissible: h never overestimates (first goal removed is optimal). Consistent: h(n) ≤ c(n, a, n′) + h(n′) (no state is reopened). Weighted A\* (f = g + w·h) gives a cost bound of w·C\*.
+- **A\***: expand the smallest f(n) = g(n) + h(n); UCS uses g alone, greedy best-first h alone. Admissible: h never overestimates (optimal for tree search; graph search with a closed set needs consistency). Consistent: h(n) ≤ c(n, a, n′) + h(n′) (no state is reopened). Weighted A\* (f = g + w·h) gives a cost bound of w·C\*.
 - **Minimax and alpha-beta**: cut a branch when α ≥ β; with perfect ordering alpha-beta evaluates b^⌈d/2⌉ + b^⌊d/2⌋ − 1 leaves instead of bᵈ.
 - **UCB1**: mean + c·√(ln n / nⱼ). MCTS = selection, expansion, simulation, backpropagation; play the most-visited root move.
 - **CSP**: variables, domains, constraints; MRV picks the variable, LCV orders values; AC-3 is O(c·d³); tree-structured CSPs solve in O(n·d²).

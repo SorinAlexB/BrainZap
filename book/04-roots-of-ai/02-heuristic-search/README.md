@@ -239,7 +239,7 @@ A*: cost 22, expanded 56
 ###################
 ```
 
-Greedy search runs into the cup (h shrinks as it goes right), backs out, and then wades straight through the mud because h ignores cost: 38 seconds. UCS and A* both find a 22-second route, but A* expands 56 nodes against 91. Greedy expands the fewest, and on harder problems the gap in solution quality grows (next step).
+Greedy search runs into the cup (h shrinks as it goes right), backs out, and then wades straight through the mud because h ignores cost: 38 seconds. UCS and A* both find a 22-second route, but A* expands 56 nodes against 91. Greedy expands the fewest (the drawing shows only the final path, which never enters the cup; the 54 expanded nodes include it), and on harder problems the gap in solution quality grows (next step).
 
 ### Step 4: the 8-puzzle, three ways
 
@@ -281,7 +281,7 @@ Expected output:
  20 |   46443    2307     252 |   1.63  1.38  1.21 | 38.0
 ```
 
-Read it row by row. All three searches return the same optimal length d. The effective branching factor stays around 1.6 to 1.8 for UCS, 1.1 to 1.4 with h₁ and 1.0 to 1.2 with h₂, and because work grows like (b\*)ᵈ these small differences compound: at d = 20, h₂ expands 184 times fewer nodes than UCS and 9 times fewer than h₁, as dominance predicts. Greedy search with h₂ is faster still, but its solutions are on average about twice as long as necessary.
+Read it row by row. All three searches return the same optimal length d. The effective branching factor stays around 1.6 to 1.8 for UCS, 1.1 to 1.4 with h₁ and 1.0 to 1.2 with h₂, and because work grows like (b\*)ᵈ these small differences compound: at d = 20, h₂ expands 184 times fewer nodes than UCS and 9 times fewer than h₁, as dominance predicts. Greedy search with h₂ is faster still, but its solutions are near-optimal on the shallow puzzles but about twice as long as necessary at depths 16 and 20.
 
 ### Step 5: check the answer and the heuristic
 

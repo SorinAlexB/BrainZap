@@ -13,19 +13,19 @@ quiz:
     answer: 2
     why: "KB |= alpha exactly when KB & ~alpha has no model; resolution derives the empty clause from it."
   - q: "Resolving the clauses (A | B) and (~A | C) gives which clause?"
-    choices: ["A | ~A", "B & C", "The empty clause", "B | C"]
+    choices: ["C", "B & C", "The empty clause", "B | C"]
     answer: 3
-    why: "A and ~A are the complementary pair; the rest of both clauses is joined. Resolving on one pair at a time is a standard slip: A | ~A is a tautology, not a useful resolvent."
+    why: "A and ~A are the complementary pair; the rest of both clauses is joined. Resolve on exactly one complementary pair: resolving (A | B) with (~A | ~B) on both pairs at once would wrongly give the empty clause."
   - q: "Your rules cannot prove 'ice' from the facts. Which conclusion is justified?"
-    choices: ["KB entails ~ice", "KB does not entail ice, and may entail neither ice nor ~ice", "ice is false in the real world", "The rules are inconsistent"]
+    choices: ["KB entails ~ice, so ice is false", "KB does not entail ice; ~ice may not follow either", "ice must be false, as the rules cannot show it", "The rules in the KB are inconsistent"]
     answer: 1
     why: "Failing to derive a fact only shows that the KB does not entail it. Treating that as falsehood is the closed-world assumption, which databases and Prolog adopt on purpose and logic does not."
   - q: "Why is forward chaining over definite clauses linear in the size of the knowledge base?"
-    choices: ["It skips rules that look irrelevant", "Each rule keeps a count of unknown premises and each symbol is processed once", "It uses a truth table of size n", "It only handles rules with one premise"]
+    choices: ["It skips rules that look irrelevant to the query", "Rule counters of unknown premises; each symbol handled once", "It builds a truth table whose size is only n", "It only handles rules that have one premise each"]
     answer: 1
     why: "When a symbol becomes known it decrements the counters of the rules that mention it, once. A rule fires when its counter reaches zero."
   - q: "What does first-order logic add over propositional logic that makes entailment only semidecidable?"
-    choices: ["Quantifiers, predicates and function symbols over possibly infinite domains", "Negation", "More connectives", "Larger truth tables"]
+    choices: ["Quantifiers and function symbols over unbounded domains", "Negation, which propositional logic lacks", "More connectives, such as XOR and NAND", "Truth tables with far more rows to enumerate"]
     answer: 0
     why: "With quantifiers and functions, the set of possible proofs is unbounded. A proof is found if one exists, but no procedure can always report that none exists."
 cards:
@@ -40,7 +40,7 @@ cards:
   - front: "Definite clause"
     back: "p1 & ... & pk => q: exactly one positive literal. Forward and backward chaining are complete for them."
   - front: "Forward vs backward chaining"
-    back: "Forward: data-driven, derives everything entailed. Backward: goal-driven, touches only rules relevant to the query."
+    back: "Forward: data-driven, derives every atomic fact the KB entails. Backward: goal-driven, touches only rules relevant to the query."
   - front: "Unification"
     back: "Finding a substitution of terms for variables that makes two expressions identical, e.g. Parent(x, bob) and Parent(ann, y) with {x/ann, y/bob}."
   - front: "Sound vs complete inference"

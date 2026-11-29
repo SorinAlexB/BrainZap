@@ -83,20 +83,20 @@ c(f) = min over actions a adding f of  1 + combine(c(p) for p in pre(a))
 
 - **h_max**(s) = max over goal facts g of c(g), with combine = max. It is **admissible**: an action cannot run before its slowest precondition holds, so c(f) never exceeds the true number of actions needed to make f true, and the goal needs at least its hardest fact. But it is weak: it takes the maximum over the goal facts, so it ignores all the work that the other goals need.
 - **h_add**(s) = sum over goal facts of c(g), with combine = sum. It counts shared actions several times, so it can overestimate (not admissible), but it separates good states from bad much better.
-- **h_FF**(s) is the number of distinct actions in a *relaxed plan* extracted by following, from each goal fact, the action that achieved it cheapest under h_add, down to facts already in s. It is the heuristic of the FF planner ([Hoffmann & Nebel 2001](#references)). Finding the *shortest* relaxed plan is NP-hard, which is why FF takes this greedy one ([Bylander 1994](#references)).
+- **h_FF**(s) is the number of distinct actions in a *relaxed plan* extracted by following, from each goal fact, the action that achieved it cheapest under h_add, down to facts already in s. It is the heuristic of the FF planner ([Hoffmann & Nebel 2001](#references)). The length of the *shortest* relaxed plan, written h⁺, is admissible but NP-hard to compute, which is why FF takes this greedy plan instead ([Bylander 1994](#references)).
 
 The idea of deriving heuristics from a relaxed version of the problem, rather than hand-crafting them as for the 8-puzzle, is what made domain-independent planners practical ([Bonet & Geffner 2001](#references)).
 
 ### Planning graphs
 
-A planning graph is a layered structure that over-approximates what is reachable. Layer P₀ holds the facts of s₀. Action layer A₀ holds every action whose preconditions are in P₀ (and not mutually exclusive), plus a **no-op** for every fact that just carries it forward. P₁ holds everything those actions add, and so on. Parallel steps cost one layer, so the graph is built in time polynomial in the problem size, unlike the state space.
+A planning graph is a layered structure that over-approximates what is reachable. Layer P₀ holds the facts of s₀. Action layer A₀ holds every action whose preconditions are in P₀ (and not mutually exclusive), plus a **no-op** for every fact that just carries it forward. P₁ holds everything those actions add, and so on. Each layer has at most as many facts and actions as the grounded problem, and the graph levels off within a polynomial number of layers, so it is built in time polynomial in the problem size, unlike the state space.
 
 What makes it informative is **mutual exclusion (mutex)**. Two actions in a layer are mutex if
 
 - **interference**: one deletes a precondition or an add effect of the other, or
 - **competing needs**: some precondition of one is mutex with some precondition of the other (in the previous layer).
 
-Two facts in a layer are mutex if *every* pair of actions that could produce them is mutex (and no single action produces both). Mutex facts cannot be true together in any reachable state. The layers grow monotonically in facts and shrink monotonically in mutex pairs, so the graph **levels off** after finitely many steps.
+Two facts in a layer are mutex if *every* pair of actions that could produce them is mutex (and no single action produces both). Mutex facts cannot be true together in any reachable state. The set of facts only grows from layer to layer, and a pair of facts that is not mutex at one layer is not mutex at any later layer, so once the fact set stops growing the mutex count can only fall and the graph **levels off** after finitely many steps.
 
 The first layer where all goal facts appear and no two of them are mutex is a **lower bound** on the number of parallel steps any plan needs; if the graph levels off without that, the goal is unreachable. Graphplan goes further: it searches backward through the graph from that layer to extract a plan, and extends the graph one layer at a time while that fails ([Blum & Furst 1997](#references)). We build the graph and read the bound, which is the part that matters for heuristics.
 

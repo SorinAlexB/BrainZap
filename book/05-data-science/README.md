@@ -7,7 +7,7 @@ This part is about working with real data before any model sees it. You learn pa
 - Load, filter, group, join and reshape tables with pandas, and avoid its common traps.
 - Find and handle missing values, duplicates, outliers and inconsistent types without leaking test information.
 - Explore a dataset systematically and draw charts that do not exaggerate or hide.
-- Create and encode features (scaling, categorical, cyclic, text-derived) inside a leakage-safe pipeline.
+- Create and encode features (scaling, categorical, hashed, cyclic) inside a leakage-safe pipeline.
 - Design and analyze an A/B test, including sample size, significance and the cost of peeking.
 
 ## Chapters
@@ -21,21 +21,21 @@ This part is about working with real data before any model sees it. You learn pa
 | 5.5 | [Feature engineering](05-feature-engineering/README.md) | Core | ~80 min |
 | 5.6 | [Experiment design and A/B testing](06-experiments-and-ab-testing/README.md) | Core | ~90 min |
 | 5.7 | [File formats and data pipelines](07-file-formats-and-pipelines/README.md) | Deep | ~75 min |
-| 5.8 | [Big data tools: DuckDB and Spark](08-big-data-tools/README.md) | Deep | ~80 min |
-| 5.9 | [Data quality and labeling](09-data-quality-and-labeling/README.md) | Deep | ~80 min |
+| 5.8 | [Big data tools: DuckDB and Spark](08-big-data-tools/README.md) | Deep | ~90 min |
+| 5.9 | [Data quality and labeling](09-data-quality-and-labeling/README.md) | Deep | ~90 min |
 
 Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (5.7, 5.8, 5.9); nothing in a Core chapter depends on them.
 
 ## Placement check
 
-This part assumes Part 1 (data structures, SQL), Part 3 (basic statistics) and Part 0 (Python). If you use pandas daily and have analyzed an A/B test, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
+This part assumes Part 1 (data structures, SQL), Part 3 (basic statistics) and Part 0 (Python). If you use pandas daily and have analyzed an A/B test, take [placement.yaml](placement.yaml) (10 questions on the content of this part, no preparation, answers are 0-based indexes) before reading:
 
-- **8 or more right:** read 5.6 anyway if power, sample-size planning or sequential peeking are new, then take the checkpoint. The `why` of a missed question names the chapter that covers it.
+- **8 or more right:** skim the `why` of the questions you missed, then take the checkpoint.
 - **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (10 questions covering the Core chapters) from memory. With 8 or more right, go on to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions) from memory. Questions 1-9 cover the Core chapters and questions 10-12 cover one Deep chapter each, marked "(Deep track)". On the Fast track, 7 or more of questions 1-9 is a pass. If you read the whole part, 10 or more of 12 is a pass. Then go on to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

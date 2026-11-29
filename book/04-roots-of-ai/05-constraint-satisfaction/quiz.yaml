@@ -1,15 +1,15 @@
 # Self-check for chapter 4.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Three regions are mutually adjacent and only two colours are available. What does AC-3 report?"
-    choices: ["Success with no values removed, although no solution exists", "Failure: some domain becomes empty", "It removes one colour from each region", "It finds the solution"]
+    choices: ["Success with no values removed, though no solution exists", "Failure, because some domain becomes empty", "Success after removing one colour from each region", "A complete valid colouring of the three regions"]
     answer: 0
     why: "Each arc (X, Y) is consistent: whatever colour X has, Y can take the other. The contradiction involves all three variables, which pairwise arc consistency cannot see."
   - q: "Why does MRV choose the variable with the FEWEST remaining values, while LCV tries the value that leaves the MOST options?"
-    choices: ["They are inconsistent; one of them is a mistake", "MRV is for map colouring and LCV for Sudoku", "Both minimise the number of constraint checks per node", "Every variable must be assigned eventually, so meet failures early; but only one value per variable is needed, so try the most promising first"]
+    choices: ["They contradict each other, so one is a mistake", "MRV suits map colouring and LCV suits Sudoku", "Both aim to minimise constraint checks per node", "Fail early on variables, but try the likeliest value first"]
     answer: 3
     why: "Fail-first for variables prunes dead branches near the top of the tree; succeed-first for values makes it likelier the first branch tried contains a solution."
   - q: "When REVISE(X, Y) deletes a value from D(X), which arcs does AC-3 put back on the queue?"
-    choices: ["(X, Z) for every neighbour Z of X", "(Z, X) for every neighbour Z of X except Y", "Every arc in the problem", "None: each arc is processed once"]
+    choices: ["(X, Z) for every neighbour Z of X", "(Z, X) for every neighbour Z of X except Y", "Every arc in the whole problem again", "None, since each arc is processed only once"]
     answer: 1
     why: "A value of Z may have relied on the deleted value of X as its only support, so the arcs into X must be rechecked. (Y, X) is skipped because the deleted x had no support in Y, so no value of Y relied on it."
   - q: "What is the worst-case running time of AC-3 with c binary constraints and domains of size at most d?"
@@ -17,11 +17,11 @@ quiz:
     answer: 2
     why: "An arc (Z, X) is re-queued only when X loses a value, so at most d times; each of the 2c arcs costs O(d^2) per REVISE."
   - q: "Min-conflicts runs for a million steps on a CSP without finding a solution. What can you conclude?"
-    choices: ["The CSP has no solution", "Nothing definite: local search is incomplete and cannot prove unsatisfiability", "The domains are too small", "Arc consistency would also fail"]
+    choices: ["The CSP has no solution at all", "Nothing definite, as local search cannot prove there is none", "The domains are too small to hold a solution", "Arc consistency would also report failure"]
     answer: 1
     why: "Min-conflicts can cycle or get stuck in local minima. Only a complete method such as backtracking can prove there is no solution."
   - q: "With our MRV rule (count values consistent with the current assignment), adding forward checking left the number of assignments on the hard Sudoku unchanged. Why?"
-    choices: ["MRV picks a variable with zero legal values as soon as one exists, so it finds the same dead ends one step later; the search tree is the same", "Forward checking was not running", "Sudoku constraints are not binary", "Forward checking only helps with LCV"]
+    choices: ["MRV already finds the same empty domain, one step later", "Forward checking was not switched on in that run", "Sudoku constraints are not binary, so it is skipped", "Forward checking only helps when combined with LCV"]
     answer: 0
     why: "Forward checking detects an emptied domain right after the assignment; MRV detects the same variable when choosing the next one. The two differ in cost per node, not in the tree explored."
 cards:

@@ -57,7 +57,7 @@ Dividing by n − 1 instead of n makes s² an unbiased estimate of the populatio
 g₁ = m₃ / m₂^(3/2),   where m_k = (1/n) Σ (xᵢ − x̄)^k
 ```
 
-g₁ > 0 means a long right tail (mean > median, typical of incomes, counts, waiting times); g₁ < 0 a long left tail; |g₁| < 0.5 is roughly symmetric.
+g₁ > 0 means a long right tail (usually with mean > median, typical of incomes, counts, waiting times); g₁ < 0 a long left tail; |g₁| < 0.5 is roughly symmetric.
 
 **Association between two numeric columns.**
 

@@ -5,7 +5,7 @@ quiz:
     answer: 1
     why: "UCS expands nodes in order of path cost g(n). BFS and IDS minimise the number of moves, which is the same thing only when every move costs the same; in the chapter's maze they return the 8-move, 36-second route."
   - q: "Why does uniform-cost search test for the goal when a node is taken out of the priority queue, not when it is generated?"
-    choices: ["It is faster that way", "Python's heapq requires it", "A cheaper path to the goal may still be under construction when the goal is first generated", "To avoid revisiting states"]
+    choices: ["Python's heapq only exposes a node once it is popped", "Testing at generation would count the goal twice", "A cheaper path to the goal may not have been found yet", "Testing at removal avoids revisiting states"]
     answer: 2
     why: "When a goal node is removed, every remaining node costs at least as much, and costs only grow along a path, so no cheaper route can appear. A goal generated earlier may sit behind cheaper nodes still being extended."
   - q: "With branching factor b = 10 and the shallowest goal at depth d = 8, which search needs the least memory while still finding the fewest-move solution?"
@@ -17,15 +17,15 @@ quiz:
     answer: 0
     why: "The bottom layer dominates; the ratio tends to b/(b-1) = 10/9. Only for small b (b = 2 gives about double) is the overhead large."
   - q: "A robot vacuum is rewarded each time it runs its suction motor. What is wrong with this performance measure?"
-    choices: ["Nothing; suction is what cleans", "It measures the agent's behaviour instead of the state of the environment, so the agent can score without cleaning", "It is not observable", "It makes the environment stochastic"]
+    choices: ["Nothing, because running the motor is what cleans the floor", "It rewards the motor's activity instead of the state of the floor", "It cannot be computed from anything the agent senses", "It turns the environment from deterministic into stochastic"]
     answer: 1
     why: "A rational agent maximises the measure it is given. Measure what you want (a clean floor), not how you expect it to be achieved."
   - q: "An 8-puzzle position has an odd number of inversions and the goal has zero. What will breadth-first search do?"
-    choices: ["Find a solution of odd length", "Find a solution of at most 31 moves", "Exhaust all 181,440 states reachable from the start and report failure", "Loop forever"]
+    choices: ["Find a solution with an odd number of moves", "Find a solution of at most 31 moves, the puzzle's maximum", "Visit the half of the states it can reach, then report failure", "Run forever, re-queuing the goal state again and again"]
     answer: 2
     why: "Moves preserve inversion parity, so the goal is unreachable. With a reached set BFS stops after visiting the start's half of the space."
   - q: "In this chapter's code, what makes depth-first search different from breadth-first search?"
-    choices: ["DFS uses heuristics", "DFS needs action costs", "DFS cannot handle the 8-puzzle", "Only the frontier: a stack instead of a queue (plus cycle checking instead of a reached set)"]
+    choices: ["DFS uses a heuristic to pick the next node", "DFS needs every action to have the same cost", "DFS keeps a reached set but no frontier", "Mainly its frontier: a stack in place of a queue"]
     answer: 3
     why: "All the algorithms share the same loop. The data structure that decides which node comes out next defines the algorithm."
 cards:

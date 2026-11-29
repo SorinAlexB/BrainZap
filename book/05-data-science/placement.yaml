@@ -1,43 +1,43 @@
 # Placement check for Part 5. Take it before reading the part. `answer` is the 0-based index.
-# 8 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+# 8 or more right: skim the `why` of the questions you missed, then take checkpoint.yaml. Fewer than 8: read the part.
 quiz:
-  - q: "Which is true of [1, 2, 3, 4, 100]?"
-    choices: ["The median is 22 and the mean is 3", "Both are 3", "The median is 3 and the mean is 22", "Both are 22"]
+  - q: "A DataFrame has the default index 0, 1, 2, ... What do df.loc[2:5] and df.iloc[2:5] return, in rows?"
+    choices: ["3 rows and 3 rows", "4 rows and 4 rows", "4 rows and 3 rows", "3 rows and 4 rows"]
     answer: 2
-    why: "The mean is pulled by the outlier, the median is not. 3.4 and 5.3."
-  - q: "A LEFT JOIN of table A to table B returns:"
-    choices: ["Every row of A, with B's columns filled or NULL", "Every row of B", "The Cartesian product", "Only rows with a match in both"]
-    answer: 0
-    why: "Unmatched rows of A are kept with NULLs. 1.8."
-  - q: "A metric goes from 80 to 100. What is the percentage change, and what change takes 100 back to 80?"
-    choices: ["+20% and -20%", "+25% and -20%", "+25% and -25%", "+20% and -25%"]
-    answer: 1
-    why: "100/80 = 1.25 and 80/100 = 0.8. Percentage changes are not symmetric."
-  - q: "Two variables have correlation r = 0.8. What follows?"
-    choices: ["The relationship is non-linear", "One causes the other", "80% of the variance is shared", "They move together linearly, but this alone does not show that one causes the other"]
+    why: "Label slices with .loc include the end label (rows 2, 3, 4, 5); position slices with .iloc exclude the end (rows 2, 3, 4). 5.1."
+  - q: "High earners leave the income field blank more often than other customers. Which missing-data mechanism is this?"
+    choices: ["Missing completely at random", "Missing at random given plan", "Missing not at random", "Structurally missing"]
+    answer: 2
+    why: "The chance of being missing depends on the missing value itself (MNAR), so no method using only the observed data fully corrects it. 5.2."
+  - q: "20% of a numeric column is missing completely at random and is filled with the mean of the observed values. What happens to the column's variance?"
+    choices: ["It stays the same", "It grows by about 20%", "It drops to zero", "It shrinks to about 80% of its old value"]
     answer: 3
-    why: "Correlation measures linear association; causal claims need design or assumptions. 3.4 and 3.15."
-  - q: "40 of 100 mobile users and 10 of 100 desktop users bought. Of all buyers, what fraction used mobile?"
-    choices: ["0.4", "0.8", "0.5", "0.25"]
-    answer: 1
-    why: "P(mobile | bought) = 40/(40 + 10) = 0.8. This differs from P(bought | mobile) = 0.4. 3.2."
-  - q: "A value is 75, the mean is 60 and the standard deviation is 10. What is its z-score?"
-    choices: ["7.5", "0.15", "1.5", "15"]
-    answer: 2
-    why: "(75 - 60)/10 = 1.5. 3.4."
-  - q: "What does the Python expression [x * x for x in range(4)] produce?"
-    choices: ["[0, 1, 4, 9]", "[0, 2, 4, 6]", "[1, 4, 9, 16]", "[0, 1, 2, 3]"]
+    why: "The filled values add no spread, so the variance shrinks by about the missing fraction; correlations shrink too. 5.2."
+  - q: "An A/B test is sized to detect a 2-point lift. To detect a 1-point lift with the same alpha and power, the sample per group must be about"
+    choices: ["4 times as large", "2 times as large", "the same", "half as large"]
     answer: 0
-    why: "range(4) yields 0, 1, 2, 3. Part 0."
-  - q: "In Python, why is 0.1 + 0.2 == 0.3 False?"
-    choices: ["Python has a bug", "Binary floating point cannot represent 0.1 and 0.2 exactly", "Addition of floats is random", "The comparison needs parentheses"]
-    answer: 1
-    why: "The stored values are rounded, so the sum is off by about 5e-17. 1.7."
-  - q: "You survey customers by an opt-in pop-up on your website. What is the main risk when generalizing to all customers?"
-    choices: ["Overflow", "Correlation equals causation", "Selection bias: those who respond differ from those who do not", "Too few decimals"]
+    why: "n is proportional to 1 / delta^2, so halving the effect quadruples n. 5.6."
+  - q: "Why should a StandardScaler be fit on the training rows only?"
+    choices: ["It runs faster on a smaller table", "The test rows have no columns to scale", "Test rows would influence the mean and SD applied to training", "Scaling is only defined for labelled rows"]
     answer: 2
-    why: "A non-random sample does not represent the population. 3.8."
-  - q: "Looking up a key in a Python dict takes what time on average?"
-    choices: ["O(n log n)", "O(log n)", "O(n)", "O(1)"]
+    why: "Every learned statistic must come from training data; otherwise information from the test set leaks into the features. 5.2 and 5.5."
+  - q: "pd.merge(orders, customers, on='id', validate='many_to_one') raises an error when"
+    choices: ["an id appears in orders but not in customers", "an id appears more than once in customers", "an id appears more than once in orders", "the two tables have different column counts"]
+    answer: 1
+    why: "many_to_one requires the right table's key to be unique, which prevents silently duplicated rows. 5.1."
+  - q: "A treatment beats the alternative inside every subgroup, yet loses when the subgroups are pooled. What is this called?"
+    choices: ["Regression to the mean", "Berkson's paradox", "Survivorship bias", "Simpson's paradox"]
     answer: 3
-    why: "Hash tables give constant average lookups. 1.2."
+    why: "A third variable drives both group membership and outcome, so pooling mixes treatment with difficulty. 5.3."
+  - q: "A filter on one Parquet column can skip whole row groups without reading them because Parquet stores"
+    choices: ["min and max statistics per row group", "a hash index on every column", "rows sorted by the filter column", "a copy of each column in CSV form"]
+    answer: 0
+    why: "A row group whose [min, max] range cannot satisfy the filter is skipped (predicate pushdown). 5.7."
+  - q: "Why are the median and MAD preferred to the mean and standard deviation for flagging outliers?"
+    choices: ["They are faster to compute on large columns", "The outliers themselves inflate the mean and SD and hide", "They are always equal to the mean and SD", "They work on text columns as well"]
+    answer: 1
+    why: "A few extreme values barely move the median and MAD, so they still stand out against them. 5.2."
+  - q: "Which property should a colormap for ordered data (low to high) have?"
+    choices: ["As many different hues as possible", "Lightness that changes steadily with the value", "Red for low values and green for high", "Maximum saturation at the middle"]
+    answer: 1
+    why: "Steady lightness makes equal data steps look equal; rainbow maps add bands that are not in the data. 5.4."

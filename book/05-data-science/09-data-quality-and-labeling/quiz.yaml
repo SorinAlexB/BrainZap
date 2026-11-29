@@ -1,31 +1,31 @@
 # Self-check for chapter 5.9. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A schema learned from last month's clean table passes every check on this month's batch, yet a model trained on it behaves differently. What is the most likely gap?"
-    choices: ["Schemas only work for text columns", "The checks were run in the wrong order", "Parquet files cannot be validated", "Values stayed inside the old ranges and categories while their distribution shifted; range and set checks cannot see that"]
+    choices: ["Schemas can only validate text columns", "The checks were run in the wrong order", "Parquet files cannot be validated by a schema", "Values stayed in range while the distribution shifted"]
     answer: 3
     why: "Range, set and null checks catch breakage. A shifted but in-range distribution needs a distribution test such as a two-sample KS test or the population stability index."
   - q: "Why should a uniqueness check ignore missing values, with completeness checked separately?"
-    choices: ["Because NULL equals NULL in SQL", "So each rule reports one kind of problem, and many missing keys do not masquerade as duplicates", "Uniqueness cannot be tested in pandas", "Missing values are always unique"]
+    choices: ["NULL equals NULL in SQL, so nothing is duplicated", "Each rule then reports one problem; missing keys don't look like duplicates", "Uniqueness cannot be tested in pandas at all", "Missing values are always unique by definition"]
     answer: 1
     why: "pandas treats NaN values as equal when finding duplicates, so a column with 40 missing values would report 40 duplicate rows. Keeping the checks single-purpose makes reports readable."
   - q: "Two raters agree on 92% of 1,000 items, 90% of which are negative. Why can kappa still be modest (about 0.66)?"
-    choices: ["Because raters who mostly say 'negative' agree about 77% of the time by chance alone; kappa measures agreement beyond chance", "Kappa is always about 0.7", "Because 1,000 items is too few", "Because kappa ignores the negative class"]
+    choices: ["Mostly-negative raters agree by chance about 77% of the time", "Kappa always comes out at about 0.7 or so", "1,000 items is too few to compute kappa reliably", "Kappa ignores the negative class entirely"]
     answer: 0
-    why: "kappa = (p_o - p_e) / (1 - p_e) = (0.921 - 0.771) / 0.229 = 0.66. With a rare positive class, chance agreement is high."
+    why: "kappa = (p_o - p_e) / (1 - p_e) = (0.921 - 0.771) / 0.229 = 0.66. Kappa measures agreement beyond chance, and with 90% negatives chance agreement alone is already about 77%."
   - q: "You want the labels of ordinal ratings 1 to 5 from two raters compared, and a 1-versus-2 disagreement should count less than a 1-versus-5. Which statistic?"
-    choices: ["Fleiss' kappa with two raters", "Raw accuracy", "Weighted kappa with linear or quadratic weights", "Plain Cohen's kappa"]
+    choices: ["Fleiss' kappa with two raters", "Raw accuracy over the items", "Weighted kappa with quadratic weights", "Plain Cohen's kappa without weights"]
     answer: 2
     why: "Weighted kappa penalises disagreements by distance on the scale. Plain kappa treats every disagreement equally."
   - q: "Why must out-of-fold probabilities, not in-sample ones, be used to find mislabeled training examples?"
-    choices: ["Cross-validation makes labels cleaner", "In-sample probabilities are slower to compute", "In-sample probabilities do not sum to 1", "A model has partly memorised the labels it trained on, so it rarely contradicts them; held-out predictions reveal disagreement"]
+    choices: ["Cross-validation makes the labels cleaner", "In-sample probabilities are slower to compute", "In-sample probabilities do not sum to 1", "The model partly memorised the labels it trained on"]
     answer: 3
     why: "Training fits the (possibly wrong) given label. An example scored by a model that never saw it exposes inconsistencies with similar examples."
   - q: "Which noise is generally more damaging to the classes you care about at the same overall flip rate?"
-    choices: ["They are always equal", "Neither affects recall", "Uniform symmetric noise over all classes", "Class-conditional noise where one class is consistently mislabeled as another"]
+    choices: ["They are always equal in their effect on recall", "Neither kind affects recall for a class", "Uniform noise spread evenly over all classes", "Class-conditional noise, one class mislabeled as another"]
     answer: 3
     why: "Consistent flips create a systematic competing signal: in the chapter's exercise, half of the 4s labelled 9 cut recall on 4s to about half, while spreading the same number of flips uniformly barely moved it."
   - q: "Five independent annotators are each right 80% of the time on a binary task. About how accurate is their majority vote, and what assumption does that rely on?"
-    choices: ["About 60%; that errors are correlated", "100%; that annotators are experts", "About 94%; that their errors are independent", "80%; none"]
+    choices: ["About 60%; errors are correlated", "100%; annotators are experts", "About 94%; errors are independent", "About 80%; no assumption is needed"]
     answer: 2
     why: "Sum over k = 3..5 of C(5,k) 0.8^k 0.2^(5-k) = 0.942. If annotators share a misconception on ambiguous items, errors are correlated and the gain shrinks."
 cards:

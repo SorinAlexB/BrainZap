@@ -180,3 +180,20 @@ def test_average_of_averages_is_wrong_and_mapreduce_is_right():
 def test_external_sort(n, run):
     x = np.random.default_rng(n).normal(size=n)
     assert np.array_equal(external_sort(iter(x.tolist()), run), np.sort(x))
+
+
+def test_duckdb_output_is_repeatable(data):
+    """The README prints rounded sums; they must not change from run to run."""
+    _, root, _ = data
+    src = f"read_parquet('{root}/**/*.parquet', hive_partitioning = true)"
+    decimal_q = f"SELECT country, sum(amount::DECIMAL(18, 2)) AS s FROM {src} GROUP BY country ORDER BY country"
+    float_q = f"""SELECT country, count(*) AS n, round(avg(amount), 3) AS m, round(stddev_samp(amount), 3) AS sd
+                  FROM {src} GROUP BY country ORDER BY country"""
+    decimal_runs, float_runs = set(), set()
+    for _ in range(5):
+        con = duckdb.connect()                      # default (multithreaded) connection
+        decimal_runs.add(con.sql(decimal_q).df().round(1).to_csv())
+        single = duckdb.connect()
+        single.execute("SET threads = 1")           # the connection the README uses
+        float_runs.add(single.sql(float_q).df().to_csv())
+    assert len(decimal_runs) == 1 and len(float_runs) == 1

@@ -19,22 +19,22 @@ This part covers the classical, pre-deep-learning core of AI: agents that act in
 | 4.4 | [Monte Carlo tree search](04-monte-carlo-tree-search/README.md) | Deep | ~75 min |
 | 4.5 | [Constraint satisfaction](05-constraint-satisfaction/README.md) | Deep | ~80 min |
 | 4.6 | [Logic and knowledge representation](06-logic-and-knowledge-representation/README.md) | Deep | ~85 min |
-| 4.7 | [Classical planning](07-classical-planning/README.md) | Deep | ~80 min |
-| 4.8 | [Expert systems and fuzzy logic](08-expert-systems-and-fuzzy-logic/README.md) | Deep | ~80 min |
-| 4.9 | [Evolutionary algorithms](09-evolutionary-algorithms/README.md) | Deep | ~80 min |
+| 4.7 | [Classical planning](07-classical-planning/README.md) | Deep | ~90 min |
+| 4.8 | [Expert systems and fuzzy logic](08-expert-systems-and-fuzzy-logic/README.md) | Deep | ~85 min |
+| 4.9 | [Evolutionary algorithms](09-evolutionary-algorithms/README.md) | Deep | ~90 min |
 
 Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9); nothing in a Core chapter depends on them.
 
 ## Placement check
 
-This part assumes Part 1 (graphs, queues, complexity and logic). If you have implemented BFS, Dijkstra and A* and can explain admissibility, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
+This part assumes Part 1 (graphs, queues, complexity and logic). If you have implemented BFS, Dijkstra and A* and can explain admissibility, take [placement.yaml](placement.yaml) (10 questions on the content of this part, no preparation, answers are 0-based indexes) before reading:
 
-- **8 or more right:** read the Deep chapters on adversarial search (4.3) and Monte Carlo tree search (4.4) if you want game-playing methods, then take the checkpoint. The `why` of a missed question names the chapter that covers it.
+- **8 or more right:** skim the `why` of the questions you missed, then take the checkpoint.
 - **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (10 questions covering the Core chapters) from memory. With 8 or more right, go on to [Part 5: Data science and data engineering](../05-data-science/01-pandas-essentials/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions) from memory. Questions 1-5 cover the Core chapters and questions 6-12 cover one Deep chapter each, marked "(Deep track)". On the Fast track, 4 or more of questions 1-5 is a pass. If you read the whole part, 10 or more of 12 is a pass. Then go on to [Part 5: Data science and data engineering](../05-data-science/01-pandas-essentials/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

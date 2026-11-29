@@ -428,7 +428,7 @@ Entailment as unsatisfiability	KB |= alpha if and only if KB & ~alpha is unsatis
 Conjunctive normal form (CNF)	A conjunction of clauses; each clause is a disjunction of literals.	brainzap::04-roots-of-ai::06-logic-and-knowledge-representation
 Resolution rule	From (X | l) and (Y | ~l) derive (X | Y). Deriving the empty clause shows a contradiction.	brainzap::04-roots-of-ai::06-logic-and-knowledge-representation
 Definite clause	p1 & ... & pk => q: exactly one positive literal. Forward and backward chaining are complete for them.	brainzap::04-roots-of-ai::06-logic-and-knowledge-representation
-Forward vs backward chaining	Forward: data-driven, derives everything entailed. Backward: goal-driven, touches only rules relevant to the query.	brainzap::04-roots-of-ai::06-logic-and-knowledge-representation
+Forward vs backward chaining	Forward: data-driven, derives every atomic fact the KB entails. Backward: goal-driven, touches only rules relevant to the query.	brainzap::04-roots-of-ai::06-logic-and-knowledge-representation
 Unification	Finding a substitution of terms for variables that makes two expressions identical, e.g. Parent(x, bob) and Parent(ann, y) with {x/ann, y/bob}.	brainzap::04-roots-of-ai::06-logic-and-knowledge-representation
 Sound vs complete inference	Sound: derives only entailed sentences. Complete: derives every entailed sentence.	brainzap::04-roots-of-ai::06-logic-and-knowledge-representation
 STRIPS action semantics	Applicable if pre is a subset of the state; result = (state - delete) | add.	brainzap::04-roots-of-ai::07-classical-planning

@@ -1,10 +1,7 @@
 # Checkpoint for Part 5. Take it from memory after the part. `answer` is the 0-based index.
-# 8 or more right: go on. Fewer: reread the chapters named in each `why`.
+# Questions 1-9 cover the Core chapters (5.1-5.6); questions 10-12 cover one Deep chapter each (5.7-5.9).
+# Fast track (Core only): 7 or more of questions 1-9. Whole part: 10 or more of 12. Otherwise reread the chapters named in each `why`.
 quiz:
-  - q: "df.groupby('g')['x'].mean() returns:"
-    choices: ["The overall mean of x", "One mean of x per distinct value of g", "A copy of df", "The mean of g"]
-    answer: 1
-    why: "groupby splits rows by key, applies the mean to each group, and combines. 5.1."
   - q: "Left table has keys [1, 2, 2, 3] and right has keys [2, 3, 3, 4]. How many rows does a left merge on the key return?"
     choices: ["7", "3", "4", "5"]
     answer: 3
@@ -18,21 +15,21 @@ quiz:
     answer: 2
     why: "IQR = 10, so the fence is 20 + 1.5*10 = 35. 5.2."
   - q: "Anscombe's quartet is used to show that:"
-    choices: ["Datasets with identical summary statistics can look completely different when plotted", "Correlation is causation", "Outliers should always be deleted", "Medians equal means"]
+    choices: ["Datasets with equal summary statistics can look entirely different", "Correlation is causation", "Outliers should always be deleted", "Medians equal means"]
     answer: 0
     why: "Always plot the data, not only its summaries. 5.3 and 5.4."
   - q: "Why should a bar chart's value axis start at zero?"
-    choices: ["Software requires it", "Bars must be wide", "It makes colors accessible", "Bar length encodes the value, so a truncated axis exaggerates differences"]
+    choices: ["Plotting software requires it", "Bars must all be the same width", "It makes the colors accessible", "Bar length encodes the value, so cutting the axis exaggerates"]
     answer: 3
-    why: "Position-from-baseline is read as proportion. 5.4."
+    why: "The bar's length is read as the value; cutting the axis makes lengths disproportionate. 5.4."
   - q: "A feature is the hour of the day (0 to 23). How can you encode it so that 23 and 0 are close?"
-    choices: ["Use one-hot of the integer as a number", "Use sin and cos of 2*pi*hour/24", "Use the raw integer", "Standardize the integer"]
+    choices: ["One-hot encode the hour (24 columns)", "Use sin and cos of 2*pi*hour/24", "Use the raw integer", "Standardize the integer"]
     answer: 1
-    why: "A circle embedding makes the wrap-around continuous. 5.5."
+    why: "A circle embedding makes the wrap-around continuous. A one-hot encoding is valid but treats every pair of hours as equally different. 5.5."
   - q: "Why is target encoding computed on the full dataset a leakage risk?"
-    choices: ["It sorts the rows", "It needs a GPU", "Each row's own label enters its feature, so validation scores look better than they are", "It increases the number of columns"]
+    choices: ["It sorts the rows", "It needs a GPU", "Each row's own label enters its feature", "It increases the number of columns"]
     answer: 2
-    why: "Compute it inside cross-validation folds, with smoothing. 5.5."
+    why: "Validation scores then look better than they are. Compute it inside cross-validation folds, with smoothing. 5.5."
   - q: "Control: 100 of 1000 converted. Treatment: 120 of 1000. A two-proportion z-test gives z = 1.43. At the 5% level (two-sided), is the difference significant?"
     choices: ["It cannot be decided", "Yes, because 120 > 100", "Yes, because z > 1", "No, since |z| < 1.96"]
     answer: 3
@@ -41,3 +38,15 @@ quiz:
     choices: ["Each look is another chance for noise to cross the threshold", "It reduces the sample size", "It violates randomization", "P-values change sign"]
     answer: 0
     why: "Peeking breaks the fixed-sample design; use a fixed horizon or sequential methods. 5.6."
+  - q: "(Deep track) A nightly job fails halfway and is simply run again. Which property of its steps makes this safe?"
+    choices: ["Dictionary encoding", "Idempotence", "Hive partitioning", "Row-group statistics"]
+    answer: 1
+    why: "An idempotent step gives the same output when run twice on the same inputs, so retries are harmless. Pair it with atomic writes. 5.7."
+  - q: "(Deep track) Three batches have sizes 100, 100 and 800 and means 10, 10 and 20. What is the mean over all 1,000 rows?"
+    choices: ["13.3", "18", "20", "15"]
+    answer: 1
+    why: "Combine (count, sum): (100*10 + 100*10 + 800*20) / 1000 = 18. The mean of the batch means, 13.3, weights every batch equally. 5.8."
+  - q: "(Deep track) Two raters agree on 92% of items, yet Cohen's kappa is only about 0.66. Why?"
+    choices: ["With one class dominant, chance agreement is already high", "Kappa is always lower than raw agreement by a fixed amount", "Disagreements count double in kappa", "Kappa ignores the dominant class"]
+    answer: 0
+    why: "Kappa = (p_o - p_e) / (1 - p_e) measures agreement beyond chance; when most items are in one class, p_e is large. 5.9."

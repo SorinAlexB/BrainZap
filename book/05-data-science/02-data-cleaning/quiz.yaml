@@ -5,27 +5,27 @@ quiz:
     answer: 1
     why: "The probability of being missing depends on the missing value itself, which is MNAR. It would be MAR only if an observed column fully explained the missingness."
   - q: "20% of a column is missing (MCAR) and you fill the gaps with the observed mean. What happens to the column's variance?"
-    choices: ["Unchanged", "It grows by 20%", "It becomes zero", "It shrinks to about 80% of the observed variance"]
+    choices: ["It stays the same as before", "It grows by about 20%", "It drops to zero for that column", "It shrinks to about 80% of the original"]
     answer: 3
     why: "The filled values add no squared deviation but count in the denominator, so variance is about (1 - m) times the observed variance, here 0.8."
   - q: "You compute the median of a column on the full dataset, impute with it, then split into train and test. What is wrong?"
-    choices: ["Nothing: the median is robust", "The median cannot be used for imputation", "Test rows influenced a statistic used on training rows, a form of leakage", "You should have used the mode"]
+    choices: ["Nothing: the median is robust, so leakage is impossible", "The median cannot be used for imputation at all", "Test rows shaped a statistic used on training rows: leakage", "You should have used the mode for numeric columns"]
     answer: 2
     why: "Every cleaning statistic must be fit on training rows only and then applied to the rest. Robustness to outliers does not prevent leakage."
   - q: "Tukey's fences flag 6 high incomes in a right-skewed income column. What should you do first?"
-    choices: ["Check whether they break a domain rule, and look at the distribution, for example on a log scale", "Delete them: they are outliers", "Replace them with the median", "Lower k from 1.5 to 1.0"]
+    choices: ["Check whether they break a domain rule, and plot the distribution", "Delete them at once, since they are outliers", "Replace them with the median of the column", "Lower k from 1.5 to 1.0 to flag them all"]
     answer: 0
     why: "Outlier rules find unusual values, not wrong ones. Tukey's fences assume rough symmetry; for skewed data many flagged values are real and stop being extreme on the log scale."
   - q: "pd.to_numeric(s, errors='coerce') returns 40 NaN where the raw column had 5 blanks. What is the most likely cause?"
-    choices: ["A bug in pandas", "35 values are in a format the parser does not understand, such as '1,200' or '45 EUR'", "The column was MNAR", "Coercion always drops 10% of values"]
+    choices: ["A bug in the pandas parser", "35 values use a format the parser cannot read, e.g. '45 EUR'", "The column was MNAR from the start", "Coercion always drops 10% of the values"]
     answer: 1
     why: "Coercion silently turns unparseable strings into NaN. Count missing values before and after every parse to catch formats you did not handle."
   - q: "Why does the modified z-score use the median and MAD instead of the mean and standard deviation?"
-    choices: ["The outliers you are hunting would inflate the mean and standard deviation and hide themselves", "They are faster to compute", "The median is always equal to the mean", "MAD is unbiased for the variance"]
+    choices: ["Outliers would inflate the mean and SD and hide themselves", "They are faster to compute on large columns", "The median is always equal to the mean", "MAD is an unbiased estimate of the variance"]
     answer: 0
     why: "Extreme values pull the mean and blow up the standard deviation, which shrinks their own z-scores. Median and MAD are barely affected by a few extremes."
   - q: "The value '03/04/2023' appears in a date column. What is the safe way to parse it?"
-    choices: ["pd.to_datetime(format='mixed')", "Assume US order because pandas does", "Drop the column", "Use the format documented by the data source, e.g. '%d/%m/%Y'"]
+    choices: ["Call pd.to_datetime(format='mixed')", "Assume US order, as pandas does", "Drop the column from the table", "Use the format documented by the source, e.g. '%d/%m/%Y'"]
     answer: 3
     why: "Day-first and month-first readings are both valid; no parser can tell them apart from the string. Get the format from the source and pass it explicitly."
 cards:

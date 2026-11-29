@@ -5,15 +5,15 @@ quiz:
     answer: 3
     why: "n is proportional to 1 / delta^2. Halving delta multiplies n by 4."
   - q: "An analyst checks an A/B test daily and stops the first day p < 0.05. With no real effect, what happens to the false positive rate?"
-    choices: ["It stays 5%", "It falls below 5%", "It rises well above 5%, for example to about 23% with 20 daily looks", "It becomes exactly 0"]
+    choices: ["It stays at 5%", "It falls below 5%", "It rises well above 5%", "It becomes exactly 0"]
     answer: 2
-    why: "Each look is another chance to catch noise below the threshold. The simulation in this chapter gives about 23% for 20 looks."
+    why: "Each look is another chance to catch noise below the threshold. The simulation in this chapter gives about 23% with 20 daily looks."
   - q: "A 50/50 test ends with 50,000 users in A and 49,000 in B. The SRM chi-square p-value is about 0.001. What should you do?"
-    choices: ["Treat the experiment as broken and find the assignment or logging bug before trusting any result", "Analyze as usual", "Reweight the groups to be equal and analyze", "Run a t-test instead of a z-test"]
+    choices: ["Find the assignment or logging bug first", "Analyze as usual, since the gap is only 2%", "Reweight the groups to be equal, then analyze", "Run a t-test instead of a z-test"]
     answer: 0
     why: "Such an imbalance is very unlikely by chance. It means users were lost or added unevenly, which can bias every metric; reweighting does not fix a biased selection."
   - q: "CUPED adjusts the metric with a covariate x. Which x is valid?"
-    choices: ["Clicks during the experiment", "Spend in the month before the experiment", "Whether the user saw the new feature", "The metric itself"]
+    choices: ["Clicks during the experiment", "Spend in the month before the experiment", "Whether the user saw the new feature", "The same metric, measured during the test"]
     answer: 1
     why: "The covariate must be unaffected by the treatment, so it must be measured before randomization. Post-treatment variables bias the effect."
   - q: "The pre-period covariate has correlation 0.6 with the metric. By what factor does CUPED reduce the metric's variance?"
@@ -21,13 +21,13 @@ quiz:
     answer: 1
     why: "The adjusted variance is var(y)(1 - rho^2) = var(y)(1 - 0.36) = 0.64 var(y)."
   - q: "What does 80% power mean for a test designed to detect a 1-point lift?"
-    choices: ["The p-value will be below 0.2", "80% of tests are correct", "The probability that H1 is true is 0.8", "If the true lift is 1 point, the test rejects H0 in about 80% of such experiments"]
+    choices: ["The p-value of every test will be below 0.2", "80% of all tests of this kind give the right answer", "The probability that H1 is true is 0.8, given the data", "With a true 1-point lift, about 80% of runs reject H0"]
     answer: 3
     why: "Power is the probability of rejecting H0 when the effect is exactly the planned size. One run in five still misses it."
   - q: "You randomize by user but compute the z-test with page views as the unit. What goes wrong?"
-    choices: ["Nothing", "The test becomes conservative", "Views from the same user are correlated, so the real standard error is larger than the formula assumes and results look more significant than they are", "SRM is guaranteed"]
+    choices: ["Nothing, because the unit of analysis does not matter", "The test becomes conservative and misses real effects", "The standard error is underestimated", "SRM becomes guaranteed in every such test"]
     answer: 2
-    why: "The z-test assumes independent units. Repeated views of one user are not independent, so the naive standard error is too small."
+    why: "Views from the same user are correlated, but the z-test assumes independent units, so the naive standard error is too small and results look more significant than they are."
 cards:
   - front: "Sample size per group for two proportions"
     back: "n = (z_{1-alpha/2} + z_{1-beta})^2 * (p1(1-p1) + p2(1-p2)) / (p2 - p1)^2."

@@ -71,7 +71,7 @@ leaves of a uniform tree of depth d, against bᵈ for minimax ([Knuth & Moore 19
 
 ### Depth limits and evaluation functions
 
-Chess has around 35 legal moves per position and games of 80 plies (moves by one side), so 35⁸⁰, more than 10¹²³, paths: no search reaches the end. Shannon's plan: stop at a fixed depth and score the position with an **evaluation function** eval(s), an estimate of the minimax value (in chess, a weighted count of material, mobility, king safety). Replace "if s is terminal" in the recursion with "if s is terminal or the depth limit is reached". The answer is only as good as eval, and it suffers from the **horizon effect**: a disaster just beyond the depth limit is invisible. Step 6 shows the effect on a real tic-tac-toe trap.
+Chess has around 35 legal moves per position and games of about 80 plies (a ply is one move by one player), so 35⁸⁰, more than 10¹²³, paths: no search reaches the end. Shannon's plan: stop at a fixed depth and score the position with an **evaluation function** eval(s), an estimate of the minimax value (in chess, a weighted count of material, mobility, king safety). Replace "if s is terminal" in the recursion with "if s is terminal or the depth limit is reached". The answer is only as good as eval, and it suffers from the **horizon effect**: a disaster just beyond the depth limit is invisible. Step 6 shows the effect on a real tic-tac-toe trap.
 
 ## Build it
 
@@ -301,7 +301,7 @@ A corner looks best to shallow searches: it blocks more of X's lines. The loss i
 
 ## Use it
 
-Many move orders lead to the same position (X at 0 then O at 4 equals O at 4 then X at 0), so the game tree repeats work. Caching values by position, a **transposition table**, is a one-line change with the standard library's `functools.lru_cache`.
+Many move orders lead to the same position (X at 0, O at 4, X at 8 reaches the same board as X at 8, O at 4, X at 0), so the game tree repeats work. Caching values by position, a **transposition table**, is a one-line change with the standard library's `functools.lru_cache`.
 
 ```python
 from functools import lru_cache
@@ -348,5 +348,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - von Neumann, J. (1928). Zur Theorie der Gesellschaftsspiele. *Mathematische Annalen*, 100, 295–320. https://doi.org/10.1007/BF01448847
 - Shannon, C. E. (1950). Programming a computer for playing chess. *Philosophical Magazine*, 41(314), 256–275. https://doi.org/10.1080/14786445008521796
 - Knuth, D. E., Moore, R. W. (1975). An analysis of alpha-beta pruning. *Artificial Intelligence*, 6(4), 293–326. https://doi.org/10.1016/0004-3702(75)90019-3
+- Bouton, C. L. (1901). Nim, a game with a complete mathematical theory. *Annals of Mathematics*, 3(1/4), 35–39. https://doi.org/10.2307/1967631
 - Campbell, M., Hoane, A. J., Hsu, F. (2002). Deep Blue. *Artificial Intelligence*, 134(1–2), 57–83. https://doi.org/10.1016/S0004-3702(01)00129-1
 - Python Software Foundation. `functools.lru_cache`. https://docs.python.org/3/library/functools.html#functools.lru_cache

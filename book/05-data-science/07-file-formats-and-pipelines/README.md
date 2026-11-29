@@ -62,7 +62,7 @@ Then a codec such as Snappy (fast, moderate ratio) or Zstandard (slower to write
 
 **Pipelines.** A data pipeline is a set of steps, each reading some datasets and writing others. Dependencies form a directed acyclic graph (DAG), and a valid execution order is a **topological order**: every step after all of its inputs. Three properties make a pipeline safe to rerun every night:
 
-- **Atomic outputs.** Write to a temporary file, then rename it into place. A crash leaves the old output, never half of a new one. On POSIX and Windows, `os.replace` within one file system is atomic.
+- **Atomic outputs.** Write to a temporary file, then rename it into place. A crash leaves the old output, never half of a new one. On POSIX, `os.replace` within one file system is atomic; on Windows it is usually, but not guaranteed to be.
 - **Idempotence.** Running a step twice on the same inputs produces the same output, so retries are harmless. Avoid "append to the output" steps without a key to deduplicate on.
 - **Incrementality.** Skip a step whose inputs have not changed, detected by content hashes (as `make` does with timestamps, and tools such as DVC do with hashes, [14.2](../../14-ml-production/02-data-and-model-versioning/README.md)).
 

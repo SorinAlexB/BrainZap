@@ -45,7 +45,7 @@ The order matters. You cannot find duplicates before normalizing ("ANA RUIZ" and
 
 **Missing-data mechanisms** ([Rubin 1976](#references)). Let Y be a variable and R the indicator "Y is missing". Then:
 
-- **MCAR**, missing completely at random: P(R = 1) does not depend on any data. Example: a random 3% of rows lost their email in a sync bug. The rows you see are a random sample, so dropping or mean-filling biases nothing (it only loses information).
+- **MCAR**, missing completely at random: P(R = 1) does not depend on any data. Example: a random 3% of rows lost their email in a sync bug. The rows you see are a random sample, so dropping rows biases nothing (it only loses information); mean-filling keeps the mean unbiased but still shrinks the variance and the correlations, as Step 7 shows.
 - **MAR**, missing at random: P(R = 1) depends only on *observed* columns. Example: customers on the basic plan skip the income question more often, and you know each plan. Within each plan the missing values look like the observed ones, so imputing per plan (or with a model using plan) can remove the bias.
 - **MNAR**, missing not at random: P(R = 1) depends on the *missing value itself*. Example: high earners leave income blank. No method that uses only the observed data can fully correct this; you need outside knowledge or a model of why data goes missing.
 
@@ -259,7 +259,7 @@ true mean income, rows that are blank:    49,628
 missing rate by plan: {'basic': 0.1, 'premium': 0.08, 'pro': 0.19}
 ```
 
-The blanks are mostly rich customers: this is MNAR. The observed mean underestimates the true mean, and filling the blanks with that mean (or median) keeps the underestimate. We could only see it because we hold the truth. In practice you would ask whoever runs the form, and you would keep a missing indicator so the model can learn "blank income" as a signal. The per-plan rates differ, but the generator made plan independent of income, so these differences are chance: with about 60 pro customers, 0.19 against an overall 0.125 is about 1.5 standard errors. Checking such dependence on observed columns is still the right habit, because it is how you detect MAR.
+The blanks are on average much richer than the rest: this is MNAR. The observed mean underestimates the true mean, and filling the blanks with that mean (or median) keeps the underestimate. We could only see it because we hold the truth. In practice you would ask whoever runs the form, and you would keep a missing indicator so the model can learn "blank income" as a signal. The per-plan rates differ, but the generator made plan independent of income, so these differences are chance: with about 60 pro customers, 0.19 against an overall 0.125 is about 1.5 standard errors. Checking such dependence on observed columns is still the right habit, because it is how you detect MAR.
 
 ### Step 7: impute without leaking, and watch the variance shrink
 

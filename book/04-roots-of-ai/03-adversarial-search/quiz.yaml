@@ -5,7 +5,7 @@ quiz:
     answer: 1
     why: "Each MIN node takes its smallest leaf: 4, 2, 1. MAX takes the largest of those: 4. Picking 9 assumes MIN cooperates."
   - q: "At a MAX node during alpha-beta, a child returns v >= beta. Why can the node stop examining children?"
-    choices: ["MAX has found a win", "MIN, higher up, already has an alternative worth beta or less, so it will never allow play to reach this node", "The remaining children are all smaller", "beta is an upper bound on all utilities"]
+    choices: ["MAX has found a winning line, so nothing can improve it", "MIN already has an option elsewhere that this node cannot beat", "The remaining children must all be worse than the first", "beta is an upper bound on every utility in the tree"]
     answer: 1
     why: "beta is what MIN can already guarantee elsewhere. This node is worth at least v >= beta to MAX, so MIN avoids it and its exact value is irrelevant."
   - q: "Called at the root with alpha = -infinity and beta = +infinity, what does alpha-beta return?"
@@ -13,19 +13,19 @@ quiz:
     answer: 3
     why: "Alpha-beta returns the exact value whenever it lies strictly inside the window, and every value lies inside (-inf, inf). Move ordering changes the work, never the result."
   - q: "With perfect move ordering, alpha-beta on a uniform tree of branching b and depth d evaluates about how many leaves?"
-    choices: ["b^d", "b * d", "b^(d/2), roughly: b^ceil(d/2) + b^floor(d/2) - 1", "d^b"]
+    choices: ["About b^d", "About b * d", "About b^(d/2)", "About d^b"]
     answer: 2
-    why: "Knuth and Moore's result. The square root of b^d means searching about twice as deep in the same time."
+    why: "Knuth and Moore's result: exactly b^ceil(d/2) + b^floor(d/2) - 1 leaves. The square root of b^d means searching about twice as deep in the same time."
   - q: "A depth-3 search picks a move that loses in four plies. What is this called?"
     choices: ["The horizon effect", "Pruning error", "A transposition", "Zugzwang"]
     answer: 0
     why: "The consequence lies beyond the search horizon, so the evaluation function at the cut-off cannot see it. Quiescence search and deeper search reduce it."
   - q: "Why does a transposition table help in tic-tac-toe?"
-    choices: ["It prunes losing moves", "It stores the best opening", "Many move orders reach the same position, and a position's value does not depend on the path, so each position needs evaluating once", "It makes the evaluation function admissible"]
+    choices: ["It prunes the moves that lose, before they are searched", "It stores the best opening move for every game", "Many move orders reach one position, so it is scored once", "It makes the evaluation function admissible for A*"]
     answer: 2
     why: "549,946 tree nodes collapse to 5,478 distinct positions (765 up to symmetry)."
   - q: "How was the claim 'this tic-tac-toe player never loses' verified in the chapter?"
-    choices: ["By 200 games against a random opponent", "By measuring its win rate", "By proving alpha-beta is correct", "By exploring every possible opponent move sequence against the player's chosen moves and finding no loss"]
+    choices: ["By playing 200 games against a random opponent", "By measuring its win rate over many games", "By proving that alpha-beta pruning is correct", "By checking every opponent reply and finding no loss"]
     answer: 3
     why: "Games against a random player are only evidence; the exhaustive check covers every opponent strategy and is a proof."
 cards:

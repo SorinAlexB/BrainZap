@@ -9,23 +9,23 @@ quiz:
     answer: 0
     why: "The premise CF is the minimum, 0.5; the contribution is 0.9 * 0.5 = 0.45."
   - q: "Why is a certainty factor of 0.8 not the same as an 80% probability?"
-    choices: ["CFs are always smaller than probabilities", "Probabilities cannot be combined", "CFs are expert-assigned strengths combined with a rule that assumes independent evidence, with no guarantee of calibration", "CFs can exceed 1"]
-    answer: 2
+    choices: ["CFs are always numerically smaller than probabilities", "CFs are judgements, combined assuming independent evidence", "Probabilities cannot be combined across several rules", "CFs are allowed to exceed 1 when evidence stacks up"]
+    answer: 1
     why: "The numbers are judgements, not frequencies, and the combination formula matches probability only for independent causes. Dependent evidence is double-counted."
   - q: "What is the fuzzy membership of x in 'A or not A' when mu_A(x) = 0.7, using max for OR and 1 - mu for NOT?"
     choices: ["0", "0.3", "1", "0.7"]
     answer: 3
     why: "max(0.7, 0.3) = 0.7. The law of the excluded middle fails for degrees strictly between 0 and 1."
   - q: "In Mamdani inference, what does each rule do to its consequent fuzzy set?"
-    choices: ["Replaces it by a single number", "Multiplies it by the output value", "Adds all consequents together", "Clips it at the rule's firing strength; the clipped sets are combined by pointwise maximum"]
+    choices: ["Replaces it by one number: its value at the peak", "Shifts it along the axis by the firing strength", "Adds all consequents together without clipping any", "Clips it at its firing strength; the sets merge by maximum"]
     answer: 3
     why: "The firing strength is the minimum of the antecedent degrees; implication by min clips the consequent; aggregation takes the maximum over rules."
   - q: "A fuzzy controller's input range has two neighbouring sets that do not overlap, leaving a gap. What goes wrong for inputs in the gap?"
-    choices: ["The controller switches to Sugeno mode", "No rule fires, so the aggregated set is empty and the centroid is undefined", "Nothing; gaps are harmless", "The output is always 0"]
+    choices: ["The controller silently switches over to Sugeno mode", "No rule fires, so the aggregate is empty and the centroid undefined", "The controller falls back to the nearest set's output", "The output is always 0, as no consequent is clipped"]
     answer: 1
     why: "All degrees are 0, every firing strength is 0 and the sum in the centroid's denominator is 0."
   - q: "Which is a genuine advantage of rule-based expert systems over a trained neural network?"
-    choices: ["They can explain each conclusion by the rules that fired", "They learn from data automatically", "They always generalise to unseen cases", "They need no knowledge engineering"]
+    choices: ["They can explain a conclusion by the rules that fired", "They learn their rules from data automatically", "They always generalise well to unseen cases", "They need no knowledge engineering effort"]
     answer: 0
     why: "Every conclusion traces to rules, which supports auditing. The costs are the knowledge acquisition bottleneck and brittleness outside the cases the authors imagined."
 cards:

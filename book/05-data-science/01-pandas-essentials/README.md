@@ -293,7 +293,7 @@ NaN        5.6
 Name: revenue, dtype: float64
 ```
 
-Two habits worth copying. `validate="many_to_one"` makes pandas raise an error if a customer id appears twice in `cust`, which would otherwise duplicate orders silently. `indicator=True` adds a `_merge` column that tells you which rows found a partner. And `dropna=False` kept the 5.60 from the unknown customer visible; the default would have dropped it from the city totals.
+Three habits worth copying. `validate="many_to_one"` makes pandas raise an error if a customer id appears twice in `cust`, which would otherwise duplicate orders silently. `indicator=True` adds a `_merge` column that tells you which rows found a partner. And `dropna=False` kept the 5.60 from the unknown customer visible; the default would have dropped it from the city totals.
 
 ### Reshape
 

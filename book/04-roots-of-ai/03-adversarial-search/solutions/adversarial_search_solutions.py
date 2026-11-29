@@ -176,7 +176,7 @@ def nodes_with_and_without_pruning(game, s):
 
 EXERCISE_NOTES = """
 Exercise 2. 255,168 games, 5,478 boards, 958 of them terminal. Many move orders
-reach the same board (X at 0 then O at 4, or O at 4 after X at 0 by another path),
+reach the same board (X at 0, O at 4, X at 8 reaches the same board as X at 8, O at 4, X at 0),
 and a game is a path, so the number of games counts every ordering separately.
 
 Exercise 3. On random (unordered) trees alpha-beta evaluates more leaves, but

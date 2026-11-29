@@ -126,7 +126,8 @@ returns a 26-move plan. On the 31-move puzzle w = 1.5 cuts 6,744 expansions to
 the bound 5 * 31. Weighting pays when the heuristic is weak relative to the
 problem's depth, so that plain A* explores many nodes with equal-looking f.
 
-Exercise 5. IDA* stores only the current path (at most d nodes plus their
-siblings being iterated), so memory is O(b*d) at most. The price is re-expanding
+Exercise 5. IDA* stores only the current path, so memory is O(d) for the
+recursive version that keeps just the path (O(b*d) if each level also stores its
+list of children). The price is re-expanding
 nodes in every round and having no memory of states reached by other paths.
 """

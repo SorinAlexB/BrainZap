@@ -347,7 +347,7 @@ annotators  formula  simulated
          9   0.9804     0.9806
 ```
 
-Going from one to three annotators lifts accuracy from 0.80 to 0.896; five give 0.942. Returns diminish quickly, and they exist only if errors are independent. If annotators share a misconception about an ambiguous class, adding more of them repeats the same mistake. Better guidelines and a small expert-reviewed gold set, used to check each annotator, are worth more than extra votes.
+Going from one to three annotators lifts accuracy from 0.80 to 0.896; five give 0.942 ([Sheng et al. 2008](#references) study when extra labels pay off). Returns diminish quickly, and they exist only if errors are independent. If annotators share a misconception about an ambiguous class, adding more of them repeats the same mistake. Better guidelines and a small expert-reviewed gold set, used to check each annotator, are worth more than extra votes.
 
 ## Use it
 

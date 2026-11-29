@@ -227,6 +227,7 @@ import re
 import duckdb
 
 con = duckdb.connect()
+con.execute("SET threads = 1")  # one thread: float sums are then added in a fixed order
 src = f"read_parquet('{work}/events/**/*.parquet', hive_partitioning = true)"
 query = f"""
     SELECT country, count(*) AS n, avg(amount) AS mean_amount, stddev_samp(amount) AS std_amount
@@ -259,7 +260,7 @@ files scanned: 2/8
 columns read : country, amount
 ```
 
-DuckDB agrees with pandas, reads two of the eight files and only the columns `country` and `amount`, with no code from us. (The wording of query plans differs between DuckDB versions; the regular expressions here were written against the installed one.)
+DuckDB agrees with pandas, reads two of the eight files and only the columns `country` and `amount`, with no code from us. (DuckDB normally runs on all cores. Parallel sums of floats are not bit-for-bit reproducible, because the partial sums are added in a different order from run to run; we pinned one thread so that the printed output is stable. Sum DECIMALs or round when you need stable output on many threads.) (The wording of query plans differs between DuckDB versions; the regular expressions here were written against the installed one.)
 
 Joins and window functions work as in any SQL database ([1.8](../../01-cs-foundations/08-sql-and-databases/README.md)), and pandas DataFrames can be queried by name:
 
@@ -267,8 +268,8 @@ Joins and window functions work as in any SQL database ([1.8](../../01-cs-founda
 regions = pd.DataFrame({"country": ["DE", "ES", "FR", "IT", "PT"],
                         "region": ["Central", "Iberia", "West", "South", "Iberia"]})
 by_region = con.sql(f"""
-    SELECT r.region, sum(e.amount) AS revenue,
-           rank() OVER (ORDER BY sum(e.amount) DESC) AS revenue_rank
+    SELECT r.region, sum(e.amount::DECIMAL(18, 2)) AS revenue,  -- exact decimal sum
+           rank() OVER (ORDER BY sum(e.amount::DECIMAL(18, 2)) DESC) AS revenue_rank
     FROM {src} e JOIN regions r USING (country)
     GROUP BY r.region ORDER BY revenue_rank
 """).df()

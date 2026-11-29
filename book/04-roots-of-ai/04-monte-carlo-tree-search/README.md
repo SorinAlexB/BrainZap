@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-Alpha-beta ([4.3](../03-adversarial-search/README.md)) needs an evaluation function for positions it cannot search to the end. For chess, people wrote good ones by hand. For Go, with around 250 legal moves per position and games of about 150 moves, nobody could: a Go position's worth depends on subtle, global patterns. MCTS needs no evaluation function, only the rules: it estimates how good a move is by playing many fast random games from it, and spends more of those games on the moves that look promising. Within a few years it lifted Go programs to strong amateur level, and in 2016 DeepMind's AlphaGo, which combined MCTS with neural networks, defeated the professional Lee Sedol 4 games to 1 ([Silver et al. 2016](#references)). The same search, guided by learned networks, drives AlphaZero ([Silver et al. 2018](#references)) and appears in LLM reasoning, where the "moves" are reasoning steps and a model scores partial solutions ([Hao et al. 2023](#references)): it is one concrete form of spending more compute at test time ([12.16](../../12-llms/16-reasoning-models/README.md)).
+Alpha-beta ([4.3](../03-adversarial-search/README.md)) needs an evaluation function for positions it cannot search to the end. For chess, people wrote good ones by hand. For Go, with around 250 legal moves per position and games of about 150 moves, nobody could: a Go position's worth depends on subtle, global patterns. MCTS needs no evaluation function, only the rules: it estimates how good a move is by playing many fast random games from it, and spends more of those games on the moves that look promising. Within a few years it lifted Go programs to strong amateur level, and DeepMind's AlphaGo, which combined MCTS with neural networks, beat the professional Fan Hui 5 games to 0 in 2015 ([Silver et al. 2016](#references)) and then Lee Sedol 4 games to 1 in March 2016. The same search, guided by learned networks, drives AlphaZero ([Silver et al. 2018](#references)) and appears in LLM reasoning, where the "moves" are reasoning steps and a model scores partial solutions ([Hao et al. 2023](#references)): it is one concrete form of spending more compute at test time ([12.16](../../12-llms/16-reasoning-models/README.md)).
 
 ## Intuition
 
@@ -63,7 +63,7 @@ Three practical choices:
 
 ### How AlphaGo and AlphaZero changed it
 
-AlphaGo ([Silver et al. 2016](#references)) kept the four steps but added two networks. A **policy network** trained on expert games gave a prior probability P(s, a) for each move, used in selection so that likely-good moves are explored first. A **value network** estimated the winner from a position, and leaf evaluations mixed it with a fast rollout. AlphaGo Zero and AlphaZero ([Silver et al. 2017](#references); [Silver et al. 2018](#references)) dropped rollouts entirely, learned both networks from self-play alone, and select with the **PUCT** rule
+AlphaGo ([Silver et al. 2016](#references)) kept the four steps but added two networks. A **policy network** trained on expert games gave a prior probability P(s, a) for each move, used in selection so that likely-good moves are explored first. A **value network** estimated the winner from a position, and leaf evaluations mixed it with a fast rollout. AlphaGo Zero and AlphaZero ([Silver et al. 2017](#references); [Silver et al. 2018](#references)) dropped rollouts entirely, trained a single network with a policy head and a value head from self-play alone, and select with the **PUCT** rule
 
 ```text
 Q(s, a) + c_puct · P(s, a) · sqrt( N(s) ) / (1 + n(s, a))
@@ -261,7 +261,7 @@ Expected output:
 3200 iterations: optimal move in 100/100 positions
 ```
 
-Agreement climbs from 76% to 100% as iterations grow, as the UCT consistency result promises. Exercise 4 shows the other side: in Nim, where random rollouts are nearly uninformative, MCTS needs tens of thousands of iterations on a position that alpha-beta solves instantly.
+Agreement climbs from 76% to 100% as iterations grow, as the UCT consistency result promises. Exercise 4 shows the other side: in Nim, where random rollouts are nearly uninformative, MCTS on the heaps (3, 4, 5) picks the winning move in only 2 of 20 seeds even at 20,000 iterations, on a position that alpha-beta solves instantly.
 
 ## Common mistakes
 

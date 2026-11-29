@@ -159,8 +159,9 @@ the budget; it is a hyperparameter.
 Exercise 4. Random rollouts in Nim are nearly uninformative: from almost any
 position a random game is close to a coin flip, so every root move averages
 about 0.5 and only deep, precise play reveals the winner. With heaps (3, 4, 5)
-MCTS picks the winning move (take 2 from the heap of 3) in only a few of 20
-seeds at 1,000 iterations, and clearly prefers it only after about 20,000.
+MCTS picks the winning move (take 2 from the heap of 3) in 3 of 20 seeds at
+1,000 iterations and in only 2 of 20 at 20,000: more iterations barely help
+while the rollouts stay random.
 Alpha-beta does not sample; it solves the small tree exactly.
 
 Exercise 5. With the exact value function, 20 iterations already put most visits
