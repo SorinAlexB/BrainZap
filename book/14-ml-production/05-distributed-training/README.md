@@ -48,7 +48,7 @@ Let the loss over a batch of B examples be the mean, L(w) = (1/B) Σᵢ ℓᵢ(w
 ∇L = (1/B) Σᵢ ∇ℓᵢ = (1/B) Σₖ Bₖ gₖ = Σₖ (Bₖ / B) gₖ
 ```
 
-so the full-batch gradient is the size-weighted average of the shard gradients. With equal shards, Bₖ = B/K, it is the plain average (1/K) Σₖ gₖ, which is exactly what an all-reduce followed by division by K computes. Every worker applies the same update to the same weights, so the replicas never drift apart, and the whole procedure is large-batch SGD with batch size B. Gradient accumulation (summing K micro-batch gradients on one GPU before stepping) is the same computation in sequence rather than in parallel.
+so the full-batch gradient is the size-weighted average of the shard gradients. With equal shards, Bₖ = B/K, it is the plain average (1/K) Σₖ gₖ, which is exactly what an all-reduce followed by division by K computes. Every worker applies the same update to the same weights, so the replicas never drift apart, and the whole procedure is large-batch SGD with batch size B. Gradient accumulation (summing K micro-batch gradients on one GPU before stepping, each from a loss divided by K so that the sum equals the batch-B mean) is the same computation in sequence rather than in parallel.
 
 Two caveats follow from the derivation. First, the equality needs a loss that is a mean (or sum) over independent examples; layers whose output for one example depends on the other examples in its batch break it. BatchNorm in training mode computes statistics over the local shard, so K workers with batch B/K see different statistics from one worker with batch B. Second, a bigger batch changes the optimization: with batch size multiplied by K, a common heuristic is to multiply the learning rate by K, with a warm-up period ([Goyal et al. 2017](#references)). That is a rule of thumb which holds up to a point, not a theorem.
 
@@ -70,10 +70,10 @@ Each step moves N/P bytes per worker, so each worker sends
 2 (P − 1) / P · N   bytes,     which tends to 2N as P grows
 ```
 
-and the time, with link bandwidth β (bytes/s) and per-message latency α (s), is
+and the time, with link bandwidth W (bytes/s) and per-message latency α (s), is
 
 ```text
-T_ring = 2 (P − 1) · α  +  2 (P − 1) / P · N / β
+T_ring = 2 (P − 1) · α  +  2 (P − 1) / P · N / W
 ```
 
 This volume is optimal for a bandwidth-only cost model ([Patarasuk and Yuan 2009](#references)). The latency term grows with P, which is why at large scale systems use tree or hierarchical variants.
@@ -99,7 +99,7 @@ Split the layers into p consecutive stages on p devices and split each batch int
 bubble fraction = (p − 1) / (m + p − 1)
 ```
 
-For forward and backward passes of equal cost the step takes 2(m + p − 1) time units while each stage works 2m of them. A schedule that runs all forwards and then all backwards (GPipe) stores the activations of all m micro-batches at the first stage. The "one forward, one backward" schedule (1F1B) starts backward passes early and keeps at most p micro-batches in flight at the first stage, with the same bubble. More micro-batches shrink the bubble but each one is smaller and may use the hardware less efficiently.
+For forward and backward passes of equal cost the step takes 2(m + p − 1) time units while each stage works 2m of them. (In practice backward costs about twice forward; the bubble fraction is unchanged as long as all stages are equally fast.) A schedule that runs all forwards and then all backwards (GPipe) stores the activations of all m micro-batches at the first stage. The "one forward, one backward" schedule (1F1B, from [PipeDream, Narayanan et al. 2019](#references)) starts backward passes early and keeps at most p micro-batches in flight at the first stage, with the same bubble. More micro-batches shrink the bubble but each one is smaller and may use the hardware less efficiently.
 
 ### Tensor parallelism
 
@@ -245,7 +245,7 @@ Expected output:
  512       12.5     2.236          1144.6
 ```
 
-The ring time barely moves between 8 and 512 workers (0.245 s to 0.28 s on the fast link), while the naive scheme grows linearly. A per-step cost of 0.28 s only hurts if the compute per step is not much larger; frameworks overlap the all-reduce of early layers' gradients with the backward pass of later layers to hide most of it.
+The ring time barely moves between 8 and 512 workers (0.245 s to 0.28 s on the fast link), while the naive scheme grows linearly. A per-step cost of 0.28 s only hurts if the compute per step is not much larger; frameworks start the all-reduce of the last layers' gradients (the backward pass produces them first) while it is still computing the gradients of the earlier layers, which hides most of the communication.
 
 ### Step 4: ZeRO memory arithmetic
 
@@ -436,7 +436,7 @@ for epoch in range(epochs):
         opt.zero_grad()
 ```
 
-Note the effective batch size: 16 per rank times the world size. Scaling the learning rate accordingly, and warming it up, is part of the recipe ([Goyal et al. 2017](#references)). Seeding follows [14.1](../01-reproducibility/README.md) with one addition: the model must start identical on all ranks (same seed or a broadcast of rank 0's weights), while the data order must differ between ranks.
+Note the effective batch size: 16 per rank times the world size. Scaling the learning rate accordingly, and warming it up, is part of the recipe ([Goyal et al. 2017](#references)). Seeding follows [14.1](../01-reproducibility/README.md) with one addition: the model must start identical on all ranks (same seed or a broadcast of rank 0's weights), and every rank must use the same shuffle seed, because each rank then takes a different, disjoint slice of that one order.
 
 ## Common mistakes
 
@@ -450,7 +450,7 @@ Note the effective batch size: 16 per rank times the world size. Scaling the lea
 ## Summary
 
 - Data parallelism with a mean loss computes exactly the large-batch gradient: ∇L = Σₖ (Bₖ/B) gₖ, a plain average for equal shards. It breaks for per-batch layers such as BatchNorm and needs weighting for unequal shards.
-- Ring all-reduce sends 2(P−1)/P · N bytes per worker, independent of P in the limit, so the time is about 2N/β plus a latency term of 2(P−1)α.
+- Ring all-reduce sends 2(P−1)/P · N bytes per worker, independent of P in the limit, so the time is about 2N/W plus a latency term of 2(P−1)α.
 - Mixed-precision Adam costs 16 bytes per parameter on each replica; ZeRO stages 1, 2, 3 shard optimizer state, then gradients, then weights across Nd ranks (4 + 12/Nd, 2 + 14/Nd and 16/Nd bytes per parameter), at the price of extra communication only in stage 3.
 - A pipeline with p stages and m micro-batches idles a fraction (p−1)/(m+p−1) of the time; 1F1B keeps that bubble but stores fewer activations than GPipe.
 - Tensor parallelism splits the first MLP matrix by columns and the second by rows, so a block needs a single all-reduce of its output; it needs fast links.

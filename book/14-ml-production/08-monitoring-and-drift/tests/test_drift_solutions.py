@@ -2,6 +2,8 @@ import numpy as np
 import pytest
 import scipy.stats as st
 
+from sklearn.ensemble import HistGradientBoostingClassifier
+
 from drift_monitor import bin_proportions, quantile_edges
 from drift_solutions import (chi2_drift, domain_classifier_auc, drifted_features, exercise1_psi_by_hand,
                              psi_as_symmetric_kl)
@@ -45,3 +47,14 @@ def test_domain_classifier_auc():
     assert domain_classifier_auc(ref, rng.normal(size=(1000, 3))) == pytest.approx(0.5, abs=0.05)
     shifted = rng.normal(size=(1000, 3)) + np.array([1.0, 0, 0])
     assert domain_classifier_auc(ref, shifted) > 0.75
+
+
+def test_domain_classifier_needs_nonlinearity_for_a_correlation_flip():
+    rng = np.random.default_rng(0)
+    ref = rng.multivariate_normal([0, 0], [[1, 0.8], [0.8, 1]], 3000)
+    new = rng.multivariate_normal([0, 0], [[1, -0.8], [-0.8, 1]], 3000)
+    # no single column differs
+    assert all(st.ks_2samp(ref[:, j], new[:, j]).pvalue > 0.01 for j in range(2))
+    assert domain_classifier_auc(ref, new) == pytest.approx(0.5, abs=0.05)             # linear: blind
+    nonlinear = domain_classifier_auc(ref, new, model=HistGradientBoostingClassifier(random_state=0))
+    assert nonlinear > 0.7

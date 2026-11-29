@@ -40,30 +40,36 @@ def fingerprint(obj: Any) -> str:
     """SHA-256 hex digest of the exact bytes of a tensor, array, state_dict or module.
 
     Two fingerprints are equal only if every value, dtype and shape is equal.
-    Keys of a state_dict are included, in sorted order.
+    Keys of a state_dict are included, in sorted order. Every field is length-prefixed,
+    so different structures cannot produce the same byte stream by concatenation.
     """
     h = hashlib.sha256()
+
+    def put(b: bytes) -> None:
+        """Length-prefix every field so adjacent fields cannot run together."""
+        h.update(len(b).to_bytes(8, "big") + b)
 
     def feed(x: Any) -> None:
         if isinstance(x, torch.nn.Module):
             feed(x.state_dict())
         elif isinstance(x, dict):
             for k in sorted(x):
-                h.update(str(k).encode())
+                put(str(k).encode())
                 feed(x[k])
         elif isinstance(x, torch.Tensor):
             t = x.detach().cpu().contiguous()
-            h.update(str(t.dtype).encode() + str(tuple(t.shape)).encode())
-            h.update(t.numpy().tobytes() if t.dtype != torch.bfloat16 else t.view(torch.int16).numpy().tobytes())
+            put(str(t.dtype).encode() + str(tuple(t.shape)).encode())
+            put(t.numpy().tobytes() if t.dtype != torch.bfloat16 else t.view(torch.int16).numpy().tobytes())
         elif isinstance(x, np.ndarray):
             a = np.ascontiguousarray(x)
-            h.update(str(a.dtype).encode() + str(a.shape).encode())
-            h.update(a.tobytes())
+            put(str(a.dtype).encode() + str(a.shape).encode())
+            put(a.tobytes())
         elif isinstance(x, (list, tuple)):
+            put(str(len(x)).encode())
             for item in x:
                 feed(item)
         else:
-            h.update(repr(x).encode())
+            put(repr(x).encode())
 
     feed(obj)
     return h.hexdigest()

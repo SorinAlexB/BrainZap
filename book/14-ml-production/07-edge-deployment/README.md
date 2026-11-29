@@ -78,7 +78,7 @@ Everything inside the parentheses is integer arithmetic: the products of 8-bit c
 
 ### Post-training and quantization-aware training
 
-**Post-training quantization (PTQ)** takes a trained float model, picks ranges (for weights from the tensors, for activations from a few batches of calibration data) and rounds. It is fast and needs no training, and works well at 8 bits. At very low bit widths the rounding error is large enough to change the function. **Quantization-aware training (QAT)** keeps float weights but computes the forward pass with the weights rounded, and passes gradients through the rounding as if it were the identity (the straight-through estimator): the network learns weights that are good after rounding.
+**Post-training quantization (PTQ)** takes a trained float model, picks ranges (for weights from the tensors, for activations from a few batches of calibration data) and rounds. It is fast and needs no training, and works well at 8 bits. At very low bit widths the rounding error is large enough to change the function. **Quantization-aware training (QAT)** keeps float weights but computes the forward pass with the weights rounded, and passes gradients through the rounding as if it were the identity (the straight-through estimator, [Bengio et al. 2013](#references)): the network learns weights that are good after rounding (surveyed in [Gholami et al. 2021](#references)).
 
 ### Pruning, and which sparsity is useful
 
@@ -295,7 +295,7 @@ per-channel int8 codes identical to torch: True
 
 ### Step 6: quantize a trained network
 
-A 64-128-64-10 network for scikit-learn's 8x8 digits (17,226 parameters). We train it, then round the weights of all layers to b bits per tensor or per row and measure test accuracy. The test set has 540 images, so one image is 0.19 percentage points; differences below about 1 point are noise.
+A 64-128-64-10 network for scikit-learn's 8x8 digits (17,226 parameters). We train it, then round the weights of all layers to b bits per tensor or per row and measure test accuracy. The test set has 540 images, so one image is 0.19 percentage points; all variants are scored on the same 540 images, so this is a paired comparison and what matters is how many images change their prediction: differences of one or two images (0.2 to 0.4 points) are not meaningful.
 
 ```python
 from edge_model import accuracy, linear_weights, load_data, make_mlp, train
@@ -400,7 +400,7 @@ Expected output:
 per-layer sparsity: [0.888, 0.922, 0.775]
 ```
 
-Fine-tuning recovers most of the lost accuracy. The ranking is global, so the layers do not lose the same share: the small output layer keeps most of its weights.
+Fine-tuning recovers most of the lost accuracy. The ranking is global, so the layers do not lose the same share: the small output layer is pruned least (77.5 percent sparse, against 92 percent for the middle layer), because its weights are larger on average.
 
 Does that sparsity shrink the file? With CSR storage, only below a break-even density:
 
@@ -589,16 +589,18 @@ torch.onnx.export(
     dynamic_axes={"x": {0: "batch"}, "logits": {0: "batch"}},   # allow any batch size
 )
 
-# Optional: weight-only int8 quantization of the exported graph.
+# Optional: dynamic int8 quantization (int8 weights, activations quantized per batch at run time).
 quantize_dynamic("digits.onnx", "digits.int8.onnx", weight_type=QuantType.QInt8)
 
 sess = ort.InferenceSession("digits.int8.onnx", providers=["CPUExecutionProvider"])
-logits = sess.run(None, {"x": np.random.rand(5, 64).astype(np.float32)})[0]
+xs = np.random.rand(5, 64).astype(np.float32)
+logits = sess.run(None, {"x": xs})[0]
 print(logits.shape)      # (5, 10)
 
-# Always compare against the original model before shipping:
+# Always compare against the original model, on the same input, before shipping:
 with torch.no_grad():
-    ref = model(torch.tensor(np.random.rand(5, 64), dtype=torch.float32))
+    ref = model(torch.from_numpy(xs))
+print(np.abs(logits - ref.numpy()).max())      # small for int8; check accuracy on real data too
 ```
 
 After any conversion, check three things on real data: outputs close to the original (and accuracy on a validation set), the supported-operator list of the target runtime, and the latency on the device itself.

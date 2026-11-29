@@ -4,7 +4,7 @@
 >
 > You will be able to: list every source of randomness and drift in a training run, make a PyTorch run repeat bit for bit on one machine, prove it with a fingerprint, record the environment so someone else can rebuild it, and split data so the split never changes.
 
-**Origin.** The demand that computational results come with everything needed to regenerate them goes back to Jon Claerbout's geophysics group at Stanford around 1990; Buckheit and Donoho summarised the idea as "an article about computational science ... is not the scholarship itself, it is merely advertising of the scholarship", the real scholarship being the code and data ([Buckheit and Donoho 1995](#references)). In machine learning, the cost of ignoring it was made concrete by studies showing that changing only the random seed can change which of two deep RL methods looks better ([Henderson et al. 2018](#references)).
+**Origin.** The demand that computational results come with everything needed to regenerate them goes back to Jon Claerbout's geophysics group at Stanford around 1990; Buckheit and Donoho summarised the idea as "an article about computational science ... is not the scholarship itself, it is merely advertising of the scholarship", the real scholarship being the code and data ([Buckheit and Donoho 1995](#references)). In machine learning, the cost of ignoring it was made concrete by studies showing that splitting runs of the same deep RL algorithm into two groups of random seeds can produce learning curves that look like two significantly different methods ([Henderson et al. 2018](#references)).
 
 ## Why this matters
 
@@ -39,14 +39,14 @@ Repeatability means pinning every arrow. Seeds are the easy part. The surprising
 
 **Pseudo-random number generators.** A PRNG is a deterministic function: state → (number, next state). Its whole future is fixed by its initial state, the **seed**. A program usually has several independent generators: Python's `random`, NumPy's global generator (`np.random.seed`), NumPy `Generator` objects (`np.random.default_rng(seed)`), PyTorch's CPU generator and one generator per GPU (`torch.manual_seed` seeds all of them). Every one that your run touches must be seeded, and seeded *before* it is first used.
 
-**Floating-point sums depend on order.** In IEEE 754 arithmetic each operation rounds its exact result to the nearest representable number, so in general (a + b) + c ≠ a + (b + c). A sum of n numbers computed in a different order can differ by up to about n·u·Σ|xᵢ|, where u is the unit roundoff (2⁻²⁴ ≈ 6·10⁻⁸ for float32, 2⁻⁵³ ≈ 1.1·10⁻¹⁶ for float64) ([Higham 2002](#references), chapter 4). Parallel code splits a sum across threads and adds the partial results in an order that can depend on timing (GPU atomic adds are the classic case), so it can give different results run to run.
+**Floating-point sums depend on order.** In IEEE 754 arithmetic each operation rounds its exact result to the nearest representable number, so in general (a + b) + c ≠ a + (b + c). A sum of n numbers computed in a different order can differ. For plain left-to-right summation the error against the exact sum is bounded by about (n − 1)·u·Σ|xᵢ|, where u is the unit roundoff (2⁻²⁴ ≈ 6·10⁻⁸ for float32, 2⁻⁵³ ≈ 1.1·10⁻¹⁶ for float64), and two different orders can differ by up to about twice that ([Higham 2002](#references), chapter 4). This is a worst case: typical errors are far smaller, and NumPy's pairwise summation (it adds halves of the array and then combines them) has a bound that grows only like log₂ n, which is why Step 1 shows errors near 10⁻⁴ for a million float32 numbers, not the thousands the worst-case bound allows. Parallel code splits a sum across threads and adds the partial results in an order that can depend on timing (GPU atomic adds are the classic case), so it can give different results run to run.
 
 **Determinism switches in PyTorch** ([PyTorch reproducibility notes](#references)):
 
 - `torch.use_deterministic_algorithms(True)` makes PyTorch use deterministic implementations where it has them and raise an error for operations that have none, instead of silently being nondeterministic.
-- On CUDA, some cuBLAS operations additionally need the environment variable `CUBLAS_WORKSPACE_CONFIG=:4096:8` (or `:16:8`) set before the process starts.
+- On CUDA, some cuBLAS operations additionally need the environment variable `CUBLAS_WORKSPACE_CONFIG=:4096:8` (or `:16:8`) set before the first CUDA/cuBLAS call (safest: in the shell before launching Python).
 - `torch.backends.cudnn.benchmark = False` stops cuDNN from timing several convolution algorithms and picking the fastest, a choice that can differ between runs.
-- A `DataLoader` with `shuffle=True` draws its order from a generator; pass `generator=torch.Generator().manual_seed(s)` to make that explicit, and seed worker processes with `worker_init_fn` if they use NumPy or `random`.
+- A `DataLoader` with `shuffle=True` draws its order from a generator; pass `generator=torch.Generator().manual_seed(s)` to make that explicit. PyTorch reseeds `random`, `torch` and NumPy in each worker process from the loader's generator (a base seed drawn when the loader starts an epoch, plus the worker id), so crops that use them repeat as long as the seed is set before the loader is created. A `worker_init_fn` is needed only for other libraries with their own generator (the PyTorch notes show a `seed_worker` recipe that also makes the seeding explicit), and in PyTorch older than 1.9, which duplicated NumPy's state across workers.
 
 **Fingerprint.** To check "bit-identical", hash the raw bytes of every weight tensor with SHA-256. Equal digests mean equal bytes (a collision has never been found for SHA-256), which is a far stricter test than "the loss looks the same".
 
@@ -120,23 +120,31 @@ import hashlib
 
 def fingerprint(model):
     h = hashlib.sha256()
+
+    def feed(b):                          # length-prefix every field so fields cannot run together
+        h.update(len(b).to_bytes(8, "big") + b)
+
     for name, t in sorted(model.state_dict().items()):
-        h.update(name.encode())
-        h.update(t.detach().cpu().contiguous().numpy().tobytes())
+        feed(name.encode())
+        feed(t.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
 
+torch.manual_seed(0)
 net = torch.nn.Linear(3, 2)
 before = fingerprint(net)
 with torch.no_grad():
     net.weight[0, 0] += 1e-7          # a change far below "print precision"
-print(before == fingerprint(net), before[:12] != fingerprint(net)[:12])
+after = fingerprint(net)
+print(before == after)
+print(before[:12], after[:12], "(varies with the PyTorch version)")
 ```
 
 Expected output:
 
 ```text
-False True
+False
+daeebe30f191 65f00c7f5167 (varies with the PyTorch version)
 ```
 
 ### Step 4: a training run that repeats bit for bit
@@ -194,18 +202,19 @@ torch unseeded, same weights: False
 
 ### Step 5: hash randomisation, a seed you did not know you had
 
-Python randomises `hash()` of strings per process (a defence against denial-of-service attacks on dictionaries), so the iteration order of a `set` of strings can change between runs. Code that builds a vocabulary with `list(set(words))` then gets different token ids each run. The environment variable `PYTHONHASHSEED` fixes it.
+Python randomises `hash()` of strings per process (a defence against denial-of-service attacks on dictionaries; `{**os.environ, ...}` below keeps the rest of the environment, which a child Python may need to start), so the iteration order of a `set` of strings can change between runs. Code that builds a vocabulary with `list(set(words))` then gets different token ids each run. The environment variable `PYTHONHASHSEED` fixes it.
 
 ```python
+import os
 import subprocess
 import sys
 
 code = "print(list({'cat', 'dog', 'emu', 'fox', 'gnu', 'hen'}))"
 orders = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                         env={"PYTHONHASHSEED": str(s)}).stdout.strip() for s in range(6)}
+                         env={**os.environ, "PYTHONHASHSEED": str(s)}).stdout.strip() for s in range(6)}
 print("distinct set orders across 6 hash seeds:", len(orders) > 1)
 fixed = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                        env={"PYTHONHASHSEED": "0"}).stdout.strip() for _ in range(3)}
+                        env={**os.environ, "PYTHONHASHSEED": "0"}).stdout.strip() for _ in range(3)}
 print("distinct orders with PYTHONHASHSEED=0:  ", len(fixed))
 ```
 
@@ -251,7 +260,7 @@ Expected output (the `env` values are what the book's checker sets; yours may be
 {"PYTHONHASHSEED": "0", "CUBLAS_WORKSPACE_CONFIG": null}
 ```
 
-Save this dictionary next to every model. When two runs disagree, the first question is "what is different?", and `diff_environments` in `src/repro.py` answers it:
+Save this dictionary next to every model ([Treveil et al. 2020](#references) list the same items under environment management). When two runs disagree, the first question is "what is different?", and `diff_environments` in `src/repro.py` answers it:
 
 ```python
 from repro import diff_environments
@@ -322,12 +331,12 @@ True 0.971
 ```python
 # no-run: the full PyTorch recipe on a CUDA machine
 import os
-os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"     # before any CUDA work
+os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"     # before the first CUDA call (or export it in the shell)
 torch.manual_seed(seed)
 torch.use_deterministic_algorithms(True)
 torch.backends.cudnn.benchmark = False
 
-def seed_worker(worker_id):                           # DataLoader worker processes
+def seed_worker(worker_id):                           # optional here: PyTorch already reseeds workers
     worker_seed = torch.initial_seed() % 2**32
     np.random.seed(worker_seed)
     random.seed(worker_seed)
@@ -343,18 +352,26 @@ pip freeze > requirements-lock.txt          # exact versions of every installed 
 pip install -r requirements-lock.txt        # rebuild on another machine
 ```
 
+`pip freeze` records neither the Python version (pin the interpreter separately: in the environment record or the base image) nor file hashes. Lock tools add hashes, for example `pip-compile --generate-hashes` from pip-tools, `uv lock`, or `conda env export`.
+
 A container image pins the operating system and system libraries too. This is optional (Docker is not part of the book's setup):
 
+Dockerfile (a text file named `Dockerfile` next to the lock file):
+
+```text
+FROM python:3.13-slim
+COPY requirements-lock.txt .
+RUN pip install --no-cache-dir -r requirements-lock.txt
+```
+
+Then build and run:
+
 ```bash
-# Dockerfile
-# FROM python:3.13-slim
-# COPY requirements-lock.txt .
-# RUN pip install --no-cache-dir -r requirements-lock.txt
 docker build -t my-training:2026-11-24 .
 docker run --rm my-training:2026-11-24 python train.py --seed 0
 ```
 
-Even a pinned container is not a guarantee across GPU models: different hardware can choose different kernels. The honest goal across machines is "equal up to a stated tolerance", and the honest report of a result is a mean and spread over several seeds, never one lucky run.
+Even a pinned container is not a guarantee across GPU models: different hardware can choose different kernels. The honest goal across machines is "equal up to a stated tolerance", and the honest report of a result is a mean and spread over several seeds, never one lucky run; the reproducibility checklist of [Pineau et al. 2021](#references) asks for exactly this, plus code, data and compute details.
 
 ## Common mistakes
 

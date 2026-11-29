@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-A payments company wants its fraud model to score each card transaction during checkout. The product team gives the model 50 ms. In a notebook the model takes 2 ms per row, so there seems to be plenty of room. In production, at 800 requests per second, the service times out on a third of checkouts. Nothing is wrong with the model: requests queue up behind each other because the server does one prediction at a time and the fixed cost per call is paid 800 times a second. Serving is where a model meets queueing, networking and bad input, and the skills that matter are measuring the right latency number and knowing which knob moves it.
+A payments company wants its fraud model to score each card transaction during checkout. The product team gives the model 50 ms. In a notebook the model takes 2 ms per row, so there seems to be plenty of room. In production, at 800 requests per second, the queue grows without bound and within seconds nearly every checkout times out. Nothing is wrong with the model: requests queue up behind each other because the server does one prediction at a time and the fixed cost per call is paid 800 times a second. Serving is where a model meets queueing, networking and bad input, and the skills that matter are measuring the right latency number and knowing which knob moves it.
 
 ## Intuition
 
@@ -42,7 +42,7 @@ Think of the batcher as a bus. Sending every passenger in their own car (batch s
 
 **Latency and throughput.** Latency is the time from request sent to response received, for one request. Throughput is the number of requests completed per second. They are different axes: a system can have high throughput and terrible latency.
 
-**Percentiles.** Report latency as percentiles of its distribution, not as the mean. The p-th percentile is the value below which p% of requests fall. With sorted values x₍₀₎ ≤ ... ≤ x₍ₙ₋₁₎, this chapter (like NumPy's default) uses the position h = (n − 1)·p/100 and interpolates linearly between x₍⌊h⌋₎ and x₍⌈h⌉₎. The mean hides the slow requests that users notice; p50 is the typical request, and p99 is the one-in-a-hundred request.
+**Percentiles.** Report latency as percentiles of its distribution, not as the mean. The p-th percentile is the value below which p% of requests fall. With sorted values x₍₀₎ ≤ ... ≤ x₍ₙ₋₁₎, this chapter (like NumPy's default, Hyndman and Fan's type 7, [Hyndman and Fan 1996](#references)) uses the position h = (n − 1)·p/100 and interpolates linearly between x₍⌊h⌋₎ and x₍⌈h⌉₎. The mean hides the slow requests that users notice; p50 is the typical request, and p99 is the one-in-a-hundred request.
 
 **Why the tail dominates.** If one page load calls n services in parallel and waits for all of them, it is slow whenever any call is slow. With each call slow with probability p, independently,
 
@@ -68,7 +68,7 @@ W = 1 / (μ − λ) = (1/μ) · 1 / (1 − ρ)
 
 At 50% utilisation requests take twice the service time, at 90% ten times, and at ρ ≥ 1 the queue grows without bound ([Kleinrock 1975](#references)). Real servers are not exactly M/M/1, but the shape, a wall as ρ → 1, is universal. Keep production utilisation well below 1.
 
-**Batching cost model.** Most model calls have a fixed cost a (Python dispatch, a kernel launch, a network hop to an accelerator) plus a cost b per row. A batch of n rows takes a + b·n, so
+**Batching cost model.** (Latency metrics and batching are treated at length in [Huyen 2025](#references); [Treveil et al. 2020](#references) cover deployment patterns.) Most model calls have a fixed cost a (Python dispatch, a kernel launch, a network hop to an accelerator) plus a cost b per row. A batch of n rows takes a + b·n, so
 
 ```text
 throughput(n) = n / (a + b·n)  →  1/b as n grows
@@ -318,18 +318,21 @@ Expected output:
 [12.0, 37.6, 228.76]
 ```
 
-Production Python services are usually written with a web framework such as FastAPI, which turns the validation of Step 4 into a type declaration and runs under an asynchronous server. FastAPI is not installed in the book's setup, so this is optional:
+Production Python services are usually written with a web framework such as FastAPI, which turns most of the validation of Step 4 into a type declaration (row length and finite values are declared below; checks such as value ranges still need code) and runs under an asynchronous server. FastAPI is not installed in the book's setup, so this is optional:
 
 ```python
 # no-run: requires `pip install fastapi uvicorn`; run with `uvicorn app:app --workers 4`
+from typing import Annotated
+
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 app = FastAPI()
 
 
 class PredictRequest(BaseModel):
-    instances: list[list[float]] = Field(min_length=1, max_length=1000)
+    model_config = ConfigDict(allow_inf_nan=False)           # reject NaN and infinity
+    instances: list[Annotated[list[float], Field(min_length=30, max_length=30)]] = Field(min_length=1, max_length=1000)
 
 
 @app.get("/health")
@@ -343,7 +346,7 @@ def predict(req: PredictRequest):
             "model_version": metadata["version"]}
 ```
 
-Dedicated model servers (NVIDIA Triton Inference Server, TorchServe, TensorFlow Serving, and LLM servers such as vLLM, as of 2026) provide dynamic batching as configuration: in Triton, for example, a `dynamic_batching` block with preferred batch sizes and a maximum queue delay. LLM servers go further with **continuous batching**, admitting new sequences into a running batch at every generated token (chapter [12.18](../../12-llms/18-inference-optimization/README.md)). Whatever you deploy, package it in a container with pinned versions ([14.1](../01-reproducibility/README.md)), run several replicas behind a load balancer, and expose `/health` so the orchestrator can restart a replica that stops answering.
+Dedicated model servers (NVIDIA Triton Inference Server, TorchServe, TensorFlow Serving, and LLM servers such as vLLM, as of 2026) provide dynamic batching as configuration: in Triton, for example, a `dynamic_batching` block with preferred batch sizes and a maximum queue delay. LLM servers go further with **continuous batching**, admitting new sequences into a running batch at every generated token (chapter [12.18](../../12-llms/18-inference-optimization/README.md)). Whatever you deploy, package it in a container with pinned versions ([14.1](../01-reproducibility/README.md); [Gift and Deza 2021](#references) cover containers for serving), run several replicas behind a load balancer, and expose `/health` so the orchestrator can restart a replica that stops answering.
 
 ## Common mistakes
 

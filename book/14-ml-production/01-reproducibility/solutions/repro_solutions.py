@@ -2,13 +2,21 @@
 
 Exercise 1 (spot the leak).
 - The model is built before `torch.manual_seed(0)`, so its initial weights come
-  from an unseeded generator. Fix: seed first, then build the model.
-- The DataLoader has no explicit generator; the shuffle then uses the global torch
-  generator, which is seeded but consumed by everything before it. Fix: pass
+  from an unseeded generator. This is the real source of variation. Fix: seed
+  first, then build the model.
+- The DataLoader has no explicit generator. As written this is not a source of
+  run-to-run variation: the global torch generator is seeded at a fixed point and
+  consumed deterministically, so the shuffle repeats. It is brittle, though:
+  inserting any random call earlier changes the order. Fix: pass
   `generator=torch.Generator().manual_seed(seed)`.
-- The four workers apply `random` crops. Each worker is a separate process whose
-  `random` module is not seeded by the main process. Fix: a `worker_init_fn` that
-  seeds `random` and NumPy from `torch.initial_seed()`.
+- The four workers apply `random` crops. This is not a source of variation either:
+  `_worker_loop` in torch/utils/data/_utils/worker.py seeds `random` and `torch`
+  with `base_seed + worker_id`, and NumPy (PyTorch 1.9 and later) from
+  `_generate_state(base_seed, worker_id)`, where `base_seed` is drawn from the
+  loader's generator (the global torch RNG here). With the torch seed set before
+  the loader is created, the crops repeat. A `worker_init_fn` is needed only for
+  other libraries with their own generator; before PyTorch 1.9 it was needed for
+  NumPy too, because workers shared the same NumPy state.
 - `list(set(tokens))` depends on PYTHONHASHSEED, so token ids change per process.
   Fix: `sorted(set(tokens))`.
 - On a GPU, nondeterministic kernels remain. Fix: `torch.use_deterministic_algorithms(True)`,
@@ -54,7 +62,13 @@ def welch_t(a: Sequence[float], b: Sequence[float]) -> tuple[float, float]:
 
 
 def seed_verdict(a: Sequence[float], b: Sequence[float], threshold: float = 2.0) -> str:
-    """Compare per-seed scores of two configurations with a Welch t threshold."""
+    """Compare per-seed scores of two configurations with a Welch t threshold.
+
+    A threshold of 2.0 is a rough rule. With 3 to 5 seeds per arm the Welch degrees
+    of freedom are about 4 to 8, where the two-sided 5 percent cutoff is 2.3 to 2.8,
+    so 2.0 gives roughly 8 to 12 percent false "better" calls. The proper cutoff is
+    `scipy.stats.t.ppf(0.975, df)` with the df from `welch_t`.
+    """
     t, _ = welch_t(a, b)
     if t > threshold:
         return "b better"
@@ -71,6 +85,9 @@ def group_split(rows: Sequence[T], group_of: Callable[[T], Hashable],
     the model would be tested on a patient it has already seen, and the test score
     would overstate how well it works on new patients. The index also changes when
     rows are inserted or reordered, so rows would move between splits.
+
+    Group keys are hashed through `str`, so use one type consistently: the integer 1
+    and the string "1" would land on the same side.
     """
     train, test = [], []
     for r in rows:

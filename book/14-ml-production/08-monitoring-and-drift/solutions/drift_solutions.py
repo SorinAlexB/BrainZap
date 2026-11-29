@@ -44,13 +44,21 @@ def drifted_features(ref: np.ndarray, new: np.ndarray, alpha: float = 0.05) -> l
             if ks_pvalue(ks_statistic(ref[:, j], new[:, j]), len(ref), len(new)) < alpha / d]
 
 
-def domain_classifier_auc(ref: np.ndarray, new: np.ndarray, seed: int = 0) -> float:
+def domain_classifier_auc(ref: np.ndarray, new: np.ndarray, seed: int = 0, model=None) -> float:
     """Train a classifier to tell reference rows (label 0) from new rows (label 1)
     and return its cross-validated AUC. About 0.5 means the two samples look alike;
-    near 1 means a model can tell them apart, so the inputs have drifted."""
+    near 1 means a model can tell them apart, so the inputs have drifted.
+
+    The default `LogisticRegression` is linear: it detects shifts of a mean or a
+    scale it can separate with a line, but is blind to a change in the correlation
+    between features when both windows are centred alike (a correlation flip from
+    +0.8 to -0.8 gives AUC about 0.5, because the signal is in the product x1*x2).
+    Pass a nonlinear model such as `HistGradientBoostingClassifier` to catch it.
+    A detector can only find differences that its model class can represent."""
     X = np.vstack([ref, new])
     y = np.r_[np.zeros(len(ref)), np.ones(len(new))]
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(y))
-    p = cross_val_predict(LogisticRegression(), X[order], y[order], cv=5, method="predict_proba")[:, 1]
+    clf = LogisticRegression() if model is None else model
+    p = cross_val_predict(clf, X[order], y[order], cv=5, method="predict_proba")[:, 1]
     return float(roc_auc_score(y[order], p))

@@ -128,6 +128,31 @@ def test_digest_and_fingerprint():
     assert code_fingerprint(f1) != code_fingerprint(f2)
 
 
+_HELPER_SCALE = {"k": 2}
+
+
+def _helper(x):
+    return x * _HELPER_SCALE["k"]
+
+
+def _task_calls_helper(x):
+    return _helper(x)
+
+
+def test_code_fingerprint_limitation_helpers_and_globals_are_not_hashed(monkeypatch):
+    """Documented limitation: editing a called function or a global does not change the key."""
+    before = code_fingerprint(_task_calls_helper)
+    monkeypatch.setitem(_HELPER_SCALE, "k", 3)                    # a global the helper reads
+    monkeypatch.setattr(sys.modules[__name__], "_helper", lambda x: x * 100)   # a different helper
+    assert code_fingerprint(_task_calls_helper) == before
+    cache = Cache()
+    pipe = Pipeline([Task("t", _task_calls_helper, params={"x": 5})])
+    assert pipe.run(cache).outputs["t"] == 500                    # computed with the patched helper
+    monkeypatch.setattr(sys.modules[__name__], "_helper", lambda x: x * 7)
+    r = pipe.run(cache)
+    assert r.status["t"] == "cached" and r.outputs["t"] == 500      # stale: the new helper was never run
+
+
 def test_check_schema():
     df = pd.DataFrame({"age": [30, -1], "c": ["a", "z"], "extra": [1, 2]})
     out = check_schema(df, {"age": {"kind": "number", "min": 0}, "c": {"kind": "string", "allowed": {"a"}}})

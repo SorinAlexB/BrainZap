@@ -1,4 +1,5 @@
 import json
+import os
 import random
 import subprocess
 import sys
@@ -105,9 +106,47 @@ def test_build_vocab_order_and_hash_seed_independence():
     sol = Path(__file__).parent.parent / "solutions"
     code = (f"import sys; sys.path.insert(0, {str(sol)!r}); from repro_solutions import build_vocab;"
             "print(build_vocab(['z y x w', 'v u t s', 'r q p o']))")
-    outs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                           env={"PYTHONHASHSEED": str(s)}).stdout for s in range(4)}
-    assert len(outs) == 1
+    runs = [subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                           env={**os.environ, "PYTHONHASHSEED": str(s)}) for s in range(4)]
+    assert all(r.returncode == 0 and r.stdout.strip() for r in runs)
+    assert len({r.stdout for r in runs}) == 1
+
+
+class _CropDataset(torch.utils.data.Dataset):
+    """Each item draws from Python's `random`, NumPy's global RNG and torch, like a random crop."""
+
+    def __len__(self):
+        return 8
+
+    def __getitem__(self, i):
+        return torch.tensor([random.random(), np.random.rand(), torch.rand(1).item()])
+
+
+def _crops(seed, workers=2):
+    torch.manual_seed(seed)
+    loader = torch.utils.data.DataLoader(_CropDataset(), batch_size=2, shuffle=True, num_workers=workers)
+    return torch.cat(list(loader))
+
+
+def test_dataloader_workers_are_reseeded_by_pytorch():
+    # no worker_init_fn: PyTorch derives each worker's random/NumPy/torch seeds from the loader's base seed
+    a, b, c = _crops(0), _crops(0), _crops(1)
+    assert torch.equal(a, b)
+    assert not torch.equal(a, c)
+    assert a[:, 0].unique().numel() == 8 and a[:, 1].unique().numel() == 8  # workers do not repeat each other
+
+
+def test_fingerprint_fields_do_not_run_together():
+    assert fingerprint({"a1": "x"}) != fingerprint({"a": "1x"})
+    assert fingerprint([np.zeros(2), np.zeros(1)]) != fingerprint([np.zeros(1), np.zeros(2)])
+
+
+def test_seed_verdict_threshold_is_rough_for_few_seeds():
+    # with 3 seeds per arm the Welch df is about 4, where the 5 percent cutoff is 2.78, not 2.0
+    a, b = [0.90, 0.92, 0.91], [0.919, 0.935, 0.926]
+    t, df = welch_t(a, b)
+    assert seed_verdict(a, b) == "b better"
+    assert t < stats.t.ppf(0.975, df)
 
 
 def test_welch_matches_scipy():

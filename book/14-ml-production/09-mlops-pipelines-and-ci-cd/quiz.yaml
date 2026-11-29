@@ -1,11 +1,11 @@
 # Self-check for chapter 14.9. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A pipeline task's cache key is built from its code, its parameters and the digests of its inputs. What bug does a task that reads an environment variable not listed anywhere cause?"
-    choices: ["A cycle in the graph", "A slower first run only", "Nothing, the cache detects it automatically", "A stale cache hit: the variable changes but the key does not, so an old output is reused"]
+    choices: ["A cycle in the graph", "A slower first run only", "Nothing, the cache detects it", "A stale cache hit"]
     answer: 3
-    why: "The key only covers what you put in it. A hidden input can change the true output while the key stays the same, which gives silently wrong cached results."
+    why: "The key only covers what you put in it. A hidden input can change the true output while the key stays the same: the variable changes, the key does not, and an old output is silently reused."
   - q: "`train` is re-run because its parameter changed, but it produces a byte-identical model. Downstream keys use the digests of their inputs. What happens to `evaluate`?"
-    choices: ["It re-runs, because its upstream task ran", "It fails", "It is a cache hit (early cutoff)", "It runs only if the code changed"]
+    choices: ["It re-runs, because its upstream task ran", "It fails", "It is a cache hit", "It runs only if the code changed"]
     answer: 2
     why: "The key of `evaluate` depends on the digest of the model, which did not change. Re-using results when an upstream task reran but its output is unchanged is called early cutoff."
   - q: "A candidate raises overall accuracy by one point, but accuracy on a small user group falls by ten points. Which gate catches this?"
@@ -13,23 +13,23 @@ quiz:
     answer: 1
     why: "The overall number averages the slices. Only a check on each important slice sees the regression. A schema check looks at data, not model quality."
   - q: "A new model scores 0.3 points better than the production model on a 2,000-row test set. The 95 percent paired bootstrap interval for the gain is [-0.6, +1.1] points. What should the gate do?"
-    choices: ["Fail: the data cannot rule out no improvement", "Pass: the point estimate is positive", "Pass: the interval is narrow", "Retrain with more epochs"]
+    choices: ["Fail: no improvement is not ruled out", "Pass: the point estimate is positive", "Pass: the interval is narrow", "Retrain with more epochs"]
     answer: 0
     why: "The interval includes zero, so the gain may be noise on this test set. Gate on the interval, not the point estimate."
   - q: "Why does the workflow in the chapter use `needs: test` for the training job?"
-    choices: ["To run training in parallel with the tests", "To skip expensive training when the cheap tests already failed", "To share files between jobs automatically", "To make the tests optional"]
+    choices: ["To run training in parallel with the tests", "To skip training when the tests failed", "To share files between jobs automatically", "To make the tests optional"]
     answer: 1
     why: "`needs` orders jobs: the second starts only if the first succeeded. Putting cheap checks first saves compute and gives fast feedback."
   - q: "Which is a continuous training trigger, and what should its run produce?"
-    choices: ["Drift detected; a candidate model that must still pass the gates", "A new commit; a model deployed immediately", "A user complaint; a rollback only", "Low traffic; nothing"]
+    choices: ["Drift; a candidate that must pass the gates", "A new commit; a model deployed at once", "A new commit; deploy if its accuracy is higher", "Low traffic; nothing"]
     answer: 0
-    why: "Schedules, enough new labelled data, drift and a drop in a live metric can all start a run. The run yields a candidate; gates and a staged release decide whether it ships."
+    why: "Schedules, enough new labelled data, drift and a drop in a live metric can all start a run. The run yields a candidate; gates and a staged release decide whether it ships, and a higher accuracy number alone is not a gate."
   - q: "What is the difference between shadow and canary release?"
-    choices: ["They are the same thing", "A canary gets no traffic", "A shadow model replaces the stable one", "A shadow model gets a copy of live traffic but its answers are not returned; a canary serves real answers to a small share of users"]
+    choices: ["They are the same thing", "A canary gets no traffic", "A shadow model replaces the stable one", "Shadow answers are discarded; canary answers are served"]
     answer: 3
-    why: "Shadow is risk-free for users but cannot show the effect of the answers on users; canary exposes a small share of users in exchange for real feedback."
+    why: "Shadow is risk-free for users but cannot show the effect of the answers on users; canary serves real answers to a small share of users in exchange for real feedback."
   - q: "Why is the canary traffic split done by hashing a request or user ID rather than choosing at random per request?"
-    choices: ["Hashing is faster than random numbers", "Random choice is not allowed in production", "The same user always gets the same model, and raising the fraction only adds users", "Hashing hides the model version"]
+    choices: ["Random routing gives a cleaner A/B estimate", "Hashing is faster than random numbers", "Each user keeps one model as the share grows", "Hashing hides the model version"]
     answer: 2
     why: "A random choice per request would flip one user between two models. A hash gives each ID a fixed bucket, so assignments are stable and a larger fraction is a superset of a smaller one."
 cards:

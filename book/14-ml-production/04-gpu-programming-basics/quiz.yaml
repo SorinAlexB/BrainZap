@@ -1,37 +1,37 @@
 # Self-check for chapter 14.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A kernel does 2 FLOP per element and moves 12 bytes per element on a device whose ridge point is 200 FLOP/byte. What limits it?"
-    choices: ["Compute: the device has too few FLOP/s", "Neither, small kernels are free", "Memory bandwidth: its intensity (1/6 FLOP/byte) is far below the ridge", "The number of warps"]
+    choices: ["Compute, because the device has too few FLOP/s", "Compute, because 2 FLOP per element is cheap", "Memory bandwidth", "The number of warps"]
     answer: 2
-    why: "Intensity 2/12 = 1/6 is far left of the ridge, so the time is bytes divided by bandwidth. Faster arithmetic would change nothing; moving fewer bytes would."
+    why: "Intensity is 2/12 = 1/6 FLOP/byte, far left of the ridge, so the time is bytes divided by bandwidth. Faster arithmetic would change nothing; moving fewer bytes would. Cheap arithmetic is the reason the kernel is not compute-bound, not a reason it is."
   - q: "Why is generating one token at a time (batch size 1) with a large language model usually memory-bandwidth-bound?"
-    choices: ["The attention softmax is slow", "Every weight is read once and used for about 2 FLOPs, so intensity is about 1 FLOP/byte", "GPUs cannot multiply a matrix by a vector", "The vocabulary is large"]
+    choices: ["The attention softmax is slow", "Every weight is read once for about 2 FLOPs", "GPUs are poor at matrix-vector products", "The vocabulary is large"]
     answer: 1
-    why: "A matrix-vector product reuses nothing. Time per token is at least the bytes of weights over the bandwidth, which is why quantization and batching speed up serving."
+    why: "A matrix-vector product reuses nothing, so intensity is about 1 FLOP/byte. Time per token is at least the bytes of weights over the bandwidth, which is why quantization and batching speed up serving."
   - q: "In CUDA, thread t of block b in a 1-D launch with blockDim.x = 256 handles which element of a vector?"
     choices: ["t", "b + t", "b * t", "b * 256 + t"]
     answer: 3
     why: "The global index is blockIdx.x * blockDim.x + threadIdx.x. Threads in different blocks have the same threadIdx.x but different block offsets."
   - q: "The 32 threads of a warp read 32 consecutive float32 values. A second kernel has each thread read element 32 * t. How do their memory costs compare?"
-    choices: ["The same", "The second is faster because the accesses are spread out", "The second moves about 8 times more bytes for the same useful data", "The second needs shared memory"]
+    choices: ["The same", "The second is faster, because its reads are spread out", "The second moves about 8 times more bytes", "The second needs shared memory"]
     answer: 2
     why: "Consecutive reads share 4 sectors of 32 bytes. Strided reads put every thread in its own sector, 32 sectors for 128 useful bytes."
   - q: "Tiling a matmul with T x T tiles in shared memory reduces global loads by a factor of about"
-    choices: ["T", "T squared", "log T", "It does not change global loads, only speed"]
+    choices: ["T", "T squared", "log T", "1, it only changes speed"]
     answer: 0
-    why: "Naive loads 2n^3; tiled 2n^3 / T, because every loaded element is reused T times by the block."
+    why: "Naive loads 2n^3 values; tiled loads 2n^3 / T, because every loaded element is reused T times by the block."
   - q: "Fusing three elementwise operations on one tensor into a single kernel reduces global memory traffic by about"
-    choices: ["1x, nothing changes", "9x", "It only helps compute-bound kernels", "3x, since intermediates stay in registers"]
+    choices: ["1x, nothing changes", "9x", "Nothing, fusion only helps compute-bound kernels", "3x"]
     answer: 3
-    why: "Unfused: each stage reads and writes the tensor, 3 reads and 3 writes. Fused: one read and one write. The gain applies to memory-bound chains."
-  - q: "A running sum of 1.0s is kept in float16. Where does it stop growing, and why?"
-    choices: ["At 65504, the largest float16", "At 2048, where the spacing between floats reaches 2 and 2048 + 1 rounds back", "It never stops", "At 1024, the exponent limit"]
+    why: "Unfused, each stage reads and writes the tensor: 3 reads and 3 writes. Fused, intermediates stay in registers: one read and one write. The gain applies to memory-bound chains."
+  - q: "A running sum of 1.0s is kept in float16. Where does it stop growing?"
+    choices: ["At 65504", "At 2048", "It never stops", "At 1024"]
     answer: 1
-    why: "11 bits of precision: above 2^11 = 2048 the spacing is 2, so adding 1 is a tie that rounds to even. 65504 is the overflow limit, a different matter."
+    why: "float16 has 11 bits of precision: above 2^11 = 2048 the spacing is 2, so adding 1 is a tie that rounds to even and the sum stays. 65504 is the overflow limit, a different matter."
   - q: "Why does float16 training usually need loss scaling while bfloat16 training usually does not?"
-    choices: ["float16 has a much narrower exponent range, so small gradients underflow; bfloat16 has float32's range", "bfloat16 has more precision", "bfloat16 is computed in float32", "float16 cannot represent negative numbers"]
+    choices: ["float16 has a narrower exponent range", "bfloat16 has more mantissa bits", "bfloat16 is computed in float32", "float16 cannot represent negative numbers"]
     answer: 0
-    why: "float16's smallest subnormal is about 6e-8 while bfloat16 reaches about 1e-40. bfloat16 has fewer precision bits (8 versus 11), so more precision is the wrong reason."
+    why: "float16's smallest subnormal is about 6e-8 while bfloat16 reaches about 1e-40, so small gradients underflow in float16. bfloat16 has fewer precision bits (8 versus 11), so more precision is the wrong reason."
 cards:
   - front: "Arithmetic intensity"
     back: "FLOP performed divided by bytes moved to and from main memory (FLOP/byte)."

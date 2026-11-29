@@ -1,9 +1,9 @@
 # Self-check for chapter 14.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A service's latencies in ms are 12, 11, 13, 12, 14, 11, 12, 250, 13, 12. The mean is 36. What does that number tell you?"
-    choices: ["The typical latency a user sees", "Almost nothing: no request took about 36 ms, and one outlier tripled it", "The p99 latency", "The latency of the slowest request"]
+    choices: ["The typical latency a user sees", "Almost nothing about any request", "The p99 latency", "The mean is fine because the median is close"]
     answer: 1
-    why: "The mean mixes nine fast requests with one very slow one and describes neither. The median (12 ms) shows the typical case and p99 exposes the outlier."
+    why: "The mean mixes nine fast requests with one very slow one: no request took about 36 ms, and one outlier tripled it. The median (12 ms) shows the typical case and p99 exposes the outlier. The median is not close to the mean here, and the mean is not a percentile."
   - q: "A server is slow on 1% of calls. A page waits for 100 independent parallel calls to it. About what fraction of pages are slow?"
     choices: ["1%", "10%", "63%", "99%"]
     answer: 2
@@ -11,21 +11,21 @@ quiz:
   - q: "Little's law says an average of 8 requests are in flight at 800 requests/s. What is the mean time each spends inside?"
     choices: ["1 ms", "10 ms", "100 ms", "It depends on the arrival pattern"]
     answer: 1
-    why: "L = λW gives W = 8 / 800 = 10 ms. The law holds for any arrival pattern and service order in a stable system, so the last choice is wrong."
+    why: "L = λW gives W = 8 / 800 = 10 ms. The law holds for any arrival pattern and service order in a stable system, so the arrival pattern does not matter."
   - q: "For an M/M/1 queue, how does the mean time in the system at 90% utilisation compare with the bare service time?"
     choices: ["About 1.1 times", "About 2 times", "About 10 times", "About 90 times"]
     answer: 2
     why: "W = (1/μ) · 1 / (1 − ρ), so ρ = 0.9 gives 10 times the service time, and 0.5 gives 2 times. The wait grows without bound as ρ approaches 1."
   - q: "Arrivals are 800/s. Each model call costs 2 ms plus 0.1 ms per row. Why does serving one row per call fail?"
-    choices: ["Capacity is 1 / 2.1 ms ≈ 476 requests/s, below the load, so the queue grows without bound", "The model is too inaccurate", "HTTP cannot carry 800 requests/s", "Latency percentiles cannot be computed"]
+    choices: ["Capacity is below the load", "The Python GIL caps throughput at one core", "HTTP cannot carry 800 requests/s", "Percentiles cannot be computed"]
     answer: 0
-    why: "Utilisation is above 1, so the queue never drains. Batching spreads the 2 ms fixed cost over several rows and raises capacity toward 1/b = 10,000 rows/s."
+    why: "Capacity is 1 / 2.1 ms ≈ 476 requests/s, below the 800/s load, so utilisation is above 1 and the queue never drains. Batching spreads the 2 ms fixed cost over several rows and raises capacity toward 1/b = 10,000 rows/s."
   - q: "In the chapter's simulation, waiting 5 ms for a bigger batch (versus taking whatever is already waiting) did what to the p99 latency with one worker?"
-    choices: ["Lowered it a lot", "Left it unchanged", "Made the queue unstable", "Raised it, because every request pays part of the wait"]
+    choices: ["Lowered it a lot", "Lowered it, because fewer calls means less queueing", "Made the queue unstable", "Raised it"]
     answer: 3
     why: "With one worker, opportunistic batching already gives most of the capacity gain. Extra waiting adds to every request's latency; it pays only when the number of model calls is itself the cost."
   - q: "Why should the scaler be inside the model artifact rather than in each client?"
-    choices: ["It makes the model smaller", "HTTP requires it", "It makes percentiles more accurate", "Different preprocessing in training and serving (training-serving skew) silently degrades predictions"]
+    choices: ["It makes the model smaller", "HTTP requires it", "It makes percentiles more accurate", "Training-serving skew degrades predictions silently"]
     answer: 3
     why: "If each client reimplements preprocessing, any mismatch means the model sees differently prepared inputs than in training, with no error raised."
 cards:

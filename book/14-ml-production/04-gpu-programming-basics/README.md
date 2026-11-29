@@ -4,7 +4,7 @@
 >
 > You will be able to: explain the CUDA execution and memory model, decide from FLOPs and bytes whether an operation is memory-bound or compute-bound with the roofline model, estimate what kernel fusion and tiling save, and show on a CPU how float16 and bfloat16 round, accumulate and underflow, and how loss scaling and fp32 master weights repair that.
 
-**Origin.** NVIDIA released CUDA in 2007, letting programmers write general-purpose code for GPUs in C++ with a thread, block and grid model. The roofline model, which bounds performance by the lower of a compute ceiling and a memory-bandwidth slope, is due to [Williams, Waterman and Patterson (2009)](#references). Triton, a Python-embedded language that expresses a kernel as operations on tiles of data, is described in [Tillet, Kung and Cox (2019)](#references). Training in 16-bit formats with an fp32 master copy of the weights and loss scaling is from [Micikevicius et al. (2018)](#references); the bfloat16 format and its use in training are studied in [Kalamkar et al. (2019)](#references).
+**Origin.** NVIDIA released CUDA in 2007, letting programmers write general-purpose code for GPUs in an extended C (C++ support came later) with a thread, block and grid model. The roofline model, which bounds performance by the lower of a compute ceiling and a memory-bandwidth slope, is due to [Williams, Waterman and Patterson (2009)](#references). Triton, a Python-embedded language that expresses a kernel as operations on tiles of data, is described in [Tillet, Kung and Cox (2019)](#references). Training in 16-bit formats with an fp32 master copy of the weights and loss scaling is from [Micikevicius et al. (2018)](#references); the bfloat16 format and its use in training are studied in [Kalamkar et al. (2019)](#references).
 
 ## Why this matters
 
@@ -23,9 +23,9 @@ A GPU is many small processors (streaming multiprocessors, SMs) that each run th
 | Registers | one thread | a few hundred KB per SM in total | fastest |
 | Shared memory / L1 | one block / one SM | tens to a couple of hundred KB per SM | very fast, you manage shared memory |
 | L2 cache | all SMs | tens of MB | fast |
-| Global memory (HBM) | everything, persists between kernels | tens of GB | slowest; roughly 1.5 to 3.5 TB/s on recent cards |
+| Global memory (HBM) | everything, persists between kernels | tens to a couple of hundred GB | slowest; about 1.5 TB/s (A100 40 GB) to 8 TB/s (B200) |
 
-A kernel is fast when it loads each value from global memory once, does as much work on it as it can in registers and shared memory, and writes the result once. Most of GPU performance engineering is the art of moving fewer bytes.
+A kernel is fast when it loads each value from global memory once, does as much work on it as it can in registers and shared memory, and writes the result once. Most of GPU performance engineering is the art of moving fewer bytes. The memory figures are device-dependent and move quickly. As of 2025 NVIDIA datasheets: A100 40 GB, 1,555 GB/s; H200, 141 GB at 4.8 TB/s; B200, up to 192 GB at about 8 TB/s ([NVIDIA datasheets](#references)). The worked examples below use the A100 40 GB because its numbers are simple and its datasheet is stable.
 
 ```mermaid
 flowchart TB
@@ -89,13 +89,13 @@ Frameworks launch one kernel per operation. For `y = gelu(a·x + b)` that is thr
 unfused traffic = 2 · s · n · b        fused traffic = 2 · n · b
 ```
 
-A fused kernel reads x once, does all s stages in registers, and writes y once, so for memory-bound chains the speed-up is up to s. That is the idea behind compilers such as `torch.compile` and `jit` fusion, and behind FlashAttention, which avoids writing the L×L attention matrix to global memory ([Dao et al. 2022](#references)).
+A fused kernel reads x once, does all s stages in registers, and writes y once, so for memory-bound chains the speed-up is up to s. That is the idea behind compilers such as `torch.compile` and the older TorchScript and XLA fusion, and behind FlashAttention, which avoids writing the L×L attention matrix to global memory ([Dao et al. 2022](#references)).
 
 ### Floating-point formats for training
 
 A binary format with p significant bits (counting the implicit leading 1) rounds any value in its range with relative error at most the **unit roundoff** u = 2⁻ᵖ. Two 16-bit formats are common:
 
-| Format | Sign / exponent / stored mantissa | p | u | Largest finite | Smallest positive subnormal |
+| Format | Sign / exponent / stored fraction | p | u | Largest finite | Smallest positive subnormal |
 | --- | --- | --- | --- | --- | --- |
 | float32 | 1 / 8 / 23 | 24 | 2⁻²⁴ ≈ 6.0e-8 | ≈ 3.4e38 | 2⁻¹⁴⁹ ≈ 1.4e-45 |
 | float16 | 1 / 5 / 10 | 11 | 2⁻¹¹ ≈ 4.9e-4 | 65504 | 2⁻²⁴ ≈ 6.0e-8 |
@@ -384,7 +384,7 @@ The measured worst error sits just under u, as the theory says. In bfloat16 an e
 
 ### Step 9: accumulation stalls
 
-Add 1.0 repeatedly in a 16-bit accumulator. The sum stops growing when the spacing between representable numbers exceeds 2, because 1 is then at most half a spacing and rounds away.
+Add 1.0 repeatedly in a 16-bit accumulator. The sum stops growing when the spacing between representable numbers reaches 2: 1 is then half a spacing, so the sum is a tie that rounds to the even neighbour, which is the old value.
 
 ```python
 print("float16 running sum of ones stops at", stall_point("fp16"))
@@ -527,7 +527,7 @@ final loss bf16 autocast: 0.0235
 scale traces identical: True
 ```
 
-The bfloat16 run reaches nearly the same loss as float32 even though every linear layer's inputs and outputs were rounded to 8 bits of precision, because the parameters and their updates stayed in float32 and rounding errors are random in sign. On a GPU the same pattern is written with the CUDA device and `torch.float16` or `torch.bfloat16`; this block is not run:
+The bfloat16 run reaches nearly the same loss as float32 even though every linear layer's inputs and outputs were rounded to 8 bits of precision, because the parameters and their updates stayed in float32, so the per-step rounding in the forward pass does not accumulate in the weights. On a GPU the same pattern is written with the CUDA device and `torch.float16` or `torch.bfloat16`; this block is not run:
 
 ```python
 # no-run
@@ -577,5 +577,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Dao, T., Fu, D. Y., Ermon, S., Rudra, A., Ré, C. (2022). FlashAttention: fast and memory-efficient exact attention with IO-awareness. *NeurIPS 2022*. https://arxiv.org/abs/2205.14135
 - Higham, N. J. (2002). *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM. Chapters 2 and 4.
 - NVIDIA. CUDA C++ Programming Guide (programming model and memory hierarchy chapters). https://docs.nvidia.com/cuda/cuda-c-programming-guide/
-- NVIDIA. A100 Tensor Core GPU datasheet (peak throughput and memory bandwidth figures used above).
+- NVIDIA. A100 Tensor Core GPU datasheet (peak throughput and memory bandwidth figures used above); H200 Tensor Core GPU datasheet (141 GB, 4.8 TB/s); DGX B200 / Blackwell datasheet (about 8 TB/s per GPU). Figures as of 2025.
 - Huyen, C. (2025). *AI Engineering*, O'Reilly (inference bottlenecks: compute-bound versus memory-bandwidth-bound).

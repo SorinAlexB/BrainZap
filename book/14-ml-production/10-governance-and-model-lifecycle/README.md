@@ -4,7 +4,7 @@
 >
 > You will be able to: write and machine-check a model card, run a model registry where promotion needs gates, separate duties and recorded approvals, keep a tamper-evident audit log, trace which models a dataset fed, and retire a model without breaking its consumers.
 
-**Origin.** Model cards, short documents reporting a model's intended use, evaluation by group and limitations, were proposed by [Mitchell et al. (2019)](#references); datasheets for datasets, modelled on the data sheets that accompany electronic components, by [Gebru et al. (2021)](#references). Governance of models as a discipline is older than machine learning: in banking, US supervisory guidance on model risk management dates from 2011 ([Federal Reserve SR 11-7](#references)), and good-practice rules in drug development (GxP) demand traceability, accountability and data integrity ([Treveil et al. 2020](#references), chapter 8). [Raji et al. (2020)](#references) described an internal audit process for AI systems that spans the whole development lifecycle.
+**Origin.** Model cards, short documents reporting a model's intended use, evaluation by group and limitations, were proposed by [Mitchell et al. (2019)](#references); datasheets for datasets, modelled on the data sheets that accompany electronic components, by [Gebru et al. (2021)](#references). Governance of models as a discipline is older than machine learning: in banking, US supervisory guidance on model risk management dates from 2011 ([Federal Reserve SR 11-7](#references); the Federal Reserve's letter, adopted by the OCC as Bulletin 2011-12). It applies to supervised US banking organisations and covers model development, implementation, use, validation and governance, including "effective challenge" by independent reviewers. In drug development, good-practice rules (GxP) demand traceability, accountability and data integrity ([Treveil et al. 2020](#references), chapter 8). [Raji et al. (2020)](#references) described an internal audit process for AI systems that spans the whole development lifecycle.
 
 ## Why this matters
 
@@ -63,7 +63,7 @@ entry_i.hash = SHA-256( canonical_json( entry_i without hash, including entry_i.
 entry_i.prev = entry_{i-1}.hash          (entry_1.prev = 64 zeros)
 ```
 
-Changing any past entry changes its hash, which no longer matches the `prev` stored in the next entry; deleting or reordering entries breaks the sequence. Verification is one pass over the log. The limit is important: whoever can rewrite the whole file can recompute every hash, and a truncated log is still a valid chain. The protection is to store the **head hash** (the last entry's hash) somewhere the log's writers cannot change, such as another system, a signed message or a ticket, and to compare against it during audits. This is the idea of Merkle's hash trees and of the hash-linked blocks of version-control systems and blockchains, used here without any consensus machinery.
+An edited entry fails its own hash check, and recomputing that hash breaks the next entry's `prev`; deleting or reordering entries breaks the sequence. Verification is one pass over the log. The limit is important: whoever can rewrite the whole file can recompute every hash, and a truncated log is still a valid chain. The protection is to store the **head hash** (the last entry's hash) somewhere the log's writers cannot change, such as another system, a signed message or a ticket, and to compare against it during audits. Hash chaining of records goes back to linked timestamping ([Haber and Stornetta 1991](#references)); Merkle's hash trees ([Merkle 1987](#references)) are the tree-shaped relative that makes verifying large batches efficient. Version-control systems and blockchains use the same hash-linked blocks, here without any consensus machinery.
 
 ### Retirement
 
@@ -71,7 +71,7 @@ Models do not stop on their own. A responsible retirement has stages: announce a
 
 ### What regulation asks for (as of 2026, in outline)
 
-Rules differ by industry and country and change often, so treat this as orientation, not legal advice. Finance expects a model inventory, risk governance, lifecycle controls and effective challenge by independent reviewers ([Treveil et al. 2020](#references), chapter 8). Regulated drug and device development expects traceability and data integrity. Data protection law such as the EU's GDPR (in force since 2018) restricts how personal data may be processed, which is why the dataset-to-model index above matters. The EU's AI Act (Regulation (EU) 2024/1689) entered into force in 2024 with obligations applying in stages; see [16.6 AI regulation](../../16-safety-ethics-law/06-ai-regulation/README.md), and check the current status of any rule before relying on it. Management-system standards such as ISO/IEC 42001 and the NIST AI Risk Management Framework describe organisational processes of the kind built here.
+Rules differ by industry and country and change often, so treat this as orientation, not legal advice. Finance expects a model inventory, risk governance, lifecycle controls and effective challenge by independent reviewers (SR 11-7 above; [Treveil et al. 2020](#references), chapter 8, discuss it for ML). Regulated drug and device development expects traceability and data integrity. Data protection law such as the EU's GDPR (applicable since May 2018) restricts how personal data may be processed, which is why the dataset-to-model index above matters. The EU's AI Act (Regulation (EU) 2024/1689) entered into force in 2024 with obligations applying in stages; see [16.6 AI regulation](../../16-safety-ethics-law/06-ai-regulation/README.md), and check the current status of any rule before relying on it. Management-system standards such as ISO/IEC 42001 and the NIST AI Risk Management Framework describe organisational processes of the kind built here.
 
 ## Build it
 
@@ -177,7 +177,7 @@ Plain verification cannot see a deleted tail. The anchored head hash does. That 
 
 ### Step 3: the registry lifecycle
 
-Set up users and roles (`alice` and `dan` are developers; `rita` a reviewer; `bob`, `carol` approvers) and a policy: accuracy of at least 0.95 and worst-group malignant recall of at least 0.8 to enter staging, one reviewer for staging, passed fairness and security checks and two distinct approvers for production. The helper `attempt` prints either the result or the reasons a call was refused.
+Set up users and roles (`alice` and `dan` are developers; `rita` a reviewer; `bob`, `carol` approvers; `erin` holds both the developer and approver roles, which the separation-of-duties rule must handle) and a policy: accuracy of at least 0.95 and worst-group malignant recall of at least 0.8 to enter staging, one reviewer for staging, passed fairness and security checks and two distinct approvers for production. The helper `attempt` prints either the result or the reasons a call was refused.
 
 ```python
 from governance_flow import MODEL, make_registry, promote, register_version, to_production
@@ -405,10 +405,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Mitchell, M., Wu, S., Zaldivar, A., et al. (2019). Model cards for model reporting. *Proceedings of the Conference on Fairness, Accountability, and Transparency (FAT\*)*, 220-229. https://doi.org/10.1145/3287560.3287596
 - Gebru, T., Morgenstern, J., Vecchione, B., et al. (2021). Datasheets for datasets. *Communications of the ACM*, 64(12), 86-92. https://doi.org/10.1145/3458723
 - Raji, I. D., Smart, A., White, R. N., et al. (2020). Closing the AI accountability gap: defining an end-to-end framework for internal algorithmic auditing. *FAT\* 2020*. https://arxiv.org/abs/2001.00973
-- Board of Governors of the Federal Reserve System and Office of the Comptroller of the Currency (2011). SR 11-7: Supervisory guidance on model risk management.
+- Board of Governors of the Federal Reserve System (2011). SR 11-7: Supervisory guidance on model risk management (issued jointly with OCC Bulletin 2011-12).
 - Treveil, M., et al. (2020). *Introducing MLOps*, O'Reilly. Chapter 3 (the Governance section) and chapter 8, "Model Governance".
-- Gift, N., Deza, A. (2021). *Practical MLOps*, O'Reilly.
+- Haber, S., Stornetta, W. S. (1991). How to time-stamp a digital document. *Journal of Cryptology*, 3(2), 99-111.
 - Merkle, R. C. (1987). A digital signature based on a conventional encryption function. *CRYPTO '87*, LNCS 293, 369-378.
 - Regulation (EU) 2024/1689 (the EU Artificial Intelligence Act). Check the current text and application dates.
 - NIST (2023). Artificial Intelligence Risk Management Framework (AI RMF 1.0), NIST AI 100-1.
-- Zaharia, M., et al. (2018). Accelerating the machine learning lifecycle with MLflow. *IEEE Data Engineering Bulletin*, 41(4).

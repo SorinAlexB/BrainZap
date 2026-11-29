@@ -50,7 +50,12 @@ def _feed(h: "hashlib._Hash", obj: Any) -> None:
 def code_fingerprint(fn: Callable) -> str:
     """Digest of a function's compiled code (bytecode, constants, names), so
     editing the logic changes it but editing a comment or whitespace does not.
-    Works for functions defined with exec, where inspect.getsource cannot."""
+    Works for functions defined with exec, where inspect.getsource cannot.
+
+    Limitation: only the function's own code is hashed. Functions it calls and
+    globals it reads are not, so editing a helper or a module-level constant leaves
+    the fingerprint (and hence the cache key) unchanged and gives a stale cache hit.
+    Pass settings as task parameters, which are part of the key."""
     def walk(code: types.CodeType) -> list:
         consts = [walk(c) if isinstance(c, types.CodeType) else c for c in code.co_consts]
         return [code.co_code, consts, code.co_names, code.co_varnames]

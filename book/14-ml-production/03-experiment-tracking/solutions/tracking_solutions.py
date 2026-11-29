@@ -43,8 +43,9 @@ def pareto_front(rows: list[dict[str, Any]], minimize: list[str]) -> list[dict[s
 def win_rate(a: list[float], b: list[float]) -> float:
     """Exercise 4. P(a < b) for a random pair, ties counting one half; lower is better for `a`.
 
-    Equals U / (len(a) * len(b)) for the Mann-Whitney statistic U of `a` versus `b`
-    (U counts pairs where a is smaller, ties one half). A value near 0.5 means the two
+    Equals U / (len(a) * len(b)) where U comes from `scipy.stats.mannwhitneyu(b, a)`:
+    scipy's U counts pairs where its first sample is larger (ties one half), so the
+    arguments are flipped to count pairs where `a` is smaller. A value near 0.5 means the two
     sets of seeds overlap completely.
     """
     wins = sum((x < y) + 0.5 * (x == y) for x in a for y in b)

@@ -1,29 +1,29 @@
 # Self-check for chapter 14.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You copy train.csv to backup/train_old.csv without changing a byte. What happens to its content address?"
-    choices: ["It stays the same, because only the bytes are hashed", "It changes, because the path changed", "It changes, because the modification time changed", "It depends on the operating system"]
+    choices: ["It stays the same", "It changes with the path", "It changes with the modification time", "It depends on the operating system"]
     answer: 0
-    why: "A content address is the hash of the bytes. The path appears only in the directory manifest, so renaming changes the tree digest of the folder but not the file's own digest."
+    why: "A content address is the hash of the bytes. The path appears only in the directory manifest, so renaming changes the tree digest of the folder but not the file's own digest. Modification times and the operating system are not hashed."
   - q: "A 10,000-file dataset is tracked, then one file is edited and the dataset is tracked again. Roughly how much does the content store grow?"
-    choices: ["By the size of the whole dataset", "By nothing, because the names are the same", "By one edited file plus a new manifest", "By half the dataset on average"]
+    choices: ["By the size of the whole dataset", "By nothing, because the names are the same", "By one edited file plus a manifest", "By half the dataset on average"]
     answer: 2
     why: "Unchanged files hash to the same digests and are already stored. Only the new version of the edited file and the new manifest are new objects."
   - q: "Why do teams commit a small pointer file to git instead of the data itself?"
-    choices: ["Git cannot store binary files at all", "Git keeps every version of every file in every clone forever, so large data bloats every clone; the pointer pins the exact data while the bytes live in a separate store", "Pointer files compress the data", "So that the data can be edited in place"]
+    choices: ["Git cannot store binary files at all", "Every clone would carry every data version", "Pointer files compress the data", "So the data can be edited in place"]
     answer: 1
-    why: "Git can store binaries but is built for small files: each clone carries the full history. A pointer with the digest gives the same exact pinning at a few hundred bytes."
+    why: "Git can store binaries but is built for small files: each clone carries the full history of every file, so large data bloats every clone. A pointer with the digest pins the exact data at a few hundred bytes while the bytes live in a separate store."
   - q: "Production holds version 4 of a model. You promote version 5 to Production. In this chapter's registry, what happens to version 4?"
-    choices: ["It is deleted", "It stays in Production too", "It is overwritten by version 5", "It moves to Archived, and can later be rolled back to Production"]
+    choices: ["It is deleted", "It stays in Production too", "It is overwritten by version 5", "It moves to Archived"]
     answer: 3
-    why: "Production is exclusive. Versions are immutable and kept, so a rollback moves the label back to version 4."
+    why: "Production is exclusive. Versions are immutable and kept, so version 4 is archived and a rollback can later move the Production label back to it."
   - q: "An incident review asks which data trained the model that was in production last Tuesday. Which record answers it?"
-    choices: ["The model's accuracy", "The registry's audit log (who was in Production when) plus the version's lineage (data digest, code commit, parameters)", "The pickle file name", "The latest git commit"]
+    choices: ["The model's accuracy", "The audit log plus the version's lineage", "The pickle file name", "The latest git commit"]
     answer: 1
-    why: "The audit log says which version held the Production stage at a given time; its lineage names the exact data by digest. The latest commit says nothing about what was deployed last week."
+    why: "The audit log says which version held the Production stage at a given time; that version's lineage names the exact data by digest. Metrics at registration do not identify data, and the latest commit says nothing about what was deployed last week."
   - q: "DVC uses MD5 checksums by default. MD5 is broken for deliberate collisions. What does that mean in practice?"
-    choices: ["DVC cannot detect accidental corruption", "Any two files may collide by chance", "MD5 is slower than SHA-256", "MD5 detects accidental changes reliably, but should not be trusted to prove that an adversary did not swap the data"]
+    choices: ["DVC cannot detect accidental corruption", "MD5 collisions occur by chance in large datasets", "MD5 is slower than SHA-256", "It cannot prove nobody swapped the data"]
     answer: 3
-    why: "Accidental MD5 collisions are as unlikely as for any 128-bit hash; the weakness is that an attacker can construct two files with the same MD5. For tamper evidence use SHA-256."
+    why: "Accidental MD5 collisions are as unlikely as for any 128-bit hash, so accidental corruption is still detected reliably. The weakness is that an attacker can construct two files with the same MD5, so for tamper evidence use SHA-256."
 cards:
   - front: "Content addressing"
     back: "Naming a stored object by the hash of its bytes, so identical content is stored once, any edit gives a new name, and any copy can be verified."

@@ -1,33 +1,33 @@
 # Self-check for chapter 14.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Your sweep table is sorted by validation loss and the top row has lr = 2.0, but other runs with lr = 2.0 are among the worst. What is the best next step?"
-    choices: ["Ship lr = 2.0, since the best run is the best", "Delete the bad runs from the tracker", "Group runs by parameters ignoring the seed and compare mean and standard deviation over seeds", "Rerun only the top row"]
+    choices: ["Ship lr = 2.0, since the best run is the best", "Delete the bad runs from the tracker", "Compare mean and spread over seeds per setting", "Rerun only the top row with its seed"]
     answer: 2
     why: "The best single run is the minimum of noisy draws and is biased towards luck. Aggregating over seeds shows the setting is unstable. Deleting bad runs removes exactly the evidence you need, and rerunning the top row with the same seed repeats the same lucky number."
   - q: "Why is each metric value appended to a file as one line of JSON, instead of rewriting one big file at the end of the run?"
-    choices: ["JSON lines are smaller", "A crash then loses at most the last line, and the record exists while the run is still going", "It makes the metrics immutable", "Appending is required by the filesystem"]
+    choices: ["JSON lines are faster to parse", "A crash loses at most the last line", "It makes the metrics immutable", "Parameters then need no separate file"]
     answer: 1
-    why: "Appending is cheap and the data written so far survives a crash. A file written only at the end is lost if the run dies, which is when you most need it."
+    why: "Appending is cheap, the data written so far survives a crash, and the record exists while the run is still going. A file written only at the end is lost if the run dies, which is when you most need it. Appending does not make old lines immutable."
   - q: "A tracker's run.json is replaced through a temporary file followed by os.replace. What does that prevent?"
-    choices: ["Two runs sharing an id", "Parameters being changed", "Floating-point differences", "A reader (or a crash) seeing a half-written file"]
+    choices: ["Two runs sharing an id", "Parameters being changed", "Floating-point differences", "A half-written file being seen"]
     answer: 3
-    why: "os.replace swaps the file in one step, so readers see the old or the new content. Unique ids come from mkdir; write-once parameters come from a check in log_param."
+    why: "os.replace swaps the file in one step, so a reader or a crash sees the old or the new content, never a mix. Unique ids come from mkdir; write-once parameters come from a check in log_param."
   - q: "Why does the tracker refuse to change a parameter that was already logged for a run?"
-    choices: ["Because a record that can be edited afterwards may disagree with what actually ran", "To save disk space", "Because parameters must be integers", "Because metrics depend on parameter order"]
+    choices: ["An editable record may disagree with the run", "It saves disk space", "Parameters must be integers", "Metrics depend on parameter order"]
     answer: 0
     why: "The point of a record is to be trusted later. If a parameter can change after the run, the table no longer describes the run."
   - q: "reproduce() re-runs a recorded run on another machine and the validation loss differs in the 7th decimal. What does that tell you?"
-    choices: ["The tracker failed to store the seed", "The parameters were logged wrongly", "Nothing is wrong: summation order and library versions change the last bits, so compare with a tolerance and diff the environment records", "The run must be discarded"]
+    choices: ["The tracker failed to store the seed", "The parameters were logged wrongly", "Last-bit float differences across setups", "The run must be discarded"]
     answer: 2
-    why: "Floating-point addition is not associative, so bit-exact repeatability is only expected on the same machine and software. Across setups, use a stated tolerance and use the environment diff to explain the gap."
+    why: "Floating-point addition is not associative, so summation order and library versions change the last bits; bit-exact repeatability is only expected on the same machine and software. Across setups, compare with a stated tolerance and use the environment diff to explain the gap."
   - q: "A run raises an exception halfway through. What should the tracker do?"
-    choices: ["Mark it FAILED with the error text and let the exception propagate", "Delete the run directory", "Leave the status as RUNNING", "Mark it FINISHED so the table stays complete"]
+    choices: ["Mark it FAILED and let the exception propagate", "Delete the run directory", "Leave the status as RUNNING", "Mark it FINISHED so the table stays complete"]
     answer: 0
-    why: "A run stuck at RUNNING is indistinguishable from a live one; FINISHED would put a broken run into comparisons. FAILED with the error keeps the evidence and keeps it out of the default comparison."
+    why: "A run stuck at RUNNING is indistinguishable from a live one; FINISHED would put a broken run into comparisons. FAILED with the error text keeps the evidence and keeps it out of the default comparison."
   - q: "You pick the epoch with the best accuracy on the test set and log that as the run's metric. What is wrong?"
-    choices: ["Nothing, it is the best epoch", "Accuracy should be summarised by its minimum", "Epochs cannot be selected", "The test set was used for selection, so the logged number is optimistic; select on validation data and look at test once"]
+    choices: ["Nothing, it is the best epoch", "Accuracy should be summarised by its minimum", "Nothing, as long as the test set is large", "The logged number is optimistic"]
     answer: 3
-    why: "Any choice made by looking at a set makes that set part of training. The test metric is an honest estimate only if nothing was tuned on it."
+    why: "Any choice made by looking at a set makes that set part of training, so the test metric is an honest estimate only if nothing was tuned on it. Select on validation data and look at the test set once. A large test set does not remove the selection bias."
 cards:
   - front: "Five parts of a run record"
     back: "Parameters, seed, metric history, artifacts with digests, and the environment (versions, code version)."
