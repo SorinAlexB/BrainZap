@@ -45,11 +45,11 @@ In dropout, each training step keeps every hidden unit with probability p (the *
 
 ### Statistics for a reproduction
 
-Let `x_i` be the accuracy of run `i`, one per seed. The **seed-to-seed standard deviation** is `s = sqrt( Σ (x_i − mean)² / (n − 1) )`. Report the mean with `s` and `n`, and an interval for the mean (a t-interval, or a bootstrap interval as in [3.8](../../03-probability-and-statistics/08-sampling-and-bootstrap/README.md)).
+Let `x_i` be the accuracy of run `i`, one per seed. The **seed-to-seed standard deviation** is `s = sqrt( Σ (x_i − mean)² / (n − 1) )`. Report the mean with `s` and `n`, and an interval for the mean. With fewer than about 20 seeds use the t-interval `mean ± t · s / sqrt(n)`: a percentile bootstrap interval ([3.8](../../03-probability-and-statistics/08-sampling-and-bootstrap/README.md)) is too narrow at such sample sizes, which is why `summarize` below uses the t-interval.
 
 To compare condition A with condition B, run them with the **same seeds** and the same data, so that `d_i = a_i − b_i` is a paired difference. Report the mean of `d`, a 95% interval `mean(d) ± t · s_d / sqrt(n)` with `t` the 97.5% point of the t-distribution with `n − 1` degrees of freedom, and the number of seeds where A wins. A difference is believable when its interval excludes zero and is large compared with the seed-to-seed spread.
 
-Seed noise is only one source of variance. The test set is a finite sample, a different train/test split would give different numbers, and hyperparameters were chosen on some data. Bouthillier et al. (2021) show that ignoring these sources makes comparisons look more certain than they are. We handle them as follows: we tune on a separate validation set, never on the test set; we spend the **same tuning budget** on every method (an equal-effort baseline is the single most common thing missing from a claimed improvement); and we repeat the headline comparison on several data splits.
+Seed noise is only one source of variance. The test set is a finite sample, a different train/test split would give different numbers, and hyperparameters were chosen on some data. Bouthillier et al. (2021) show that ignoring these sources makes comparisons look more certain than they are. We handle them as follows: we tune on a separate validation set, never on the test set; we spend the **same tuning budget** on every method that is tuned, four configurations per family (an equal-effort baseline is the single most common thing missing from a claimed improvement); and we repeat the headline comparison on several data splits.
 
 ### The deviation log
 
@@ -61,7 +61,7 @@ The code is in [`src/reproduce.py`](src/reproduce.py): the experiment (a fully c
 
 ### Step 1: set up and check the harness
 
-Training set of 400 digits, validation set of 300, test set of 719, all stratified; a network with two hidden layers of 256 units trained by SGD with momentum for 50 epochs. The small training set makes overfitting visible. First checks: the run is deterministic given a seed, and the unregularised network overfits.
+Training set of 400 digits, validation set of 300, test set of 719, all stratified (the remaining 378 of the 1,797 images are not used); a network with two hidden layers of 256 units trained by SGD with momentum for 50 epochs. The small training set makes overfitting visible. First checks: the run is deterministic given a seed, and the unregularised network overfits.
 
 ```python
 import dataclasses
@@ -87,12 +87,12 @@ Training accuracy is 100% and test accuracy about 95%, so there is a gap for a r
 
 ### Step 2: tune every method on validation data, with the same budget
 
-The "no regularisation" baseline gets one configuration; L2 weight decay gets three values; dropout gets four (drop rates 0.2, 0.5, 0.7 on hidden layers, and 0.5 with 0.2 input dropout). Each configuration is run with five seeds and scored by the mean *validation* accuracy; the best of each family is chosen. The test set is not touched.
+The "no regularisation" baseline gets one configuration; L2 weight decay gets four values (1e-4, 3e-4, 1e-3, 1e-2); dropout gets four (drop rates 0.2, 0.5, 0.7 on hidden layers, and 0.5 with 0.2 input dropout). Each configuration is run with five seeds and scored by the mean *validation* accuracy; the best of each family is chosen. The test set is not touched.
 
 ```python
 grid = {
     "none": [base],
-    "l2": [dataclasses.replace(base, weight_decay=w) for w in (1e-4, 1e-3, 1e-2)],
+    "l2": [dataclasses.replace(base, weight_decay=w) for w in (1e-4, 3e-4, 1e-3, 1e-2)],
     "dropout": [dataclasses.replace(base, drop_hidden=d) for d in (0.2, 0.5, 0.7)]
                + [dataclasses.replace(base, drop_hidden=0.5, drop_input=0.2)],
 }
@@ -110,6 +110,7 @@ print("chosen:", {f: (c.weight_decay, c.drop_hidden, c.drop_input) for f, c in b
 ```text
 none     wd=0.0     drop=0.0  in_drop=0.0  val acc 0.9333 +- 0.0024
 l2       wd=0.0001  drop=0.0  in_drop=0.0  val acc 0.9333 +- 0.0024
+l2       wd=0.0003  drop=0.0  in_drop=0.0  val acc 0.9327 +- 0.0028
 l2       wd=0.001   drop=0.0  in_drop=0.0  val acc 0.9360 +- 0.0043
 l2       wd=0.01    drop=0.0  in_drop=0.0  val acc 0.9327 +- 0.0068
 dropout  wd=0.0     drop=0.2  in_drop=0.0  val acc 0.9393 +- 0.0101
@@ -137,9 +138,9 @@ for o, r in cmp.items():
 ```
 
 ```text
-none     test acc 0.9494  std 0.0029  95% CI [0.9478, 0.9512]
-l2       test acc 0.9509  std 0.0027  95% CI [0.9494, 0.9526]
-dropout  test acc 0.9570  std 0.0034  95% CI [0.9549, 0.9588]
+none     test acc 0.9494  std 0.0029  95% CI [0.9473, 0.9514]
+l2       test acc 0.9509  std 0.0027  95% CI [0.9490, 0.9528]
+dropout  test acc 0.9570  std 0.0034  95% CI [0.9546, 0.9595]
 dropout - none: mean diff +0.0076  95% CI [+0.0045, +0.0108]  p = 0.0004  dropout wins 9/10
 dropout - l2  : mean diff +0.0061  95% CI [+0.0032, +0.0090]  p = 0.0010  dropout wins 8/10
 ```
@@ -222,7 +223,7 @@ print({k: round(v, 4) for k, v in summarize(np.array(diffs)).items()})
 
 ```text
 dropout minus none, per split: [0.0111 0.0209 0.007  0.0125 0.007  0.0028]
-{'n': 6, 'mean': 0.0102, 'std': 0.0063, 'ci_low': 0.0063, 'ci_high': 0.0148}
+{'n': 6, 'mean': 0.0102, 'std': 0.0063, 'ci_low': 0.0036, 'ci_high': 0.0168}
 ```
 
 On all six splits dropout is ahead, by about one point on average, and the interval excludes zero. This takes data-sampling variance into account in a way Step 3 could not. The hyperparameters were tuned on split 0 only; reusing them on other splits is a deliberate simplification.
@@ -241,7 +242,8 @@ report = ReproductionReport(
 c1, c2 = cmp["none"], cmp["l2"]
 report.results = {
     report.claims[0]: f"{verdict(c1)}: {100 * c1['mean_diff']:+.2f} points, 95% CI [{100 * c1['ci_low']:+.2f}, {100 * c1['ci_high']:+.2f}], 10 seeds; "
-                      f"{100 * d_split['mean']:+.2f} points over 6 splits",
+                      f"{100 * d_split['mean']:+.2f} points over 6 splits"
+                      + ("; not supported under the originally planned 3-seed selection" if alt.mean() <= test["none"].mean() else ""),
     report.claims[1]: f"{verdict(c2)}: {100 * c2['mean_diff']:+.2f} points, 95% CI [{100 * c2['ci_low']:+.2f}, {100 * c2['ci_high']:+.2f}], 10 seeds",
     report.claims[2]: "weakly supported: best validation accuracy at drop rate 0.5, but neighbouring rates are within seed noise; rates above 0.7 untested",
     report.claims[3]: "supported for predictions (100 samples: identical argmax), not for probabilities (mean gap about 0.008)",
@@ -251,8 +253,9 @@ report.deviations = [
               "CPU and offline", "smaller absolute gains; input dropout hurts low-resolution images"),
     Deviation("network", "larger networks, longer training", "2 x 256 hidden units, 50 epochs", "CPU budget", "weaker overfitting than in a very wide network"),
     Deviation("training tricks", "dropout combined with other tricks such as max-norm", "plain SGD with momentum, no max-norm", "isolate dropout", "may understate the best achievable gain"),
-    Deviation("tuning", "paper's own protocol", "small grid, 5 seeds on a validation set, equal budget per family", "fair comparison", "baselines are tuned, which makes C2 stricter"),
-    Deviation("test-time rule", "scale weights by p", "inverted dropout (rescale during training)", "framework default", "mathematically equivalent in expectation"),
+    Deviation("tuning", "paper's own protocol", "small grid, 4 configurations for each of L2 and dropout, 5 seeds on a validation set", "fair comparison", "baselines are tuned, which makes C2 stricter"),
+    Deviation("tuning seeds", "planned 3", "5", "changed after seeing a test result", "optimistic for dropout; the 3-seed choice scores lower than no regularisation"),
+    Deviation("test-time rule", "scale weights by p", "inverted dropout (rescale during training)", "framework default", "equivalent: both make a unit's expected training-time input equal its test-time input; the trained weights differ by a factor p"),
 ]
 print(report.to_markdown())
 ```
@@ -262,7 +265,7 @@ print(report.to_markdown())
 
 ## Claims and outcomes
 
-- **C1 dropout beats no regularisation**: supported: +0.76 points, 95% CI [+0.45, +1.08], 10 seeds; +1.02 points over 6 splits
+- **C1 dropout beats no regularisation**: supported: +0.76 points, 95% CI [+0.45, +1.08], 10 seeds; +1.02 points over 6 splits; not supported under the originally planned 3-seed selection
 - **C2 dropout beats tuned weight decay**: supported: +0.61 points, 95% CI [+0.32, +0.90], 10 seeds
 - **C3 a moderate drop rate is best**: weakly supported: best validation accuracy at drop rate 0.5, but neighbouring rates are within seed noise; rates above 0.7 untested
 - **C4 weight scaling approximates thinned-network averaging**: supported for predictions (100 samples: identical argmax), not for probabilities (mean gap about 0.008)
@@ -274,13 +277,14 @@ print(report.to_markdown())
 | data | MNIST and other datasets, larger images | scikit-learn digits, 8x8 pixels, 400 training images | CPU and offline | smaller absolute gains; input dropout hurts low-resolution images |
 | network | larger networks, longer training | 2 x 256 hidden units, 50 epochs | CPU budget | weaker overfitting than in a very wide network |
 | training tricks | dropout combined with other tricks such as max-norm | plain SGD with momentum, no max-norm | isolate dropout | may understate the best achievable gain |
-| tuning | paper's own protocol | small grid, 5 seeds on a validation set, equal budget per family | fair comparison | baselines are tuned, which makes C2 stricter |
-| test-time rule | scale weights by p | inverted dropout (rescale during training) | framework default | mathematically equivalent in expectation |
+| tuning | paper's own protocol | small grid, 4 configurations for each of L2 and dropout, 5 seeds on a validation set | fair comparison | baselines are tuned, which makes C2 stricter |
+| tuning seeds | planned 3 | 5 | changed after seeing a test result | optimistic for dropout; the 3-seed choice scores lower than no regularisation |
+| test-time rule | scale weights by p | inverted dropout (rescale during training) | framework default | equivalent: both make a unit's expected training-time input equal its test-time input; the trained weights differ by a factor p |
 ```
 
 ## Use it
 
-Check our interval code against SciPy's: the paired t-interval against `ttest_rel(...).confidence_interval`, and our bootstrap interval for a mean against `scipy.stats.bootstrap`:
+Check our interval code against SciPy's: the paired t-interval against `ttest_rel(...).confidence_interval`, and our t-interval for a mean against `scipy.stats.t.interval`:
 
 ```python
 from scipy import stats
@@ -288,20 +292,21 @@ from scipy import stats
 ref = stats.ttest_rel(test["dropout"], test["none"]).confidence_interval(0.95)
 print("paired t interval, ours  :", round(cmp["none"]["ci_low"], 5), round(cmp["none"]["ci_high"], 5))
 print("paired t interval, scipy :", round(float(ref.low), 5), round(float(ref.high), 5))
-boot = stats.bootstrap((test["none"],), np.mean, confidence_level=0.95, n_resamples=2000, random_state=0)
-s = summarize(test["none"])
-print("bootstrap CI, ours :", round(s["ci_low"], 4), round(s["ci_high"], 4))
-print("bootstrap CI, scipy:", round(float(boot.confidence_interval.low), 4), round(float(boot.confidence_interval.high), 4))
+x = test["none"]
+lo, hi = stats.t.interval(0.95, len(x) - 1, loc=x.mean(), scale=stats.sem(x))
+s = summarize(x)
+print("mean CI, ours :", round(s["ci_low"], 5), round(s["ci_high"], 5))
+print("mean CI, scipy:", round(float(lo), 5), round(float(hi), 5))
 ```
 
 ```text
 paired t interval, ours  : 0.00446 0.01084
 paired t interval, scipy : 0.00446 0.01084
-bootstrap CI, ours : 0.9478 0.9512
-bootstrap CI, scipy: 0.948 0.9513
+mean CI, ours : 0.94732 0.95143
+mean CI, scipy: 0.94732 0.95143
 ```
 
-The t-intervals are identical. The bootstrap intervals agree to within resampling noise (scipy defaults to a bias-corrected method, which is why they are not identical).
+Both pairs of intervals are identical. We use the t-interval because with 6 to 10 seeds a percentile bootstrap interval is too narrow: for the six split differences of Step 6 it would give [0.0063, 0.0148] against the t-interval [0.0036, 0.0168].
 
 ## Common mistakes
 

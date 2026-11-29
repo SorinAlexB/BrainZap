@@ -2,9 +2,9 @@
 
 > Track: **Core** · Time: ~75 min · Prerequisites: [17.1 A history of AI](../01-history-of-ai/README.md), [17.2 How to read a paper](../02-reading-papers/README.md), [12.8 Pretraining and scaling laws](../../12-llms/08-pretraining-and-scaling-laws/README.md), [12.16 Reasoning models and test-time compute](../../12-llms/16-reasoning-models/README.md), [12.18 Inference](../../12-llms/18-inference-optimization/README.md)
 >
-> You will be able to: describe where large-scale AI stood at the end of 2025 with a source for each claim, separate what is well established from what is contested or unknown, do the arithmetic behind training-compute, memory and sampling claims, and set up a sustainable way to keep up.
+> You will be able to: describe where large-scale AI stood in November 2026, with a source for each named claim, separate what is well established from what is contested or unknown, do the arithmetic behind training-compute, memory and sampling claims, and set up a sustainable way to keep up.
 
-**Origin.** This is a dated snapshot, not a settled history. It was written in November 2026. Named systems and dated events are given only up to the end of 2025, because those could be checked against primary sources; for 2026 the chapter describes trends in general terms and tells you how to check the details yourself. Anything you read here about a "current" model or leaderboard is out of date the day you read it, and the chapter is built so that this matters less than the method.
+**Origin.** This is a dated snapshot, not a settled history. It was written in November 2026. Named systems and dated events stop at the end of 2025, because those could be checked against primary sources; for 2026 the chapter gives the EU regulatory dates and a few figures from the Stanford AI Index 2026, each with its source, and tells you how to check anything newer yourself. Every recent fact carries an "as of November 2026" note. Anything you read here about a "current" model or leaderboard is out of date the day you read it, and the chapter is built so that this matters less than the method.
 
 ## Why this matters
 
@@ -30,13 +30,13 @@ Kaplan et al. (2020) found that the loss of a transformer language model falls a
 
 Training compute for a dense transformer is approximated by C ≈ 6·N·D floating-point operations, with N parameters and D training tokens: about 2 operations per parameter per token forward and 4 backward. Combining it with D = r·N for r tokens per parameter gives N = √(C / (6r)). You will check this in Build it.
 
-Two limits are discussed in the literature: the supply of human-written text, which Villalobos et al. projected could be fully used within this decade if training trends continued (a projection, hence contested), and the cost of compute and energy. Both are reasons many labs turned to the techniques below.
+Two limits are discussed in the literature: the supply of human-written text, which Villalobos et al. (2024) projected would be fully used between about 2026 and 2032 if training trends continued (a projection, hence contested), and the cost of compute and energy. Both are reasons many labs turned to the techniques below.
 
 ### Post-training and reasoning
 
 A pretrained model predicts text; a useful assistant is shaped afterwards. Ouyang et al. (2022) fine-tuned GPT-3 with human feedback ([12.14](../../12-llms/14-rlhf/README.md)), and Rafailov et al. (2023) showed that a simpler loss, direct preference optimization, can replace the reinforcement-learning step in preference training.
 
-Wei et al. (2022) showed that prompting a model to write intermediate reasoning steps (chain of thought) improved performance on multi-step problems. OpenAI announced its o1 model on 12 September 2024 as a model trained with reinforcement learning to reason before answering, and DeepSeek published DeepSeek-R1 in January 2025 with a technical report describing reinforcement learning against rule-based, checkable rewards on problems with verifiable answers. Snell et al. (2024) studied how performance on hard prompts changes with extra computation at inference time, and argued that it can be more effective than scaling parameters for some problems. The common thread, now widely adopted, is that capability can be bought at inference time with longer reasoning and repeated sampling, not only at training time. The cost is latency and money per query.
+Wei et al. (2022) showed that prompting a model to write intermediate reasoning steps (chain of thought) improved performance on multi-step problems. OpenAI announced its o1 model on 12 September 2024 as a model trained with reinforcement learning to reason before answering, and DeepSeek published DeepSeek-R1 in January 2025 with a technical report describing reinforcement learning against rule-based, checkable rewards on problems with verifiable answers. Snell et al. (2024) studied how performance on hard prompts changes with extra computation at inference time, and argued that it can be more effective than scaling parameters for some problems. Two public landmarks from 2025 show the same thread. OpenAI released GPT-5 on 7 August 2025, which it described as a system that unifies fast replies with reasoning (TechCrunch, 7 August 2025). On 21 July 2025 Google DeepMind reported that an advanced version of Gemini with Deep Think solved five of the six problems of the 2025 International Mathematical Olympiad for 35 of 42 points, a gold-medal standard, with solutions graded and certified by the IMO coordinators using the same criteria as for students (DeepMind blog, 21 July 2025); OpenAI announced an experimental model with a gold-medal-standard result the same week, which we do not rely on here because we did not check its primary source. Two labs reaching olympiad-level mathematics with reinforcement-learned reasoning is the best 2025 example of an established result in the first bin. The common thread, now widely adopted, is that capability can be bought at inference time with longer reasoning and repeated sampling, not only at training time. The cost is latency and money per query.
 
 What is established: training on verifiable rewards and spending more inference compute improves accuracy on mathematics, programming and similar checkable tasks, in results from multiple labs. What is contested is how far this transfers to tasks without a checkable answer, and how the gains split between genuinely new skill and better use of what the base model already had.
 
@@ -44,7 +44,7 @@ What is established: training on verifiable rewards and spending more inference 
 
 Alongside closed systems, models with downloadable weights became a major part of the field: LLaMA (Touvron et al., 2023), Mistral 7B (Jiang et al., 2023) and DeepSeek-V3 (DeepSeek-AI, December 2024), among others. Several recent large models use mixture-of-experts layers (Shazeer et al., 2017; Jiang et al., 2024), which route each token to a few of many expert sub-networks, so the parameters used per token are a fraction of the total ([12.9](../../12-llms/09-mixture-of-experts/README.md)).
 
-Serving cost drove a family of efficiency techniques: FlashAttention (Dao et al., 2022), grouped-query attention (Ainslie et al., 2023), quantisation, and speculative decoding (Leviathan et al., 2023); see [12.18](../../12-llms/18-inference-optimization/README.md). The key cost for long contexts is the key-value cache, which stores two vectors per layer per token and grows linearly with context length and batch size.
+Serving cost drove a family of efficiency techniques: FlashAttention (Dao et al., 2022), grouped-query attention (Ainslie et al., 2023), quantisation, and speculative decoding (Leviathan et al., 2023); see [12.18](../../12-llms/18-inference-optimization/README.md). The key cost for long contexts is the key-value cache, which stores a key and a value vector for each key-value head, in every layer, for every token, and grows linearly with context length and batch size.
 
 ### Multimodality, tools and agents
 
@@ -60,7 +60,11 @@ The line of work behind AlphaFold 2 (see [17.1](../01-history-of-ai/README.md)) 
 
 Mechanistic interpretability ([16.4](../../16-safety-ethics-law/04-mechanistic-interpretability/README.md)) made progress by decomposing activations with sparse autoencoders into more interpretable features, first on small models (Bricken et al., 2023) and then on a production-scale model (Templeton et al., 2024). Whether this will give reliable explanations of model behaviour is an open question. Alignment methods are covered in [16.5](../../16-safety-ethics-law/05-alignment/README.md).
 
-On regulation, the EU AI Act entered into force on 1 August 2024. Its prohibitions and AI-literacy duties applied from 2 February 2025, and obligations for providers of general-purpose AI models from 2 August 2025 ([16.6](../../16-safety-ethics-law/06-ai-regulation/README.md)). The Act phases in over several years and amendments were being discussed, so check the current text before relying on any date after 2025.
+On regulation, the EU AI Act entered into force on 1 August 2024. Its prohibitions and AI-literacy duties applied from 2 February 2025, and obligations for providers of general-purpose AI models from 2 August 2025. The Digital Omnibus on AI, Regulation (EU) 2026/1744, was published in the Official Journal on 24 July 2026 and has been in force since 27 July 2026. It moves the high-risk obligations to 2 December 2027 (stand-alone Annex III systems) and 2 August 2028 (systems that are safety components of Annex I products). The Article 50 transparency duties still apply from 2 August 2026, and marking of synthetic content for generative systems already on the market before that date is due by 2 December 2026 (as of November 2026; White & Case summary and the Regulation, listed in the references). [16.6](../../16-safety-ethics-law/06-ai-regulation/README.md) gives the full timeline; check the Official Journal for any later amendment.
+
+### Reported in 2026
+
+The Stanford AI Index 2026 report (Stanford HAI, 2026) collects measurements of the previous year. Its web page reports, in chart captions that we read on 29 November 2026 (as of November 2026), that US AI investment reached $285.88 billion in 2025 against $20.92 billion in Europe and $12.41 billion in China, that reported AI incidents reached a record 362 in 2025, and that accuracy on the OSWorld computer-use benchmark rose from about 5% in 2024 to 66.3% in 2025, still below the 72.35% human baseline. These are secondary summaries of the report's own data and definitions (what counts as "AI investment" or an "incident" is set by the report), so read the report before quoting them. Newer model releases and leaderboards of 2026 are not listed here because we did not confirm them against primary sources.
 
 ### What is not settled
 
@@ -171,7 +175,7 @@ k=15  mixed accuracy = 0.523
 k=51  mixed accuracy = 0.501
 ```
 
-Voting amplifies whichever answer is already more likely on each question: it lifts questions the model usually gets right and sinks those it usually gets wrong. In this toy mix the overall result is flat to slightly worse. Voting helps in practice when the checker or the problem distribution makes right answers the majority, which is why results should be reported by difficulty and not only as one average. The toy has two answers and fixed probabilities, so it shows the mechanism, not the size of the effect in any real model.
+Voting amplifies whichever answer is already more likely on each question: it lifts questions the model usually gets right and sinks those it usually gets wrong. In this toy mix the overall result is flat to slightly worse. Voting helps when, on most questions, the right answer is already the model's most likely answer; with a checker you can instead pick any verified sample (pass@k). That is why results should be reported by difficulty and not only as one average. The toy has two answers and fixed probabilities, so it shows the mechanism, not the size of the effect in any real model.
 
 ## Use it
 
@@ -195,11 +199,11 @@ It matches Step 3. In practice, evaluation harnesses and model cards report pass
 - **Reading a leaderboard without its conditions.** Check the number of samples, the inference budget, the prompt and the date; scores from different harnesses are not comparable.
 - **Treating the compute-optimal rule as an exact law.** The 20 tokens per parameter figure is a rule of thumb for a training budget. Models meant for heavy use are often trained on far more tokens per parameter, because a smaller model is cheaper to serve.
 - **Ignoring the cost side.** Reasoning and repeated sampling trade money and latency for accuracy; compare systems at equal cost, not only at equal task.
-- **Using this chapter's names as current.** The named systems end in 2025. Check the sources in the references and the primary release notes for anything newer.
+- **Using this chapter's names as current.** The named systems end in 2025 (GPT-5 is the latest). Check the sources in the references and the primary release notes for anything newer.
 
 ## Summary
 
-- As of this writing (November 2026), the chapter's dated facts end with 2025; for 2026 it gives only trends, and you should check primary sources.
+- As of November 2026: GPT-5 (7 August 2025) and gold-medal-standard IMO 2025 results (21 July 2025) are the landmarks of 2025; the EU AI Act's high-risk dates moved to 2 December 2027 and 2 August 2028 by Regulation (EU) 2026/1744; the chapter's other dated facts end with 2025, and for newer ones you should check primary sources.
 - Scaling laws (Kaplan 2020, Hoffmann 2022) are established empirically over the ranges studied; training compute is about 6·N·D, and compute-optimal N grows as the square root of compute.
 - Reinforcement learning on checkable rewards and extra inference-time compute (o1, September 2024; DeepSeek-R1, January 2025) improve results on verifiable tasks; transfer beyond them is contested.
 - Open-weight models, mixture-of-experts and efficient serving (KV cache, grouped-query attention, quantisation, speculative decoding) shape cost, and the KV cache scales with context and batch.
@@ -220,7 +224,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Wei, J. et al. (2022). Chain-of-thought prompting elicits reasoning in large language models. arXiv:2201.11903.
 - Wang, X. et al. (2022). Self-consistency improves chain of thought reasoning in language models. arXiv:2203.11171.
 - Yao, S. et al. (2022). ReAct: synergizing reasoning and acting in language models. arXiv:2210.03629.
-- Villalobos, P. et al. (2022). Will we run out of data? Limits of LLM scaling based on human-generated data. arXiv:2211.04325.
+- Villalobos, P. et al. (2024). Will we run out of data? Limits of LLM scaling based on human-generated data. ICML 2024. arXiv:2211.04325.
 - Ouyang, L. et al. (2022). Training language models to follow instructions with human feedback. NeurIPS 2022.
 - Leviathan, Y., Kalman, M., Matias, Y. (2023). Fast inference from transformers via speculative decoding. ICML 2023. arXiv:2211.17192.
 - Schick, T. et al. (2023). Toolformer: language models can teach themselves to use tools. arXiv:2302.04761.
@@ -244,3 +248,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Anthropic (2024). Introducing the Model Context Protocol. Announcement, November 2024.
 - Regulation (EU) 2024/1689 (Artificial Intelligence Act), Article 113 (application dates).
 - Stanford Institute for Human-Centered AI. The AI Index Report (annual). Epoch AI, epoch.ai (data on training compute and model releases).
+- OpenAI (2025). GPT-5. Released 7 August 2025; TechCrunch, "OpenAI's GPT-5 is here", 7 August 2025 (release date and description confirmed there).
+- Google DeepMind (2025). Advanced version of Gemini with Deep Think officially achieves gold-medal standard at the International Mathematical Olympiad. Blog post, 21 July 2025.
+- Regulation (EU) 2026/1744 (Digital Omnibus on AI), amending Regulation (EU) 2024/1689. Official Journal, 24 July 2026; in force 27 July 2026. White & Case, "EU AI Omnibus enters into force, amending the AI Act" (dates checked there, as of November 2026).
+- Stanford HAI (2026). The AI Index 2026 report. hai.stanford.edu/ai-index/2026-ai-index-report (figures from the page's chart captions, as of November 2026).

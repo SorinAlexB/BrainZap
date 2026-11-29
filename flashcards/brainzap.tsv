@@ -1659,7 +1659,7 @@ AlexNet result	2012 ImageNet challenge: top-5 error 15.3% versus 26.2% for the r
 Release date of ChatGPT	30 November 2022.	brainzap::17-history-research-careers::01-history-of-ai
 Keshav's three passes	Pass 1: 5 to 10 min bird's-eye view. Pass 2: up to an hour, content without details. Pass 3: re-create the paper.	brainzap::17-history-research-careers::02-reading-papers
 Keshav's five Cs	Category, context, correctness, contributions, clarity.	brainzap::17-history-research-careers::02-reading-papers
-McNemar's exact test	Paired test for two classifiers on one test set: min(b, c) ~ Binomial(b + c, 1/2) under no difference.	brainzap::17-history-research-careers::02-reading-papers
+McNemar's exact test	Paired test for two classifiers on one test set: given b + c disagreements, b ~ Binomial(b + c, 1/2) under no difference; p = min(1, 2 P(X <= min(b, c))).	brainzap::17-history-research-careers::02-reading-papers
 Paired bootstrap for an accuracy difference	Resample whole test examples with replacement, recompute the difference each time, take percentiles.	brainzap::17-history-research-careers::02-reading-papers
 Wilson interval	Confidence interval for a proportion k/n that behaves well for small n and extreme proportions.	brainzap::17-history-research-careers::02-reading-papers
 Ablation study	Remove or replace one component at a time and re-measure, to show which part causes the gain.	brainzap::17-history-research-careers::02-reading-papers
@@ -1671,7 +1671,7 @@ Fair baseline	Give every method the same tuning budget, tune on validation data,
 Paired comparison	Run conditions with the same seeds and data, take per-seed differences, report their mean, 95% interval and the number of wins.	brainzap::17-history-research-careers::03-reproducing-a-paper
 Sources of variance in a benchmark	Seed (init, order, dropout), data split, test-set sampling, hyperparameter choice, hardware nondeterminism. Report what you varied.	brainzap::17-history-research-careers::03-reproducing-a-paper
 Seeds needed for a half-width h	n = ceil((1.96 * s / h)^2) with s the seed-to-seed standard deviation (normal approximation).	brainzap::17-history-research-careers::03-reproducing-a-paper
-Inverted dropout	Divide kept activations by the retention probability during training so no scaling is needed at test time; equals the paper's weight scaling in expectation.	brainzap::17-history-research-careers::03-reproducing-a-paper
+Inverted dropout	Divide kept activations by the retention probability during training so no scaling is needed at test time; equivalent to the paper's weight scaling: both make a unit's expected training-time input equal its test-time input; the trained weights differ by a factor p.	brainzap::17-history-research-careers::03-reproducing-a-paper
 Holm-Bonferroni	Sort p-values; multiply the i-th smallest by (m - i + 1), enforce monotonicity, cap at 1. Controls the family-wise error rate.	brainzap::17-history-research-careers::03-reproducing-a-paper
 Deviation log columns	Item, paper's setup, your setup, why, expected effect on the result.	brainzap::17-history-research-careers::03-reproducing-a-paper
 Training compute approximation	C is about 6 * N * D FLOPs for N parameters and D tokens (dense transformer).	brainzap::17-history-research-careers::04-the-frontier
@@ -1682,7 +1682,7 @@ pass@k estimator	1 - C(n - c, k) / C(n, k) from n samples with c correct (Chen e
 Self-consistency	Sample several reasoning paths and take the most common final answer (Wang et al. 2022).	brainzap::17-history-research-careers::04-the-frontier
 Three bins for frontier claims	Established (independently shown), contested (setup-dependent), unknown (forecast or no evidence).	brainzap::17-history-research-careers::04-the-frontier
 o1 and DeepSeek-R1 dates	OpenAI announced o1 on 12 September 2024; DeepSeek published R1 with a technical report in January 2025.	brainzap::17-history-research-careers::04-the-frontier
-Reservoir sampling (Algorithm R)	Keep the first k items; for item i >= k draw j in 0..i and replace slot j if j < k. Every item ends in the sample with probability k/n.	brainzap::17-history-research-careers::05-careers-and-interviews
+Reservoir sampling (Algorithm R, Waterman via Vitter 1985)	Keep the first k items; for item i >= k draw j in 0..i and replace slot j if j < k. Every item ends in the sample with probability k/n. Drawing j from 0..k instead over-represents late items.	brainzap::17-history-research-careers::05-careers-and-interviews
 Top-k frequent with a heap	Count in O(n), keep a heap of size k over the u distinct items: O(u log k).	brainzap::17-history-research-careers::05-careers-and-interviews
 A/B sample size per group	n = (z_(1-a/2) sqrt(2 pbar (1-pbar)) + z_power sqrt(p1(1-p1) + p2(1-p2)))^2 / (p2-p1)^2; 10% to 12% at alpha 0.05, power 0.8 needs 3841 per group.	brainzap::17-history-research-careers::05-careers-and-interviews
 Why halving the lift quadruples the sample	n is proportional to 1 / (p2 - p1)^2.	brainzap::17-history-research-careers::05-careers-and-interviews

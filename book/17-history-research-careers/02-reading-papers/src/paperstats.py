@@ -28,7 +28,8 @@ def mcnemar_exact(b: int, c: int) -> float:
 
     b = examples model A got right and model B got wrong; c = the reverse.
     Under the null hypothesis each disagreement is equally likely to favour
-    either model, so the smaller count is Binomial(b + c, 1/2).
+    either model, so, conditional on b + c, b is Binomial(b + c, 1/2); the
+    p-value is min(1, 2 P(X <= min(b, c))) for X ~ Binomial(b + c, 1/2).
     """
     n = b + c
     if n == 0:

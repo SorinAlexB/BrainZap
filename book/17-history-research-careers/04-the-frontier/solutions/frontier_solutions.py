@@ -7,12 +7,23 @@ tokens than the compute-optimal rule suggests, because a smaller model is
 cheaper to serve every time it is used. The rule answers "best model for a
 training budget", not "best model to deploy".
 
-Exercise 2 (written). Established: several independent groups reproduced it and
-the mechanism is understood (for example, loss falls smoothly with scale in the
-ranges studied). Contested: results exist but depend on setup (for example,
+Exercise 2 (written). Established: several independent groups reproduced it as
+a consistent empirical pattern (for example, loss falls smoothly with scale in
+the ranges studied); no accepted mechanism explains it. Contested: results exist but depend on setup (for example,
 how much of a benchmark gain comes from reasoning versus memorised test data).
 Unknown: no evidence either way (for example, any claim about what a system not
 yet built will do).
+
+Exercise 4 (written). The plug-in estimate 1 - (1 - c/n)^k is biased low:
+the function x -> 1 - (1 - x)^k is concave, so by Jensen's inequality the
+expectation of the function of the noisy estimate c/n is below the function of
+its expectation. The unbiased estimator 1 - C(n-c, k)/C(n, k) removes that bias.
+
+Exercise 5 (written). Voting raises accuracy exactly when the mean over
+questions of [P(majority right) - p_i] is positive, where p_i is the single-
+sample accuracy on question i. Roughly, that happens when more of the
+questions have p_i above 0.5 (where voting helps) than below 0.5 (where it
+hurts), weighted by how far from 0.5 they are.
 
 Exercise 6 (written). Useful checks: who measured it, on what benchmark, with
 how many runs, against which baselines, with what test-time budget, whether the

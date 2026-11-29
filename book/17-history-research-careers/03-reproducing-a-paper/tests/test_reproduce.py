@@ -83,6 +83,8 @@ def test_summarize_matches_numpy_and_ci_contains_mean():
     s = summarize(x)
     assert s["mean"] == pytest.approx(x.mean()) and s["std"] == pytest.approx(x.std(ddof=1))
     assert s["ci_low"] <= s["mean"] <= s["ci_high"]
+    ref = stats.t.interval(0.95, len(x) - 1, loc=x.mean(), scale=stats.sem(x))
+    assert s["ci_low"] == pytest.approx(ref[0]) and s["ci_high"] == pytest.approx(ref[1])
     assert summarize(x) == summarize(x)
 
 

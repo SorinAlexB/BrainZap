@@ -29,7 +29,7 @@ def top_k_frequent(items: Iterable[Hashable], k: int) -> list:
 
 def reservoir_sample(stream: Iterable, k: int, rng: np.random.Generator) -> list:
     """Uniform sample of k items from a stream of unknown length in one pass and O(k)
-    memory (Vitter's Algorithm R).
+    memory (Algorithm R, described by Vitter, 1985).
 
     Keep the first k items. For the i-th item (0-based, i >= k) draw j uniformly from
     0..i; if j < k, replace slot j. Induction: after i + 1 items every item seen so

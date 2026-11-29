@@ -1,35 +1,45 @@
 # Placement check for Part 17. Take it before reading the part. `answer` is the 0-based index.
-# 7 or more right: skim the gaps and take checkpoint.yaml. Fewer: read the part.
+# 8 or more right (of 10): read 17.4 anyway, because it is dated, skim the chapters named in the `why` of each miss, then take checkpoint.yaml. 7 or fewer: read the part.
+# Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 7
+# and treat 6 or more right as a pass.
 quiz:
-  - q: "Why must a new method be compared with a strong, well-tuned baseline?"
-    choices: ["Baselines make training faster", "Baselines are required by journals", "A baseline guarantees statistical significance", "Otherwise an improvement may just reflect a weak baseline"]
-    answer: 3
-    why: "A gain over a poorly tuned reference says little. 6.1 and 6.7."
-  - q: "You train with 5 different random seeds and get test accuracies 90.1, 89.8, 90.4, 90.0 and 90.2. Which summary is best?"
-    choices: ["The seed with the highest training accuracy", "The best seed, 90.4", "The mean (about 90.1) with the spread across seeds", "The first seed, 90.1"]
-    answer: 2
-    why: "Report central tendency and variability, not the luckiest run. 3.8."
-  - q: "A 95% confidence interval for an accuracy gain is [-0.5, +1.5] points. What can you say?"
-    choices: ["The gain is exactly 0.5 points", "The data are consistent with no gain, a small loss or a modest gain", "The method is better with 95% probability", "The method is worse"]
+  - q: "What did Minsky and Papert (1969) prove about perceptrons?"
+    choices: ["Networks with hidden layers cannot learn parity", "Single-layer perceptrons cannot compute XOR or parity", "Backpropagation fails on any network deeper than two layers", "The perceptron rule converges only on nearly separable data"]
     answer: 1
-    why: "An interval that contains 0 does not establish an effect. 3.10."
-  - q: "What is an ablation study?"
-    choices: ["Removing or changing one component at a time to measure its contribution", "Training a larger model", "Collecting more labelled data", "Averaging several models"]
-    answer: 0
-    why: "It shows which parts of a method matter. 6.7."
-  - q: "Why should the test set be used only once at the end?"
-    choices: ["It wears out", "Tests are only allowed after deployment", "The test set has no labels", "Repeated peeking turns it into a tuning set and makes the final number optimistic"]
+    why: "Their results concern single-layer perceptrons; a hidden layer removes the obstruction. How much the book affected the field is debated. Chapter 17.1."
+  - q: "A perceptron is trained on linearly separable data with every norm at most R and margin gamma. How many mistakes can it make in total?"
+    choices: ["At most R/gamma per pass over the data", "As many as there are training points", "It depends on the learning rate, with no fixed bound", "At most (R/gamma)^2"]
     answer: 3
-    why: "Every choice informed by test results leaks information. 6.7."
-  - q: "What does self-attention let a token do?"
-    choices: ["Read from disk", "Compute a weighted mixture of the other tokens' representations, with weights from query-key similarity", "Skip the softmax", "Change the sequence length"]
+    why: "The perceptron convergence theorem gives a bound that does not depend on the number of points or on the order of passes. Chapter 17.1."
+  - q: "On the same 2,000 test examples only the baseline is right on 60 and only the new model on 72. What is the sensible reading?"
+    choices: ["Significant, since 72 is 20% more than 60", "Compatible with no real difference", "The baseline is better, since it is older", "The new model is better with 95% probability"]
     answer: 1
-    why: "Attention is a learned, content-based lookup. 9.4."
-  - q: "What does the learning curve of a model (error versus training set size) tell you?"
-    choices: ["Whether more data is likely to help, or whether the model is limited by bias", "Nothing about generalization", "The number of layers to use", "The best learning rate"]
-    answer: 0
-    why: "A large gap between training and validation error suggests variance and more data may help. 6.3."
-  - q: "In 'Attention Is All You Need', which sequence-modelling component did the Transformer remove?"
-    choices: ["Embeddings", "Softmax", "Recurrence: it relies on attention instead of RNNs or convolutions", "Attention"]
+    why: "Given 132 disagreements, 72 against 60 is an ordinary outcome of fair coin flips; the exact McNemar p-value is about 0.34. Chapter 17.2."
+  - q: "A paper reports the best of 5 seeds for its method and a single run for the baseline. What is wrong with that?"
+    choices: ["Five runs are too few to report any number", "Seeds change only the test set, not the model", "Taking a maximum adds an upward bias", "A single run is the most accurate summary of a baseline"]
     answer: 2
-    why: "Hence the title. 9.5."
+    why: "The maximum of several noisy runs exceeds a typical run even when all come from one distribution. Report the mean and spread for both methods. Chapter 17.2."
+  - q: "About how many training FLOPs does a dense transformer with 70 billion parameters trained on 1.4 trillion tokens need (C = 6 N D)?"
+    choices: ["About 9.8e22", "About 1.96e23", "About 5.9e22", "About 5.9e23"]
+    answer: 3
+    why: "6 * 70e9 * 1.4e12 = 5.88e23. Without the factor 6 you get 9.8e22, and the forward pass alone (2 N D) gives 1.96e23. Chapter 17.4."
+  - q: "A model solves 20 of 100 sampled attempts at a problem, so pass@1 is 0.2. What is the unbiased pass@5?"
+    choices: ["About 0.68", "Exactly 1.0", "About 0.20", "About 0.99"]
+    answer: 0
+    why: "1 - C(80,5)/C(100,5) is about 0.681. Pass@k rises with k, so always ask how many samples were drawn. Chapter 17.4."
+  - q: "A model's context length and its batch size both double. What happens to its key-value cache?"
+    choices: ["It doubles", "It stays the same, since the weights do not change", "It quadruples", "It grows with the square of the context only"]
+    answer: 2
+    why: "The cache grows linearly with each of context length and batch size, so doubling both gives four times the memory. Chapter 17.4."
+  - q: "(Deep track) Dropout is tuned over 4 settings and the baseline over 1. Why can the reported gain be inflated?"
+    choices: ["Dropout always costs more to train", "Selecting the best of 4 noisy scores favours it", "A baseline cannot be tuned on validation data", "Four settings need four test sets"]
+    answer: 1
+    why: "The maximum of several noisy validation scores is biased upward, so give every method the same tuning budget. Chapter 17.3."
+  - q: "(Deep track) You halve the lift an A/B test must detect, with alpha and power fixed. What happens to the sample per group?"
+    choices: ["Roughly quadruples", "Roughly doubles", "Stays the same", "Roughly halves"]
+    answer: 0
+    why: "The sample size scales with one over the squared lift. Chapter 17.5."
+  - q: "(Deep track) Reservoir sampling keeps k items from a stream of n. What is the probability that a given item ends up in the sample?"
+    choices: ["1/k for every item", "Higher for items seen later", "k/(n+1) for every item", "k/n for every item"]
+    answer: 3
+    why: "The i-th item enters with probability k/(i+1) and survives later steps with exactly the probability needed to keep k/n. Chapter 17.5."

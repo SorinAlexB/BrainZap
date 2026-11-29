@@ -6,8 +6,8 @@ This part steps back from code. It tells the history of AI from 1943 to 2026, sh
 
 - Place the major ideas and events of AI on a timeline and say why each happened when it did.
 - Read a paper in three passes, check its claims against baselines and variance, and summarize it.
-- Reproduce a paper's headline result and report the differences honestly.
-- Describe the frontier as of 2026 and tell evidence from hype.
+- Test a paper's claims in a small reproduction and report the deviations honestly.
+- Describe the frontier as of November 2026, from the 2025 landmarks and the amended EU AI Act dates to the 2026 AI Index figures, and tell evidence from hype.
 - Build a portfolio and prepare for ML interviews (Deep).
 
 ## Chapters
@@ -24,14 +24,14 @@ Times are for a first careful read with the code; exercises take about as long a
 
 ## Placement check
 
-This part assumes Most of the book, especially Parts 6 and 12; no new mathematics is required. If you read research papers routinely and know the history of the field, take [placement.yaml](placement.yaml) (8 questions, no preparation, answers are 0-based indexes) before reading:
+This part assumes most of the book, especially Parts 6 and 12; no new mathematics is required. If you read research papers routinely and know the history of the field, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
 
-- **7 or more right:** read 17.4 anyway, because the frontier chapter is dated and the book is revised against it, then take the checkpoint. The `why` of a missed question names the chapter that covers it.
-- **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
+- **8 or more right (of 10):** read 17.4 anyway, because the frontier chapter is dated and the book is revised against it, skim the chapters named in the `why` of each miss, then take the checkpoint. On the Fast track, count only the 7 questions not marked (Deep track) and pass with 6 or more.
+- **7 or fewer:** read the part. The `why` of each question you missed names the chapter to review first.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (10 questions covering the Core chapters) from memory. With 8 or more right, you have finished the written part of the book. Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions, one or more per chapter, covering all five chapters; the Deep chapters 17.3 and 17.5 have five questions between them, marked (Deep track)) from memory. Whole part: 10 or more right of 12. Fast track (you skipped the Deep chapters): 6 or more right of the 7 questions not marked (Deep track). With a pass, you have finished the written part of the book. Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

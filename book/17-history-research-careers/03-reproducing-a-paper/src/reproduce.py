@@ -1,6 +1,6 @@
 """Tools for a small, honest paper reproduction: the experiment (dropout in an
 MLP on scikit-learn's digits), seeded repeated runs, variance reporting, paired
-comparisons and a deviation log. Everything runs on one CPU thread."""
+comparisons and a deviation log."""
 from __future__ import annotations
 
 import math
@@ -105,13 +105,16 @@ def run_seeds(cfg: Config, data: dict, seeds, key: str = "test_acc") -> np.ndarr
 
 # --- reporting ------------------------------------------------------------------
 
-def summarize(x: np.ndarray, n_boot: int = 2000, seed: int = 0) -> dict[str, float]:
-    """Mean, sample standard deviation, and a 95% percentile-bootstrap interval for the mean."""
+def summarize(x: np.ndarray) -> dict[str, float]:
+    """Mean, sample standard deviation, and a 95% t-interval for the mean.
+
+    With only a handful of seeds the t-interval is preferred: a percentile
+    bootstrap interval is too narrow for n below about 20."""
     x = np.asarray(x, dtype=float)
-    rng = np.random.default_rng(seed)
-    boots = rng.choice(x, size=(n_boot, len(x)), replace=True).mean(axis=1)
-    return {"n": len(x), "mean": float(x.mean()), "std": float(x.std(ddof=1)),
-            "ci_low": float(np.percentile(boots, 2.5)), "ci_high": float(np.percentile(boots, 97.5))}
+    n = len(x)
+    mean, sd = float(x.mean()), float(x.std(ddof=1))
+    half = float(stats.t.ppf(0.975, n - 1)) * sd / math.sqrt(n)
+    return {"n": n, "mean": mean, "std": sd, "ci_low": mean - half, "ci_high": mean + half}
 
 
 def paired_comparison(a: np.ndarray, b: np.ndarray) -> dict[str, float]:

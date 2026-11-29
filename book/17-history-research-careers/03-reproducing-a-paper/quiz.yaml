@@ -1,35 +1,35 @@
 # Self-check for chapter 17.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why must you write the success criterion for a reproduction before running the experiments?"
-    choices: ["Otherwise you can pick the metric, split or baseline that makes the result look best after seeing the data", "Journals require it", "It makes the code faster", "It lets you use fewer seeds"]
+    choices: ["Otherwise you can choose the metric afterwards", "Journals require it before they accept a reproduction", "It makes the code run faster on a CPU", "It lets you use fewer seeds in the comparison"]
     answer: 0
-    why: "Choosing the protocol after seeing results is a hidden degree of freedom: with enough choices something will look significant. Fix the claim, metric and criterion first, and disclose any change made afterwards."
+    why: "You could pick the metric, split or baseline that makes the result look best. Choosing the protocol after seeing results is a hidden degree of freedom: with enough choices something will look significant. Fix the claim, metric and criterion first, and disclose any change made afterwards."
   - q: "Two methods are run with 10 seeds each, using the same seeds and data. What is the most appropriate way to compare them?"
-    choices: ["Compare the best seed of each", "Compare the means and ignore the spread", "Run a test on the pooled 20 numbers as if they were independent", "Compute the paired difference per seed and report its mean and interval"]
+    choices: ["Compare the best seed of each method", "Compare the means and ignore the spread", "Run a test on the pooled 20 numbers as independent", "Compute the paired difference per seed with an interval"]
     answer: 3
     why: "Using the same seeds and data pairs the runs and removes shared sources of variation. The interval of the mean paired difference shows whether the gap exceeds the noise. Best-of-seed comparisons are biased and pooled tests ignore the pairing."
   - q: "The baseline uses default hyperparameters; the proposed method was tuned over a grid of 30 settings. What does a 1-point gain show?"
-    choices: ["That the method is better", "Little: part or all of the gain may be tuning effort rather than the method", "That the baseline is broken", "That the method needs more seeds"]
+    choices: ["That the method is better than the baseline", "Little: the gain may be tuning effort", "That the baseline implementation is broken", "That the method needs more seeds to run"]
     answer: 1
     why: "An equal tuning budget is needed for a fair comparison. Unequal effort inflates the apparent gain."
   - q: "You tuned on three seeds and chose the configuration that was 0.1 points ahead on validation. It then scored worse on test. What is the most likely explanation?"
-    choices: ["A bug in the test code", "The test set was too large", "Selection among near-ties is mostly noise, so the winner's validation score was optimistic", "Dropout does not work"]
+    choices: ["A bug in the test code for this method", "The test set was too large to be reliable", "Selection among near-ties is mostly noise", "Dropout does not work on small data sets"]
     answer: 2
-    why: "When candidates differ by less than the seed-to-seed noise, the 'best' one is chosen by luck. More seeds or a simpler-wins tie-break reduces this."
+    why: "The winner's validation score was optimistic. When candidates differ by less than the seed-to-seed noise, the 'best' one is chosen by luck. More seeds or a simpler-wins tie-break reduces this."
   - q: "In the chapter's experiment, why can the paired comparison over ten seeds on one split still be misleading about a new dataset?"
-    choices: ["Ten seeds is always too few", "It covers training randomness but not variation from the choice of train and test data", "Paired comparisons are biased", "Dropout is stochastic"]
+    choices: ["Ten seeds is always too few for any comparison", "It does not cover the choice of train and test data", "Paired comparisons are biased towards the new method", "Dropout is stochastic, so no comparison can be exact"]
     answer: 1
     why: "Seeds vary initialisation, batch order and dropout masks, not the data sample. The chapter repeats the comparison on other splits for that reason."
   - q: "What does PyTorch's nn.Dropout do at training time, compared with the original paper's description?"
-    choices: ["It scales the weights by p at test time", "It drops weights instead of activations", "It keeps all units but adds noise", "It rescales kept activations by 1/p during training, so the test-time network needs no change"]
+    choices: ["It multiplies the weights by p at test time, as in the paper", "It drops weights instead of activations", "It keeps all units but adds noise to them", "It divides kept activations by p during training"]
     answer: 3
-    why: "Inverted dropout moves the scaling to training time. In expectation it is equivalent to the paper's weight scaling at test time."
+    why: "Inverted dropout moves the scaling to training time, so the test-time network needs no change. It is equivalent to the paper's weight scaling: both make a unit's expected training-time input equal its test-time input, and the trained weights differ by a factor p."
   - q: "In the Monte-Carlo check, 100 thinned networks give the same prediction as the weight-scaled network on every test image, yet the probabilities differ by about 0.008. What does that mean?"
-    choices: ["Weight scaling approximates the ensemble: it agrees on the decision but not exactly on the probabilities", "The weight-scaling rule is wrong", "The ensemble is wrong", "100 samples is too few to compare"]
+    choices: ["Weight scaling approximates the ensemble", "The weight-scaling rule is wrong and should be replaced", "The ensemble needs more samples before it will match the probabilities exactly", "The ensemble is wrong because it averages softmax outputs"]
     answer: 0
-    why: "The scaled network is a deterministic approximation. The ensemble average of softmax outputs aggregates differently, so the numbers are close, not equal."
+    why: "It agrees on the decision but not exactly on the probabilities. The scaled network is a deterministic approximation. The ensemble average of softmax outputs aggregates differently, so the numbers are close, not equal."
   - q: "A deviation log lists 'MNIST in the paper, scikit-learn digits here'. What is its purpose?"
-    choices: ["To apologise for a weak result", "To let readers judge what your result says about the paper's claim and its numbers", "To make the report longer", "To satisfy the dataset's licence"]
+    choices: ["To apologise for a weak result", "To let readers judge what your result says", "To make the report look more thorough", "To satisfy the dataset's licence terms"]
     answer: 1
     why: "Each difference changes the meaning of the result. The log states what changed, why, and the expected effect, so the claim you tested is clear."
 cards:
@@ -46,7 +46,7 @@ cards:
   - front: "Seeds needed for a half-width h"
     back: "n = ceil((1.96 * s / h)^2) with s the seed-to-seed standard deviation (normal approximation)."
   - front: "Inverted dropout"
-    back: "Divide kept activations by the retention probability during training so no scaling is needed at test time; equals the paper's weight scaling in expectation."
+    back: "Divide kept activations by the retention probability during training so no scaling is needed at test time; equivalent to the paper's weight scaling: both make a unit's expected training-time input equal its test-time input; the trained weights differ by a factor p."
   - front: "Holm-Bonferroni"
     back: "Sort p-values; multiply the i-th smallest by (m - i + 1), enforce monotonicity, cap at 1. Controls the family-wise error rate."
   - front: "Deviation log columns"

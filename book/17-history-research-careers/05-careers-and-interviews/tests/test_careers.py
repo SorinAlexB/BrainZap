@@ -68,6 +68,32 @@ def test_reservoir_sample_is_uniform():
     assert sorted(reservoir_sample(range(2), 5, rng)) == [0, 1]
 
 
+def test_drawing_j_from_zero_to_k_over_represents_late_items():
+    # The classic mistake: j in 0..k instead of 0..i. Each new item then enters
+    # with fixed probability k/(k+1), so late items are over-represented.
+    def wrong(stream, k, rng):
+        res = []
+        for i, x in enumerate(stream):
+            if i < k:
+                res.append(x)
+            else:
+                j = int(rng.integers(0, k + 1))
+                if j < k:
+                    res[j] = x
+        return res
+
+    rng = np.random.default_rng(0)
+    n, k, trials = 10, 3, 20000
+    counts = Counter()
+    for _ in range(trials):
+        counts.update(wrong(range(n), k, rng))
+    freqs = np.array([counts[i] for i in range(n)]) / trials
+    assert freqs[0] < 0.2 and freqs[-1] > 0.6
+    assert freqs[-1] > 4 * freqs[0]
+    # last item enters with probability k/(k+1) exactly
+    assert abs(freqs[-1] - k / (k + 1)) < 0.015
+
+
 def test_ab_sample_size_known_values_and_scaling():
     assert ab_sample_size(0.10, 0.02) == 3841
     assert ab_sample_size(0.10, 0.01) == pytest.approx(4 * ab_sample_size(0.10, 0.02), rel=0.04)

@@ -9,29 +9,29 @@ quiz:
     answer: 2
     why: "McCarthy, Minsky, Rochester and Shannon used it in their 1955 proposal for the 1956 workshop. Turing's paper asks whether machines can think and proposes the imitation game."
   - q: "Why can a single threshold unit not compute XOR?"
-    choices: ["XOR needs more than two inputs", "The learning rule is too slow", "XOR is not a Boolean function", "No linear boundary w.x + b = 0 separates (0,1) and (1,0) from (0,0) and (1,1)"]
+    choices: ["XOR needs more than two inputs to be defined", "The learning rule is too slow to ever finish", "XOR is not a Boolean function of two bits", "No single linear boundary separates the classes"]
     answer: 3
     why: "The four inequalities for XOR contradict each other, so no weights exist. A hidden layer removes the obstruction."
   - q: "What does the perceptron convergence theorem guarantee?"
-    choices: ["A finite number of mistakes on linearly separable data, at most (R/gamma)^2 in the usual setting", "Convergence on any data set", "The best possible margin", "Convergence for XOR with enough epochs"]
+    choices: ["At most (R/gamma)^2 mistakes on separable data", "Convergence on any data set within (R/gamma)^2 epochs", "The separator with the best possible margin", "Convergence for XOR given enough epochs"]
     answer: 0
-    why: "It needs linearly separable data. The mistake count depends on the largest point norm R and the margin gamma, not on the number of points."
+    why: "A finite number of mistakes, but only on linearly separable data. The mistake count depends on the largest point norm R and the margin gamma, not on the number of points."
   - q: "What is the most accurate description of the book Perceptrons (Minsky and Papert, 1969)?"
-    choices: ["It proved that all neural networks are useless", "It introduced backpropagation", "It proved limits of single-layer perceptrons; how much it affected the field is debated", "It introduced the Turing test"]
+    choices: ["It proved that networks with hidden layers cannot learn parity", "It introduced backpropagation to the field", "It proved limits of single-layer perceptrons", "It introduced the Turing test"]
     answer: 2
-    why: "The results concern single-layer perceptrons. Claims that the book alone stopped neural network research are contested."
+    why: "The results concern single-layer perceptrons; how much the book affected the field is debated. Claims that the book alone stopped neural network research are contested."
   - q: "Rumelhart, Hinton and Williams (1986) is best credited with"
-    choices: ["Showing that backpropagation learns useful hidden representations, bringing it wide attention", "Inventing reverse-mode differentiation", "Inventing the convolutional network", "Inventing the Transformer"]
+    choices: ["Showing that backprop learns useful hidden representations", "Inventing reverse-mode automatic differentiation for neural networks", "Inventing the convolutional network for images", "Inventing the first recurrent network for text"]
     answer: 0
     why: "Reverse-mode differentiation was described earlier (Linnainmaa 1970) and applied to neural networks by Werbos (1974). The 1986 paper in Nature demonstrated the method's power on learning representations."
   - q: "What is the best summary of why AlexNet's 2012 ImageNet result mattered?"
-    choices: ["It invented convolutional networks", "It combined older ideas with large labelled data and GPU training and won by a large margin", "It was the first neural network", "It used no learning"]
+    choices: ["It introduced convolutions and backpropagation together for the first time", "Older ideas plus large labelled data and GPUs", "It was the first neural network ever trained", "It won by hand-engineered features, with no learning"]
     answer: 1
     why: "Convolutional networks and backpropagation date from 1989. AlexNet's top-5 error was 15.3% against 26.2% for the runner-up."
   - q: "On what date was ChatGPT released?"
     choices: ["14 March 2023", "1 August 2024", "20 January 2025", "30 November 2022"]
     answer: 3
-    why: "OpenAI released ChatGPT on 30 November 2022. The other dates are GPT-4 (March 2023), the EU AI Act entering into force (August 2024) and DeepSeek-R1 (January 2025, roughly)."
+    why: "OpenAI released ChatGPT on 30 November 2022. The other dates are GPT-4 (March 2023), the EU AI Act entering into force (August 2024) and DeepSeek-R1 (20 January 2025)."
 cards:
   - front: "McCulloch and Pitts (1943)"
     back: "Threshold-unit model of a neuron; networks of them compute logical functions. No learning rule."

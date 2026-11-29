@@ -141,7 +141,7 @@ print(Counter(words).most_common(3))
 
 ### Step 4: reservoir sampling
 
-*Problem.* Sample k items uniformly from a stream of unknown length, in one pass, with memory O(k). *Idea (Vitter's Algorithm R).* Keep the first k items. For the i-th item (counting from 0, i ≥ k) draw j uniformly from 0..i; if j < k, put the item in slot j. *Why it is uniform.* By induction, after i + 1 items every item has probability k / (i + 1) of being in the reservoir: the new item enters with that probability, and an old item survives with probability (k / i) · (1 − 1 / (i + 1)) = k / (i + 1). Check it empirically: every one of 10 items should appear in a sample of 3 with probability 0.3.
+*Problem.* Sample k items uniformly from a stream of unknown length, in one pass, with memory O(k). *Idea (Algorithm R, described by Vitter, 1985, who credits it to Waterman).* Keep the first k items. For the i-th item (counting from 0, i ≥ k) draw j uniformly from 0..i; if j < k, put the item in slot j. *Why it is uniform.* By induction, after i + 1 items every item has probability k / (i + 1) of being in the reservoir: the new item enters with that probability, and an old item survives with probability (k / i) · (1 − 1 / (i + 1)) = k / (i + 1). Check it empirically: every one of 10 items should appear in a sample of 3 with probability 0.3.
 
 ```python
 import numpy as np
@@ -161,7 +161,37 @@ inclusion frequency of each of 10 items (target 0.300):
 [0.301, 0.298, 0.297, 0.302, 0.304, 0.297, 0.302, 0.302, 0.299, 0.299]
 ```
 
-The frequencies sit within about 0.01 of 0.3, which is what sampling noise allows: the standard error of a frequency near 0.3 over 20,000 trials is about 0.003. A common wrong answer is to draw j from 0..k instead of 0..i, which over-represents early items. The tests check uniformity for the correct version.
+The frequencies sit within about 0.005 of 0.3, which is one to two standard errors: the standard error of a frequency near 0.3 over 20,000 trials is about 0.003. The tests check uniformity for the correct version.
+
+A common wrong answer draws j from 0..k instead of 0..i. Every new item then enters with the fixed probability k/(k+1), which does not shrink as the stream grows, so late items are over-represented and early items are pushed out. The same simulation with that mistake shows it:
+
+```python
+def wrong_reservoir_sample(stream, k, rng):
+    """Wrong on purpose: j is drawn from 0..k instead of 0..i."""
+    reservoir = []
+    for i, x in enumerate(stream):
+        if i < k:
+            reservoir.append(x)
+        else:
+            j = int(rng.integers(0, k + 1))
+            if j < k:
+                reservoir[j] = x
+    return reservoir
+
+rng = np.random.default_rng(0)
+counts = Counter()
+for _ in range(trials):
+    counts.update(wrong_reservoir_sample(range(10), 3, rng))
+print("wrong version (j from 0..k), inclusion frequency of each of 10 items:")
+print([round(counts[i] / trials, 3) for i in range(10)])
+```
+
+```text
+wrong version (j from 0..k), inclusion frequency of each of 10 items:
+[0.132, 0.131, 0.133, 0.131, 0.181, 0.236, 0.316, 0.423, 0.567, 0.749]
+```
+
+The last item is in the sample three times in four, the first only about one time in eight, instead of 0.3 each.
 
 ### Step 5: how many users does an A/B test need?
 
@@ -271,7 +301,7 @@ Fundamentals rounds ask short conceptual questions. A good answer states the ide
 | Why does a random forest generalise better than one tree? | [6.11](../../06-classical-ml/11-random-forests/README.md) |
 | What goes wrong when a deep network does not train, and what do you try first? | [8.11](../../08-deep-learning-core/11-training-recipes-and-debugging/README.md) |
 | Why do transformers scale attention by 1/sqrt(d)? | [9.4](../../09-architectures/04-attention/README.md) |
-| How does a retrieval-augmented system fail, and how do you measure it? | [13.13](../../13-llm-and-agent-engineering/13-evaluating-agents/README.md) |
+| How does a retrieval-augmented system fail, and how do you measure it? | [13.4](../../13-llm-and-agent-engineering/04-retrieval-augmented-generation/README.md) |
 | What is training-serving skew and how do you prevent it? | [15.14](../../15-system-design/14-ml-system-design/README.md) |
 
 ## Use it

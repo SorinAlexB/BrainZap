@@ -10,6 +10,11 @@ valid), contributions (what is new), clarity (is it well written). A good
 answer names the paper's claimed contribution in one sentence and says which
 table or figure would have to show it.
 
+Exercise 4 (written part). With p = 0.9 and 2000 simulated experiments the
+Wilson interval covers the true p in about 0.954 of experiments at n = 20 and
+0.961 at n = 2000 (seed 0), close to 95% in both cases; the binomial is discrete,
+so coverage wobbles around the nominal level rather than matching it exactly.
+
 Exercise 5 (written part). With seed sd 0.5 the simulated advantage is about 0.43
 for k = 3 and 0.52 for k = 4, so k = 4 is the smallest. Checks that catch it: ask
 how many runs were done, whether the baseline got the same budget, and look for
@@ -40,6 +45,20 @@ def mcnemar_from_arrays(correct_a: np.ndarray, correct_b: np.ndarray) -> float:
     a = np.asarray(correct_a, dtype=bool)
     b = np.asarray(correct_b, dtype=bool)
     return mcnemar_exact(int((a & ~b).sum()), int((~a & b).sum()))
+
+
+def best_of_k_simulation(k: int, sd: float = 0.5, repeats: int = 20000, seed: int = 1) -> float:
+    """From-scratch simulation: average of max of k N(0, sd^2) draws (the gain over a typical seed)."""
+    rng = np.random.default_rng(seed)
+    return float(np.mean([rng.normal(0.0, sd, size=k).max() for _ in range(repeats)]))
+
+
+def best_of_k_closed_form(k: int, sd: float = 0.5) -> float:
+    """Expected maximum of k normals, E[max] = sd * integral of k x phi(x) Phi(x)^(k-1) dx."""
+    from scipy.integrate import quad
+    from scipy.stats import norm
+    val, _ = quad(lambda x: k * x * norm.pdf(x) * norm.cdf(x) ** (k - 1), -10, 10)
+    return sd * val
 
 
 def wilson_coverage(p: float, n: int, trials: int = 2000, seed: int = 0) -> float:

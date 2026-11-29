@@ -72,7 +72,7 @@ These concerns are documented in the research literature. Henderson et al. (2018
 
 **arXiv** is a preprint server started by Paul Ginsparg in 1991 (originally for high-energy physics). Anyone eligible to submit can post a paper there, and what it checks is largely about format and scope, not correctness. A paper on arXiv has not been refereed unless it says where it was accepted. Papers get versions (v1, v2, ...) and the later ones may fix errors, so cite the version you read.
 
-**Peer review** at ML conferences (for example NeurIPS, ICML and ICLR) and journals means that other researchers, usually a handful, read the submission and advise acceptance or rejection. It filters out some errors and weak work, but reviewers rarely re-run the experiments. It is better read as "a few experts thought this was worth publishing" than as "this is true". An accepted paper can be wrong, and an arXiv-only paper can be excellent: the Transformer, ResNet and BERT papers in [17.1](../01-history-of-ai/README.md) have arXiv versions.
+**Peer review** at ML conferences (for example NeurIPS, ICML and ICLR) and journals means that other researchers, usually a handful, read the submission and advise acceptance or rejection. It filters out some errors and weak work, but reviewers rarely re-run the experiments. It is better read as "a few experts thought this was worth publishing" than as "this is true". An accepted paper can be wrong, and an arXiv-only paper can be excellent: the scaling-law paper of Kaplan et al. (2020, arXiv:2001.08361) and the GPT-4 technical report (arXiv:2303.08774) are widely cited and exist as arXiv documents, not as refereed papers. (Most of the influential papers in [17.1](../01-history-of-ai/README.md), such as the Transformer, ResNet and BERT, have both an arXiv version and a refereed one.)
 
 Practical rules: check the date (a paper from 2019 may be superseded), check whether the code and data are released, read the authors' later corrections, and look at who cites the paper and why, because follow-up work often reports whether the result held.
 
@@ -80,7 +80,7 @@ Practical rules: check the date (a paper from 2019 may be superseded), check whe
 
 You cannot re-train a large model for every paper, but you can often recompute the statistic. Suppose a paper reports a classifier at 91.8% accuracy against a baseline at 91.2% on a test set of 2,000 examples. Three small calculations tell you how much that 0.6 points means.
 
-**A confidence interval for each accuracy.** The Wilson interval for k correct out of n is the set of proportions p whose normal approximation is not rejected by the data. With p̂ = k/n and z = 1.96 for about 95% coverage:
+**A confidence interval for each accuracy.** The Wilson interval for k correct out of n is the set of p for which the score test |p̂ − p| / √(p(1−p)/n) ≤ z does not reject. With p̂ = k/n and z = 1.96 for about 95% coverage:
 
 ```text
 centre = (p̂ + z²/(2n)) / (1 + z²/n)
@@ -90,7 +90,7 @@ interval = [centre − half, centre + half]
 
 It behaves better than the textbook p̂ ± z·√(p̂(1−p̂)/n) when n is small or p̂ is near 0 or 1.
 
-**A paired test.** Both models were scored on the same examples, so the right comparison uses only the examples on which they disagree. Let b be the number of examples A gets right and B wrong, and c the reverse. If the two models were equally good, each disagreement would be equally likely to favour either, so min(b, c) is Binomial(b + c, 1/2) and the exact two-sided p-value is min(1, 2·P(X ≤ min(b, c))). This is the exact form of McNemar's test.
+**A paired test.** Both models were scored on the same examples, so the right comparison uses only the examples on which they disagree. Let b be the number of examples A gets right and B wrong, and c the reverse. If the two models were equally good, each disagreement would be equally likely to favour either, so, conditional on the b + c disagreements, b is Binomial(b + c, 1/2). The exact two-sided p-value is min(1, 2·P(X ≤ min(b, c))) with X ~ Binomial(b + c, 1/2). This is the exact form of McNemar's test.
 
 **A paired bootstrap.** Resample the test examples with replacement, recompute the difference of accuracies each time, and take the 2.5th and 97.5th percentiles ([3.8](../../03-probability-and-statistics/08-sampling-and-bootstrap/README.md)). Resampling whole examples keeps the pairing.
 
@@ -260,6 +260,8 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
+- Kaplan, J. et al. (2020). Scaling laws for neural language models. arXiv:2001.08361.
+- OpenAI (2023). GPT-4 technical report. arXiv:2303.08774.
 - Keshav, S. (2007). How to read a paper. ACM SIGCOMM Computer Communication Review 37(3), 83-84.
 - Efron, B. (1979). Bootstrap methods: another look at the jackknife. Annals of Statistics 7(1), 1-26.
 - Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. Journal of the American Statistical Association 22(158), 209-212.

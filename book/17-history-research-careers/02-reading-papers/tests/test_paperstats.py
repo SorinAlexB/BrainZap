@@ -1,20 +1,20 @@
 import numpy as np
 import pytest
-from scipy.stats import binomtest
+from scipy.stats import binomtest, norm
 from statsmodels.stats.proportion import proportion_confint
 
 from paperstats import (mcnemar_exact, mean_ci_t, outcomes_from_counts, outline,
                         paired_bootstrap_diff, required_test_size, wilson_interval)
-from paperstats_solutions import (best_of_k_inflation, mcnemar_from_arrays,
+from paperstats_solutions import (best_of_k_closed_form, best_of_k_inflation, best_of_k_simulation, mcnemar_from_arrays,
                                   reported_ci, wilson_coverage)
 
 
 @pytest.mark.parametrize("k,n", [(0, 10), (3, 10), (918, 1000), (10, 10)])
 def test_wilson_matches_statsmodels(k, n):
-    lo, hi = wilson_interval(k, n)
+    lo, hi = wilson_interval(k, n, z=float(norm.ppf(0.975)))
     ref = proportion_confint(k, n, alpha=0.05, method="wilson")
-    assert lo == pytest.approx(ref[0], abs=2e-3) and hi == pytest.approx(ref[1], abs=2e-3)
-    assert 0 <= lo <= k / n <= hi <= 1
+    assert lo == pytest.approx(ref[0], abs=1e-9) and hi == pytest.approx(ref[1], abs=1e-9)
+    assert 0 <= lo and hi <= 1 and lo - 1e-12 <= k / n <= hi + 1e-12
 
 
 def test_wilson_rejects_bad_input():
@@ -91,3 +91,14 @@ def test_solution_best_of_k_grows_with_k():
     g1, g5, g20 = (best_of_k_inflation(k) for k in (1, 5, 20))
     assert abs(g1) < 0.05 and g1 < g5 < g20
     assert g5 == pytest.approx(0.5 * 1.163, abs=0.05)
+
+
+def test_solution_best_of_k_simulation_matches_closed_form():
+    for k in (1, 3, 5, 20):
+        assert best_of_k_simulation(k) == pytest.approx(best_of_k_closed_form(k), abs=0.02)
+    assert best_of_k_closed_form(5) == pytest.approx(0.5 * 1.16296, abs=1e-4)
+
+
+@pytest.mark.parametrize("n", [20, 2000])
+def test_solution_wilson_coverage_both_sizes_for_exercise_4(n):
+    assert wilson_coverage(0.9, n, trials=2000) == pytest.approx(0.955, abs=0.015)
