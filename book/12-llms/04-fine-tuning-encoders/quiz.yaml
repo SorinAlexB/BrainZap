@@ -3,29 +3,29 @@ quiz:
   - q: "A classification head on a pretrained encoder with width d = 768 and K = 5 classes adds how many parameters?"
     choices: ["768 * 5 = 3,840", "768 * 5 + 5 = 3,845", "768 * 768 + 5", "5 * 5 + 768"]
     answer: 1
-    why: "One linear layer maps a d-vector to K logits: a K x d weight matrix plus K biases, K*d + K = 3,845. Choice 1 forgets the bias."
+    why: "One linear layer maps a d-vector to K logits: a K x d weight matrix plus K biases, K*d + K = 3,845. The value 3,840 forgets the bias vector."
   - q: "You train only a linear head on a frozen encoder. After training, what must be true of the encoder weights?"
     choices: ["They are bit-identical to the pretrained weights", "They moved slightly, because the head's gradient flows back", "They are reset to random values", "They shrink because of weight decay"]
     answer: 0
     why: "With requires_grad = False and an optimizer built from the head's parameters only, nothing changes the encoder. If you froze by zeroing gradients but left the weights in AdamW, weight decay would still shrink them."
   - q: "A from-scratch encoder fits 16 labelled sentences perfectly but scores near chance on sentences that use synonyms of the training words. Why?"
-    choices: ["It overfitted the head", "Dropout was too high", "The embeddings of words never seen in a labelled example are still random, so nothing links them to the topic", "Cross-entropy cannot handle synonyms"]
+    choices: ["It overfitted the head, so the encoder never trained", "Dropout was too high for such a small set", "Embeddings of words absent from the labelled data are still random", "Cross-entropy cannot separate synonyms from each other"]
     answer: 2
-    why: "A token's embedding only receives gradient when the token appears in training data. Pretraining is what places synonyms near each other before any labels exist."
+    why: "A token's embedding only receives gradient when the token appears in training data, so nothing links the unseen synonyms to the topic. Pretraining is what places synonyms near each other before any labels exist."
   - q: "Full fine-tuning at a learning rate 100 times too large drives the relative weight drift ||w - w0|| / ||w0|| far above 1. What is the typical symptom?"
-    choices: ["Training accuracy drops to zero immediately and stays", "The model becomes better because it explores more", "Nothing, drift does not affect accuracy", "Training loss can still look fine while accuracy on new wording collapses"]
+    choices: ["Training accuracy drops to zero immediately and stays there", "Training loss diverges to NaN within a few steps", "Nothing, because drift does not affect accuracy", "Training loss looks fine while new wording fails"]
     answer: 3
     why: "The encoder can still memorise a small training set, so training metrics hide the damage; the general knowledge from pretraining is what is lost, and held-out data with new wording shows it."
   - q: "Which statement about [CLS] versus mean pooling for FROZEN features of an encoder pretrained only with masked-language modelling is best supported?"
-    choices: ["[CLS] is always better because it was designed to summarise", "Mean pooling is usually the stronger frozen feature, because nothing in MLM trained [CLS] to summarise the sentence", "They are identical by construction", "Mean pooling cannot ignore padding"]
+    choices: ["[CLS] is always better, because it was designed to summarise", "Mean pooling is usually the stronger frozen feature", "They are identical, because both are linear in the outputs", "Mean pooling cannot ignore padding, so it is the weaker one"]
     answer: 1
-    why: "MLM only asks for predictions at masked positions. [CLS] becomes a good summary when fine-tuning gradients flow into it (or when next-sentence prediction or a contrastive objective trains it), so a frozen [CLS] is the weaker feature in our measurements."
+    why: "MLM only asks for predictions at masked positions, so nothing trained [CLS] to summarise the sentence. [CLS] becomes a good summary when fine-tuning gradients flow into it (or when next-sentence prediction or a contrastive objective trains it), so a frozen [CLS] is the weaker feature in our measurements."
   - q: "What does gradual unfreezing (Howard and Ruder 2018) do?"
-    choices: ["Unfreezes all layers at once after one epoch", "Starts with only the head trainable and unfreezes one more block per epoch, from the top down", "Freezes the head and trains the encoder", "Unfreezes layers at random"]
+    choices: ["Unfreezes all layers at once after the first epoch", "Trains only the head at first, then adds one block per epoch from the top", "Freezes the head and trains the whole encoder", "Unfreezes the lowest block first, because it holds the most general features"]
     answer: 1
     why: "The top layers are the most task specific and adapt first; the general lower layers are touched last, so they have less opportunity to be damaged."
   - q: "Why does AdamW make the learning rate the main protection against forgetting?"
-    choices: ["Adam ignores the learning rate for pretrained weights", "Adam only updates the head", "Adam increases the learning rate automatically", "Adam's step per weight is about the learning rate, almost regardless of the gradient size"]
+    choices: ["Adam ignores the learning rate for pretrained weights", "Adam only ever updates the parameters of the head", "Adam raises the learning rate automatically when loss stalls", "Each weight moves about one learning rate per step"]
     answer: 3
     why: "Adam normalises the update by the running gradient scale, so each weight moves about lr per step even when gradients are small or noisy. After t steps the drift can approach t * lr, which must stay small relative to the weights."
 cards:

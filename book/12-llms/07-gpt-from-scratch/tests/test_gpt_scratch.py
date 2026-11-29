@@ -6,7 +6,7 @@ import torch.nn.functional as F
 
 from gpt_scratch import (GPT, CausalSelfAttention, CharTokenizer, GPTConfig, LayerNorm, count_parameters,
                          estimate_loss, gelu, get_batch, train_gpt)
-from gpt_solutions import gpt_param_formula, perplexity_from_loss, sdpa_attention
+from gpt_solutions import gpt_param_formula, padded_attention, perplexity_from_loss, sdpa_attention
 
 TEXT = ("First Citizen:\nBefore we proceed any further, hear me speak.\n\nAll:\nSpeak, speak.\n\n"
         "First Citizen:\nYou are all resolved rather to die than to famish?\n\nAll:\nResolved. resolved.\n\n") * 20
@@ -56,6 +56,24 @@ def test_attention_matches_sdpa():
     attn = CausalSelfAttention(small_cfg())
     x = torch.randn(3, 12, 32)
     assert torch.allclose(attn(x), sdpa_attention(attn, x), atol=1e-5)
+
+
+def test_padded_attention_matches_sdpa_and_ignores_padding():
+    torch.manual_seed(2)
+    attn = CausalSelfAttention(small_cfg())
+    x = torch.randn(3, 12, 32)
+    pad = torch.zeros(3, 12, dtype=torch.bool)
+    pad[0, :4] = True          # left padding of different lengths
+    pad[1, :7] = True
+    real = ~pad
+    mine = padded_attention(attn, x, pad)
+    assert torch.allclose(mine[real], sdpa_attention(attn, x, pad)[real], atol=1e-5)
+    x2 = x.clone()
+    x2[pad] = torch.randn(int(pad.sum()), 32)       # change only the padded inputs
+    assert torch.allclose(padded_attention(attn, x2, pad)[real], mine[real], atol=1e-6)
+    # without padding it is the ordinary causal layer
+    none = torch.zeros(3, 12, dtype=torch.bool)
+    assert torch.allclose(padded_attention(attn, x, none), attn(x), atol=1e-5)
 
 
 def test_forward_shapes_and_initial_loss():

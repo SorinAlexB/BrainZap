@@ -1,15 +1,15 @@
 # Self-check for chapter 12.10. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In RoPE, a query at position m and a key at position n are each rotated before the dot product. What does the resulting score depend on?"
-    choices: ["m and n separately", "Only m − n (together with the query and key vectors)", "Only n", "Only the vector lengths"]
+    choices: ["m and n separately, through two absolute angles", "Only m − n (with the query and key vectors)", "Only n, because the keys are cached", "Only the vector lengths, since rotations keep them"]
     answer: 1
     why: "Rotating by m·θ and n·θ and taking the dot product leaves a rotation by (m − n)·θ in each pair, so absolute positions cancel."
   - q: "A model with d_model = 2048 is run on a 4,000-token input. Roughly how do its attention FLOPs (4n²d) compare with the feed-forward and projection FLOPs (24nd²)?"
-    choices: ["Attention is about 10 times larger", "They are equal", "Attention is about one third of the other FLOPs (n / 6d is about 0.33)", "Attention is negligible, below 1%"]
+    choices: ["Attention is about 10 times larger, because it is quadratic", "They are about equal", "Attention is about a third as large", "Attention is negligible, below 1%"]
     answer: 2
     why: "The ratio is 4n²d / 24nd² = n / (6d) = 4000 / 12288, about 0.33. Attention only dominates beyond n = 6d."
   - q: "A RoPE model trained on 4,096 tokens is run on 16,384 tokens with no change. Why does quality typically drop?"
-    choices: ["RoPE has no parameters, so it cannot learn longer text", "Softmax overflows beyond 4,096 tokens", "The rotation changes the vector norms at long distances", "The slow-rotating pairs reach angles never seen in training"]
+    choices: ["RoPE has no parameters, so it cannot learn longer text", "Softmax overflows beyond 4,096 tokens", "Rotations change the vector norms at long distances", "Slow-rotating pairs reach angles never seen in training"]
     answer: 3
     why: "Pairs whose wavelength exceeds the trained length have covered only part of a turn; beyond it they reach new angles. Rotations preserve norms, and softmax does not care about length."
   - q: "Position interpolation with a trained length L and a target length L′ feeds the model which positions?"
@@ -25,9 +25,9 @@ quiz:
     answer: 3
     why: "Cache size is proportional to the number of key-value heads. With grouped-query attention it is 8, so using 64 gives 64 / 8 = 8 times too much."
   - q: "Which statement about 'lost in the middle' (Liu et al.) is supported?"
-    choices: ["For the models and tasks tested, accuracy was highest when the relevant passage was at the start or end of the input and lower in the middle", "Every long-context model forgets the middle of its input", "The effect is caused by RoPE", "Longer-window models were clearly better at using long inputs"]
+    choices: ["For the tested models and tasks, accuracy was highest for passages at the start or end", "Accuracy fell steadily from the start to the end of the input", "The effect is caused by RoPE, since it weakens with distance", "Models with longer windows were clearly better at using long inputs"]
     answer: 0
-    why: "The paper reports a U-shaped dependence on position for the tested models in multi-document QA and key-value retrieval. It does not identify RoPE as the cause, and it found longer-window models were not clearly better on these tasks."
+    why: "The paper reports a U-shaped dependence on position for the tested models in multi-document QA and key-value retrieval, not a steady decline. It does not identify RoPE as the cause, and it found longer-window models were not clearly better on these tasks."
 cards:
   - front: "Attention vs other FLOPs per block"
     back: "Attention ≈ 4n²d, projections and feed-forward ≈ 24nd². Equal at n = 6d."

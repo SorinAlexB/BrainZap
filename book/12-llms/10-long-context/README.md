@@ -1,6 +1,6 @@
 # 12.10 Long context and positional encodings
 
-> Track: **Deep** · Time: ~80 min · Prerequisites: [12.7 A GPT from scratch](../07-gpt-from-scratch/README.md), [9.5 The Transformer from scratch](../../09-architectures/05-transformer-from-scratch/README.md), [12.18 Inference: KV cache, quantization, speculative decoding](../18-inference-optimization/README.md)
+> Track: **Deep** · Time: ~80 min · Prerequisites: [12.7 A GPT from scratch](../07-gpt-from-scratch/README.md), [9.5 The Transformer from scratch](../../09-architectures/05-transformer-from-scratch/README.md)
 >
 > You will be able to: count the compute and memory of attention and of the KV cache for a model configuration, write and test rotary position embeddings (RoPE), extend a trained model to a longer context with position interpolation, explain what a sliding window does to cost and to reach, and describe the "lost in the middle" finding without overstating it.
 
@@ -12,7 +12,7 @@ A model advertised with a 128,000-token context window raises three separate que
 
 ## Intuition
 
-Self-attention treats its input as a set: swap two tokens and, without position information, the output for the other tokens does not change. Position has to be injected. Early models added a vector to each token embedding (a fixed table, or a learned one). That ties the model to the positions it saw in training: a learned table has no row 5,000 if training stopped at 4,096.
+Attention without a causal mask treats its input as a set: swap two tokens and, without position information, the output for the other tokens does not change. A causal mask leaks some order, but not reliably, so position has to be injected. Early models added a vector to each token embedding (a fixed table, or a learned one). That ties the model to the positions it saw in training: a learned table has no row 5,000 if training stopped at 4,096.
 
 RoPE injects position differently. Take a query vector and cut it into pairs of numbers. Treat each pair as a point in the plane and rotate it by an angle proportional to the token's position, with a different speed for each pair. Do the same to keys. When a query at position m meets a key at position n, the two rotations combine into one rotation by an angle proportional to m − n. The score then depends on the *distance* between the tokens, not on where they sit.
 
@@ -25,7 +25,7 @@ flowchart LR
     D --> S["score depends on (m - n) and on q, k"]
 ```
 
-Cost is the second problem. Attention compares every token with every earlier token, so its work grows with the square of the length, while the rest of the layer grows linearly. Two remedies are common. A *sliding window* lets each token look only at the last W tokens, which makes the work linear in length; deep stacks still pass information further than W, one window per layer. And during generation the model keeps the keys and values of all earlier tokens (the KV cache of [12.18](../18-inference-optimization/README.md)); this cache, not the weights, becomes the memory problem at long context.
+Cost is the second problem. Attention compares every token with every earlier token, so its work grows with the square of the length, while the rest of the layer grows linearly. Two remedies are common. A *sliding window* lets each token look only at the last W tokens, which makes the work linear in length; deep stacks still pass information further than W, one window per layer. And during generation the model keeps the keys and values of all earlier tokens. This is the **KV cache**: each new token needs the keys and values of every earlier token at every layer, and they do not change once computed, so the model stores them instead of recomputing the whole prefix at each step. The cache grows with every token generated, and at long context it, not the weights, becomes the memory problem (covered in depth in [12.18](../18-inference-optimization/README.md)).
 
 ## The idea, precisely
 
@@ -83,7 +83,7 @@ For each token, each layer stores one key and one value vector for each *key-val
 bytes = 2 (K and V) · layers · kv_heads · head_dim · tokens · batch · bytes_per_value
 ```
 
-Models with grouped-query attention ([Ainslie et al. 2023](#references)) use fewer key-value heads than query heads: queries still have h heads, but a group of query heads shares one key-value head. This divides the cache by h / kv_heads and is the main reason modern models can serve long contexts at all.
+Models with grouped-query attention ([Ainslie et al. 2023](#references)) use fewer key-value heads than query heads: queries still have h heads, but a group of query heads shares one key-value head. This divides the cache by h / kv_heads and is one of the main reasons modern models can serve long contexts at all.
 
 ### "Lost in the middle"
 
@@ -371,7 +371,7 @@ same rotation after permuting coordinates: True
 
 - Attention compares all token pairs: about 4n²d FLOPs per layer against 24nd² for the rest of the block, equal at n = 6d. Unfused attention also stores heads·n² scores; FlashAttention avoids that without changing the result.
 - RoPE rotates pairs of coordinates of q and k by angle p·θ_i with θ_i = b^(−2i/d); the score depends on the distance m − n only. Sinusoidal vectors have this property for their raw dot product, and ALiBi has it by construction.
-- A RoPE model degrades beyond its trained length because slow pairs reach unseen angles; position interpolation divides positions by L′/L to stay in range, and a short fine-tune restores quality.
+- A RoPE model degrades beyond its trained length, most likely because slow pairs reach unseen angles; position interpolation divides positions by L′/L to stay in range, and a short fine-tune restores quality.
 - A window of W tokens makes attention cost linear in n and gives reach ℓ(W − 1) after ℓ layers; the KV cache becomes a fixed-size ring buffer.
 - KV cache bytes = 2 · layers · kv_heads · head_dim · tokens · batch · bytes. Grouped-query attention divides it by h / kv_heads.
 - "Lost in the middle" is a measured effect for particular models and tasks in 2023: accuracy was highest for evidence at the start or end of the input. Do not generalise it without testing your own model.

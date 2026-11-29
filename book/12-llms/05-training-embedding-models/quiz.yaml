@@ -9,25 +9,25 @@ quiz:
     answer: 2
     why: "Every score is equal, so each row's softmax is uniform: probability 1/8 on the correct column and loss -ln(1/8) = ln 8."
   - q: "For the ranking loss, the gradient with respect to the score s_ij of a WRONG candidate j is proportional to which quantity?"
-    choices: ["A constant for every wrong candidate", "1 - p_ii", "s_ij itself", "p_ij, the softmax probability the model currently gives that candidate"]
+    choices: ["A constant that is the same for every wrong candidate", "One minus the probability of the correct candidate", "The raw score s_ij itself", "The softmax probability p_ij of that candidate"]
     answer: 3
     why: "dL/ds_ij = (p_ij - delta_ij) / (B T). Wrong candidates are pushed away in proportion to how likely the model thinks they are, so confusable negatives dominate the update."
   - q: "Training a sentence embedder with batches of 4 pairs, an engineer finds that recall@1 stays low while same-topic retrieval is decent. What is the most likely cause?"
-    choices: ["The temperature is too high", "Too few negatives, and almost none share the anchor's topic, so fine distinctions are never required", "Mean pooling cannot represent sentences", "The encoder is too large"]
+    choices: ["The temperature is too low for small batches, so gradients vanish", "Few negatives, and almost none share the anchor's topic", "Mean pooling cannot represent whole sentences at all", "The encoder is too large for such a small batch"]
     answer: 1
-    why: "Negatives define what the model must separate. With 3 negatives per anchor and four topics, a same-topic negative is rare, and the loss can be reduced without telling similar sentences apart. Larger batches or mined hard negatives fix this."
+    why: "Negatives define what the model must separate. With 3 negatives per anchor and four topics, a same-topic negative is rare, so fine distinctions are never required and the loss can be reduced without telling similar sentences apart. Larger batches or mined hard negatives fix this."
   - q: "A mined 'hard negative' turns out to be a correct paraphrase that was not labelled as such. What happens if you train with it?"
-    choices: ["Nothing, the loss ignores it", "The model is pushed to separate two texts that mean the same, and the loss has a floor above zero", "The model learns faster", "Recall@k increases"]
+    choices: ["Nothing, because the loss ignores unlabelled pairs", "The loss has a floor above zero", "The model learns faster from the harder example", "Recall@k rises because the model sees more data"]
     answer: 1
-    why: "A false negative is penalised as a wrong answer. With k identical copies of a positive the row loss cannot go below ln k."
+    why: "A false negative is penalised as a wrong answer, so the model is pushed to separate two texts that mean the same. With k identical copies of a positive the row loss cannot go below ln k."
   - q: "Why is a pessimistic tie rule used in recall@k?"
-    choices: ["It makes results look better", "Ties never happen in practice", "It is faster to compute", "A model with constant embeddings ties every document, and an optimistic rule would give it perfect recall"]
+    choices: ["Ties only occur for duplicate documents, which should count as misses", "It makes the reported results look better", "It is cheaper to compute than an optimistic rule", "Constant embeddings would otherwise score perfect recall"]
     answer: 3
-    why: "With identical scores the correct document is not distinguished from the rest. Counting every document that scores at least as high gives such a model recall 0 for k below the gallery size, which is the honest answer."
+    why: "A model with constant embeddings ties every document, and with identical scores the correct document is not distinguished from the rest. Counting every document that scores at least as high gives such a model recall 0 for k below the gallery size, which is the honest answer."
   - q: "What does the InfoNCE bound I(anchor; positive) >= ln N - L say about batch size?"
-    choices: ["Larger batches lower the loss", "A loss of L with N candidates certifies at most ln N nats, so larger N allows a stronger bound", "The batch size does not matter", "The bound only holds for N = 2"]
+    choices: ["Larger batches always lower the loss L", "A loss L over N candidates certifies at most ln N nats", "The batch size does not affect the bound", "The bound holds only when N = 2"]
     answer: 1
-    why: "L cannot go below zero, so the right-hand side is at most ln N. With more negatives the same estimator can certify more information."
+    why: "L cannot go below zero, so the right-hand side is at most ln N. With more negatives the same estimator can certify more information, so larger N allows a stronger bound."
 cards:
   - front: "Multiple-negatives ranking loss (InfoNCE) for B pairs"
     back: "Row-wise cross-entropy of the B x B cosine table divided by temperature T, with the diagonal as the correct class: L = -(1/B) sum_i log( exp(s_ii/T) / sum_j exp(s_ij/T) )."

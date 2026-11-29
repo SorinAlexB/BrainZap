@@ -7,7 +7,7 @@ import torch
 from pretrain_gpt import (TinyConfig, TinyGPT, batch_windows, count_step_flops, dedup_exact, eval_loss,
                           load_char_data, matmul_params, non_embedding_params, normalise, pack, param_groups,
                           pretrain, quality_ok, train_and_eval)
-from pretraining_solutions import (dedup_near, exercise1_compute, exercise2_days, exercise2_one_billion,
+from pretraining_solutions import (budget_for_ratio, dedup_near, exercise1_compute, exercise2_days, exercise2_one_billion,
                                    exercise4_extrapolate, isoflop_numeric)
 from scaling_laws import (CHINCHILLA, chinchilla_loss, chinchilla_optimal, fit_power_law, fit_power_law_fixed_floor,
                           fit_power_law_with_floor, tokens_per_param_rule, training_flops, warmup_cosine)
@@ -200,7 +200,18 @@ def test_exercise4_extrapolation():
     assert exercise4_extrapolate(sizes, 400 * sizes ** -0.34, 1e8) == pytest.approx(400 * 1e8 ** -0.34)
     floor = 1.7 + 400 * sizes ** -0.34
     wrong = exercise4_extrapolate(sizes, floor, 1e8)
-    assert abs(wrong - (1.7 + 400 * 1e8 ** -0.34)) > 0.2         # a missing floor biases the extrapolation
+    truth = 1.7 + 400 * 1e8 ** -0.34
+    assert wrong == pytest.approx(1.943, abs=0.005) and truth == pytest.approx(2.462, abs=0.005)
+    assert truth - wrong > 0.5                                  # a missing floor biases the extrapolation
+
+
+def test_exercise5_budget_for_ratio():
+    for r in (20.0, 50.0):
+        n, d = chinchilla_optimal(budget_for_ratio(r))
+        assert d / n == pytest.approx(r, rel=1e-9)
+    assert budget_for_ratio(20.0) == pytest.approx(7.59e16, rel=1e-2)
+    with pytest.raises(ValueError):
+        budget_for_ratio(20.0, {**CHINCHILLA, "alpha": 0.3, "beta": 0.3})
 
 
 def test_exercise5_isoflop_agrees_with_closed_form():

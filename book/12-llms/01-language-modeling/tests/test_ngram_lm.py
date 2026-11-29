@@ -108,3 +108,12 @@ def test_bits_per_char():
     assert a == pytest.approx(1.60 / math.log(2))
     assert b == pytest.approx(4.9 * 9000 / 30000 / math.log(2))
     assert b < a  # model B is better per character
+
+
+def test_exercise4_weights_beat_best_4gram_on_chapter_split():
+    split = int(0.9 * len(TEXT))
+    train, val = TEXT[:split], TEXT[split:]
+    mix = InterpolatedNGram([0.01, 0.04, 0.15, 0.4, 0.4]).fit(train, VOCAB)
+    ppl = mix.perplexity(val)
+    assert ppl < 5.22
+    assert ppl == pytest.approx(4.69, abs=0.01)

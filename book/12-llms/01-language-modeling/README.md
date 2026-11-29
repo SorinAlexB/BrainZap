@@ -148,7 +148,7 @@ for n in range(1, 7):
  6        2.48      8.52      65,084
 ```
 
-Read the table like a learning curve. Training perplexity falls forever: a longer context always fits the training text better. Validation perplexity falls until n = 4 and then rises. At n = 6 there are 65,084 distinct five-character contexts in 269,881 characters, so most are seen only a handful of times: the model has memorised the training text and is lost on new contexts. That is overfitting. The number of contexts is the model's real size, and it grows with n until it is limited by the length of the text itself.
+The context counts include the start-of-text padding context (63 for n = 2 although V = 62). Read the table like a learning curve. Training perplexity falls forever: a longer context always fits the training text better. Validation perplexity falls until n = 4 and then rises. At n = 6 there are 65,084 distinct five-character contexts in 269,881 characters, so most are seen only a handful of times: the model has memorised the training text and is lost on new contexts. That is overfitting. The number of contexts is the model's real size, and it grows with n until it is limited by the length of the text itself.
 
 ### Step 4: how much to smooth
 
@@ -164,7 +164,7 @@ for k in [1.0, 0.1, 0.01]:
 4-gram, k = 0.01: val PPL 5.22
 ```
 
-k is a hyperparameter: k = 1 hands too much probability to the 61 characters that did not follow a context, so it is worse even on frequent contexts. Tune it on validation data, never on the test text.
+k is a hyperparameter: k = 1 hands too much probability to the characters that never followed a context, so it is worse even on frequent contexts. Tune it on validation data, never on the test text.
 
 ### Step 5: generate
 
@@ -252,10 +252,10 @@ by hand 4.255769, F.cross_entropy 4.255769
 A deeper check connects the two halves of the chapter. A "neural bigram" is just a V × V table W of logits, one row per previous character. Its full-batch cross-entropy on the training text only depends on how often each pair occurred, so with N[a, b] the number of times b followed a,
 
 ```text
-H(W) = −(1/Σ N) · Σ_a Σ_b N[a, b] · log softmax(W[a])_b
+H(W) = −(1/Σ N) · Σ_a Σ_b N[a, b] · ln softmax(W[a])_b
 ```
 
-Minimising this is a separate softmax regression per row, and each row's optimum is softmax(W[a]) = N[a, ·] / Σ_b N[a, b]: the count-based estimate. Gradient descent should rediscover the counting model.
+Minimising this is a separate softmax regression per row, and each row's optimum is softmax(W[a]) = N[a, ·] / Σ_b N[a, b]: the count-based estimate (approached as the logits of never-seen pairs go to −∞; rows of characters that never occur stay at uniform). Gradient descent should rediscover the counting model.
 
 ```python
 V = len(vocab)

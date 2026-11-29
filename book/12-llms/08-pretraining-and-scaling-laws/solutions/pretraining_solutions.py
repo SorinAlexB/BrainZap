@@ -56,6 +56,10 @@ def exercise4_extrapolate(sizes, losses, new_size: float) -> float:
 
     Written answer: a floor E is not identifiable from a few noisy points that all lie far above it,
     because E, a and alpha trade off against each other; fix E from outside knowledge or collect more points.
+
+    Worked example: data from L = 1.7 + 400 N^-0.34 at N = 1e5, 1e6, 1e7. The floor-free fit gives
+    a = 132.7, alpha = 0.229 and predicts 1.94 at N = 1e8, while the true loss is 2.46: it underestimates
+    by 0.52 (21%), because the data bend toward the floor and a pure power law keeps falling.
     """
     a, alpha = fit_power_law(sizes, losses)
     return a * new_size ** (-alpha)
@@ -72,6 +76,23 @@ def isoflop_numeric(compute: float, consts: dict[str, float] = CHINCHILLA, point
     loss = chinchilla_loss(grid, compute / 6.0 / grid, **consts)
     n = float(grid[int(np.argmin(loss))])
     return n, compute / 6.0 / n
+
+
+def budget_for_ratio(r: float, consts: dict[str, float] = CHINCHILLA) -> float:
+    """Exercise 5: the compute C at which the optimal D_opt / N_opt equals r.
+
+    N_opt = G (C/6)^(beta/(alpha+beta)) and D_opt = (C/6) / N_opt, so
+    D_opt / N_opt = (C/6) / N_opt^2 = (C/6)^(1 - 2 beta/(alpha+beta)) / G^2 = (C/6)^((alpha-beta)/(alpha+beta)) / G^2.
+    Solving for C gives C = 6 (r G^2)^((alpha+beta)/(alpha-beta)). The ratio grows with C exactly when
+    alpha > beta (the exponent is positive): the parameter term decays faster than the data term, so
+    extra compute is better spent on tokens. With alpha = beta the ratio is constant. For the
+    chapter's constants, r = 20 is reached at C = 7.6e16 FLOPs (N = 25 million, D = 0.50 billion).
+    """
+    a, b = consts["alpha"], consts["beta"]
+    if a == b:
+        raise ValueError("with alpha == beta the ratio does not depend on C")
+    G = (a * consts["A"] / (b * consts["B"])) ** (1.0 / (a + b))
+    return 6.0 * (r * G * G) ** ((a + b) / (a - b))
 
 
 def exercise2_days(flops_per_second: float = 1e14, ratio: float = 20.0) -> float:

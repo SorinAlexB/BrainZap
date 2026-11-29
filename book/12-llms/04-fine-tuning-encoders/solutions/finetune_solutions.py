@@ -1,6 +1,6 @@
 """Solutions for chapter 12.4 exercises.
 
-Measured with the README's pretrained encoder, 16 labelled sentences, 5 seeds, unseen-synonym accuracy:
+Measured with the README's pretrained encoder, 16 labelled sentences, 5 seeds, unseen-synonym accuracy (numbers from one run of the README setup; they may vary slightly with seeds and library versions):
 
 - Exercise 3: uniform encoder rate 3e-2 gives 0.68 (README step 6); discriminative rates with
   base 3e-2 and decay 0.5 give 0.87. Slowing the lower layers recovers most of what the large rate destroyed.

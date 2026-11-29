@@ -178,36 +178,37 @@ Two checks before spending compute. The count matches the formula, so there is n
 
 ### Step 5: train
 
-The training loop in `train_gpt` is the standard pretraining recipe in miniature: random windows of 64 characters, batch 32, AdamW with weight decay 0.1 on the matrices only, a learning rate that warms up linearly for 50 steps and then follows a cosine down to 10% of its peak, and gradient-norm clipping at 1.0. [12.8](../08-pretraining-and-scaling-laws/README.md) explains each choice. 2,500 steps take roughly one to three minutes on a laptop CPU.
+The training loop in `train_gpt` is the standard pretraining recipe in miniature: random windows of 64 characters, batch 24, AdamW with weight decay 0.1 on the matrices only, a learning rate that warms up linearly for 50 steps and then follows a cosine down to 10% of its peak, and gradient-norm clipping at 1.0. [12.8](../08-pretraining-and-scaling-laws/README.md) explains each choice. 1,800 steps of batch 24 take about a minute and a half on one CPU thread.
 
 ```python
-losses = train_gpt(model, train_data, steps=2500, batch_size=32, lr=5e-3, log_every=500, val_data=val_data)
+losses = train_gpt(model, train_data, steps=1800, batch_size=24, lr=5e-3, log_every=300, val_data=val_data)
 val_loss = estimate_loss(model, val_data)
 print(f"final val loss {val_loss:.3f} nats/char, perplexity {math.exp(val_loss):.2f}")
 ```
 
 ```text
-step     0  train loss 4.132  val loss 4.107
-step   500  train loss 2.293  val loss 1.959
-step  1000  train loss 1.771  val loss 1.725
-step  1500  train loss 1.615  val loss 1.601
-step  2000  train loss 1.505  val loss 1.541
-step  2499  train loss 1.438  val loss 1.504
-final val loss 1.504 nats/char, perplexity 4.50
+step     0  train loss 4.129  val loss 4.108
+step   300  train loss 2.526  val loss 2.268
+step   600  train loss 2.025  val loss 1.957
+step   900  train loss 1.813  val loss 1.774
+step  1200  train loss 1.689  val loss 1.679
+step  1500  train loss 1.607  val loss 1.619
+step  1799  train loss 1.558  val loss 1.590
+final val loss 1.590 nats/char, perplexity 4.90
 ```
 
-(Your numbers will differ slightly in the later digits: floating-point sums depend on the CPU and the PyTorch build.) The loss falls fast at first, as the model learns character frequencies and common pairs, then slowly as it learns words and the layout of a play.
+(Your numbers will differ slightly in the later digits: floating-point sums depend on the CPU and the PyTorch build.) The loss falls fast at first, as the model learns character frequencies and common pairs, then slowly as it learns words and the layout of a play. The printed train loss is averaged over the steps since the previous line, so early on it lags behind the current model's val loss; that is why train is above val at step 300 and is not a sign of a bug.
 
-How does it compare with chapter 12.1 on the same validation text? (The validation loss here is estimated on 1,280 fixed random windows of the validation text.)
+How does it compare with chapter 12.1? The measurements are comparable, not identical: the GPT's loss is estimated on 1,280 fixed random 64-character windows of the validation text, so each position is predicted from a context of 1 to 64 characters, while the 12.1 numbers use the full validation text.
 
 | model | parameters | val perplexity |
 | --- | --- | --- |
 | uniform | 0 | 62 |
 | 4-gram, add-0.01 | 8,028 contexts × 62 counts | 5.22 |
 | MLP, 8-character window | 165,374 | 5.46 |
-| this GPT, 64-character context | 107,776 | 4.50 |
+| this GPT, 64-character context | 107,776 | 4.90 |
 
-With fewer parameters than the MLP, the GPT is clearly better than both. It can use a 64-character context, and attention lets it choose which earlier characters matter instead of treating a fixed window uniformly.
+With fewer parameters than the MLP, the GPT is better than both, by a modest margin over the 4-gram. It can use a 64-character context, and attention lets it choose which earlier characters matter instead of treating a fixed window uniformly.
 
 ### Step 6: generate
 
@@ -221,16 +222,13 @@ A sample (yours will vary, because sampling draws random numbers and the trained
 
 ```text
 GLOUCESTER:
-No, not the made to heart me fears the people.
+No, not the made noble to me felle the Loved I nord.
 
-LADY ANNE:
-O go, good he you would to little the prince.
-
-COMINIUS:
-Then that rumost of a but each.
-
-DUCHESS OF YORK:
-I am compeone terries her are and
+Third Citizen:
+The you know should an presence that the are the please
+preason and may cere harged all fin
+This rear treator just
+Devery larts to 
 ```
 
 The model has learned spelling of common words, punctuation, capitalised speaker names followed by a colon and a newline, and the rhythm of verse lines. It has not learned meaning: at 108 thousand parameters and 270 thousand characters, that is all the data supports. GPT-2 small is about 1,000 times larger and trained on more than 100,000 times more text.
@@ -248,17 +246,17 @@ x = torch.randn(2, 20, cfg.d_model)
 B, T, D = x.shape
 q, k, v = (W(x).view(B, T, cfg.n_heads, D // cfg.n_heads).transpose(1, 2) for W in (attn.W_q, attn.W_k, attn.W_v))
 fused = attn.out_proj(F.scaled_dot_product_attention(q, k, v, is_causal=True).transpose(1, 2).reshape(B, T, D))
-print("attention max diff:", (attn(x) - fused).abs().max().item() < 1e-5)
+print("attention matches F.scaled_dot_product_attention (1e-5):", (attn(x) - fused).abs().max().item() < 1e-5)
 
 ref_ln = torch.nn.LayerNorm(cfg.d_model)
-print("LayerNorm max diff:", (LayerNorm(cfg.d_model)(x) - ref_ln(x)).abs().max().item() < 1e-5)
-print("GELU max diff:", (gelu(x) - F.gelu(x, approximate="tanh")).abs().max().item() < 1e-6)
+print("LayerNorm matches torch.nn.LayerNorm (1e-5):", (LayerNorm(cfg.d_model)(x) - ref_ln(x)).abs().max().item() < 1e-5)
+print("GELU matches F.gelu(approximate='tanh') (1e-6):", (gelu(x) - F.gelu(x, approximate="tanh")).abs().max().item() < 1e-6)
 ```
 
 ```text
-attention max diff: True
-LayerNorm max diff: True
-GELU max diff: True
+attention matches F.scaled_dot_product_attention (1e-5): True
+LayerNorm matches torch.nn.LayerNorm (1e-5): True
+GELU matches F.gelu(approximate='tanh') (1e-6): True
 ```
 
 `F.scaled_dot_product_attention` gives the same result and, on a GPU, can dispatch to memory-efficient kernels such as FlashAttention ([12.10](../10-long-context/README.md)). In real projects you would use it, `nn.LayerNorm` and `F.gelu`, and you would usually load a pretrained model rather than train one. With the Hugging Face `transformers` library (optional, downloads about 500 MB of weights, so it does not run in the book):

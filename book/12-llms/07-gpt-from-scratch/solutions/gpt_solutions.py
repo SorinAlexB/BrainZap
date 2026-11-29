@@ -43,14 +43,42 @@ def perplexity_from_loss(loss_nats: float) -> float:
     return math.exp(loss_nats)
 
 
-def sdpa_attention(attn: CausalSelfAttention, x: torch.Tensor) -> torch.Tensor:
-    """Exercise 3: the same layer computed with PyTorch's fused attention kernel."""
+def _allowed(key_padding: torch.Tensor) -> torch.Tensor:
+    """(B, 1, T, T) boolean: True where query i may attend to key j (causal, no padded keys, self always)."""
+    B, T = key_padding.shape
+    causal = torch.tril(torch.ones(T, T, dtype=torch.bool))
+    eye = torch.eye(T, dtype=torch.bool)
+    return (causal[None] & (~key_padding[:, None, :] | eye[None]))[:, None]
+
+
+def _qkv(attn: CausalSelfAttention, x: torch.Tensor):
     B, T, D = x.shape
     h, dh = attn.n_heads, attn.d_head
-    q = attn.W_q(x).view(B, T, h, dh).transpose(1, 2)
-    k = attn.W_k(x).view(B, T, h, dh).transpose(1, 2)
-    v = attn.W_v(x).view(B, T, h, dh).transpose(1, 2)
-    out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+    return tuple(W(x).view(B, T, h, dh).transpose(1, 2) for W in (attn.W_q, attn.W_k, attn.W_v))
+
+
+def padded_attention(attn: CausalSelfAttention, x: torch.Tensor, key_padding: torch.Tensor) -> torch.Tensor:
+    """Exercise 3: causal attention that also hides padded keys (left padding), written by hand.
+
+    Each position may attend to itself, so no softmax row is empty; the outputs at padded positions
+    are meaningless and should be ignored. Outputs at real positions depend only on real tokens.
+    """
+    B, T, D = x.shape
+    q, k, v = _qkv(attn, x)
+    scores = q @ k.transpose(-2, -1) / math.sqrt(attn.d_head)
+    scores = scores.masked_fill(~_allowed(key_padding), float("-inf"))
+    out = torch.softmax(scores, dim=-1) @ v
+    return attn.out_proj(out.transpose(1, 2).reshape(B, T, D))
+
+
+def sdpa_attention(attn: CausalSelfAttention, x: torch.Tensor, key_padding: torch.Tensor | None = None) -> torch.Tensor:
+    """The same layer computed with PyTorch's fused attention kernel (optionally with a key-padding mask)."""
+    B, T, D = x.shape
+    q, k, v = _qkv(attn, x)
+    if key_padding is None:
+        out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+    else:
+        out = F.scaled_dot_product_attention(q, k, v, attn_mask=_allowed(key_padding))
     return attn.out_proj(out.transpose(1, 2).reshape(B, T, D))
 
 

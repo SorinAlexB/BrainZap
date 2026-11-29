@@ -38,7 +38,9 @@ def naive_encode(tok: ByteBPE, chunk: str) -> list[int]:
     """Exercise 3: apply every learned merge, in training order, to the chunk's bytes.
 
     This is slower than merging by rank (it loops over all merges) but gives the
-    same ids, because a merge can only apply after the merges that created its parts.
+    same ids. The parts of merge r have ids below r, so applying merge r can never
+    create a pair with a lower rank than r; therefore the lowest-rank pair present
+    in a chunk is always the next training-order merge that applies.
     """
     ids = list(chunk.encode("utf-8"))
     for pair, new_id in tok.merges.items():
@@ -47,7 +49,12 @@ def naive_encode(tok: ByteBPE, chunk: str) -> list[int]:
 
 
 def sliding_windows(ids: list[int], context: int, stride: int) -> tuple[torch.Tensor, torch.Tensor]:
-    """Exercise 4: (input, target) training pairs; target is input shifted by one token."""
+    """Exercise 4: (input, target) training pairs; target is input shifted by one token.
+
+    stride = context: no overlap, about N / context windows. stride = 1: windows
+    overlap in context - 1 tokens, about N windows, and each token is a target
+    (and an input) in up to context different windows.
+    """
     xs, ys = [], []
     for start in range(0, len(ids) - context, stride):
         xs.append(ids[start:start + context])

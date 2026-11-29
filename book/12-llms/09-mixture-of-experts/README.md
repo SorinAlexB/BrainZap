@@ -4,11 +4,11 @@
 >
 > You will be able to: write a sparse mixture-of-experts layer with top-k routing and expert capacity, compute and test the load-balancing loss, count total versus active parameters, and explain what the router learns and how it fails.
 
-**Origin.** Mixtures of experts were introduced by [Jacobs, Jordan, Nowlan and Hinton (1991)](#references): several small networks and a gating network that decides how to weight them. [Shazeer et al. (2017)](#references) made the gate *sparse*, evaluating only the top few experts per example, and trained an LSTM language model with thousands of experts and 137 billion parameters. [Lepikhin et al. (2021)](#references) (GShard) and [Fedus, Zoph and Shazeer (2022)](#references) (Switch Transformer) brought it to the Transformer, simplifying the router to a single expert per token and adding the load-balancing loss we derive below. [Jiang et al. (2024)](#references) released Mixtral 8x7B, an open-weight model that made sparse models mainstream.
+**Origin.** Mixtures of experts were introduced by [Jacobs, Jordan, Nowlan and Hinton (1991)](#references): several small networks and a gating network that decides how to weight them. [Shazeer et al. (2017)](#references) made the gate *sparse*, evaluating only the top few experts per example, and trained an LSTM language model with thousands of experts and 137 billion parameters. [Lepikhin et al. (2021)](#references) (GShard, top-2 routing with an auxiliary balancing loss) and [Fedus, Zoph and Shazeer (2022)](#references) (Switch Transformer, a single expert per token and a simplified balancing loss, the one we derive below) brought it to the Transformer. [Jiang et al. (2024)](#references) released Mixtral 8x7B, an open-weight model that made sparse models mainstream.
 
 ## Why this matters
 
-A dense Transformer spends the same compute on every token, and every parameter takes part in every forward pass. The scaling laws of [12.8](../08-pretraining-and-scaling-laws/README.md) say quality grows with parameters and data, so you would like many parameters; compute per token, however, is what you pay for at training and serving time. A mixture of experts (MoE) breaks the link: the feed-forward part of each block is replaced by E parallel feed-forward "experts", and a small router sends each token to only k of them. The model has E times the feed-forward parameters, but each token pays for k. Several large open-weight models released since 2024 are MoE models (Mixtral, DeepSeek-V3 and others; as of 2025), so reading a model card, estimating memory and latency, or debugging a training run increasingly means understanding routers, capacity and balance ([Alammar and Grootendorst 2024](#references), chapter 3, gives a visual introduction).
+A dense Transformer spends the same compute on every token, and every parameter takes part in every forward pass. The scaling laws of [12.8](../08-pretraining-and-scaling-laws/README.md) say quality grows with parameters and data, so you would like many parameters; compute per token, however, is what you pay for at training and serving time. A mixture of experts (MoE) breaks the link: the feed-forward part of each block is replaced by E parallel feed-forward "experts", and a small router sends each token to only k of them. The model has E times the feed-forward parameters, but each token pays for k. Several large open-weight models released since late 2023 are MoE models (Mixtral, DeepSeek-V3 and others; as of 2025), so reading a model card, estimating memory and latency, or debugging a training run increasingly means understanding routers, capacity and balance ([Alammar and Grootendorst 2024](#references), chapter 3, gives a visual introduction).
 
 ## Intuition
 
@@ -80,7 +80,7 @@ The code is in [`src/moe_layer.py`](src/moe_layer.py). The tiny language model r
 
 ### Step 1: top-k gates
 
-Four tokens and four experts, with hand-picked router logits. Token 2 is a perfect tie; token 1 strongly prefers expert 3.
+Four tokens and four experts, with hand-picked router logits. Token 2 is a near-tie (all four logits within 0.02); token 1 strongly prefers expert 3.
 
 ```python
 import torch
@@ -90,7 +90,7 @@ from moe_layer import (CharTokenizer, MoEConfig, MoEGPT, MoELayer, assign_with_c
 
 logits = torch.tensor([[2.0, 1.0, 0.0, -1.0],
                        [0.0, 0.5, 0.4, 3.0],
-                       [1.0, 1.0, 1.0, 1.0],
+                       [1.0, 1.0, 1.01, 1.02],
                        [-1.0, 2.5, 2.4, 0.0]])
 r3 = lambda t: [[round(v, 3) for v in row] for row in t.tolist()]
 for k, renorm in [(2, True), (2, False), (1, True), (1, False)]:
@@ -100,14 +100,14 @@ print("full softmax of token 0:", r3(probs)[0])
 ```
 
 ```text
-k=2 renormalize=True   experts [[0, 1], [3, 1], [2, 3], [1, 2]]  gates [[0.731, 0.269], [0.924, 0.076], [0.5, 0.5], [0.525, 0.475]]
-k=2 renormalize=False  experts [[0, 1], [3, 1], [2, 3], [1, 2]]  gates [[0.644, 0.237], [0.829, 0.068], [0.25, 0.25], [0.496, 0.449]]
-k=1 renormalize=True   experts [[0], [3], [2], [1]]  gates [[1.0], [1.0], [1.0], [1.0]]
-k=1 renormalize=False  experts [[0], [3], [2], [1]]  gates [[0.644], [0.829], [0.25], [0.496]]
+k=2 renormalize=True   experts [[0, 1], [3, 1], [3, 2], [1, 2]]  gates [[0.731, 0.269], [0.924, 0.076], [0.502, 0.498], [0.525, 0.475]]
+k=2 renormalize=False  experts [[0, 1], [3, 1], [3, 2], [1, 2]]  gates [[0.644, 0.237], [0.829, 0.068], [0.253, 0.251], [0.496, 0.449]]
+k=1 renormalize=True   experts [[0], [3], [3], [1]]  gates [[1.0], [1.0], [1.0], [1.0]]
+k=1 renormalize=False  experts [[0], [3], [3], [1]]  gates [[0.644], [0.829], [0.253], [0.496]]
 full softmax of token 0: [0.644, 0.237, 0.087, 0.032]
 ```
 
-With `renormalize=True` the two gates of a token sum to 1 and, for k = 1, the gate is exactly 1. With `renormalize=False` the gate is the plain softmax probability (0.64 for token 0 with k = 1, because the other three experts together hold the remaining 36% of the probability). The tie in token 2 is broken arbitrarily by `topk` (here it picked experts 2 and 3, not 0 and 1), which is why a real system needs a deterministic tie rule or a little noise in the router.
+With `renormalize=True` the two gates of a token sum to 1 and, for k = 1, the gate is exactly 1. With `renormalize=False` the gate is the plain softmax probability (0.64 for token 0 with k = 1, because the other three experts together hold the remaining 36% of the probability). Token 2 is nearly a tie, and the router picks experts 3 and 2 with gates of about 0.50 each; had its logits been exactly equal, `torch.topk` would have broken the tie in a way PyTorch does not specify, which is why a real system needs a deterministic tie rule or a little noise in the router.
 
 ### Step 2: why Switch scales by the probability
 
@@ -251,7 +251,7 @@ one expert: 18672  active per token with k = 2 : 37536 (50% of the layer)
 Mixtral 8x7B  total 46.70 B parameters, active per token 12.88 B
 ```
 
-These match the 46.7 billion total and 12.9 billion active parameters reported in the Mixtral paper (norm weights, about 0.27 million in all, are left out here). The model is called "8x7B" but is not eight 7B models: the attention and embeddings are shared, and only the feed-forward layers are replicated. To serve it, all 46.7 billion parameters must be in memory (about 93 GB in 16-bit precision), while each token costs the compute of a model of about 13 billion.
+These match the 47 billion total and 13 billion active parameters of the Mixtral paper (46.7 billion and 12.9 billion in Mistral AI's release announcement; norm weights, about 0.27 million in all, are left out here). The model is called "8x7B" but is not eight 7B models: the attention and embeddings are shared, and only the feed-forward layers are replicated. To serve it, all 46.7 billion parameters must be in memory (about 93 GB in 16-bit precision), while each token costs the compute of a model of about 13 billion.
 
 ### Step 7: train a dense model and two MoE models
 
@@ -285,7 +285,7 @@ MoE 4 experts, top-1                  173,280     2.145  1.028
 MoE 4 experts, top-2, d_ff=96          98,784     2.106  1.025
 ```
 
-Both MoE models reach a lower validation loss than the dense model with the same active feed-forward size, and the balance loss stays close to its floor of 1, meaning the load is spread. They have more total parameters (the feed-forward layers hold 4 times as many weights in the top-1 model and 2 times as many in the top-2 model), which is the capacity the router lets them use at no extra compute per token. This is one seed on a tiny model: the gap is a real effect in direction, but do not read its size as a general result. In the literature the advantage appears at equal *training compute* and grows with scale ([Fedus et al. 2022](#references)).
+Both MoE models reach a lower validation loss than the dense model with the same active feed-forward size, and the balance loss stays close to its floor of 1, meaning the load is spread. They have more total parameters (the feed-forward layers hold 4 times as many weights in the top-1 model and 2 times as many in the top-2 model), which is the capacity the router lets them use at no extra compute per token. This is one seed on a tiny model: the direction agrees with the literature, but one seed cannot establish it here, and its size is not a general result. In the literature the advantage appears at equal *training compute* and grows with scale ([Fedus et al. 2022](#references)).
 
 ### Step 8: what the balancing weight does
 
@@ -316,7 +316,7 @@ alpha   val loss   expert loads (layer 0)            expert loads (layer 1)
 0.1        2.447   [0.24, 0.26, 0.21, 0.29]          [0.22, 0.31, 0.27, 0.2]
 ```
 
-Without the loss (α = 0) the first layer sends 92% of the tokens to experts 1 and 3 and none to expert 2: that expert is dead, its parameters are never trained, and the model has effectively three experts of which two do almost all the work. With α = 0.01 the first layer spreads out, but the second layer still has one expert with half of the tokens. With α = 0.1 both layers are close to uniform. Stronger balancing cost a little loss here (2.447 against 2.421, one seed and 250 steps, so within noise of the other rows): forcing a uniform load is not free, because the best assignment for the task need not be uniform. A typical weight is of order 0.01 ([Fedus et al. 2022](#references) use 0.01), and the auxiliary term is added to the language-model loss with that weight, as `train_moe` does.
+Without the loss (α = 0) the first layer sends 92% of the tokens to experts 1 and 3 and none to expert 2: that expert is dead, its parameters are never trained, and the model has effectively three experts of which two do almost all the work. With α = 0.01 the first layer spreads out, but the second layer still has one expert with half of the tokens. With α = 0.1 both layers are close to uniform. Stronger balancing may cost a little loss (here 2.447 against 2.421, within noise for one seed and 250 steps); a possible reason is that the best assignment for the task need not be uniform. A typical weight is of order 0.01 ([Fedus et al. 2022](#references) use 0.01), and the auxiliary term is added to the language-model loss with that weight, as `train_moe` does.
 
 ### Step 9: what does an expert specialise in?
 

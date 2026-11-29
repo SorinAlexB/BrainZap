@@ -235,7 +235,7 @@ HDBSCAN (10)     ARI vs dominant topic: 0.509  clusters [0, 1, 2, 3]  noise 29%
 
 The embedding pipeline finds the four groups but is less accurate than LDA on this corpus (compare ARI 0.88 and 0.89 for the topic models in steps 2 and 4), and HDBSCAN labels many documents as noise. The reason is the mixed documents: a document that is half food and half sport sits *between* the food and sport clusters, and a density-based method sees a bridge, not a gap. Step 8 measures this directly.
 
-The choice of embedding model matters just as much. The sentence embedder trained in [12.5](../05-training-embedding-models/README.md) was taught to tell individual paraphrase pairs apart; it was never asked to put sentences about the same subject together:
+The choice of embedding model matters just as much. A sentence embedder trained as in [12.5](../05-training-embedding-models/README.md) (100 steps here, to save time) was taught to tell individual paraphrase pairs apart; it was never asked to put sentences about the same subject together:
 
 ```python
 pairs = make_pairs(1000, seed=0)
@@ -352,7 +352,7 @@ for alpha in [0.02, 0.1, 0.3, 1.0]:
    1.0             0.58     0.608               0.614
 ```
 
-Neither method wins everywhere. On almost-pure documents both are nearly perfect. At moderate mixing (α = 0.3, as in our bundled corpus) LDA is clearly ahead (0.89 against 0.78): it models each document as a mixture and uses every word, while one vector per document that is half food and half sport goes to a single cluster. At α = 1 the main topic holds only 58% of a document on average, the "dominant topic" reference is itself shaky, and both methods land near 0.6. HDBSCAN, as step 6 showed, suffers most from mixed documents, because they bridge the clusters. If your documents are really about one thing each (a support ticket about one product), embeddings plus clustering are simple and strong. If each document spans several themes (a long report, a conversation), use a mixture model, or split the documents into paragraphs or sentences before clustering, as BERTopic users often do.
+Neither method wins everywhere. On almost-pure documents both are nearly perfect. At moderate mixing (α = 0.3, as in our bundled corpus) LDA is clearly ahead (0.89 against 0.78): it models each document as a mixture and uses every word, while one vector per document that is half food and half sport goes to a single cluster. At α = 1 the main topic holds only 58% of a document on average, the "dominant topic" reference is itself shaky, and both methods land near 0.6. HDBSCAN, as step 5 showed, suffers most from mixed documents, because they bridge the clusters. If your documents are really about one thing each (a support ticket about one product), embeddings plus clustering are simple and strong. If each document spans several themes (a long report, a conversation), use a mixture model, or split the documents into paragraphs or sentences before clustering, as BERTopic users often do.
 
 ## Use it
 
@@ -375,7 +375,7 @@ topics, probs = topic_model.fit_transform(docs, embeddings)
 print(topic_model.get_topic_info().head())        # topic -1 collects the outliers
 ```
 
-Our version replaced the three pieces as follows: the embedder by the encoder we trained, UMAP by PCA, and HDBSCAN by scikit-learn's own `HDBSCAN` or k-means. For a quick check of any pipeline, scikit-learn's `LatentDirichletAllocation` (step 2) is the standard LDA, and our sampler agrees with it (step 7). The two are different algorithms: scikit-learn uses variational inference ([Hoffman et al. 2010](#references) for the online variant), which is fast and deterministic given a seed, while Gibbs sampling is simple to write and converges to the exact posterior in the limit.
+Our version replaced the three pieces as follows: the embedder by the encoder we trained, UMAP by PCA, and HDBSCAN by scikit-learn's own `HDBSCAN` or k-means. For a quick check of any pipeline, scikit-learn's `LatentDirichletAllocation` (step 2) is the standard LDA, and our sampler agrees with it (step 7). The two are different algorithms: scikit-learn uses variational Bayes (batch, as here, or the online variant of [Hoffman et al. 2010](#references)), which is fast and deterministic given a seed, while Gibbs sampling is simple to write and converges to the exact posterior in the limit.
 
 ## Common mistakes
 

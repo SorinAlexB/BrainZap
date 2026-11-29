@@ -8,6 +8,24 @@ perplexity 7/4 = 1.75.
 Exercise 2 (units). 1.5 nats per character is 1.5 / ln 2 = 2.164 bits per
 character. Perplexity is e^1.5 = 4.48 either way (2^2.164 = 4.48). A model that
 predicts uniformly over V symbols has H = ln V, so PPL = V.
+
+Exercise 3 (why not the test text). If k is chosen to minimise the score on
+the test text, the test score is no longer an honest estimate of performance on
+unseen text: k has been fitted to it. Tune on validation, report on test once.
+
+Exercise 4 (interpolation). Each P_j is a distribution and the lambdas are
+non-negative and sum to 1, so the mixture is non-negative and sums to
+sum_j lambda_j * 1 = 1. Weights [0.01, 0.04, 0.15, 0.4, 0.4] for orders 1 to 5
+give a validation perplexity of 4.69, below the best single 4-gram's 5.22. Short
+contexts supply a sensible estimate when the long context is rare or unseen,
+instead of add-k's uniform guess, and the long contexts supply sharpness when
+they have evidence.
+
+Exercise 5 (tokenizers). Model A: 1.60 / ln 2 = 2.31 bits per character.
+Model B: 4.9 * 9000 / 30000 / ln 2 = 2.12 bits per character. B is better.
+Comparing 1.60 with 4.9 directly is meaningless because a token covers more
+than one character (here 30000 / 9000 = 3.3 on average), so a per-token loss is
+paid over more text; only a per-character (or per-byte) total is comparable.
 """
 from __future__ import annotations
 

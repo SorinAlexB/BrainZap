@@ -5,37 +5,37 @@ quiz:
     answer: 0
     why: "6 x 7e9 x 2e12 = 8.4e22. The factor 6 is 2 (forward) + 4 (backward) FLOPs per parameter per token."
   - q: "Why is the backward pass counted as about twice the forward pass in C = 6ND?"
-    choices: ["It runs twice as many layers", "Gradients are stored in double precision", "The optimizer step is expensive", "For each weight matrix it needs one product for the gradient with respect to the input and one for the gradient with respect to the weights, each as costly as the forward product"]
+    choices: ["It runs twice as many layers as the forward pass", "Gradients are stored in double precision", "The optimizer step is the expensive part", "Each matrix needs two products, each as costly as the forward one"]
     answer: 3
-    why: "Forward is one matrix product per layer (2N FLOPs per token). Backward is two (4N). The optimizer update is cheap, element-wise work that C = 6ND ignores."
+    why: "For each weight matrix the backward pass needs one product for the gradient with respect to the input and one for the gradient with respect to the weights. Forward is one matrix product per layer (2N FLOPs per token), backward is two (4N). The optimizer update is cheap, element-wise work that C = 6ND ignores."
   - q: "In our FLOP count of a tiny model, 6N x tokens is well below the measured total. What is the main reason?"
-    choices: ["PyTorch counts incorrectly", "Attention scores and the tied output layer cost FLOPs that 'N = non-embedding parameters' does not include, and they are large when d is small", "The embedding lookup is expensive", "Biases cost FLOPs"]
+    choices: ["PyTorch counts some operations twice", "Attention scores and the output layer, which matter when d is small", "The embedding lookup is an expensive matrix product", "Biases cost as many FLOPs as the weights"]
     answer: 1
-    why: "The weight matrices give exactly 6 x (matrix-multiply weights) x tokens. The extra cost is attention (grows like T x d per layer) and the output layer V x d. Both matter at d = 16 and little for a model like GPT-3."
+    why: "The weight matrices give exactly 6 x (matrix-multiply weights) x tokens. The extra cost is attention (grows like T x d per layer) and the output layer V x d, which the 'N = non-embedding parameters' count leaves out. Both matter at d = 16 and little for a model like GPT-3."
   - q: "A power law L = a x^(-alpha) is plotted on log-log axes. What do you see, and what does alpha mean?"
     choices: ["A parabola; alpha is its curvature", "A straight line; alpha is its intercept", "A straight line; alpha is minus its slope", "An exponential curve; alpha is the rate"]
     answer: 2
     why: "log L = log a - alpha log x. The slope is -alpha and the intercept is log a."
   - q: "You fit a power law to losses of five small models and extrapolate two orders of magnitude beyond the largest. What is the biggest risk?"
-    choices: ["The irreducible floor and the curvature are not identified by the data, so the prediction can be far off even if the fit inside the data looks good", "The line has the wrong sign", "Loss does not depend on model size", "Log-log fits cannot be computed"]
+    choices: ["The floor and curvature are not identified, so the prediction can be far off", "The fitted line has the wrong sign for the slope", "Loss does not depend on model size at all", "Log-log fits cannot be computed with so few points"]
     answer: 0
-    why: "In the chapter, floors from 0 to 1.5 fit the four points almost equally well but disagree by more than half a nat at a billion parameters."
+    why: "The prediction can be far off even if the fit inside the data looks good. In the chapter, floors from 0 to 1.5 fit the four points almost equally well but disagree by more than half a nat at a billion parameters."
   - q: "Kaplan et al. (2020) and Hoffmann et al. (2022) disagree about the compute-optimal split. What do they say?"
-    choices: ["Kaplan: equal proportion. Hoffmann: model much faster", "Kaplan: grow the model much faster than the data (N_opt ~ C^0.73). Hoffmann: grow parameters and tokens in roughly equal proportion", "Both: data only", "Both: model only"]
+    choices: ["Kaplan: tokens should grow faster than parameters. Hoffmann: the model grows faster", "Kaplan: grow the model much faster than the data. Hoffmann: grow both about equally", "Both: spend extra compute on data only", "Both: spend extra compute on model size only"]
     answer: 1
-    why: "Following Kaplan led to very large, under-trained models such as Gopher (280B parameters, 300B tokens). Chinchilla (70B parameters, 1.4T tokens) used the same budget with the Hoffmann split."
+    why: "Kaplan's N_opt grows like C^0.73. Following it led to very large, under-trained models such as Gopher (280B parameters, 300B tokens). Chinchilla (70B parameters, 1.4T tokens) used the same budget with the Hoffmann split."
   - q: "Setting D = C/(6N) in L = E + A/N^a + B/D^b and minimising over N gives N_opt that scales as which power of C?"
     choices: ["a/(a+b)", "1/2 always", "a + b", "b/(a+b)"]
     answer: 3
     why: "dL/dN = 0 gives N^(a+b) proportional to C^b, so N_opt ~ C^(b/(a+b)) and D_opt ~ C^(a/(a+b)). The exponents sum to 1 and are equal only when a = b."
   - q: "Why is 'about 20 tokens per parameter' not always the right target for a model you will deploy widely?"
-    choices: ["More tokens always hurt", "Models cannot see more than 20 tokens per parameter", "It minimises training compute for a given loss; a smaller model trained on more tokens costs more to train but less to serve, which can be cheaper overall", "Because tokens are free"]
+    choices: ["More tokens per parameter always make a model worse", "Beyond 20 tokens per parameter the loss starts to rise", "It minimises training cost; serving cost favours a smaller model", "Training tokens are free, so more is always better"]
     answer: 2
-    why: "The Chinchilla analysis counts only training FLOPs. Inference cost scales with N for every request, so a deployed model is often trained far beyond the training-optimal ratio."
+    why: "The Chinchilla analysis counts only training FLOPs. A smaller model trained on more tokens costs more to train but less to serve, because inference cost scales with N for every request, so a deployed model is often trained far beyond the training-optimal ratio."
   - q: "What goes wrong if you compare training runs of different lengths, each stopped partway through the same long cosine schedule?"
-    choices: ["Nothing, the loss is the same", "The short runs end with the learning rate still high and look worse than an annealed short run would; the comparison measures the schedule", "The long runs diverge", "The weight decay becomes negative"]
+    choices: ["Nothing, since the loss is the same at equal steps", "The short runs end at a high learning rate and look worse", "The long runs diverge once the learning rate is low", "The long runs look worse because they decay the learning rate too early"]
     answer: 1
-    why: "Hoffmann et al. stress that the schedule length must match the number of training steps of each run to measure the loss that compute can buy."
+    why: "Short runs stopped mid-schedule end with the learning rate still high and look worse than an annealed short run would, so the comparison measures the schedule. Hoffmann et al. stress that the schedule length must match the number of training steps of each run."
 cards:
   - front: "Training compute rule"
     back: "C ~ 6 N D FLOPs: 2N per token forward plus 4N backward, N weights in matrix multiplies, D training tokens."

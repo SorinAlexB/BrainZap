@@ -30,7 +30,7 @@ Our task is paraphrase retrieval in the synthetic language of [12.3](../03-encod
 
 ## The idea, precisely
 
-**Embedding.** The encoder produces one vector per token. We average the vectors of non-padding tokens (mean pooling) and divide by the length, so every sentence embedding u has ‖u‖ = 1. The dot product of two such vectors is their cosine similarity, a number in [−1, 1].
+**Embedding.** The encoder produces one vector per token. We average the vectors of non-padding tokens (mean pooling) and then divide by the Euclidean norm (L2 normalisation), so every sentence embedding u has ‖u‖ = 1. The dot product of two such vectors is their cosine similarity, a number in [−1, 1].
 
 **Multiple-negatives ranking loss (InfoNCE).** Let aᵢ be the embeddings of B anchors and pⱼ the embeddings of their positives, sᵢⱼ = aᵢ · pⱼ, and T > 0 the temperature. Then
 
@@ -50,7 +50,7 @@ For the true pair (j = i) the gradient is −(1 − pᵢᵢ)/(B·T): pull togeth
 
 **Lower bound on information.** [van den Oord et al. (2018)](#references) show that with N − 1 negatives the InfoNCE loss satisfies I(anchor; positive) ≥ ln N − L. The loss cannot go below zero, so a batch of N can certify at most ln N nats: another reason larger batches (more negatives) give a finer signal.
 
-**Older losses.** The pairwise contrastive loss takes a pair and a label y (1 matching, 0 not) and minimises y·d² + (1−y)·max(0, m − d)², with d = ‖u − v‖ and margin m. The triplet loss takes (anchor, positive, negative) and minimises max(0, ‖a − p‖ − ‖a − n‖ + m). Each uses one negative per anchor, whereas the ranking loss uses B − 1 for the price of encoding B pairs.
+**Older losses.** The pairwise contrastive loss takes a pair and a label y (1 matching, 0 not) and minimises y·d² + (1−y)·max(0, m − d)², with d = ‖u − v‖ and margin m. The triplet loss takes (anchor, positive, negative) and minimises max(0, ‖a − p‖ − ‖a − n‖ + m) (FaceNet uses squared distances; PyTorch's `TripletMarginLoss` uses plain distances, as we do). Each uses one negative per anchor, whereas the ranking loss uses B − 1 for the price of encoding B pairs.
 
 **Evaluation.** For Q queries with one correct document each, **recall@k** is the fraction of queries whose correct document is among the k nearest documents; **mean reciprocal rank (MRR)** averages 1/rank of the correct document. Both need a gallery much larger than the number of correct answers to be meaningful: with 1,000 candidates, random guessing gives recall@1 = 0.001.
 
@@ -141,7 +141,7 @@ autograd matches the formula: True
 
 ### Step 3: train with in-batch negatives
 
-`train_contrastive` samples a batch of pairs, encodes anchors and positives with the *same* encoder (that is the siamese part), and minimises `info_nce`. Batch 64 and 200 steps take a few seconds.
+`train_contrastive` samples a batch of pairs, encodes anchors and positives with the *same* encoder (that is the siamese part), and minimises `info_nce`. Batch 64 and 200 steps take a few seconds. Note that this encoder starts from random weights, not from the pretrained encoder of [12.3](../03-encoder-models-bert/README.md) and [12.4](../04-fine-tuning-encoders/README.md). That suffices here because the 1,000 training pairs cover every synonym pair of the toy language, so the pairs alone teach synonymy; with real text you would start from a pretrained encoder, because no set of pairs covers a language.
 
 ```python
 torch.manual_seed(0)
@@ -293,7 +293,7 @@ temperature  recall@1  recall@10
        0.01     0.829      0.999
 ```
 
-Both extremes are worse than the middle. A flat softmax (T = 0.5) gives close candidates only weak separation within 100 steps, and a very sharp one (T = 0.01) puts almost all of the gradient on the one or two hardest negatives; we did not run an ablation to confirm these mechanisms. The middle, 0.05 to 0.2, works best here, and 0.05 is the common default. Sentence-transformers uses T = 0.05 (a scale of 20) in its default ranking loss, and the same value works here.
+Both extremes are worse than the middle. A flat softmax (T = 0.5) gives close candidates only weak separation within 100 steps, and a very sharp one (T = 0.01) puts almost all of the gradient on the one or two hardest negatives; we did not run an ablation to confirm these mechanisms. The middle, 0.05 to 0.2, works best here, and 0.05 is the common default. Sentence-transformers uses T = 0.05 (a scale of 20) in its default ranking loss.
 
 ## Use it
 
@@ -346,7 +346,7 @@ Two practical notes from the same ecosystem. The library's ranking loss is built
 
 ## Summary
 
-- A sentence-embedding model is a pretrained encoder, pooling (usually the mean) and L2 normalisation, trained on pairs so that cosine similarity reflects meaning.
+- A sentence-embedding model is an encoder (normally pretrained; here trained from scratch on the toy language), pooling (usually the mean) and L2 normalisation, trained on pairs so that cosine similarity reflects meaning.
 - Multiple-negatives ranking loss: build the B × B cosine table of anchors against positives, divide by the temperature T, and take row-wise cross-entropy with the diagonal as target. It equals ln B for identical embeddings. Its gradient is (softmax − identity)/(B·T), so the confusable negatives dominate.
 - The negatives define the skill learned. Few or easy negatives leave the model coarse (here, batch 4 finds the right topic only 68% of the time and the right sentence 6%); large batches or mined hard negatives give fine distinctions. Hard negatives mainly help when the batch is small, and must be checked for false negatives.
 - Evaluate with recall@k and MRR on a gallery of realistic size, using test sentences never seen in training; compare against a trivial baseline such as word overlap.

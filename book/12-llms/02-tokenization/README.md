@@ -230,7 +230,7 @@ Other families you will meet: **WordPiece** (used by BERT, [12.3](../03-encoder-
 - **Counting characters or words instead of tokens.** Context limits and prices are in tokens. Measure with the model's own tokenizer.
 - **Mixing tokenizers.** Token ids from one tokenizer are meaningless to a model trained with another. A fine-tuned model must keep the tokenizer of its base model.
 - **Decoding token by token for display.** Single tokens can hold half a UTF-8 character. Stream text by decoding growing prefixes, or buffer bytes until they form valid UTF-8.
-- **Letting user text create special tokens.** If the encoder turns the literal string "<|endoftext|>" in user input into the special id, a user can inject document or role boundaries. Encode untrusted text with `allow_special=False`.
+- **Letting user text create special tokens.** If the encoder turns the literal string "<|endoftext|>" in user input into the special id, a user can inject document or role boundaries. Encode untrusted text with `allow_special=False` (our `encode` defaults to `True` for convenience; tiktoken instead refuses special strings unless you pass `allowed_special`).
 - **Forgetting that leading spaces are part of tokens.** " the" and "the" are different ids, so "the" at the start of a line and after a space look different to the model.
 
 ## Summary

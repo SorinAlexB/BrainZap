@@ -251,7 +251,7 @@ def train_moe(model: MoEGPT, data: torch.Tensor, steps: int, batch: int = 32, lr
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         hist["ce"].append(ce.item())
-        hist["aux"].append(float(aux))
+        hist["aux"].append(aux.item())
     return hist
 
 

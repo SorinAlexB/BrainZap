@@ -95,6 +95,9 @@ def mask_tokens(ids: torch.Tensor, mask_id: int, vocab_size: int, special_ids: l
     """BERT masking. Choose each non-special token with probability p as a prediction target;
     of those, 80% become [MASK], 10% a random token, 10% stay unchanged.
 
+    Random replacement ids are drawn from [len(special_ids), vocab_size), which assumes the
+    special ids are exactly 0..len(special_ids)-1 (true for our vocabulary).
+
     Returns (corrupted ids, labels) where labels is -100 (ignored) except at chosen positions.
     """
     special = torch.zeros_like(ids, dtype=torch.bool)

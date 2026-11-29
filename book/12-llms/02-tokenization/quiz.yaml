@@ -1,33 +1,33 @@
 # Self-check for chapter 12.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why can a byte-level BPE tokenizer encode any string without an 'unknown' token?"
-    choices: ["It was trained on every language", "Its vocabulary always contains all 256 byte values, and every string is a sequence of UTF-8 bytes", "It maps unknown words to the nearest known word", "It uses a special <unk> id for rare characters"]
+    choices: ["It was trained on text in every language", "Its vocabulary always holds all 256 byte values", "It maps unknown words to the nearest known word", "It uses a special <unk> id for rare characters"]
     answer: 1
-    why: "Merges are added on top of the 256 bytes and never remove them, so the worst case is one token per byte. There is no <unk>; coverage does not depend on the training data."
+    why: "Every string is a sequence of UTF-8 bytes, and merges are added on top of the 256 bytes without removing them, so the worst case is one token per byte. There is no <unk>; coverage does not depend on the training data."
   - q: "During BPE training, which pair is merged next?"
-    choices: ["The pair that makes the longest new token", "The pair that appears in the most distinct words", "A random pair, weighted by frequency", "The most frequent adjacent pair in the current segmentation of the training chunks"]
+    choices: ["The pair that would make the longest new token", "The pair that appears in the most distinct words", "A random pair, weighted by frequency", "The most frequent adjacent pair right now"]
     answer: 3
     why: "Counts are taken over the current (already merged) segmentation, weighted by how often each chunk occurs. Length and distinct-word counts are not the criterion."
   - q: "What is pre-tokenization for?"
-    choices: ["Splitting text into chunks (words, numbers, punctuation, whitespace) so merges never cross those boundaries", "Lower-casing the text", "Removing stop words", "Converting text to bytes"]
+    choices: ["Keeping merges from crossing word, number and punctuation boundaries", "Lower-casing the text so that case variants share tokens", "Removing stop words so the vocabulary is smaller", "Converting text to bytes before any other step"]
     answer: 0
-    why: "Without it, BPE wastes merges on pairs like a word ending glued to punctuation. Byte conversion happens after splitting; BPE tokenizers do not remove words."
+    why: "Without it, BPE wastes merges on pairs like a word ending glued to punctuation. Byte conversion happens after splitting; BPE tokenizers do not remove words or change case."
   - q: "Decoding a single token prints U+FFFD, but decoding the whole sequence gives the right text. What happened?"
-    choices: ["The tokenizer is broken", "The token is a special token", "The token holds only some of the bytes of a multi-byte UTF-8 character", "The model generated an invalid id"]
+    choices: ["The tokenizer's merge table is corrupted", "The token is a special token that has no text", "The token holds only part of a multi-byte character", "The model generated an id outside the vocabulary"]
     answer: 2
     why: "A merge can contain part of a character (for example one of the two bytes of 'é'). Only the concatenated bytes form valid UTF-8."
   - q: "A tokenizer trained mostly on English text is used on Chinese. What do you expect?"
-    choices: ["An error", "More tokens per character, up to one per byte (about 3 per Chinese character)", "Fewer tokens per character than English", "The same cost per character"]
+    choices: ["An error, since the vocabulary has no Chinese characters", "More tokens per character, up to about 3 per character", "Fewer tokens per character than English text needs", "The same number of tokens per character as English"]
     answer: 1
     why: "Few merges were learned for those byte sequences, so encoding falls back toward single bytes. Most Chinese characters are 3 UTF-8 bytes."
   - q: "You keep only the first k merges of a BPE tokenizer trained with many more. What do you get?"
-    choices: ["A broken tokenizer", "A tokenizer with a different first merge", "Exactly the tokenizer you would get by training with k merges on the same data", "The same segmentation as before"]
+    choices: ["A broken tokenizer, because later merges depend on earlier ones", "A tokenizer whose first merge differs from the original", "The tokenizer trained for k merges on the same data", "The same segmentation as the full tokenizer"]
     answer: 2
     why: "Training is greedy and sequential: merge i depends only on merges 1..i-1. Truncating the list is the same as stopping training early."
   - q: "Why should untrusted user text be encoded with special tokens disabled?"
-    choices: ["It is faster", "Special tokens are not valid UTF-8", "It improves compression", "Otherwise a user can write the literal special-token string and inject document or role boundaries"]
+    choices: ["Special tokens are stripped by the model anyway, so it only saves ids", "Special tokens are not valid UTF-8 and break decoding", "Encoding without them improves the compression ratio", "A user could write the literal special-token string"]
     answer: 3
-    why: "Special tokens carry control meaning for the model. Letting user text produce them is an injection hole."
+    why: "Special tokens carry control meaning for the model. If the encoder turns the literal string into the special id, a user can inject document or role boundaries, which is an injection hole."
 cards:
   - front: "BPE training loop"
     back: "Start from 256 byte tokens; repeat: count adjacent pairs, merge the most frequent into a new id, record the merge."
