@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-A linear model on raw features cannot fit y = sin(x). You could add features x², x³, ..., but which ones, and how many? Kernels let you fit a linear model in a feature space with millions or infinitely many dimensions while only ever computing an n × n matrix of similarities between training points. The same idea runs SVMs, Gaussian processes ([7.7](../07-gaussian-processes/README.md)), kernel PCA, and the neural tangent kernel analysis of wide networks. The catch: not every similarity function is a valid kernel, and using an invalid one breaks the math silently (optimizers lose convexity, variances go negative). This chapter gives you the test.
+A linear model on raw features cannot fit y = sin(x). You could add features x², x³, ..., but which ones, and how many? Kernels let you fit a linear model in a feature space with millions or infinitely many dimensions while only ever computing an n × n matrix of similarities between training points. The same idea runs SVMs, Gaussian processes ([7.7](../07-gaussian-processes/README.md)), kernel PCA, and the neural tangent kernel analysis of wide networks ([Jacot et al. 2018](#references)). The catch: not every similarity function is a valid kernel, and using an invalid one breaks the math silently (optimizers lose convexity, variances go negative). This chapter gives you the test.
 
 ## Intuition
 
@@ -46,17 +46,17 @@ This gives a practical test for invalidity: one Gram matrix with a negative eige
 
 **Closure rules.** If k₁ and k₂ are kernels and c > 0, then these are kernels: c·k₁, k₁ + k₂, k₁·k₂ (by the Schur product theorem: the elementwise product of PSD matrices is PSD), f(x)k₁(x, z)f(z) for any function f, polynomials in k₁ with non-negative coefficients, and exp(k₁) (a limit of such polynomials). From these:
 
-- **Polynomial kernel** (γ x·z + c)^p with γ > 0, c ≥ 0: a polynomial with non-negative coefficients in the linear kernel.
+- **Polynomial kernel** (γ x·z + c)^p with γ > 0, c ≥ 0 and p ∈ {1, 2, ...}: a polynomial with non-negative coefficients in the linear kernel.
 - **RBF (Gaussian) kernel** exp(−γ‖x − z‖²) = exp(−γ‖x‖²) · exp(2γ x·z) · exp(−γ‖z‖²): the f(x)k(x,z)f(z) rule applied to exp(2γ x·z).
 
-**Mercer's theorem.** If X is compact, k is continuous, symmetric and PSD, then there are non-negative eigenvalues λ₁ ≥ λ₂ ≥ ... and orthonormal eigenfunctions ψᵢ in L²(X) with k(x, z) = Σᵢ λᵢ ψᵢ(x) ψᵢ(z), the series converging absolutely and uniformly ([Mercer 1909](#references); a modern statement is in [Schölkopf and Smola 2002](#references), section 2.2). So a feature map is φ(x) = (√λᵢ ψᵢ(x))ᵢ, possibly infinite-dimensional.
+**Mercer's theorem.** If X is compact, k is continuous, symmetric and PSD, then there are non-negative eigenvalues λ₁ ≥ λ₂ ≥ ... and orthonormal eigenfunctions ψᵢ in L²(X, μ), for a finite measure μ on X whose support is X, with k(x, z) = Σᵢ λᵢ ψᵢ(x) ψᵢ(z), the series converging absolutely and uniformly ([Mercer 1909](#references); a modern statement is in [Schölkopf and Smola 2002](#references), section 2.2). So a feature map is φ(x) = (√λᵢ ψᵢ(x))ᵢ, possibly infinite-dimensional.
 
 ### The reproducing kernel Hilbert space
 
 Given a kernel k, build a space of functions:
 
 1. Start with finite combinations f(·) = Σᵢ αᵢ k(·, xᵢ).
-2. Define the inner product of f = Σᵢ αᵢ k(·, xᵢ) and g = Σⱼ βⱼ k(·, zⱼ) as ⟨f, g⟩ = Σᵢⱼ αᵢ βⱼ k(xᵢ, zⱼ). PSD-ness of k makes ⟨f, f⟩ = αᵀKα ≥ 0.
+2. Define the inner product of f = Σᵢ αᵢ k(·, xᵢ) and g = Σⱼ βⱼ k(·, zⱼ) as ⟨f, g⟩ = Σᵢⱼ αᵢ βⱼ k(xᵢ, zⱼ). PSD-ness of k makes ⟨f, f⟩ = αᵀKα ≥ 0. This does not depend on how f is written as a combination, because ⟨f, g⟩ = Σⱼ βⱼ f(zⱼ); and ⟨f, f⟩ = 0 forces f(x) = ⟨f, k(·, x)⟩ = 0 for every x (by Cauchy-Schwarz), so f = 0.
 3. Complete the space (add the limits of Cauchy sequences). The result is the RKHS H_k.
 
 Two facts follow directly from the definition:
@@ -352,7 +352,7 @@ Agreement to round-off (10⁻¹⁰ is far looser than the actual differences, wh
 
 - **Using a similarity that is not a kernel.** Any function of two points can be put in a matrix; only PSD ones define a feature space. Check the minimum eigenvalue on a sample before trusting a custom kernel, and remember one negative Gram matrix disproves it.
 - **Confusing γ conventions.** scikit-learn's RBF is exp(−γ‖x−z‖²); Gaussian-process libraries use exp(−‖x−z‖²/(2ℓ²)), so γ = 1/(2ℓ²). Mixing them silently changes the model's smoothness.
-- **Inverting K directly.** K is often numerically singular (Step 3: smallest eigenvalue about 10⁻⁵ for 30 points). Solve with Cholesky on K + λI; never call `inv(K)`.
+- **Inverting K directly.** K is often badly conditioned (Step 3: smallest RBF eigenvalue about 10⁻⁵ for 30 points) and, for denser data, numerically singular. Solve with Cholesky on K + λI; never call `inv(K)`.
 - **Forgetting to scale features.** The RBF kernel depends on Euclidean distances, so one feature measured in thousands dominates the rest. Standardize first, as for k-NN.
 - **Expecting kernels to scale.** n = 10⁶ means a 10¹² entry Gram matrix. Use approximations or a different model.
 
@@ -378,3 +378,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Shalev-Shwartz, S., Ben-David, S. (2014). *Understanding Machine Learning*. Cambridge University Press. Chapter 16 (kernel methods).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 9.3 (support vector machines and kernels).
 - Rahimi, A., Recht, B. (2007). Random features for large-scale kernel machines. *Advances in Neural Information Processing Systems 20*.
+- Jacot, A., Gabriel, F., Hongler, C. (2018). Neural tangent kernel: convergence and generalization in neural networks. *Advances in Neural Information Processing Systems*, 31. https://arxiv.org/abs/1806.07572

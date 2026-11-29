@@ -1,6 +1,6 @@
 # Part 7: Statistical learning theory and probabilistic models
 
-This part explains why learning from finite data can work and builds the probabilistic models behind much of modern ML. Deep chapters cover PAC learning, VC dimension and generalization bounds, kernels and RKHS, probabilistic graphical models, hidden Markov models, Gaussian processes, MCMC and variational inference. The one Core chapter is EM and Gaussian mixtures, which introduces latent-variable models and is the stepping stone to the variational autoencoder in Part 9. Only one chapter is Core; eight are Deep.
+This part explains why learning from finite data can work and builds the probabilistic models behind much of modern ML. Deep chapters cover PAC learning, VC dimension and generalization bounds, kernels and RKHS, probabilistic graphical models, hidden Markov models, Gaussian processes, MCMC and variational inference. The one Core chapter is EM and Gaussian mixtures, which introduces latent-variable models and is the stepping stone to the variational autoencoder in Part 9.
 
 ## What you will be able to do
 
@@ -27,14 +27,19 @@ Times are for a first careful read with the code; exercises take about as long a
 
 ## Placement check
 
-This part assumes Part 2 (linear algebra, calculus), Part 3 (probability, MLE, Bayes, KL) and Part 6 (bias, variance, regularization). If you have implemented EM for a Gaussian mixture, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
+This part assumes Part 2 (linear algebra, calculus), Part 3 (probability, MLE, Bayes, KL) and Part 6 (bias, variance, regularization); those are prerequisites, not tested here. Take [placement.yaml](placement.yaml) (12 questions about Part 7 itself, no preparation, answers are 0-based indexes) before reading:
 
-- **8 or more right:** read the Deep chapters 7.1, 7.2 and 7.9 if you want generalization bounds and variational inference before the VAE, then take the checkpoint. The `why` of a missed question names the chapter that covers it.
-- **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
+- **10 or more right, including at least 3 of the 4 EM questions:** you may skip the Core chapter 7.5, read only the Deep chapters whose questions you missed (each `why` names its chapter), then take the checkpoint.
+- **Fewer than 10, or fewer than 3 of the 4 EM questions:** read the part, starting with 7.5. The `why` of each question you missed names the chapter to review first.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (8 questions covering the Core chapters) from memory. With 7 or more right, go on to [Part 8: Deep learning core](../08-deep-learning-core/01-perceptron/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (16 questions, 8 on the Core chapter 7.5 and 8 marked "(Deep track)", one per Deep chapter) from memory.
+
+- **Fast track:** 7 of the 8 Core questions is a pass; go on to [Part 8: Deep learning core](../08-deep-learning-core/01-perceptron/README.md).
+- **Full track:** pass the Core questions and also get at least 6 of the 8 Deep-track questions.
+
+Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

@@ -1,33 +1,33 @@
 # Self-check for chapter 7.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What exactly does f ~ GP(0, k) assert about the function f?"
-    choices: ["f is a sum of Gaussian bumps centred at the data", "For any finite set of inputs, the values f(x_1), ..., f(x_n) are jointly Gaussian with covariance matrix [k(x_i, x_j)]", "Each f(x) is Gaussian, independently of the others", "f is a Gaussian density function"]
+    choices: ["f is a sum of Gaussian bumps centred at the data points", "For any finite inputs, f(x_1), ..., f(x_n) are jointly Gaussian with covariance [k(x_i, x_j)]", "Each f(x) is Gaussian, and the values at different x are independent", "f is itself a Gaussian density function of x"]
     answer: 1
-    why: "A GP is defined by its finite-dimensional marginals. Independence (choice 3) would make the function pure noise; the kernel is what couples nearby values."
+    why: "A GP is defined by its finite-dimensional marginals. Independent values at each x would make the function pure noise; the kernel is what couples nearby values."
   - q: "Under the posterior, how does the predictive variance at a test point depend on the observed y values?"
-    choices: ["It grows with the residuals", "It is the sample variance of y", "It does not depend on y at all, only on the inputs and hyperparameters", "It is zero wherever y was observed, even with noise"]
-    answer: 2
-    why: "cov = K** - K*^T (K + sn2 I)^-1 K* has no y in it, a property of Gaussian conditioning. y enters only through the hyperparameters if they are fitted. With noise, variance at a training input is positive."
+    choices: ["It grows with the size of the residuals", "It equals the sample variance of the observed y", "It is zero at every observed input, even with noise", "It does not depend on y, only on the inputs and hyperparameters"]
+    answer: 3
+    why: "cov = K** - K*^T (K + sn2 I)^-1 K* has no y in it, a property of Gaussian conditioning. y enters only through the hyperparameters if they are fitted. With noise, the variance at a training input is positive."
   - q: "A zero-mean GP with an SE kernel (ell = 0.7) is fitted to data on [-3, 3] showing a clear upward trend. What does it predict at x = 10?"
-    choices: ["A value near 0 with nearly the prior standard deviation", "A continuation of the trend", "The last observed value", "It cannot predict outside the data range"]
-    answer: 0
+    choices: ["A continuation of the upward trend, with wide error bars", "The last observed value, held constant", "A value near 0 with nearly the prior standard deviation", "A value near the training mean, with the smallest variance seen so far"]
+    answer: 2
     why: "Ten length-scales away, k(10, x_i) is about 0, so the posterior equals the prior: mean 0, variance sf2. Put trends into the mean function or a linear kernel."
   - q: "How is the GP posterior mean related to kernel ridge regression with the same kernel?"
-    choices: ["They are unrelated", "It is exactly the KRR prediction with regularization lambda = sn2", "KRR is the posterior variance", "They agree only for the linear kernel"]
+    choices: ["It equals the KRR prediction only when sn2 = 1; otherwise it is shrunk further", "It is exactly the KRR prediction with regularization lambda = sn2", "It equals the KRR prediction only for the linear kernel", "It equals the KRR prediction with lambda = 1 / sn2"]
     answer: 1
-    why: "mean = k(x*)^T (K + sn2 I)^-1 y, which is the KRR formula with lambda = sn2. The GP adds a variance on top."
+    why: "mean = k(x*)^T (K + sn2 I)^-1 y, which is the KRR formula with lambda = sn2 for every kernel. The GP adds a variance on top."
   - q: "Why does maximizing the marginal likelihood not simply pick the shortest length-scale, which fits the data best?"
-    choices: ["It does pick it; that is why GPs overfit", "The optimizer is constrained to ell >= 1", "The noise term grows with 1/ell", "The -1/2 log det K_y term penalizes priors that spread probability over many possible data sets"]
-    answer: 3
+    choices: ["It does pick it, which is why GPs overfit in practice", "The optimizer is constrained to ell >= 1 by default", "The -1/2 log det K_y term penalizes priors that spread probability over many data sets", "The noise term grows like 1/ell and absorbs the improved fit"]
+    answer: 2
     why: "log p(y) = data fit - 1/2 log det K_y - const. A rough prior can explain anything, so each particular data set gets low probability. This is the automatic Occam's razor."
   - q: "Why compute the GP with a Cholesky factor instead of np.linalg.inv(K + sn2 I)?"
-    choices: ["Cholesky is the only way to get the mean", "It is stable for ill-conditioned K, about twice as cheap as LU, and gives log det for free as 2 sum log L_ii", "inv gives different answers in exact arithmetic", "Cholesky works for non-PSD matrices"]
-    answer: 1
-    why: "Both are O(n^3), but the triangular solves avoid forming an explicit inverse (which loses accuracy) and the diagonal of L gives the determinant needed in the marginal likelihood."
+    choices: ["inv gives a different answer in exact arithmetic", "Cholesky also works when the kernel matrix is not PSD", "Cholesky is the only way to obtain the posterior mean", "Triangular solves are stable, and log det comes free as 2 sum log L_ii"]
+    answer: 3
+    why: "Both are O(n^3), but the triangular solves avoid forming an explicit inverse (which loses accuracy) and the diagonal of L gives the determinant needed in the marginal likelihood. Cholesky requires a positive definite matrix."
   - q: "Training an exact GP on 100,000 points with one Cholesky factorization: what is the main obstacle?"
-    choices: ["The kernel is not PSD for large n", "GPs need n < d", "Memory and time: the 100,000 x 100,000 matrix needs 80 GB in float64 and the factorization costs about n^3/3 flops", "The mean is undefined"]
-    answer: 2
-    why: "n^2 * 8 bytes = 8e10 bytes, and n^3/3 is about 3e14 operations. Sparse inducing-point methods cost O(n m^2) instead."
+    choices: ["The kernel matrix stops being PSD once n is large", "Memory and time: an 80 GB matrix and about n^3/3 flops", "The posterior mean is undefined unless n is smaller than d", "Round-off makes the posterior variance negative for large n"]
+    answer: 1
+    why: "n^2 * 8 bytes = 8e10 bytes, and n^3/3 is about 3e14 operations. Round-off can matter but is cured by jitter; the cost is the obstacle. Sparse inducing-point methods cost O(n m^2) instead."
 cards:
   - front: "GP posterior mean and covariance"
     back: "mean = K*^T (K + sn2 I)^-1 y; cov = K** - K*^T (K + sn2 I)^-1 K*."

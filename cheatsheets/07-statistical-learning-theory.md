@@ -15,6 +15,8 @@ Only 7.5 (EM and Gaussian mixtures) is Core; the rest are Deep.
 
 ## Use X when
 - Bounding sample size for a finite class: the PAC bounds; infinite classes: VC dimension. Bounds are worst-case and usually loose.
+- Non-linear model from a linear method with a PSD similarity: the kernel trick and kernel ridge regression (O(n³); tune λ and the bandwidth).
+- Many variables with sparse dependencies: a Bayesian network; variable elimination for exact queries when the largest intermediate table is small, MCMC or variational inference otherwise.
 - Latent-class clustering with soft assignments: EM/GMM (restart, regularize covariances, choose K with BIC).
 - Posterior over a variable with intractable normalizer: MCMC for accuracy, variational inference for speed.
 - Sequence with hidden state: HMM (Viterbi for best path, posterior decoding for per-position accuracy).

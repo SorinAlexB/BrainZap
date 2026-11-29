@@ -250,7 +250,7 @@ Expected output:
  1000                0.039     0.164                 0.000
 ```
 
-The bound holds in every one of the 15,000 samples, is three to four times too large, and shrinks at the predicted rate: from m = 100 to m = 1000 the 95th-percentile gap falls by a factor of 3.1, close to sqrt(10) ≈ 3.2, and the bound by 2.8, slightly less because of its ln m factor.
+The bound holds in every one of the 15,000 samples, is 3.5 to 4.2 times too large, and shrinks at the predicted rate: from m = 100 to m = 1000 the 95th-percentile gap falls by a factor of 3.1, close to sqrt(10) ≈ 3.2, and the bound by 2.8, slightly less because of its ln m factor.
 
 ### Step 5: ln|H| versus VC dimension
 
@@ -274,7 +274,7 @@ For a coarse grid the finite-class bound is tighter (its constants are better); 
 
 ## Use it
 
-No library computes VC dimensions, but libraries can confirm realizability. A perceptron converges to zero training error exactly when the data are linearly separable (Novikoff's theorem), so scikit-learn's `Perceptron` run for enough epochs is an independent check of our LP on every labelling of six random points.
+No library computes VC dimensions, but libraries can confirm realizability. On separable data the perceptron makes at most (R/γ)² mistakes, where R bounds the point norms and γ is the margin, so it reaches zero training error after finitely many updates ([Novikoff 1962](#references)); on non-separable data it cannot. So scikit-learn's `Perceptron`, run for 2,000 epochs here, is an independent check of our LP on every labelling of six random points.
 
 ```python
 from sklearn.linear_model import Perceptron
@@ -303,7 +303,7 @@ LP and Perceptron agree on 64/64 labellings; 32 are separable (formula: 32)
 ## Common mistakes
 
 - **Proving the upper bound with one example.** Showing that one particular set of size d + 1 is not shattered proves nothing; three collinear points are not shattered by half-planes, yet VCdim = 3. The upper bound must hold for every set.
-- **Equating VC dimension with parameter count.** It matches for half-spaces, fails for sin(θx), and for deep networks the relation to parameter count depends on depth and activation.
+- **Equating VC dimension with parameter count.** It matches for half-spaces, fails for sin(θx), and for ReLU networks the VC dimension grows like W·L·log W for W weights and L layers ([Bartlett et al. 2019](#references)), so it depends on depth as well as parameter count.
 - **Treating the bound as an estimate.** Step 4 shows the bound is several times larger than the real gap. Use it for rates and comparisons, and use a held-out set for numbers.
 - **Forgetting that the bound is uniform.** It holds for every h simultaneously, including the one your algorithm picked after looking at the data. That is its strength and why it is loose.
 - **Believing small VC dimension is necessary for generalization.** It is necessary for distribution-free guarantees over the whole class. A particular algorithm on particular data can do much better, which is why overparameterized networks are not a contradiction.
@@ -329,3 +329,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Mohri, M., Rostamizadeh, A., Talwalkar, A. (2018). *Foundations of Machine Learning*, 2nd ed. MIT Press. Chapter 3.
 - Vapnik, V. N. (1998). *Statistical Learning Theory*. Wiley.
 - Zhang, C., Bengio, S., Hardt, M., Recht, B., Vinyals, O. (2017). Understanding deep learning requires rethinking generalization. *ICLR 2017*. https://arxiv.org/abs/1611.03530
+- Novikoff, A. B. (1962). On convergence proofs on perceptrons. *Symposium on the Mathematical Theory of Automata*, 12, 615–622.
+- Bartlett, P. L., Harvey, N., Liaw, C., Mehrabian, A. (2019). Nearly-tight VC-dimension and pseudodimension bounds for piecewise linear neural networks. *Journal of Machine Learning Research*, 20(63), 1–17. https://jmlr.org/papers/v20/17-612.html

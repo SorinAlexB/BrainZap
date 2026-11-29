@@ -7,7 +7,7 @@ import pytest
 from vc_dimension import (growth_formula, halfplane_realizable, interval_realizable,
                           is_shattered, realizable_labelings, sauer_bound,
                           sup_gap_thresholds, threshold_realizable, vc_generalization_bound)
-from vc_solutions import (rectangle_realizable, sauer_ratio, sin_labels, sin_theta_for,
+from vc_solutions import (rectangle_realizable, sauer_fraction_of_2m, sauer_ratio, sin_labels, sin_theta_for,
                           two_intervals_realizable, vc_sample_size)
 
 
@@ -68,6 +68,7 @@ def test_vc_bound_holds_in_simulation():
     bound = vc_generalization_bound(200, 1, 0.05)
     gaps = np.array([sup_gap_thresholds(rng.random(200), 0.3) for _ in range(2000)])
     assert np.mean(gaps > bound) <= 0.05
+    assert np.quantile(gaps, 0.95) > bound / 10
     with pytest.raises(ValueError):
         vc_generalization_bound(2, 3, 0.05)
 
@@ -90,6 +91,12 @@ def test_vc_sample_size_is_smallest():
         assert vc_generalization_bound(m, d, 0.05) <= eps
         assert m == d or vc_generalization_bound(m - 1, d, 0.05) > eps
     assert vc_sample_size(3, 0.1, 0.05) == 7197
+
+
+def test_sauer_fraction_of_2m():
+    assert sauer_fraction_of_2m(20, 10) == pytest.approx(0.59, abs=0.005)
+    assert sauer_fraction_of_2m(50, 10) == pytest.approx(1.2e-5, rel=0.05)
+    assert sauer_fraction_of_2m(100, 10) == pytest.approx(1.5e-17, rel=0.05)
 
 
 def test_sauer_ratio_and_sin_class():

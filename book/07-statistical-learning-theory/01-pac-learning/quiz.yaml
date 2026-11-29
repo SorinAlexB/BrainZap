@@ -1,29 +1,29 @@
 # Self-check for chapter 7.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In the PAC guarantee P[L_D(h) <= eps] >= 1 - delta, what does delta control?"
-    choices: ["How wrong the returned hypothesis may be", "The fraction of label noise", "The learning rate of the algorithm", "The probability that the random training sample is so unlucky that the guarantee fails"]
-    answer: 3
-    why: "eps is the accuracy (how wrong h may be); delta bounds the probability over the draw of S that the procedure fails. Label noise is a property of D, not a parameter of the guarantee."
-  - q: "For a finite class in the realizable case, the hypothesis class grows from |H| to |H|^2. How does the sufficient sample size from Theorem 1 change?"
-    choices: ["It squares", "It doubles the ln|H| term", "It is unchanged", "It grows by a factor |H|"]
+    choices: ["How far the returned hypothesis may be from the best one", "The share of training labels that may be flipped by noise", "The probability that the drawn sample makes the guarantee fail", "The step size used by the learning algorithm"]
+    answer: 2
+    why: "eps is the accuracy (how wrong h may be); delta bounds the probability, over the draw of S, that the procedure fails. Label noise is a property of D, not a parameter of the guarantee."
+  - q: "For a finite class in the realizable case, the class grows from |H| to |H|^2. How does the sufficient sample size from Theorem 1 change?"
+    choices: ["It is squared, because the class size is squared", "The ln|H| term doubles", "It is unchanged, because only the best hypothesis matters", "It grows by a factor of |H|"]
     answer: 1
     why: "m >= (ln|H| + ln(1/delta))/eps, and ln(|H|^2) = 2 ln|H|. The dependence on class size is logarithmic, which is why squaring the class is far from squaring the data."
   - q: "Why does the agnostic bound scale as 1/eps^2 while the realizable bound scales as 1/eps?"
-    choices: ["The agnostic proof uses a union bound and the realizable one does not", "Noisy labels make each example count half", "Without a perfect hypothesis we must estimate every error rate to within eps/2, and Hoeffding concentration needs about 1/eps^2 samples; in the realizable case it suffices that bad hypotheses make at least one mistake, which happens at rate (1 - eps)^m", "It is a looser proof; tighter proofs give 1/eps in both cases"]
+    choices: ["The agnostic proof uses a union bound and the realizable proof does not", "Noisy labels make each example count only half", "Agnostic learning must estimate every risk to within about eps, which needs concentration at the 1/eps^2 scale", "The agnostic proof is looser, and tighter proofs give 1/eps in both cases"]
     answer: 2
-    why: "Both proofs use a union bound. The realizable case only needs to rule out hypotheses with zero training error; the agnostic case needs two-sided estimates of every risk, and 1/eps^2 is necessary in general for agnostic learning, not an artifact of the proof."
+    why: "Both proofs use a union bound. The realizable case only has to rule out hypotheses with zero training error, which happens at rate (1 - eps)^m. The agnostic case needs two-sided estimates of every risk, and 1/eps^2 is necessary in general for agnostic learning, not an artifact of the proof."
   - q: "The proof of Theorem 1 uses (1 - eps)^m. Which assumption makes this product valid?"
-    choices: ["The training examples are drawn independently from D", "The class is finite", "The loss is convex", "The target is a threshold function"]
-    answer: 0
+    choices: ["The class H is finite", "The training examples are drawn independently from D", "The loss function is convex", "The target is a threshold function"]
+    answer: 1
     why: "The probability that a fixed bad h is right on all m examples factors into m terms only if the examples are independent. Finiteness is used later, in the union bound."
   - q: "In the threshold simulation, Theorem 1 asks for m = 199 at eps = delta = 0.05, yet the true failure probability at m = 199 is about 7e-5. What explains most of the gap?"
-    choices: ["The simulation has too few trials", "The learner was not an ERM", "The union bound counts 1,001 thresholds as if they failed independently, while nested thresholds fail together; the effective capacity is far below ln 1001", "Hoeffding's inequality is wrong for small m"]
-    answer: 2
+    choices: ["The simulation uses too few trials to see the real failure rate", "The learner was not an exact empirical risk minimizer", "Hoeffding's inequality fails for small m", "The union bound treats 1,001 thresholds as failing independently, but nested thresholds fail together"]
+    answer: 3
     why: "The exact failure probability behaves like 2 e^(-eps m), as if |H| were 2. The VC dimension of thresholds is 1, which is the better capacity measure."
   - q: "You evaluate 500 tuned models on one test set and report the best test error. Which bound gives an honest guarantee on that model's true error?"
-    choices: ["Hoeffding with |H| = 1", "No bound is possible", "The training-set bound", "Hoeffding plus a union bound over the 500 models"]
-    answer: 3
-    why: "The reported model was chosen using the test set, so the guarantee must hold for all 500 at once, which costs ln 500 in the exponent. Reusing a test set for selection silently widens its error bars."
+    choices: ["Hoeffding for a single model, since the test set is held out", "Hoeffding with a union bound over the 500 models", "The training-set bound, since the models were tuned on training data", "Hoeffding with the test set size multiplied by 500"]
+    answer: 1
+    why: "The reported model was chosen using the test set, so the guarantee must hold for all 500 models at once, which costs ln 500 in the exponent. Reusing a test set for selection silently widens its error bars; enlarging the test set by 500 is not a valid correction."
 cards:
   - front: "PAC learnable (realizable): the guarantee"
     back: "For every eps, delta in (0,1) and every D, with m >= m_H(eps, delta) examples the algorithm returns h with P_S[L_D(h) <= eps] >= 1 - delta."

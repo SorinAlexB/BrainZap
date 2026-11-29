@@ -48,7 +48,7 @@ Every path in a DAG is made of three kinds of junctions at its middle node B:
 | fork | A ← B → C | no | yes |
 | collider | A → B ← C | **yes** | **no** |
 
-Proof for the collider: p(a, b, c) = p(a) p(c) p(b | a, c). Summing over b gives p(a, c) = p(a) p(c), so A ⊥ C. Conditioning on b leaves p(a, c | b) ∝ p(a) p(c) p(b | a, c), which in general does not factor into a function of a times a function of c. For the chain, p(a, c | b) = p(a) p(b | a) p(c | b)/p(b) = p(a | b) p(c | b).
+Proof for the collider: p(a, b, c) = p(a) p(c) p(b | a, c). Summing over b gives p(a, c) = p(a) p(c), so A ⊥ C. Conditioning on b leaves p(a, c | b) ∝ p(a) p(c) p(b | a, c), which in general does not factor into a function of a times a function of c. For the fork, p(a, c | b) = p(b) p(a | b) p(c | b)/p(b) = p(a | b) p(c | b). For the chain, p(a, c | b) = p(a) p(b | a) p(c | b)/p(b) = p(a | b) p(c | b).
 
 **d-separation.** A path between X and Y is *blocked* by a set Z if it contains a chain or fork whose middle node is in Z, or a collider whose middle node is not in Z and has no descendant in Z. X and Y are **d-separated** by Z if every path between them is blocked. The theorem ([Geiger, Verma and Pearl 1990](#references)): if X and Y are d-separated by Z, then X ⊥ Y | Z in **every** distribution that factorizes over G; and if they are not d-separated, there is **some** distribution that factorizes over G in which they are dependent.
 
@@ -71,7 +71,7 @@ p(w) = sum_c sum_s sum_r p(c) p(s|c) p(r|c) p(w|s,r)
      = sum_s sum_r p(w|s,r) [ sum_c p(c) p(s|c) p(r|c) ]        (the bracket is a table tau(s, r))
 ```
 
-so c is summed once into a 2 × 2 table instead of once per (s, r, w). In general you repeatedly pick a hidden variable, multiply the factors that mention it, and sum it out. The cost is exponential only in the size of the largest intermediate table, which depends on the elimination order. On a tree-structured graph a good order makes inference linear in n; that special case is belief propagation, and the forward-backward algorithm of [7.6](../06-hidden-markov-models/README.md) is it on a chain. In general exact inference is NP-hard ([Cooper 1990](#references)), which motivates the approximate methods of [7.8 MCMC](../08-mcmc/README.md) and [7.9 variational inference](../09-variational-inference/README.md).
+so c is summed once into a 2 × 2 table instead of once per (s, r, w). In general you repeatedly pick a hidden variable, multiply the factors that mention it, and sum it out. The cost is exponential only in the size of the largest intermediate table, which depends on the elimination order. On a tree-structured graph, eliminating from the leaves inward makes one query linear in n; reusing those intermediate tables to get every marginal at once (two sweeps) is belief propagation, and the forward-backward algorithm of [7.6](../06-hidden-markov-models/README.md) is it on a chain. In general exact inference is NP-hard ([Cooper 1990](#references)), which motivates the approximate methods of [7.8 MCMC](../08-mcmc/README.md) and [7.9 variational inference](../09-variational-inference/README.md).
 
 **Ancestral sampling** draws one joint sample by visiting nodes in topological order and sampling each from its CPT given the parents already drawn. It produces exact samples from p(x); estimating p(q | e) from samples by keeping only those that match e (rejection sampling) wastes most samples when p(e) is small.
 

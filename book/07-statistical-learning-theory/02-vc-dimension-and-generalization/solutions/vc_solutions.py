@@ -72,6 +72,11 @@ def sauer_ratio(m: int, d: int) -> float:
     return sum(math.comb(m, i) for i in range(d + 1)) / (math.e * m / d) ** d
 
 
+def sauer_fraction_of_2m(m: int, d: int) -> float:
+    """sum_{i<=d} C(m, i) / 2^m: the Sauer-Shelah count as a fraction of all labellings."""
+    return sum(math.comb(m, i) for i in range(d + 1)) / 2**m
+
+
 def sin_theta_for(labels) -> float:
     """theta = pi (1 + sum_i (1 - y_i) 10^i), labels indexed i = 1..m."""
     return math.pi * (1 + sum((1 - yi) * 10**i for i, yi in enumerate(labels, start=1)))

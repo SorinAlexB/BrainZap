@@ -21,7 +21,7 @@ EM breaks the circle by alternating:
 1. **E-step (expectation).** With the current guess of the Gaussians, compute for every point a *responsibility*: the probability that each group produced it. A point midway between two groups might get 0.5 and 0.5.
 2. **M-step (maximization).** Refit each Gaussian as if the data were labelled, but weight every point by its responsibility. A point with responsibility 0.5 counts as half a point in each group.
 
-Repeat. Each round the fit gets better (never worse, as we will prove) and it settles at a stable solution. k-means is the special case where responsibilities are rounded to 0 or 1 and every group has the same round covariance.
+Repeat. Each round the fit gets better (never worse, as we will prove) and it settles at a stable solution. k-means is the limit of EM with equal weights and a shared covariance σ²I as σ → 0, where the responsibilities become 0 or 1.
 
 ## The idea, precisely
 
@@ -266,7 +266,7 @@ seed 8: log-likelihood  -2160.38 after  39 iterations, monotone: True
 seed 9: log-likelihood  -2160.38 after  34 iterations, monotone: True
 ```
 
-Nine starts reach the same solution; seed 3 converges slowly to a clearly worse one (lower by about 104), Here two components split the cluster at (0, 0) between them while one wide component covers both clusters at (1, 5) and (6, 6). Every run is monotone, as the theorem promises, and monotone does not mean globally optimal. Keep the best of several starts.
+Nine starts reach the same solution; seed 3 converges slowly to a clearly worse one (lower by about 104). Here two components split the cluster at (0, 0) between them while one wide component covers both clusters at (1, 5) and (6, 6). Every run is monotone, as the theorem promises, and monotone does not mean globally optimal. Keep the best of several starts.
 
 ```python
 best = max((fit_gmm_src(X2, 4, seed=s, tol=1e-10, reg_covar=1e-6) for s in range(10)), key=lambda r: r.history[-1])
@@ -313,7 +313,7 @@ variance  1e-128: log-likelihood   -1378.65
 variance  1e-256: log-likelihood   -1231.29
 ```
 
-Each time the exponent of the variance doubles, the log-likelihood rises by about ½ ln(1/σ²) more: the spike's term log(0.5 · N(x | x, σ²)) = log 0.5 − ½ log(2πσ²) grows without limit while nothing else changes. In exact arithmetic this absurd two-component "fit" overtakes the good three-component fit of Step 3 once σ² drops below about 10⁻⁴¹⁷, smaller than a float64 can even hold, and with more spikes on more points the likelihood can be made as large as you like. EM can drift towards such a spike when a component captures very few points; `reg_covar` puts a floor under every variance.
+Each time the exponent of the variance doubles, that is, going from σ² to σ⁴, the log-likelihood rises by ½ ln(1/σ²): 9.2 from 1e-8 to 1e-16 and 18.4 from 1e-16 to 1e-32 in the table above. the spike's term log(0.5 · N(x | x, σ²)) = log 0.5 − ½ log(2πσ²) grows without limit while nothing else changes. In exact arithmetic this absurd two-component "fit" overtakes the good three-component fit of Step 3 once σ² drops below about 10⁻⁴¹⁷, smaller than a float64 can even hold, and with more spikes on more points the likelihood can be made as large as you like. EM can drift towards such a spike when a component captures very few points; `reg_covar` puts a floor under every variance.
 
 ### Step 6: choosing K with BIC
 
@@ -372,7 +372,7 @@ The same iteration count, the same parameters and the same log-likelihood and BI
 
 ## Common mistakes
 
-- **Computing densities instead of log-densities.** In 50 dimensions a Gaussian density is routinely below 10⁻³⁰⁰, so responsibilities become 0/0. Always use log-densities and log-sum-exp.
+- **Computing densities instead of log-densities.** In 50 dimensions a point that is far, in Mahalanobis distance, from every component easily gets a density below 10⁻³⁰⁰ under all of them, so responsibilities become 0/0. Always use log-densities and log-sum-exp.
 - **Trusting a single run.** EM is monotone, not global. One unlucky start (seed 3 above) can stall at a much worse solution. Use several starts or a k-means initialization.
 - **Letting a covariance collapse.** A component that captures one or two points shrinks towards a spike and the log-likelihood shoots up. Add `reg_covar`, use fewer components, or use a prior.
 - **Comparing components by index.** Component 0 in one run may be component 2 in another. Sort by mean or match components before comparing.

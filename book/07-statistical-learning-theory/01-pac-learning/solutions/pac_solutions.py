@@ -18,12 +18,13 @@ point) that product is wrong and the bound fails.
 
 Exercise 5(a) (intervals). Let the target be [a, b] with mass p = D([a, b]).
 The tightest fit is contained in [a, b], so its error is the mass of
-[a, a') plus (b', b]. If p <= eps there is nothing to prove. Otherwise choose
-a_e with D([a, a_e]) = eps/2 and b_e with D([b_e, b]) = eps/2 (for a
-distribution with atoms take the smallest such point; the argument is the
-same). If some sample falls in [a, a_e] then a' <= a_e and the left error is
-at most eps/2; likewise on the right. So error > eps requires that one of the
-two regions of mass eps/2 receives no sample, which has probability at most
+[a, a') plus (b', b]. If p <= eps there is nothing to prove. Otherwise define
+a_e = inf{s : D([a, s]) >= eps/2}. By continuity from the left,
+D([a, a_e)) <= eps/2 <= D([a, a_e]); define b_e symmetrically. If some
+sample falls in the closed region [a, a_e] (mass at least eps/2) then
+a' <= a_e and the left error D([a, a')) <= D([a, a_e)) <= eps/2; likewise on
+the right. So error > eps requires that one of the
+two regions of mass at least eps/2 receives no sample, which has probability at most
 2 (1 - eps/2)^m <= 2 exp(-eps m / 2). Setting this <= delta gives
 m >= (2/eps) ln(2/delta).
 """

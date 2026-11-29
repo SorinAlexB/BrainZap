@@ -27,7 +27,7 @@ That is the whole argument: one bad hypothesis rarely fits the data; a union bou
 - **Empirical risk minimization (ERM)**: output any h_S ∈ argmin_{h ∈ H} L_S(h).
 - **Realizable assumption**: some h* ∈ H has L_D(h*) = 0. Then every ERM output has L_S(h_S) = 0 and is called *consistent*.
 
-**Definition (PAC learnable, realizable case).** H is PAC learnable if there is a function m_H: (0, 1)² → ℕ and an algorithm A such that for every ε, δ ∈ (0, 1), every distribution over X, and every labelling function in H (realizable), when A runs on m ≥ m_H(ε, δ) i.i.d. examples it returns h with
+**Definition (PAC learnable, realizable case).** H is PAC learnable if there is a function m_H: (0, 1)² → ℕ and an algorithm A such that for every ε, δ ∈ (0, 1), every distribution D_X over X, and every labelling function f in H (so the data distribution D is the pair (D_X, f), with y = f(x)), when A runs on m ≥ m_H(ε, δ) i.i.d. examples it returns h with
 
 ```text
 P_{S ~ D^m} [ L_D(A(S)) <= eps ]  >=  1 - delta.
@@ -117,14 +117,7 @@ If the target is h_{t*}, then h_t is wrong exactly on the points between t and t
 ```python
 import math
 
-
-def realizable_sample_size(h_size, eps, delta):
-    return math.ceil((math.log(h_size) + math.log(1 / delta)) / eps)
-
-
-def agnostic_sample_size(h_size, eps, delta):
-    return math.ceil(2 * math.log(2 * h_size / delta) / eps**2)
-
+from pac_learning import agnostic_sample_size, realizable_sample_size
 
 for eps in [0.1, 0.05, 0.01]:
     print(f"eps={eps:<5} realizable m={realizable_sample_size(1001, eps, 0.05):>5}"
@@ -253,7 +246,7 @@ t=0.10  observed=0.02985  Hoeffding bound=0.27067
 t=0.15  observed=0.00123  Hoeffding bound=0.02222
 ```
 
-The bound holds at every t. At t = 0.05 it is above 1 and says nothing; at larger t it is within a factor of about 10 to 20 of the truth. Hoeffding uses only the range [0, 1], not the variance, which is why it is loose for p far from 1/2.
+The bound holds at every t. At t = 0.05 it is above 1 and says nothing; at larger t it is within a factor of about 10 to 20 of the truth. Hoeffding uses only the range [0, 1], not the variance, which is why it is loosest when the variance p(1 − p) is small, that is, for p far from 1/2.
 
 ## Use it
 

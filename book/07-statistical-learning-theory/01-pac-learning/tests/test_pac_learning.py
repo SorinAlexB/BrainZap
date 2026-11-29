@@ -62,7 +62,8 @@ def test_simulation_matches_exact_and_respects_bound():
 
 def test_agnostic_bound_holds_in_simulation():
     m = agnostic_sample_size(1001, 0.1, 0.05)
-    assert failure_rate(m, 0.1, 1000, 0.5, trials=100, seed=6, noise=0.1) <= 0.05
+    rate = failure_rate(m, 0.1, 1000, 0.5, trials=1000, seed=6, noise=0.1)
+    assert rate <= 0.05
 
 
 def test_hoeffding_holds_for_bernoulli_means():

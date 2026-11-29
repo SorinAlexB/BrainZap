@@ -222,7 +222,7 @@ Expected output:
  2.00       0.063    460  0.3777
 ```
 
-The posterior standard deviation is about 0.1. Steps much smaller (0.01) are accepted 97% of the time yet give only 69 effective draws: the chain diffuses slowly. Steps much larger (2.0) are rejected 94% of the time. The best ESS here comes at an acceptance rate around 0.4 to 0.6, consistent with the one-dimensional guideline of about 0.44. A high acceptance rate is not a sign of a good sampler.
+The posterior standard deviation is about 0.1. Steps much smaller (0.01) are accepted 97% of the time yet give only 69 effective draws: the chain diffuses slowly. Steps much larger (2.0) are rejected 94% of the time. The best ESS in the table is at acceptance 0.59 (step 0.15), between the two extremes, which is consistent with the one-dimensional guideline of about 0.44 (the table has no run near 0.44 itself). A high acceptance rate is not a sign of a good sampler.
 
 ### Step 4: Gibbs on a correlated Gaussian
 

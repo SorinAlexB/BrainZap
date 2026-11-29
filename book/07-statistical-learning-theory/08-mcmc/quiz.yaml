@@ -1,33 +1,33 @@
 # Self-check for chapter 7.8. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why can Metropolis-Hastings sample from a posterior whose normalizing constant is unknown?"
-    choices: ["The acceptance ratio p(x')q(x | x') / (p(x)q(x' | x)) contains the target only as a ratio, so the constant cancels", "It estimates the constant first with importance sampling", "It only works for conjugate models", "It replaces the target with a Gaussian approximation"]
+    choices: ["The acceptance ratio uses the target only as a ratio, so the constant cancels", "It first estimates the constant by importance sampling", "It works only for conjugate models, where the constant is known", "It replaces the target with a Gaussian approximation"]
     answer: 0
-    why: "Both numerator and denominator carry the same unknown constant, which cancels. This is the whole reason MCMC is used for Bayesian posteriors."
+    why: "Numerator p(x')q(x | x') and denominator p(x)q(x' | x) carry the same unknown constant, which cancels. This is the whole reason MCMC is used for Bayesian posteriors."
   - q: "A random-walk Metropolis chain accepts 97% of its proposals. What can you conclude about sample quality?"
-    choices: ["The chain is mixing very well", "The target must be Gaussian", "The chain has converged to the target", "Nothing yet: the steps are probably tiny, so successive draws are highly autocorrelated and the ESS can be small"]
-    answer: 3
-    why: "A tiny step is almost always accepted but moves almost nowhere. Judge a chain by ESS and R-hat, not by acceptance alone; about 0.44 in 1-D and 0.234 in high dimension are good targets."
+    choices: ["The chain is mixing very well, since nearly every move is taken", "The chain has converged to the target distribution", "Nothing yet: tiny steps are accepted but may leave the ESS small", "The target must be close to Gaussian, since proposals match it"]
+    answer: 2
+    why: "A tiny step is almost always accepted but moves almost nowhere, so successive draws are highly autocorrelated. Judge a chain by ESS and R-hat, not by acceptance alone; about 0.44 in 1-D and 0.234 in high dimension are good targets."
   - q: "What does the Hastings correction q(x | x') / q(x' | x) fix?"
-    choices: ["It makes the chain converge faster", "It restores detailed balance when the proposal is not symmetric", "It removes autocorrelation", "It is needed only for Gibbs sampling"]
-    answer: 1
-    why: "Without it, an asymmetric proposal (an independence sampler, or a random walk on log theta) leaves a different distribution invariant, here proportional to p(x) q(x)."
+    choices: ["It makes the chain converge faster to the target", "It removes the autocorrelation between successive draws", "It is needed only when sampling with Gibbs updates", "It restores detailed balance when the proposal is not symmetric"]
+    answer: 3
+    why: "Without it, an asymmetric proposal leaves a different distribution invariant; for the independence sampler it is proportional to p(x) q(x). Gibbs sampling needs no correction because every update is accepted with probability 1."
   - q: "For a bivariate normal with correlation rho, what is the lag-1 autocorrelation of a coordinate under Gibbs sampling?"
-    choices: ["rho", "1 - rho", "rho squared", "0, because each draw is exact"]
+    choices: ["rho, the correlation between the two coordinates", "1 - rho, the distance to perfect correlation", "rho squared", "0, because each conditional draw is exact"]
     answer: 2
     why: "Each full sweep multiplies the correlation with the previous state by rho twice, giving rho^2. At rho = 0.95 that is about 0.9, so Gibbs mixes slowly on strongly correlated targets."
   - q: "Four chains started at dispersed points have split R-hat 1.00 for one parameter and 1.4 for another. What should you do?"
-    choices: ["Report the first and ignore the second", "Do not trust the second: run longer or reparameterize, since the chains have not agreed on it", "Average the two values", "Thin the chains"]
-    answer: 1
-    why: "R-hat compares between-chain and within-chain variance. A value well above 1.01 means the chains disagree, so any summary of that parameter is unreliable."
-  - q: "Why is a sample of 10,000 correlated MCMC draws worth fewer than 10,000 independent ones?"
-    choices: ["Rejected proposals are removed", "MCMC draws are biased", "The variance of the mean is sigma^2 tau / N with tau = 1 + 2 sum of autocorrelations, so the effective size is N / tau", "Only every tenth draw is valid"]
-    answer: 2
-    why: "Positive autocorrelation inflates the Monte Carlo variance of the sample mean by tau. The ESS is the number of independent draws with the same variance."
-  - q: "Does thinning (keeping every k-th draw) increase the effective sample size?"
-    choices: ["Yes, it removes autocorrelation", "Yes, but only for Gibbs", "Only if k exceeds the burn-in", "No: the thinned chain has at most the ESS of the full chain; thinning only saves memory"]
+    choices: ["Report the first parameter and drop the second", "Average the two R-hat values and compare with 1.01", "Keep the chains as they are and thin them by a factor of ten", "Run longer or reparameterize, since the chains disagree on the second"]
     answer: 3
-    why: "Discarded draws still carried information. For rho_t = phi^t the thinned ESS (N/k)(1 - phi^k)/(1 + phi^k) is never above N(1 - phi)/(1 + phi)."
+    why: "R-hat compares between-chain and within-chain variance. A value well above 1.01 means the chains disagree, so any summary of that parameter is unreliable. Thinning does not make chains agree."
+  - q: "Why is a sample of 10,000 correlated MCMC draws worth fewer than 10,000 independent ones?"
+    choices: ["Rejected proposals are recorded twice, so duplicates must be removed", "Positive autocorrelation inflates the variance of the mean by tau, so ESS = N / tau", "MCMC draws are biased towards the starting point and the bias never vanishes", "Only draws taken after the burn-in count, and about a tenth is burn-in"]
+    answer: 1
+    why: "The variance of the sample mean is sigma^2 tau / N with tau = 1 + 2 sum of autocorrelations, so the ESS is the number of independent draws with the same variance. Repeated draws from rejections are legitimate and must be kept."
+  - q: "Does thinning (keeping every k-th draw) increase the effective sample size?"
+    choices: ["Yes: every k-th draw is nearly independent, so ESS approaches N/k times the full-chain ESS", "No: the thinned chain has at most the ESS of the full chain", "Yes, but only for Gibbs, where draws are exact conditionals", "Only if k exceeds the burn-in length"]
+    answer: 1
+    why: "Discarded draws still carried information, so thinning only saves memory. For rho_t = phi^t the thinned ESS (N/k)(1 - phi^k)/(1 + phi^k) is never above N(1 - phi)/(1 + phi)."
 cards:
   - front: "Metropolis-Hastings acceptance probability"
     back: "a(x -> x') = min(1, p(x') q(x | x') / (p(x) q(x' | x))); p may be unnormalized."

@@ -110,3 +110,19 @@ def test_exercises_elimination_order_and_ising():
     assert ising_partition(2, 3, 0.0, 0.4) == pytest.approx((2 * np.cosh(0.4)) ** 6)
     assert ising_prob_first_up(2, 2, 0.0, 0.4) == pytest.approx(np.exp(0.4) / (2 * np.cosh(0.4)))
     assert ising_prob_first_up(2, 2, 0.7, 0.0) == pytest.approx(0.5)
+
+
+def test_exercise_ising_3x3_and_naive_bayes_parameters():
+    # independent computation: all 512 configurations as a bit matrix, edges by index slicing
+    bits = ((np.arange(512)[:, None] >> np.arange(9)) & 1) * 2 - 1
+    g = bits.reshape(-1, 3, 3)
+    pair_sum = (g[:, :, :-1] * g[:, :, 1:]).sum(axis=(1, 2)) + (g[:, :-1, :] * g[:, 1:, :]).sum(axis=(1, 2))
+    w = np.exp(0.5 * pair_sum + 0.1 * bits.sum(axis=1))
+    expected = w[g[:, 0, 0] == 1].sum() / w.sum()
+    assert ising_prob_first_up(3, 3, 0.5, 0.1) == pytest.approx(expected)
+    assert expected > np.exp(0.1) / (2 * np.cosh(0.1))      # coupling pulls the corner up
+    nb = BayesNet()
+    nb.add("Class", 2, [], [0.5, 0.5])
+    for i in range(20):
+        nb.add(f"X{i}", 2, ["Class"], [[0.8, 0.2], [0.3, 0.7]])
+    assert n_parameters(nb) == 41

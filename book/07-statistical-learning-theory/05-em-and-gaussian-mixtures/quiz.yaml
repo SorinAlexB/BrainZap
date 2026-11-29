@@ -1,32 +1,32 @@
 # Self-check for chapter 7.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What is the responsibility r_nk in EM for a Gaussian mixture?"
-    choices: ["The weight pi_k", "The distance from x_n to mu_k", "The posterior probability p(z_n = k | x_n, theta) that component k generated x_n", "The derivative of the log-likelihood"]
-    answer: 2
-    why: "By Bayes' rule r_nk = pi_k N(x_n | k) / sum_j pi_j N(x_n | j). The prior weight pi_k is only one factor of it."
-  - q: "Why does the GMM log-likelihood have no closed-form maximizer?"
-    choices: ["Gaussians are not differentiable", "There are too many parameters", "The covariance must be diagonal", "The log of a sum over components does not separate; setting the gradient to zero gives equations whose weights (the responsibilities) depend on the unknown parameters"]
-    answer: 3
-    why: "For a single Gaussian the log turns the product into a sum of quadratics. With a mixture the sum sits inside the log, so mu_k = weighted mean only holds with weights that depend on mu_k."
-  - q: "Which step of the monotonicity proof uses KL(q || p(z | x, theta)) >= 0?"
-    choices: ["The inequality log p(X | theta_new) >= L(q, theta_new)", "The E-step equality L(q, theta_old) = log p(X | theta_old)", "The M-step inequality L(q, theta_new) >= L(q, theta_old)", "None"]
+    choices: ["The probability that component k generated x_n, given x_n", "The mixing weight pi_k of component k", "The distance from x_n to the mean mu_k", "The derivative of the log-likelihood with respect to mu_k"]
     answer: 0
+    why: "r_nk = p(z_n = k | x_n, theta) = pi_k N(x_n | k) / sum_j pi_j N(x_n | j) by Bayes' rule. The prior weight pi_k is only one factor of it."
+  - q: "Why does the GMM log-likelihood have no closed-form maximizer?"
+    choices: ["Gaussian densities are not differentiable in their variance", "The number of parameters grows too fast with K", "The sum over components sits inside the log and does not separate", "The covariances must be restricted to diagonal matrices"]
+    answer: 2
+    why: "For a single Gaussian the log turns the product into a sum of quadratics. With a mixture the sum sits inside the log, so setting the gradient to zero gives mu_k = a weighted mean whose weights (the responsibilities) depend on mu_k itself."
+  - q: "Which step of the monotonicity proof uses KL(q || p(z | x, theta)) >= 0?"
+    choices: ["The E-step equality L(q, theta_old) = log p(X | theta_old)", "The M-step inequality L(q, theta_new) >= L(q, theta_old)", "The choice of q as the posterior under theta_old", "The inequality log p(X | theta_new) >= L(q, theta_new)"]
+    answer: 3
     why: "log p = L + KL, so log p >= L for any q and theta. The E-step uses KL = 0 at the posterior; the M-step inequality holds because theta_new maximizes L."
   - q: "Ten EM runs from different starts give final log-likelihoods of -2160.4 (nine times) and -2264.3 (once). What is the right conclusion?"
-    choices: ["The implementation is wrong because EM must be monotone", "EM reached a worse local optimum from one start; keep the best run", "The data have 10 clusters", "The run with -2264.3 is less overfit and should be preferred"]
+    choices: ["The implementation is wrong, since EM must reach the same value", "One start reached a worse local optimum, so keep the best run", "The data contain ten clusters, one per start", "The run at -2264.3 is less overfit and should be preferred"]
     answer: 1
     why: "Monotone ascent only guarantees convergence to a stationary point. Different starts can reach different local optima; choose by likelihood (or held-out likelihood)."
-  - q: "During EM, one component's variance shrinks towards zero around a single point and the log-likelihood grows without bound. What is happening and what is the standard fix?"
-    choices: ["A bug in the E-step; recompute responsibilities", "Convergence; stop and report it", "Too few iterations; run longer", "The likelihood of a GMM is unbounded at degenerate spikes; add a small constant to each covariance's diagonal (reg_covar) or use a prior"]
+  - q: "During EM, one component's variance shrinks towards zero around a single point and the log-likelihood grows without bound. What is the standard fix?"
+    choices: ["Stop at this point, since the likelihood has converged", "Recompute the E-step with a smaller learning rate", "Run more iterations until the variance recovers", "Add a floor to every covariance diagonal (reg_covar) or use a prior"]
     answer: 3
-    why: "A component N(x | x_n, sigma^2) at a data point contributes -1/2 log sigma^2 -> infinity. The global maximum is degenerate, so regularization is needed."
+    why: "A component N(x | x_n, sigma^2) at a data point contributes -1/2 log sigma^2 -> infinity, so the global maximum is degenerate. A variance floor or a prior removes it; the E-step is correct and EM has no learning rate."
   - q: "Fitting K = 1 to 6 components, the training log-likelihood rises every time. How should K be chosen?"
-    choices: ["Take K = 6, the best likelihood", "Take K = 1, the simplest", "Use BIC = -2 log L + p ln N, or held-out log-likelihood, and take the minimum BIC / maximum held-out score", "Use the number of iterations to convergence"]
-    answer: 2
-    why: "More components never hurt the training likelihood (nested models). BIC penalizes the p free parameters; held-out likelihood measures generalization directly."
+    choices: ["Minimize BIC, or maximize held-out log-likelihood", "Take K = 6, since it has the best training likelihood", "Take K = 1, since simpler models always generalize better", "Take the K that converges in the fewest iterations"]
+    answer: 0
+    why: "More components never hurt the training likelihood (nested models). BIC = -2 log L + p ln N penalizes the p free parameters; held-out likelihood measures generalization directly."
   - q: "How is k-means related to EM for a GMM?"
-    choices: ["They are unrelated", "k-means is the limit of EM with equal weights and shared covariance sigma^2 I as sigma -> 0, where responsibilities become hard nearest-mean assignments", "k-means is EM with full covariances", "EM is k-means with more iterations"]
-    answer: 1
+    choices: ["k-means is EM with full covariances and unequal weights", "EM is k-means run for more iterations", "k-means is the limit of EM with shared covariance sigma^2 I as sigma -> 0", "The two optimize unrelated objectives and share no steps"]
+    answer: 2
     why: "With covariance sigma^2 I the responsibilities are a softmax of -distance^2 / (2 sigma^2); as sigma -> 0 they become one-hot, and the mean update becomes the k-means centroid update."
 cards:
   - front: "Gaussian mixture density"

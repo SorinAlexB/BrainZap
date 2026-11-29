@@ -1,6 +1,6 @@
 # 7.9 Variational inference
 
-> Track: **Deep** · Time: ~80 min · Prerequisites: [7.5 EM and Gaussian mixture models](../05-em-and-gaussian-mixtures/README.md), [3.13 Bayesian inference](../../03-probability-and-statistics/13-bayesian-inference/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md), [7.8 Markov chain Monte Carlo](../08-mcmc/README.md), [8.8 Optimizers](../../08-deep-learning-core/08-optimizers/README.md)
+> Track: **Deep** · Time: ~80 min · Prerequisites: [7.5 EM and Gaussian mixture models](../05-em-and-gaussian-mixtures/README.md), [3.13 Bayesian inference](../../03-probability-and-statistics/13-bayesian-inference/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md), [7.8 Markov chain Monte Carlo](../08-mcmc/README.md)
 >
 > You will be able to: derive the evidence lower bound (ELBO), derive and run mean-field coordinate ascent (CAVI) on a conjugate model and compare it with the exact posterior, explain why mean-field underestimates variance and why the direction of the KL divergence matters, and compute reparameterization gradients and check them against autograd.
 
@@ -8,7 +8,7 @@
 
 ## Why this matters
 
-MCMC ([7.8](../08-mcmc/README.md)) is asymptotically exact but slow: every posterior summary needs thousands of correlated draws. Variational inference (VI) turns inference into optimization: pick a family of simple distributions q, and find the member closest to the posterior. Optimization scales to big data with minibatches and to deep networks with automatic differentiation, which is why VI sits inside variational autoencoders ([9.7](../../09-architectures/07-autoencoders-and-vaes/README.md)), Bayesian neural networks, topic models and probabilistic programming systems (Stan's ADVI, PyMC, Pyro). The price is bias: VI returns the best answer inside the family you chose, and the usual choice is systematically over-confident. Knowing exactly how and why it is wrong is the difference between using VI and trusting it.
+MCMC ([7.8](../08-mcmc/README.md)) is asymptotically exact but slow: every posterior summary needs thousands of correlated draws. Variational inference (VI) turns inference into optimization: pick a family of simple distributions q, and find the member closest to the posterior. Optimization scales to big data with minibatches ([Hoffman et al. 2013](#references)) and to deep networks with automatic differentiation, which is why VI sits inside variational autoencoders ([9.7](../../09-architectures/07-autoencoders-and-vaes/README.md)), Bayesian neural networks, topic models and probabilistic programming systems (Stan's ADVI, [Kucukelbir et al. 2017](#references); PyMC, Pyro). The price is bias: VI returns the best answer inside the family you chose, and the usual choice is systematically over-confident. Knowing exactly how and why it is wrong is the difference between using VI and trusting it.
 
 ## Intuition
 
@@ -271,11 +271,11 @@ score-function  mean 1.975  std 4.477
 reparameterized mean 2.017  std 1.001
 ```
 
-Both are unbiased; the reparameterized estimate is several times less noisy because it differentiates f instead of multiplying f by a random score.
+Both are unbiased. The score-function estimator here equals 2ε + 2ε² + 0.5ε³ for ε ~ N(0, 1), whose exact standard deviation is 4.66, so the sampled 4.48 is noise around it; the reparameterized estimator has exact standard deviation 2s = 1. The reparameterized estimate is several times less noisy because it differentiates f instead of multiplying f by a random score.
 
 ### Step 6: fit a factorized Gaussian to a Bayesian linear regression
 
-The exact posterior over weights is Gaussian, so we know the right answer. Two of the three input columns are correlated, which makes mean-field under-dispersed exactly as in Step 3. The optimizer is Adam ([8.8](../../08-deep-learning-core/08-optimizers/README.md)) on the reparameterized ELBO gradient.
+The exact posterior over weights is Gaussian, so we know the right answer. Two of the three input columns are correlated, which makes mean-field under-dispersed exactly as in Step 3. The optimizer is Adam on the reparameterized ELBO gradient. Adam is gradient ascent (here descent on −ELBO) with a per-parameter step scaled by running averages of the gradient and its square ([8.8](../../08-deep-learning-core/08-optimizers/README.md) covers it).
 
 ```python
 import numpy as np
@@ -366,7 +366,7 @@ Eight components were offered; three carry nearly all the weight, which matches 
 ## Common mistakes
 
 - **Trusting the variances.** Mean-field posteriors are too narrow whenever latent variables are correlated (Step 3, Step 6). Means are often good, credible intervals are not. Compare with MCMC on a subset when the decision depends on uncertainty.
-- **Reading a high ELBO as a good posterior.** The ELBO is a lower bound with an unknown gap. Comparing ELBOs across different q families is meaningful; comparing it with a number from a different model is not, and a good ELBO says nothing about the quality of marginals you did not check.
+- **Reading a high ELBO as a good posterior.** The ELBO is a lower bound with an unknown gap. Comparing ELBOs across different q families on the same model is meaningful. Comparing ELBOs across models compares log p(x) only up to two different unknown gaps, so treat it as approximate; and a good ELBO says nothing about the quality of marginals you did not check.
 - **Wrong sign or missing entropy term.** With the reparameterization gradient, forgetting the +1 in ∂L/∂log s (the entropy) makes s shrink to zero and q collapse to a point estimate (MAP).
 - **Using the score-function estimator when reparameterization applies.** Same expectation, far higher variance (Step 5); training stalls or needs huge batches. Reserve it for discrete latents or non-differentiable f, and add a baseline.
 - **Assuming one run is enough.** The ELBO is non-convex for most models; CAVI and SGD reach local optima. Restart from several initializations and compare final ELBOs.
