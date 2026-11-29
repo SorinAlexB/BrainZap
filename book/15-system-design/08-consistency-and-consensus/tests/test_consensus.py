@@ -303,3 +303,17 @@ def test_wider_timeouts_reduce_split_votes():
     narrow = split_vote_rate((10, 11), range(30))
     wide = split_vote_rate((10, 30), range(30))
     assert wide < narrow
+
+
+def test_leader_append_only_check_detects_a_rewritten_log():
+    c = Cluster(n=5, seed=3)
+    assert c.run_until_leader() is not None
+    assert c.submit("a") and c.submit("b")
+    for _ in range(5):
+        c.tick()
+    assert c.violations == []
+    leader = c.nodes[c.leader()]
+    assert len(leader.log) >= 2
+    leader.log.pop()                       # a buggy leader that deletes an entry of its own log
+    c._check()
+    assert any("changed its own log" in v for v in c.violations)

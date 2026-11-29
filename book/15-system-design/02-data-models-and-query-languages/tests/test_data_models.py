@@ -136,3 +136,14 @@ def test_recommend_agree(models):
     for name in ["Alice", "Chen", "Emre"]:
         assert sql_recommend(conn, name, 5) == graph_recommend(g, name, 5)
     assert sql_recommend(conn, "Alice", 5)[0][1] >= 1
+
+
+def test_sql_name_migration_matches_read_name():
+    names = ["Lucy Ng", "Alice Ito", "Cher", "Mary Ann Lee"]
+    conn = build_sqlite(people=[(i, n, 7, 12) for i, n in enumerate(names, start=1)])
+    conn.execute("ALTER TABLE person ADD COLUMN first TEXT")
+    conn.execute("ALTER TABLE person ADD COLUMN last TEXT")
+    conn.execute("""UPDATE person SET first = substr(name, 1, instr(name || ' ', ' ') - 1),
+                                      last = trim(substr(name, instr(name || ' ', ' ')))""")
+    rows = conn.execute("SELECT first, last FROM person ORDER BY id").fetchall()
+    assert rows == [read_name({"name": n}) for n in names]

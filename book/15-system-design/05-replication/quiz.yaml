@@ -5,7 +5,7 @@ quiz:
     answer: 1
     why: "The user failed to see their own write. Monotonic reads is about not seeing newer data and then older data; consistent prefix is about the order of causally related writes from different users."
   - q: "To give each user monotonic reads from asynchronous followers, what is a simple fix?"
-    choices: ["Route each user to the same replica, for example by hashing the user id", "Always read from a random follower", "Always read from the leader", "Make every follower synchronous"]
+    choices: ["Route each user to the same replica", "Always read from a random follower", "Always read from the replica with the lowest lag", "Make every follower synchronous"]
     answer: 0
     why: "A single replica only moves forward in time, so a user never sees newer data then older. Random routing causes the violation; reading from the leader also works but gives up read scaling; synchronous followers are unnecessary and fragile."
   - q: "An asynchronous leader with write rate 200/s crashes and a follower lagging 0.5 s is promoted. About how many confirmed writes are lost?"
@@ -17,7 +17,7 @@ quiz:
     answer: 2
     why: "Quorum overlap needs w + r > n, so w > 3 and w = 4. With w = 3 a write set can miss a read set (the 2 replicas outside it)."
   - q: "Why is last write wins dangerous with clocks that are slightly out of sync?"
-    choices: ["It makes writes slower", "It requires an odd number of replicas", "It can discard a write that happened causally later because its timestamp is smaller", "It stores too many siblings"]
+    choices: ["It makes every write slower", "It requires an odd number of replicas", "It can discard a causally later write", "It stores too many siblings"]
     answer: 2
     why: "LWW trusts timestamps. A client whose clock runs behind can write later in real time, yet lose to an earlier write with a bigger timestamp. Even with perfect clocks it drops concurrent writes."
   - q: "Two version vectors {A: 2, B: 1} and {A: 1, B: 2} are compared. What is the relationship?"
@@ -25,11 +25,11 @@ quiz:
     answer: 3
     why: "Neither vector is greater than or equal to the other in every entry, so neither write knew about the other. Both must be kept as siblings until a write that merges them."
   - q: "Why does statement-based replication break with `UPDATE t SET arm = random()`?"
-    choices: ["SQL statements are too large to ship", "Each replica evaluates random() itself and gets a different value", "Followers cannot parse UPDATE", "It cannot ship inserts"]
+    choices: ["Statements are too large to ship", "Each replica evaluates random() itself", "Followers cannot parse UPDATE statements", "Inserts cannot be sent as statements"]
     answer: 1
     why: "Nondeterministic functions give different results on each replica, so the copies diverge. Row-based (logical) logs ship the resulting values instead."
   - q: "A reader sees an answer to a question before the question itself. The question and answer were written to different partitions. Which fix does DDIA suggest?"
-    choices: ["Send causally related writes to the same partition", "Use last write wins", "Increase w", "Add more followers"]
+    choices: ["Send causally related writes to the same partition", "Resolve conflicts with last write wins", "Increase the write quorum w", "Add more followers to each partition"]
     answer: 0
     why: "A single partition has one replication order, so the answer can never be applied before the question it replies to. More followers or a larger w do not order writes across partitions."
 cards:

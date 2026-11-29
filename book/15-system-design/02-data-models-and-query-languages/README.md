@@ -58,7 +58,7 @@ SQL is **declarative**: you state the pattern of the result (which rows, how com
 
 ### Graph model
 
-A **property graph** has vertices and edges. Each vertex has an id, properties and edges in and out. Each edge has a tail vertex, a head vertex, a label and properties. Any vertex can connect to any other, and a query can follow edges for a number of steps that is not fixed in advance. Two consequences: "within" hierarchies of any depth are natural (a city is within a region within a country), and the same graph can hold different kinds of things (people, places, products) without a fixed schema. Query languages for graphs include Cypher (declarative pattern matching), SPARQL for RDF triple stores, and Datalog (rules that derive facts, with recursion); a graph also fits in a relational database, and SQL can follow paths of unknown length with a **recursive common table expression** (`WITH RECURSIVE`), which is what we use below. Cypher expresses the same traversal in one line; SQL needs a few lines of recursion.
+A **property graph** has vertices and edges. Each vertex has an id, properties and edges in and out. Each edge has a tail vertex, a head vertex, a label and properties. Any vertex can connect to any other, and a query can follow edges for a number of steps that is not fixed in advance. Two consequences: "within" hierarchies of any depth are natural (a city is within a region within a country), and the same graph can hold different kinds of things (people, places, products) without a fixed schema. Query languages for graphs include Cypher (declarative pattern matching), SPARQL for RDF triple stores, and Datalog (rules that derive facts, with recursion); a graph also fits in a relational database, and SQL can follow paths of unknown length with a **recursive common table expression** (`WITH RECURSIVE`), which is what we use below. Cypher expresses the same traversal as a short pattern; SQL needs a recursive query.
 
 ## Build it
 
@@ -227,7 +227,7 @@ documents rewritten: 604 | rows updated: 1
 answers agree after rename: True | people: 338
 ```
 
-About 30% of the people (604 of 2,000: anyone born or living in London, one city of six) had the name copied into their document. In a real system the rewrite also has to be atomic and safe against concurrent updates, which most document stores only guarantee per document. This is the standard trade: **denormalisation** makes reads faster and simpler and makes writes slower and riskier. It is a good choice for data that rarely changes and a bad one for data many records share and that does change.
+About 30% of the people (604 of 2,000: anyone born or living in London, one city of six; London is the only UK city in the data) had the name copied into their document. In a real system the rewrite also has to be atomic and safe against concurrent updates, which most document stores only guarantee per document. This is the standard trade: **denormalisation** makes reads faster and simpler and makes writes slower and riskier. It is a good choice for data that rarely changes and a bad one for data many records share and that does change.
 
 ### Step 6: declarative queries and the query plan
 
@@ -265,18 +265,26 @@ from data_models import read_name
 mixed = [{"name": "Lucy Ng"}, {"first": "Alice", "last": "Ito"}, {"name": "Cher"}]
 print("schema-on-read:", [read_name(d) for d in mixed])
 
-migr = build_sqlite()
+names = ["Lucy Ng", "Alice Ito", "Cher"]
+migr = build_sqlite(people=[(i, n, 7, 12) for i, n in enumerate(names, start=1)])
+print("before:", migr.execute("SELECT id, name FROM person ORDER BY id").fetchall())
+migr.execute("ALTER TABLE person ADD COLUMN first TEXT")
 migr.execute("ALTER TABLE person ADD COLUMN last TEXT")
-migr.execute("UPDATE person SET last = '' WHERE last IS NULL")
-print("schema-on-write columns:", [r[1] for r in migr.execute("PRAGMA table_info(person)")])
+migr.execute("""UPDATE person SET first = substr(name, 1, instr(name || ' ', ' ') - 1),
+                                  last = trim(substr(name, instr(name || ' ', ' ')))""")
+print("after :", migr.execute("SELECT id, name, first, last FROM person ORDER BY id").fetchall())
+migrated = migr.execute("SELECT first, last FROM person ORDER BY id").fetchall()
+print("same split as read_name:", migrated == [read_name({"name": n}) for n in names])
 ```
 
 ```text
 schema-on-read: [('Lucy', 'Ng'), ('Alice', 'Ito'), ('Cher', '')]
-schema-on-write columns: ['id', 'name', 'born_in', 'lives_in', 'last']
+before: [(1, 'Lucy Ng'), (2, 'Alice Ito'), (3, 'Cher')]
+after : [(1, 'Lucy Ng', 'Lucy', 'Ng'), (2, 'Alice Ito', 'Alice', 'Ito'), (3, 'Cher', 'Cher', '')]
+same split as read_name: True
 ```
 
-The document reader pays a small cost forever (an `if` for each old format); the relational migration pays once, and afterwards every row has the same shape. For a large table `ALTER TABLE` and the backfill can be slow or lock the table, which is why live migrations are planned carefully.
+The document reader pays a small cost forever (an `if` for each old format); the relational migration pays once: the `UPDATE` rewrites every row, and afterwards every row has the same shape (the old `name` column can be dropped once nothing reads it). For a large table `ALTER TABLE` and the backfill can be slow or lock the table, which is why live migrations are planned carefully.
 
 ## Use it
 

@@ -13,7 +13,7 @@ quiz:
     answer: 3
     why: "A city may sit under a region, a country and a continent, or directly under a country. A fixed chain of joins covers one depth only; WITH RECURSIVE repeats until nothing new is found."
   - q: "What does 'declarative' buy a query language such as SQL over a loop in application code?"
-    choices: ["It always runs faster than any loop", "The engine may change the access method (for example use a new index) without the query changing", "It guarantees the data is normalised", "It removes the need for a schema"]
+    choices: ["It always runs faster than any loop", "The engine may switch to a new index without the query changing", "It guarantees the data is normalised", "It removes the need for a schema"]
     answer: 1
     why: "A declarative query states the result, not the steps, so the optimiser can choose the plan. It is not always faster than hand-written code, and it says nothing about normalisation."
   - q: "A recursive query follows friendships, which are stored in both directions. What can go wrong without UNION or a depth limit?"
@@ -21,11 +21,11 @@ quiz:
     answer: 3
     why: "With cycles every step finds new paths back to old vertices. UNION drops rows already seen, and a hop counter bounds the depth."
   - q: "What does schema-on-read mean for a document store?"
-    choices: ["The structure is assumed by the code that reads the data, and old and new shapes may coexist", "There is no structure at all", "The database enforces the structure when a document is written", "Schemas are read from a separate catalog on every query"]
+    choices: ["The structure is assumed by the code that reads the data", "There is no structure at all", "The database enforces the structure when a document is written", "Schemas are read from a separate catalog on every query"]
     answer: 0
     why: "The check moves from write time to read time, like dynamic versus static typing. The structure still exists; the reading code must handle every shape that is stored."
   - q: "In a property graph, what makes it easy to follow a chain of unknown length such as friends of friends of friends?"
-    choices: ["Edges can have properties", "Any vertex can connect to any other and a traversal can follow edges as many times as needed", "Graphs have no schema", "Vertices have unique ids"]
+    choices: ["Edges can have properties", "A traversal can follow edges as many times as needed", "Graphs have no schema", "Vertices have unique ids"]
     answer: 1
     why: "Traversal is the native operation, with no fixed number of joins. Edge properties and ids exist in other models too, and having no fixed schema is not what makes traversal easy."
 cards:

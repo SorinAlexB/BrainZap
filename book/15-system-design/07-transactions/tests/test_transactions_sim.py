@@ -26,11 +26,11 @@ def test_visibility_rules():
     assert a.read("x") == 2 and b.read("x") == 1          # own write visible, uncommitted write not
     a.commit()
     assert b.read("x") == 2                                # read committed sees the new commit
-    snap = Database("snapshot", {"x": 1})
+    snap = Database("repeatable_read", {"x": 1})
     c, d = snap.begin(), snap.begin()
     c.write("x", 2)
     c.commit()
-    assert d.read("x") == 1                                # snapshot keeps its view
+    assert d.read("x") == 1                                # the snapshot keeps its view
     assert snap.begin().read("x") == 2
     dirty = Database("read_uncommitted", {"x": 1})
     e, f = dirty.begin(), dirty.begin()
@@ -41,7 +41,7 @@ def test_visibility_rules():
 
 
 def test_abort_discards_writes_and_blocks_further_use():
-    db = Database("snapshot", {"x": 1})
+    db = Database("repeatable_read", {"x": 1})
     t = db.begin()
     t.write("x", 9)
     t.write("y", 3)
@@ -53,7 +53,7 @@ def test_abort_discards_writes_and_blocks_further_use():
 
 
 def test_delete_and_select():
-    db = Database("snapshot", {"a": 1, "b": 2})
+    db = Database("repeatable_read", {"a": 1, "b": 2})
     t = db.begin()
     t.delete("a")
     assert t.select(lambda k, v: True) == {"b": 2} and t.read("a") is None
@@ -74,24 +74,24 @@ def test_dirty_write_blocked_unless_disabled():
 
 
 def test_first_committer_wins():
-    db = Database("snapshot_fcw", {"x": 0})
+    db = Database("snapshot", {"x": 0})
     a, b = db.begin(), db.begin()
     a.write("x", 1)
     a.commit()
     with pytest.raises(SerializationFailure):
         b.write("x", 2)
     assert b.status == "aborted"
-    plain = Database("snapshot", {"x": 0})
+    plain = Database("repeatable_read", {"x": 0})
     c, d = plain.begin(), plain.begin()
     c.write("x", 1)
     c.commit()
-    d.write("x", 2)                                        # no detection at plain snapshot
+    d.write("x", 2)                                        # repeatable read (InnoDB style) does not detect it
     d.commit()
     assert plain.committed_state() == {"x": 2}
 
 
 def test_atomic_update_uses_latest_value():
-    db = Database("snapshot", {"x": 0})
+    db = Database("repeatable_read", {"x": 0})
     a, b = db.begin(), db.begin()
     a.update("x", lambda v: v + 1)
     a.commit()
@@ -151,17 +151,17 @@ def test_serializable_always_matches_a_serial_execution(scenario):
         assert result.state in serial_states("serializable", scenario.initial, scenario.programs, committed)
 
 
-def test_snapshot_is_not_serializable():
-    assert non_serializable_schedules("snapshot", by_name("write skew"))
+def test_repeatable_read_is_not_serializable():
+    assert non_serializable_schedules("repeatable_read", by_name("write skew"))
     assert non_serializable_schedules("read_committed", by_name("lost update"))
     assert not non_serializable_schedules("serializable", by_name("write skew"))
 
 
 def test_abort_rate_ordering():
-    rc, si, ssi = (abort_rate(level, 4, 20, 150) for level in ("read_committed", "snapshot_fcw", "serializable"))
+    rc, si, ssi = (abort_rate(level, 4, 20, 150) for level in ("read_committed", "snapshot", "serializable"))
     assert rc < si < ssi
     assert abort_rate("serializable", 4, 200, 150) < abort_rate("serializable", 4, 5, 150)
-    assert abort_rate("snapshot", 1, 5, 20) == 0
+    assert abort_rate("repeatable_read", 1, 5, 20) == 0
 
 
 # ---- exercise solutions
@@ -171,7 +171,7 @@ def test_transfer_preserves_total_and_nonnegative():
     for schedule in all_schedules([4, 4]):
         r = run_schedule("serializable", initial, programs, schedule)
         assert sum(r.state.values()) == 150 and min(r.state.values()) >= 0
-    solo = run_schedule("snapshot", initial, [transfer_program("a", "b", 500)], [0] * 5)
+    solo = run_schedule("repeatable_read", initial, [transfer_program("a", "b", 500)], [0] * 5)
     assert solo.state == initial and solo.outcomes == ["aborted"]
 
 
@@ -199,14 +199,56 @@ def test_run_with_retry():
 
 
 def test_find_anomaly_schedule():
-    s = find_anomaly_schedule("snapshot", by_name("write skew"))
+    s = find_anomaly_schedule("repeatable_read", by_name("write skew"))
     assert s is not None and by_name("write skew").is_anomaly(
-        run_schedule("snapshot", by_name("write skew").initial, by_name("write skew").programs, s))
+        run_schedule("repeatable_read", by_name("write skew").initial, by_name("write skew").programs, s))
     assert find_anomaly_schedule("serializable", by_name("write skew")) is None
 
 
-def test_materialized_conflict_fixes_booking_under_fcw_but_not_plain_snapshot():
+def test_materialized_conflict_fixes_booking_under_snapshot_but_not_repeatable_read():
     sc = materialized_booking_scenario()
     count = lambda level: sum(sc.is_anomaly(run_schedule(level, sc.initial, sc.programs, s)) for s in all_schedules(sc.steps))
-    assert count("snapshot_fcw") == 0 and count("serializable") == 0
-    assert count("snapshot") > 0
+    assert count("snapshot") == 0 and count("serializable") == 0
+    assert count("repeatable_read") > 0
+
+
+# ---- exact anomaly counts, checked against independent counting arguments
+EXPECTED_COUNTS = {            # anomalous interleavings out of the total, for LEVELS in order
+    "dirty read": ([3, 0, 0, 0, 0], 10),
+    "read skew": ([6, 3, 0, 0, 0], 20),
+    "lost update": ([4, 6, 6, 0, 0], 20),
+    "lost update, atomic UPDATE": ([0, 0, 0, 0, 0], 6),
+    "write skew": ([12, 18, 18, 18, 0], 20),
+    "phantom (double booking)": ([12, 18, 18, 18, 0], 20),
+}
+
+
+def test_anomaly_table_exact_counts():
+    table = anomaly_table()
+    for name, (counts, total) in EXPECTED_COUNTS.items():
+        assert [table[name][level] for level in LEVELS] == [(c, total) for c in counts], name
+
+
+def test_exact_counts_agree_with_hand_counting():
+    from itertools import combinations
+    table = anomaly_table()
+    # dirty read: the writer (write, abort) and a 3-step reader. The reader's first step sees the
+    # aborted value only if it falls between the writer's two steps, which forces w1 = 0, w2 in {2, 3, 4}.
+    dirty = sum(1 for w1, w2 in combinations(range(5), 2) if w1 < next(i for i in range(5) if i not in (w1, w2)) < w2)
+    assert dirty == 3 == table["dirty read"]["read_uncommitted"][0]
+    # lost update at read committed / repeatable read: A and B each (read, write, commit); the update is lost
+    # iff the second committer L read before the first committer F committed (r_L < c_F) and wrote only
+    # after F's commit (c_F < w_L), because a write while F is unfinished is blocked. Then c_F sits at
+    # position 3 with r_F, w_F and r_L before it: 3 arrangements, times 2 choices of F = 6.
+    lost = 0
+    for a in combinations(range(6), 3):
+        b = [i for i in range(6) if i not in a]
+        for first, second in ((a, b), (b, a)):
+            lost += second[0] < first[2] < second[1]
+    assert lost == 6 == table["lost update"]["read_committed"][0] == table["lost update"]["repeatable_read"][0]
+    # read skew at read committed: the audit's first read precedes the transfer's commit and its second follows it.
+    skew = 0
+    for au in combinations(range(6), 3):
+        tr = [i for i in range(6) if i not in au]
+        skew += au[0] < tr[2] < au[1]
+    assert skew == 3 == table["read skew"]["read_committed"][0]

@@ -55,7 +55,7 @@ If both sides share a **schema**, field names need not travel with the data.
 **Protocol Buffers** (and Thrift, whose binary formats work similarly) give each field a **number** in the schema. A record is a sequence of fields, each prefixed by a **tag** that combines the field number and a wire type (varint, length-delimited, and so on). Integers use a **varint**: seven data bits per byte, least significant group first, with the top bit meaning "more bytes follow", so small numbers take one byte. A reader that meets a field number it does not know uses the wire type to skip the right number of bytes. That is forward compatibility. Rules that follow:
 
 - You may rename a field (names are not in the data) but never change its number, and never reuse a number once it has been used.
-- You may add a field with a new number. Old code skips it; new code reading old data sees it absent, so a new field cannot be **required** (or old data fails the check) and should have a default.
+- You may add a field with a new number. Old code skips it; new code reading old data sees it absent, so a new field cannot be **required** (or old data fails the check) and should have a default. (proto3 removed `required` entirely; our `required=True` models proto2 or application-level validation.)
 - You may remove only an optional field, and its number must be retired.
 - Changing a field's type is risky: a 32-bit value read from a 64-bit one loses bits.
 
@@ -171,7 +171,7 @@ A 64-bit identifier such as a tweet or order id above 2⁵³ is changed by any p
 
 ### Step 4: backward and forward compatibility, checked
 
-Four versions of the person schema in each format. `v2` adds `interests` (optional, default empty), `v3` adds a required `email`, `v4` removes the required `favoriteNumber`. For every (writer version, reader version) pair we write a record with the writer and read it with the reader, and check it works and returns the written values. JSON readers are application code that ignores unknown keys and defaults missing ones; the tagged format skips unknown field numbers; Avro uses a schema registry to give the reader the writer's schema.
+Four versions of the person schema in each format. `v2` adds `interests` (optional, default empty), `v3` adds a required `email`, `v4` is `v2` without `favoriteNumber` (it never had v3's `email`), so it removes a required field. For every (writer version, reader version) pair we write a record with the writer and read it with the reader, and check it works and returns the written values. JSON readers are application code that ignores unknown keys and defaults missing ones; the tagged format skips unknown field numbers; Avro uses a schema registry to give the reader the writer's schema.
 
 ```python
 versions = ["v1", "v2", "v3", "v4"]
@@ -217,7 +217,7 @@ Avro: rows = writer, columns = reader
 all three formats fail in exactly the same places: True
 ```
 
-Read the matrix. Row v1, column v2 is ok: **backward compatibility**, new code reads old data, because the new field has a default. Row v2, column v1 is ok: **forward compatibility**, old code ignores the unknown field. Column v3 fails for writers v1 and v2: new code that requires `email` cannot read data without it, so adding a *required* field breaks backward compatibility. Row v4 fails for readers v1 to v3: they require `favoriteNumber`, which v4 stopped writing, so removing a required field breaks forward compatibility. The lesson is the same in all three formats: new fields must be optional or have a default, and only optional fields may be removed. The formats differ in *how* they achieve it (names in JSON, numbers in tagged formats, writer schema in Avro) and in how they fail when you break the rules.
+Read the matrix. Row v1, column v2 is ok: **backward compatibility**, new code reads old data, because the new field has a default. Row v2, column v1 is ok: **forward compatibility**, old code ignores the unknown field. Column v3 fails for writers v1 and v2: new code that requires `email` cannot read data without it, so adding a *required* field breaks backward compatibility. Row v4 fails for readers v1 to v3: they require `favoriteNumber`, which v4 stopped writing (reader v3 also misses `email`, which v4 never wrote), so removing a required field breaks forward compatibility. The lesson is the same in all three formats: new fields must be optional or have a default, and only optional fields may be removed. The formats differ in *how* they achieve it (names in JSON, numbers in tagged formats, writer schema in Avro) and in how they fail when you break the rules.
 
 The Avro library gives you the reasons as well:
 

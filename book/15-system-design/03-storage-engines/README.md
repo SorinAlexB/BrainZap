@@ -191,7 +191,7 @@ Without compaction the writes are cheapest (just the log and the flushes) but th
 
 ```python
 present = [f"key{k:06d}" for k in rng.choice(sorted({int(x[3:]) for x in reference}), 2000)]
-absent = [f"zzz{i:06d}" for i in range(2000)]
+absent = [k + "a" for k in present]  # inside the key range, never stored
 
 def blocks_per_get(engine, probe):
     engine.stats.block_reads = 0
@@ -206,12 +206,12 @@ for name, engine in [("LSM", lsm), ("LSM, no compaction", no_compact), ("LSM, no
 
 ```text
 engine                  present key  absent key   (blocks read per get)
-LSM                            1.04        0.05
-LSM, no compaction             1.18        0.63
-LSM, no Bloom filter           4.02        5.00
+LSM                            1.04        0.06
+LSM, no compaction             1.18        0.69
+LSM, no Bloom filter           4.02        4.98
 ```
 
-The Bloom filter turns almost every absent-key lookup into zero disk reads, while without it a missing key costs a block read in every table. Compaction brings reads for present keys toward one block.
+The absent keys (each present key with an `a` appended) fall inside the stored key range, so a range check could not reject them; only the Bloom filter can. It turns almost every absent-key lookup into zero disk reads, while without it a missing key costs a block read in every table. Compaction brings reads for present keys toward one block.
 
 ### Step 4: the B+tree
 
@@ -287,7 +287,7 @@ for name, e in [("LSM tree", lsm), ("B-tree", bt)]:
 ```text
 engine                     write amp blocks/get blocks/miss
 hash log                        1.22       1.00        0.00
-LSM tree                        3.68       1.04        0.05
+LSM tree                        3.68       1.04        0.06
 B-tree (flush every 1000)       7.36       2.00        2.00
 range scan [key001000, key001100) in LSM tree: 98 entries, 13 blocks, correct: True
 range scan [key001000, key001100) in B-tree: 98 entries, 4 blocks, correct: True

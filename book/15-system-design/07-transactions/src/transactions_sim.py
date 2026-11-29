@@ -10,7 +10,7 @@ from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-LEVELS = ["read_uncommitted", "read_committed", "snapshot", "snapshot_fcw", "serializable"]
+LEVELS = ["read_uncommitted", "read_committed", "repeatable_read", "snapshot", "serializable"]
 
 
 class TransactionAborted(Exception):
@@ -40,10 +40,12 @@ class Database:
     isolation:
       read_uncommitted  reads see every version, even from unfinished transactions
       read_committed    reads see the newest committed version at the time of each read
-      snapshot          reads see the versions committed before the transaction began
-      snapshot_fcw      snapshot plus first-committer-wins: a write to a key that was
-                        changed after the snapshot fails (this detects lost updates)
-      serializable      snapshot_fcw plus a check at commit that everything the
+      repeatable_read   reads see the versions committed before the transaction began, as in
+                        InnoDB: no first-committer-wins, so lost updates are possible
+      snapshot          snapshot isolation as defined by Berenson et al. (1995): repeatable_read
+                        plus first-committer-wins: a write to a key that was changed after the
+                        snapshot fails (this detects lost updates)
+      serializable      snapshot plus a check at commit that everything the
                         transaction read is unchanged (optimistic, serial-equivalent)
     prevent_dirty_writes: a write to a key another unfinished transaction has written
     is refused (blocked). Turn it off only to demonstrate dirty writes.
@@ -163,7 +165,7 @@ class Transaction:
     def _write(self, key: str, value: Any, check_snapshot: bool) -> None:
         self._check_active()
         self._lock(key)
-        if check_snapshot and self.db.isolation in ("snapshot_fcw", "serializable"):
+        if check_snapshot and self.db.isolation in ("snapshot", "serializable"):
             for v in self.db.versions.get(key, []):
                 if v.creator in self.db.committed and v.creator not in self.snapshot:
                     self._abort_with("SerializationFailure", f"key {key!r} was changed after this transaction's snapshot")

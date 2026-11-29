@@ -7,7 +7,8 @@ network partitions, random message delay. Left out: membership changes, log
 compaction, client sessions, disk. Based on Ongaro and Ousterhout (2014).
 
 `Cluster.violations` collects breaches of the safety properties, checked every
-tick: election safety, state machine safety, leader completeness, log matching.
+tick: election safety, leader append-only, state machine safety, leader completeness,
+log matching (the five properties of Ongaro and Ousterhout 2014, Fig. 3).
 """
 from __future__ import annotations
 
@@ -50,6 +51,7 @@ class Cluster:
         self.leaders_by_term: dict[int, set[int]] = {}
         self.committed: dict[int, tuple[int, Any]] = {}       # log index -> entry, as first committed
         self.violations: list[str] = []
+        self._leader_logs: dict[tuple[int, int], list] = {}   # (node, term) -> the leader's log at the last check
         self.first_leader_tick: int | None = None
         for node in self.nodes:
             self._reset_timer(node)
@@ -213,6 +215,13 @@ class Cluster:
 
     # ----- safety checks -----
     def _check(self) -> None:
+        for node in self.nodes:                               # leader append-only: a leader never rewrites its own log
+            if node.alive and node.role == "leader":
+                key = (node.id, node.term)
+                before = self._leader_logs.get(key)
+                if before is not None and node.log[:len(before)] != before:
+                    self.violations.append(f"t={self.t}: leader {node.id} (term {node.term}) changed its own log")
+                self._leader_logs[key] = list(node.log)
         for node in self.nodes:
             for idx in range(1, node.commit + 1):
                 if idx > len(node.log):

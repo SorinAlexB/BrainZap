@@ -66,7 +66,7 @@ def find_anomaly_schedule(level: str, scenario: Scenario) -> list[int] | None:
 
 
 def materialized_booking_scenario() -> Scenario:
-    """Room booking made safe under snapshot_fcw: both transactions must write the
+    """Room booking made safe under snapshot isolation: both transactions must write the
     same pre-created row for the slot, so one of them hits first-committer-wins."""
     def book(me):
         def prog(t, seen):

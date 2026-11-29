@@ -13,7 +13,7 @@ quiz:
     answer: 0
     why: "The transactions write different rows, so lost-update detection sees no conflict. The invariant spans both rows, so you need serializability, locks on the premise, or a constraint."
   - q: "Why can a snapshot-isolated transaction read without ever blocking a writer?"
-    choices: ["It reads uncommitted data", "Reads take shared locks that writers ignore", "Writers wait until readers finish", "The database keeps several versions of each object and the reader sees the version from its snapshot"]
+    choices: ["It reads uncommitted data", "Reads take shared locks that writers ignore", "Writers wait until readers finish", "The database keeps several versions of each object"]
     answer: 3
     why: "MVCC keeps old versions, so a reader uses the version that was committed when it began and writers create new versions. Readers and writers do not block each other."
   - q: "What does read committed guarantee that read uncommitted does not?"
@@ -21,15 +21,15 @@ quiz:
     answer: 1
     why: "Read committed shows only committed data. A transaction can still see different committed states in two reads (read skew), lose updates and see phantoms."
   - q: "How does serializable snapshot isolation differ from two-phase locking?"
-    choices: ["It is pessimistic and blocks readers", "It runs one transaction at a time", "It is optimistic: transactions proceed without blocking and are aborted at commit if what they read has changed", "It does not need snapshots"]
+    choices: ["It is pessimistic and blocks readers", "It runs one transaction at a time", "It is optimistic: it aborts instead of waiting", "It does not need snapshots"]
     answer: 2
     why: "SSI detects stale premises and aborts instead of waiting. Two-phase locking makes readers and writers wait for each other, and actual serial execution runs one transaction at a time."
   - q: "Why does the 'check that no booking exists, then insert one' pattern need more than locking rows?"
-    choices: ["Bookings are too large", "Inserts cannot be locked", "Snapshots forbid inserts", "There is no row to lock for the absence of a booking (a phantom), so you must materialise the conflict, use a constraint, or serialise"]
+    choices: ["Bookings are too large to lock", "Inserts are never replicated", "Snapshots forbid inserts", "There is no row to lock for an absence"]
     answer: 3
     why: "A lock needs an existing object. A unique constraint or a pre-created slot row gives the database something to detect the conflict on, or serializable isolation covers the predicate."
   - q: "DuckDB and SQLite are given the same two-doctor transactions. What happens and what does it show?"
-    choices: ["Both reject the second write, so all databases are the same", "SQLite refuses the second write while DuckDB commits both: guarantees differ between engines and must be tested", "Both commit, as they use read committed", "Both deadlock"]
+    choices: ["Both reject the second write, so databases agree", "SQLite refuses the second write and DuckDB commits both", "Both commit, as both use read committed", "Both deadlock until one times out"]
     answer: 1
     why: "SQLite (WAL) refuses a write on a stale snapshot and so serialises the doctors; DuckDB's snapshot isolation allows the write skew. Isolation level names do not transfer between databases."
 cards:
@@ -49,3 +49,5 @@ cards:
     back: "A write changes the result of another transaction's search query, for example a new row appears. Makes checks for absence unsafe below serializable."
   - front: "Three ways to get serializability"
     back: "Actual serial execution (one thread), two-phase locking (pessimistic), serializable snapshot isolation (optimistic, aborts when a read premise changed)."
+  - front: "Snapshot isolation vs InnoDB-style repeatable read"
+    back: "Both read from a snapshot. Snapshot isolation as defined by Berenson et al. (1995) adds first-committer-wins, so it prevents lost updates but allows write skew; repeatable read without it can lose updates."
