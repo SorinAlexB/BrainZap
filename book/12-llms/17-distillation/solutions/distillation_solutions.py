@@ -84,3 +84,23 @@ def gradient_variance(n_samples: int, n_trials: int, seed: int = 0) -> tuple[flo
         err_hard += out[0] / n_trials
         err_soft += out[1] / n_trials
     return err_hard, err_soft
+
+
+def digits_example_temperature(target: float = 0.5) -> float:
+    """Exercise 4, digits part. Rebuilds the README's teacher and returns the temperature at which the example image of
+    Step 1 (the first correctly classified transfer-set image) gets top probability `target`. About 5.23 for 0.5 (top probability 0.63 at T = 4 and 0.34 at T = 8)."""
+    from sklearn.datasets import load_digits
+
+    from distill_toy import fit_classifier, make_mlp
+
+    X, y = load_digits(return_X_y=True)
+    X, y = torch.tensor(X / 16.0, dtype=torch.float32), torch.tensor(y)
+    perm = torch.randperm(len(X), generator=torch.Generator().manual_seed(0))
+    t_idx, s_idx = perm[:900], perm[900:1350]
+    xt, yt, xs, ys = X[t_idx], y[t_idx], X[s_idx], y[s_idx]
+    teacher = make_mlp(64, (128, 128), 10, seed=0)
+    fit_classifier(teacher, xt, lambda logits, ix: F.cross_entropy(logits, yt[ix]), epochs=40, seed=0)
+    with torch.no_grad():
+        v = teacher(xs)
+    i = int((v.argmax(1) == ys).nonzero()[0])
+    return temperature_for_top_prob(v[i], target)

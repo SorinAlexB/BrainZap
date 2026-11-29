@@ -9,17 +9,17 @@ quiz:
     answer: 3
     why: "Voting picks the most common answer, not an answer with more than half the votes. The correct answer is the most likely single outcome (0.30 against 0.078), so by the law of large numbers it wins the plurality with probability tending to 1."
   - q: "A model makes the same wrong mistake in 70% of its samples (one specific wrong answer) and is correct in 30%. What does majority voting do?"
-    choices: ["Fixes it, because the errors average out", "Changes nothing", "Makes it worse, because the systematic mistake wins the vote", "Depends only on the temperature"]
+    choices: ["Fixes it, because the errors average out", "Leaves it at 30%, since votes only break ties", "Makes it worse", "Fixes it, but only above temperature 1"]
     answer: 2
-    why: "Voting removes independent, scattered noise. It amplifies whatever answer is most likely, correct or not. Here the wrong answer is most likely, so more votes push accuracy towards 0."
+    why: "The systematic mistake wins the vote. Voting removes independent, scattered noise. It amplifies whatever answer is most likely, correct or not. Here the wrong answer is most likely, so more votes push accuracy towards 0."
   - q: "What is the difference between an outcome reward and a process reward?"
-    choices: ["Outcome rewards use a human, process rewards use a program", "An outcome reward scores only the final answer; a process reward scores each reasoning step", "An outcome reward is used at inference, a process reward at training", "There is no difference when the answer is a number"]
+    choices: ["An outcome reward comes from a human and a process reward from a program", "An outcome reward scores the answer, a process reward each step", "An outcome reward is used at inference and a process reward at training", "A process reward scores the final answer only when it is a number"]
     answer: 1
     why: "Outcome supervision gives one signal per full solution, so a correct answer reached by a wrong step is rewarded. Process supervision labels steps, which localises mistakes but needs step labels or a learned process reward model."
   - q: "In group-relative policy optimization (GRPO), G answers are sampled per prompt and each answer's advantage is its reward minus the group mean (divided by the group standard deviation). What does this replace?"
-    choices: ["The reward function", "The learned value network used as a baseline in PPO", "The KL penalty", "Sampling at temperature above 0"]
+    choices: ["The reward function", "The value network", "The KL penalty", "The reference model used for the KL penalty"]
     answer: 1
-    why: "A baseline reduces the variance of the policy gradient. GRPO gets it from the other samples of the same prompt, so no separate value model has to be trained."
+    why: "It replaces the learned value network used as a baseline in PPO. A baseline reduces the variance of the policy gradient. GRPO gets it from the other samples of the same prompt, so no separate value model has to be trained."
   - q: "Which reward is verifiable in the sense used for RL with verifiable rewards?"
     choices: ["Whether the generated code passes a fixed set of unit tests", "A reward model's score of how helpful a reply is", "A human's thumbs-up on the answer", "Another LLM's opinion of whether the proof looks right"]
     answer: 0
@@ -30,7 +30,9 @@ quiz:
     why: "Acceptance is independent of correctness, so the selected sample is just a random sample. The verifier is only useful when its true positive rate exceeds its false positive rate."
 cards:
   - front: "Chain-of-thought prompting"
-    back: "Prompt the model to write intermediate reasoning steps before the final answer (Wei et al. 2022, with worked examples in the prompt). More tokens are generated, so more computation is spent per question."
+    back: "Prompt the model to write intermediate reasoning steps before the final answer (Wei et al. 2022, with worked examples in the prompt)."
+  - front: "Why does chain-of-thought help"
+    back: "More tokens are generated, so more computation is spent per question."
   - front: "Self-consistency"
     back: "Sample several reasoning paths at temperature above 0, extract each final answer, and return the most common one (Wang et al. 2022)."
   - front: "When does majority voting over n samples help?"

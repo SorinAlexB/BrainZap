@@ -153,3 +153,9 @@ def test_solution_temperature_for_top_prob():
 def test_solution_variance_soft_is_smaller():
     hard, soft = sol.gradient_variance(n_samples=20, n_trials=200)
     assert soft < hard
+
+
+def test_solution_digits_example_temperature():
+    T = sol.digits_example_temperature(0.5)
+    assert 4.0 < T < 8.0                      # the README shows top probability 0.629 at T = 4 and 0.340 at T = 8
+    assert T == pytest.approx(5.23, abs=0.05)

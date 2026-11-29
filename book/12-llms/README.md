@@ -34,20 +34,25 @@ This part builds large language models from the ground up: language modeling and
 | 12.17 | [Knowledge distillation](17-distillation/README.md) | Deep | ~80 min |
 | 12.18 | [Inference: KV cache, quantization, speculative decoding](18-inference-optimization/README.md) | Core | ~75 min |
 | 12.19 | [Evaluating LLMs](19-evaluating-llms/README.md) | Core | ~75 min |
-| 12.20 | [Capstone: pretrain and fine-tune a small LLM](20-capstone-fine-tune-a-small-llm/README.md) | Core | ~75 min |
+| 12.20 | [Capstone: pretrain and fine-tune a small LLM](20-capstone-fine-tune-a-small-llm/README.md) | Core | ~90 min |
 
 Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (12.4, 12.5, 12.6, 12.9, 12.10, 12.15, 12.17); nothing in a Core chapter depends on them.
 
 ## Placement check
 
-This part assumes Part 9 (attention and the Transformer) and Part 8 (loss functions, optimizers, PyTorch). If you have trained or fine-tuned a Transformer language model yourself, take [placement.yaml](placement.yaml) (10 questions, no preparation, answers are 0-based indexes) before reading:
+This part assumes Part 9 (attention and the Transformer) and Part 8 (loss functions, optimizers, PyTorch). If you have already trained or fine-tuned language models, take [placement.yaml](placement.yaml) (10 questions on this part's Core content, no preparation, answers are 0-based indexes) before reading:
 
-- **8 or more right:** read 12.8, 12.14 and 12.18 anyway if you have not worked with scaling laws, reward models or the KV cache, then take the checkpoint. The `why` of a missed question names the chapter that covers it.
+- **8 or more right:** skim the chapters named in the `why` of the questions you missed, then take the checkpoint.
 - **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering the Core chapters) from memory. With 10 or more right, go on to [Part 13: LLM and agent engineering](../13-llm-and-agent-engineering/01-prompting/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (21 questions: 14 on the Core chapters and 7 on the Deep chapters, marked "(Deep track)") from memory. There are two pass rules:
+
+- **Fast track** (you skipped the Deep chapters): 12 or more right out of the 14 non-Deep questions.
+- **Whole part** (you read every chapter): 18 or more right out of all 21.
+
+With either, go on to [Part 13: LLM and agent engineering](../13-llm-and-agent-engineering/01-prompting/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

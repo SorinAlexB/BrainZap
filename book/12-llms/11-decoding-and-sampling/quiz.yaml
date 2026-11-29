@@ -9,25 +9,25 @@ quiz:
     answer: 1
     why: "Dividing logits by T < 1 stretches the gaps between them, so after softmax the top tokens get more mass. T > 1 does the opposite."
   - q: "Why does top-p adapt to the model's confidence while top-k does not?"
-    choices: ["Top-p uses a smaller k on GPUs", "Top-k renormalises and top-p does not", "Top-p keeps however many tokens are needed to reach mass p, few when the model is sure and many when it is unsure; top-k always keeps k", "They are the same rule written differently"]
+    choices: ["Top-p rescales the logits by the model's entropy before filtering", "Top-k renormalises the kept tokens and top-p does not", "Its cutoff is on cumulative mass, not on a count", "Top-p keeps the tokens above the average probability"]
     answer: 2
-    why: "The nucleus size depends on how the mass is spread. That is the motivation Holtzman et al. gave for nucleus sampling."
+    why: "The nucleus size depends on how the mass is spread: few tokens when the model is sure, many when it is unsure, while top-k always keeps k. That is the motivation Holtzman et al. gave for nucleus sampling."
   - q: "A model's logits are scaled by temperature T = 2 before top-k with k = 5. Compared with T = 1, which tokens does top-k keep?"
     choices: ["The same five tokens", "More tokens, because the distribution is flatter", "Fewer tokens", "A random set of five"]
     answer: 0
     why: "Dividing every logit by the same positive T preserves their order, so the top 5 are unchanged. Their renormalised probabilities do change. For top-p and min-p the set can change."
   - q: "Greedy decoding picks A (0.6) over B (0.4) at step 1. The best continuation after A has probability 0.34 and after B 0.9. What does beam search with width 2 return, and why?"
-    choices: ["A then its best token, because greedy is optimal", "It cannot decide, the scores tie", "Whatever sampling would return", "B then its best token, because it keeps both prefixes and 0.4 x 0.9 = 0.36 > 0.6 x 0.34 = 0.204"]
+    choices: ["A then X, since beam search only reorders greedy's candidates", "It cannot decide, because the two beams tie", "A then X, because greedy is always optimal", "B then X, probability 0.36"]
     answer: 3
-    why: "Beam search keeps the top-B partial sequences by total log-probability, so it can recover from a locally best but globally worse first step."
+    why: "Beam search keeps both prefixes, and 0.4 x 0.9 = 0.36 > 0.6 x 0.34 = 0.204. It keeps the top-B partial sequences by total log-probability, so it can recover from a locally best but globally worse first step."
   - q: "With the Hugging Face repetition penalty of 1.5, a previously generated token has logit -2. What is its new logit?"
     choices: ["-3", "-1.33", "-0.5", "-2 (negative logits are not changed)"]
     answer: 0
     why: "Negative logits are multiplied by the penalty, so -2 becomes -3, lowering the probability. Dividing (CTRL's original rule) would raise it to -1.33, the bug this convention fixes."
   - q: "Why is beam search a poor default for open-ended story writing?"
-    choices: ["It is too slow to be practical", "It approximately maximises probability, and high-probability open-ended text tends to be bland and repetitive", "It cannot use temperature", "It only works with top-k"]
+    choices: ["It ignores the end-of-sequence token, so stories never end", "It maximises probability, which favours bland and repetitive text", "It cannot be combined with a length penalty", "It needs a larger vocabulary than sampling does"]
     answer: 1
-    why: "Holtzman et al. showed human text is not the most probable text under the model, and maximisation leads to degenerate loops."
+    why: "Beam search approximately maximises probability. Holtzman et al. showed human text is not the most probable text under the model, and maximisation leads to degenerate loops."
 cards:
   - front: "Softmax with temperature T"
     back: "P_T(i) = exp(z_i / T) / sum_j exp(z_j / T). T -> 0 gives greedy (arg-max), T -> infinity gives uniform."

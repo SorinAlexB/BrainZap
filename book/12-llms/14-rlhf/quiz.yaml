@@ -5,9 +5,9 @@ quiz:
     answer: 2
     why: "sigma(1 - (-1)) = sigma(2) = 0.88. Only the difference matters."
   - q: "You add 5 to every output of a trained reward model. What happens to the Bradley-Terry loss and to PPO's behaviour?"
-    choices: ["Both change a lot", "The loss goes up by 5", "PPO stops working", "The loss is unchanged; PPO sees a constant shift of the final reward, which the value baseline absorbs, so the learned policy is the same in principle"]
-    answer: 3
-    why: "BT depends only on score differences. A constant added to every episode's reward does not change which actions are better; the KL-regularised optimum pi_ref exp(r/beta)/Z is unchanged because the constant cancels in Z."
+    choices: ["Loss unchanged, but PPO drifts further from the reference", "The loss goes up by 5", "Loss unchanged, same optimal policy", "The loss halves, since scores are larger"]
+    answer: 2
+    why: "PPO sees a constant shift of the final reward, which the value baseline absorbs. BT depends only on score differences. A constant added to every episode's reward does not change which actions are better; the KL-regularised optimum pi_ref exp(r/beta)/Z is unchanged because the constant cancels in Z."
   - q: "What is the policy that maximises E[r] - beta * KL(pi || pi_ref)?"
     choices: ["The arg-max of r, always", "pi*(y) proportional to pi_ref(y) * exp(r(y) / beta)", "pi_ref itself", "The uniform distribution"]
     answer: 1
@@ -17,13 +17,13 @@ quiz:
     answer: 1
     why: "No model can predict noisy labels better than the noise allows. Measure agreement before chasing reward-model accuracy."
   - q: "In PPO's clipped objective with epsilon = 0.2, an action with positive advantage already has ratio 1.3. What gradient does the clipped term give it?"
-    choices: ["A strong push to increase it further", "A push to decrease it", "Zero: the min picks the clipped value 1.2 * A, which does not depend on the parameters", "The same as without clipping"]
+    choices: ["A strong push to increase it further", "A push back toward ratio 1.2", "Zero", "The same as without clipping"]
     answer: 2
-    why: "For A > 0, min(1.3A, 1.2A) = 1.2A is constant, so the policy is not pushed further from the data-collecting policy in one update."
+    why: "The min picks the clipped value 1.2 * A, which does not depend on the parameters. For A > 0, min(1.3A, 1.2A) = 1.2A is constant, so the policy is not pushed further from the data-collecting policy in one update."
   - q: "Why do RLHF implementations add -beta * (log pi - log pi_ref) to the reward of every token?"
-    choices: ["Because the sum of these terms over a sampled sequence is an unbiased estimate of beta times the sequence KL, so maximising reward includes the KL penalty", "To make rewards positive", "To speed up sampling", "It replaces the reward model"]
+    choices: ["Its sum over a sample estimates the sequence KL", "To keep the per-token rewards bounded for the value model", "To make the reward model's scores positive", "It replaces the reward model's final-token score"]
     answer: 0
-    why: "E_{y ~ pi}[sum_t log pi(y_t|.) - log pi_ref(y_t|.)] = KL(pi || pi_ref) for the whole sequence."
+    why: "Maximising reward then includes the KL penalty. E_{y ~ pi}[sum_t log pi(y_t|.) - log pi_ref(y_t|.)] = KL(pi || pi_ref) for the whole sequence."
   - q: "Optimising a learned reward model with a very small beta for a long time typically leads to what?"
     choices: ["Steadily rising true quality", "Rising reward-model score while true quality stalls or falls (overoptimisation)", "No change at all", "A lower KL"]
     answer: 1

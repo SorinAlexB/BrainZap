@@ -9,7 +9,7 @@ from statsmodels.stats.proportion import proportion_confint
 from capstone_llm import (EOS, IGNORE, PAD, STATEMENTS, TASK_CHARS, TASKS, Example, GPTConfig, LoRALinear,
                           Tokenizer, TinyGPT, add_lora, build_example, collate, count_parameters, exact_match,
                           finetune, make_pretrain_text, make_splits, respond_all, response_loss, text_loss)
-from capstone_solutions import (accuracy_by_length, failures, merge_lora_layers, paired_bootstrap,
+from capstone_solutions import (accuracy_by_length, adapter_placement_counts, failures, merge_lora_layers, paired_bootstrap,
                                 wilson_interval)
 
 TOK = Tokenizer("abcdefghijklmnopqrstuvwxyz " + TASK_CHARS)
@@ -185,3 +185,9 @@ def test_ex5_paired_bootstrap():
     assert paired_bootstrap(a, b, 300, seed=1) == paired_bootstrap(a, b, 300, seed=1)
     with pytest.raises(ValueError):
         paired_bootstrap([True], [True, False])
+
+
+def test_ex4_adapter_placement_parameter_counts():
+    model = TinyGPT(GPTConfig(vocab_size=37))
+    counts = adapter_placement_counts(model, r=8, alpha=16)
+    assert counts == {"attention (qkv, proj)": 6144, "mlp (fc1, fc2)": 10240, "all four": 16384}

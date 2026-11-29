@@ -108,6 +108,8 @@ for T in [1, 2, 4, 8]:
 print("mean top-class probability over the transfer set:", {T: round(soft_probs(v, T).max(1).values.mean().item(), 3) for T in [1, 2, 4, 8]})
 ```
 
+Expected output:
+
 ```text
 teacher accuracy: train 1.000  test 0.966
 example image, true digit 2
@@ -139,6 +141,8 @@ onehot = torch.eye(10)[torch.randint(0, 10, (6,))] * 40       # a "teacher" so c
 print("one-hot teacher: soft CE", round(soft_cross_entropy(z, onehot, 1.0).item(), 4), " label CE", round(F.cross_entropy(z, onehot.argmax(1)).item(), 4))
 ```
 
+Expected output:
+
 ```text
 gradient of KL equals gradient of cross-entropy: True
 KL 0.3646 + teacher entropy 1.9557 = cross-entropy 2.3203
@@ -164,6 +168,8 @@ for T in [1, 2, 4, 8, 16, 32]:
     g, = torch.autograd.grad(kl_soft(zz, v, T), zz)
     print(f"{T:>6}   {g.norm().item():.6f}   {T * T * g.norm().item():.4f}")
 ```
+
+Expected output:
 
 ```text
 logit-matching limit |z - v| / K = 0.4242
@@ -204,6 +210,8 @@ for name, kind, T in [("student, 100 true labels", "hard100", 1), ("student, 450
     print(f"{name:<28} test accuracy {np.mean(accs):.3f}   (seeds: {', '.join(f'{a:.3f}' for a in accs)})")
 ```
 
+Expected output:
+
 ```text
 teacher (900 labels, 2x128 units): test accuracy 0.966
 student, 100 true labels     test accuracy 0.875   (seeds: 0.888, 0.868, 0.868)
@@ -239,6 +247,8 @@ data_prefix = kl_first + kl_second_given_first.mean()                           
 print(f"sequence KL {kl_seq.item():.5f}   chain rule with teacher prefixes {chain.item():.5f}")
 print(f"same per-position KLs with data-like (uniform) prefixes: {data_prefix.item():.5f}  (a different number)")
 ```
+
+Expected output:
 
 ```text
 sequence KL 1.86248   chain rule with teacher prefixes 1.86248
@@ -295,6 +305,8 @@ for name, x, hard, soft in setups:
     print(f"{name:<28}{mean_nll(ps, vy):>8.3f}{mean_kl(p_val, ps):>9.3f}{mean_kl(p_fresh, student_probs(st, fresh_x)):>12.3f}{entropy(ps):>9.2f}{match:>14.2f}")
 ```
 
+Expected output:
+
 ```text
 teacher: 99,470 parameters, validation cross-entropy 1.665 nats, mean entropy 1.378
 student (2,590 parameters)    val CE  KL real  KL samples  entropy  greedy match
@@ -321,6 +333,8 @@ print("kl_div(batchmean) equals our kl_soft:", torch.allclose(ours, theirs, atol
 print("full Hinton loss with alpha=0.5, T=4:", round(distillation_loss(z, w, torch.randint(0, 10, (5,)), T=4.0, alpha=0.5).item(), 4))
 ```
 
+Expected output:
+
 ```text
 kl_div(batchmean) equals our kl_soft: True
 full Hinton loss with alpha=0.5, T=4: 2.1237
@@ -334,7 +348,8 @@ import torch
 from torch.nn import functional as F
 from transformers import AutoModelForSequenceClassification
 
-teacher = AutoModelForSequenceClassification.from_pretrained("bert-base-uncased", num_labels=2).eval()
+# The teacher must already be fine-tuned on this task; a fresh head would give random soft targets.
+teacher = AutoModelForSequenceClassification.from_pretrained("path/to/bert-finetuned-on-your-task").eval()
 student = AutoModelForSequenceClassification.from_pretrained("distilbert-base-uncased", num_labels=2)
 T, alpha = 2.0, 0.5
 

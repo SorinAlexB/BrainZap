@@ -52,7 +52,7 @@ As T → 0, P_T puts all mass on the arg-max (greedy). As T → ∞, P_T → uni
 
 **Greedy decoding.** x_{t+1} = argmax_i z_i. Deterministic.
 
-**Beam search with width B.** Keep the B prefixes with the highest log-probability Σ log P(x_s | x_<s). At each step extend every prefix by every token, score the B·|V| candidates, keep the best B. B = 1 is greedy; B = |V|^L for L steps is exhaustive search. Because log-probabilities are negative, longer outputs score lower, so implementations divide by length^α when sequences can end at different times (an end-of-sequence token). Beam search approximately maximises sequence probability; it is a good fit for tasks with one right answer (translation, transcription) and a poor fit for open-ended writing.
+**Beam search with width B.** Keep the B prefixes with the highest log-probability Σ log P(x_s | x_<s). At each step extend every prefix by every token, score the B·|V| candidates, keep the best B. B = 1 is greedy; a beam as wide as the number of possible prefixes, |V|^(L−1) for L steps, makes the search exhaustive. Because log-probabilities are negative, longer outputs score lower, so implementations divide by length^α when sequences can end at different times (an end-of-sequence token). Beam search approximately maximises sequence probability; it is a good fit for tasks with one right answer (translation, transcription) and a poor fit for open-ended writing.
 
 **Top-k.** Let S_k be the k tokens with the largest logits. Sample from
 
@@ -214,7 +214,13 @@ def gpt_step(seq):
     return torch.log_softmax(logits, dim=-1)[0].numpy()
 ```
 
-The loss falls from about 3.6 (close to ln 62 ≈ 4.13, a uniform guess over 62 characters, at the very start) to about 2.0. Exact values vary slightly between PyTorch builds. Now decode the same prompt five ways:
+Expected output:
+
+```text
+loss: first 10 steps 3.59, last 20 steps 1.97
+```
+
+The mean loss over the first 10 steps is about 3.6 (the very first step starts near ln 62 ≈ 4.13, a uniform guess over 62 characters), and over the last 20 steps it is about 2.0. Exact values vary slightly between PyTorch builds. Now decode the same prompt five ways:
 
 ```python
 prompt = tok.encode("ROMEO:\n")

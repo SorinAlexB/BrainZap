@@ -1,37 +1,37 @@
 # Self-check for chapter 12.20. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Why does the pretraining text exclude every digit string that appears in a test prompt?"
-    choices: ["Otherwise the model could memorise test answers from the pretraining text, so the test would measure memory, not the learned rule", "To make pretraining faster", "Because test digits are harder", "To keep the vocabulary small"]
+    choices: ["So the test measures the learned rule, not memory", "So pretraining runs faster on a smaller text", "Because test digits are harder to predict", "So the vocabulary stays small"]
     answer: 0
-    why: "This is contamination: the held-out score is only meaningful if the model has not seen the test items in any stage. The chapter checks it in code by comparing whole digit strings."
+    why: "Otherwise the model could memorise test answers from the pretraining text. This is contamination: the held-out score is only meaningful if the model has not seen the test items in any stage. The chapter checks it in code by comparing whole digit strings."
   - q: "The base model scores 0.0 exact match before fine-tuning. What is the main use of measuring it?"
-    choices: ["It proves the model is broken", "It sets the learning rate", "It is required by the optimizer", "It is the baseline: a fine-tuning gain can only be read against what the model did before"]
-    answer: 3
-    why: "Without the before-measurement you cannot tell how much of a final score the fine-tuning caused. Here the base model knew the facts but not the question format."
+    choices: ["It shows the model is undertrained, so SFT needs more steps", "It sets the learning rate for fine-tuning", "It is the baseline for reading any gain", "It proves the pretraining text was contaminated"]
+    answer: 2
+    why: "A fine-tuning gain can only be read against what the model did before. Without the before-measurement you cannot tell how much of a final score the fine-tuning caused. Here the base model knew the facts but not the question format."
   - q: "LoRA r=8 gets 0.845 and full fine-tuning gets 0.855 on 200 test prompts, one seed each, with overlapping 95% intervals. What can you conclude?"
-    choices: ["Full fine-tuning is better", "On this test set the two cannot be told apart; LoRA reaches a comparable score with 15% of the parameters trainable", "LoRA is better because it trains fewer parameters", "Both models are overfitting"]
+    choices: ["Full fine-tuning is better, since 0.855 > 0.845", "The two cannot be told apart on this test set", "LoRA is better because it trains fewer parameters", "Both models are overfitting"]
     answer: 1
-    why: "A one-percentage-point gap is two prompts out of 200, well inside the sampling noise of the interval. A paired test and several seeds would be needed for a claim of difference."
+    why: "LoRA reaches a comparable score with 15% of the base model's parameters trainable. A one-percentage-point gap is two prompts out of 200, well inside the sampling noise of the interval. A paired test and several seeds would be needed for a claim of difference."
   - q: "Training from scratch on the same 200 instruction examples scored 0.605 against 0.845 for the pretrained, LoRA-adapted model. What does the gap show?"
-    choices: ["Scratch training is always worse", "The scratch model has more parameters", "Here the knowledge from pretraining let the model learn the format and the tasks from few examples; the scratch model had to learn the rules from the examples alone", "The test set is too easy"]
+    choices: ["Scratch training is always worse than pretraining", "The scratch model has fewer parameters", "Pretraining helps when instruction data is this small", "The test set is too easy for the scratch model"]
     answer: 2
-    why: "The comparison holds architecture, data and steps fixed and removes only pretraining. It is a statement about this 200-example regime; with far more instruction data the gap would shrink."
+    why: "The pretrained model already held the facts and learned the format from few examples; the scratch model had to learn the rules from the examples alone. The comparison holds architecture, data and steps fixed and removes only pretraining. It is a statement about this 200-example regime; with far more instruction data the gap would shrink."
   - q: "Why is the loss in SFT computed only on the answer tokens and the end-of-text token?"
-    choices: ["Prompt tokens cannot be predicted", "Prompt tokens are fixed template and input; counting them spends capacity on predicting the instruction instead of the response, which is what we want to improve", "To save memory", "The optimizer requires it"]
+    choices: ["Because masked prompt tokens make the gradient unbiased", "Prompt tokens are template and input, not the answer", "To save memory in the attention layers", "Because the optimizer ignores prompt positions"]
     answer: 1
-    why: "Labels for the prompt are set to the ignore index so cross-entropy skips them; only the response (and the end token, so the model learns to stop) is trained."
+    why: "Counting prompt tokens spends capacity on predicting the instruction instead of the response, which is what we want to improve. Labels for the prompt are set to the ignore index so cross-entropy skips them; only the response (and the end token, so the model learns to stop) is trained."
   - q: "After fine-tuning, the loss on held-out plain statements rose from 0.58 to 3.06 (LoRA). What does this indicate?"
-    choices: ["A bug in the metric", "The model is better at statements", "The model has largely lost its original behaviour of writing plain statements; fine-tuning on a new format can cause forgetting", "LoRA never changes the base weights, so this cannot happen"]
+    choices: ["A bug in the metric", "The model got better at statements", "Forgetting of the original behaviour", "LoRA never changes the function, so this cannot happen"]
     answer: 2
-    why: "LoRA leaves the base weights untouched, but the adapter changes the function the model computes, so behaviour changes. Switching the adapter off restores the base model, which is one practical remedy."
+    why: "The model has largely lost its original behaviour of writing plain statements; fine-tuning on a new format can cause forgetting. LoRA leaves the base weights untouched, but the adapter changes the function the model computes, so behaviour changes. Switching the adapter off restores the base model, which is one practical remedy."
   - q: "Sixteen of 21 wrong 'reverse' answers were a prefix of the correct answer. What does this suggest and how would you test it?"
     choices: ["The model emits end-of-text too early; check whether accuracy falls with input length", "The tokenizer is broken; retrain it", "The test set is leaking", "The learning rate is too low; double it"]
     answer: 0
     why: "A hypothesis from reading failures should become a test: grouping accuracy by input length (exercise 2) says whether stopping early gets worse for longer answers."
   - q: "With 200 test prompts, two models have exact-match 0.80 and 0.84. Which procedure best decides whether the second is really better?"
-    choices: ["Pick the higher number", "Compare training losses", "Run the larger model", "A paired bootstrap on the same test examples, plus several training seeds"]
+    choices: ["Pick the higher number", "Compare training losses", "Retrain the second model with a different seed and keep the better run", "A paired bootstrap, plus several seeds"]
     answer: 3
-    why: "Both scores are measured on the same prompts, so a paired comparison removes noise from which prompts were drawn. Seed-to-seed variation of training is a separate source of noise and needs repeated runs."
+    why: "Run the paired bootstrap on the same test examples and repeat training with several seeds. Both scores are measured on the same prompts, so a paired comparison removes noise from which prompts were drawn. Seed-to-seed variation of training is a separate source of noise and needs repeated runs."
 cards:
   - front: "Capstone pipeline"
     back: "Pretrain on raw text, measure, fine-tune, measure again, with baselines (before SFT, full fine-tuning, from scratch)."

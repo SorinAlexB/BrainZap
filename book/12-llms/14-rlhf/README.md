@@ -4,7 +4,7 @@
 >
 > You will be able to: train a Bradley-Terry reward model from pairwise preferences, derive the optimal policy of the KL-regularised RLHF objective, and run PPO with a KL penalty that moves a small GPT toward what the "labelers" prefer.
 
-**Origin.** Christiano et al. (2017) learned a reward model from human comparisons of agent behaviour and optimised it with RL. Ziegler et al. (2019) and Stiennon et al. (2020) applied the recipe to language models with PPO and a KL penalty, and Ouyang et al. (2022, InstructGPT) used it, after supervised fine-tuning, to build the assistant behind ChatGPT. The comparison model goes back to Bradley and Terry (1952) ([references](#references)).
+**Origin.** Christiano et al. (2017) learned a reward model from human comparisons of agent behaviour and optimised it with RL. Ziegler et al. (2019) and Stiennon et al. (2020) applied the recipe to language models with PPO and a KL penalty, and Ouyang et al. (2022, InstructGPT) used it, after supervised fine-tuning; ChatGPT was trained with the same recipe. The comparison model goes back to Bradley and Terry (1952) ([references](#references)).
 
 ## Why this matters
 
@@ -63,7 +63,7 @@ E_π[r] − β KL(π ‖ π_ref) = Σ_y π(y) [ r(y) − β log(π(y)/π_ref(y))
 
 KL is ≥ 0 and zero only when π = π*, so π* is the unique maximiser. Small β lets the reward dominate; large β keeps π near π_ref. This formula is the starting point of DPO ([12.15](../15-dpo-and-preference-optimization/README.md)). We cannot use it directly for a real LLM because Z sums over every possible answer, so we optimise J with RL instead.
 
-**PPO in one page** (details in [11.7](../../11-reinforcement-learning/07-actor-critic-and-ppo/README.md)). Generating y = (y₁…y_T) is an episode: the state is the text so far, the action is the next token. RLHF implementations put the KL into the reward token by token,
+**PPO in one page** (11.7, a Deep chapter, derives it; this page is all you need here: [11.7](../../11-reinforcement-learning/07-actor-critic-and-ppo/README.md)). Generating y = (y₁…y_T) is an episode: the state is the text so far, the action is the next token. RLHF implementations put the KL into the reward token by token,
 
 ```text
 r_t = −β (log π_θ(y_t | y_<t) − log π_ref(y_t | y_<t)),   plus r_φ(y) added at the last token t = T,
@@ -233,6 +233,7 @@ from transformers import AutoModelForSequenceClassification, AutoModelForCausalL
 from trl import RewardTrainer, RewardConfig, PPOTrainer, PPOConfig
 
 tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
+# prefs: a Dataset with "chosen"/"rejected" columns; prompts: a tokenized prompt Dataset.
 # Stage 2: Bradley-Terry reward model on a dataset with "chosen" and "rejected" columns.
 rm = AutoModelForSequenceClassification.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct", num_labels=1)
 RewardTrainer(model=rm, args=RewardConfig(output_dir="rm"), processing_class=tokenizer,
@@ -241,6 +242,7 @@ RewardTrainer(model=rm, args=RewardConfig(output_dir="rm"), processing_class=tok
 # Stage 3: PPO with a KL penalty to the frozen SFT reference (kl_coef is our beta).
 policy = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
 ref = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
+value_model = AutoModelForSequenceClassification.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct", num_labels=1)
 PPOTrainer(args=PPOConfig(output_dir="ppo", kl_coef=0.05), processing_class=tokenizer,
            model=policy, ref_model=ref,
            reward_model=rm, value_model=value_model, train_dataset=prompts).train()

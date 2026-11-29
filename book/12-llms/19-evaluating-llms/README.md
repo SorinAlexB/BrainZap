@@ -52,6 +52,8 @@ pass@k = 1 − C(n − c, k) / C(n, k)
 
 Why: pick k of the n samples uniformly at random. The number of ways to pick k samples that are all wrong is C(n − c, k), out of C(n, k) ways in total, so C(n − c, k) / C(n, k) is the chance that the chosen k all fail. Unbiasedness follows because the n samples are independent draws from the model, so a random k of them are themselves k independent draws: all fail with probability (1 − p)^k, where p is the per-sample pass probability, whatever n is. Taking the expectation over c gives E[C(n − c, k) / C(n, k)] = (1 − p)^k exactly. The plug-in version is biased because (1 − x)^k is convex in x, and by Jensen's inequality E[(1 − c/n)^k] ≥ (1 − p)^k, so the plug-in underestimates pass@k. For large n the binomials are huge, so compute the product form `1 − Π_{i = n−c+1}^{n} (1 − k/i)`, which is what Chen et al. do (they used n = 200).
 
+Its opposite, pass^k = p^k (all k attempts succeed), measures reliability rather than capability; [13.13](../../13-llm-and-agent-engineering/13-evaluating-agents/README.md) uses it for agents.
+
 **Noise.** A benchmark with n items gives an accuracy that is itself an estimate. The Wilson score interval for s successes in n trials (z = 1.96 for 95%) is
 
 ```text
@@ -84,6 +86,8 @@ for order in (1, 2, 3, 4):
     print(f"order {order}: perplexity per character {perplexity(nlls):6.2f}, bits per character {bits_per_unit(sum(nlls), len(nlls)):.3f}")
 ```
 
+Expected output:
+
 ```text
 alphabet 62, train 269,881 chars, val 29,987 chars
 order 1: perplexity per character  29.94, bits per character 4.904
@@ -101,6 +105,8 @@ for chars_per_token in (1, 2, 4):
     n_tokens = n_chars / chars_per_token
     print(f"{chars_per_token} characters per token: {n_tokens:9,.0f} tokens, perplexity per token {math.exp(total_nll / n_tokens):9.2f}, bits per character {bits_per_unit(total_nll, n_chars):.3f}")
 ```
+
+Expected output:
 
 ```text
 1 characters per token:    29,984 tokens, perplexity per token      5.22, bits per character 2.384
@@ -120,6 +126,8 @@ cases = [("The Eiffel Tower", ["Eiffel Tower"]), ("Paris, France", ["Paris"]), (
 for pred, golds in cases:
     print(f"{pred!r:22} em {exact_match(pred, golds):.0f}  f1 {best_f1(pred, golds):.2f}")
 ```
+
+Expected output:
 
 ```text
 'The Eiffel Tower'     em 1  f1 1.00
@@ -146,6 +154,8 @@ unbiased, plug = expected_estimates(p, n, k)
 print(f"true pass@{k} = {1 - (1 - p) ** k:.4f}; mean of unbiased {unbiased:.4f}; mean of plug-in {plug:.4f}")
 ```
 
+Expected output:
+
 ```text
 unbiased pass@3: 0.9 | brute force over all 10 subsets: 0.9 | plug-in: 0.784
 true pass@5 = 0.8319; mean of unbiased 0.8319; mean of plug-in 0.7597
@@ -171,6 +181,8 @@ for name, prob in PROBLEMS.items():
     print(f"{name:15s} {c:2d}/{n}  {pass_at_k(n, c, 1):.2f}    {pass_at_k(n, c, 5):.2f}    {1 - (1 - true_p) ** 5:.3f} (p = {true_p:.2f})")
 ```
 
+Expected output:
+
 ```text
 problem          c/n  pass@1  pass@5  exact pass@5 for this model
 is_even          2/10  0.20    0.78    0.922 (p = 0.40)
@@ -191,6 +203,8 @@ for solved in (82, 87):
     lo, hi = wilson_interval(solved, 164)
     print(f"{solved}/164 = {solved / 164:.3f}, 95% interval [{lo:.3f}, {hi:.3f}]")
 ```
+
+Expected output:
 
 ```text
 82/164 = 0.500, 95% interval [0.424, 0.576]
@@ -216,6 +230,8 @@ print("better answer shown first :", round(p_first_wins(better, worse, biased), 
 print("better answer shown second:", round(1 - p_first_wins(worse, better, biased), 3))
 ```
 
+Expected output:
+
 ```text
 identical answers, A shown first -> P(A wins) = 0.646
 judged in both orders -> A's score: 0.5 | inconsistent verdicts: 0.542
@@ -223,7 +239,7 @@ better answer shown first : 0.832
 better answer shown second: 0.599
 ```
 
-On two identical answers the judge picks the first one 64.6% of the time, and when we judge both orders (two independent calls), 54.2% of the verdicts flip. Judging both orders and scoring 1 for two wins, 0 for two losses and 0.5 for a split removes this bias: identical answers score exactly 0.5. The same judge is right 83.2% of the time when the better answer comes first, but only 59.9% when it comes second. If you always put your own model first, you inflate your score.
+On two identical answers the judge picks the first one 64.6% of the time, and when we judge both orders (two independent calls), 54.2% of the verdicts flip (an unbiased judge that is unsure between two identical answers would already flip 50% of the time, so the bias is the excess over 50%, together with the 64.6% first-slot rate). Judging both orders and scoring 1 for two wins, 0 for two losses and 0.5 for a split removes this bias: identical answers score exactly 0.5. The same judge is right 83.2% of the time when the better answer comes first, but only 59.9% when it comes second. If you always put your own model first, you inflate your score.
 
 Swapping does not cancel a bias that follows the answer. Add a length bias of 0.8 and give the first answer twice the words of the second but no better quality:
 
@@ -232,6 +248,8 @@ lazy = JudgeParams(skill=2.0, position_bias=0.6, length_bias=0.8)
 padded = Answer(quality=0.0, length=200.0)
 print("padded answer vs equal one, both orders:", round(score_a_both_orders(padded, same, lazy), 3))
 ```
+
+Expected output:
 
 ```text
 padded answer vs equal one, both orders: 0.624
@@ -247,6 +265,8 @@ judge = [1] * 88 + [0] * 2 + [1] * 8 + [0] * 2
 agree = sum(h == j for h, j in zip(human, judge)) / 100
 print(f"raw agreement {agree:.2f}, Cohen's kappa {cohen_kappa(human, judge):.3f}")
 ```
+
+Expected output:
 
 ```text
 raw agreement 0.90, Cohen's kappa 0.242
@@ -279,6 +299,8 @@ for rate in (0.05, 0.1, 0.2):
         flagged.append(sum(flag_contaminated(test_set, idx, n, threshold=0.5)))
     print(f"leak with {rate:.0%} of words replaced: flagged {flagged[0]} of 40 at n = 5, {flagged[1]} of 40 at n = 13")
 ```
+
+Expected output:
 
 ```text
 Tomas has 964 apples and buys 494 more at the fair, then gives 99 to a friend. How many apples does Tomas have now?
@@ -314,6 +336,8 @@ print("Wilson 82/164:", np.round(wilson_interval(82, 164), 3), np.round(proporti
 print("pass@3:", pass_at_k(5, 2, 3), 1 - math.comb(3, 3) / math.comb(5, 3))
 ```
 
+Expected output:
+
 ```text
 perplexity: 96.8134 96.8134
 kappa: 0.2424 0.2424
@@ -343,7 +367,7 @@ In real projects you would use an evaluation harness instead of hand-written loo
 
 - Perplexity = exp(mean NLL per token); it is unit-dependent, so compare models with different tokenizers by bits per character or byte.
 - Exact match is strict; token F1 gives partial credit; both need normalisation and both miss paraphrases.
-- Unbiased pass@k = 1 − C(n − c, k) / C(n, k) from n ≥ k samples with c correct; the plug-in 1 − (1 − c/n)^k is biased low (Jensen).
+- Unbiased pass@k = 1 − C(n − c, k) / C(n, k) from n ≥ k samples with c correct; the plug-in 1 − (1 − c/n)^k is biased low (Jensen). Its reliability counterpart is pass^k = p^k (all k succeed, 13.13).
 - A benchmark score is an estimate: attach a confidence interval, and compare models on the same items.
 - LLM judges show position, verbosity and self-preference biases; swapping orders cancels only the first. Calibrate against humans with Cohen's kappa.
 - Contamination checks by n-gram overlap trade false alarms (small n) against misses (large n or paraphrase).

@@ -77,6 +77,8 @@ for p in (0.6, 0.5, 0.4):
     print(f"p = {p}:", "  ".join(f"n={n}: {a:.4f}" for n, a in zip((1, 3, 5, 9, 15), row)))
 ```
 
+Expected output:
+
 ```text
 p = 0.6: n=1: 0.6000  n=3: 0.6480  n=5: 0.6826  n=9: 0.7334  n=15: 0.7869
 p = 0.5: n=1: 0.5000  n=3: 0.5000  n=5: 0.5000  n=9: 0.5000  n=15: 0.5000
@@ -97,6 +99,8 @@ print("   n   exact  simulated")
 for n in (1, 3, 5, 9, 15):
     print(f"{n:4d}  {exact_vote_accuracy(probs, n):.4f}  {simulate_vote_accuracy(probs, n, 200_000, rng):.4f}")
 ```
+
+Expected output:
 
 ```text
 [0.3   0.078 0.078 0.078 0.078 0.078 0.078 0.078 0.078 0.078]
@@ -120,6 +124,8 @@ for c in (0.0, 0.5, 1.0):
     print(f"concentration {c}: ", [round(float(exact_vote_accuracy(pr, n)), 3) for n in (1, 5, 15)])
 ```
 
+Expected output:
+
 ```text
 concentration 0.0:  [0.4, 0.549, 0.78]
 concentration 0.5:  [0.4, 0.481, 0.54]
@@ -139,6 +145,8 @@ for tpr, fpr in [(1.0, 0.0), (0.9, 0.2), (0.8, 0.5), (0.6, 0.6)]:
     print(f"verifier tpr {tpr} fpr {fpr}: best-of-{n} {best_of_n_accuracy(p, n, tpr, fpr):.3f}")
 print(f"majority vote of {n+1} with 5 answers: {exact_vote_accuracy(answer_probs(p, 5), n+1):.3f}")
 ```
+
+Expected output:
 
 ```text
 single sample 0.400   pass@8 0.983
@@ -167,6 +175,8 @@ print("exact gradient:      ", exact_gradient(theta).round(4))
 print("REINFORCE (avg 20k): ", est.round(4))
 ```
 
+Expected output:
+
 ```text
 success probability: 0.0859
 exact gradient:       [0.0324 0.0535 0.0231 0.043 ]
@@ -188,6 +198,8 @@ for mode in ("outcome", "process"):
     print(f"{mode:8}", " ".join(f"@{t}: {runs[:, t-1].mean():.3f}" for t in (1, 50, 100, 200, 300)))
 ```
 
+Expected output:
+
 ```text
 outcome  @1: 0.016 @50: 0.033 @100: 0.109 @200: 0.758 @300: 0.909
 process  @1: 0.022 @50: 0.738 @100: 0.869 @200: 0.936 @300: 0.958
@@ -204,6 +216,8 @@ good = "17 + 25: 7 + 5 = 12, write 2 carry 1; 1 + 2 + 1 = 4.\nAnswer: 42"
 bad = "17 + 25 is about 40.\nAnswer: 41"
 print(extract_answer(good), verify_sum(good, 17, 25), verify_sum(bad, 17, 25), verify_sum("no idea", 17, 25))
 ```
+
+Expected output:
 
 ```text
 42 1.0 0.0 0.0

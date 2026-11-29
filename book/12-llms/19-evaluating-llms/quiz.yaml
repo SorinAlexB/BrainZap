@@ -1,33 +1,33 @@
 # Self-check for chapter 12.19. `answer` is the 0-based index of the right choice.
 quiz:
-  - q: "Model A has perplexity 40 per token with a tokenizer that makes 250 tokens from a text; model B has perplexity 20 with a tokenizer that makes 400 tokens from the same text. Which is better?"
-    choices: ["B, because 20 < 40", "They are equal", "Cannot be compared at all", "A: total NLL is 250 ln 40 = 922 nats versus 400 ln 20 = 1198 nats for the same text"]
+  - q: "Model A has perplexity 40 per token with a tokenizer that makes 250 tokens from a text; model B has perplexity 20 with a tokenizer that makes 400 tokens from the same text, a 1,000-byte text in both cases. Which is better?"
+    choices: ["B, because it uses more tokens and so sees more context", "B, because 20 < 40", "They are equal", "A, by total NLL on the same text"]
     answer: 3
-    why: "Per-token perplexity depends on how many tokens the text is cut into. Compare total NLL on the same text, for instance as bits per byte: A is about 1.33, B about 1.73."
+    why: "Total NLL is 250 ln 40 = 922 nats for A versus 400 ln 20 = 1198 nats for B on the same text. Per-token perplexity depends on how many tokens the text is cut into. Compare total NLL on the same text, for instance as bits per byte: A is about 1.33, B about 1.73."
   - q: "n = 10 programs were sampled, c = 4 pass. What is the unbiased estimate of pass@1?"
     choices: ["0.4", "0.6", "0.04", "1.0"]
     answer: 0
     why: "For k = 1, 1 - C(n-c,1)/C(n,1) = 1 - (n-c)/n = c/n. pass@1 is simply the fraction correct."
   - q: "Why is the plug-in estimator 1 - (1 - c/n)^k of pass@k biased low?"
-    choices: ["Because (1 - x)^k is convex in x, so by Jensen E[(1 - c/n)^k] is at least (1 - p)^k, and the plug-in pass@k is at most the truth on average", "Because c is a biased count", "Because it ignores that samples are independent", "It is unbiased; only its variance is high"]
+    choices: ["Jensen's inequality on a convex function", "Because it ignores that samples are drawn without replacement", "Because c is a biased count of passes", "It is unbiased; only its variance is high"]
     answer: 0
-    why: "E[(1 - c/n)^k] >= (1 - p)^k by Jensen's inequality for the convex function (1 - x)^k, so 1 minus it is at most 1 - (1 - p)^k on average. The unbiased formula uses C(n-c,k)/C(n,k) instead."
+    why: "(1 - x)^k is convex in x, so E[(1 - c/n)^k] >= (1 - p)^k by Jensen's inequality for the convex function (1 - x)^k, so 1 minus it is at most 1 - (1 - p)^k on average. The unbiased formula uses C(n-c,k)/C(n,k) instead."
   - q: "A judge picks the first-shown answer 65% of the time when both answers are identical. What does judging every pair in both orders (and scoring split verdicts as ties) fix?"
     choices: ["Verbosity bias", "Position bias", "Self-preference bias", "All three"]
     answer: 1
     why: "Swapping the slots cancels a bias that depends on the slot. Length and self-preference follow the answer, so they survive swapping."
   - q: "A judge and a human agree on 90% of 100 items, but both say 'good' for about 90% of items. Why is Cohen's kappa low?"
-    choices: ["Kappa penalises long lists", "Kappa ignores the 'bad' class", "Chance alone would give about 87% agreement, so only the small remainder is real agreement", "Kappa measures accuracy against the truth"]
-    answer: 2
-    why: "kappa = (p_o - p_e) / (1 - p_e). With both raters mostly saying 'good', p_e is high (here about 0.87), so 0.90 raw agreement gives kappa of only about 0.24."
-  - q: "You detect contamination by flagging test items whose word 5-grams appear in the training data, and 85% of clean templated items are flagged. What happened?"
-    choices: ["The model memorised the test set", "n is too small: shared template phrasing creates false alarms; use a longer n such as 13", "Contamination is certain", "The training set is too small"]
+    choices: ["Kappa ignores the 'bad' class entirely", "Most of the agreement is expected by chance", "Kappa penalises raters with long item lists", "Kappa measures accuracy against the truth"]
     answer: 1
-    why: "Short n-grams match ordinary shared phrases. A longer n reduces false alarms but misses lightly reworded copies, so overlap detection is never a guarantee."
+    why: "Chance alone would give about 87% agreement, so only the small remainder is real. kappa = (p_o - p_e) / (1 - p_e). With both raters mostly saying 'good', p_e is high (here about 0.87), so 0.90 raw agreement gives kappa of only about 0.24."
+  - q: "You detect contamination by flagging test items whose word 5-grams appear in the training data, and 85% of clean templated items are flagged. What happened?"
+    choices: ["The model memorised the test set", "n is too small, so use a longer n", "The training set is too small to judge", "The templates must be removed from the test set"]
+    answer: 1
+    why: "Shared template phrasing creates false alarms, so use a longer n such as 13. Short n-grams match ordinary shared phrases. A longer n reduces false alarms but misses lightly reworded copies, so overlap detection is never a guarantee."
   - q: "Two models solve 82 and 87 of 164 benchmark problems. What can you conclude?"
-    choices: ["The second is clearly better", "Both are equally good", "The 95% intervals overlap widely (about 0.42 to 0.58 and 0.45 to 0.61), so the gap is within noise", "Nothing, because accuracy is not a valid metric"]
+    choices: ["The second is better, since 87 > 82 on the same 164 items", "Both are exactly equally good", "The gap is within noise", "The first is better, since fewer problems means fewer errors"]
     answer: 2
-    why: "With 164 items the Wilson interval is about 15 points wide. A paired comparison on the same items is more sensitive, but 5 problems is still a small difference."
+    why: "The 95% intervals overlap widely (about 0.42 to 0.58 and 0.45 to 0.61). With 164 items the Wilson interval is about 15 points wide. A paired comparison on the same items is more sensitive, but 5 problems is still a small difference."
 cards:
   - front: "Perplexity"
     back: "exp of the mean negative log-likelihood (nats) per token. A uniform model over V tokens has perplexity V."

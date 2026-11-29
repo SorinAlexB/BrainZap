@@ -1204,7 +1204,8 @@ DPO gradient weight	σ(r̂_l − r̂_w): large for pairs ranked wrongly, small f
 IPO	Squared loss (h − 1/(2β))² on the log-ratio margin h; the finite target avoids unbounded margins with deterministic labels.	brainzap::12-llms::15-dpo-and-preference-optimization
 GRPO	Online RL: sample a group of responses per prompt, advantage = reward standardised within the group, no value network.	brainzap::12-llms::15-dpo-and-preference-optimization
 Limits of DPO	Offline (pairs fixed, near the reference), assumes Bradley-Terry labels, can overfit, can lower the chosen probability, may favour longer answers.	brainzap::12-llms::15-dpo-and-preference-optimization
-Chain-of-thought prompting	Prompt the model to write intermediate reasoning steps before the final answer (Wei et al. 2022, with worked examples in the prompt). More tokens are generated, so more computation is spent per question.	brainzap::12-llms::16-reasoning-models
+Chain-of-thought prompting	Prompt the model to write intermediate reasoning steps before the final answer (Wei et al. 2022, with worked examples in the prompt).	brainzap::12-llms::16-reasoning-models
+Why does chain-of-thought help	More tokens are generated, so more computation is spent per question.	brainzap::12-llms::16-reasoning-models
 Self-consistency	Sample several reasoning paths at temperature above 0, extract each final answer, and return the most common one (Wang et al. 2022).	brainzap::12-llms::16-reasoning-models
 When does majority voting over n samples help?	When the correct answer is the single most likely answer and mistakes are not all the same one. It removes scattered noise and amplifies a systematic error.	brainzap::12-llms::16-reasoning-models
 Majority vote of n samples, two answers, correct with probability p	P(Binomial(n, p) > n/2). It tends to 1 if p > 0.5, stays at 0.5 if p = 0.5 and tends to 0 if p < 0.5.	brainzap::12-llms::16-reasoning-models

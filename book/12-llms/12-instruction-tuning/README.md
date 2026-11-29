@@ -45,7 +45,7 @@ where N is the number of response tokens in the batch. Pretraining's loss is the
 
 **Padding.** Examples have different lengths, so a batch is right-padded to the longest one. Padded inputs get a `<pad>` id and padded labels get −100, so padding contributes nothing to the loss. With a causal mask, real tokens never attend to later pad positions, so right-padding does not change their logits either. A test checks both facts.
 
-**Is masking the prompt always better?** No. It is the common default, but the evidence is mixed: Shi et al. (2024) found that keeping the loss on instructions can help, especially when responses are short and data is small. Treat it as a hyperparameter. In this chapter's toy task the prompts are random letters that no model can predict, and masking clearly helps at a small training budget; with long training the gap closes.
+**Is masking the prompt always better?** No. It is the common default, but the evidence is mixed: Shi et al. (2024) found that keeping the loss on instructions can help, especially when responses are short and data is small. Treat it as a hyperparameter. In this chapter's toy task the prompts are random letters that no model can predict, and masking clearly helps at a small training budget; with four times more steps (1,600, same seed) the gap closes: both models reach 0.955 overall in our one-thread run, though the unmasked one needs far more updates to get there. That is the Shi et al. effect in miniature: given enough steps, loss on the instructions does no harm.
 
 **What SFT can and cannot do.** Zhou et al. (2023, LIMA) fine-tuned a 65B model on only 1,000 carefully chosen examples and got a strong assistant, which supports the view that SFT mostly teaches format and style while knowledge comes from pretraining. Fine-tuning can also erase abilities the model had (catastrophic forgetting), which is one reason to use small learning rates or parameter-efficient methods ([12.13 LoRA](../13-lora-and-peft/README.md)).
 
@@ -123,7 +123,7 @@ shapes (2, 39) trained labels per row: [2, 7]
 cross_entropy 3.975237  manual 3.975237
 ```
 
-The two numbers agree to every printed digit (an untrained model scores close to ln 39 ≈ 3.66, the loss of a uniform guess). The shorter row is padded from 32 to 39 tokens and its padding adds nothing.
+The two numbers agree to every printed digit (an untrained model scores near ln 39 ≈ 3.66, the loss of a uniform guess, and a little above it because random weights are not exactly uniform). The shorter row is padded from 32 to 39 tokens and its padding adds nothing.
 
 ### Step 4: fine-tune, with and without the mask
 
@@ -191,7 +191,7 @@ trainer = SFTTrainer(model="Qwen/Qwen2.5-0.5B", train_dataset=data,
 trainer.train()
 ```
 
-Note the learning rate: fine-tuning a pretrained model uses rates 10 to 100 times smaller than our from-scratch toy, because large steps destroy what pretraining learned.
+Note the learning rate: fine-tuning a pretrained model uses rates about 100 times smaller than our from-scratch toy (2e-5 here against 3e-3), because large steps destroy what pretraining learned.
 
 ## Common mistakes
 

@@ -82,3 +82,23 @@ def paired_bootstrap(correct_a: list[bool], correct_b: list[bool], n_boot: int =
     diffs.sort()
     observed = (sum(correct_a) - sum(correct_b)) / n
     return observed, diffs[int(0.025 * n_boot)], diffs[int(0.975 * n_boot) - 1]
+
+
+# Exercise 4 -------------------------------------------------------------------
+
+PLACEMENTS = {"attention (qkv, proj)": ("qkv", "proj"), "mlp (fc1, fc2)": ("fc1", "fc2"),
+              "all four": ("qkv", "proj", "fc1", "fc2")}
+
+
+def adapter_placement_counts(model: torch.nn.Module, r: int = 8, alpha: float = 16) -> dict[str, int]:
+    """Exercise 4 (counting part). Trainable parameters of a rank-r adapter for each placement, on a copy of `model`.
+
+    For the chapter's model (d = 64, 2 layers, r = 8) these are 6,144, 10,240 and 16,384; training the three models
+    and comparing their exact match is the experiment the exercise asks for.
+    """
+    import copy
+
+    from capstone_llm import add_lora, count_parameters
+
+    return {name: count_parameters(add_lora(copy.deepcopy(model), r, alpha, targets), trainable_only=True)
+            for name, targets in PLACEMENTS.items()}

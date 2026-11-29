@@ -12,10 +12,10 @@
 - **Long context**: attention about 4n²d FLOPs per layer vs 24nd² for the rest (equal at n = 6d). RoPE rotates q, k pairs by p·θ_i, θ_i = b^(−2i/d). KV cache bytes = 2 · layers · kv_heads · head_dim · tokens · batch · bytes; GQA divides by h/kv_heads.
 - **Sampling**: P ∝ exp(z/T); top-k, top-p, min-p.
 - **LoRA**: h = W₀x + (α/r) B A x, A (r × d_in) random, B (d_out × r) zero; trainable parameters r(d_in + d_out).
-- **Bradley-Terry**: P(y_w ≻ y_l) = σ(r(y_w) − r(y_l)). RLHF objective E[r] − β KL(π ‖ π_ref) maximised by π* ∝ π_ref · e^{r/β}. **DPO loss**: −log σ(β[log π(y_w)/π_ref(y_w) − log π(y_l)/π_ref(y_l)]).
-- **Self-consistency** majority accuracy: P(Binomial(n, p) > n/2). **Distillation**: α·T²·KL(p_T ‖ q_T) + (1 − α)·CE(labels).
+- **Bradley-Terry**: P(y_w ≻ y_l) = σ(r(y_w) − r(y_l)). RLHF objective E[r] − β KL(π ‖ π_ref) maximised by π* ∝ π_ref · e^{r/β}. **PPO-RLHF**: per-token reward −β log(π/π_ref) with the reward-model score added at the last token; L_clip = −E[min(ρA, clip(ρ, 1 ± ε)A)], ρ = π/π_old. **DPO loss**: −log σ(β[log π(y_w)/π_ref(y_w) − log π(y_l)/π_ref(y_l)]).
+- **Self-consistency**: for two answers and odd n, majority accuracy is P(Binomial(n, p) > n/2); in general the vote converges to the most likely answer, right or wrong. **Distillation**: α·T²·KL(p_T ‖ q_T) + (1 − α)·CE(labels).
 - **Inference**: time per token ≥ model bytes / memory bandwidth (batch 1); quantization s = max|w|/(2^(b−1) − 1), code = round(w/s), error ≤ s/2; speculative decoding accept with min(1, p(x)/q(x)), expected tokens per target pass (1 − α^(γ+1))/(1 − α).
-- **pass@k** (unbiased) = 1 − C(n − c, k)/C(n, k).
+- **pass@k** (unbiased) = 1 − C(n − c, k)/C(n, k). **pass^k** = p^k (all k attempts succeed) measures reliability rather than capability (13.13).
 
 ## Use X when
 - Encoders (BERT) for understanding tasks (classification, tagging, retrieval); decoders (GPT) for generation.

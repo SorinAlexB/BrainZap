@@ -65,7 +65,7 @@ L_DPO(θ) = − E_{(x, y_w, y_l)} [ log σ( m_θ ) ]
 
 The quantity r̂_θ(x, y) = β log π_θ(y|x)/π_ref(y|x) is the **implicit reward** of the policy. Because every reward corresponds to some policy through Step 2 (up to the prompt-only term, which pairwise comparisons cannot see), maximising this likelihood over all policies is the same problem as fitting a Bradley-Terry reward model over all rewards, followed by the RLHF optimisation of Step 1. That is the sense in which "the language model is secretly a reward model".
 
-**The gradient.** Since dσ/dm gives σ(−m) for −log σ(m):
+**The gradient.** Since d/dm[−log σ(m)] = −σ(−m):
 
 ```text
 ∇_θ L_DPO = − β · E [ σ( r̂_θ(y_l) − r̂_θ(y_w) ) · ( ∇_θ log π_θ(y_w|x) − ∇_θ log π_θ(y_l|x) ) ]
@@ -121,17 +121,19 @@ best_random = max(objective(torch.log_softmax(opt_logp + 0.3 * torch.randn(opt_l
 print(f"best J over 2000 random perturbations of the optimum: {best_random:.3f}")
 logZ = torch.logsumexp(ref_logp + R / beta, dim=1)
 print("beta log Z per prompt:", [round(v, 3) for v in (beta * logZ).tolist()],
-      "  max |J(pi*) - beta log Z|:", f"{abs(objective(opt_logp) - (beta * logZ).mean().item()):.1e}")
+      "  |mean J(pi*) - mean beta log Z|:", f"{abs(objective(opt_logp) - (beta * logZ).mean().item()):.1e}")
 implied = beta * (opt_logp - ref_logp) + beta * logZ[:, None]
 print("r = beta log(pi*/ref) + beta log Z holds:", torch.allclose(implied, R, atol=1e-5))
 ```
+
+Expected output:
 
 ```text
 responses per prompt: 64   prompts: 2
 reference: E[r] 0.410   J 0.410
 optimum  : E[r] 2.495   J 1.713   KL to ref 1.565
 best J over 2000 random perturbations of the optimum: 1.708
-beta log Z per prompt: [1.441, 1.984]   max |J(pi*) - beta log Z|: 1.2e-07
+beta log Z per prompt: [1.441, 1.984]   |mean J(pi*) - mean beta log Z|: 1.2e-07
 r = beta log(pi*/ref) + beta log Z holds: True
 ```
 
@@ -145,18 +147,23 @@ Draw two responses from the reference for a random prompt and let the higher-rew
 data = sample_preferences(ref, R, n_pairs=3000, seed=0)
 prompts, chosen, rejected = data
 delta = R[prompts, response_index(chosen, V)] - R[prompts, response_index(rejected, V)]
-print("pairs:", len(prompts), "  chosen has the higher true reward in", f"{(delta > 0).float().mean():.3f}", "of them")
-print("Bradley-Terry predicts                                     ", f"{torch.sigmoid(delta.abs()).mean():.3f}")
+print("pairs:", len(prompts), "  chosen has the higher true reward in", f"{(delta > 0).float().mean():.3f}",
+      "  tied (same response twice):", f"{(delta == 0).float().mean():.3f}", "  lower:", f"{(delta < 0).float().mean():.3f}")
+nt = delta != 0
+print("pairs without a tie: observed", f"{(delta[nt] > 0).float().mean():.3f}", "  Bradley-Terry predicts",
+      f"{torch.sigmoid(delta[nt].abs()).mean():.3f}")
 print("distinct (prompt, response) cells seen:", len({(int(p), int(response_index(c[None], V))) for p, c in zip(prompts, chosen)}), "of", P * V ** L)
 ```
 
+Expected output:
+
 ```text
-pairs: 3000   chosen has the higher true reward in 0.740 of them
-Bradley-Terry predicts                                      0.770
+pairs: 3000   chosen has the higher true reward in 0.740   tied (same response twice): 0.038   lower: 0.222
+pairs without a tie: observed 0.769   Bradley-Terry predicts 0.781
 distinct (prompt, response) cells seen: 124 of 128
 ```
 
-The labels are noisy: in 26% of the pairs the winner has the lower true reward, and the Bradley-Terry model predicts a similar rate (23%). Any method has to find the reward through this noise.
+The labels are noisy: in 22% of the pairs the winner has the lower true reward (4% are ties, because the same response was drawn twice). On the pairs without a tie the chosen response has the higher reward 76.9% of the time, and the Bradley-Terry model predicts 78.1%. Any method has to find the reward through this noise.
 
 ### Step 3: the loss and its gradient
 
@@ -176,6 +183,8 @@ print("autograd matches -beta * sigmoid(-margin) / N:", torch.allclose(pc.grad, 
 print("weight sigmoid(-margin) when the pair is ranked wrongly (margin -2): ", round(torch.sigmoid(torch.tensor(2.0)).item(), 3))
 print("weight sigmoid(-margin) when it is ranked correctly   (margin +2): ", round(torch.sigmoid(torch.tensor(-2.0)).item(), 3))
 ```
+
+Expected output:
 
 ```text
 our DPO loss equals softplus(-margin): True
@@ -209,6 +218,8 @@ print(f"training pairs where log pi(chosen) went DOWN relative to the reference:
       f" rejected went down: {(dr < 0).float().mean():.2f}")
 ```
 
+Expected output:
+
 ```text
 DPO loss: first step 0.693, last 50 steps 0.451
 DPO policy: E[r] 2.465  KL to ref 1.614  KL(pi* || policy) 0.117
@@ -216,7 +227,7 @@ implicit reward vs true reward (centred per prompt): correlation 0.920
 training pairs where log pi(chosen) went DOWN relative to the reference: 0.68; rejected went down: 0.92
 ```
 
-The policy has moved most of the way to the exact optimum: its expected true reward is near the optimum's and its KL to the reference is close to the optimum's, even though it never saw the reward, only 3,000 noisy comparisons. The implicit reward β log π/π_ref is strongly correlated with the true reward, as the derivation says it must be. The last line shows something the loss does not forbid: it only constrains the *difference* of the two log-ratios, so for a sizeable share of pairs the probability of the chosen response itself has decreased, as long as the rejected one decreased more. This has been called likelihood displacement; here it is simply measured.
+The policy has moved most of the way to the exact optimum: its expected true reward is near the optimum's and its KL to the reference is close to the optimum's, even though it never saw the reward, only 3,000 noisy comparisons. The implicit reward β log π/π_ref is strongly correlated with the true reward, as the derivation says it must be. The last line shows something the loss does not forbid: it only constrains the *difference* of the two log-ratios, so for 68% of the pairs the probability of the chosen response itself has decreased, as long as the rejected one decreased more. This has been called likelihood displacement ([Razin et al. 2024](#references)); here it is simply measured.
 
 ### Step 5: against reward model plus policy gradient
 
@@ -242,6 +253,8 @@ for name, vals in rows.items():
     print(f"{name:<30}{mean[0]:>10.3f}{mean[1]:>11.3f}{mean[2]:>13.3f}")
 ```
 
+Expected output:
+
 ```text
 method                         E[true r]  KL to ref  KL(pi*||pi)
 exact optimum                      2.495      1.565        0.000
@@ -266,6 +279,8 @@ for b in [0.1, 0.25, 0.5, 1.0, 2.0]:
     e = evaluate(pol, ref_logp, R, o)
     print(f"{b:>5}  {(o.exp() * R).sum(1).mean():>14.3f} {(o.exp() * (o - ref_logp)).sum(1).mean():>6.3f}   {e['reward']:>10.3f} {e['kl_ref']:>6.3f}")
 ```
+
+Expected output:
 
 ```text
  beta   optimum: E[r]     KL    DPO: E[r]     KL
@@ -299,6 +314,8 @@ for name, fn in [("DPO", dpo_loss), ("IPO", ipo_loss)]:
         print(f"{name:<5}{total:>6}{mg.mean():>13.2f}{mg.min():>12.2f}{e['kl_ref']:>11.3f}{e['reward']:>8.3f}")
 ```
 
+Expected output:
+
 ```text
 IPO target for beta 0.5: log-ratio margin h = 1/(2 beta) = 1.0, i.e. beta * h = 0.5
 loss  steps  mean margin  min margin  KL to ref    E[r]
@@ -310,7 +327,7 @@ IPO     200         0.36       -0.31      0.170   1.115
 IPO     800         0.36       -0.29      0.167   1.116
 ```
 
-The DPO margin keeps growing with training, and so does the KL to the reference, which ends up above the KL of the regularised optimum for this β (1.56, Step 1): with deterministic labels the training signal never says "enough", and the early stopping of a practical run, not β, decides how far the policy moves. IPO's margin settles at the target and its KL stays small. The price is that IPO is more conservative here: its expected reward is lower. Which one you want depends on whether your labels are really that clean; in practice labels are noisy, and DPO's behaviour in Step 4 is the more typical one.
+The DPO margin keeps growing with training, and so does the KL to the reference, which ends up above the KL of the regularised optimum for this β (1.56, Step 1): with deterministic labels the training signal never says "enough", and the early stopping of a practical run, not β, decides how far the policy moves. IPO's margin stops growing, at 0.36 (the table shows β times the log-ratio margin, so the target is 0.5): it stays below the target because pairs that share responses cannot all reach it at once (if a beats b and b beats c by the target, a beats c by twice it), and least squares settles in between. Its KL stays small. The price is that IPO is more conservative here: its expected reward is lower. Which one you want depends on whether your labels are really that clean; in practice labels are noisy, and DPO's behaviour in Step 4 is the more typical one.
 
 ## Use it
 
@@ -363,5 +380,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Hong, J., Lee, N., Thorne, J. (2024). ORPO: monolithic preference optimization without reference model. https://arxiv.org/abs/2403.07691
 - Meng, Y., Xia, M., Chen, D. (2024). SimPO: simple preference optimization with a reference-free reward. https://arxiv.org/abs/2405.14734
 - Shao, Z., et al. (2024). DeepSeekMath: pushing the limits of mathematical reasoning in open language models (introduces GRPO). https://arxiv.org/abs/2402.03300
+- Razin, N., et al. (2024). Unintentional unalignment: likelihood displacement in direct preference optimization. https://arxiv.org/abs/2410.08847
 - Ouyang, L., et al. (2022). Training language models to follow instructions with human feedback. *NeurIPS 2022*. https://arxiv.org/abs/2203.02155
 - Huyen, C. (2025). *AI Engineering*. O'Reilly.

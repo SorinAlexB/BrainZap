@@ -5,9 +5,9 @@ quiz:
     answer: 2
     why: "Writing the objective as −β·KL(π ‖ π*) + β·log Z(x) shows that the unique maximiser is π* = π_ref · e^(r/β) / Z(x). Putting all mass on the best response would have a huge KL to the reference."
   - q: "Why can the DPO loss be computed without knowing the partition function Z(x)?"
-    choices: ["Z(x) is always 1", "Z(x) is estimated by sampling", "DPO ignores the reference model", "Bradley-Terry compares two responses to the same prompt, so the β·log Z(x) term appears in both rewards and cancels in their difference"]
+    choices: ["Z(x) is folded into β during training", "Z(x) is estimated by sampling at each step", "DPO ignores the reference model, so Z(x) never appears", "Z(x) cancels in the reward difference"]
     answer: 3
-    why: "r = β·log(π*/π_ref) + β·log Z(x). The difference r(y_w) − r(y_l) has the same Z(x) in both terms."
+    why: "Bradley-Terry compares two responses to the same prompt, so the β·log Z(x) term appears in both rewards. r = β·log(π*/π_ref) + β·log Z(x). The difference r(y_w) − r(y_l) has the same Z(x) in both terms."
   - q: "At the start of DPO training the policy equals the reference. What is the loss on any batch?"
     choices: ["ln 2, about 0.693", "0", "β", "It depends on the batch"]
     answer: 0
@@ -17,17 +17,17 @@ quiz:
     answer: 1
     why: "When the loser's implicit reward is higher than the winner's, σ(r̂_l − r̂_w) is near 1. Well-ranked pairs have weight near 0 and stop contributing."
   - q: "After DPO training, the probability of the chosen response has decreased on many training pairs. Is that possible?"
-    choices: ["Yes: the loss depends on the difference of the two log-ratios, so both can fall as long as the rejected one falls more", "No, DPO always raises the chosen probability", "Only if β is zero", "Only for sequences longer than 100 tokens"]
+    choices: ["Yes, if the rejected one falls more", "No: σ(−m) > 0 guarantees the chosen log-probability rises", "Only if β is very large", "Only if the labels are noisy"]
     answer: 0
-    why: "The margin is β[(log-ratio of chosen) − (log-ratio of rejected)]. The loss does not directly constrain either log-ratio alone. In the chapter's toy, 68% of the chosen responses lost probability."
+    why: "The loss depends on the difference of the two log-ratios, so both can fall as long as the rejected one falls more. The margin is β[(log-ratio of chosen) − (log-ratio of rejected)]. The loss does not directly constrain either log-ratio alone. In the chapter's toy, 68% of the chosen responses lost probability."
   - q: "Preference labels are deterministic (the better response always wins). What happens to the DPO loss if the policy can fit the data exactly?"
     choices: ["It reaches a finite minimum at margin = 1/(2β)", "It keeps decreasing as the margin grows, with no finite minimiser, so training length matters", "It becomes negative", "It stays at ln 2"]
     answer: 1
     why: "−log σ(m) is strictly decreasing in m with infimum 0 at m → ∞. IPO's squared loss has a finite target, which is its motivation."
   - q: "Which statement about GRPO is correct?"
-    choices: ["It is an offline loss on preference pairs like DPO", "It requires a reference-free odds-ratio term", "It samples a group of responses per prompt and uses within-group standardised rewards as advantages, without a value network", "It trains a reward model from pairs and then stops"]
+    choices: ["It is DPO with groups of more than two responses", "It adds a reference-free odds-ratio term to the SFT loss", "It uses group-standardised rewards as advantages, no value network", "It is PPO with a larger clipping range"]
     answer: 2
-    why: "GRPO (Shao et al. 2024) is an online policy-gradient method: group-relative advantages replace the learned value function of PPO, and a KL penalty to the reference is usually added."
+    why: "For each prompt GRPO samples a group of responses and standardises the rewards within the group. GRPO (Shao et al. 2024) is an online policy-gradient method: group-relative advantages replace the learned value function of PPO, and a KL penalty to the reference is usually added."
 cards:
   - front: "RLHF optimal policy"
     back: "π*(y|x) = π_ref(y|x) · exp(r(x,y)/β) / Z(x) for the objective E[r] − β·KL(π ‖ π_ref)."

@@ -39,7 +39,7 @@ Only A and B are trained. Hu et al. initialise A randomly and B = 0. (Implementa
 
 **Parameter count.** Full: d_out · d_in. LoRA: r (d_in + d_out). Ratio r (d_in + d_out) / (d_in d_out), which for a square d × d matrix is 2r/d.
 
-**Rank.** rank(B A) ≤ r, because every column of B A is a combination of the r columns of B. By the Eckart–Young theorem ([2.8](../../02-math-foundations/08-singular-value-decomposition/README.md)), the best rank-r approximation of any matrix is its truncated SVD, so LoRA can represent exactly the updates whose singular values beyond the r-th are zero. Hu et al. found ranks as small as 1 to 8 enough for GPT-3 on their benchmarks, and Aghajanyan et al. measured low intrinsic dimension for fine-tuning in general, which is why the bet pays off.
+**Rank.** rank(B A) ≤ r, because every column of B A is a combination of the r columns of B. By the Eckart–Young theorem ([2.8](../../02-math-foundations/08-singular-value-decomposition/README.md)), LoRA can represent exactly the updates of rank at most r. For any other update ΔW, Eckart–Young says the closest rank-r matrix (in Frobenius norm) is the truncated SVD, with squared error equal to the sum of the dropped squared singular values (exercise 3). Hu et al. found ranks as small as 1 to 8 enough for GPT-3 on their benchmarks, and Aghajanyan et al. measured low intrinsic dimension for fine-tuning in general, which is why the bet pays off.
 
 **Why scale by α/r.** If you change r, the scale keeps the initial magnitude of the update roughly comparable, so you need to re-tune the learning rate less. A common choice is α = 2r or α fixed at 16. rsLoRA (Kalajdzievski 2023) argues for α/√r instead so that large ranks still learn.
 
@@ -181,7 +181,7 @@ How to read it:
 
 - The pretrained model is mediocre on fables (2.23). Every fine-tune improves it a lot.
 - With 1.8% of the parameters trainable, rank 1 already removes most of the gap; rank 4 and 16 approach and match full fine-tuning on the new domain.
-- Every method forgets Shakespeare, and the ones that fit the new domain best forget most. LoRA does not prevent forgetting; it limits how far the weights can move. Biderman et al. (2024) measured the same trade-off at scale and summarised it as "LoRA learns less and forgets less".
+- Every method forgets Shakespeare, and the runs that fit the new domain best forget most. LoRA does not prevent forgetting. Here r = 16 at learning rate 1e-2 even forgets more than full fine-tuning at 1e-3 (4.55 against 4.32) at a similar fable loss (0.38 against 0.41): forgetting tracks how far training moves the model, and the learning rate matters as much as the rank, so this comparison is confounded by the 10 times larger LoRA rate. Biderman et al. (2024) compared the methods at scale and found that LoRA learns less and forgets less than full fine-tuning at matched settings, a better trade-off than we can show with one run per setting.
 - The percentages are high only because this model is tiny (d = 64, so 2r/d is large). At d = 4096 the same ranks are well under 1%.
 
 ### Step 5: merge the adapter and get the same model back
@@ -191,6 +191,12 @@ m4 = adapted[4]
 before = eval_loss(m4, fables_val)
 merge_lora(m4)
 print(f"after merge: {count_parameters(m4)} parameters, loss changed by {abs(eval_loss(m4, fables_val) - before):.1e}")
+```
+
+Expected output (the last number is rounding noise and varies):
+
+```text
+after merge: 112190 parameters, loss changed by 8.9e-09
 ```
 
 The merged model has exactly the original 112,190 parameters, and its loss differs from the adapter version only by floating-point rounding (around 10⁻⁸ on our machine).

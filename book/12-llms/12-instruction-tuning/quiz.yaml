@@ -5,25 +5,25 @@ quiz:
     answer: 1
     why: "There are 24 labels (25 tokens minus one). Label i is the target for input i, so the labels whose targets are prompt tokens 2..20 are masked: 19 of them. The first trained label is the first response token, predicted from the full prompt."
   - q: "What does setting a label to -100 do in PyTorch's cross_entropy with default arguments?"
-    choices: ["Gives that position a very negative loss", "Treats it as the padding class", "Raises an error unless ignore_index is passed", "Skips that position: it adds nothing to the loss and is not counted in the average"]
-    answer: 3
-    why: "ignore_index defaults to -100. Ignored positions are excluded from both the sum and the count used for the mean."
-  - q: "Why must the response end with an <eos> token during SFT?"
-    choices: ["So the model learns when to stop; otherwise it keeps generating until max_new_tokens", "It makes the loss smaller", "Tokenizers require it", "It tells the optimizer the batch has ended"]
+    choices: ["It is skipped in both the sum and the count", "It is counted as a zero-loss position in the average", "It raises an error unless ignore_index is passed", "It is treated as a separate padding class"]
     answer: 0
-    why: "Stopping is a learned behaviour. Without an <eos> target the model has never seen where answers end."
+    why: "Skipping that position means it adds nothing to the loss and is not counted in the average. ignore_index defaults to -100. Ignored positions are excluded from both the sum and the count used for the mean."
+  - q: "Why must the response end with an <eos> token during SFT?"
+    choices: ["So the model learns when to stop", "So the loss is computed over a fixed length", "So the tokenizer can split the batch", "So the optimizer knows an epoch has ended"]
+    answer: 0
+    why: "Without it the model keeps generating until max_new_tokens. Stopping is a learned behaviour. Without an <eos> target the model has never seen where answers end."
   - q: "In a right-padded batch with a causal model, do the pad tokens change the logits at real positions?"
-    choices: ["Yes, always", "Only if the pad id is 0", "No: causal attention only looks backwards, and the pads come after the real tokens", "Only during training"]
+    choices: ["Yes, the pad embeddings enter every attention row", "Only if the pad id is 0", "No", "Only during training, not at inference"]
     answer: 2
-    why: "A real token at position t attends to positions <= t, all of which are real. Left-padding would need an attention mask over the pads."
+    why: "Causal attention only looks backwards, and the pads come after the real tokens. A real token at position t attends to positions <= t, all of which are real. Left-padding would need an attention mask over the pads."
   - q: "LIMA fine-tuned a 65B model on 1,000 curated examples and got a strong assistant. What does this support?"
     choices: ["That SFT teaches most of a model's knowledge", "That SFT mostly teaches format and style, with knowledge coming from pretraining", "That more SFT data always hurts", "That RLHF is required for any instruction following"]
     answer: 1
     why: "This is the 'superficial alignment hypothesis' argued in the LIMA paper: a small, high-quality set is enough to unlock behaviour learned in pretraining."
   - q: "Is masking the prompt tokens always better than training on them?"
-    choices: ["Yes, it is a proven rule", "No: it is a common default, but Shi et al. (2024) found loss on instructions can help, especially with short responses", "No, it always hurts", "It makes no difference ever"]
-    answer: 1
-    why: "Treat it as a hyperparameter. In this chapter's toy task masking helps because the prompts contain random letters."
+    choices: ["Yes, because prompt tokens carry no gradient anyway", "Yes, it is a proven rule for all datasets", "No, it always hurts", "No, it is a hyperparameter"]
+    answer: 3
+    why: "It is a common default, but Shi et al. (2024) found loss on instructions can help, especially with short responses. Treat it as a hyperparameter. In this chapter's toy task masking helps because the prompts contain random letters."
 cards:
   - front: "SFT loss"
     back: "Mean negative log-likelihood of the response tokens given the prompt: -(1/N) sum_t log P(r_t | prompt, r_<t)."

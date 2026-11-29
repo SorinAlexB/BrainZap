@@ -68,6 +68,7 @@ import torch
 from capstone_llm import (GPTConfig, TinyGPT, Tokenizer, add_lora, count_parameters, exact_match, finetune,
                           make_pretrain_text, make_splits, pretrain, respond_all, response_loss, text_loss)
 
+torch.set_num_threads(1)   # the exact numbers below depend on the thread count, so pin it
 train, test = make_splits(n_train=200, n_test=200, seed=0)
 print("train", len(train), "test", len(test), "| overlap of (task, digits) pairs:", len(set(train) & set(test)))
 print(repr(train[0].prompt), "->", repr(train[0].output))
@@ -79,6 +80,10 @@ print(len(lines), "pretraining lines, e.g.:", lines[:2])
 leaked = sum(re.search(r"\d+", line).group() in test_inputs for line in lines)
 print("pretraining lines whose digit string is a test input:", leaked)
 ```
+
+The first line of the block pins PyTorch to one thread. Multi-threaded matrix products add numbers in a different order, which changes rounding, and over hundreds of training steps that is enough to move a table entry and even flip the ranking of two close models; with one thread the numbers below are reproducible on any machine.
+
+Expected output:
 
 ```text
 train 200 test 200 | overlap of (task, digits) pairs: 0
@@ -104,6 +109,8 @@ print(f"vocabulary {tok.vocab_size}, parameters {count_parameters(base):,}, ln V
 print(f"pretraining loss: first step {losses[0]:.2f}, last step {losses[-1]:.2f}; held-out text loss {text_loss(base, pre_val):.3f}")
 ```
 
+Expected output:
+
 ```text
 vocabulary 37, parameters 107,941, ln V = 3.61
 pretraining loss: first step 3.81, last step 0.54; held-out text loss 0.585
@@ -120,6 +127,8 @@ print(f"response loss on the test set: {response_loss(base, tok, test):.2f}")
 for ex, ans in list(zip(test, respond_all(base, tok, test)))[:3]:
     print(f"  {ex.task:7} {ex.text:6} expected {ex.output!r:8} base model wrote {ans!r}")
 ```
+
+Expected output:
 
 ```text
 before fine-tuning, exact match: {'even': 0.0, 'last': 0.0, 'max': 0.0, 'reverse': 0.0, 'all': 0.0}
@@ -141,6 +150,8 @@ torch.manual_seed(1)
 sft_losses = finetune(lora, tok, train, steps=300, lr=1e-2)
 print(f"SFT loss on response tokens: first step {sft_losses[0]:.2f}, last step {sft_losses[-1]:.3f}")
 ```
+
+Expected output:
 
 ```text
 trainable parameters: 16,384 of 124,325 (13.2%)
@@ -179,6 +190,8 @@ for name, em in results.items():
     print(f"{name:16}" + "".join(f"{em[t]:>9.2f}" for t in ["even", "last", "max", "reverse"]))
 ```
 
+Expected output:
+
 ```text
 model            trainable  response loss  exact match   95% Wilson
 base (no SFT)      107,941          8.171        0.000   [0.00, 0.02]
@@ -193,7 +206,7 @@ full fine-tune       0.94     0.98     0.85     0.61
 scratch + SFT        0.87     0.84     0.57     0.07
 ```
 
-Read it as follows. Base to LoRA is a jump from 0 to 0.845, far outside any error bar. LoRA and full fine-tuning are within each other's intervals, so with this test set we cannot say which is better, although LoRA trains 16,384 parameters, 15% of the base model's 107,941. Training from scratch on the same 200 examples is clearly worse, and the per-task table shows where: the two pretrained models get 0.52 and 0.61 on `reverse`, the hardest task, and the scratch model gets 0.07. That is the value of pretraining in this experiment: the facts were already in the weights, and 200 instruction examples taught the format. All numbers come from one seed of each method; [exercise 4](exercises.md) asks you to vary things and see how stable the ranking is.
+Read it as follows. Base to LoRA is a jump from 0 to 0.845, far outside any error bar. LoRA (0.845) and full fine-tuning (0.855) differ by two prompts out of 200 and lie well inside each other's intervals, so in this single run we cannot say which is better, although LoRA trains 16,384 parameters, 15% of the base model's 107,941. Training from scratch on the same 200 examples is clearly worse, and the per-task table shows where: the two pretrained models get 0.52 and 0.61 on `reverse`, the hardest task, and the scratch model gets 0.07. That is the value of pretraining in this experiment: the facts were already in the weights, and 200 instruction examples taught the format. All numbers come from one seed of each method; [exercise 4](exercises.md) asks you to vary things and see how stable the ranking is.
 
 ### Step 6: forgetting, and reading the failures
 
@@ -214,6 +227,8 @@ for ex, a in rev[:6]:
     print(f"  reverse {ex.text}: expected {ex.output}, wrote {a}")
 ```
 
+Expected output:
+
 ```text
 base (no SFT)    held-out pretraining-text loss 0.58
 LoRA r=8         held-out pretraining-text loss 3.06
@@ -229,7 +244,7 @@ reverse failures: 21, of which the answer is a too-short prefix of the right one
   reverse 14131: expected 13141, wrote 1314
 ```
 
-The loss on plain statements rises from 0.58 to 3.06 after LoRA and to 3.42 after full fine-tuning: both models have largely lost their original behaviour, because 300 steps on instruction-formatted text only pushed the model away from writing statements. LoRA forgot a little less than full fine-tuning in this run, in line with the finding of Biderman et al. ([2024](#references)) that LoRA "learns less and forgets less", but this is one seed and a toy model, so treat the difference as unproven. In a real system the remedies are to mix some pretraining-style text into fine-tuning, or to keep the adapter separate so that the base model can be used unchanged by switching the adapter off.
+The loss on plain statements rises from 0.58 to 3.06 after LoRA and to 3.42 after full fine-tuning: both models have largely lost their original behaviour, because 300 steps on instruction-formatted text only pushed the model away from writing statements. LoRA forgot a little less than full fine-tuning in this run (3.06 against 3.42), which points the same way as the finding of Biderman et al. ([2024](#references)) that LoRA "learns less and forgets less". But this is one run on a toy model, and the two methods used different learning rates (1e-2 and 3e-3), so treat the difference as unproven. In a real system the remedies are to mix some pretraining-style text into fine-tuning, or to keep the adapter separate so that the base model can be used unchanged by switching the adapter off.
 
 The failures are concentrated in `reverse` (21 of 31). Sixteen of those 21 answers are a prefix of the right answer: the model stopped early and left off the last digit or two, which are the first digits of the input. Exact match scores such an answer as completely wrong, although most digits are right. One hypothesis is that the model has to keep track of how many digits are left to write, which is harder than copying; if that is right, accuracy should fall with input length ([exercise 2](exercises.md) checks it). Whether partial credit is the right measure depends on what the answer is used for.
 
