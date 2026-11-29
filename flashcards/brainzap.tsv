@@ -528,14 +528,15 @@ Empirical risk minimization (ERM)	Choose the model in the class with the smalles
 Irreducible error for y = f(x) + eps under squared loss	Var(eps). Even the true f has this risk.	brainzap::06-classical-ml::01-what-is-learning
 Bayes classifier	Predicts the most probable class given x; its error (the Bayes error) is the lowest any classifier can achieve.	brainzap::06-classical-ml::01-what-is-learning
 Standard error of a test-set average of m losses	s / sqrt(m), where s is the standard deviation of the per-example losses.	brainzap::06-classical-ml::01-what-is-learning
-Overfitting vs. underfitting	Overfitting: training error low, true risk high (fits noise). Underfitting: model too rigid to capture f, both errors high.	brainzap::06-classical-ml::01-what-is-learning
+Overfitting	Training error low but true risk high: the model fits the noise in the training sample.	brainzap::06-classical-ml::01-what-is-learning
+Underfitting	The model is too rigid to capture f, so both training error and true risk are high.	brainzap::06-classical-ml::01-what-is-learning
 i.i.d. assumption	Examples are drawn independently from one fixed distribution; the future data follow the same distribution as the training data.	brainzap::06-classical-ml::01-what-is-learning
-Normal equations	A^T A w = A^T y; their solution minimizes ||y - A w||^2.	brainzap::06-classical-ml::02-linear-regression
-Gradient of the MSE (1/n)||y - A w||^2	(2/n) A^T (A w - y).	brainzap::06-classical-ml::02-linear-regression
-Why prefer QR or SVD to (A^T A)^(-1) A^T y	Forming A^T A squares the condition number, so the normal equations lose about twice as many digits.	brainzap::06-classical-ml::02-linear-regression
+Normal equations	X^T X w = X^T y; their solution minimizes ||y - X w||^2.	brainzap::06-classical-ml::02-linear-regression
+Gradient of the MSE (1/n)||y - X w||^2	(2/n) X^T (X w - y).	brainzap::06-classical-ml::02-linear-regression
+Why prefer QR or SVD to (X^T X)^(-1) X^T y	Forming X^T X squares the condition number, so the normal equations lose about twice as many digits.	brainzap::06-classical-ml::02-linear-regression
 Learning-rate limit for gradient descent on a quadratic with Hessian H	Converges iff 0 < lr < 2 / lambda_max(H); speed is governed by the condition number lambda_max / lambda_min.	brainzap::06-classical-ml::02-linear-regression
-R^2	1 - SS_res / SS_tot: the fraction of the variance of y around its mean explained by the model.	brainzap::06-classical-ml::02-linear-regression
-Geometric meaning of least squares	The fitted vector A w is the orthogonal projection of y onto the column space of A.	brainzap::06-classical-ml::02-linear-regression
+R^2	1 - SS_res / SS_tot: the fraction of the variance of y around its mean explained by the model (on training data, with an intercept).	brainzap::06-classical-ml::02-linear-regression
+Geometric meaning of least squares	The fitted vector X w is the orthogonal projection of y onto the column space of X.	brainzap::06-classical-ml::02-linear-regression
 Bias-variance decomposition	E[(y0 - f_hat(x0))^2] = sigma^2 + (f(x0) - E[f_hat(x0)])^2 + Var(f_hat(x0)).	brainzap::06-classical-ml::03-bias-variance-and-overfitting
 Bias (in the bias-variance sense)	The gap between the true f(x0) and the average prediction over training sets, E[f_hat(x0)].	brainzap::06-classical-ml::03-bias-variance-and-overfitting
 Variance (in the bias-variance sense)	How much the prediction f_hat(x0) varies from one training set to another.	brainzap::06-classical-ml::03-bias-variance-and-overfitting
@@ -557,7 +558,8 @@ Gradient and Hessian of the logistic NLL	Gradient X^T (p - y); Hessian X^T diag(
 scikit-learn LogisticRegression objective (L2)	0.5 ||w||^2 + C * sum_i logloss_i; intercept not penalized (lbfgs); C = inf means no penalty.	brainzap::06-classical-ml::05-logistic-regression
 Effect of perfectly separable data on unpenalized logistic regression	The MLE does not exist: weights diverge while the loss approaches 0.	brainzap::06-classical-ml::05-logistic-regression
 Softmax regression gradient for class k	sum_i (p_ik - [y_i = k]) x_i: predicted probability minus one-hot truth.	brainzap::06-classical-ml::05-logistic-regression
-Precision and recall	Precision = TP/(TP+FP), the fraction of flagged cases that are real. Recall = TP/(TP+FN), the fraction of real cases that are flagged.	brainzap::06-classical-ml::06-evaluation-metrics
+Precision	TP/(TP+FP): the fraction of flagged cases that are real.	brainzap::06-classical-ml::06-evaluation-metrics
+Recall	TP/(TP+FN): the fraction of real cases that are flagged.	brainzap::06-classical-ml::06-evaluation-metrics
 F1 score	The harmonic mean of precision and recall, 2PR/(P+R). It is high only when both are high.	brainzap::06-classical-ml::06-evaluation-metrics
 Cost-optimal threshold for calibrated probabilities	Flag when p > c_FP / (c_FP + c_FN).	brainzap::06-classical-ml::06-evaluation-metrics
 Probabilistic meaning of ROC-AUC	P(score of a random positive > score of a random negative) + half the probability of a tie (the Mann-Whitney statistic).	brainzap::06-classical-ml::06-evaluation-metrics

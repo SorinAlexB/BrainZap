@@ -5,9 +5,9 @@ quiz:
     answer: 1
     why: "NB assumes P(x | y) = product of P(x_j | y): conditional independence given the class. Features may be strongly dependent overall (both depend on y) and the assumption can still hold."
   - q: "A spam filter multiplies 500 word probabilities of about 0.001 each. In floating point the product is exactly 0.0 for both classes. What is the standard fix?"
-    choices: ["Add log-probabilities instead of multiplying, and normalize with log-sum-exp", "Use a larger alpha", "Remove rare words", "Use float32"]
+    choices: ["Add log-probabilities and use log-sum-exp", "Use a larger alpha for rare words", "Remove the rare words entirely", "Switch the arithmetic to float32"]
     answer: 0
-    why: "0.001 to the power 500 is 1e-1500, below the smallest double (about 1e-308). Sums of logs are about -3450 and perfectly representable; log-sum-exp turns them back into probabilities without underflow."
+    why: "Add log-probabilities instead of multiplying, and normalize with log-sum-exp. 0.001 to the power 500 is 1e-1500, below the smallest double (about 1e-308). Sums of logs are about -3450 and perfectly representable; log-sum-exp turns them back into probabilities without underflow."
   - q: "A word appears in the training spam but never in the training ham. With no smoothing, what happens to a new message containing that word?"
     choices: ["It is more likely spam, but ham keeps some probability", "The word is ignored", "Ham gets probability exactly 0 for any message containing the word", "The model raises an error at fit time"]
     answer: 2
@@ -17,25 +17,25 @@ quiz:
     answer: 3
     why: "theta = (count + alpha)/(N_c + alpha V) = (2 + 1)/(10 + 12) = 3/22. The denominator grows by alpha V so that the probabilities still sum to 1 (2/22 or 3/10 would not)."
   - q: "You copy every feature of a data set four times and retrain Gaussian NB. What happens?"
-    choices: ["Accuracy and probabilities are unchanged", "The log-odds evidence is multiplied by 4, so probabilities become more extreme while the predicted class usually stays the same", "The model refuses to fit because of perfect collinearity", "Accuracy drops sharply"]
+    choices: ["Accuracy and probabilities are unchanged", "Probabilities become more extreme", "The model refuses to fit (perfect collinearity)", "Accuracy drops sharply"]
     answer: 1
-    why: "Each copy contributes the same log-likelihood ratio. The evidence term is exactly 4 times larger, and the prior counts for less. The argmax rarely changes but the probabilities saturate, which hurts log-loss and calibration."
+    why: "The log-odds evidence is multiplied by 4, so probabilities become more extreme while the predicted class usually stays the same. Each copy contributes the same log-likelihood ratio. The evidence term is exactly 4 times larger, and the prior counts for less. The argmax rarely changes but the probabilities saturate, which hurts log-loss and calibration."
   - q: "Which statement about multinomial NB and logistic regression is correct?"
-    choices: ["Multinomial NB has quadratic decision boundaries", "Logistic regression is generative and NB is discriminative", "They are the same model with the same weights", "Both have linear log-odds in the word counts; NB sets the weights by counting, logistic regression fits them jointly by minimizing log-loss"]
+    choices: ["Multinomial NB has quadratic decision boundaries", "Logistic regression is generative; NB is discriminative", "They are the same model with the same weights", "Both are linear; NB sets weights by counting"]
     answer: 3
-    why: "The NB score is log P(c) + sum_j x_j log theta_cj, linear in x. NB is the generative model, logistic regression the discriminative one. Their weights differ because logistic regression can discount redundant features."
+    why: "Both have linear log-odds in the word counts; NB sets the weights by counting, logistic regression fits them jointly by minimizing log-loss. The NB score is log P(c) + sum_j x_j log theta_cj, linear in x. NB is the generative model, logistic regression the discriminative one. Their weights differ because logistic regression can discount redundant features."
   - q: "Gaussian NB with a separate variance for every class and feature has which kind of decision boundary?"
-    choices: ["Always linear", "Always a single threshold", "Quadratic in general (linear only when variances are shared across classes)", "A tree of axis-aligned splits"]
+    choices: ["Always linear in every feature", "Always one threshold per feature", "Quadratic in general", "A tree of axis-aligned splits"]
     answer: 2
-    why: "The log-density contains a term (x_j - mu_cj)^2 / sigma_cj^2. Differences between classes keep an x_j^2 term unless the variances are equal, which gives a quadratic boundary (diagonal-covariance QDA)."
+    why: "It is linear only when variances are shared across classes. The log-density contains a term (x_j - mu_cj)^2 / sigma_cj^2. Differences between classes keep an x_j^2 term unless the variances are equal, which gives a quadratic boundary (diagonal-covariance QDA)."
   - q: "Bernoulli NB and multinomial NB are both used on word data. Which difference is real?"
     choices: ["Bernoulli NB also uses evidence from words that are absent from the document", "Multinomial NB cannot be smoothed", "Bernoulli NB needs real-valued inputs", "Multinomial NB ignores word counts"]
     answer: 0
     why: "Bernoulli NB multiplies in P(x_j = 0 | c) for every absent word, so a class that usually contains a word is penalized when it is missing. Multinomial NB only adds terms for words that occur, weighted by their counts."
   - q: "Your NB spam filter has good accuracy and AUC, but when it says 99% spam only 80% of those messages are spam. What is the best response?"
-    choices: ["Increase alpha to zero", "Calibrate the scores on held-out data (for example with Platt scaling or isotonic regression) and keep using the ranking", "Replace the data with a larger set of the same features", "Use the raw probabilities, since accuracy is high"]
+    choices: ["Raise alpha until the 99% scores drop to 80%", "Calibrate the scores and keep the ranking", "Collect a larger set of the same features", "Trust the raw probabilities, since accuracy is high"]
     answer: 1
-    why: "NB's ranking is often good but correlated features inflate its probabilities. A calibration map fitted on held-out data repairs the probabilities without changing the order."
+    why: "Calibrate on held-out data, for example with Platt scaling or isotonic regression. NB's ranking is often good but correlated features inflate its probabilities. A calibration map fitted on held-out data repairs the probabilities without changing the order."
 cards:
   - front: "Naive Bayes decision rule (log form)"
     back: "argmax_c [ log P(c) + sum_j log P(x_j | c) ], valid under the assumption that features are independent given the class."

@@ -5,7 +5,7 @@ quiz:
     answer: 1
     why: "Each degree's model class contains the lower degrees, so least squares can always match the previous fit. The down-then-up shape belongs to the true risk, not the training error."
   - q: "Why is the training error of the fitted model a biased estimate of its true risk?"
-    choices: ["The training set is too small", "The loss function is not convex", "Training data are not i.i.d.", "The model was chosen because it fits these particular points, including their noise"]
+    choices: ["The training set is too small to be typical", "The loss function is not convex in general", "The training data are not i.i.d. draws", "The model was selected for fitting these same points"]
     answer: 3
     why: "For a model fixed in advance, the average loss on a sample is unbiased. Selecting the model on the same sample makes its average loss optimistic, whatever the sample size."
   - q: "y = f(x) + eps with Var(eps) = 0.09. A model reports a test MSE of 0.02 on 5,000 fresh test points. What is most likely?"
@@ -17,7 +17,7 @@ quiz:
     answer: 0
     why: "The standard error is s / sqrt(m); sqrt(4) = 2."
   - q: "You compare ten models on the test set and report the best test score. Why is that score optimistic?"
-    choices: ["Ten models is too many to train", "The test set was used to make a choice, so it no longer acts as fresh data", "The models overfit the training set", "Test scores are always optimistic"]
+    choices: ["Ten models is too many to train well", "The test set was used to make a choice", "The loss is averaged over too few points to be accurate", "Test scores are always optimistic"]
     answer: 1
     why: "Picking the minimum of ten noisy estimates favours the one that got lucky. Choose with a validation set or cross-validation and use the test set once."
   - q: "For 0-1 loss, which predictor has the lowest possible risk?"
@@ -25,7 +25,7 @@ quiz:
     answer: 3
     why: "That is the Bayes classifier. The conditional mean is the optimum for squared loss; the majority class ignores x."
   - q: "Which model class is nonparametric?"
-    choices: ["Straight lines y = a + b x", "Polynomials of degree 3", "k-nearest neighbours, which stores all training points", "Logistic regression with 10 features"]
+    choices: ["Straight lines y = a + b x", "Polynomials of degree 3", "k-nearest neighbours", "Logistic regression with 10 features"]
     answer: 2
     why: "Nonparametric means the model's size grows with the data. The others have a fixed number of parameters."
 cards:
@@ -39,7 +39,9 @@ cards:
     back: "Predicts the most probable class given x; its error (the Bayes error) is the lowest any classifier can achieve."
   - front: "Standard error of a test-set average of m losses"
     back: "s / sqrt(m), where s is the standard deviation of the per-example losses."
-  - front: "Overfitting vs. underfitting"
-    back: "Overfitting: training error low, true risk high (fits noise). Underfitting: model too rigid to capture f, both errors high."
+  - front: "Overfitting"
+    back: "Training error low but true risk high: the model fits the noise in the training sample."
+  - front: "Underfitting"
+    back: "The model is too rigid to capture f, so both training error and true risk are high."
   - front: "i.i.d. assumption"
     back: "Examples are drawn independently from one fixed distribution; the future data follow the same distribution as the training data."

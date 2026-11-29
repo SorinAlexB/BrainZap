@@ -13,25 +13,25 @@ quiz:
     answer: 1
     why: "Gini and entropy are strictly concave, so they reward the purer split; misclassification error is the same for both by construction. That is why trees are grown with Gini or entropy."
   - q: "What does a regression tree predict in a leaf, and which impurity does it use?"
-    choices: ["The median, with absolute error", "The mean of the leaf's targets, with variance (squared error)", "A linear fit, with R^2", "The most common target value, with Gini"]
+    choices: ["The median, with absolute error", "The mean, with variance", "A linear fit, with R^2", "The mode, with Gini impurity"]
     answer: 1
-    why: "For squared error the best constant is the mean, and the node impurity is the variance of its targets. Splits are chosen by variance reduction."
+    why: "The leaf predicts the mean of its targets, and the impurity is the variance (squared error). For squared error the best constant is the mean, and the node impurity is the variance of its targets. Splits are chosen by variance reduction."
   - q: "You standardize every feature before fitting a decision tree. What changes?"
-    choices: ["The tree's splits and accuracy improve", "The tree becomes deeper", "The thresholds' numbers change, but the partition of the data and the predictions stay the same", "Nothing can be fit until you also one-hot encode"]
+    choices: ["The splits and the accuracy improve", "The tree becomes much deeper", "Only the threshold values", "Nothing can be fit until you one-hot encode"]
     answer: 2
-    why: "A split only uses the order of a feature's values, which any increasing transformation keeps. Unlike kNN or SVMs, trees need no scaling."
+    why: "The thresholds change, but the partition of the data and the predictions stay the same. A split only uses the order of a feature's values, which any increasing transformation keeps. Unlike kNN or SVMs, trees need no scaling."
   - q: "In cost-complexity pruning, what does increasing alpha do?"
-    choices: ["Grows a deeper tree", "Changes the split criterion from Gini to entropy", "Removes features with low importance", "Charges more per leaf, so the selected subtree gets smaller"]
+    choices: ["Grows a deeper tree", "Switches the criterion from Gini to entropy", "Removes features of low importance", "Charges more per leaf"]
     answer: 3
-    why: "The objective is R(T) + alpha * |leaves(T)|. At alpha = 0 the full tree wins; larger alpha collapses the weakest links first, ending with the root alone."
+    why: "The selected subtree gets smaller. The objective is R(T) + alpha * |leaves(T)|. At alpha = 0 the full tree wins; larger alpha collapses the weakest links first, ending with the root alone."
   - q: "An internal node t has R(t) = 0.05 as a single leaf, and its subtree has 4 leaves with total R(T_t) = 0.02. What is its weakest-link value g(t)?"
     choices: ["0.03", "0.01", "0.0075", "0.0125"]
     answer: 1
     why: "g(t) = (R(t) - R(T_t)) / (|leaves| - 1) = 0.03 / 3 = 0.01: the impurity saved per extra leaf. The subtree is collapsed once alpha >= 0.01."
   - q: "Refitting a full tree on bootstrap resamples gives a different root feature each time. What does that show?"
-    choices: ["The data are broken", "The tree has high bias", "Trees have high variance: small changes in the data change the greedy split choices and everything below them", "The trees are being pruned"]
+    choices: ["The data are corrupted", "The tree has high bias", "Trees have high variance", "The trees are being pruned"]
     answer: 2
-    why: "Greedy, hierarchical splitting makes trees unstable. This variance is what bagging and random forests average away."
+    why: "Small changes in the data change the greedy split choices and everything below them. Greedy, hierarchical splitting makes trees unstable. This variance is what bagging and random forests average away."
 cards:
   - front: "Gini impurity of a node with class proportions p_k"
     back: "1 - sum_k p_k^2: the probability that two points drawn at random (with replacement) have different labels. For two classes, 2p(1-p)."

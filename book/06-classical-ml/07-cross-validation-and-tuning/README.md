@@ -54,13 +54,13 @@ They are not independent (any two training sets share most of their rows), and B
 
 **Stratified folds.** For classification, make each fold's class proportions match the whole data set. With 5% positives and random folds, some folds would get few positives and their precision or recall would be noise. Stratification removes this source of variance.
 
-**LOOCV for least squares in one fit.** Let H = A(AᵀA)⁻¹Aᵀ be the hat matrix of least squares with design matrix A (a column of ones plus the features), so ŷ = Hy, and let hᵢ = Hᵢᵢ be the leverage of row i. Removing row i and refitting changes its prediction in a closed form (the Sherman-Morrison formula applied to AᵀA), and the leave-one-out residual is
+**LOOCV for least squares in one fit.** Let H = X(XᵀX)⁻¹Xᵀ be the hat matrix of least squares with design matrix X (a column of ones plus the features), so ŷ = Hy, and let hᵢ = Hᵢᵢ be the leverage of row i. Removing row i and refitting changes its prediction in a closed form (the Sherman-Morrison formula applied to XᵀX), and the leave-one-out residual is
 
 ```text
 yᵢ − ŷ⁽⁻ⁱ⁾ᵢ = (yᵢ − ŷᵢ) / (1 − hᵢ)        so     LOOCV = (1/n) Σᵢ ((yᵢ − ŷᵢ) / (1 − hᵢ))²
 ```
 
-([James et al. 2023](#references), equation 5.2). High-leverage rows, whose fit pulls ŷᵢ toward yᵢ, get their residuals inflated the most. The same derivation works for ridge regression, with H = A(AᵀA + αD)⁻¹Aᵀ where D is the identity matrix except for a 0 in the intercept's position (the intercept is not penalized); that is how `RidgeCV` gets leave-one-out error for many values of α from one matrix decomposition.
+([James et al. 2023](#references), equation 5.2). High-leverage rows, whose fit pulls ŷᵢ toward yᵢ, get their residuals inflated the most. The same derivation works for ridge regression, with H = X(XᵀX + αD)⁻¹Xᵀ where D is the identity matrix except for a 0 in the intercept's position (the intercept is not penalized); that is how `RidgeCV` gets leave-one-out error for many values of α from one matrix decomposition.
 
 **Leakage.** Cross-validation is valid only if each fold's test rows had no influence on its model. Any data-dependent step (scaling, imputation, feature selection, target encoding from [5.5](../../05-data-science/05-feature-engineering/README.md), oversampling) is part of the model and must be refit inside every fold. The classic failure: choose the features most correlated with y using all rows, then cross-validate. The test rows helped choose the features, so the features fit their noise ([Hastie et al. 2009](#references), section 7.10.2). Rows that are not independent leak too: several rows from one patient, one user, or one photo burst should share a fold (group k-fold), and in time-ordered data the test fold must come after the training data (forward-chaining splits).
 
@@ -437,7 +437,7 @@ train [0 1 2 3 4 5] test [6 7 8]
 train [0 1 2 3 4 5 6 7 8] test [ 9 10 11]
 ```
 
-`GroupKFold` keeps all rows of a patient in one fold, so the model is always scored on people it has never seen. `TimeSeriesSplit` trains on the past and tests on the next block, never the reverse. Other tools worth knowing: `RepeatedStratifiedKFold` for repeated CV, `cross_validate` for several metrics and the training scores at once, and `RidgeCV` / `LogisticRegressionCV`, which tune their penalty with fast model-specific shortcuts like the one in Step 3.
+`GroupKFold` keeps all rows of a patient in one fold, so the model is always scored on people it has never seen. `TimeSeriesSplit` trains on the past and tests on the next block, never the reverse. Other tools worth knowing: `RepeatedStratifiedKFold` for repeated CV, `cross_validate` for several metrics and the training scores at once, and `RidgeCV` (leave-one-out from one decomposition, as in Step 3) and `LogisticRegressionCV` (a warm-started path of C values per fold).
 
 ## Common mistakes
 

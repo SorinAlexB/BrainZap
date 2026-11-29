@@ -24,8 +24,8 @@ def _center(X: np.ndarray, y: np.ndarray):
 def ridge_closed_form(X: np.ndarray, y: np.ndarray, alpha: float) -> tuple[np.ndarray, float]:
     """Solve (Xc^T Xc + alpha I) w = Xc^T yc on centred data. Returns (w, intercept)."""
     Xc, yc, xm, ym = _center(X, y)
-    p = Xc.shape[1]
-    w = np.linalg.solve(Xc.T @ Xc + alpha * np.eye(p), Xc.T @ yc)
+    d = Xc.shape[1]
+    w = np.linalg.solve(Xc.T @ Xc + alpha * np.eye(d), Xc.T @ yc)
     return w, float(ym - xm @ w)
 
 
@@ -63,14 +63,14 @@ def elastic_net_cd(X: np.ndarray, y: np.ndarray, alpha: float, l1_ratio: float =
     Returns (w, intercept, sweeps used).
     """
     Xc, yc, xm, ym = _center(X, y)
-    n, p = Xc.shape
-    w = np.zeros(p) if w0 is None else np.array(w0, float)
+    n, d = Xc.shape
+    w = np.zeros(d) if w0 is None else np.array(w0, float)
     z = (Xc ** 2).sum(axis=0) / n
     r = yc - Xc @ w
     l1, l2 = alpha * l1_ratio, alpha * (1 - l1_ratio)
     for sweep in range(1, max_iter + 1):
         max_step = 0.0
-        for j in range(p):
+        for j in range(d):
             if z[j] == 0:
                 continue
             old = w[j]
@@ -93,7 +93,7 @@ def lasso_cd(X: np.ndarray, y: np.ndarray, alpha: float, **kw) -> tuple[np.ndarr
 def lasso_path(X: np.ndarray, y: np.ndarray, alphas: np.ndarray) -> np.ndarray:
     """Lasso coefficients for each alpha (sorted from large to small), warm-started.
 
-    Returns an array of shape (len(alphas), p).
+    Returns an array of shape (len(alphas), d).
     """
     alphas = np.sort(np.asarray(alphas, float))[::-1]
     w = np.zeros(np.asarray(X).shape[1])

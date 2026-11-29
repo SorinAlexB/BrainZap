@@ -1,10 +1,10 @@
 # 6.1 What learning from data means
 
-> Track: **Core** · Time: ~60 min · Prerequisites: [3.4 Expectation, variance, covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md), [3.8 Sampling distributions and the bootstrap](../../03-probability-and-statistics/08-sampling-and-bootstrap/README.md), [0.6 NumPy essentials](../../00-start-here/06-numpy-essentials/README.md)
+> Track: **Core** · Time: ~60 min · Prerequisites: [3.4 Expectation, variance, covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md), [3.7 LLN and CLT](../../03-probability-and-statistics/07-lln-and-clt/README.md), [3.8 Sampling distributions and the bootstrap](../../03-probability-and-statistics/08-sampling-and-bootstrap/README.md), [0.6 NumPy essentials](../../00-start-here/06-numpy-essentials/README.md)
 >
 > You will be able to: state the supervised learning problem as minimizing expected loss, explain why training error underestimates the error on new data, estimate a model's true error with a test set and its standard error, and compute the best possible error of a simple problem.
 
-**Origin.** Arthur Samuel coined the phrase "machine learning" in his 1959 paper on a checkers program that improved by playing against itself ([Samuel 1959](#references)). The statistical framing used in this chapter, where a learner picks a function to minimize expected loss under an unknown distribution, goes back to Vapnik and Chervonenkis's work in the 1960s and 1970s, summarized in [Vapnik (1998)](#references).
+**Origin.** Arthur Samuel popularized the phrase "machine learning" with his 1959 paper on a checkers program that improved with experience, partly by playing against itself ([Samuel 1959](#references)). The statistical framing used in this chapter, where a learner picks a function to minimize expected loss under an unknown distribution, goes back to Vapnik and Chervonenkis's work in the 1960s and 1970s, summarized in [Vapnik (1998)](#references).
 
 ## Why this matters
 
@@ -66,7 +66,7 @@ R̂_train(h) = (1/n) Σᵢ ℓ(h(xᵢ), yᵢ)
 R̂_test(ĥ) = (1/m) Σⱼ ℓ(ĥ(xⱼ), yⱼ)
 ```
 
-is an unbiased estimate of R(ĥ). It is still an average of m random numbers, so it has sampling error. By the central limit theorem ([3.7](../../03-probability-and-statistics/07-lln-and-clt/README.md)) its standard error is about s/√m, where s is the standard deviation of the m per-example losses. Quadrupling the test set halves the error bar.
+is an unbiased estimate of R(ĥ). It is still an average of m random numbers, so it has sampling error. Its standard error is s/√m, where s is the standard deviation of the m per-example losses (the variance of a mean of m i.i.d. terms is σ²/m); by the central limit theorem ([3.7](../../03-probability-and-statistics/07-lln-and-clt/README.md)) the estimate is roughly normal, so ±2 standard errors is about a 95% interval. Quadrupling the test set halves the error bar.
 
 The test set is spent the moment you use it to make a choice. If you try ten models and keep the one with the lowest test error, that error is optimistic again, for the same reason training error is. Choices are made on a separate **validation** set or by cross-validation ([6.7](../07-cross-validation-and-tuning/README.md)); the test set is looked at once, at the end.
 
@@ -178,7 +178,7 @@ Bayes rule on 100,000 draws: 0.1609
 majority baseline:           0.4998
 ```
 
-Any classifier on this problem has an error between about 0.159 and 0.5. A learning algorithm that reports 5% error here has a bug or a leak.
+Any sensible classifier on this problem lies between the Bayes error 0.159 and the majority baseline 0.5. A learning algorithm that reports 5% error here has a bug or a leak.
 
 ## Use it
 

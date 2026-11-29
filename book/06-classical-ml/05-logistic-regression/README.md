@@ -24,7 +24,7 @@ To train it, we ask the probabilities to be honest: when the label is 1 the mode
 
 ## The idea, precisely
 
-**Model.** For input x ∈ ℝᵖ, label y ∈ {0, 1}:
+**Model.** For input x ∈ ℝᵈ, label y ∈ {0, 1}:
 
 ```text
 P(y = 1 | x) = p(x) = σ(wᵀx + b),     σ(z) = 1 / (1 + e^(−z))
@@ -52,7 +52,7 @@ which is how you should compute it: `np.logaddexp(0, z) - y * z` never takes the
 ∇_w NLL = Σᵢ (pᵢ − yᵢ) xᵢ = Xᵀ(p − y),        ∂NLL/∂b = Σᵢ (pᵢ − yᵢ)
 ```
 
-This is the same shape as linear regression's gradient Xᵀ(ŷ − y), with predicted probabilities in place of predicted values. It is not a coincidence: both are generalized linear models with their "canonical" link.
+This is the same shape as linear regression's gradient Xᵀ(ŷ − y), with predicted probabilities in place of predicted values. It is not a coincidence: both are generalized linear models, and the logistic link is the one for which the gradient takes the form Xᵀ(prediction − y) (see McCullagh and Nelder, *Generalized Linear Models*, for the general theory).
 
 **Hessian and convexity.** Differentiating again, ∂pᵢ/∂w = pᵢ(1 − pᵢ) xᵢ, so
 
@@ -65,7 +65,7 @@ All weights pᵢ(1 − pᵢ) are positive, so vᵀHv = Σ pᵢ(1 − pᵢ)(xᵢ�
 **Two solvers.**
 
 - *Gradient descent*: θ ← θ − η∇. Since pᵢ(1 − pᵢ) ≤ 1/4, the Hessian is at most XᵀX/4, so η = 4/λ_max(XᵀX) is always a safe step.
-- *Newton's method*: θ ← θ − H⁻¹∇. It uses curvature, so near the optimum it converges quadratically (the number of correct digits roughly doubles each step). Rearranged, each Newton step solves a weighted least-squares problem, (XᵀSX)θ_new = XᵀS z̃ with "working response" z̃ = Xθ + S⁻¹(y − p), which is why statisticians call it **iteratively reweighted least squares (IRLS)**. Each step costs a p × p solve, cheap for tens or hundreds of features.
+- *Newton's method*: θ ← θ − H⁻¹∇. It minimizes the local quadratic model ∇ᵀh + ½hᵀHh of the loss around the current θ, whose minimizer is the step h = −H⁻¹∇ (optional reading: [2.13 Taylor series and approximation](../../02-math-foundations/13-taylor-series-and-approximation/README.md)). It uses curvature, so near the optimum it converges quadratically (the number of correct digits roughly doubles each step). Rearranged, each Newton step solves a weighted least-squares problem, (XᵀSX)θ_new = XᵀS z̃ with "working response" z̃ = Xθ + S⁻¹(y − p), which is why statisticians call it **iteratively reweighted least squares (IRLS)**. Each step costs a (d+1) × (d+1) solve, cheap for tens or hundreds of features.
 
 **Separable data break maximum likelihood.** If some hyperplane separates the classes perfectly, scaling its weights up pushes every pᵢ toward its label and the NLL toward 0, without ever reaching it. The maximum likelihood estimate does not exist: the weights grow forever. This is common with many features and few rows. A penalty fixes it.
 
@@ -75,7 +75,7 @@ All weights pᵢ(1 − pᵢ) are positive, so vᵀHv = Σ pᵢ(1 − pᵢ)(xᵢ�
 J(w, b) = ½ ‖w‖² + C · Σᵢ ℓᵢ
 ```
 
-C is the *inverse* of the regularization strength: large C means little regularization, and C = ∞ (`C=np.inf`) means none. Equivalently it minimizes Σℓᵢ + (1/(2C))‖w‖², which is ridge-style regularization with strength λ = 1/C on the summed loss, or λ = 1/(nC) on the mean loss. The intercept is not penalized by the default `lbfgs` solver (the `liblinear` solver does penalize it, a source of surprising differences). The gradient and Hessian just pick up the penalty: ∇_w J = C·Xᵀ(p − y) + w and H_J = C·XᵀSX + I on the w block. As in 6.4, standardize features first so the penalty treats them alike.
+C is the *inverse* of the regularization strength: large C means little regularization, and C = ∞ (`C=np.inf`) means none. Equivalently it minimizes Σℓᵢ + (1/(2C))‖w‖², which is Σℓᵢ + (λ/2)‖w‖² with λ = 1/C (in 6.4's α‖w‖² form, α = 1/(2C)); on the mean loss, λ = 1/(nC). The intercept is not penalized by the default `lbfgs` solver (the `liblinear` solver does penalize it, a source of surprising differences). The gradient and Hessian just pick up the penalty: ∇_w J = C·Xᵀ(p − y) + w and H_J = C·XᵀSX + I on the w block. As in 6.4, standardize features first so the penalty treats them alike.
 
 **More than two classes.** **Softmax regression** (multinomial logistic regression) gives each class k its own score zₖ = wₖᵀx + bₖ and sets P(y = k | x) = e^(zₖ) / Σⱼ e^(zⱼ). Its loss is the categorical cross-entropy −log P(y = true class | x), and its gradient with respect to wₖ is Σᵢ (pᵢₖ − [yᵢ = k]) xᵢ, the same "prediction minus truth" pattern. scikit-learn uses it for three or more classes (exercise 5 builds it).
 
@@ -260,7 +260,7 @@ our MLE: [ -0.703  24.583  -1.581 -16.218 -16.467  -1.684]
 statsmodels agrees: True | sklearn C=inf agrees: True
 ```
 
-Notice the coefficients: +24.6 for radius, −16.2 for perimeter, −16.5 for area. Radius, perimeter, and area of the same nucleus are almost deterministic functions of each other, so, as with s1 and s2 in 6.2, the individual unpenalized weights are unstable and should not be read as effects. Larger nuclei are *more* likely malignant; no single one of these signs says that cleanly.
+Notice the coefficients: +24.6 for radius, −16.2 for perimeter, −16.5 for area. Radius, perimeter, and area of the same nucleus are almost deterministic functions of each other, so, as with s1 and s2 in 6.2, the individual unpenalized weights are unstable and should not be read as effects. Larger nuclei are *more* likely malignant (here y = 1 is benign, so "larger → malignant" means the size features should push the log-odds down overall); no single one of these signs says that cleanly.
 
 ## Common mistakes
 

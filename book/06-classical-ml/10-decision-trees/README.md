@@ -205,9 +205,6 @@ else:
             predict 1  (n=1, proportions [0.0, 1.0])
         else:
             predict 0  (n=2, proportions [1.0, 0.0])
-```
-
-```text
 training accuracy: 1.0
 ```
 
@@ -404,7 +401,7 @@ Expected output:
 over 20 splits: full tree test acc 0.930 with 16.6 leaves, pruned 0.932 with 7.2 leaves
 ```
 
-On average, pruning cuts the tree to less than half its size at the same accuracy. That is the typical outcome on clean data: the gain is a simpler, more stable model, not a big jump in accuracy. On noisy data (Step 3) pruning also improves accuracy.
+On average, pruning cuts the tree to less than half its size at the same accuracy. That is the typical outcome on clean data: the gain is a simpler, more stable model, not a big jump in accuracy. On noisy data, limiting the tree improves accuracy, as Step 3's depth sweep showed.
 
 ### Importances
 
@@ -483,7 +480,7 @@ Five resamples of the same data give three different root features, thresholds t
 
 ### Missing values and categories
 
-Since version 1.3, scikit-learn's trees accept `NaN`: at each split the learner tries sending the missing values left and right and keeps the better option. Categorical features must still be encoded as numbers first (chapter [5.4](../../05-data-science/05-feature-engineering/README.md)). An integer code imposes an arbitrary order, which a tree can still split usefully with enough depth; one-hot encoding a feature with many categories spreads it over many weak binary columns.
+Since version 1.3, scikit-learn's trees accept `NaN`: at each split the learner tries sending the missing values left and right and keeps the better option. Categorical features must still be encoded as numbers first (chapter [5.5](../../05-data-science/05-feature-engineering/README.md)). An integer code imposes an arbitrary order, which a tree can still split usefully with enough depth; one-hot encoding a feature with many categories spreads it over many weak binary columns.
 
 ## Common mistakes
 

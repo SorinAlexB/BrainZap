@@ -21,7 +21,7 @@ A picture helps. Regularization is equivalent to minimizing the fit error subjec
 
 ## The idea, precisely
 
-Throughout, X is n × p, y has length n, and the intercept b is **not** penalized (penalizing it would make predictions depend on where zero is on the y scale). We handle b by centring: subtract the column means from X and the mean from y, fit w with no intercept, then set b = ȳ − x̄ᵀw. Below, X and y denote the centred data.
+Throughout, X is n × d, y has length n, and the intercept b is **not** penalized (penalizing it would make predictions depend on where zero is on the y scale). We handle b by centring: subtract the column means from X and the mean from y, fit w with no intercept, then set b = ȳ − x̄ᵀw. Below, X and y denote the centred data.
 
 **Scale the features first.** A penalty on |wⱼ| is unit-dependent: measure a feature in grams instead of kilograms and its weight shrinks 1000 times, so its penalty almost vanishes. Standardize every feature (mean 0, standard deviation 1) before fitting, unless the features already share a scale.
 
@@ -39,7 +39,7 @@ Its gradient is −2Xᵀ(y − Xw) + 2αw. Setting it to zero:
 (XᵀX + αI) w = Xᵀy        so   ŵ_ridge = (XᵀX + αI)⁻¹ Xᵀy
 ```
 
-For α > 0 the matrix XᵀX + αI is always invertible: its eigenvalues are those of XᵀX (all ≥ 0) plus α. So ridge has a unique solution even with duplicated columns or p > n, and adding α also lowers the condition number from λ_max/λ_min to (λ_max + α)/(λ_min + α).
+For α > 0 the matrix XᵀX + αI is always invertible: its eigenvalues are those of XᵀX (all ≥ 0) plus α. So ridge has a unique solution even with duplicated columns or d > n, and adding α also lowers the condition number from λ_max/λ_min to (λ_max + α)/(λ_min + α).
 
 **Shrinkage, seen through the SVD.** Write X = U diag(d) Vᵀ ([2.8](../../02-math-foundations/08-singular-value-decomposition/README.md)). Substituting,
 
@@ -49,7 +49,7 @@ For α > 0 the matrix XᵀX + αI is always invertible: its eigenvalues are thos
 
 Least squares is the case α = 0, with every factor dⱼ²/(dⱼ² + α) equal to 1. Ridge multiplies the component of the fit along each principal direction uⱼ by dⱼ²/(dⱼ² + α): directions with large singular values (where the data vary a lot and the estimate is reliable) are barely touched, and directions with tiny dⱼ (where least squares was amplifying noise) are shrunk hard. That is exactly the s1/s2 problem: their difference is a low-variance direction.
 
-**Bayesian view.** If y = Xw + ε with Gaussian noise of variance σ², and the prior on each weight is Normal(0, τ²), then the MAP estimate ([3.9](../../03-probability-and-statistics/09-mle-and-map/README.md)) minimizes ‖y − Xw‖²/(2σ²) + ‖w‖²/(2τ²), which is ridge with α = σ²/τ². A Laplace prior p(wⱼ) ∝ exp(−|wⱼ|/s) gives the lasso in the same way.
+**Bayesian view.** If y = Xw + ε with Gaussian noise of variance σ², and the prior on each weight is Normal(0, τ²), then the MAP estimate ([3.9](../../03-probability-and-statistics/09-mle-and-map/README.md)) minimizes ‖y − Xw‖²/(2σ²) + ‖w‖²/(2τ²), which is ridge with α = σ²/τ². A Laplace prior d(wⱼ) ∝ exp(−|wⱼ|/s) gives the lasso in the same way: the MAP estimate minimizes ‖y − Xw‖²/(2σ²) + ‖w‖₁/s, which is `Lasso` with α = σ²/(n·s) under scikit-learn's 1/(2n) scaling.
 
 ### Lasso
 
@@ -76,11 +76,11 @@ wⱼ = S(ρⱼ, α) / zⱼ,      S(z, t) = sign(z) · max(|z| − t, 0)
 
 S is the **soft-thresholding** operator: move z toward zero by t, and stop at zero. ρⱼ/zⱼ is what least squares would give wⱼ given the other weights; the lasso pulls it toward zero by α/zⱼ and snaps it to exactly zero if it would cross.
 
-**Coordinate descent** cycles through j = 1, ..., p applying this update, keeping the full residual r = y − Xw up to date so each update costs O(n), until no weight moves more than a tolerance. Because the objective is convex and the non-smooth part is a sum of one-coordinate terms, this converges to the global minimum ([Tseng 2001](#references)).
+**Coordinate descent** cycles through j = 1, ..., d applying this update, keeping the full residual r = y − Xw up to date so each update costs O(n), until no weight moves more than a tolerance. Because the objective is convex and the non-smooth part is a sum of one-coordinate terms, this converges to the global minimum ([Tseng 2001](#references)).
 
 **When is everything zero?** At w = 0 the partial residual is y itself, so all weights stay zero exactly when |xⱼᵀy|/n ≤ α for every j. The smallest such α is α_max = maxⱼ |xⱼᵀy|/n. A **lasso path** starts at α_max and decreases α, warm-starting each fit from the previous one; features enter the model one or a few at a time.
 
-**Optimality conditions.** Let gⱼ = xⱼᵀ(y − Xw)/n, the correlation of feature j with the final residual. w minimizes the lasso objective exactly when
+**Optimality conditions.** Let gⱼ = xⱼᵀ(y − Xw)/n, the (uncentred) covariance of feature j with the final residual. w minimizes the lasso objective exactly when
 
 ```text
 gⱼ = α · sign(wⱼ)   for every j with wⱼ ≠ 0
@@ -91,7 +91,7 @@ These are the Karush–Kuhn–Tucker (KKT) conditions ([2.16](../../02-math-foun
 
 ### Elastic net
 
-The lasso has two weaknesses: with p > n it selects at most n features, and from a group of highly correlated features it tends to pick one arbitrarily. The elastic net adds a ridge term. In scikit-learn's scaling, with mixing parameter ρ = `l1_ratio`,
+The lasso has two weaknesses: with d > n it selects at most n features, and from a group of highly correlated features it tends to pick one arbitrarily. The elastic net adds a ridge term. In scikit-learn's scaling, with mixing parameter ρ = `l1_ratio`,
 
 ```text
 J(w) = (1/(2n)) ‖y − Xw‖² + α ρ ‖w‖₁ + (α (1 − ρ) / 2) ‖w‖²
@@ -223,19 +223,19 @@ This ordering is a rough ranking of how much each feature adds given the ones al
 
 ### Step 5: when does each penalty win?
 
-A setting where regularization is not optional: n = 50 rows, p = 100 features, so least squares has infinitely many exact fits (we take the minimum-norm one). We try two truths: **sparse** (5 nonzero weights) and **dense** (all 100 weights small and nonzero). The noise variance is 1, so 1.0 is the best possible test MSE.
+A setting where regularization is not optional: n = 50 rows, d = 100 features, so least squares has infinitely many exact fits (we take the minimum-norm one). We try two truths: **sparse** (5 nonzero weights) and **dense** (all 100 weights small and nonzero). The noise variance is 1, so 1.0 is the best possible test MSE.
 
 ```python
-def make_problem(kind, seed=0, n=50, p=100):
+def make_problem(kind, seed=0, n=50, d=100):
     rng = np.random.default_rng(seed)
     if kind == "sparse":
-        w = np.zeros(p)
+        w = np.zeros(d)
         w[:5] = [3, -2, 1.5, 1, -1]
     else:
-        w = rng.normal(0, 0.3, p)
-    X_tr = rng.normal(size=(n, p))
+        w = rng.normal(0, 0.3, d)
+    X_tr = rng.normal(size=(n, d))
     y_tr = X_tr @ w + rng.normal(0, 1, n)
-    X_te = rng.normal(size=(2000, p))
+    X_te = rng.normal(size=(2000, d))
     y_te = X_te @ w + rng.normal(0, 1, 2000)
     return X_tr, y_tr, X_te, y_te
 
@@ -260,7 +260,7 @@ sparse: least squares 12.31 | ridge 1: 12.27 | ridge 10: 12.48 | ridge 100: 14.5
  dense: least squares  6.24 | ridge 1:  6.19 | ridge 10:  5.95 | ridge 100:  6.51 | lasso 0.03:  8.74 | lasso 0.1:  8.26 | lasso 0.3:  8.58
 ```
 
-With a sparse truth the lasso cuts the test error from 12.3 to 2.2, because it finds the five real features and discards most of the other 95. Ridge cannot discard anything and barely helps. With a dense truth the lasso's assumption is wrong and it is worse than doing nothing, while ridge gives a modest gain. Neither penalty is better in general; which one wins depends on the truth, and in practice you let cross-validation decide, or use the elastic net to hedge.
+With a sparse truth the lasso cuts the test error from 12.3 to 2.2, because it finds the five real features and discards most of the other 95. Ridge cannot discard anything and barely helps. With a dense truth the lasso's assumption is wrong and it is worse than plain (minimum-norm) least squares, while ridge gives a modest gain. Neither penalty is better in general; which one wins depends on the truth, and in practice you let cross-validation decide, or use the elastic net to hedge.
 
 ## Use it
 

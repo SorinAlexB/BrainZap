@@ -28,59 +28,61 @@ The rest of the chapter does the same thing with matrices, which handles any num
 
 ## The idea, precisely
 
-**Model.** With p input features x = (x₁, ..., x_p), linear regression predicts
+**Model.** With d input features x = (x₁, ..., x_d), linear regression predicts
 
 ```text
-ŷ = w₀ + w₁x₁ + ... + w_p x_p
+ŷ = w₀ + w₁x₁ + ... + w_d x_d
 ```
 
-Put the n training inputs in the rows of a matrix and prepend a column of ones, giving the **design matrix** A of shape n × (p+1). Then all n predictions are ŷ = Aw with w = (w₀, ..., w_p). "Linear" means linear in w: columns such as x², log x, or x₁x₂ are allowed, so polynomial regression is linear regression on extra columns.
+Put the n training inputs in the rows of a matrix and prepend a column of ones, giving the **design matrix** X of shape n × (d+1). Then all n predictions are ŷ = Xw with w = (w₀, ..., w_d). "Linear" means linear in w: columns such as x², log x, or x₁x₂ are allowed, so polynomial regression is linear regression on extra columns. In the code below, `X_raw` holds the features without the ones column and `X` is the design matrix.
 
 **Loss.** The mean squared error
 
 ```text
-L(w) = (1/n) ‖y − Aw‖² = (1/n) Σᵢ (yᵢ − aᵢᵀw)²
+L(w) = (1/n) ‖y − Xw‖² = (1/n) Σᵢ (yᵢ − aᵢᵀw)²
 ```
 
-where aᵢᵀ is row i of A.
+where aᵢᵀ is row i of X.
 
 **The gradient, derived.** Expand the squared norm:
 
 ```text
-‖y − Aw‖² = (y − Aw)ᵀ(y − Aw) = yᵀy − 2 wᵀAᵀy + wᵀAᵀA w
+‖y − Xw‖² = (y − Xw)ᵀ(y − Xw) = yᵀy − 2 wᵀXᵀy + wᵀXᵀX w
 ```
 
-Two vector-calculus facts (from [2.10](../../02-math-foundations/10-partial-derivatives-and-gradients/README.md)): the gradient of wᵀb is b, and the gradient of wᵀMw is 2Mw when M is symmetric. AᵀA is symmetric, so
+Two vector-calculus facts (from [2.10](../../02-math-foundations/10-partial-derivatives-and-gradients/README.md)): the gradient of wᵀb is b, and the gradient of wᵀMw is 2Mw when M is symmetric. XᵀX is symmetric, so
 
 ```text
-∇L(w) = (1/n)(−2Aᵀy + 2AᵀA w) = (2/n) Aᵀ(Aw − y)
+∇L(w) = (1/n)(−2Xᵀy + 2XᵀX w) = (2/n) Xᵀ(Xw − y)
 ```
 
-Read it as: residuals Aw − y, each multiplied by its row's features and averaged. If you prefer coordinates, ∂L/∂wⱼ = (2/n) Σᵢ (aᵢᵀw − yᵢ) aᵢⱼ by the chain rule on each squared term, which is the same thing.
+Read it as: residuals Xw − y, each multiplied by its row's features and averaged. If you prefer coordinates, ∂L/∂wⱼ = (2/n) Σᵢ (aᵢᵀw − yᵢ) aᵢⱼ by the chain rule on each squared term, which is the same thing.
 
 **The normal equations.** At the minimum the gradient is zero:
 
 ```text
-AᵀA w = Aᵀy
+XᵀX w = Xᵀy
 ```
 
-These are the **normal equations**. The Hessian (matrix of second derivatives) is (2/n)AᵀA, and vᵀAᵀAv = ‖Av‖² ≥ 0 for every v, so the loss is convex and every solution of the normal equations is a global minimum. If the columns of A are linearly independent (A has full column rank), AᵀA is invertible and the solution is unique: ŵ = (AᵀA)⁻¹Aᵀy. If one column is a combination of others (say, a temperature in both °C and °F), there are infinitely many solutions with the same fitted values.
+These are the **normal equations**. The Hessian (matrix of second derivatives) is (2/n)XᵀX, and vᵀXᵀXv = ‖Xv‖² ≥ 0 for every v, so the loss is convex and every solution of the normal equations is a global minimum. If the columns of X are linearly independent (X has full column rank), XᵀX is invertible and the solution is unique: ŵ = (XᵀX)⁻¹Xᵀy. If one column is a combination of others (say, a temperature in both °C and °F), there are infinitely many solutions with the same fitted values.
 
-**Geometry.** Rewrite the normal equations as Aᵀ(y − Aŵ) = 0: the residual vector is orthogonal to every column of A. So Aŵ is the **orthogonal projection** of y onto the column space of A, the closest point to y among all vectors of the form Aw ([2.6](../../02-math-foundations/06-norms-inner-products-projections/README.md)). One consequence: with an intercept column, the residuals sum to zero.
+**Geometry.** Rewrite the normal equations as Xᵀ(y − Xŵ) = 0: the residual vector is orthogonal to every column of X. So Xŵ is the **orthogonal projection** of y onto the column space of X, the closest point to y among all vectors of the form Xw ([2.6](../../02-math-foundations/06-norms-inner-products-projections/README.md)). One consequence: with an intercept column, the residuals sum to zero.
 
 **Three exact solvers.** They give the same answer in exact arithmetic and different answers in floating point.
 
-| Solver | Computes | Cost for n × p | Accuracy |
+| Solver | Computes | Cost for n × d | Accuracy |
 | --- | --- | --- | --- |
-| Normal equations | solve (AᵀA)w = Aᵀy | n·p² + p³ | loses accuracy like κ(A)² |
-| QR | A = QR, then solve Rw = Qᵀy by back substitution | about 2n·p² | loses accuracy like κ(A) |
-| SVD (`lstsq`) | A = UΣVᵀ, w = VΣ⁺Uᵀy | a few times QR | like QR, and handles rank-deficient A |
+| Normal equations | solve (XᵀX)w = Xᵀy | n·d² + d³ | loses accuracy like κ(X)² |
+| QR | X = QR, then solve Rw = Qᵀy by back substitution | about 2n·d² | loses accuracy like κ(X) |
+| SVD (`lstsq`) | X = UΣVᵀ, w = VΣ⁺Uᵀy | a few times QR | like QR, and handles rank-deficient X |
 
-Here κ(A) is the **condition number**, the ratio of A's largest to smallest singular value ([2.8](../../02-math-foundations/08-singular-value-decomposition/README.md)). Roughly, solving a system with condition number κ in double precision (about 16 significant digits) leaves about 16 − log₁₀κ correct digits. Forming AᵀA squares the condition number, because the singular values of AᵀA are the squares of those of A. QR avoids that: Q has orthonormal columns, so QᵀQ = I, and substituting A = QR into the normal equations gives RᵀR w = RᵀQᵀy, that is R w = Qᵀy, without ever forming AᵀA.
+The accuracy column describes problems with a small residual, like Step 4 below. With a large residual every method picks up an extra κ² term, but QR and the SVD remain backward stable and are never worse than the normal equations.
 
-**Gradient descent.** Start anywhere and repeat w ← w − η∇L(w) with learning rate η. Because L is a quadratic with Hessian H = (2/n)AᵀA, the error after each step is multiplied by the matrix I − ηH. The iteration converges exactly when every eigenvalue of I − ηH lies strictly between −1 and 1, which means 0 < η < 2/λ_max(H). Even at the best learning rate, the slowest direction shrinks per step by a factor of about 1 − 2/κ(H), where κ(H) = λ_max/λ_min. With κ(H) = 10⁶, you need millions of steps. Features on different scales (metres and millimetres, counts and fractions) make κ(H) huge; standardizing each feature to mean 0 and standard deviation 1 usually brings it down. Correlated features keep it high even after scaling.
+Here κ(X) is the **condition number**, the ratio of X's largest to smallest singular value ([2.8](../../02-math-foundations/08-singular-value-decomposition/README.md)). Roughly, solving a system with condition number κ in double precision (about 16 significant digits) leaves about 16 − log₁₀κ correct digits. Forming XᵀX squares the condition number, because the singular values of XᵀX are the squares of those of X. QR avoids that: Q has orthonormal columns, so QᵀQ = I, and substituting X = QR into the normal equations gives RᵀR w = RᵀQᵀy, that is R w = Qᵀy, without ever forming XᵀX.
 
-Why bother with gradient descent when a closed form exists? For n in the millions and p in the thousands, or when data arrive in a stream, a few passes of (stochastic) gradient descent are cheaper than an exact solve. And for nearly every model after this one there is no closed form.
+**Gradient descent.** Start anywhere and repeat w ← w − η∇L(w) with learning rate η. Because L is a quadratic with Hessian H = (2/n)XᵀX, the error after each step is multiplied by the matrix I − ηH. The iteration converges exactly when every eigenvalue of I − ηH lies strictly between −1 and 1, which means 0 < η < 2/λ_max(H). Even at the best learning rate, the slowest direction shrinks per step by a factor of about 1 − 2/κ(H), where κ(H) = λ_max/λ_min. With κ(H) = 10⁶, you need millions of steps. Features on different scales (metres and millimetres, counts and fractions) make κ(H) huge; standardizing each feature to mean 0 and standard deviation 1 usually brings it down. Correlated features keep it high even after scaling.
+
+Why bother with gradient descent when a closed form exists? For n in the millions and d in the thousands, or when data arrive in a stream, a few passes of (stochastic) gradient descent are cheaper than an exact solve. And for nearly every model after this one there is no closed form.
 
 **Goodness of fit.** The **coefficient of determination** compares the model with predicting the mean:
 
@@ -90,7 +92,7 @@ R² = 1 − SS_res / SS_tot,   SS_res = Σ(yᵢ − ŷᵢ)²,   SS_tot = Σ(yᵢ
 
 R² = 1 is a perfect fit, R² = 0 is no better than the mean. On training data with an intercept R² lies in [0, 1]; on test data it can be negative.
 
-**Statistical assumptions.** Fitting needs none of them; trusting the coefficients does. If y = Aw + ε with errors that have mean zero, constant variance, and no correlation, the Gauss–Markov theorem says least squares has the smallest variance among unbiased linear estimators. Standard errors, confidence intervals, and p-values for the coefficients are in [3.12 Statistical inference for regression](../../03-probability-and-statistics/12-regression-inference/README.md).
+**Statistical assumptions.** Fitting needs none of them; trusting the coefficients does. If y = Xw + ε with errors that have mean zero, constant variance, and no correlation, the Gauss–Markov theorem says least squares has the smallest variance among unbiased linear estimators. Standard errors, confidence intervals, and p-values for the coefficients are in [3.12 Statistical inference for regression](../../03-probability-and-statistics/12-regression-inference/README.md).
 
 ## Build it
 
@@ -102,37 +104,37 @@ The code is in [`src/linreg_scratch.py`](src/linreg_scratch.py).
 import numpy as np
 from linreg_scratch import add_intercept, fit_normal_equations
 
-A = add_intercept(np.array([0.0, 1.0, 2.0]))     # columns: [1, x]
+X = add_intercept(np.array([0.0, 1.0, 2.0]))     # columns: [1, x]
 y = np.array([1.0, 3.0, 4.0])
-w = fit_normal_equations(A, y)
+w = fit_normal_equations(X, y)
 print("w0, w1 =", w.round(4))
-r = y - A @ w
-print("residuals:", r.round(4), "  max |A^T r| < 1e-12:", np.abs(A.T @ r).max() < 1e-12)
+r = y - X @ w
+print("residuals:", r.round(4), "  max |X^T r| < 1e-12:", np.abs(X.T @ r).max() < 1e-12)
 ```
 
 ```text
 w0, w1 = [1.1667 1.5   ]
-residuals: [-0.1667  0.3333 -0.1667]   max |A^T r| < 1e-12: True
+residuals: [-0.1667  0.3333 -0.1667]   max |X^T r| < 1e-12: True
 ```
 
 The intercept 7/6 and slope 3/2 match the hand calculation, and the residuals are orthogonal to both columns, as the geometry promised.
 
 ### Step 2: check the gradient numerically
 
-A derived gradient is a claim; a finite-difference check tests it. Nudge each weight by ±h and measure the change in the loss: (L(w + h·eⱼ) − L(w − h·eⱼ)) / 2h ≈ ∂L/∂wⱼ. We use the diabetes data that ships with scikit-learn: 442 patients, 10 standardized baseline measurements (age, sex, BMI, blood pressure, and six blood serum values), and a measure of disease progression one year later.
+A derived gradient is a claim; a finite-difference check tests it. Nudge each weight by ±h and measure the change in the loss: (L(w + h·eⱼ) − L(w − h·eⱼ)) / 2h ≈ ∂L/∂wⱼ. We use the diabetes data that ships with scikit-learn: 442 patients, 10 mean-centred, rescaled baseline measurements (age, sex, BMI, blood pressure, and six blood serum values), and a measure of disease progression one year later.
 
 ```python
 from sklearn.datasets import load_diabetes
 from linreg_scratch import mse_gradient, mse_loss
 
-X, y = load_diabetes(return_X_y=True)
-A = add_intercept(X)
-w = np.random.default_rng(0).normal(size=A.shape[1])    # any point will do
+X_raw, y = load_diabetes(return_X_y=True)
+X = add_intercept(X_raw)
+w = np.random.default_rng(0).normal(size=X.shape[1])    # any point will do
 
 h = 1e-6
-numeric = np.array([(mse_loss(A, y, w + h * e) - mse_loss(A, y, w - h * e)) / (2 * h)
+numeric = np.array([(mse_loss(X, y, w + h * e) - mse_loss(X, y, w - h * e)) / (2 * h)
                     for e in np.eye(len(w))])
-analytic = mse_gradient(A, y, w)
+analytic = mse_gradient(X, y, w)
 rel_err = np.abs(numeric - analytic).max() / np.abs(analytic).max()
 print(f"max relative difference: {rel_err:.0e}")
 ```
@@ -147,12 +149,12 @@ max relative difference: 2e-08
 from linreg_scratch import fit_lstsq, fit_qr, r2_score_scratch
 
 solvers = {"normal": fit_normal_equations, "qr": fit_qr, "lstsq": fit_lstsq}
-fits = {name: f(A, y) for name, f in solvers.items()}
+fits = {name: f(X, y) for name, f in solvers.items()}
 for name, w in fits.items():
-    print(f"{name:>6}: w[:4] = {w[:4].round(3)}, R^2 = {r2_score_scratch(y, A @ w):.4f}")
+    print(f"{name:>6}: w[:4] = {w[:4].round(3)}, R^2 = {r2_score_scratch(y, X @ w):.4f}")
 gap = max(np.abs(w - fits["qr"]).max() for w in fits.values())
 print("all solvers agree to 1e-8:", gap < 1e-8)
-print(f"cond(A) = {np.linalg.cond(A):.0f}, cond(A^T A) = {np.linalg.cond(A.T @ A):.0f}")
+print(f"cond(X) = {np.linalg.cond(X):.0f}, cond(X^T X) = {np.linalg.cond(X.T @ X):.0f}")
 ```
 
 ```text
@@ -160,10 +162,10 @@ normal: w[:4] = [ 152.133  -10.01  -239.816  519.846], R^2 = 0.5177
     qr: w[:4] = [ 152.133  -10.01  -239.816  519.846], R^2 = 0.5177
  lstsq: w[:4] = [ 152.133  -10.01  -239.816  519.846], R^2 = 0.5177
 all solvers agree to 1e-8: True
-cond(A) = 227, cond(A^T A) = 51631
+cond(X) = 227, cond(X^T X) = 51631
 ```
 
-The model explains about 52% of the variance of disease progression. With κ(A) = 227, even the squared condition number leaves more than ten good digits, so all three solvers agree.
+The model explains about 52% of the variance of disease progression. With κ(X) = 227, even the squared condition number leaves more than ten good digits, so all three solvers agree.
 
 ### Step 4: when the normal equations fail
 
@@ -188,7 +190,7 @@ normal: relative error 1.0e-03
  lstsq: relative error 5.5e-10
 ```
 
-The rule of thumb predicts it: κ ≈ 10⁷ leaves QR about 9 correct digits, while κ² ≈ 10¹⁴ leaves the normal equations about 2 or 3. Six or seven digits were lost just by forming VᵀV. This is why libraries never invert AᵀA.
+The rule of thumb predicts it: κ ≈ 10⁷ leaves QR about 9 correct digits, while κ² ≈ 10¹⁴ leaves the normal equations about 2 or 3. Six or seven digits were lost just by forming VᵀV. This is why libraries never invert XᵀX.
 
 ### Step 5: gradient descent and feature scaling
 
@@ -205,19 +207,19 @@ price = 50 + 2.0 * size + 10 * rooms + rng.normal(0, 20, n)
 X_house = np.column_stack([size, rooms])
 
 for name, Xs in [("raw", X_house), ("standardized", (X_house - X_house.mean(0)) / X_house.std(0))]:
-    A_h = add_intercept(Xs)
-    eig = np.linalg.eigvalsh(2 / n * A_h.T @ A_h)
-    best = mse_loss(A_h, price, fit_qr(A_h, price))
-    lr = 0.9 * max_stable_learning_rate(A_h)
-    _, hist = fit_gradient_descent(A_h, price, lr, n_iter=100_000)
+    X_h = add_intercept(Xs)
+    eig = np.linalg.eigvalsh(2 / n * X_h.T @ X_h)
+    best = mse_loss(X_h, price, fit_qr(X_h, price))
+    lr = 0.9 * max_stable_learning_rate(X_h)
+    _, hist = fit_gradient_descent(X_h, price, lr, n_iter=100_000)
     steps = next((i for i, l in enumerate(hist) if l - best < 1e-6 * best), None)
     print(f"{name:>12}: kappa(H) = {eig.max() / eig.min():>8.3g}, lr = {lr:.1e}, "
-          f"steps to within 1e-6 of optimum: {steps}")
+          f"steps to within 1e-6 (relative) of the optimum: {steps}")
 ```
 
 ```text
-         raw: kappa(H) = 2.51e+05, lr = 8.2e-05, steps to within 1e-6 of optimum: None
-standardized: kappa(H) =     1.14, lr = 8.5e-01, steps to within 1e-6 of optimum: 34
+         raw: kappa(H) = 2.51e+05, lr = 8.2e-05, steps to within 1e-6 (relative) of the optimum: None
+standardized: kappa(H) =     1.14, lr = 8.5e-01, steps to within 1e-6 (relative) of the optimum: 34
 ```
 
 Same data, same model, same algorithm. On raw features 100,000 steps are not enough; after standardizing, 34 steps are. The learning rate cannot fix it: it is already as large as stability allows, set by the steepest direction, while progress is limited by the flattest one.
@@ -225,10 +227,10 @@ Same data, same model, same algorithm. On raw features 100,000 steps are not eno
 Now step across the stability limit 2/λ_max:
 
 ```python
-A_s = add_intercept((X_house - X_house.mean(0)) / X_house.std(0))
-lr_max = max_stable_learning_rate(A_s)
+X_s = add_intercept((X_house - X_house.mean(0)) / X_house.std(0))
+lr_max = max_stable_learning_rate(X_s)
 for factor in (0.5, 0.99, 1.01):
-    _, hist = fit_gradient_descent(A_s, price, factor * lr_max, n_iter=200)
+    _, hist = fit_gradient_descent(X_s, price, factor * lr_max, n_iter=200)
     print(f"lr = {factor:.2f} x limit: loss after 0, 10, 200 steps = "
           f"{hist[0]:.0f}, {hist[10]:.0f}, {hist[-1]:.0f}")
 ```
@@ -252,15 +254,15 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import r2_score
 from linreg_scratch import LinearRegressionScratch
 
-sk = LinearRegression().fit(X, y)
+sk = LinearRegression().fit(X_raw, y)
 print("sklearn coef:", sk.coef_.round(1))
 for method in ("normal", "qr", "lstsq", "gd"):
-    ours = LinearRegressionScratch(method, n_iter=20_000).fit(X, y)
+    ours = LinearRegressionScratch(method, n_iter=20_000).fit(X_raw, y)
     diff = np.abs(ours.coef_ - sk.coef_).max()
     print(f"{method:>6}: max |coef diff| < 1e-8: {diff < 1e-8}, "
-          f"R^2 = {r2_score_scratch(y, ours.predict(X)):.6f}")
-print(f"sklearn R^2 = {r2_score(y, sk.predict(X)):.6f}")
-gd = LinearRegressionScratch("gd", n_iter=20_000).fit(X, y)
+          f"R^2 = {r2_score_scratch(y, ours.predict(X_raw)):.6f}")
+print(f"sklearn R^2 = {r2_score(y, sk.predict(X_raw)):.6f}")
+gd = LinearRegressionScratch("gd", n_iter=20_000).fit(X_raw, y)
 print("gradient descent steps used:", len(gd.loss_history_) - 1)
 ```
 
@@ -274,7 +276,7 @@ sklearn R^2 = 0.517748
 gradient descent steps used: 7168
 ```
 
-All four of our versions match scikit-learn, coefficients as large as 792 agreeing to better than 10⁻⁸ (in practice about 10⁻¹¹ for the exact solvers and 10⁻⁹ for gradient descent, which stops when its gradient is tiny but not zero). Gradient descent needs over 7,000 steps even though the diabetes features are already standardized: the serum measurements s1 and s2 have correlation about 0.9, which leaves κ(H) large. Scaling fixes different units, not correlated features.
+All four of our versions match scikit-learn, coefficients as large as 792 agreeing to better than 10⁻⁸ (in practice about 10⁻¹² for the exact solvers and 10⁻⁹ for gradient descent, which stops when its gradient is tiny but not zero). Gradient descent needs over 7,000 steps even after standardizing (which `method="gd"` does), because the serum measurements s1 and s2 have correlation about 0.9, which leaves κ(H) about 470. Scaling fixes different units, not correlated features.
 
 The coefficients themselves deserve caution. s1 gets −792 and s2 gets +477, opposite signs for two strongly correlated cholesterol measurements. That is what correlated inputs do to least squares: many very different weight vectors fit almost equally well, so individual weights are unstable. Chapter [6.4](../04-regularization/README.md) fixes this with regularization.
 
@@ -282,7 +284,7 @@ For very large data, `sklearn.linear_model.SGDRegressor` runs stochastic gradien
 
 ## Common mistakes
 
-- **Inverting AᵀA.** `np.linalg.inv(A.T @ A) @ A.T @ y` squares the condition number and is slower. Use `np.linalg.lstsq`, a QR solve, or a library estimator.
+- **Inverting XᵀX.** `np.linalg.inv(X.T @ X) @ X.T @ y` squares the condition number and is slower. Use `np.linalg.lstsq`, a QR solve, or a library estimator.
 - **Forgetting the intercept.** Without a column of ones the line is forced through the origin. scikit-learn adds it for you (`fit_intercept=True`); your own code must add it.
 - **Running gradient descent on unscaled features.** The symptom is a loss that falls quickly and then crawls, or diverges as soon as you raise the learning rate. Standardize first, and remember to transform test data with the *training* mean and standard deviation.
 - **Reading coefficients as importance.** A coefficient's size depends on the feature's units, and with correlated features individual coefficients are unstable, as s1 and s2 show. Compare standardized coefficients, and prefer the methods in [6.20](../20-interpretability/README.md) for importance.
@@ -290,10 +292,10 @@ For very large data, `sklearn.linear_model.SGDRegressor` runs stochastic gradien
 
 ## Summary
 
-- Linear regression predicts ŷ = Aw and minimizes the mean squared error L(w) = (1/n)‖y − Aw‖², a convex quadratic.
-- Its gradient is ∇L = (2/n)Aᵀ(Aw − y); setting it to zero gives the normal equations AᵀAw = Aᵀy, and the residual is orthogonal to the columns of A.
-- Solve with QR or the SVD, not with (AᵀA)⁻¹: forming AᵀA squares the condition number and can cost half the significant digits.
-- Gradient descent converges for 0 < η < 2/λ_max of the Hessian (2/n)AᵀA, at a speed set by its condition number; standardizing features is what makes it fast.
+- Linear regression predicts ŷ = Xw and minimizes the mean squared error L(w) = (1/n)‖y − Xw‖², a convex quadratic.
+- Its gradient is ∇L = (2/n)Xᵀ(Xw − y); setting it to zero gives the normal equations XᵀXw = Xᵀy, and the residual is orthogonal to the columns of X.
+- Solve with QR or the SVD, not with (XᵀX)⁻¹: forming XᵀX squares the condition number and can cost half the significant digits.
+- Gradient descent converges for 0 < η < 2/λ_max of the Hessian (2/n)XᵀX, at a speed set by its condition number; standardizing features is what makes it fast.
 - R² = 1 − SS_res/SS_tot measures fit against the mean; only held-out R² measures generalization.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).

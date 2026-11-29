@@ -1,6 +1,6 @@
 # 6.9 Naive Bayes
 
-> Track: **Deep** · Time: ~80 min · Prerequisites: [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md), [3.9 Estimation: MLE and MAP](../../03-probability-and-statistics/09-mle-and-map/README.md), [6.5 Logistic regression](../05-logistic-regression/README.md), [6.7 Cross-validation and hyperparameter tuning](../07-cross-validation-and-tuning/README.md)
+> Track: **Deep** · Time: ~80 min · Prerequisites: [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md), [3.9 Estimation: MLE and MAP](../../03-probability-and-statistics/09-mle-and-map/README.md), [3.13 Bayesian inference](../../03-probability-and-statistics/13-bayesian-inference/README.md), [6.5 Logistic regression](../05-logistic-regression/README.md), [6.7 Cross-validation and hyperparameter tuning](../07-cross-validation-and-tuning/README.md)
 >
 > You will be able to: derive and implement Gaussian, multinomial and Bernoulli naive Bayes with log-space arithmetic and additive smoothing, match scikit-learn to rounding error, explain why the classifier can be accurate while its probabilities are not, and say when it loses to logistic regression.
 
@@ -422,7 +422,7 @@ Every probability agrees to floating-point rounding. A few practical notes on sc
 - Gaussian NB uses per-class means and variances; multinomial NB uses smoothed word frequencies θ_cj = (n_cj + α)/(N_c + αV); Bernoulli NB models presence and absence. All fit in one pass by counting.
 - Additive smoothing (α = 1 is Laplace) is the posterior mean under a Dirichlet prior and prevents zero probabilities from vetoing a class.
 - Always compute in log space and normalize with log-sum-exp.
-- NB is a generative linear (multinomial, shared-variance Gaussian) or quadratic (Gaussian) classifier. It is data-efficient and often accurate, but correlated features make its probabilities overconfident and cap its accuracy below that of logistic regression on large data.
+- NB is a generative classifier: multinomial, Bernoulli and shared-variance Gaussian NB are linear; Gaussian NB with class-specific variances is quadratic. It is data-efficient and often accurate, but with correlated features its probabilities are overconfident, and logistic regression usually overtakes it once data are plentiful.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

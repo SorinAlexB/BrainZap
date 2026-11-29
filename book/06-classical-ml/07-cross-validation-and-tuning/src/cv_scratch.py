@@ -87,15 +87,15 @@ def summarize(scores) -> tuple[float, float]:
     return float(s.mean()), float(s.std(ddof=1) / math.sqrt(len(s)))
 
 
-def loocv_mse_linear(X, y) -> float:
+def loocv_mse_linear(X_raw, y) -> float:
     """Leave-one-out MSE of least squares with an intercept, from a single fit.
 
     CV(n) = mean(((y_i - yhat_i) / (1 - h_ii))^2), where h_ii are the diagonal
-    entries of the hat matrix H = A (A^T A)^-1 A^T and A = [1, X].
+    entries of the hat matrix H = X (X^T X)^-1 X^T of the design matrix X = [1, X_raw].
     """
-    X, y = np.asarray(X, float), np.asarray(y, float)
-    A = np.column_stack([np.ones(len(X)), X])
-    Q, _ = np.linalg.qr(A)                     # H = Q Q^T, so h_ii = squared row norms of Q
+    X_raw, y = np.asarray(X_raw, float), np.asarray(y, float)
+    X = np.column_stack([np.ones(len(X_raw)), X_raw])
+    Q, _ = np.linalg.qr(X)                     # H = Q Q^T, so h_ii = squared row norms of Q
     h = np.sum(Q * Q, axis=1)
     resid = y - Q @ (Q.T @ y)
     return float(np.mean((resid / (1 - h)) ** 2))

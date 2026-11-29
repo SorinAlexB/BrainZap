@@ -13,21 +13,21 @@ quiz:
     answer: 2
     why: "The objective is 0.5 ||w||^2 + C * sum of log-losses, so a small C makes the penalty relatively large."
   - q: "Your training data are perfectly separable by a hyperplane and you fit without a penalty. What happens?"
-    choices: ["The weights grow without bound and the log-likelihood never attains its supremum", "The fit converges to the maximum-margin weights", "The loss gets stuck at log 2", "Newton's method converges in one step"]
+    choices: ["The weights grow without bound", "The fit converges to the maximum-margin weights", "The loss gets stuck at log 2", "Newton's method converges in one step"]
     answer: 0
     why: "Scaling a separating w up always lowers the loss toward 0, so no finite minimizer exists. Only the direction converges. Adding an L2 penalty restores a unique finite solution."
   - q: "Why compute the log-loss as logaddexp(0, z) - y*z instead of -log(sigmoid(z))?"
-    choices: ["It is a different loss", "It is faster to differentiate", "For large |z|, sigmoid(z) rounds to exactly 0 or 1 and the log becomes infinite", "It removes the need for an intercept"]
+    choices: ["It is a different loss function", "It is faster to differentiate", "It avoids log(0) for large |z|", "It removes the need for an intercept"]
     answer: 2
-    why: "The two are equal in exact arithmetic, but in floating point sigmoid(-800) is 0 and -log(0) is infinite; the logaddexp form returns 800."
+    why: "For large |z|, sigmoid(z) rounds to exactly 0 or 1 and the log becomes infinite. The two are equal in exact arithmetic, but in floating point sigmoid(-800) is 0 and -log(0) is infinite; the logaddexp form returns 800."
   - q: "Why is the logistic-regression negative log-likelihood convex?"
-    choices: ["The sigmoid is convex", "It is a quadratic", "Because the data are standardized", "Its Hessian X^T diag(p(1-p)) X is positive semidefinite"]
+    choices: ["The sigmoid is convex", "It is a quadratic function", "The data are standardized", "Its Hessian is positive semidefinite"]
     answer: 3
-    why: "All weights p(1-p) are positive, so v^T H v = sum_i p_i(1-p_i)(x_i^T v)^2 >= 0. The sigmoid itself is neither convex nor concave."
+    why: "The Hessian is X^T diag(p(1-p)) X. All weights p(1-p) are positive, so v^T H v = sum_i p_i(1-p_i)(x_i^T v)^2 >= 0. The sigmoid itself is neither convex nor concave."
   - q: "Newton's method for logistic regression is also called iteratively reweighted least squares because..."
-    choices: ["It refits on resampled data", "Each step solves a weighted least-squares problem with weights p(1-p) and a working response", "It reweights classes by frequency", "It is least squares on the labels"]
+    choices: ["It refits on resampled data", "Each step is a weighted least-squares solve", "It reweights the classes by frequency", "It runs least squares on the labels"]
     answer: 1
-    why: "Rearranging theta - H^{-1} g gives (X^T S X) theta_new = X^T S z with z = X theta + S^{-1}(y - p)."
+    why: "The weights are p(1-p) and the working response is z. Rearranging theta - H^{-1} g gives (X^T S X) theta_new = X^T S z with z = X theta + S^{-1}(y - p)."
 cards:
   - front: "Logistic regression model"
     back: "P(y=1 | x) = sigmoid(w^T x + b); the log-odds are linear in x."

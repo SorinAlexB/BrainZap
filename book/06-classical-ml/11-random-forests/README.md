@@ -4,7 +4,7 @@
 >
 > You will be able to: explain why averaging many trees lowers variance and why decorrelating them matters, implement bagging and a random forest from scratch with out-of-bag error, decompose an ensemble's error into tree error and correlation, and tune scikit-learn's forests with OOB scores.
 
-**Origin.** Leo Breiman introduced bagging ("bootstrap aggregating") in 1996: fit the same model on many bootstrap resamples and average. Ho (1995) and Amit and Geman (1997) grew trees on random subsets of features. Breiman's 2001 paper *Random Forests* combined bootstrap samples with a fresh random feature subset at every split, introduced out-of-bag error estimates and permutation importance, and gave the theory linking forest error to the strength and correlation of its trees ([references](#references)).
+**Origin.** Leo Breiman introduced bagging ("bootstrap aggregating") in 1996: fit the same model on many bootstrap resamples and average. Ho (1995) and Amit and Geman (1997) grew trees on random subsets of features. Breiman's 2001 paper *Random Forests* combined bootstrap samples with a fresh random feature subset at every split, used out-of-bag estimates (which Breiman had proposed for bagging in 1996) and permutation importance, and gave the theory linking forest error to the strength and correlation of its trees ([references](#references)).
 
 ## Why this matters
 
@@ -203,7 +203,7 @@ random forest: OOB accuracy 0.960, test accuracy 0.936
 trees per OOB prediction: min 23, mean 36.6, max 49 (of 100)
 ```
 
-The OOB accuracies, computed from the 398 training rows alone, are within two or three points of the test accuracies, and each OOB prediction averaged about 37 trees, as the bootstrap arithmetic says. OOB accuracy is an estimate with its own noise (here it is a little optimistic), as good as one round of cross-validation and free.
+The OOB accuracies, computed from the 398 training rows alone, are within two or three points of the test accuracies, and each OOB prediction averaged about 37 trees, as the bootstrap arithmetic says. OOB accuracy is an estimate with its own noise (here it is a little optimistic), comparable to a cross-validation estimate, at no extra fitting cost.
 
 ### Step 5: choosing max_features with OOB
 

@@ -9,33 +9,33 @@ quiz:
     answer: 2
     why: "Var = rho*sigma^2 + (1 - rho)*sigma^2/B. The second term vanishes with B, but the first does not: more trees cannot remove variance the trees share. Only lower correlation can."
   - q: "What does averaging many bootstrap-trained trees change in the expected prediction at a point x, compared with a single such tree?"
-    choices: ["It lowers the bias", "Nothing: the expectation is the same, only the variance falls", "It raises the bias", "It removes the irreducible noise"]
+    choices: ["It lowers the bias", "Nothing; only the variance falls", "It raises the bias", "It removes the irreducible noise"]
     answer: 1
-    why: "The average of B identically distributed trees has the same expected value as one tree. Bagging therefore helps models with low bias and high variance, like deep trees, and does little for a stable model."
+    why: "The expectation is the same. The average of B identically distributed trees has the same expected value as one tree. Bagging therefore helps models with low bias and high variance, like deep trees, and does little for a stable model."
   - q: "What is the one change that turns bagged trees into a random forest?"
-    choices: ["Each split considers only a random subset of the features", "Trees are pruned", "Trees are fit on the residuals of the previous tree", "The bootstrap is replaced by a train/test split"]
+    choices: ["Random feature subsets at each split", "Every tree is pruned afterwards", "Each tree fits the previous trees' residuals", "A train/test split replaces the bootstrap"]
     answer: 0
-    why: "Drawing m of the p features afresh at every node makes the trees less alike (lower correlation) at the price of slightly weaker single trees. Fitting residuals is boosting, not bagging."
+    why: "Each split considers only a random subset of the features. Drawing m of the p features afresh at every node makes the trees less alike (lower correlation) at the price of slightly weaker single trees. Fitting residuals is boosting, not bagging."
   - q: "Setting max_features equal to the total number of features in a random forest gives what?"
     choices: ["Extremely randomized trees", "A single tree", "Gradient boosting", "Plain bagging of trees"]
     answer: 3
     why: "With every feature available at each split, only the bootstrap randomizes the trees. That is bagging."
   - q: "A row is out of bag for 38 of the 100 trees in your forest. How is its OOB prediction made?"
-    choices: ["From all 100 trees", "From the 62 trees that saw it", "From a single randomly chosen tree", "From those 38 trees only, which never saw the row"]
+    choices: ["From all 100 trees", "From the 62 trees that saw it", "From one randomly chosen tree", "From those 38 trees only"]
     answer: 3
-    why: "Only trees that did not train on the row give an honest prediction for it. Aggregated over all rows, this estimates test error without a validation set."
+    why: "The 38 trees never saw the row. Only trees that did not train on the row give an honest prediction for it. Aggregated over all rows, this estimates test error without a validation set."
   - q: "A forest is fit on records of patients, each patient having several rows. Why can the OOB score mislead?"
-    choices: ["Rows of the same patient land in-bag for some trees and OOB for others, so OOB rows have near-copies in the training data", "OOB scores are always pessimistic", "Trees cannot handle repeated rows", "OOB needs at least 1000 trees"]
+    choices: ["Rows of one patient are in-bag and OOB at once", "OOB scores are always pessimistic", "Trees cannot handle repeated rows", "OOB needs at least 1000 trees"]
     answer: 0
-    why: "Bootstrapping resamples rows independently, so leakage between rows of one group inflates the score exactly like random K-fold does. Use group-aware validation."
+    why: "Rows of the same patient land in-bag for some trees and OOB for others, so OOB rows have near-copies in the training data. Bootstrapping resamples rows independently, so leakage between rows of one group inflates the score exactly like random K-fold does. Use group-aware validation."
   - q: "You raise n_estimators from 100 to 1000. What happens to the forest's expected generalization error?"
-    choices: ["It rises, because the forest overfits", "It falls by a factor of 10", "It stays about the same or improves slightly, and training time grows", "It falls to zero"]
+    choices: ["It rises, because the forest overfits", "It falls by a factor of 10", "About the same; only time grows", "It falls to zero"]
     answer: 2
-    why: "The forest's error converges as trees are added; it does not overfit through B. Extra trees only reduce the second term of the variance formula, which is already small."
+    why: "It stays about the same or improves slightly. The forest's error converges as trees are added; it does not overfit through B. Extra trees only reduce the second term of the variance formula, which is already small."
   - q: "Why can a random forest not predict a value beyond the range of its training targets?"
-    choices: ["It clips predictions by design", "Every leaf predicts an average of training targets, and an average of averages stays within the range", "Trees need scaled targets", "The bootstrap removes extreme rows"]
+    choices: ["It clips predictions by design", "Each leaf averages training targets", "Trees need scaled targets first", "The bootstrap removes extreme rows"]
     answer: 1
-    why: "Each tree predicts a constant per leaf equal to the mean of training targets, so every prediction lies between the smallest and largest target. A linear model can extrapolate; a forest cannot."
+    why: "An average of averages stays within the range. Each tree predicts a constant per leaf equal to the mean of training targets, so every prediction lies between the smallest and largest target. A linear model can extrapolate; a forest cannot."
 cards:
   - front: "Bagging"
     back: "Bootstrap aggregating: fit the same model on B bootstrap resamples and average (regression) or average probabilities / vote (classification). Reduces variance, leaves bias unchanged."

@@ -183,7 +183,7 @@ Three different computations, one number: a random fraud case gets a higher scor
 
 ### Step 4: precision-recall and a metric disagreement
 
-A second model, Gaussian naive Bayes ([6.9](../09-naive-bayes/README.md)), on the same split:
+A second model, Gaussian naive Bayes ([6.9](../09-naive-bayes/README.md)), assumes the features are independent within each class and fits a Gaussian to each; you do not need its details here. It gives a second set of scores on the same split:
 
 ```python
 from sklearn.naive_bayes import GaussianNB
@@ -191,17 +191,19 @@ from metrics_scratch import average_precision_scratch
 
 q = GaussianNB().fit(X_tr, y_tr).predict_proba(X_te)[:, 1]
 for name, s in [("logistic", p), ("naive Bayes", q)]:
-    print(f"{name:>11}: ROC-AUC {roc_auc_rank(y_te, s):.3f}, average precision {average_precision_scratch(y_te, s):.3f}")
+    top = np.argsort(-s)[:50]      # the 50 highest-scored cases
+    print(f"{name:>11}: ROC-AUC {roc_auc_rank(y_te, s):.3f}, average precision {average_precision_scratch(y_te, s):.3f}, "
+          f"precision@50 {y_te[top].mean():.2f}")
 print(f"random scores would give AP about {y_te.mean():.3f}")
 ```
 
 ```text
-   logistic: ROC-AUC 0.849, average precision 0.475
-naive Bayes: ROC-AUC 0.744, average precision 0.527
+   logistic: ROC-AUC 0.849, average precision 0.475, precision@50 0.82
+naive Bayes: ROC-AUC 0.744, average precision 0.527, precision@50 1.00
 random scores would give AP about 0.055
 ```
 
-The metrics disagree. Logistic regression ranks better overall (ROC-AUC), but naive Bayes is better at the very top of the ranking, where precision is computed over few flagged cases, so it wins on AP. If your team can only review the 50 highest-scored cases a day, the top of the ranking is what matters and AP is the better guide; if you need a good ranking everywhere, ROC-AUC is. Decide which question you are asking before you compare.
+The metrics disagree. Logistic regression ranks better overall (ROC-AUC), but naive Bayes is better at the very top of the ranking: all of its 50 highest-scored cases are real fraud (precision@50 1.00 against 0.82). Average precision weights the top of the ranking heavily, so it wins on AP. If your team can only review the 50 highest-scored cases a day, the top of the ranking is what matters and AP is the better guide; if you need a good ranking everywhere, ROC-AUC is. Decide which question you are asking before you compare.
 
 ### Step 5: are the probabilities honest?
 

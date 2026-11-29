@@ -7,11 +7,11 @@ well, and the penalty w_A^2 + w_B^2 for a fixed sum is smallest when
 w_A = w_B, so ridge splits the weight equally.
 
 Exercise 2 (derivation). If X^T X = n I (orthogonal columns, each with
-||x_j||^2 = n), the lasso objective separates into p one-dimensional problems
+||x_j||^2 = n), the lasso objective separates into d one-dimensional problems
 (1/2) w_j^2 - rho_j w_j + alpha |w_j| with rho_j = x_j^T y / n, whose solution is
 S(rho_j, alpha). Ridge in scikit-learn's scaling gives x_j^T y / (n + alpha).
 
-Exercise 4 (answers). df(0) = p = 10 (the rank of X): plain least squares.
+Exercise 4 (answers). df(0) = d = 10 (the rank of X): plain least squares.
 Each term d^2 / (d^2 + alpha) falls as alpha grows, so df falls toward 0. On
 the standardized diabetes data df = 5 at alpha of about 253.
 

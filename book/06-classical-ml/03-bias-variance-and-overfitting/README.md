@@ -139,7 +139,7 @@ This is the trade-off in numbers. Bias² falls from 0.54 (a flat line through a 
 
 ### Step 4: what training error shows, and what it hides
 
-The same sweep from the point of view of someone with one data set: average training MSE against average test MSE.
+The same sweep from the point of view of someone with one data set: average training MSE against average test MSE (training error uses all 30 points; test error uses the interior [0.05, 0.95] as in Step 3).
 
 ```python
 from bias_variance import train_and_test_error
@@ -243,7 +243,7 @@ degree 9: n = [20, 50, 100, 200, 400]
   validation MSE [0.815, 0.143, 0.094, 0.085, 0.083]
 ```
 
-Degree 1: the curves meet by n = 50 at about 0.25, far above σ² = 0.09. More data will not help; a better model will. Degree 9: a large gap at small n that closes as n grows, both curves approaching 0.09. This model was data-starved, not wrong.
+Degree 1: the curves are within 0.02 of each other from n = 50 and settle near 0.25, far above σ² = 0.09. (At n = 20 the training error is even above the validation error: with 20 points both are noisy, and a line can be unlucky on its own small sample.) More data will not help; a better model will. Degree 9: a large gap at small n that closes as n grows, both curves approaching 0.09. This model was data-starved, not wrong.
 
 ## Common mistakes
 

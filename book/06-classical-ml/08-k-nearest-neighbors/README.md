@@ -339,7 +339,7 @@ When to reach for kNN in practice:
 - **Choosing k on training accuracy.** With k = 1 (or any k with distance weights) training accuracy is 100%. Use cross-validation.
 - **Feeding it every column.** Irrelevant features add noise to every distance, and the curse of dimensionality removes what signal is left. Select features or reduce dimension first.
 - **Forgetting that prediction is the slow part.** Fitting is instant, but each prediction scans the training set. A model that cross-validates quickly on 10,000 rows can be far too slow on 10 million in production.
-- **Even k for two classes.** Votes can tie; scikit-learn then picks the smaller class label, a silent bias. Prefer odd k or distance weights.
+- **Even k for two classes.** Votes can tie; scikit-learn then picks the first class in `classes_` (sorted order), a silent bias. Prefer odd k or distance weights.
 
 ## Summary
 

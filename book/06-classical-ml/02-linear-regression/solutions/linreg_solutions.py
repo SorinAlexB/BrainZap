@@ -2,10 +2,10 @@
 
 Exercise 1 (written). L(w) = (1/n) sum_i (a_i^T w - y_i)^2. By the chain rule,
 dL/dw_j = (1/n) sum_i 2 (a_i^T w - y_i) a_ij, which stacked over j is
-(2/n) A^T (A w - y). At the optimum A^T r = 0 for the residual r = y - A w.
-The first column of A is all ones, so its row of A^T r = 0 says sum_i r_i = 0.
+(2/n) X^T (X w - y). At the optimum X^T r = 0 for the residual r = y - X w.
+The first column of X is all ones, so its row of X^T r = 0 says sum_i r_i = 0.
 
-Exercise 4 (written). With a duplicated column, A^T A is singular, so the
+Exercise 4 (written). With a duplicated column, X^T X is singular, so the
 normal equations have infinitely many solutions: any w whose two duplicated
 weights have the same sum gives the same predictions. lstsq returns the one
 with the smallest norm, which splits the weight equally between the copies.
@@ -15,10 +15,10 @@ from __future__ import annotations
 import numpy as np
 
 
-def residual_sum(A: np.ndarray, y: np.ndarray) -> float:
-    """Exercise 1: sum of least-squares residuals (zero when A has a ones column)."""
-    w, *_ = np.linalg.lstsq(A, y, rcond=None)
-    return float(np.sum(y - A @ w))
+def residual_sum(X: np.ndarray, y: np.ndarray) -> float:
+    """Exercise 1: sum of least-squares residuals (zero when X has a ones column)."""
+    w, *_ = np.linalg.lstsq(X, y, rcond=None)
+    return float(np.sum(y - X @ w))
 
 
 def simple_regression(x: np.ndarray, y: np.ndarray) -> tuple[float, float]:
@@ -29,7 +29,7 @@ def simple_regression(x: np.ndarray, y: np.ndarray) -> tuple[float, float]:
     return float(y.mean() - slope * x.mean()), slope
 
 
-def fit_minibatch_sgd(A: np.ndarray, y: np.ndarray, lr: float, epochs: int = 50,
+def fit_minibatch_sgd(X: np.ndarray, y: np.ndarray, lr: float, epochs: int = 50,
                       batch_size: int = 16, seed: int = 0) -> np.ndarray:
     """Exercise 3: mini-batch stochastic gradient descent on the MSE.
 
@@ -38,35 +38,35 @@ def fit_minibatch_sgd(A: np.ndarray, y: np.ndarray, lr: float, epochs: int = 50,
     as lr / (1 + epoch) so the noise of the batch gradients averages out.
     """
     rng = np.random.default_rng(seed)
-    n, p = A.shape
-    w = np.zeros(p)
+    n, d = X.shape
+    w = np.zeros(d)
     for epoch in range(epochs):
         step = lr / (1 + epoch)
         for batch in np.array_split(rng.permutation(n), max(1, n // batch_size)):
-            Ab, yb = A[batch], y[batch]
-            w -= step * 2.0 / len(batch) * (Ab.T @ (Ab @ w - yb))
+            Xb, yb = X[batch], y[batch]
+            w -= step * 2.0 / len(batch) * (Xb.T @ (Xb @ w - yb))
     return w
 
 
-def min_norm_solution(A: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Exercise 4: the minimum-norm least-squares solution, w = pinv(A) y."""
-    return np.linalg.pinv(A) @ y
+def min_norm_solution(X: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Exercise 4: the minimum-norm least-squares solution, w = pinv(X) y."""
+    return np.linalg.pinv(X) @ y
 
 
-def householder_qr(A: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def householder_qr(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Exercise 5: thin QR decomposition by Householder reflections.
 
     For each column k, a reflection H = I - 2 v v^T / (v^T v) maps the part of
     column k on and below the diagonal onto a multiple of e_1, zeroing the
     entries below the diagonal. The product of the reflections is Q.
-    Returns Q with shape (n, p) and orthonormal columns, and upper-triangular R (p, p).
+    Returns Q with shape (n, d) and orthonormal columns, and upper-triangular R (d, d).
     """
-    R = np.array(A, dtype=float)
-    n, p = R.shape
-    if n < p:
+    R = np.array(X, dtype=float)
+    n, d = R.shape
+    if n < d:
         raise ValueError("need at least as many rows as columns")
     Q = np.eye(n)
-    for k in range(p):
+    for k in range(d):
         x = R[k:, k]
         v = x.copy()
         # Add the norm with the sign of x[0] to avoid cancellation.
@@ -76,4 +76,4 @@ def householder_qr(A: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
             continue
         R[k:, :] -= np.outer(v, 2.0 * (v @ R[k:, :]) / vv)
         Q[:, k:] -= np.outer(Q[:, k:] @ v, 2.0 * v / vv)
-    return Q[:, :p], np.triu(R[:p, :])
+    return Q[:, :d], np.triu(R[:d, :])
