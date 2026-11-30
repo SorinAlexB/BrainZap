@@ -36,6 +36,11 @@ quiz:
     choices: ["It is always more accurate than the in-fold version on the training rows", "It uses every other row as a neighbour", "It was computed from a kNN that never saw that row's label", "It does not depend on k"]
     answer: 2
     why: "Each row is scored by a model fitted on the other folds, so its own label cannot leak into its feature; the cost is slightly less data per vote, not extra accuracy."
+  - q: "The true relation is a gentle curve in one feature, plus 20 pure-noise features, with 100 training rows. Which model is likely to have lower test error?"
+    choices: ["kNN with the best k, because it assumes no shape", "Linear regression, because the noise features inflate kNN's distances and variance more than they hurt a line", "Both are equal, since the signal is in one feature", "Neither can work with 21 features and 100 rows"]
+    answer: 1
+    why: "Noise features distort every distance, so the neighbours stop being similar in the one feature that matters. Linear regression gives each noise feature a small coefficient, a modest price in variance."
+
 cards:
   - front: "kNN classification rule"
     back: "Find the k training points closest to x; predict the majority class, with p-hat(c|x) = share of class c among them."
@@ -53,3 +58,5 @@ cards:
     back: "Each neighbor votes with weight 1/distance; a query equal to a training point gets that point's label. Training accuracy is then always 100%."
   - front: "kNN as a feature (stacking)"
     back: "Use out-of-fold kNN class probabilities as an extra column for another model; in-fold values leak each row's own label. sklearn: StackingClassifier(cv=5, passthrough=True)."
+  - front: "Linear regression versus kNN"
+    back: "Linear truth: OLS wins (low variance, no bias). Curved truth: kNN wins if p is small. Many irrelevant features: kNN's variance and distance noise grow fast, and OLS wins again."

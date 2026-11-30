@@ -32,6 +32,19 @@ quiz:
     choices: ["12! = 479,001,600, all orderings of the pooled values", "6! x 6! = 518,400, the orderings inside each group", "924, which is C(12, 6)", "2^12 = 4,096, the assignments to two labels"]
     answer: 2
     why: "Only which values land in the first group matters, not their order: C(12, 6) = 924. Counting assignments to two labels (4,096) would allow groups of unequal sizes, which the design does not."
+  - q: "Holm's step-down procedure and Bonferroni both control the family-wise error rate under any dependence. What separates them?"
+    choices: ["Holm compares sorted p-values with looser and looser cut-offs and never rejects fewer hypotheses", "Holm needs independent tests while Bonferroni does not", "Holm controls the false discovery rate instead of the family-wise rate", "Holm rejects fewer hypotheses because it compares against every p-value"]
+    answer: 0
+    why: "The smallest p-value faces alpha/m and each later one a larger cut-off alpha/(m - j + 1), so Holm rejects everything Bonferroni does, and sometimes more, with the same guarantee."
+  - q: "You looked at four group means and then tested the contrast 'best group versus the rest'. Why is the plain t-test wrong?"
+    choices: ["The contrast has weights that do not sum to one", "The test should have used the median of each group instead of the mean", "The contrast was picked by the data, so the test hides a search over many contrasts and rejects too often", "A contrast needs equal group sizes before a t-test applies"]
+    answer: 2
+    why: "Choosing the most promising contrast after seeing the data is a form of multiple testing. Scheffe's critical value (k-1)F covers every possible contrast, so the false-alarm rate stays at or below alpha however the contrast was chosen."
+  - q: "In the permutation estimate of the FDR at threshold c, what does the numerator estimate?"
+    choices: ["The number of true effects among the rejections", "The expected number of rejections that occur when every null hypothesis is true", "The p-value of the smallest statistic", "The power of the test at threshold c"]
+    answer: 1
+    why: "The labels are shuffled so every null holds; the average number of permuted statistics beyond c per shuffle estimates the false rejections at that threshold. Dividing by the actual number of rejections gives the estimated false discovery share."
+
 cards:
   - front: "p-value (definition)"
     back: "The probability, computed assuming H0 and the model's assumptions, of a test statistic at least as extreme as the one observed."
@@ -55,3 +68,9 @@ cards:
     back: "Enumerate all C(n1 + n2, n1) relabelings; p = share with a statistic at least as extreme as observed. No Monte Carlo error; level never above alpha."
   - front: "Pooled bootstrap permutation test"
     back: "Draw both groups with replacement from the pooled data; it also models sampling of subjects, not only random assignment."
+  - front: "Holm step-down procedure"
+    back: "Sort p-values; reject p_(j) while p_(j) <= alpha/(m - j + 1), stop at the first failure. Controls FWER under any dependence; rejects at least what Bonferroni does."
+  - front: "Scheffe's method for contrasts"
+    back: "Reject a contrast when t^2 > (k - 1) F_(k-1, n-k, alpha). Valid for all contrasts, even ones chosen after seeing the data; more conservative than Tukey for pairs."
+  - front: "Resampling estimate of the FDR"
+    back: "FDR_hat(c) = [#{|T*| >= c} / B] / #{|T| >= c}, with T* from B label permutations pooled over all m features; pick the smallest c with FDR_hat <= q."

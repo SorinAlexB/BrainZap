@@ -36,6 +36,23 @@ quiz:
     choices: ["Gower distances can be negative", "It needs coordinates to average into centres, and a distance matrix has none", "Gower distance only works with two clusters", "k-means requires categorical features only"]
     answer: 1
     why: "k-means recomputes each centre as the mean of its members' coordinates; a precomputed matrix gives only pairwise distances, so use hierarchical clustering, DBSCAN or k-medoids instead."
+  - q: "Two leaves sit side by side at the bottom of a dendrogram. What does that tell you about their similarity?"
+    choices: ["Nothing by itself: read the height at which their branches first join", "They are the most similar pair of observations in the data set", "They are more similar than any two leaves that are far apart in the drawing", "They belong to the same cluster at every cut height"]
+    answer: 0
+    why: "Branches can be swapped at every merge without changing the tree, so horizontal neighbourhood is an accident of the drawing. The fusion height is the dissimilarity at which the two leaves first fall into one cluster."
+  - q: "What is an inversion in a dendrogram, and which linkage can produce one?"
+    choices: ["A merge at a lower height than an earlier merge it contains, possible with centroid linkage", "A merge at a higher height than the next one, possible with single linkage", "Two clusters of equal size joined at the same height, possible with Ward linkage", "A leaf placed between two others, possible with complete linkage"]
+    answer: 0
+    why: "After merging, the centroid of the new cluster can lie closer to a third cluster than the two merged clusters were to each other. Single, complete, average and Ward linkage have the property that merge heights never decrease."
+  - q: "You cluster shoppers' basket counts and want groups with the same preferences regardless of how much they buy. Which dissimilarity fits?"
+    choices: ["Euclidean distance between the raw count vectors", "Manhattan distance between the raw count vectors", "One minus the correlation between two shoppers' count profiles", "Euclidean distance after dividing every profile by the grand mean"]
+    answer: 2
+    why: "Correlation is unchanged when a profile is multiplied by a constant, so a heavy and a light shopper with the same shape are close. Euclidean and Manhattan distances grow with volume, and a single grand mean does not rescale each shopper separately."
+  - q: "Subsample stability gives a mean ARI of 0.98 at k = 2 and 0.97 at k = 3 on the same data. What is the safest reading?"
+    choices: ["k = 2 is correct because it has the highest stability", "Neither is valid because stability must be exactly 1", "k = 3 is correct because larger k always explains more", "Both are stable, so choose between them using other evidence such as the silhouette and domain knowledge"]
+    answer: 3
+    why: "Stability is necessary rather than sufficient: a coarse clustering can be stable simply because the data have a clear top-level split. A difference of 0.01 is within noise, and stability does not say which level of structure you care about."
+
 cards:
   - front: "k-means objective (inertia)"
     back: "J = sum_i ||x_i - mu_c(i)||^2, the within-cluster sum of squared distances."
@@ -55,3 +72,11 @@ cards:
     back: "Mean over features of |xi - xj| / range (numeric) or 0/1 mismatch (categorical), optionally weighted; values in [0, 1]. Works with any distance-matrix clusterer."
   - front: "Tiny cluster warning"
     back: "A cluster with 1-2% of the rows is often outliers that took a whole k-means centre; check sizes before naming clusters."
+  - front: "How to read a dendrogram"
+    back: "By the height at which two leaves first join. Horizontal neighbours in the drawing can be swapped and mean nothing."
+  - front: "Inversion (centroid linkage)"
+    back: "A merge happening at a lower height than an earlier merge it contains; centroid and median linkage can do this, single, complete, average and Ward cannot."
+  - front: "Correlation-based dissimilarity"
+    back: "d = 1 - corr(x_i, x_j) over the features: clusters by profile shape and ignores each observation's overall level and scale."
+  - front: "Subsample stability of a clustering"
+    back: "Cluster many random 80% subsamples and average the adjusted Rand index against the full-data clustering; a high value is necessary, not sufficient, for a real k."

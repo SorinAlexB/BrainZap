@@ -407,6 +407,51 @@ sorted, no shuffle: val loss 0.577  val acc 0.821   mean |loss jump| between ste
 
 Symptom: a jagged training loss that jumps between steps (each batch is a different class) and worse validation results at the same step count. The `DataLoader(..., shuffle=True)` flag, or a `randperm` each epoch, is the whole cure.
 
+### Step 7: is a network worth it here?
+
+Debugging a network is pointless if a much simpler model would do. On a small table of numbers, the honest comparison is easy to run. We use the diabetes data (442 patients, 10 measurements, a disease-progression score as the target), a 25% test split, and three models:
+
+- OLS on the standardized inputs (11 parameters).
+- A lasso whose penalty is chosen by 5-fold cross-validation ([6.4](../../06-classical-ml/04-regularization/README.md)).
+- A one-hidden-layer MLP with 64 ReLU units and dropout 0.3, trained by Adam with weight decay on 80% of the training rows. We stop at the epoch with the lowest loss on the other 20% (early stopping, [8.10](../10-regularization-for-deep-nets/README.md)).
+
+```python
+import warnings
+from diabetes_deep import diabetes_split, fit_lasso_cv, fit_mlp, fit_ols, scores
+
+warnings.filterwarnings("ignore")
+rows = {"OLS": [], "lasso (CV)": [], "MLP": []}
+for split_seed in range(5):
+    Xd_tr, Xd_te, yd_tr, yd_te = diabetes_split(split_seed)
+    ols_d, lasso_d = fit_ols(Xd_tr, yd_tr), fit_lasso_cv(Xd_tr, yd_tr)
+    mlp_predict, epochs_kept, n_params = fit_mlp(Xd_tr, yd_tr, seed=split_seed)
+    rows["OLS"].append(scores(yd_te, ols_d.predict(Xd_te)))
+    rows["lasso (CV)"].append(scores(yd_te, lasso_d.predict(Xd_te)))
+    rows["MLP"].append(scores(yd_te, mlp_predict(Xd_te)))
+    if split_seed == 0:
+        n_nonzero = int(np.count_nonzero(lasso_d.coef_))
+        first = {"epochs": epochs_kept, "params": n_params}
+print(f"{'model':<12} {'test MAE (mean of 5 splits)':>28} {'test R^2':>9}")
+for name, res in rows.items():
+    print(f"{name:<12} {np.mean([r['mae'] for r in res]):>28.1f} {np.mean([r['r2'] for r in res]):>9.3f}")
+print(f"first split: lasso keeps {n_nonzero} of 10 coefficients; the MLP has {first['params']} parameters "
+      f"and early stopping kept epoch {first['epochs']}")
+```
+
+Expected output:
+
+```text
+model         test MAE (mean of 5 splits)  test R^2
+OLS                                  43.7     0.428
+lasso (CV)                           43.9     0.426
+MLP                                  43.7     0.419
+first split: lasso keeps 7 of 10 coefficients; the MLP has 769 parameters and early stopping kept epoch 191
+```
+
+The three models are within a few percent of each other: the network does not beat the lasso, and its R² is a bit lower on average. It also has 769 parameters against at most 11, it needs a validation split, dropout, weight decay and a stopping rule, its result depends on the seed, and it cannot be read. The lasso's coefficients can be read directly, and it drops 3 of the 10 inputs. On 442 rows with 10 well-behaved features, the relationship between inputs and target is close to linear plus noise, so the extra flexibility of a network has nothing to find and only adds variance.
+
+**When to choose the network.** Occam's razor applies: when two models predict equally well, take the simpler one, since it is cheaper to fit, easier to explain, and easier to check and maintain. A deep network pays for itself when (1) the data are large (tens of thousands of rows or more, so the extra flexibility can be fitted), (2) the inputs are unstructured, such as images, text and audio, where the useful features are not given and must be learned (convolutions and attention, [Part 9](../../09-architectures/README.md)), and (3) interpretation is not the main goal. For a small table of numbers, start with a linear model or a gradient-boosted tree ensemble ([6.12](../../06-classical-ml/12-gradient-boosting/README.md)), and move to a network only when the baseline is clearly beaten on held-out data.
+
 ### The debugging checklist
 
 Work down the list and stop at the first failure.
@@ -487,6 +532,7 @@ Both match (to float rounding). `OneCycleLR` implements a warmup-then-anneal sch
 - Warmup: η_base (t + 1)/W for t < W; cosine: η_min + (η_base − η_min)(1 + cos πp)/2.
 - Gradient clipping rescales g by min(1, c/(‖g‖ + ε)); a healthy run has a smooth gradient norm and an update ratio around 10⁻³.
 - Classic bugs, all silent: no `zero_grad` (growing gradient norm), no `eval()` (noisy validation), softmax before `cross_entropy` (loss floor), broadcast shapes (model learns the mean), unshuffled batches (jagged loss).
+- A network is not automatically the best tool. On 442 rows with 10 features, OLS, a CV lasso and a regularized MLP are within a few percent, and the lasso is simpler, stable and readable (Step 7). Prefer the simpler model when performance is similar; use deep nets for large data and unstructured inputs.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -499,3 +545,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Pascanu, R., Mikolov, T., Bengio, Y. (2013). On the difficulty of training recurrent neural networks. *ICML 2013*, PMLR 28(3), 1310–1318. https://proceedings.mlr.press/v28/pascanu13.html
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapters 10 and 11.
 - PyTorch documentation: `torch.optim.lr_scheduler`, `torch.nn.utils.clip_grad_norm_`. https://pytorch.org/docs/stable/optim.html
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 10.6 (when to use deep learning) and 10.9.1 (a single-layer network on the Hitters data).

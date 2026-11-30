@@ -24,6 +24,11 @@ quiz:
     choices: ["Never increases", "Falls then rises", "Rises", "Stays at the noise level"]
     answer: 0
     why: "Each degree includes the previous model class, so least squares can only fit the same points better. The U shape is in the test error."
+  - q: "In a minimum-norm least-squares fit on d features and n = 20 points, where does the test error peak and why?"
+    choices: ["At d = 1, where bias is largest", "At d = 200, where the model has the most parameters", "At d = 20, where the model barely interpolates the noisy points and needs huge weights", "At d = 5, where the training error first falls below the noise"]
+    answer: 2
+    why: "At d = n the fit passes exactly through the noisy points and the interpolating solution is nearly singular, so its weights and its variance are largest. With more features the minimum-norm solution gets smoother and the error falls again."
+
 cards:
   - front: "Bias-variance decomposition"
     back: "E[(y0 - f_hat(x0))^2] = sigma^2 + (f(x0) - E[f_hat(x0)])^2 + Var(f_hat(x0))."
@@ -39,3 +44,5 @@ cards:
     back: "Training and validation error both high and close together."
   - front: "Double descent"
     back: "In heavily overparameterized models, test error can fall again after the interpolation threshold, so the classical U shape does not always hold."
+  - front: "Double descent"
+    back: "With minimum-norm fitting the test error peaks at the interpolation threshold (parameters = n) and falls again for more parameters. Variance peaks there; the solution's norm is largest at d = n."

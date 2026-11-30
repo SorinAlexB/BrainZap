@@ -81,6 +81,18 @@ The F statistic tests H₀: every coefficient except the intercept is 0, with (p
 - **Dependent errors** (repeated measurements, time series): standard errors are too small. Use clustered or time-series methods.
 - **Non-normal errors**: for moderate n the central limit theorem makes the t-based intervals approximately right anyway; this is usually the least important assumption.
 
+### Comparing nested models: the partial F-test
+
+A t-test asks about one coefficient. Often the question is about a group: do these q columns, taken together, add anything? Fit the **small** model (without the columns) and the **big** one (with them), and compare their residual sums of squares:
+
+```text
+F = ((RSS_small − RSS_big) / q) / (RSS_big / (n − p_big))
+```
+
+Here q is the number of extra columns and p_big the number of columns of the big model. Under the null that all q extra coefficients are 0 (and normal errors), F follows an F distribution with q and n − p_big degrees of freedom. The numerator is the drop in RSS per extra column, the denominator is the noise level estimated by the big model, so F is a signal-to-noise ratio for the group. With q = 1 the F statistic is exactly the square of the t statistic of that column. The overall F-test above is the special case where the small model is the intercept alone.
+
+Why one joint test and not q separate t-tests? With 100 predictors that are all pure noise, each t-test has a 5% chance of a false alarm, so about 5 of them come out "significant" in every fit, and you would nearly always find something. The F-test asks one question and is wrong only 5% of the time. The same test chooses a polynomial degree: compare degree d with degree d − 1 and stop adding powers when the test stops rejecting.
+
 ## Build it
 
 The functions live in [`src/regression_inference.py`](src/regression_inference.py).
@@ -375,6 +387,38 @@ slopes from separate fits:         {'basic': 1.0013, 'plus': 2.5203, 'pro': -0.5
 
 The interaction coefficient is the same, 1.5-ish, in both fits; only β₁ and β₂ move, as predicted. The baseline level here is the alphabetically first, "basic" (treatment coding, [5.5](../../05-data-science/05-feature-engineering/README.md)), so the baseline slope is its own and each other level's slope is baseline plus the interaction term. The per-group slopes equal separate regressions exactly, but the joint model shares one noise variance across groups and lets you test whether the slopes differ.
 
+**The hierarchy principle in numbers.** The claim that dropping a main effect is arbitrary can be checked. Fit the full model y ~ x₁ + x₂ + x₁x₂, and a reduced model that keeps the product but drops x₁. Then move the zero of x₂ by a constant (a change of origin, such as measuring temperature from 10° instead of 0°) and refit both.
+
+```python
+rng_h = np.random.default_rng(11)
+n_h = 500
+h1, h2 = rng_h.normal(2, 1, n_h), rng_h.normal(1, 1, n_h)
+y_h = 1 + 2 * h1 + 1.5 * h2 + 1.0 * h1 * h2 + rng_h.normal(0, 1, n_h)
+
+
+def fitted_ls(cols, target):
+    D = np.column_stack([np.ones(len(target))] + cols)
+    return D @ np.linalg.lstsq(D, target, rcond=None)[0]
+
+
+for shift in (0.0, -1.0):
+    h2s = h2 + shift
+    full_fit = fitted_ls([h1, h2s, h1 * h2s], y_h)
+    red_fit = fitted_ls([h2s, h1 * h2s], y_h)          # product kept, main effect of x1 dropped
+    print(f"shift {shift:+.0f}: RSS full {((y_h - full_fit) ** 2).sum():8.2f}, "
+          f"RSS without x1 {((y_h - red_fit) ** 2).sum():8.2f}, "
+          f"first fitted values full {np.round(full_fit[:2], 3)}, reduced {np.round(red_fit[:2], 3)}")
+```
+
+Expected output:
+
+```text
+shift +0: RSS full   507.13, RSS without x1  1396.52, first fitted values full [9.447 7.439], reduced [9.428 4.806]
+shift -1: RSS full   507.13, RSS without x1  4807.53, first fitted values full [9.447 7.439], reduced [9.454 3.299]
+```
+
+The full model's fit does not move at all: shifting x₂ only re-labels the same column space (x₁(x₂ + c) = x₁x₂ + c·x₁, and x₁ is a column). The reduced model forces the slope of x₁ to be exactly zero where the shifted x₂ equals zero, which is a different statement after every shift, so its fit and its error change with the arbitrary choice of origin. Keep the main effects whenever the interaction is in the model, even when their own p-values are large; the p-value of a main effect depends on where zero sits, but the product term's does not.
+
 ### Step 8: bootstrap intervals, and the danger of extrapolation
 
 The t-intervals of Step 1 and Step 5 lean on normal errors with constant variance. The **case-resampling bootstrap** ([3.8](../08-sampling-and-bootstrap/README.md)) needs neither: draw rows with replacement, refit, and read the interval from the percentiles of the refitted coefficients. A **bootstrap prediction interval** needs two sources of uncertainty. In each round, resample the rows and refit (that captures uncertainty in the coefficients), predict at the new point, then add one residual drawn at random from the original fit (that captures the noise in a single new observation). The percentiles of those simulated outcomes are the interval. When the noise level changes with x, drawing the residual only from observations near the new point (the `local` variant) respects that.
@@ -452,6 +496,56 @@ x = 20.0: prediction   112.98, 95% PI [  103.91,   122.05], truth  400.0
 
 Inside the data the interval covers the truth. At x = 0 the model says the value is negative, an impossible number for a squared quantity, and at x = 20 it is off by a factor of more than three. The interval at x = 20 is only about 18 units wide: its growth with distance from the data is far smaller than the model's real error, because the interval cannot know the line is wrong. Report predictions only inside the range of the training data, and say so when you cannot.
 
+### Step 9: comparing nested models, and choosing a polynomial degree
+
+[`nested_f_test`](src/nested_ftest.py) takes the small design, the big design and the response, and returns F, both degrees of freedom and the p-value. First the two claims above: with one extra column F equals t², and with 100 noise columns the t-tests raise about 5 false alarms per fit while the F-test errs 5% of the time (2,000 simulated fits, 500 rows each).
+
+```python
+import statsmodels.api as sm
+from statsmodels.stats.anova import anova_lm
+from nested_ftest import nested_f_test, null_rejection_rates, poly_design, sequential_poly_tests
+
+rng_f = np.random.default_rng(3)
+age = rng_f.uniform(18, 80, 400)
+wage = 40 + 0.9 * (age - 18) - 0.012 * (age - 18) ** 2 + rng_f.normal(0, 6, 400)   # a true quadratic
+
+F1, df1, df2, p1 = nested_f_test(poly_design(age, 1), poly_design(age, 2), wage)
+t2 = sm.OLS(wage, poly_design(age, 2)).fit().tvalues[2]
+print(f"q = 1: F = {F1:.4f}, t^2 = {t2 ** 2:.4f}, df = ({df1}, {df2}), p = {p1:.2e}")
+
+mean_sig, rej_rate = null_rejection_rates(n=500, p=100, reps=2000)
+print(f"100 noise predictors: {mean_sig:.2f} significant t-tests per fit on average; F rejects in {rej_rate:.1%} of fits")
+```
+
+Expected output:
+
+```text
+q = 1: F = 123.0627, t^2 = 123.0627, df = (1, 397), p = 4.31e-25
+100 noise predictors: 5.05 significant t-tests per fit on average; F rejects in 5.1% of fits
+```
+
+Now the sequential tests for degrees 1 to 5, each against the previous degree, next to statsmodels' `anova_lm` on the same pair of models.
+
+```python
+print("degree      F       p   | anova_lm F")
+for d, F, p in sequential_poly_tests(age, wage, max_degree=5):
+    ref = anova_lm(sm.OLS(wage, poly_design(age, d - 1)).fit(), sm.OLS(wage, poly_design(age, d)).fit())
+    print(f"{d:>6} {F:8.3f} {p:7.4f}   | {ref['F'].iloc[1]:8.3f}")
+```
+
+Expected output:
+
+```text
+degree      F       p   | anova_lm F
+     1   65.073  0.0000   |   65.073
+     2  123.063  0.0000   |  123.063
+     3    0.788  0.3753   |    0.788
+     4    0.001  0.9777   |    0.001
+     5    3.038  0.0821   |    3.038
+```
+
+The tests keep rejecting through degree 2 and then stop: degree 3, 4 and 5 add nothing beyond noise, matching the quadratic that generated the data. The same sequence is how a polynomial degree is chosen in a lab-style analysis ([James et al. 2023](#references), Sections 3.6.6 and 7.8.1); [6.22](../../06-classical-ml/22-splines-and-gams/README.md) compares it with splines and cross-validation, which choose the flexibility by prediction error instead.
+
 ### Aside: prediction versus explanation
 
 The same regression serves two goals that need different habits. In **explanatory** modelling the coefficient is the product: you want an unbiased estimate of one variable's effect, which depends on including the right confounders and on causal assumptions ([3.15](../15-causal-inference/README.md)), and you accept some prediction error to get it. In **predictive** modelling the output is a new y, and the only test is out-of-sample error ([6.7](../../06-classical-ml/07-cross-validation-and-tuning/README.md)): collinear or proxy columns that wreck the interpretation of any single coefficient (Step 4) can still improve the predictions. Pick the goal first, because it decides how to select variables, whether to trust a coefficient, and which metric to report ([Shmueli 2010](#references)).
@@ -515,6 +609,8 @@ For a formula interface with named columns, `statsmodels.formula.api.ols("target
 - An interaction β₁₂x₁x₂ makes the slope of x₁ depend on x₂; β₁ is the slope at x₂ = 0, centering changes the main effects but not β₁₂, and main effects stay when the interaction is in the model.
 - Bootstrap intervals (resample rows and refit; add a random residual for prediction) need no normality; do not extrapolate beyond the x range of the data, since the intervals do not warn you.
 - Explanation wants unbiased interpretable coefficients; prediction wants low out-of-sample error.
+- The partial F-test compares nested models: F = ((RSS_small − RSS_big)/q)/(RSS_big/(n − p_big)) for q dropped columns, equal to t² when q = 1; one joint test replaces many t-tests (100 noise predictors give about 5 false t-alarms per fit but a 5% F rejection rate), and sequential F-tests choose a polynomial degree.
+- Keep the main effects with an interaction: dropping x₁ while keeping x₁x₂ makes the fit depend on where x₂ is measured from, while the full model's fit does not.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -531,3 +627,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Schwarz, G. (1978). Estimating the dimension of a model. *Annals of Statistics*, 6(2), 461–464. https://doi.org/10.1214/aos/1176344136
 - Mallows, C. L. (1973). Some comments on Cp. *Technometrics*, 15(4), 661–675. https://doi.org/10.1080/00401706.1973.10489103
 - Shmueli, G. (2010). To explain or to predict? *Statistical Science*, 25(3), 289–310. https://doi.org/10.1214/10-STS330
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 3.2.2 (F-statistic), 3.3.2 (interaction terms and the hierarchical principle), 3.6.6 and 7.8.1 (polynomial degree by nested F-tests). https://www.statlearning.com

@@ -32,6 +32,19 @@ quiz:
     choices: ["The GAM scores clearly lower (better), because a straight-line log-odds cannot follow the bell shape", "They tie, since both use the logit link", "The logistic regression wins, since it has fewer parameters", "Log-loss cannot compare these two models"]
     answer: 0
     why: "Both use the logit link, but the linear model forces the log-odds to be a straight line and so cannot rise and fall; the GAM's smooth term can."
+  - q: "What does a smoothing spline's penalty λ∫g''(t)² dt control, and what does λ → ∞ give?"
+    choices: ["The number of knots, and λ → ∞ gives a single knot", "The roughness of the curve, and λ → ∞ gives a straight line", "The size of the residuals, and λ → ∞ gives a perfect interpolation", "The size of the coefficients, and λ → ∞ gives a constant"]
+    answer: 1
+    why: "The integral of the squared second derivative is total curvature. An infinite penalty permits no curvature, so g is the least-squares line, whose effective degrees of freedom is 2."
+  - q: "Why is a local constant (kernel) fit less accurate than a local linear fit near the edge of the data?"
+    choices: ["The tricube weights are zero at the edge", "The edge points have the largest noise", "A local constant needs more points than a local line", "All neighbours of an edge point lie on one side, so their average is biased toward the interior"]
+    answer: 3
+    why: "At the boundary the neighbourhood is one-sided, so a weighted average is pulled toward interior values whenever the curve has a slope. A local line has a slope term that absorbs this."
+  - q: "A smoothing spline has effective degrees of freedom tr(S) = 9.6. What does that mean?"
+    choices: ["It has 9.6 knots", "It uses 9.6 neighbours for every fit", "It is about as flexible as a model with 9.6 free parameters, although it has n knots", "Its LOOCV error equals 9.6"]
+    answer: 2
+    why: "The penalty shrinks the n spline coefficients, and the trace of the smoother matrix measures the flexibility that remains, comparable to fitting about 9.6 parameters by least squares."
+
 cards:
   - front: "Truncated power basis for a cubic spline"
     back: "1, x, x^2, x^3 and (x - k)+^3 for each knot k: K + 4 columns for K interior knots. Value, slope and curvature are continuous; the third derivative jumps by 6 times the knot's coefficient."
@@ -47,3 +60,11 @@ cards:
     back: "lambda times the squared second differences of neighbouring B-spline coefficients; lambda to infinity gives straight lines, lambda to zero an unpenalized fit."
   - front: "Effective degrees of freedom and GCV"
     back: "edf = trace of the smoother matrix S = D(D'D + P)^-1 D'; GCV = n RSS / (n - tr S)^2 picks lambda from one fit."
+  - front: "Smoothing spline criterion and solution"
+    back: "min sum (y - g)^2 + lambda * integral g''^2. The minimizer is a natural cubic spline with a knot at each distinct x, shrunk by lambda; a linear smoother y_hat = S y with df = tr S (n at lambda = 0, 2 at infinity)."
+  - front: "LOOCV for a linear smoother"
+    back: "(1/n) sum ((y_i - yhat_i)/(1 - S_ii))^2, from one fit; S_ii is the leverage of point i."
+  - front: "LOESS algorithm"
+    back: "For each x0: take the fraction s of nearest points, tricube weights (1 - (d/h)^3)^3, weighted local linear (or quadratic) fit, predict at x0. Choose the span s by CV; local linear fixes the boundary bias of local constant."
+  - front: "Pointwise band for a logistic basis regression"
+    back: "Compute eta_hat +- 2 SE on the logit scale (SE from the inverse Hessian), then apply the sigmoid; the band stays inside [0, 1]."

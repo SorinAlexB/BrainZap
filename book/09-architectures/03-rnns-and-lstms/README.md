@@ -264,6 +264,97 @@ length    RNN   LSTM  LSTM f-bias 2
 
 This takes about 30 seconds; exact accuracies can vary slightly across machines. The table follows the gradients of step 5. The vanilla RNN already fails at length 10. The LSTM learns length 10 but stays at chance for length 30 within this budget, and the same LSTM with forget-gate bias 2 solves length 30. The architecture makes long memory *possible*; initialization decides whether gradient descent finds it in time.
 
+### Step 7: a document classifier where word order matters
+
+So far the LSTM remembered a token. Here it reads a review. The synthetic task in `sentiment_sequences.py` has a 22-word vocabulary: six positive words, six negative words, ten neutral words, and two function words, "not" and "but". There are three kinds of review, each a few neutral words around the key phrase:
+
+- **plain**: one sentiment word. The label is its polarity.
+- **negation**: "not W". The label is the opposite of W's polarity, so "not bad" is positive.
+- **contrast**: "A but B". The label is B's polarity: "good but slow" is negative.
+
+A bag-of-words model counts which words occur and ignores order. A logistic regression on those counts ([10.4](../../10-applied-domains/04-classical-nlp/README.md) builds the same baseline for real text) can only add one weight per word, so "not" can shift the score by a fixed amount but cannot flip the effect of the word that follows it. The LSTM model is `nn.Embedding` (16 numbers per word, `padding_idx=0` so padding is zero and receives no gradient), then an `nn.LSTM` over the sequence, then a linear layer on the final hidden state. Reviews have different lengths, so they are padded to 12 ids and passed with their true lengths through `pack_padded_sequence`: the LSTM stops at each review's real end and the "last hidden state" is the state after the last real word, not after the padding. (Truncating to a fixed length L, as long documents require, would be the alternative.) We train on 3,000 reviews and test on 1,500 new ones.
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sentiment_sequences import (KINDS, bag_of_words, lstm_predict, make_dataset, make_review, train_lstm)
+
+ids_tr, len_tr, y_tr_s, kind_tr = make_dataset(3000, seed=0)
+ids_te, len_te, y_te_s, kind_te = make_dataset(1500, seed=1)
+print("example reviews:", [(" ".join(w), y) for w, y in
+                           (make_review(np.random.default_rng(3), k) for k in KINDS)])
+
+bow = LogisticRegression(max_iter=2000, C=10).fit(bag_of_words(ids_tr), y_tr_s)
+lstm_s = train_lstm(ids_tr, len_tr, y_tr_s, epochs=25, seed=0)
+pred_bow = bow.predict(bag_of_words(ids_te))
+pred_lstm = lstm_predict(lstm_s, ids_te, len_te)
+print(f"{'review kind':<10} {'n':>4} {'bag-of-words':>13} {'LSTM':>6}")
+for kind in KINDS:
+    m = kind_te == kind
+    print(f"{kind:<10} {m.sum():>4} {np.mean(pred_bow[m] == y_te_s[m]):>13.3f} {np.mean(pred_lstm[m] == y_te_s[m]):>6.3f}")
+print(f"{'all':<10} {len(y_te_s):>4} {np.mean(pred_bow == y_te_s):>13.3f} {np.mean(pred_lstm == y_te_s):>6.3f}")
+```
+
+Expected output:
+
+```text
+example reviews: [('film dull film', 0), ('film not dull film', 1), ('was dull but great and', 1)]
+review kind    n  bag-of-words   LSTM
+plain       480         1.000  1.000
+negation    503         0.000  1.000
+contrast    517         0.720  1.000
+all        1500         0.568  1.000
+```
+
+Both models are perfect on the plain reviews, since one word decides. On negation the bag-of-words model is wrong almost every time: it learns that "bad" means negative from the plain and contrast reviews, and "not" shifts all scores the same way, so it still reads "not bad" as negative. It scores 0.000 rather than 0.5 because it reads the polarity of the sentiment word, and on a negation review that polarity is always the opposite of the label. On contrast it is right 72% of the time: it can count which sentiment words occur, but not that the one after "but" is the one that counts. The LSTM reads the words in order and gets all three kinds right. The same embedding could be initialized from pre-trained vectors such as the skip-gram embeddings of [10.5](../../10-applied-domains/05-word-embeddings/README.md), which matters on real text with a large vocabulary and little labelled data, and is not needed on this tiny vocabulary.
+
+### Step 8: forecasting with lagged windows
+
+An RNN can also read a numeric series. Forecasting turns a series into a table by sliding a window: the input is the last L = 5 days of every series, the target is tomorrow's value of one series. The synthetic data are three related daily series (think of log trading volume, returns and volatility) driven by one hidden AR(2) process, each with its own weekly pattern and noise. The target is tomorrow's value of the first series. We use the first 75% of days for training and the last 25% for testing, in time order, as in [6.19](../../06-classical-ml/19-time-series-forecasting/README.md).
+
+We compare four forecasters and the naive rule "tomorrow equals today":
+
+1. **AR**: least squares on the 15 flattened lag values (Step 4 of 6.19, with all three series as inputs).
+2. **RNN**: an `nn.RNN` with 8 tanh units reads the 5 steps, and a linear layer maps the last state to the forecast.
+3. **AR + weekday**: the AR model plus 7 indicator columns for tomorrow's day of the week, which is known in advance.
+4. **RNN + weekday**: the same indicator concatenated to the RNN's last state before the linear layer.
+
+```python
+from series_forecasting import fit_ar, make_series, make_windows, r2, train_rnn
+
+X_f, dow_f = make_series(seed=0)
+W_f, y_f, prev_f, d_f = make_windows(X_f, dow_f, L=5)
+cut = int(0.75 * len(y_f))
+tr, te = slice(0, cut), slice(cut, len(y_f))
+
+ar_f = fit_ar(W_f[tr], y_f[tr])
+ar_dow = fit_ar(W_f[tr], y_f[tr], d_f[tr])
+rnn_f = train_rnn(W_f[tr], y_f[tr], seed=0)
+rnn_dow = train_rnn(W_f[tr], y_f[tr], d_f[tr], seed=0)
+results = {
+    "naive (yesterday)": r2(y_f[te], prev_f[te]),
+    "AR on 5 lags": r2(y_f[te], ar_f(W_f[te])),
+    "RNN": r2(y_f[te], rnn_f(W_f[te])),
+    "AR + weekday": r2(y_f[te], ar_dow(W_f[te], d_f[te])),
+    "RNN + weekday": r2(y_f[te], rnn_dow(W_f[te], d_f[te])),
+}
+print(f"{len(y_f[tr])} training windows, {len(y_f[te])} test windows, window shape {W_f.shape[1:]}")
+for name, val in results.items():
+    print(f"{name:<18} test R^2 {val:6.3f}")
+```
+
+Expected output:
+
+```text
+1046 training windows, 349 test windows, window shape (5, 3)
+naive (yesterday)  test R^2 -0.167
+AR on 5 lags       test R^2  0.414
+RNN                test R^2  0.429
+AR + weekday       test R^2  0.509
+RNN + weekday      test R^2  0.506
+```
+
+Three findings. First, "yesterday" has a negative R²: it is worse than predicting the test mean, because the series is noisy and the weekly pattern moves it from day to day, so copying today adds noise. Second, the RNN and the linear AR model are about equally good. That is no accident: the series is a linear process, so there is nothing for the nonlinearity to find, and the RNN has to learn what least squares gets in closed form. (An RNN with one unit and no nonlinearity computes a weighted sum of the past inputs whose weights decay geometrically with lag, which is a constrained AR model. The tanh adds the ability to model nonlinear dynamics, which this data does not have.) Third, the weekday factor raises both models by 0.08 to 0.10 in R²: the lags show the weekly pattern only indirectly and noisily, while tomorrow's day of the week is known exactly in advance. Use an RNN on a series when the dynamics are nonlinear, the series are many, or the inputs are mixed; try the linear AR model first, as it is the baseline an RNN must beat.
+
 ## Use it
 
 In practice you use `nn.LSTM` (or `nn.GRU`) on a whole batch of sequences. Three details matter: `batch_first=True` changes the layout to (batch, T, features); the layer returns all hidden states plus the final (h, c); and sequences of different lengths are padded to a common length, then **packed** so that padding steps are skipped.
@@ -308,6 +399,8 @@ Without packing, the "final" state of the short sequence is the state after thre
 - Gradients over long gaps are products of many Jacobians and vanish or explode exponentially; clip norms against explosion.
 - LSTM: c_t = f ⊙ c_{t-1} + i ⊙ g, h_t = o ⊙ tanh(c_t). Since ∂c_t/∂c_{t-1} = diag(f_t), a forget gate near 1 preserves memory and gradient; a positive forget-gate bias helps.
 - GRU: two gates, no separate cell, h_t = (1 − z) ⊙ n + z ⊙ h_{t-1}; similar quality to the LSTM with fewer parameters.
+- Sequence classification: embed the words, run an LSTM over the padded batch with `pack_padded_sequence`, and classify from the last real hidden state. On a task with negation and contrast, a bag-of-words baseline fails on exactly the order-dependent reviews (Step 7).
+- Forecasting: slide a window of L past days into a table, and compare an RNN with the linear AR model and the "yesterday" baseline. On a linear process they tie; known future inputs such as the day of the week help both (Step 8).
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -324,3 +417,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Jozefowicz, R., Zaremba, W., Sutskever, I. (2015). An empirical exploration of recurrent network architectures. *ICML 2015*. https://proceedings.mlr.press/v37/jozefowicz15.html
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*, O'Reilly. Chapter 13, "Processing Sequences Using RNNs and CNNs".
 - PyTorch documentation: `torch.nn.LSTM` and `torch.nn.GRU` (equations and weight layout). https://pytorch.org/docs/stable/generated/torch.nn.LSTM.html
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 10.5 (recurrent neural networks), 10.5.1 (sequential models for document classification) and 10.5.2 (time series forecasting).

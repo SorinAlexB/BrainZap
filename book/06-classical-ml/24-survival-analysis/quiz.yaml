@@ -1,0 +1,52 @@
+quiz:
+  - q: "Four subjects have observed times 2 (event), 4 (censored), 6 (event) and 9 (event). What is the Kaplan-Meier estimate of S(6)?"
+    choices: ["0.50, because three of the four subjects had an event", "0.75, because only one event happened before time 6", "0.375, which is 3/4 times 1/2", "0.33, because the censored subject is dropped first"]
+    answer: 2
+    why: "At time 2 all four are at risk and one fails, factor 3/4. The censored subject leaves at time 4 without a drop. At time 6 two are at risk (the subjects at 6 and 9) and one fails, factor 1/2. The product is 0.375. Dropping the censored subject changes the number at risk and gives a different, wrong value."
+  - q: "Why does discarding the censored subjects give a biased estimate of an event rate?"
+    choices: ["The remaining sample is too small to estimate a rate", "Censored subjects always have a higher hazard than others", "The likelihood of the remaining subjects is not defined", "Long event times are more often censored first, so kept times are short"]
+    answer: 3
+    why: "Among all subjects, those with long event times are the ones still being watched when the study ends, so they are over-represented among the censored. Keeping only observed events keeps only the short times and overstates the rate. Sample size is not the problem: the bias does not shrink as n grows."
+  - q: "An exponential model has hazard 0.1 per month. For a person still alive at 5 months and another still alive at 20 months, how do their chances of an event in the next small interval compare?"
+    choices: ["They are equal, because the exponential hazard is constant", "The older survivor has the higher chance", "The younger survivor has the higher chance", "They cannot be compared without the censoring times"]
+    answer: 0
+    why: "The hazard is the event rate among those still at risk, and for the exponential it does not depend on the time already survived (it has no memory). A Weibull with shape above 1 would give the older survivor the higher hazard."
+  - q: "What lets the Cox model be fitted without specifying the baseline hazard h0(t)?"
+    choices: ["h0(t) is assumed constant over time", "h0(t) cancels in each risk-set comparison of the partial likelihood", "Standardized covariates remove h0(t) from the model", "h0(t) is estimated first and then held fixed"]
+    answer: 1
+    why: "At each event time, the chance that it is subject i who fails, given that someone in the risk set fails, is exp(x_i b) over the sum of exp(x_j b), because the common factor h0(t) appears in the numerator and every term of the denominator. Assuming a constant baseline would make the model exponential, which the Cox model avoids."
+  - q: "A Cox model gives a hazard ratio of 0.5 for treatment. Which statement is correct?"
+    choices: ["Half as many treated patients have the event by the end of the study", "Treated patients have the same hazard as controls at the start only", "The treated group's median survival is exactly half the control median", "At every time, treated patients still at risk have half the instantaneous event rate"]
+    answer: 3
+    why: "A hazard ratio compares instantaneous rates among those still at risk, and under proportional hazards it is the same at all times. It is not a ratio of event counts or of median survival times: with a Weibull baseline of shape k the treated median is the control median times 2 to the power 1/k, which is longer, not half."
+  - q: "In Harrell's C-index, which pairs of subjects are used?"
+    choices: ["Pairs in which the subject with the shorter observed time had an event", "Every pair of subjects", "Only pairs in which both subjects had an event", "Pairs in which both subjects were censored"]
+    answer: 0
+    why: "If the shorter time is a censoring, we do not know who would have failed first, so the pair cannot be ordered. A pair with the earlier event and the other subject still observed at a later time is known to be ordered. The index is the fraction of such pairs where the earlier failure had the higher risk score."
+  - q: "Two survival curves are estimated by Kaplan-Meier. How do you check proportional hazards by eye?"
+    choices: ["The curves should never cross", "The two curves should have the same median", "The curves should be parallel on the log(-log S) scale", "The curves should end at the same height"]
+    answer: 2
+    why: "If S1(t) = S0(t) raised to the hazard ratio, then log(-log S1) minus log(-log S0) is the log hazard ratio, a constant, so the log-log curves are parallel. Crossing survival curves are one sign of violation, but parallel log-log curves are the check, since survival curves need not cross even when the ratio changes."
+  - q: "A study loses the sickest patients early because they cannot attend follow-up visits. What does this do to the Kaplan-Meier curve?"
+    choices: ["It makes no difference, because censored subjects are handled by the method", "It overstates survival, since the patients left at risk are healthier than average", "It understates survival, since fewer patients are at risk", "It only widens the confidence interval"]
+    answer: 1
+    why: "Kaplan-Meier assumes that a censored subject would have behaved like the others still at risk. When the sickest leave first, the risk sets drift toward healthier patients and the curve is too high. The data cannot reveal this; it has to be argued from how the study works."
+cards:
+  - front: "Right censoring"
+    back: "We observe y = min(T, C) and delta = 1{T <= C}; for a censored subject we only know that the event time T exceeds y."
+  - front: "Hazard function"
+    back: "h(t) = lim P(t < T <= t + dt | T > t) / dt, the event rate among those still at risk. S(t) = exp(-H(t)) with H the integral of h, and f = h S."
+  - front: "Censored likelihood"
+    back: "L = prod f(y_i)^delta_i S(y_i)^(1 - delta_i). For the exponential the MLE of the rate is (number of events) / (total time at risk)."
+  - front: "Kaplan-Meier estimator"
+    back: "S-hat(t) = prod over event times t_k <= t of (1 - q_k / r_k), with r_k at risk and q_k events at t_k; Greenwood: Var = S^2 sum q_k / (r_k (r_k - q_k))."
+  - front: "Log-rank test"
+    back: "At each event time compare the observed events in group 1 with the hypergeometric mean q r1 / r; z = sum(observed - expected) / sqrt(sum of variances), z^2 is chi-square with 1 df."
+  - front: "Cox partial likelihood"
+    back: "l(b) = sum over events of [x_i b - log sum over the risk set of exp(x_j b)]; the baseline hazard cancels, so b is estimated without specifying it."
+  - front: "Hazard ratio exp(beta_j)"
+    back: "The factor by which the hazard is multiplied for a one-unit increase in x_j, at every time under proportional hazards. It is not a ratio of mean survival times."
+  - front: "Harrell's C-index"
+    back: "Among pairs where the shorter observed time is an event, the fraction in which that subject has the higher risk score (ties count one half). 0.5 is chance, 1 is perfect; it is the survival analogue of AUC."
+  - front: "Checking proportional hazards"
+    back: "Under PH the curves log(-log S) of two groups are parallel; or fit log HR(t) = b + c log t and test c = 0."

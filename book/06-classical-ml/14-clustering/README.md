@@ -359,6 +359,176 @@ scipy and sklearn agree on the weighted tree: True
 
 The planted data has three groups, visible in the two numeric columns and one category, and a nuisance bit recorded in three binary columns. Standardized one-hot k-means follows the nuisance: its clusters line up with the hidden bit (ARI 0.7) and not with the groups (0.1), because the three copies add up to one dominant direction. With equal weights, Gower is not rescued either, since the copies still vote three times. What helps is a choice that Gower makes explicit and one-hot hides: *how much each feature counts*. Letting the three copies share one vote recovers most of the group structure (ARI 0.64). The lesson is not that Gower always wins (on data without such a dominant fact k-means on scaled one-hot is a strong baseline, and average linkage is the more fragile algorithm), but that mixed-type clustering needs a deliberate decision about feature weights, and Gower puts it in plain sight.
 
+### Step 8: hierarchical clustering in practice
+
+**Reading a dendrogram.** The tree records a merge and the height at which it happened. Two leaves are as similar as the height at which they first join, and nothing else: how close they sit horizontally in the drawing means nothing, because swapping the two branches at any merge gives an equally valid drawing (a tree with n leaves can be drawn in 2ⁿ⁻¹ orders). Take five points on a line, 0, 1, 6, 7 and 20.
+
+```python
+from scipy.cluster.hierarchy import fcluster, linkage as sp_linkage
+from scipy.spatial.distance import pdist
+from sklearn.metrics import adjusted_rand_score
+from cluster_validation import adjacent_leaf_heights, inversions, make_profiles, make_segments
+
+x_d = np.array([0.0, 1.0, 6.0, 7.0, 20.0])[:, None]
+Z_d = sp_linkage(x_d, "average")
+order_d, heights_d = adjacent_leaf_heights(Z_d)
+print("merges (cluster a, cluster b, height, size):")
+print(Z_d)
+print("leaf order in the drawing:", order_d)
+print("fusion height of each neighbouring pair:", heights_d)
+```
+
+Expected output:
+
+```text
+merges (cluster a, cluster b, height, size):
+[[ 0.   1.   1.   2. ]
+ [ 2.   3.   1.   2. ]
+ [ 5.   6.   6.   4. ]
+ [ 4.   7.  16.5  5. ]]
+leaf order in the drawing: [4, 0, 1, 2, 3]
+fusion height of each neighbouring pair: [16.5  1.   6.   1. ]
+```
+
+The rows of the merge table read: points 0 and 1 join at height 1, points 2 and 3 (values 6 and 7) join at height 1, those two clusters join at height 6, and the point at 20 joins last at 16.5. In the drawn order, the leaves for the values 1 and 6 are neighbours, but they fuse at height 6, six times higher than the neighbours 0 and 1. The point at 20 is drawn next to the point at 0 yet joins last. Always read similarity off the vertical axis.
+
+**Inversions with centroid linkage.** Centroid linkage measures the distance between cluster means. After two points merge, their mean can sit closer to a third point than either did, so a later merge can happen at a lower height than an earlier one and the tree is no longer monotone. Three points at (0, 0), (2, 0) and (1, 1.8) show it: the first pair is 2 apart, but their midpoint (1, 0) is only 1.8 from the third.
+
+```python
+P_tri = np.array([[0.0, 0.0], [2.0, 0.0], [1.0, 1.8]])
+for method in ["centroid", "average"]:
+    Z_t = sp_linkage(P_tri, method)
+    print(f"{method:>8} linkage merge heights: {np.round(Z_t[:, 2], 2)}, inversions at merge index {inversions(Z_t).tolist()}")
+```
+
+Expected output:
+
+```text
+centroid linkage merge heights: [2.  1.8], inversions at merge index [1]
+ average linkage merge heights: [2.   2.06], inversions at merge index []
+```
+
+The centroid tree merges at 2.0 and then at 1.8: the second merge is lower than the first, an inversion, and a cut at a height cannot be read as "everything below here is within this distance". Single, complete, average and Ward linkage never invert (Ward heights as SciPy reports them are monotone as well), which is why they are the usual choices.
+
+**Correlation distance.** Euclidean distance compares the size of two profiles. When you care about the shape (which items a shopper prefers, not how much they buy), use 1 − correlation. We build 12 shoppers with two preference shapes, each at volume 1 and at volume 10 (counts are ten times bigger).
+
+```python
+prof_X, prof_shape, prof_volume = make_profiles(np.random.default_rng(0))
+for name, metric in [("Euclidean", "euclidean"), ("1 - correlation", "correlation")]:
+    lab_p = fcluster(sp_linkage(pdist(prof_X, metric), "average"), 2, "maxclust")
+    print(f"{name:<16} ARI against preference shape {adjusted_rand_score(prof_shape, lab_p):5.2f}, "
+          f"against volume {adjusted_rand_score(prof_volume, lab_p):5.2f}")
+```
+
+Expected output:
+
+```text
+Euclidean        ARI against preference shape  0.20, against volume  0.20
+1 - correlation  ARI against preference shape  1.00, against volume -0.10
+```
+
+The correlation version recovers the shapes exactly, regardless of volume. Euclidean distance is dominated by the size of the counts, and the large, noisy counts of the heavy shoppers blur the shape structure, so neither the shapes nor the volumes are recovered cleanly (ARI 0.20 for both). Correlation distance ignores both the scale and the offset of each profile, so use it only when that is what you want.
+
+**Scaling and weighting.** Clustering by distance weights each variable by its spread. Suppose two customer segments differ in how often they buy (about 1 versus 2 purchases a week, sd 0.25), while the item count per basket is large and the same in both segments (mean 30, sd 12).
+
+```python
+seg_X, seg_true = make_segments(np.random.default_rng(1))
+seg_Z = (seg_X - seg_X.mean(axis=0)) / seg_X.std(axis=0)
+for name, M in [("raw", seg_X), ("standardized", seg_Z)]:
+    lab_s = fcluster(sp_linkage(M, "ward"), 2, "maxclust")
+    print(f"{name:<13} Ward, 2 clusters: ARI against the true segments {adjusted_rand_score(seg_true, lab_s):5.2f}")
+```
+
+Expected output:
+
+```text
+raw           Ward, 2 clusters: ARI against the true segments -0.00
+standardized  Ward, 2 clusters: ARI against the true segments  0.62
+```
+
+On the raw scale the item count has about 50 times the variance of the frequency, so the clusters split baskets by size and miss the segments (ARI near 0). Standardizing gives both variables the same weight, and the segments appear. Standardizing is itself a choice: it also boosts noise variables. Weighting a variable by hand (multiplying a standardized column by 2, say) says you consider it twice as important, and the clustering should be checked with and without it.
+
+### Step 9: is this clustering real? Stability, outliers and principal components
+
+**Stability.** A real structure should survive taking away 20% of the data. For each k, draw 30 random 80% subsamples, cluster each (k-means), and compare with the full-data clustering restricted to the same points using the adjusted Rand index. Our data: three Gaussian blobs at the corners of an equilateral triangle, so the true k is 3, and with k = 2 there is no natural pair to merge.
+
+```python
+from cluster_validation import pc_scores, make_expression, subsample_stability, triangle_blobs
+
+X_tri = triangle_blobs(np.random.default_rng(0))
+print("k  mean ARI against the full-data clustering")
+for k_v in range(2, 7):
+    print(f"{k_v}  {subsample_stability(X_tri, k_v, np.random.default_rng(3), n_sub=30):.2f}")
+```
+
+Expected output:
+
+```text
+k  mean ARI against the full-data clustering
+2  0.30
+3  1.00
+4  0.86
+5  0.66
+6  0.61
+```
+
+Stability peaks at the true k = 3. At k = 2 the solution depends on which two blobs the sample happens to merge, and it flips between subsamples; at k = 4 and above one blob is cut arbitrarily. Stability is a check rather than a proof: for four blobs on the corners of a square, k = 2 was also very stable on some samples, because the sample breaks the tie between "left/right" and "top/bottom" consistently. Use stability together with the silhouette and your knowledge of the problem.
+
+**Outliers.** K-means must assign every point, so a few extreme points are forced into some cluster and drag its mean. Add three points near (14, 14), far from all blobs (the blobs sit within about 8 of each other).
+
+```python
+from clustering_scratch import kmeans
+
+X_far = np.vstack([X_tri, [[14.0, 14.0], [15.0, 13.0], [13.0, 15.0]]])
+c_clean = kmeans(X_tri, 3, n_init=10, seed=0)[0]
+c_far = kmeans(X_far, 3, n_init=10, seed=0)[0]
+c_far4 = kmeans(X_far, 4, n_init=10, seed=0)[0]
+print(f"k = 3, centre of the top blob: clean {np.round(c_clean[np.argmax(c_clean[:, 1])], 2)}, "
+      f"with outliers {np.round(c_far[np.argmax(c_far[:, 1])], 2)}")
+print(f"k = 4 spends a whole cluster on the outliers: a centre at {np.round(c_far4[np.argmax(c_far4[:, 0])], 1)}")
+```
+
+Expected output:
+
+```text
+k = 3, centre of the top blob: clean [3.02 5.13], with outliers [3.54 5.55]
+k = 4 spends a whole cluster on the outliers: a centre at [14. 14.]
+```
+
+With k = 3 the three outliers join the nearest blob and pull its centre away from the blob's true position; with k = 4 one cluster is spent on them, which is useful if you want to find them and wasteful if you do not. Neither is a fix. Detect outliers first (Step 6 flags tiny clusters; [7.5](../../07-statistical-learning-theory/05-em-and-gaussian-mixtures/README.md) has mixture models that give each point a soft membership probability, so an outlier is visibly unsure rather than silently assigned, and a heavier-tailed component can absorb it).
+
+**Many variables, few samples, and principal components.** In gene-expression-like data p is much larger than n. We simulate 60 samples in 3 groups of 20, with 1,000 genes. Each group has 40 genes shifted up by 1; all other genes are noise. We cluster the raw data with Ward linkage (cutting the tree at 3 clusters) and cluster the first 5 principal component scores with k-means, and compare them with a crosstab.
+
+```python
+from scipy.cluster.hierarchy import fcluster as fc_cut
+import pandas as pd
+
+G, g_true = make_expression(np.random.default_rng(4))
+lab_raw = fc_cut(sp_linkage(G, "ward"), 3, "maxclust")
+lab_pc = KMeans(3, n_init=10, random_state=0).fit_predict(pc_scores(G, 5))
+print("ARI against the true groups: Ward on the 1000 raw genes", round(adjusted_rand_score(g_true, lab_raw), 2),
+      "; k-means on 5 PC scores", round(adjusted_rand_score(g_true, lab_pc), 2))
+print("rows: Ward cut at 3 clusters; columns: k-means on 5 PCs")
+print(pd.crosstab(lab_raw, lab_pc).to_string())
+sv = np.linalg.svd(G - G.mean(axis=0), compute_uv=False) ** 2
+print("variance share of the first 6 components:", np.round(sv[:6] / sv.sum(), 3))
+```
+
+Expected output:
+
+```text
+ARI against the true groups: Ward on the 1000 raw genes 0.59 ; k-means on 5 PC scores 0.95
+rows: Ward cut at 3 clusters; columns: k-means on 5 PCs
+col_0   0   1   2
+row_0            
+1      17   0   0
+2       0   2  16
+3       4  18   3
+variance share of the first 6 components: [0.031 0.031 0.024 0.024 0.024 0.023]
+```
+
+The first components carry only about 3% of the variance each, because 960 of the 1,000 genes are noise, yet the first five scores hold the group structure: k-means on them recovers the groups almost perfectly, while Ward on all 1,000 genes is distracted by the noise (only one of its three clusters lines up with a k-means cluster, and the third spreads over all three). The crosstab shows the disagreement between the two. This is the usual argument for clustering on a few principal components: the PCs concentrate the shared signal and drop most of the independent noise. Two cautions. The number of components is a choice (using only 2 or 20 gave a lower ARI in the runs we tried), and any clustering of the PCs inherits the assumption that the groups differ along high-variance directions. On cleaner data (a larger shift) the two approaches agree closely, which the chapter's tests check.
+
 ## Use it
 
 scikit-learn's `KMeans` runs the same Lloyd iteration. Give it our k-means++ starting centers and `n_init=1` and it must land on the same solution. `AgglomerativeClustering`, SciPy's `linkage` (which returns the full merge tree), `DBSCAN` and `silhouette_score` are the library versions of the other pieces.
@@ -441,6 +611,9 @@ The silhouette prefers k = 2, because two of the three species (versicolor and v
 - Silhouette s = (b − a)/max(a, b) scores separation without labels; ARI compares with known labels.
 - Interpret clusters by size and by centres mapped back to original units (inverse-transform the scaler; for k-means these equal the raw per-cluster means). A tiny cluster is often outliers, and naming clusters is a domain step.
 - Gower's distance averages per-feature dissimilarities (range-scaled for numbers, 0/1 for categories) and feeds any distance-matrix method. One-hot plus k-means gives categories many votes; Gower makes the per-feature weights explicit.
+- Read a dendrogram by fusion height, not by horizontal neighbourhood: neighbours in the drawing can fuse high, and any two branches can be swapped. Centroid linkage can produce inversions (a later merge lower than an earlier one); single, complete, average and Ward cannot (Step 8).
+- Correlation distance (1 − corr) clusters profiles by shape and ignores volume; unscaled variables with large spread dominate Euclidean distance, so standardize (and weight deliberately) before clustering (Step 8).
+- Validate a clustering by subsample stability (adjusted Rand index against the full-data clustering, highest at the true k, though not a proof), watch for outliers that drag centres, and in p ≫ n data cluster a few principal component scores (Step 9).
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -458,3 +631,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Gower, J. C. (1971). A general coefficient of similarity and some of its properties. *Biometrics*, 27(4), 857–871.
 - Huang, Z. (1998). Extensions to the k-means algorithm for clustering large data sets with categorical values. *Data Mining and Knowledge Discovery*, 2, 283–304 (k-prototypes).
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 7, sections "Interpreting the Clusters", "Categorical Data and Gower's Distance" and "Problems with Clustering Mixed Data".
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 12.4.2 (hierarchical clustering) and 12.5.4 (a gene-expression clustering lab).

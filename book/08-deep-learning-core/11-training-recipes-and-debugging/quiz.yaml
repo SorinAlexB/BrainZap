@@ -36,6 +36,15 @@ quiz:
     choices: ["It raises an error and stops", "They broadcast to (n, n)", "Predictions and targets are compared elementwise as intended", "The loss is silently halved"]
     answer: 1
     why: "The model learns roughly the mean of the targets. Broadcasting pairs every prediction with every target. The best prediction for that loss is the target mean, so the model ignores its input; the loss equals the variance of the targets."
+  - q: "A one-hidden-layer MLP and a CV-tuned lasso reach about the same test error on a 442-row table with 10 numeric features. Which do you deploy?"
+    choices: ["The lasso: equal accuracy with fewer parameters, simpler to fit and to explain", "The MLP: neural networks are more accurate than linear models in general", "The MLP, because it can still improve with more epochs", "Neither: equal error means both models are overfitting"]
+    answer: 0
+    why: "When held-out performance is similar, the simpler model wins on cost, stability and interpretability. The claim that networks are generally more accurate is false on small tabular data, and early stopping already fixed the epoch."
+  - q: "Which situation most favours a deep network over a linear model?"
+    choices: ["A table of 300 rows where the coefficients must be explained to a regulator", "A dataset with ten well-understood numeric columns and a roughly linear target", "Millions of labelled images, where useful features are not given in advance", "A task where prediction speed on a phone matters more than accuracy"]
+    answer: 2
+    why: "Networks earn their cost when there is enough data to fit many parameters and the inputs are raw signals whose features must be learned. A small interpretable table is the opposite case."
+
 cards:
   - front: "Cross-entropy of a uniform prediction over K classes"
     back: "ln K (2.303 for K = 10). A correctly initialized classifier starts near it."
@@ -59,3 +68,5 @@ cards:
     back: "They broadcast to (n, n); the model learns about the target mean and the loss equals the target variance."
   - front: "Train loss low, validation loss high and rising"
     back: "Overfitting: get more data, add regularization, or stop early."
+  - front: "When is a deep network worth it?"
+    back: "Large n, unstructured inputs (images, text, audio), interpretation not the goal. For small tabular data a lasso or boosted trees usually ties it at lower cost (Occam's razor)."

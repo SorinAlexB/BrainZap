@@ -46,6 +46,24 @@ c = (DᵀD + P)⁻¹ Dᵀy.
 
 For a 0/1 response, use the logit link and the same loop as logistic regression ([6.5](../05-logistic-regression/README.md)), with the penalty added to every Newton step: **penalized iteratively reweighted least squares**, P-IRLS.
 
+**Step functions.** The simplest way to give up linearity is to cut x into B intervals and fit a different constant in each: regress y on the indicators of the bins. The fit equals the bin means. It has B parameters, jumps at the cut points and is flat in between, so it cannot follow a trend inside a bin, and the cut points are arbitrary (moving one changes the fit). It is a spline of degree 0 and the building block of trees ([6.10](../10-decision-trees/README.md)).
+
+**Smoothing splines.** Instead of choosing knots, fit a function g that balances closeness to the data against roughness:
+
+```text
+minimize over g:    Σᵢ (yᵢ − g(xᵢ))²  +  λ ∫ g''(t)² dt
+```
+
+The integral of the squared second derivative measures total curvature: λ = 0 allows interpolation of every point, and λ → ∞ forces g'' = 0, a straight line. Remarkably, the minimizer over *all* twice-differentiable functions can be written down: it is a **natural cubic spline** with a knot at every distinct xᵢ (Reinsch 1967; Green and Silverman 1994), whose coefficients are shrunk by λ. The penalty makes the n knots harmless. Because the solution is linear in y, it is a **linear smoother**, ĝ = S_λ y with an n × n matrix S_λ, and its **effective degrees of freedom** is df_λ = tr S_λ: it runs from n at λ = 0 down to 2 (the line) as λ → ∞. Instead of λ one can ask for a target df. The leave-one-out error needs no refitting:
+
+```text
+LOOCV(λ) = (1/n) Σᵢ ((yᵢ − ĝ_λ(xᵢ)) / (1 − S_λ,ᵢᵢ))²
+```
+
+the same leverage formula as for least squares in [6.7](../07-cross-validation-and-tuning/README.md), valid for every linear smoother whose fit with yᵢ replaced by its leave-one-out prediction is unchanged (a property of penalized least squares).
+
+**Local regression (LOESS).** For a target x₀, take the fraction s (the **span**) of the data nearest to x₀, weight those points by a **tricube** function that is 1 at x₀ and fades to 0 at the edge of the neighbourhood, w = (1 − (|x − x₀|/h)³)³ with h the distance to the farthest neighbour, fit a weighted linear (or quadratic) regression in x − x₀ to them, and take its value at x₀. Repeat at every x₀ of interest. The span plays the role of λ: small s follows the data closely (high variance), large s is smooth. A local **constant** fit (a weighted average, the kernel smoother of [6.8](../08-k-nearest-neighbors/README.md)) is biased at the ends of the data, where the neighbours are all on one side; a local **linear** fit corrects the first-order part of that bias, which is why LOESS is local-linear by default. Local regression extends to several variables, but neighbourhoods stop being local beyond about three variables (the curse of dimensionality of [6.8](../08-k-nearest-neighbors/README.md)); a middle path is a **varying-coefficient model**, where the coefficients of a linear model are smooth functions of one variable such as time.
+
 ## Build it
 
 The basis code is in [`src/spline_basis.py`](src/spline_basis.py) and the additive models in [`src/gam_scratch.py`](src/gam_scratch.py). Each function returns design-matrix columns without an intercept, so a model is `y ~ 1 + basis(x)`.
@@ -86,6 +104,51 @@ degree  cond(raw)  cond(orthogonal)  RMSE vs truth  |fit| just beyond x = 10
 ```
 
 The raw columns become ill conditioned very quickly (the condition number is the factor by which a rounding error in the data can be amplified in the coefficients), while the orthogonal columns stay near 1. The statistical failure is separate and remains with the orthogonal basis: the cubic is too stiff for the wave (RMSE 0.59), the degree-9 fit is good inside the data (0.12) but already overshoots just past the last point (values near 2.7 although y stays within about ±1), and the degree-15 fit predicts values in the hundreds half a unit beyond the data.
+
+**Pointwise standard-error bands.** A fitted curve without an uncertainty band is half an answer. Any basis regression ŷ(x₀) = b(x₀)ᵀβ̂, with b(x₀) the row of basis functions at x₀, has variance b(x₀)ᵀ Cov(β̂) b(x₀) = σ² b(x₀)ᵀ(BᵀB)⁻¹b(x₀), the mean-response interval of [3.12](../../03-probability-and-statistics/12-regression-inference/README.md) applied to the basis. The band is ŷ(x₀) ± 2 SE (exactly ± t₀.₉₇₅·SE below). It is wide where data are scarce and at the ends, where a degree-6 polynomial is least certain. For a logistic polynomial the standard error lives on the **logit scale**: the band is η̂(x₀) ± 2 SE(η̂(x₀)), and *then* both ends are passed through the sigmoid, so it can never leave [0, 1], unlike a band put around the probability itself.
+
+```python
+import statsmodels.api as sm
+from spline_extras import logistic_prob_band, ols_mean_band
+
+op6 = OrthoPoly(6).fit(x)
+X6 = np.column_stack([np.ones(60), op6.transform(x)])
+X6_grid = np.column_stack([np.ones(len(grid)), op6.transform(grid)])
+fit6, lo6, hi6 = ols_mean_band(X6, y, X6_grid)
+ref6 = sm.OLS(y, X6).fit().get_prediction(X6_grid).conf_int(alpha=0.05)
+print("band equals statsmodels get_prediction().conf_int():", np.allclose(lo6, ref6[:, 0]) and np.allclose(hi6, ref6[:, 1]))
+print("   x   fit   95% band width")
+for gx in (0.5, 2.5, 5.0, 7.5, 9.5):
+    i = int(np.argmin(np.abs(grid - gx)))
+    print(f"{gx:>4.1f} {fit6[i]:>6.2f} {hi6[i] - lo6[i]:>10.2f}")
+
+rng_b = np.random.default_rng(3)
+xb = rng_b.uniform(0, 10, 200)
+yb = (rng_b.random(200) < 1 / (1 + np.exp(-2.5 * np.sin(xb)))).astype(float)
+op5 = OrthoPoly(5).fit(xb)
+Xb = np.column_stack([np.ones(200), op5.transform(xb)])
+Xb_grid = np.column_stack([np.ones(len(grid)), op5.transform(grid)])
+p_hat, p_lo, p_hi = logistic_prob_band(Xb, yb, Xb_grid)
+print(f"logistic polynomial: the band stays inside [{p_lo.min():.3f}, {p_hi.max():.3f}]")
+lin_fit, lin_lo, lin_hi = ols_mean_band(Xb, yb, Xb_grid)
+print(f"a linear-probability band on the same data runs from {lin_lo.min():.2f} to {lin_hi.max():.2f}")
+```
+
+Expected output:
+
+```text
+band equals statsmodels get_prediction().conf_int(): True
+   x   fit   95% band width
+ 0.5   0.59       0.43
+ 2.5   0.55       0.39
+ 5.0  -0.80       0.39
+ 7.5   0.81       0.37
+ 9.5   0.07       0.49
+logistic polynomial: the band stays inside [0.007, 0.994]
+a linear-probability band on the same data runs from -0.18 to 1.18
+```
+
+The band equals statsmodels' to rounding error. It is narrowest in the middle of the data and widens toward the edges (compare x = 5 and x = 9.5): extrapolating is where a global polynomial is least reliable, as Step 1 showed. The logistic band is built on the logit scale and stays strictly inside (0, 1); the same idea with a linear-probability model gives bounds below 0 and above 1.
 
 ### Step 2: truncated power splines and continuity
 
@@ -329,6 +392,202 @@ true 1.5 sin(2 x1) (centred on the data): [-0.17 -1.46  0.04  1.54  0.25]
 
 A logistic regression with a constant log-loss of about 0.69 has learned almost nothing: both effects are symmetric bends around zero, so no straight line helps. The GAM cuts the loss clearly and recovers the shape of f₁.
 
+### Step 7: step functions (piecewise constants)
+
+Cut the sine data of Step 3 (300 points) at quantiles and regress on the bin indicators. The fit equals the bin means, and a cubic spline with the *same number of parameters* (a cubic with n_params − 4 interior knots) gives it a fair competitor. Functions in [`spline_extras.py`](src/spline_extras.py).
+
+```python
+from spline_extras import cubic_spline_cv_mse, step_basis, step_cv_mse, step_edges
+
+edges6 = step_edges(xk, 6)
+B6 = step_basis(xk, edges6)
+fit_step = predict_ols(fit_ols(B6, yk), B6)
+bin_of = np.searchsorted(edges6, xk, side="right")
+bin_means = np.array([yk[bin_of == b].mean() for b in range(6)])
+print("six-bin step fit equals the bin means:", np.allclose(fit_step, bin_means[bin_of]))
+print("cut points (quantiles of x):", edges6.round(2))
+print("residual sd inside the bin that holds the steepest part of the wave:",
+      round(float(np.std((yk - fit_step)[bin_of == 4])), 3), "(noise sd is 0.3)")
+
+print(f"{'parameters':>11} {'step CV MSE':>12} {'cubic spline CV MSE':>20}")
+for n_par in (6, 8, 12, 20):
+    print(f"{n_par:>11} {step_cv_mse(xk, yk, n_par):>12.4f} {cubic_spline_cv_mse(xk, yk, n_par):>20.4f}")
+```
+
+Expected output:
+
+```text
+six-bin step fit equals the bin means: True
+cut points (quantiles of x): [1.56 3.13 4.84 6.56 8.21]
+residual sd inside the bin that holds the steepest part of the wave: 0.421 (noise sd is 0.3)
+ parameters  step CV MSE  cubic spline CV MSE
+          6       0.2288               0.1117
+          8       0.1648               0.0830
+         12       0.1260               0.0858
+         20       0.1043               0.0905
+```
+
+The step fit equals the bin means, as promised. Inside a bin the wave keeps moving, so the within-bin residual is far above the noise level. With the same budget of parameters the spline's cross-validated error is much smaller (0.11 against 0.23 at six parameters), and even 20 bins (0.104) do not reach the CV error of a spline with 8 parameters (0.083). Step functions are useful when the cut points are natural (age brackets, tax bands) and for interpretability, not as a general-purpose smoother.
+
+### Step 8: smoothing splines, LOOCV and effective degrees of freedom
+
+`scipy.interpolate.make_smoothing_spline(x, y, lam=...)` solves the smoothing-spline problem exactly. Smoothing the unit vectors e₁ … e_n one at a time gives the columns of S_λ, so we can read off df = tr S_λ, the LOOCV shortcut, and check it against honest leave-one-out refits.
+
+```python
+from scipy.interpolate import make_smoothing_spline
+from spline_extras import lambda_for_df, loocv_brute, loocv_shortcut, smoother_matrix, smoothing_df
+
+rng_s = np.random.default_rng(2)
+xs = np.sort(rng_s.uniform(0, 10, 120))
+ys = np.sin(xs) + rng_s.normal(0, 0.3, 120)
+
+lams_s = np.logspace(-4, 2, 13)
+print(f"{'lambda':>9} {'df = tr S':>10} {'LOOCV':>8}")
+cv_s = []
+for lam_s in lams_s:
+    S = smoother_matrix(xs, lam_s)
+    cv_s.append(loocv_shortcut(S, ys))
+    print(f"{lam_s:>9.4g} {np.trace(S):>10.2f} {cv_s[-1]:>8.4f}")
+lam_cv = float(lams_s[int(np.argmin(cv_s))])
+S_best = smoother_matrix(xs, lam_cv)
+print(f"LOOCV picks lambda = {lam_cv:.3g} with df = {np.trace(S_best):.2f}")
+print("shortcut equals brute-force leave-one-out:", np.isclose(loocv_shortcut(S_best, ys), loocv_brute(xs, ys, lam_cv), rtol=1e-6))
+print("S reproduces a straight line exactly:", np.allclose(S_best @ (3 * xs - 2), 3 * xs - 2, atol=1e-8))
+
+lam_df8 = lambda_for_df(xs, 8)
+print(f"asking for df = 8 instead gives lambda = {lam_df8:.3f} (check: tr S = {smoothing_df(xs, lam_df8):.3f})")
+
+from gam_scratch import GAM, choose_lambda_gcv
+rmse = lambda a, b: float(np.sqrt(np.mean((a - b) ** 2)))
+g_cv = make_smoothing_spline(xs, ys, lam=lam_cv)
+lam_p, _ = choose_lambda_gcv(xs[:, None], ys, [0.001, 0.01, 0.1, 1, 10, 100], n_basis=15)
+pspline = GAM(15, lam_p).fit(xs[:, None], ys)
+print(f"RMSE against the true sine curve: smoothing spline {rmse(g_cv(xs), np.sin(xs)):.3f}, "
+      f"P-spline of Step 5 (GCV, edf {pspline.hat_trace_:.1f}) {rmse(pspline.predict(xs[:, None]), np.sin(xs)):.3f}; "
+      f"the two fits differ by {rmse(g_cv(xs), pspline.predict(xs[:, None])):.3f}")
+```
+
+Expected output:
+
+```text
+   lambda  df = tr S    LOOCV
+   0.0001      55.26   0.1670
+0.0003162      44.06   0.1461
+    0.001      34.45   0.1315
+ 0.003162      26.65   0.1212
+     0.01      20.56   0.1152
+  0.03162      15.91   0.1117
+      0.1      12.34   0.1089
+   0.3162       9.60   0.1069
+        1       7.49   0.1088
+    3.162       5.89   0.1306
+       10       4.67   0.2043
+    31.62       3.76   0.3094
+      100       3.08   0.3885
+LOOCV picks lambda = 0.316 with df = 9.60
+shortcut equals brute-force leave-one-out: True
+S reproduces a straight line exactly: True
+asking for df = 8 instead gives lambda = 0.736 (check: tr S = 8.000)
+RMSE against the true sine curve: smoothing spline 0.039, P-spline of Step 5 (GCV, edf 8.2) 0.056; the two fits differ by 0.040
+```
+
+LOOCV falls and then rises with λ as usual and picks about 10 effective degrees of freedom, close to the P-spline's 8; the shortcut matches refitting 120 times to 6 digits. Both smoothers recover the curve to within 0.06 (RMSE) and differ from each other by 0.04, which says the same thing as Step 5: the choice between a smoothing spline and a P-spline matters far less than the choice of smoothness.
+
+**Does x enter linearly or smoothly? An ANOVA of additive models.** The nested F-test of [3.12](../../03-probability-and-statistics/12-regression-inference/README.md) works for models with penalized terms if the degrees of freedom are replaced by effective degrees of freedom. Three nested models: (1) y on x₂ alone, (2) x₁ linear plus x₂, (3) a smooth function of x₁ plus x₂. The test of (2) against (1) asks whether x₁ matters linearly, and (3) against (2) whether the relation bends. The F statistic is ((RSS₀ − RSS₁)/(edf₁ − edf₀)) / (RSS₁/(n − edf₁)), referred to an F distribution; this is approximate, and the code (`anova_f`) uses the penalized fit of `semiparametric_fit`.
+
+```python
+from spline_extras import anova_f, semiparametric_fit
+
+rng_a = np.random.default_rng(5)
+n_a = 300
+Xa = np.column_stack([rng_a.uniform(0, 10, n_a), rng_a.uniform(-1, 1, n_a)])
+ya = 1 + np.sin(Xa[:, 0]) + 0.8 * Xa[:, 1] + rng_a.normal(0, 0.4, n_a)     # x1 acts through sin(x1), a bend over its range
+
+m1 = semiparametric_fit(Xa, ya, smooth=[], linear=[1])
+m2 = semiparametric_fit(Xa, ya, smooth=[], linear=[0, 1])
+m3 = semiparametric_fit(Xa, ya, smooth=[0], linear=[1], lam=1.0)
+print(f"{'model':>24} {'edf':>6} {'RSS':>8}")
+for name, m in (("(1) x2 only", m1), ("(2) x1 linear + x2", m2), ("(3) smooth(x1) + x2", m3)):
+    print(f"{name:>24} {m['edf']:>6.2f} {m['rss']:>8.2f}")
+for label, (a, b) in (("(2) vs (1): is x1 linearly related to y?", (m1, m2)), ("(3) vs (2): is the relation nonlinear?", (m2, m3))):
+    F, d1, d2, p = anova_f(a, b)
+    print(f"{label:<42} F = {F:8.2f} on ({d1:.1f}, {d2:.1f}) df, p = {p:.2g}")
+
+rej = 0
+for s in range(200):                                                    # calibration: x1 truly linear
+    r = np.random.default_rng(100 + s)
+    Xs = np.column_stack([r.uniform(0, 10, 150), r.uniform(-1, 1, 150)])
+    ys_ = 1 + 0.3 * Xs[:, 0] + 0.8 * Xs[:, 1] + r.normal(0, 0.4, 150)
+    rej += anova_f(semiparametric_fit(Xs, ys_, smooth=[], linear=[0, 1]), semiparametric_fit(Xs, ys_, smooth=[0], linear=[1]))[3] < 0.05
+print(f"when x1 is truly linear, test (3) vs (2) rejects at 5% in {rej / 200:.1%} of 200 data sets")
+```
+
+Expected output:
+
+```text
+                   model    edf      RSS
+             (1) x2 only   2.00   189.07
+      (2) x1 linear + x2   3.00   188.54
+     (3) smooth(x1) + x2   7.81    51.16
+(2) vs (1): is x1 linearly related to y?   F =     0.83 on (1.0, 297.0) df, p = 0.36
+(3) vs (2): is the relation nonlinear?     F =   163.23 on (4.8, 292.2) df, p = 9.8e-81
+when x1 is truly linear, test (3) vs (2) rejects at 5% in 6.0% of 200 data sets
+```
+
+The first test finds no linear relation at all (p about 0.4), yet the second finds an overwhelming nonlinear one: x₁ matters a great deal, but its effect rises and falls over the range, so a straight line averages to nothing. A linear term alone would have led to dropping the variable. The calibration run shows that the approximate F-test is close to its nominal level (it rejects slightly more often than 5%), enough to use it as a screening tool.
+
+### Step 9: local regression (LOESS)
+
+`loess` implements the algorithm above: the span's nearest points, tricube weights, a weighted line, its value at x₀. It matches `statsmodels.nonparametric.lowess` with `it=0` (no robustness iterations) at the data points. The span is chosen by leave-one-out CV, with each point removed from the data before refitting.
+
+```python
+from statsmodels.nonparametric.smoothers_lowess import lowess
+from spline_extras import loess, loess_cv_mse
+
+for frac in (0.2, 0.5):
+    ref_lw = lowess(ys, xs, frac=frac, it=0, return_sorted=False)
+    print(f"span {frac}: ours equals statsmodels lowess to 1e-8: {np.abs(loess(xs, ys, frac, 1) - ref_lw).max() < 1e-8}")
+
+spans = [0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.7, 0.9]
+print("span      local linear   local constant   (leave-one-out MSE)")
+cv_lin, cv_const = [], []
+for s_ in spans:
+    cv_lin.append(loess_cv_mse(xs, ys, s_, 1))
+    cv_const.append(loess_cv_mse(xs, ys, s_, 0))
+    print(f"{s_:>4}  {cv_lin[-1]:>13.4f}  {cv_const[-1]:>14.4f}")
+print("best span, local linear:", spans[int(np.argmin(cv_lin))], "| local constant:", spans[int(np.argmin(cv_const))])
+
+x_line = np.sort(np.random.default_rng(2).uniform(0, 10, 100))
+y_line = 2 * x_line + np.random.default_rng(3).normal(0, 1, 100)
+for degree in (0, 1):
+    err = loess(x_line, y_line, 0.3, degree) - 2 * x_line
+    print(f"truth is a straight line, degree {degree}: mean |error| at the 3 leftmost points {np.abs(err[:3]).mean():.2f}, "
+          f"in the middle {np.abs(err[40:60]).mean():.2f}")
+print("local linear reproduces an exact line:", np.allclose(loess(x_line, 2 * x_line + 1, 0.3, 1), 2 * x_line + 1, atol=1e-9))
+```
+
+Expected output:
+
+```text
+span 0.2: ours equals statsmodels lowess to 1e-8: True
+span 0.5: ours equals statsmodels lowess to 1e-8: True
+span      local linear   local constant   (leave-one-out MSE)
+ 0.1         0.1190          0.1150
+0.15         0.1119          0.1156
+ 0.2         0.1097          0.1249
+ 0.3         0.1190          0.1527
+ 0.4         0.1508          0.1779
+ 0.5         0.2143          0.2197
+ 0.7         0.3442          0.3569
+ 0.9         0.4055          0.4886
+best span, local linear: 0.2 | local constant: 0.1
+truth is a straight line, degree 0: mean |error| at the 3 leftmost points 1.52, in the middle 0.11
+truth is a straight line, degree 1: mean |error| at the 3 leftmost points 0.43, in the middle 0.09
+local linear reproduces an exact line: True
+```
+
+Our version agrees with statsmodels to better than 10⁻⁸. Leave-one-out error is smallest at a moderate span (0.2 for the local-linear fit): a smaller span chases noise, a larger one cannot follow the wave. The last block shows why local *linear* is the default. When the truth is a straight line, a local constant fit is badly off at the edges of the data (the neighbours of a boundary point all lie on one side, so their average is pulled inward), by about three and a half times the error of the local-linear fit, which is exact on straight lines (the last line).
+
 ## Use it
 
 scikit-learn builds spline features with `SplineTransformer`, and a ridge regression on top of them is a penalized spline regression. statsmodels has `GLMGam` with `BSplines` for additive models with penalties and reports effective degrees of freedom and a GCV score. Neither implementation penalizes exactly as ours (statsmodels penalizes the integral of the squared second derivative; ours penalizes second differences of coefficients; scikit-learn's knot vector is extended past the data instead of repeated), so fitted curves agree closely rather than to the last digit.
@@ -387,6 +646,11 @@ The two GAM fits differ by far less than the noise: they are the same kind of mo
 - Natural splines are linear beyond the boundary knots and have smaller edge variance; B-splines span the same space with local, well-conditioned bumps (Cox–de Boor), giving identical fits.
 - Place knots at quantiles and choose their number by cross-validation: too few underfit, too many overfit.
 - A GAM g(E[y]) = b₀ + Σ fⱼ(xⱼ) with P-spline terms is fitted by backfitting or by one penalized least-squares system, with λ chosen by GCV and effective df = tr S; the logistic version uses P-IRLS. Plot each fⱼ to read the model.
+- A basis regression has pointwise variance b(x₀)ᵀCov(β̂)b(x₀), giving a ±2 SE band that is widest at the edges; for a logistic fit build the band on the logit scale and map it through the sigmoid so it stays in [0, 1].
+- Step functions (regress on bin indicators) fit the bin means, miss trends inside bins and depend on arbitrary cuts; a cubic spline with the same number of parameters has far lower CV error.
+- A smoothing spline minimizes Σ(yᵢ − g(xᵢ))² + λ∫g''²; the minimizer is a natural cubic spline with a knot at every xᵢ, shrunk by λ. It is a linear smoother ĝ = S_λy with df = tr S_λ from n down to 2, and LOOCV = mean(((yᵢ − ĝᵢ)/(1 − S_ii))²) needs one fit.
+- An ANOVA of additive models uses the nested F-test with effective degrees of freedom, and separates "x matters linearly" from "x matters, nonlinearly".
+- Local regression fits a weighted line in a tricube neighbourhood (span s, chosen by CV); local linear beats local constant at the boundaries; beyond about three variables local methods hit the curse of dimensionality, and varying-coefficient models are the practical compromise.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -400,3 +664,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 4, section "Polynomial and Spline Regression" and "Generalized Additive Models".
 - Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning*, 2nd ed. Springer. Chapter 5 (basis expansions and regularization, natural splines) and Section 9.1 (additive models).
 - scikit-learn documentation: `SplineTransformer`. statsmodels documentation: `statsmodels.gam.api.GLMGam` and `BSplines`.
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 7.2 (step functions), 7.5 (smoothing splines), 7.6 (local regression), 7.8.1-7.8.3 (polynomial regression and step functions, splines, GAMs and the ANOVA of additive models), and the pointwise standard errors of Sections 7.1 and 7.4.
+- Reinsch, C. H. (1967). Smoothing by spline functions. *Numerische Mathematik*, 10, 177–183. https://doi.org/10.1007/BF02162161
+- Green, P. J., Silverman, B. W. (1994). *Nonparametric Regression and Generalized Linear Models: A Roughness Penalty Approach*. Chapman and Hall.
+- Cleveland, W. S. (1979). Robust locally weighted regression and smoothing scatterplots. *Journal of the American Statistical Association*, 74(368), 829–836. https://doi.org/10.1080/01621459.1979.10481038

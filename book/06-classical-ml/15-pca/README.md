@@ -301,6 +301,61 @@ PCAScratch (thin SVD) agrees too: True
 
 The covariance matrix has 25 million entries and the Gram matrix 2,500, yet they share the same nonzero eigenvalues.
 
+### Step 7: filling in missing cells with a low-rank SVD
+
+PCA assumes every cell of the data matrix is present. When some are missing, the low-rank idea still helps: if the matrix is close to rank M, the observed cells constrain the missing ones. **Iterative SVD imputation** (often called hard impute) alternates two steps until the fit stops improving:
+
+1. Start by filling each missing cell with its column mean.
+2. Repeat: take the best rank-M approximation of the completed matrix (a truncated SVD, the Eckart-Young optimum from Step 5), copy its values into the missing cells only, and record the mean squared error of the approximation on the **observed** cells.
+
+Observed cells never change. The recorded error is an objective that cannot increase: copying the approximation into the missing cells is the best choice of those cells for the current rank-M matrix, and the next SVD is the best rank-M matrix for the new fill. This is the same alternation as ALS in [6.18](../18-recommender-systems/README.md) (Step 5), where a user-by-item rating matrix with most cells missing is factorized: there the factors are fit by regularized least squares on the observed cells only, here the SVD is applied to a completed matrix. With no missing cells at all, the method is exactly the PCA reconstruction.
+
+We build a synthetic 50 x 6 matrix whose true structure has rank 2 (two hidden factors) plus noise, standardize it, and delete 30 of the 300 cells at random. Because we generated the data, the true values of the deleted cells are known, and the comparison with column-mean imputation is honest. The rank M is chosen without the truth, by hiding 30 more observed cells, completing, and scoring on those, repeated 10 times.
+
+```python
+from matrix_completion import choose_rank, iterative_svd_impute, low_rank_approx, mean_impute
+
+rm = np.random.default_rng(0)
+Xi = rm.standard_normal((50, 2)) @ rm.standard_normal((2, 6)) + 0.4 * rm.standard_normal((50, 6))
+Xi = (Xi - Xi.mean(axis=0)) / Xi.std(axis=0)
+observed = np.ones(Xi.shape, bool)
+observed.flat[rm.choice(Xi.size, 30, replace=False)] = False
+Xobs = np.where(observed, Xi, np.nan)
+
+rmse = lambda A: np.sqrt(np.mean((A[~observed] - Xi[~observed]) ** 2))
+print(f"column-mean imputation: RMSE {rmse(mean_impute(Xobs, observed)):.3f}")
+for M in (1, 2, 3, 4):
+    filled, history = iterative_svd_impute(Xobs, observed, M)
+    corr = np.corrcoef(filled[~observed], Xi[~observed])[0, 1]
+    print(f"rank {M}: RMSE {rmse(filled):.3f}, correlation with the true values {corr:.2f}, "
+          f"observed-cell error {history[0]:.4f} -> {history[-1]:.4f}")
+scores = choose_rank(Xobs, observed, [1, 2, 3, 4], n_hide=30, n_rep=10, rng=np.random.default_rng(100))
+print("hold-out RMSE by rank:", {m: round(v, 3) for m, v in scores.items()}, "-> choose rank", min(scores, key=scores.get))
+
+filled, history = iterative_svd_impute(Xobs, observed, 2)
+print("observed cells untouched:", np.array_equal(filled[observed], Xi[observed]))
+print("objective never increases:", bool(np.all(np.diff(history) <= 1e-12)))
+pca2 = PCAScratch(2).fit(Xi)
+print("with nothing missing, the result is the rank-2 PCA reconstruction:",
+      np.allclose(low_rank_approx(Xi, 2), pca2.inverse_transform(pca2.transform(Xi))))
+```
+
+Expected output:
+
+```text
+column-mean imputation: RMSE 0.920
+rank 1: RMSE 0.727, correlation with the true values 0.66, observed-cell error 0.4296 -> 0.4167
+rank 2: RMSE 0.481, correlation with the true values 0.88, observed-cell error 0.0983 -> 0.0726
+rank 3: RMSE 1.049, correlation with the true values 0.65, observed-cell error 0.0587 -> 0.0312
+rank 4: RMSE 1.377, correlation with the true values 0.61, observed-cell error 0.0377 -> 0.0128
+hold-out RMSE by rank: {1: 0.858, 2: 0.478, 3: 0.705, 4: 0.944} -> choose rank 2
+observed cells untouched: True
+objective never increases: True
+with nothing missing, the result is the rank-2 PCA reconstruction: True
+```
+
+Mean imputation uses only the column and ignores the other five measurements of the same row; the SVD fill uses them. With the true rank M = 2 the error is about half of mean imputation's, and the hold-out score picks M = 2 without looking at the deleted cells. A rank that is too low (1) misses a factor. A rank that is too high (3 or 4) is worse than doing nothing clever: with only 270 observed cells, the extra freedom fits the noise, and the fill for a missing cell becomes unreliable. The observed-cell error is a training objective and keeps falling as the rank grows, which is why it cannot choose the rank. The numbers come from one draw of the missing cells, so the exact errors vary with the seed, but the shape (a U with its minimum at the true rank) is stable across the seeds we tried.
+
 ## Use it
 
 ```python
@@ -372,6 +427,7 @@ Accuracy climbs with k and 40 components come within a point of all 64 pixels, b
 - Keep k components by cumulative explained variance; the reconstruction error equals the discarded variance (Eckart-Young).
 - Components are defined only up to sign; scikit-learn makes the largest-magnitude entry positive. Align signs before comparing.
 - Standardize features with different units, and fit PCA inside a pipeline when it feeds a model.
+- The same low-rank idea powers regression and imputation. Principal components regression (PCR, [6.4](../04-regularization/README.md)) regresses on the first M scores. Iterative SVD imputation (Step 7) fills missing cells by alternating a rank-M SVD with copying the approximation into the missing cells only; the observed-cell error never increases, and the rank is chosen by hiding observed cells.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -384,3 +440,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Chapter 10, "Dimensionality Reduction with Principal Component Analysis", including Section 10.3 (projection perspective) and Section 10.5 (PCA in high dimensions).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 12.2, "Principal Components Analysis".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 7, "Dimensionality Reduction".
+- Mazumder, R., Hastie, T., Tibshirani, R. (2010). Spectral regularization algorithms for learning large incomplete matrices. *Journal of Machine Learning Research*, 11, 2287–2322. https://jmlr.org/papers/v11/mazumder10a.html
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 12.3, "Missing values and matrix completion".

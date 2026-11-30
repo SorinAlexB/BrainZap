@@ -40,6 +40,15 @@ quiz:
     choices: ["The selection step is where the optimism comes from, so a null that skips it is too low", "Shuffling is cheaper when the search is included", "The final model cannot be refit on shuffled labels", "Cross-validation does not work on a single model"]
     answer: 0
     why: "Taking the maximum over many candidates is what inflates the score; a null built from one pre-chosen model omits that step and would make an ordinary lucky winner look significant."
+  - q: "Compared with 10-fold CV, a single 50/50 validation split gives an estimate of test error that is:"
+    choices: ["Biased low and about equally variable", "Unbiased and less variable, since the half is large", "Biased upward, because it trains on half the data, and much more variable", "Equal in bias and variance when the split is stratified"]
+    answer: 2
+    why: "Fitting on half the data gives a worse model than fitting on all of it, so the error is overstated, and one random split makes the number swing from sample to sample. Averaging k folds uses more data per fit and smooths the swings."
+  - q: "Why does LOOCV not have lower variance than 10-fold CV, even though it averages n error terms?"
+    choices: ["Its n training sets differ by one row each, so the n error terms are highly correlated and averaging them removes little variance", "It uses fewer rows for fitting than 10-fold CV, so its fits are noisier", "Its error terms are always independent, which maximizes the variance", "It has the largest bias of all CV variants"]
+    answer: 0
+    why: "The n fitted models are nearly identical, so the n held-out errors move together. The average of strongly correlated numbers keeps most of the variance of a single one."
+
 cards:
   - front: "k-fold cross-validation"
     back: "Split the rows into k folds; train on k-1, score the held-out fold; repeat k times so every row is scored once; average."
@@ -57,3 +66,5 @@ cards:
     back: "1 - (1 - q)^t; for q = 0.05 and t = 60 it is about 0.95."
   - front: "Target shuffling"
     back: "Permute y, rerun the whole search and record the best score; repeat. The real best score must sit far above this null (vast search effect)."
+  - front: "Bias and variance of CV estimators of test error"
+    back: "Validation split: biased upward (trains on half) and very variable. k-fold: small upward bias, lower variance. LOOCV: least bias, but its n fits are highly correlated, so its variance is not smaller than 10-fold's."

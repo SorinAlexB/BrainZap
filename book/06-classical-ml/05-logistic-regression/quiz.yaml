@@ -36,6 +36,19 @@ quiz:
     choices: ["Compare 8.0 with a chi-square distribution on 2 degrees of freedom", "Compare 8.0 with a chi-square distribution on 402 degrees of freedom", "Divide 8.0 by 410.0 and call it accuracy", "Any drop at all proves the new features matter"]
     answer: 0
     why: "Under the null that both new weights are zero, the deviance drop is approximately chi-square with as many degrees of freedom as parameters added; adding features always lowers D a little, so the drop must be compared with that reference."
+  - q: "You code three unordered classes as 1, 2, 3 and fit linear regression, then rank the predictions. What goes wrong?"
+    choices: ["The model must assume class 2 sits between 1 and 3 with equal gaps, so a different coding gives different predictions", "The fit is impossible because the response has only three distinct values", "The predictions are all exactly 2, the mean of the codes", "The coefficients are biased towards zero by the intercept"]
+    answer: 0
+    why: "The numeric codes impose an order and equal spacing that the classes do not have, so recoding the same classes changes the fit. Models with one score per class avoid the problem."
+  - q: "A binary group has coefficient +0.98 alone but -0.94 after adding a risk score x to the logistic regression. What explains the sign flip?"
+    choices: ["The second fit has a coding error, since coefficients cannot change sign", "The group is correlated with x, and x drives the outcome, so the first number mixes both", "Adding a predictor always flips the sign of the earlier coefficients", "Logistic regression cannot handle binary predictors together with numeric ones"]
+    answer: 1
+    why: "Group members have higher x and the outcome rises with x, which makes the group look riskier alone. At fixed x the group effect is negative. The two coefficients are marginal and conditional effects."
+  - q: "You refit a three-class model with a different baseline category. What stays the same?"
+    choices: ["The coefficient vectors", "The sign of every coefficient", "The fitted probabilities and the log-odds between any two classes", "The standard errors of the intercepts"]
+    answer: 2
+    why: "Baseline coding only re-expresses the same softmax scores as differences against a reference class. The coefficients are differences, so they change; the probabilities do not."
+
 cards:
   - front: "Logistic regression model"
     back: "P(y=1 | x) = sigmoid(w^T x + b); the log-odds are linear in x."
@@ -53,3 +66,9 @@ cards:
     back: "sum_i (p_ik - [y_i = k]) x_i: predicted probability minus one-hot truth."
   - front: "Odds ratio and deviance in logistic regression"
     back: "exp(w_j) multiplies the odds per one-unit rise in feature j. Deviance D = -2 log L; a drop in D after adding k parameters is about chi-square with k df (likelihood-ratio test)."
+  - front: "Why not linear regression for classification"
+    back: "Fitted values leave [0, 1], noise is not constant, and coding K > 2 classes as numbers imposes an order and equal gaps. For two classes the OLS direction equals the LDA direction."
+  - front: "Marginal versus conditional effect in logistic regression"
+    back: "A coefficient in a model with other predictors is the effect at fixed values of the others; omitting a confounder can change its size and even its sign."
+  - front: "Baseline-category coding of multinomial logistic regression"
+    back: "K - 1 log-odds against a reference class, with coefficients w_k - w_baseline. They change with the baseline; probabilities and pairwise log-odds do not."

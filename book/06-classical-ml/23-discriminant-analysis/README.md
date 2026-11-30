@@ -44,6 +44,19 @@ which is the normal of the LDA boundary. With K classes, S_B has rank at most K 
 
 **Parameters and the trade.** For K classes and p features, LDA estimates K p means and p(p + 1)/2 covariance numbers; QDA estimates K p(p + 1)/2 covariance numbers. Past a few features QDA needs many observations per class. When the true covariances differ, LDA is biased; when they do not, QDA's extra flexibility is pure variance. Regularized discriminant analysis and shrinkage (`shrinkage="auto"` in scikit-learn) interpolate. **Naive Bayes** ([6.9](../09-naive-bayes/README.md)) with Gaussian features is QDA with *diagonal* covariances: even fewer parameters, and a bias when features are correlated.
 
+### Four classifiers, four log-odds
+
+Compare the classifiers of this part through one quantity, the log-odds of class k against a reference class K, log(P(k | x)/P(K | x)). Bayes' rule makes the evidence from each model explicit:
+
+| Method | Log-odds of class k against class K | Shape in x | How the parameters are fitted |
+| --- | --- | --- | --- |
+| LDA | a + Σⱼ bⱼ xⱼ, with b = Σ⁻¹(μₖ − μ_K) | linear | class means and one pooled covariance (a joint Gaussian model of x and y) |
+| QDA | a + Σⱼ bⱼ xⱼ + Σⱼ Σₗ cⱼₗ xⱼ xₗ | quadratic, with cross terms | class means and one covariance per class |
+| Naive Bayes | a + Σⱼ gⱼ(xⱼ), with gⱼ(xⱼ) = log(f_kⱼ(xⱼ)/f_Kⱼ(xⱼ)) | additive: one free curve per feature, no cross terms | one-dimensional densities f_kⱼ, fitted by counting |
+| Multinomial logistic | a + Σⱼ bⱼ xⱼ | linear | maximize the conditional likelihood of y given x |
+
+Reading the table gives several facts. QDA contains LDA: set the quadratic terms to zero, which is what a shared covariance does. Naive Bayes contains every linear classifier whose boundary is a hyperplane, since gⱼ(xⱼ) = bⱼxⱼ is one of the allowed curves; and a naive Bayes with Gaussian densities, one *shared* variance per feature, is exactly LDA with a diagonal covariance, which Step 5 checks. A naive Bayes with a different density per class has curved gⱼ but still no interaction between features: it is an **additive** model, the same form as the generalized additive models of [6.22](../22-splines-and-gams/README.md), and that is why a wrong independence assumption does not stop it from working. LDA and logistic regression have the same linear form, but LDA's coefficients come from a model of x, which is more efficient if x is Gaussian, while logistic regression's come from fitting y given x and makes no assumption about x. Finally kNN has no such formula at all: it assumes no shape, and it needs n much larger than p to find neighbours that are really near. For two classes, least squares on a 0/1 target gives a direction proportional to the LDA direction ([6.5](../05-logistic-regression/README.md) shows this numerically), which is why a linear probability model ranks well though its numbers are not probabilities.
+
 ## Build it
 
 The code is in [`src/discriminant_scratch.py`](src/discriminant_scratch.py).
@@ -244,6 +257,95 @@ for ax, (name, model) in zip(axes.ravel(), models.items()):
 plt.show()
 ```
 
+### Step 5: the log-odds forms, checked numerically
+
+A linear function has zero **second difference** along every line, f(p + hd) − 2f(p) + f(p − hd) = 0. An additive function g₁(x₁) + g₂(x₂) has zero **mixed difference**, f(x + h, y + h) − f(x + h, y) − f(x, y + h) + f(x, y) = 0. We use these as tests on the log-odds of each model, fitted to two Gaussian classes with different covariances (the data of Step 3 with cov_ratio = 2). The code is in [`discriminant_scenarios.py`](src/discriminant_scenarios.py). The largest absolute value over 20 random lines or points is shown, and values below 1e-9 (rounding error) are printed as zero.
+
+```python
+from discriminant_scenarios import fit_gaussian_nb, mixed_difference, nb_log_odds, second_difference_along_line
+
+X4, y4 = make_two_gaussians(600, sep=1.5, cov_ratio=2.0, seed=1)
+rng_d = np.random.default_rng(0)
+lines = [(rng_d.normal(size=2), rng_d.normal(size=2)) for _ in range(20)]
+
+def sk_log_odds(model):
+    def f(Xq):
+        lp = model.predict_log_proba(Xq)
+        return lp[:, 1] - lp[:, 0]
+    return f
+
+models = {
+    "LDA": sk_log_odds(LinearDiscriminantAnalysis().fit(X4, y4)),
+    "QDA": sk_log_odds(QuadraticDiscriminantAnalysis().fit(X4, y4)),
+    "Gaussian NB, shared variance": lambda Xq: nb_log_odds(fit_gaussian_nb(X4, y4, shared_variance=True), Xq),
+    "Gaussian NB, class variances": lambda Xq: nb_log_odds(fit_gaussian_nb(X4, y4), Xq),
+    "logistic regression": sk_log_odds(LogisticRegression(C=1e6, max_iter=1000).fit(X4, y4)),
+}
+print(f"{'log-odds of':>30} {'max |2nd difference|':>22} {'max |mixed difference|':>24}")
+for name, f in models.items():
+    sd = max(abs(second_difference_along_line(f, p, d)) for p, d in lines)
+    md = max(abs(mixed_difference(f, p)) for p, _ in lines)
+    fmt = lambda v: "0 (< 1e-9)" if v < 1e-9 else f"{v:.2g}"
+    print(f"{name:>30} {fmt(sd):>22} {fmt(md):>24}")
+
+m_sh = fit_gaussian_nb(X4, y4, shared_variance=True)
+mu0, mu1, var_d = m_sh["mu"][0], m_sh["mu"][1], m_sh["var"][0]
+w_d = (mu1 - mu0) / var_d
+b_d = m_sh["log_prior_ratio"] - 0.5 * np.sum((mu1 ** 2 - mu0 ** 2) / var_d)
+print("NB with shared variances equals LDA with a diagonal covariance:", np.allclose(nb_log_odds(m_sh, X4), X4 @ w_d + b_d))
+```
+
+Expected output:
+
+```text
+                   log-odds of   max |2nd difference|   max |mixed difference|
+                           LDA             0 (< 1e-9)               0 (< 1e-9)
+                           QDA                    2.4                     0.33
+  Gaussian NB, shared variance             0 (< 1e-9)               0 (< 1e-9)
+  Gaussian NB, class variances                   0.62               0 (< 1e-9)
+           logistic regression             0 (< 1e-9)               0 (< 1e-9)
+NB with shared variances equals LDA with a diagonal covariance: True
+```
+
+The pattern matches the table. LDA, logistic regression and the shared-variance NB have second differences of zero up to rounding, so their log-odds are linear. The NB with class-specific variances has curved log-odds (large second difference) but a mixed difference of zero up to rounding: additive, no interactions. QDA is the only one with a nonzero mixed difference, the xⱼxₗ term, which is exactly the capacity that lets it model the different tilts of the two covariances.
+
+### Step 6: six scenarios, six winners
+
+No method wins everywhere, and the way to see it is to run all of them on data whose truth is known. Each scenario has two features and 50 training points per class; the test error is measured on 2,000 fresh points; everything is repeated for 20 training sets and shown as mean ± standard deviation of the test error rate. The scenarios: (1) independent normal features with different means, (2) correlated normal features with a shared covariance, (3) t-distributed features with 3 degrees of freedom and different means, (4) normal features with different covariances (correlation +0.5 in one class, −0.5 in the other), (5) labels drawn from a logistic model that is quadratic in x₁, x₂ and x₁x₂, and (6) labels from a much more nonlinear truth (a product of sines). The k of "kNN-CV" is chosen by 5-fold CV from {1, 3, 5, 9, 15, 25}.
+
+```python
+import warnings
+from discriminant_scenarios import METHODS, SCENARIOS, run_scenarios
+
+warnings.simplefilter("ignore")
+results = run_scenarios(n_per_class=50, n_reps=20, n_test_per_class=1000, seed=0)
+print(f"{'':>9}" + "".join(f"{m:>14}" for m in METHODS))
+for k, per_method in results.items():
+    print(f"scenario {k}" + "".join(f"{per_method[m].mean():>8.3f}±{per_method[m].std():.3f}" for m in METHODS))
+for k in SCENARIOS:
+    print(f"  {k}: {SCENARIOS[k]}")
+```
+
+Expected output:
+
+```text
+               logistic           LDA           QDA            NB         kNN-1        kNN-CV
+scenario 1   0.274±0.010   0.274±0.009   0.277±0.009   0.276±0.009   0.354±0.019   0.292±0.022
+scenario 2   0.204±0.008   0.203±0.009   0.205±0.009   0.225±0.016   0.277±0.018   0.221±0.013
+scenario 3   0.325±0.017   0.325±0.019   0.369±0.043   0.366±0.043   0.413±0.022   0.343±0.033
+scenario 4   0.400±0.014   0.400±0.014   0.329±0.015   0.405±0.020   0.381±0.018   0.353±0.012
+scenario 5   0.493±0.011   0.493±0.011   0.268±0.014   0.314±0.014   0.333±0.019   0.295±0.021
+scenario 6   0.495±0.015   0.496±0.016   0.308±0.061   0.496±0.021   0.281±0.013   0.258±0.017
+  1: independent normals, different means
+  2: correlated normals (rho = -0.5, shared), different means
+  3: t(3) features, different means
+  4: normals with different covariances (rho = +0.5 and -0.5)
+  5: logistic truth quadratic in x1, x2 and x1*x2
+  6: highly nonlinear (sine-product) truth
+```
+
+Read the winners row by row. Scenarios 1 and 2 are generated exactly as LDA assumes, so LDA and logistic regression are best (QDA and NB are close, kNN-1 is clearly worse, and NB loses a little when features are correlated in scenario 2). Scenario 3 has heavy tails, which break the Gaussian assumption behind QDA and NB; the linear methods still do well. In scenario 4 the covariances differ, so QDA wins (0.33) and the linear models are clearly worse (0.40). Scenario 5 has a quadratic boundary: the linear methods have no signal to use (error near 0.5), QDA's quadratic form fits, and the others are in between. Scenario 6 is too irregular for any parametric form here, so the nonparametric kNN with a tuned k wins, while the 1-NN is hurt by variance. The moral is the one of [6.8](../08-k-nearest-neighbors/README.md) and [6.3](../03-bias-variance-and-overfitting/README.md): a method whose assumptions match the truth beats a flexible one, and a flexible one wins when nothing simple matches.
+
 ## Use it
 
 scikit-learn's `LinearDiscriminantAnalysis` offers three solvers: `"svd"` (the default; no covariance matrix is formed, which suits many features), `"lsqr"` and `"eigen"` (both support `shrinkage`, which pulls the covariance toward a scaled identity and is the cure when p is near n). `QuadraticDiscriminantAnalysis` has `reg_param` for the same purpose. `transform` gives the discriminant coordinates.
@@ -295,6 +397,8 @@ On the wine data, with 13 features and about 60 wines per class, LDA with or wit
 - Fisher's criterion maximizes wᵀS_Bw / wᵀS_Ww; the solution S_W⁻¹(μ₁ − μ₀) is the LDA direction, and K classes give at most K − 1 directions (supervised dimension reduction).
 - LDA has K p + p(p + 1)/2 parameters and QDA K p + K p(p + 1)/2: LDA is biased when covariances differ, QDA has high variance when data are scarce. Shrinkage and `reg_param` interpolate; Gaussian naive Bayes is QDA with diagonal covariances.
 - On two features, LDA and logistic regression give nearly the same regions; trees give staircases; additive models bend smoothly.
+- Log-odds against a reference class: LDA and multinomial logistic are linear, QDA is quadratic, naive Bayes is additive (a + Σ gⱼ(xⱼ)); LDA is a special case of QDA, a Gaussian NB with shared variances is LDA with a diagonal covariance, and every linear classifier is a naive Bayes with gⱼ(xⱼ) = bⱼxⱼ. kNN assumes no form and needs n much larger than p.
+- No classifier dominates: on six simulated scenarios the linear methods win when the truth is linear-Gaussian, QDA when covariances differ or the boundary is quadratic, and CV-tuned kNN when the boundary is strongly nonlinear.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -305,5 +409,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Friedman, J. H. (1989). Regularized discriminant analysis. *Journal of the American Statistical Association*, 84(405), 165–175. https://doi.org/10.1080/01621459.1989.10478752
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 5, sections "Discriminant Analysis" and "Exploring the Predictions".
 - Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning*, 2nd ed. Springer. Chapter 4 (linear methods for classification).
-- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 4.4 (generative models for classification).
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 4.4 (generative models for classification) and 4.5 (an analytic comparison of the log-odds of LDA, QDA, naive Bayes and logistic regression, and six simulated scenarios).
 - scikit-learn documentation: `LinearDiscriminantAnalysis`, `QuadraticDiscriminantAnalysis`.

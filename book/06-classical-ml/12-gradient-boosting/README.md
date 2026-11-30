@@ -448,6 +448,20 @@ CatBoostRegressor(iterations=1000, learning_rate=0.05, depth=6, verbose=0).fit(
 
 All three expose the same ideas you built: a loss, a learning rate, a number of rounds chosen by early stopping on a validation set, and limits on tree size.
 
+### The four tree ensembles side by side
+
+Bagging, random forests, boosting and Bayesian additive regression trees ([7.8](../../07-statistical-learning-theory/08-mcmc/README.md), Step 7) all average or add many trees, and they differ in how the trees are grown and what keeps them from overfitting.
+
+| | Bagging | Random forest | Boosting | BART |
+|---|---|---|---|---|
+| How trees are grown | Deep trees on bootstrap samples | Deep trees on bootstrap samples, a random subset of features at each split | Small trees fit to the current residual (or gradient) | Small trees, each re-fit to the partial residual of the others, by MCMC |
+| Independent or sequential | Independent | Independent | Sequential, each round depends on the last | Cycled over repeatedly, each update depends on the others |
+| Main knobs | Number of trees | Number of trees, features per split, leaf size | Rounds, learning rate, tree depth, subsample | Number of trees, prior on depth and leaf size, sweeps, burn-in |
+| What controls overfitting | Averaging reduces variance; more trees never hurt | Same, and decorrelated trees reduce variance further | Shrinkage and early stopping; too many rounds do overfit | Priors keep trees small; more sweeps never hurt |
+| Uncertainty | Spread of the trees (not a posterior) | Spread of the trees (not a posterior) | None built in | Posterior draws give intervals |
+
+The practical ordering on tabular data is usually boosting at its best, then BART and random forests close behind, then bagging. Boosting needs the most tuning, and forests and BART work well with defaults. The costs differ: forests train in parallel, boosting is sequential, and BART runs a long chain, so it is the slowest of the four.
+
 ## Common mistakes
 
 - **Tuning the number of trees on the test set.** Early stopping *is* tuning. Use a separate validation set (or cross-validation), and look at the test set once.
@@ -464,6 +478,7 @@ All three expose the same ideas you built: a loss, a learning rate, a number of 
 - Learning rate and number of trees trade off; use a small ν and choose M by early stopping on validation data. Keep trees shallow.
 - Histogram-based boosting (scikit-learn's HistGradientBoosting, LightGBM, XGBoost's `hist`) bins features for speed and handles missing values natively.
 - AdaBoost re-weights rows: fit a stump on the weighted data, give it the vote α = ½ ln((1 − ε)/ε), multiply each weight by exp(−α y h), renormalise, and predict the sign of the weighted vote. It is forward stagewise modelling with exponential loss, so it is a special case of the gradient boosting loop with an exact line search.
+- Bagging and random forests average independent deep trees (more trees never overfit); boosting adds small trees one after another (rounds, learning rate and depth need tuning); BART samples a sum of small trees by MCMC. The table in "The four tree ensembles side by side" lists how each is grown and what limits its overfitting.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -481,3 +496,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. *Journal of Computer and System Sciences*, 55(1), 119–139.
 - Friedman, J., Hastie, T., Tibshirani, R. (2000). Additive logistic regression: a statistical view of boosting. *Annals of Statistics*, 28(2), 337–407.
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 6, section "Boosting" (the boosting algorithm).
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 8.2.4, "Bayesian additive regression trees", and 8.2.5, "Summary of tree ensemble methods".

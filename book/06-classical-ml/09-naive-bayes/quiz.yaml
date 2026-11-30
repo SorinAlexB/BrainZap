@@ -36,6 +36,11 @@ quiz:
     choices: ["Raise alpha until the 99% scores drop to 80%", "Calibrate the scores and keep the ranking", "Collect a larger set of the same features", "Trust the raw probabilities, since accuracy is high"]
     answer: 1
     why: "Calibrate on held-out data, for example with Platt scaling or isotonic regression. NB's ranking is often good but correlated features inflate its probabilities. A calibration map fitted on held-out data repairs the probabilities without changing the order."
+  - q: "A feature has the same mean and almost the same variance in both classes, but class 1 has two separate bumps while class 0 has one. Which naive Bayes variant can use this feature?"
+    choices: ["Gaussian NB, since it learns both the mean and the variance", "Naive Bayes with a kernel density estimate per class", "Multinomial NB, since the values are not counts", "None, since the means are equal"]
+    answer: 1
+    why: "Gaussian NB summarizes each class by a mean and a variance, which are the same here, so the feature adds almost nothing. A kernel density estimate captures the shape, including the gap between the bumps."
+
 cards:
   - front: "Naive Bayes decision rule (log form)"
     back: "argmax_c [ log P(c) + sum_j log P(x_j | c) ], valid under the assumption that features are independent given the class."
@@ -57,3 +62,5 @@ cards:
     back: "The log-likelihood ratio from that feature is multiplied by m: probabilities become extreme, accuracy often unchanged, calibration worse."
   - front: "Why NB can classify well with a false independence assumption"
     back: "Classification only needs the argmax; Domingos and Pazzani (1997) showed it can be optimal under 0-1 loss even with dependent features."
+  - front: "Naive Bayes with kernel density estimates"
+    back: "Replace the Gaussian p(x_j | c) by a KDE (1/n_c) sum N(x; x_i, h^2), h by Silverman's rule. Captures bimodal/skewed features; ties Gaussian NB on Gaussian data; bandwidth is a new tuning knob."

@@ -28,6 +28,15 @@ quiz:
     choices: ["LDA predicts a curved boundary and logistic regression a straight one", "Logistic regression's boundary is axis-parallel", "Nearly identical decision boundaries, since both give a linear log-odds", "Their predictions disagree on about half of the points"]
     answer: 2
     why: "Gaussian classes with equal covariance give log-odds linear in x, which is exactly the logistic model's form, so both estimate nearly the same hyperplane; they differ in how they estimate it."
+  - q: "Which statement about the log-odds forms of the classifiers is correct?"
+    choices: ["Gaussian naive Bayes has quadratic log-odds with cross terms between features", "Naive Bayes has additive log-odds, a + sum of one function per feature, so it has no feature interactions", "Logistic regression has additive but not linear log-odds", "LDA has quadratic log-odds because it models the covariance"]
+    answer: 1
+    why: "Naive Bayes multiplies one-dimensional densities, so its log-odds add one curve per feature. LDA and logistic regression are linear, and only QDA has the cross terms."
+  - q: "Two features, 50 training points per class, and a decision boundary that is a strongly curved closed shape. Which method is most likely best?"
+    choices: ["LDA, since it is the most efficient when classes are Gaussian", "Logistic regression with default settings, since it is the most stable", "Naive Bayes, since it has the fewest parameters", "kNN with k chosen by cross-validation"]
+    answer: 3
+    why: "The linear methods cannot represent the shape and naive Bayes has no interactions, while kNN makes no assumption about it. A tuned k balances bias and variance with 100 points in two dimensions."
+
 cards:
   - front: "LDA discriminant score"
     back: "delta_k(x) = x' S^-1 mu_k - 0.5 mu_k' S^-1 mu_k + log pi_k; posteriors are the softmax of the scores; the boundary between two classes is a hyperplane with normal S^-1 (mu_1 - mu_0)."
@@ -41,3 +50,7 @@ cards:
     back: "Naive Bayes with Gaussian features is QDA with diagonal covariances: fewer parameters, biased if features are correlated."
   - front: "LDA versus logistic regression"
     back: "Same linear log-odds form when classes are Gaussian with a shared covariance; LDA is more efficient if the Gaussian assumption holds, logistic regression makes no assumption about x."
+  - front: "Log-odds of LDA, QDA, naive Bayes, logistic regression"
+    back: "LDA and logistic: linear a + sum b_j x_j. QDA: quadratic with cross terms. Naive Bayes: additive a + sum g_j(x_j), no interactions. A Gaussian NB with shared variances is LDA with a diagonal covariance."
+  - front: "Which classifier wins when"
+    back: "Linear-Gaussian truth: LDA/logistic. Different covariances or quadratic boundary: QDA. Strongly nonlinear boundary and enough data: CV-tuned kNN. No method dominates."

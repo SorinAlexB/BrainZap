@@ -349,6 +349,47 @@ same means: True | same variances: True | same predictions: True
 
 Multinomial and Bernoulli NB update even more simply: add the new counts to `feature_count_` and recompute the logs.
 
+### Step 7: a flexible density for each feature
+
+Gaussian NB forces every feature, within a class, to be one bump. When a class has two bumps (a mixture of two sub-populations), that assumption throws away exactly the information that separates the classes. NB does not need a normal, though. All it needs is some estimate p̂(xⱼ | c) of the one-dimensional class-conditional density, and a **kernel density estimate** (KDE) provides a flexible one: put a small normal bump of width h on every training value of that class and feature, and average,
+
+```text
+p̂(x | c) = (1/n_c) Σᵢ N(x; xᵢ, h²)        h by Silverman's rule: 0.9 · min(sd, IQR/1.34) · n_c^(−1/5)
+```
+
+(density estimation is the subject of [5.10](../../05-data-science/10-density-and-multivariable-plots/README.md); a histogram per class and feature works the same way). The rest of the classifier is unchanged: add log p̂(xⱼ | c) over the features in log space, add the log prior, take the argmax. The code is [`kde_naive_bayes.py`](src/kde_naive_bayes.py), with `log_kde` checked against `scipy.stats.gaussian_kde`.
+
+The test bed has three features. Feature 0 is N(0, 1.2²) in class 0 and two narrow bumps at ±1.5 in class 1, so both classes have mean 0 and nearly the same variance: to a Gaussian model that feature is useless, while its shape separates the classes. Features 1 and 2 are weak Gaussian features. As a control, a second version of the problem uses a plain Gaussian feature 0 (class means 0 and 1.2). 300 training rows, 3,000 test rows, 10 repetitions.
+
+```python
+from kde_naive_bayes import KDENaiveBayes, bimodal_problem
+from naive_bayes_scratch import GaussianNB
+
+for label, bim in [("bimodal feature 0", True), ("Gaussian feature 0", False)]:
+    acc_g, acc_k = [], []
+    for s in range(10):
+        Xk, yk = bimodal_problem(300, s, bimodal=bim)
+        Xk_te, yk_te = bimodal_problem(3000, 100 + s, bimodal=bim)
+        acc_g.append(np.mean(GaussianNB().fit(Xk, yk).predict(Xk_te) == yk_te))
+        acc_k.append(np.mean(KDENaiveBayes().fit(Xk, yk).predict(Xk_te) == yk_te))
+    print(f"{label:>19}: Gaussian NB {np.mean(acc_g):.3f} +- {np.std(acc_g):.3f}   KDE NB {np.mean(acc_k):.3f} +- {np.std(acc_k):.3f}")
+
+Xk, yk = bimodal_problem(300, 0)
+Xk_te, yk_te = bimodal_problem(3000, 100)
+print("bandwidth multiplier -> test accuracy (one data set):",
+      {m: round(float(np.mean(KDENaiveBayes(m).fit(Xk, yk).predict(Xk_te) == yk_te)), 3) for m in (0.25, 1.0, 4.0)})
+```
+
+Expected output:
+
+```text
+  bimodal feature 0: Gaussian NB 0.644 +- 0.013   KDE NB 0.729 +- 0.009
+ Gaussian feature 0: Gaussian NB 0.711 +- 0.009   KDE NB 0.705 +- 0.010
+bandwidth multiplier -> test accuracy (one data set): {0.25: 0.734, 1.0: 0.743, 4.0: 0.637}
+```
+
+With the bimodal feature KDE-NB gains about eight points over Gaussian NB; on the Gaussian control the two are within noise of each other, so the extra flexibility costs nothing there. The price is a tuning choice, the bandwidth: too large and the bimodality is smoothed away (4 times Silverman's value drops the accuracy to 0.637, the last line), while a smaller one does little harm with 300 rows but turns every training point into its own spike on small samples. Cross-validation ([6.7](../07-cross-validation-and-tuning/README.md)) can choose it, and the usual NB properties remain: features are treated as independent given the class, and the model is still an additive model in the features, which [6.23](../23-discriminant-analysis/README.md) makes precise.
+
 ## Use it
 
 scikit-learn's `GaussianNB`, `MultinomialNB` and `BernoulliNB` implement the same models, and `CountVectorizer` builds the count matrix from raw text.
@@ -423,6 +464,7 @@ Every probability agrees to floating-point rounding. A few practical notes on sc
 - Additive smoothing (α = 1 is Laplace) is the posterior mean under a Dirichlet prior and prevents zero probabilities from vetoing a class.
 - Always compute in log space and normalize with log-sum-exp.
 - NB is a generative classifier: multinomial, Bernoulli and shared-variance Gaussian NB are linear; Gaussian NB with class-specific variances is quadratic. It is data-efficient and often accurate, but with correlated features its probabilities are overconfident, and logistic regression usually overtakes it once data are plentiful.
+- Naive Bayes only needs a one-dimensional density per class and feature: replacing the Gaussian by a kernel density estimate (or a histogram) lets it use bimodal or skewed features, beats Gaussian NB when a feature's shape separates the classes, ties it on Gaussian data, and adds a bandwidth to tune.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -437,3 +479,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Manning, C. D., Raghavan, P., Schütze, H. (2008). *Introduction to Information Retrieval*, Chapter 13 (text classification and naive Bayes). Cambridge University Press. https://nlp.stanford.edu/IR-book/
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 4.4 (generative models for classification; naive Bayes in 4.4.4).
 - scikit-learn developers. Naive Bayes, user guide. https://scikit-learn.org/stable/modules/naive_bayes.html
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 4.4.4 (naive Bayes with kernel density estimates of the class-conditional densities).
+- Silverman, B. W. (1986). *Density Estimation for Statistics and Data Analysis*. Chapman and Hall. Section 3.4 (the rule-of-thumb bandwidth).

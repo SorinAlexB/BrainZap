@@ -106,6 +106,28 @@ The coordinate update becomes wⱼ = S(ρⱼ, αρ) / (zⱼ + α(1 − ρ)): sof
 | `ElasticNet(alpha, l1_ratio)` | (1/2n)‖y − Xw‖² + αρ‖w‖₁ + ½α(1 − ρ)‖w‖² | ρ = l1_ratio |
 | `LogisticRegression(C)` | C · Σ log-loss + ½‖w‖² (L2 case) | C = 1/strength; see [6.5](../05-logistic-regression/README.md) |
 
+### Regress on a few directions
+
+Ridge and the lasso keep every column and shrink the weights. A different way to tame many correlated features is to **reduce the dimension first**: replace the p columns by M < p new columns, each a linear combination of the originals, and run least squares on those.
+
+**Principal components regression (PCR).** Standardize X, take its SVD X = U diag(d) Vᵀ, and use the first M **scores** Z = X V_M (the projections on the M directions of largest variance, see [6.15](../15-pca/README.md)). The scores are orthogonal, so each coefficient is a one-variable regression, γₘ = zₘᵀy / dₘ², and the fitted values are ŷ = ȳ + Σₘ γₘ zₘ. M is a tuning parameter chosen by cross-validation. The one-standard-error rule (take the smallest M whose CV error is within one standard error of the best) favours the simpler model among near-ties.
+
+PCR with M = p is exactly least squares, since the p scores span the same space as the p columns. For M < p it keeps the top M directions untouched and removes the rest, a hard cut. Ridge, in the SVD view above, multiplies the component along each direction by dⱼ²/(dⱼ² + α): a smooth fade instead of a cut. Both bet that the directions of high variance matter most for y. Neither is feature selection: every score mixes all p columns, so no original feature is ever dropped (the lasso does that).
+
+That bet can fail. PCR chooses the directions by looking at X alone, without ever consulting y. If y depends on a direction in which X varies little, PCR needs many components before it reaches the signal.
+
+**Partial least squares (PLS).** PLS builds its directions *using y*. For one response, standardize X and center y. The first direction φ₁ is proportional to Xᵀy (the covariance of each column with y), and the first score is z₁ = Xφ₁. Regress y on z₁. Then make X orthogonal to z₁ by regressing every column on z₁ and keeping the residuals (**deflation**), and repeat with the deflated matrix for z₂, z₃, and so on. The directions are supervised, so a quiet but relevant direction is found in the first component. The price is that PLS spends variance fitting the response: in practice it often does no better than ridge or PCR, since it lowers bias but can raise variance.
+
+### What goes wrong when p is close to n or larger
+
+With n observations and p + 1 parameters, least squares fits the training data exactly when p + 1 = n, whatever the features are. Then training R² = 1 and training MSE = 0 even if the features are pure noise. Three things follow.
+
+1. Training error, R² and p-values say nothing about quality; only held-out error does.
+2. Criteria that estimate the noise variance as σ̂² = RSS/(n − p − 1) become unreliable as the degrees of freedom shrink to 0: Cp, AIC, BIC and adjusted R² all depend on σ̂², so they can favour the largest models.
+3. With p > n the features are exactly collinear, so many different sets of features give the same fit. A selected set (from the lasso, say) is one of many equally good ones. Report its cross-validated error, and say that other sets would do as well, instead of claiming these are the true drivers ([3.12](../../03-probability-and-statistics/12-regression-inference/README.md), Step 4).
+
+Regularization helps but does not repeal the **curse of dimensionality**: adding features that are unrelated to y makes every method worse, because each one is another chance to fit noise, even though the lasso mostly sets their weights to zero.
+
 ## Build it
 
 The code is in [`src/regularization_scratch.py`](src/regularization_scratch.py). We use the diabetes data from 6.2, standardized.
@@ -262,6 +284,172 @@ sparse: least squares 12.31 | ridge 1: 12.27 | ridge 10: 12.48 | ridge 100: 14.5
 
 With a sparse truth the lasso cuts the test error from 12.3 to 2.2, because it finds the five real features and discards most of the other 95. Ridge cannot discard anything and barely helps. With a dense truth the lasso's assumption is wrong and it is worse than plain (minimum-norm) least squares, while ridge gives a modest gain. Neither penalty is better in general; which one wins depends on the truth, and in practice you let cross-validation decide, or use the elastic net to hedge.
 
+### Step 6: principal components regression
+
+PCR from scratch ([`dimreduction_regression.py`](src/dimreduction_regression.py)), checked against the identity "M = p is OLS" and against a scikit-learn pipeline, then used on the diabetes data with 10-fold CV. The same folds are used for ridge, where the "size" argument is α.
+
+```python
+from sklearn.decomposition import PCA
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.cross_decomposition import PLSRegression
+
+from dimreduction_regression import (cv_mse_by_m, low_rank_data, low_variance_signal_data, one_se_choice,
+                                     pcr_fit, pcr_predict, pls1_fit, pls1_predict)
+
+ols_pred = LinearRegression().fit(X, y).predict(X)
+print("PCR with M = 10 equals OLS:      ", np.allclose(pcr_predict(pcr_fit(X, y, 10), X), ols_pred, atol=1e-8))
+pipe = make_pipeline(StandardScaler(), PCA(4), LinearRegression()).fit(data.data, y)
+print("PCR(M=4) equals scikit-learn pipeline:", np.allclose(pcr_predict(pcr_fit(data.data, y, 4), data.data), pipe.predict(data.data), atol=1e-8))
+
+ms = list(range(1, 11))
+mean_pcr, se_pcr = cv_mse_by_m(pcr_fit, pcr_predict, X, y, ms)
+print("PCR  CV MSE by M:", mean_pcr.round(0).astype(int).tolist())
+print("one-SE choice: M =", one_se_choice(ms, mean_pcr, se_pcr), f"(best at M = {ms[int(np.argmin(mean_pcr))]})")
+
+def ridge_fit(Xa, ya, alpha):
+    return ridge_closed_form(Xa, ya, alpha)
+
+def ridge_predict(model, Xa):
+    return Xa @ model[0] + model[1]
+
+alphas = [1, 3, 10, 30, 100, 300]
+mean_r, _ = cv_mse_by_m(ridge_fit, ridge_predict, X, y, alphas)
+print("ridge CV MSE by alpha", alphas, ":", mean_r.round(0).astype(int).tolist())
+
+_, d_sv, _ = np.linalg.svd(X - X.mean(0), full_matrices=False)
+print("PCR(M=4) keeps each direction with factor", [1] * 4 + [0] * 6)
+print("ridge(alpha=100) factors:", (d_sv ** 2 / (d_sv ** 2 + 100)).round(2).tolist())
+```
+
+Expected output:
+
+```text
+PCR with M = 10 equals OLS:       True
+PCR(M=4) equals scikit-learn pipeline: True
+PCR  CV MSE by M: [4155, 3946, 3776, 3038, 3042, 3026, 3004, 3005, 3009, 2999]
+one-SE choice: M = 4 (best at M = 10)
+ridge CV MSE by alpha [1, 3, 10, 30, 100, 300] : [2997, 2997, 2999, 3001, 3035, 3226]
+PCR(M=4) keeps each direction with factor [1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+ridge(alpha=100) factors: [0.95, 0.87, 0.84, 0.81, 0.75, 0.73, 0.7, 0.66, 0.26, 0.04]
+```
+
+PCR needs about four components on the diabetes data and then plateaus (the error with all ten equals ordinary least squares). The one-SE rule picks the smaller model. Ridge reaches a similar CV error as a smooth fade rather than a cut: the last lines compare the two ways of shrinking the same ten directions.
+
+On data whose features are noisy copies of three hidden factors, CV should find about three components:
+
+```python
+Xl, yl = low_rank_data(n=200, p=10, rank=3, seed=0)
+mean_l, se_l = cv_mse_by_m(pcr_fit, pcr_predict, Xl, yl, ms)
+print("low-rank data, PCR CV MSE by M:", mean_l.round(2).tolist())
+print("one-SE choice:", one_se_choice(ms, mean_l, se_l), "of 10 components")
+```
+
+Expected output:
+
+```text
+low-rank data, PCR CV MSE by M: [5.37, 4.14, 1.15, 1.04, 0.97, 0.97, 0.97, 0.97, 0.95, 0.95]
+one-SE choice: 4 of 10 components
+```
+
+### Step 7: partial least squares
+
+`pls1_fit` follows the recipe above: direction from Xᵀy, score, regression of y on the score, deflation. It matches scikit-learn's `PLSRegression(scale=True)` to rounding. The test bed is the case where PCR is weak: ten features that share a loud hidden factor (standard deviation 5) that has nothing to do with y, and a quiet one (standard deviation 1) that drives y.
+
+```python
+Xq, yq = low_variance_signal_data(n=200, p=10, seed=0)
+Xq_te, yq_te = low_variance_signal_data(n=2000, p=10, seed=9)
+
+for M in (1, 2, 3):
+    ours = pls1_predict(pls1_fit(Xq, yq, M), Xq_te)
+    ref = PLSRegression(M, scale=True).fit(Xq, yq).predict(Xq_te).ravel()
+    print(f"M = {M}: max |ours - sklearn PLS| = {np.abs(ours - ref).max():.1e}")
+
+print("test MSE by number of components M (noise variance is 0.25):")
+for M in (1, 2, 3, 10):
+    e_pcr = np.mean((yq_te - pcr_predict(pcr_fit(Xq, yq, M), Xq_te)) ** 2)
+    e_pls = np.mean((yq_te - pls1_predict(pls1_fit(Xq, yq, M), Xq_te)) ** 2)
+    print(f"  M = {M:>2}: PCR {e_pcr:6.3f}   PLS {e_pls:6.3f}")
+
+mean_pls, se_pls = cv_mse_by_m(pls1_fit, pls1_predict, X, y, ms)
+print("diabetes, PLS CV MSE by M:", mean_pls.round(0).astype(int).tolist(), "-> one-SE choice", one_se_choice(ms, mean_pls, se_pls))
+```
+
+Expected output:
+
+```text
+M = 1: max |ours - sklearn PLS| = 2.2e-15
+M = 2: max |ours - sklearn PLS| = 4.2e-15
+M = 3: max |ours - sklearn PLS| = 9.0e-15
+test MSE by number of components M (noise variance is 0.25):
+  M =  1: PCR  4.487   PLS  1.455
+  M =  2: PCR  0.339   PLS  0.337
+  M =  3: PCR  0.319   PLS  0.306
+  M = 10: PCR  0.307   PLS  0.307
+diabetes, PLS CV MSE by M: [3583, 3012, 3000, 3006, 3008, 3018, 3009, 3010, 2999, 2999] -> one-SE choice 2
+```
+
+With one component PLS already finds the quiet direction that drives y, while PCR's first component is the loud irrelevant one and its error is several times larger; by M = 2 or 3 PCR has caught up, and with all ten components the two coincide with least squares. On the diabetes data PLS reaches the plateau with fewer components than PCR, but the plateau (the CV error) is the same, so the saving is in dimension, not accuracy.
+
+### Step 8: p close to n, and p much larger than n
+
+Part one: n = 20 rows, a single real feature, and noise features added one at a time. Everything below averages over 200 simulated training sets, with a 2,000-point test set.
+
+```python
+from dimreduction_regression import criteria_choice, lasso_noise_features_mse, noise_feature_experiment
+
+exp = noise_feature_experiment([1, 2, 5, 10, 15, 18, 19], n=20, n_sims=200, seed=0)
+print(f"{'p':>3} {'train R2':>9} {'train MSE':>10} {'test MSE':>9} {'sigma2-hat':>11}")
+for p, r2, trm, tem, s2 in zip(exp["ps"], exp["r2"], exp["train_mse"], exp["test_mse"], exp["sigma2"]):
+    print(f"{p:>3} {r2:>9.3f} {trm:>10.3f} {tem:>9.2f} {s2:>11.3f}")
+
+crit = criteria_choice(n=20, P=18, n_sims=400, seed=0)
+print("true model size is 1; size picked by each criterion over 400 simulated data sets:")
+for name, picks in crit["picks"].items():
+    print(f"  {name:>6}: median {np.median(picks):4.1f}, picked 10 or more features in {np.mean(picks >= 10):.0%} of runs")
+print(f"sigma2-hat of the 18-feature model (truth 1): median {np.median(crit['sigma2_full']):.2f}, "
+      f"below 0.2 in {np.mean(crit['sigma2_full'] < 0.2):.0%} of runs")
+```
+
+Expected output:
+
+```text
+  p  train R2  train MSE  test MSE  sigma2-hat
+  1     0.796      0.878      1.15       0.929
+  2     0.808      0.828      1.21       0.928
+  5     0.841      0.682      1.45       0.920
+ 10     0.901      0.427      2.25       0.865
+ 15     0.954      0.195      4.66       0.802
+ 18     0.989      0.046     12.53       0.428
+ 19     1.000      0.000     36.31         nan
+true model size is 1; size picked by each criterion over 400 simulated data sets:
+  adj_r2: median 17.0, picked 10 or more features in 83% of runs
+      cp: median  9.5, picked 10 or more features in 50% of runs
+     bic: median  2.0, picked 10 or more features in 44% of runs
+sigma2-hat of the 18-feature model (truth 1): median 0.46, below 0.2 in 34% of runs
+```
+
+Training R² climbs to exactly 1 at p = 19 (twenty parameters, twenty points) and the training MSE falls to zero, while the median test MSE grows from about 1.15 to over 30, with the noise variance 1 as its floor. The noise estimate σ̂² = RSS/(n − p − 1) has one degree of freedom at p = 18 and is erratic: it undershoots the true value 1 in many runs. Adjusted R² and Cp, which divide by it, then reward the big models, and the picked size is far from the true size 1.
+
+Part two: n = 100 rows and 20 features that really matter, plus pure-noise features to make the total p = 20, 50 and 2,000. The lasso is tuned by 5-fold CV, so this is regularization doing its best.
+
+```python
+for p_total in (20, 50, 2000):
+    mse_l, noise_sel, kept = lasso_noise_features_mse(p_total, n=100, n_real=20, n_sims=5)
+    print(f"p = {p_total:>4}: test MSE {mse_l:5.2f}; noise features selected {noise_sel:5.1f}; "
+          f"share of the real weights' size kept {kept:.2f}")
+```
+
+Expected output:
+
+```text
+p =   20: test MSE  1.32; noise features selected   0.0; share of the real weights' size kept 1.01
+p =   50: test MSE  1.64; noise features selected  15.4; share of the real weights' size kept 0.85
+p = 2000: test MSE  8.58; noise features selected  44.8; share of the real weights' size kept 0.21
+```
+
+The noise variance is 1, so 1.0 would be perfect. The error grows with p even though the same 20 features carry all the signal and the penalty is tuned: at p = 2,000 the CV-tuned lasso lets in dozens of noise columns that happen to correlate with the response in these 100 rows, and it needs a much larger penalty to keep them in check, so the real weights are shrunk to a fraction of their true size. More features are not free, even for a method built for many features.
+
 ## Use it
 
 scikit-learn's estimators solve the same problems. To compare coefficients to many digits, ask its coordinate descent for a tight tolerance (its default `tol=1e-4` is meant for practical use, not for matching).
@@ -338,6 +526,8 @@ Cross-validation lands on about the best α from our manual grid. It keeps 23 fe
 - All lasso weights are zero for α ≥ α_max = max|xⱼᵀy|/n; the KKT conditions |gⱼ| ≤ α (zeros) and gⱼ = α·sign(wⱼ) (nonzeros) certify a solution.
 - The elastic net mixes both, keeping groups of correlated features together; with l1_ratio = 0 it equals `Ridge` with α multiplied by n.
 - Standardize features, never penalize the intercept, and pick α by cross-validation. Lasso wins when the truth is sparse, ridge when it is dense.
+- Principal components regression regresses y on the first M principal-component scores (M by CV, one-SE rule); with M = p it equals OLS, it shrinks by a hard cut where ridge fades, and it is not feature selection. It fails when the signal lies in a low-variance direction, which PLS (directions from Xᵀy, then deflation) finds with fewer components, though in practice PLS often does no better than ridge or PCR.
+- With p + 1 = n least squares interpolates: training R² is exactly 1 and training error 0 for pure-noise features, test error explodes, and σ̂², Cp, AIC and adjusted R² become unreliable. With p > n a selected set is one of many equivalent sets; trust CV or test error, not training fit or p-values.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -351,3 +541,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Tseng, P. (2001). Convergence of a block coordinate descent method for nondifferentiable minimization. *Journal of Optimization Theory and Applications*, 109(3), 475–494. https://doi.org/10.1023/A:1017501703105
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 6.2, "Shrinkage Methods".
 - scikit-learn developers. Linear models, user guide (objective functions of `Ridge`, `Lasso`, `ElasticNet`). https://scikit-learn.org/stable/modules/linear_model.html
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 6.3 (dimension reduction: PCR and PLS) and 6.4 (considerations in high dimensions).
+- Wold, H. (1975). Soft modelling by latent variables: the non-linear iterative partial least squares (NIPALS) approach. In *Perspectives in Probability and Statistics*, Applied Probability Trust, 117–142.

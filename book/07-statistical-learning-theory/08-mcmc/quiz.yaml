@@ -28,6 +28,19 @@ quiz:
     choices: ["Yes: every k-th draw is nearly independent, so ESS approaches N/k times the full-chain ESS", "No: the thinned chain has at most the ESS of the full chain", "Yes, but only for Gibbs, where draws are exact conditionals", "Only if k exceeds the burn-in length"]
     answer: 1
     why: "Discarded draws still carried information, so thinning only saves memory. For rho_t = phi^t the thinned ESS (N/k)(1 - phi^k)/(1 + phi^k) is never above N(1 - phi)/(1 + phi)."
+  - q: "In the BART sampler, tree k is updated by fitting it to the partial residual. What is that residual?"
+    choices: ["The response minus the current predictions of the other trees", "The response minus the prediction of the full sum, including tree k", "The residual of the previous sweep, copied unchanged", "The response minus the average of its own leaf values"]
+    answer: 0
+    why: "Each tree is asked to explain only what the other K - 1 trees currently leave unexplained. Subtracting the full sum would remove tree k's own contribution twice and leave it nothing to update."
+  - q: "Why does running a BART chain for more sweeps not overfit the way adding boosting rounds can?"
+    choices: ["Extra sweeps add draws to an average over a shrunk posterior, not extra trees", "The leaf values are refit by least squares after each sweep", "Burn-in removes the part of the chain that fits the noise", "The sampler stops once the training error reaches the noise level"]
+    answer: 0
+    why: "The number of trees is fixed and the priors keep each one small, so a longer chain only improves the Monte Carlo average. Burn-in removes the warm-up only. Boosting adds a new tree each round, so its capacity grows with the rounds."
+  - q: "What lets the BART sampler score a proposed tree structure without sampling its leaf values first?"
+    choices: ["The leaf values are set to the mean of the residual in each leaf", "The acceptance rule ignores the data and uses only the prior", "The leaf values have a Gaussian prior that can be integrated out in closed form", "The proposal always keeps the leaf values from the old tree"]
+    answer: 2
+    why: "With a Gaussian prior on leaf values and Gaussian noise, the marginal likelihood of the residual given the structure is available exactly, so the Metropolis-Hastings ratio compares structures directly. The data are very much part of the ratio, and the leaf values are drawn afterwards."
+
 cards:
   - front: "Metropolis-Hastings acceptance probability"
     back: "a(x -> x') = min(1, p(x') q(x | x') / (p(x) q(x' | x))); p may be unnormalized."
@@ -45,3 +58,7 @@ cards:
     back: "Initial draws discarded because the chain has not yet reached the stationary distribution."
   - front: "Why the Metropolis step in HMC"
     back: "Leapfrog discretization does not conserve H exactly; accepting with min(1, exp(H_old - H_new)) corrects the error and keeps the target invariant."
+  - front: "BART in one sentence"
+    back: "A sum of many small trees with priors that keep them shallow and leaf values small, sampled by MCMC (Metropolis-Hastings on tree structure, Gibbs for leaf values and noise), with the post-burn-in draws averaged."
+  - front: "Partial residual (BART, backfitting)"
+    back: "The response minus the current predictions of all trees except the one being updated."

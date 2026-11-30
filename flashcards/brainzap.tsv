@@ -422,6 +422,9 @@ Sample size per group for a two-sample test	n about 2 (z_(1-alpha/2) + z_power)^
 ASA statement on p-values (2016): two key points	A p-value is not the probability that the hypothesis is true, and it does not measure the size or importance of an effect.	brainzap::03-probability-and-statistics::11-hypothesis-testing
 Exact permutation test	Enumerate all C(n1 + n2, n1) relabelings; p = share with a statistic at least as extreme as observed. No Monte Carlo error; level never above alpha.	brainzap::03-probability-and-statistics::11-hypothesis-testing
 Pooled bootstrap permutation test	Draw both groups with replacement from the pooled data; it also models sampling of subjects, not only random assignment.	brainzap::03-probability-and-statistics::11-hypothesis-testing
+Holm step-down procedure	Sort p-values; reject p_(j) while p_(j) <= alpha/(m - j + 1), stop at the first failure. Controls FWER under any dependence; rejects at least what Bonferroni does.	brainzap::03-probability-and-statistics::11-hypothesis-testing
+Scheffe's method for contrasts	Reject a contrast when t^2 > (k - 1) F_(k-1, n-k, alpha). Valid for all contrasts, even ones chosen after seeing the data; more conservative than Tukey for pairs.	brainzap::03-probability-and-statistics::11-hypothesis-testing
+Resampling estimate of the FDR	FDR_hat(c) = [#{|T*| >= c} / B] / #{|T| >= c}, with T* from B label permutations pooled over all m features; pick the smallest c with FDR_hat <= q.	brainzap::03-probability-and-statistics::11-hypothesis-testing
 Least-squares estimator and its covariance	beta_hat = (X'X)^-1 X' y; Cov(beta_hat) = sigma^2 (X'X)^-1 under homoscedastic independent errors.	brainzap::03-probability-and-statistics::12-regression-inference
 Standard error of a regression coefficient	se_j = sqrt(sigma_hat^2 [(X'X)^-1]_jj) with sigma_hat^2 = RSS / (n - p).	brainzap::03-probability-and-statistics::12-regression-inference
 t-statistic and CI for a coefficient	t_j = beta_hat_j / se_j with n - p df; 95% CI beta_hat_j +- t_(0.975, n-p) se_j.	brainzap::03-probability-and-statistics::12-regression-inference
@@ -435,6 +438,9 @@ Why stepwise p-values mislead	The columns were chosen because they looked good o
 Meaning of b1 in y = b0 + b1 x1 + b2 x2 + b12 x1 x2	The slope of x1 when x2 = 0. The slope at x2 is b1 + b12 x2; centering changes b1 and b2 but not b12.	brainzap::03-probability-and-statistics::12-regression-inference
 Bootstrap prediction interval for regression	Resample cases, refit, predict at the new x, add a residual drawn at random; take percentiles of the results.	brainzap::03-probability-and-statistics::12-regression-inference
 Danger of extrapolation	Predictions and intervals assume the fitted relation holds; outside the training x range they can be nonsense (even negative) while intervals stay narrow.	brainzap::03-probability-and-statistics::12-regression-inference
+Partial (nested-model) F-test	F = ((RSS_small - RSS_big)/q) / (RSS_big/(n - p_big)); F(q, n - p_big) under the null that q extra coefficients are 0. With q = 1, F = t^2.	brainzap::03-probability-and-statistics::12-regression-inference
+Why one F-test instead of many t-tests	With m null predictors about 5% of m t-tests are significant at 5% by chance; the F-test is a single test with a 5% false-alarm rate.	brainzap::03-probability-and-statistics::12-regression-inference
+Hierarchy principle	Keep main effects when their interaction is in the model: dropping one makes the fit depend on the arbitrary zero point of the other variable.	brainzap::03-probability-and-statistics::12-regression-inference
 Bayes' rule for a parameter	p(theta | D) = p(D | theta) p(theta) / p(D); posterior proportional to likelihood times prior.	brainzap::03-probability-and-statistics::13-bayesian-inference
 Beta-Binomial update	Beta(a, b) prior + k successes in n trials -> Beta(a + k, b + n - k).	brainzap::03-probability-and-statistics::13-bayesian-inference
 Posterior mean under Beta(a, b) prior with k of n	(a + k)/(a + b + n): weighted average of prior mean a/(a+b) and MLE k/n with prior weight (a+b)/(a+b+n).	brainzap::03-probability-and-statistics::13-bayesian-inference
@@ -468,6 +474,10 @@ Exponential family, canonical form	p(x | θ) = h(x) exp(θ·φ(x) − A(θ)); φ
 MLE in an exponential family	Moment matching: the model's expected sufficient statistics equal the empirical average.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
 Conjugate update, general rule	Prior pseudo-counts (χ, ν) become (χ + Σφ(xᵢ), ν + N): add the sufficient statistics.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
 Canonical-link GLM gradient	Σᵢ (yᵢ − E[y | xᵢ]) xᵢ: residual times features, with a concave log-likelihood.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+Poisson regression	log E[y|x] = x'b, y ~ Poisson; e^b_j multiplies the expected count per unit of x_j. Fit by IRLS: weights mu, working response eta + (y - mu)/mu.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+Offset in a count model	Add log(exposure) to the linear predictor with coefficient fixed at 1, so the model describes the rate per unit exposure.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+Pearson dispersion and overdispersion	sum (y - mu)^2/mu divided by n - p; about 1 for Poisson. Well above 1 means overdispersion: use quasi-Poisson (se x sqrt(dispersion)) or a negative binomial model.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+Variance functions of common GLMs	Gaussian 1, Bernoulli mu(1 - mu), Poisson mu, Gamma mu^2, negative binomial mu + alpha mu^2.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
 ANOVA decomposition	SS_total = SS_between + SS_within; F = [SS_between/(k-1)] / [SS_within/(n-k)], F(k-1, n-k) under normal errors with equal variances.	brainzap::03-probability-and-statistics::17-anova-and-count-tests
 Why does SS_total split into SS_between + SS_within?	The cross term vanishes: deviations of observations from their own group mean sum to zero within every group.	brainzap::03-probability-and-statistics::17-anova-and-count-tests
 ANOVA as regression	Regress y on k-1 group dummies; fitted values are group means, residual SS is SS_within, and the regression F is the ANOVA F. For k = 2, F = t^2.	brainzap::03-probability-and-statistics::17-anova-and-count-tests
@@ -647,6 +657,7 @@ Standard error of a test-set average of m losses	s / sqrt(m), where s is the sta
 Overfitting	Training error low but true risk high: the model fits the noise in the training sample.	brainzap::06-classical-ml::01-what-is-learning
 Underfitting	The model is too rigid to capture f, so both training error and true risk are high.	brainzap::06-classical-ml::01-what-is-learning
 i.i.d. assumption	Examples are drawn independently from one fixed distribution; the future data follow the same distribution as the training data.	brainzap::06-classical-ml::01-what-is-learning
+Flexibility versus interpretability, in order	Lasso/subset selection, least squares, GAMs, small trees, bagging/boosting/kernel SVM, deep nets: flexibility rises and interpretability falls. Less flexible models are preferred for inference and for small or noisy data.	brainzap::06-classical-ml::01-what-is-learning
 Normal equations	X^T X w = X^T y; their solution minimizes ||y - X w||^2.	brainzap::06-classical-ml::02-linear-regression
 Gradient of the MSE (1/n)||y - X w||^2	(2/n) X^T (X w - y).	brainzap::06-classical-ml::02-linear-regression
 Why prefer QR or SVD to (X^T X)^(-1) X^T y	Forming X^T X squares the condition number, so the normal equations lose about twice as many digits.	brainzap::06-classical-ml::02-linear-regression
@@ -661,6 +672,7 @@ Effect of more training data on bias and variance	Variance falls; bias is unchan
 Signature of high variance in training/validation error	Low training error with a large gap to validation error.	brainzap::06-classical-ml::03-bias-variance-and-overfitting
 Signature of high bias in training/validation error	Training and validation error both high and close together.	brainzap::06-classical-ml::03-bias-variance-and-overfitting
 Double descent	In heavily overparameterized models, test error can fall again after the interpolation threshold, so the classical U shape does not always hold.	brainzap::06-classical-ml::03-bias-variance-and-overfitting
+Double descent	With minimum-norm fitting the test error peaks at the interpolation threshold (parameters = n) and falls again for more parameters. Variance peaks there; the solution's norm is largest at d = n.	brainzap::06-classical-ml::03-bias-variance-and-overfitting
 Ridge closed form (centred data)	w = (X^T X + alpha I)^(-1) X^T y; always invertible for alpha > 0.	brainzap::06-classical-ml::04-regularization
 Soft-thresholding operator S(z, t)	sign(z) * max(|z| - t, 0): move z toward zero by t and stop at zero.	brainzap::06-classical-ml::04-regularization
 Lasso coordinate-descent update	w_j = S(rho_j, alpha) / z_j with rho_j = x_j^T(partial residual)/n and z_j = ||x_j||^2/n.	brainzap::06-classical-ml::04-regularization
@@ -668,6 +680,9 @@ scikit-learn Lasso objective	(1/(2n)) ||y - Xw||^2 + alpha ||w||_1.	brainzap::06
 scikit-learn Ridge objective	||y - Xw||^2 + alpha ||w||^2 (no 1/n factor).	brainzap::06-classical-ml::04-regularization
 Lasso KKT conditions	g_j = x_j^T(y - Xw)/n equals alpha*sign(w_j) where w_j != 0, and |g_j| <= alpha where w_j = 0.	brainzap::06-classical-ml::04-regularization
 Bayesian view of ridge and lasso	MAP estimates under a Gaussian prior (ridge) or a Laplace prior (lasso) on the weights.	brainzap::06-classical-ml::04-regularization
+Principal components regression	Standardize X, take scores Z = X V_M on the top M principal directions, regress y on Z (M by CV). M = p gives OLS. Directions ignore y; not feature selection.	brainzap::06-classical-ml::04-regularization
+Partial least squares (one response)	Direction phi proportional to X'y, score z = X phi, regress y on z, deflate X by regressing each column on z, repeat. Supervised directions; often no better than ridge or PCR in accuracy.	brainzap::06-classical-ml::04-regularization
+Why training R^2 and sigma-hat break when p is near n	At p + 1 = n least squares interpolates: R^2 = 1, training MSE = 0. sigma2_hat = RSS/(n - p - 1) has few degrees of freedom, so Cp, AIC, adjusted R^2 can favour huge models.	brainzap::06-classical-ml::04-regularization
 Logistic regression model	P(y=1 | x) = sigmoid(w^T x + b); the log-odds are linear in x.	brainzap::06-classical-ml::05-logistic-regression
 Derivative of the sigmoid	sigmoid'(z) = sigmoid(z) * (1 - sigmoid(z)).	brainzap::06-classical-ml::05-logistic-regression
 Log-loss written in terms of the logit z	log(1 + e^z) - y z.	brainzap::06-classical-ml::05-logistic-regression
@@ -676,6 +691,9 @@ scikit-learn LogisticRegression objective (L2)	0.5 ||w||^2 + C * sum_i logloss_i
 Effect of perfectly separable data on unpenalized logistic regression	The MLE does not exist: weights diverge while the loss approaches 0.	brainzap::06-classical-ml::05-logistic-regression
 Softmax regression gradient for class k	sum_i (p_ik - [y_i = k]) x_i: predicted probability minus one-hot truth.	brainzap::06-classical-ml::05-logistic-regression
 Odds ratio and deviance in logistic regression	exp(w_j) multiplies the odds per one-unit rise in feature j. Deviance D = -2 log L; a drop in D after adding k parameters is about chi-square with k df (likelihood-ratio test).	brainzap::06-classical-ml::05-logistic-regression
+Why not linear regression for classification	Fitted values leave [0, 1], noise is not constant, and coding K > 2 classes as numbers imposes an order and equal gaps. For two classes the OLS direction equals the LDA direction.	brainzap::06-classical-ml::05-logistic-regression
+Marginal versus conditional effect in logistic regression	A coefficient in a model with other predictors is the effect at fixed values of the others; omitting a confounder can change its size and even its sign.	brainzap::06-classical-ml::05-logistic-regression
+Baseline-category coding of multinomial logistic regression	K - 1 log-odds against a reference class, with coefficients w_k - w_baseline. They change with the baseline; probabilities and pairwise log-odds do not.	brainzap::06-classical-ml::05-logistic-regression
 Precision	TP/(TP+FP): the fraction of flagged cases that are real.	brainzap::06-classical-ml::06-evaluation-metrics
 Recall	TP/(TP+FN): the fraction of real cases that are flagged.	brainzap::06-classical-ml::06-evaluation-metrics
 F1 score	The harmonic mean of precision and recall, 2PR/(P+R). It is high only when both are high.	brainzap::06-classical-ml::06-evaluation-metrics
@@ -693,6 +711,7 @@ Nested cross-validation	An outer CV loop whose every training part runs a full i
 One-standard-error rule	Choose the simplest model whose CV score is within one standard error of the best score.	brainzap::06-classical-ml::07-cross-validation-and-tuning
 Chance that t random-search trials hit the best fraction q of the space	1 - (1 - q)^t; for q = 0.05 and t = 60 it is about 0.95.	brainzap::06-classical-ml::07-cross-validation-and-tuning
 Target shuffling	Permute y, rerun the whole search and record the best score; repeat. The real best score must sit far above this null (vast search effect).	brainzap::06-classical-ml::07-cross-validation-and-tuning
+Bias and variance of CV estimators of test error	Validation split: biased upward (trains on half) and very variable. k-fold: small upward bias, lower variance. LOOCV: least bias, but its n fits are highly correlated, so its variance is not smaller than 10-fold's.	brainzap::06-classical-ml::07-cross-validation-and-tuning
 kNN classification rule	Find the k training points closest to x; predict the majority class, with p-hat(c|x) = share of class c among them.	brainzap::06-classical-ml::08-k-nearest-neighbors
 Why kNN is called a lazy learner	fit only stores the training data; all computation (distances to every stored point) happens at prediction time.	brainzap::06-classical-ml::08-k-nearest-neighbors
 Minkowski distance d_p(a, b)	(sum_j |a_j - b_j|^p)^(1/p). p = 2 Euclidean, p = 1 Manhattan, p -> infinity Chebyshev (max coordinate gap).	brainzap::06-classical-ml::08-k-nearest-neighbors
@@ -701,6 +720,7 @@ Cover-Hart bound (asymptotic 1-NN error)	R* <= R_1NN <= R*(2 - K R*/(K-1)) <= 2R
 Edge of a sub-cube holding a fraction r of uniform data in [0,1]^d	r^(1/d): 0.63 for 1% of the data in 10 dimensions, 0.955 in 100.	brainzap::06-classical-ml::08-k-nearest-neighbors
 Distance-weighted kNN	Each neighbor votes with weight 1/distance; a query equal to a training point gets that point's label. Training accuracy is then always 100%.	brainzap::06-classical-ml::08-k-nearest-neighbors
 kNN as a feature (stacking)	Use out-of-fold kNN class probabilities as an extra column for another model; in-fold values leak each row's own label. sklearn: StackingClassifier(cv=5, passthrough=True).	brainzap::06-classical-ml::08-k-nearest-neighbors
+Linear regression versus kNN	Linear truth: OLS wins (low variance, no bias). Curved truth: kNN wins if p is small. Many irrelevant features: kNN's variance and distance noise grow fast, and OLS wins again.	brainzap::06-classical-ml::08-k-nearest-neighbors
 Naive Bayes decision rule (log form)	argmax_c [ log P(c) + sum_j log P(x_j | c) ], valid under the assumption that features are independent given the class.	brainzap::06-classical-ml::09-naive-bayes
 Why work in log space for NB?	Products of hundreds of small probabilities underflow to 0.0. Sums of logs do not; normalize with log-sum-exp.	brainzap::06-classical-ml::09-naive-bayes
 Log-sum-exp trick	log sum exp(s_c) = m + log sum exp(s_c - m) with m = max s_c. The largest term becomes exp(0) = 1.	brainzap::06-classical-ml::09-naive-bayes
@@ -711,6 +731,7 @@ Bernoulli NB versus multinomial NB	Bernoulli models presence or absence and pena
 Generative versus discriminative classifier	Generative (NB) models P(x, y) = P(y) P(x | y) and inverts with Bayes' rule; discriminative (logistic regression) models P(y | x) directly.	brainzap::06-classical-ml::09-naive-bayes
 Effect of duplicating a feature m times in NB	The log-likelihood ratio from that feature is multiplied by m: probabilities become extreme, accuracy often unchanged, calibration worse.	brainzap::06-classical-ml::09-naive-bayes
 Why NB can classify well with a false independence assumption	Classification only needs the argmax; Domingos and Pazzani (1997) showed it can be optimal under 0-1 loss even with dependent features.	brainzap::06-classical-ml::09-naive-bayes
+Naive Bayes with kernel density estimates	Replace the Gaussian p(x_j | c) by a KDE (1/n_c) sum N(x; x_i, h^2), h by Silverman's rule. Captures bimodal/skewed features; ties Gaussian NB on Gaussian data; bandwidth is a new tuning knob.	brainzap::06-classical-ml::09-naive-bayes
 Gini impurity of a node with class proportions p_k	1 - sum_k p_k^2: the probability that two points drawn at random (with replacement) have different labels. For two classes, 2p(1-p).	brainzap::06-classical-ml::10-decision-trees
 Entropy impurity (in bits)	-sum_k p_k log2 p_k; 0 for a pure node, 1 bit for a 50/50 two-class node.	brainzap::06-classical-ml::10-decision-trees
 Impurity decrease of a split	I(parent) - (n_L/n) I(left) - (n_R/n) I(right). With entropy it is the information gain.	brainzap::06-classical-ml::10-decision-trees
@@ -748,6 +769,10 @@ Distance to a hyperplane	r = f(x)/‖w‖: x = x′ + r·w/‖w‖ with x′ on 
 Why the SVM margin is 1/‖w‖	The scale of (w, b) is free, so fix yᵢ f(xᵢ) = 1 for the closest points; maximizing r = 1/‖w‖ is minimizing ½‖w‖².	brainzap::06-classical-ml::13-support-vector-machines
 SVM dual as closest points	Hard margin: closest pair between the two class convex hulls; w ∝ p₊ − p₋, margin = half the distance. Soft margin: reduced hulls (weights ≤ C/s).	brainzap::06-classical-ml::13-support-vector-machines
 SVM as a standard-form QP	Primal in z = (w, b, ξ) with Q = blockdiag(I, 0, 0); dual in α with Q = (yyᵀ)∘K, 0 ≤ α ≤ C, yᵀα = 0. Primal for d ≪ n linear, dual for kernels.	brainzap::06-classical-ml::13-support-vector-machines
+One-versus-one multi-class SVM	Fit K(K-1)/2 pairwise classifiers and predict the class with the most votes. SVC uses it internally.	brainzap::06-classical-ml::13-support-vector-machines
+One-versus-rest multi-class SVM	Fit K classifiers (one class against the rest) and predict the class with the largest decision value. LinearSVC uses it.	brainzap::06-classical-ml::13-support-vector-machines
+Loss plus penalty form	minimize sum_i L(y_i, f(x_i)) + lambda P(beta): squared error with an L2 or L1 penalty gives ridge or lasso, log loss gives logistic regression, hinge loss gives the SVM.	brainzap::06-classical-ml::13-support-vector-machines
+Epsilon-insensitive loss (SVR)	max(0, |y - f(x)| - eps): residuals inside the tube of half-width eps cost nothing; only points on or outside it are support vectors.	brainzap::06-classical-ml::13-support-vector-machines
 k-means objective (inertia)	J = sum_i ||x_i - mu_c(i)||^2, the within-cluster sum of squared distances.	brainzap::06-classical-ml::14-clustering
 Lloyd's algorithm	Repeat: assign each point to its nearest center; move each center to the mean of its points. Converges to a local minimum.	brainzap::06-classical-ml::14-clustering
 k-means++ seeding	First center uniform from the data; each next center sampled with probability proportional to D(x)^2, the squared distance to the nearest chosen center.	brainzap::06-classical-ml::14-clustering
@@ -757,6 +782,10 @@ Ward linkage	Merge the pair of clusters whose union least increases the total wi
 Adjusted Rand index	Agreement between two partitions, invariant to label names: 1 = identical, about 0 = random.	brainzap::06-classical-ml::14-clustering
 Gower's distance	Mean over features of |xi - xj| / range (numeric) or 0/1 mismatch (categorical), optionally weighted; values in [0, 1]. Works with any distance-matrix clusterer.	brainzap::06-classical-ml::14-clustering
 Tiny cluster warning	A cluster with 1-2% of the rows is often outliers that took a whole k-means centre; check sizes before naming clusters.	brainzap::06-classical-ml::14-clustering
+How to read a dendrogram	By the height at which two leaves first join. Horizontal neighbours in the drawing can be swapped and mean nothing.	brainzap::06-classical-ml::14-clustering
+Inversion (centroid linkage)	A merge happening at a lower height than an earlier merge it contains; centroid and median linkage can do this, single, complete, average and Ward cannot.	brainzap::06-classical-ml::14-clustering
+Correlation-based dissimilarity	d = 1 - corr(x_i, x_j) over the features: clusters by profile shape and ignores each observation's overall level and scale.	brainzap::06-classical-ml::14-clustering
+Subsample stability of a clustering	Cluster many random 80% subsamples and average the adjusted Rand index against the full-data clustering; a high value is necessary, not sufficient, for a real k.	brainzap::06-classical-ml::14-clustering
 PCA as an optimization problem	Maximize w^T Sigma w subject to ||w|| = 1; the solution is the top eigenvector of the covariance Sigma, with variance equal to its eigenvalue.	brainzap::06-classical-ml::15-pca
 PCA from the SVD	Center X, X = U S V^T. Directions: rows of V^T. Explained variances: s_j^2/(n-1). Scores: U S = X V.	brainzap::06-classical-ml::15-pca
 Explained variance ratio	lambda_j / sum of all lambda: the fraction of total variance (trace of Sigma) captured by component j.	brainzap::06-classical-ml::15-pca
@@ -766,6 +795,8 @@ When to standardize before PCA	When features have different units or scales; oth
 PCA as projection	For fixed ONB B the best codes are z = Bᵀ(x − mean); the residual x − x̃ is orthogonal to the subspace, and J = Σ_{j>M} bⱼᵀΣbⱼ.	brainzap::06-classical-ml::15-pca
 Reconstruction loss at the PCA optimum	J = sum of the discarded eigenvalues, so min reconstruction error and max variance give the same subspace.	brainzap::06-classical-ml::15-pca
 PCA with n ≪ d	Eigendecompose the n × n Gram matrix XXᵀ; Xᵀc / √λ is the matching unit eigenvector of XᵀX. Cost O(n²d + n³) instead of O(d³).	brainzap::06-classical-ml::15-pca
+Iterative SVD imputation	Fill missing cells with column means; repeat: rank-M SVD of the completed matrix, copy it into the missing cells only. Observed cells never change.	brainzap::06-classical-ml::15-pca
+Choosing the rank for matrix completion	Hide some observed cells, complete, and score on them (hold-out). The error on the observed cells always favours a higher rank.	brainzap::06-classical-ml::15-pca
 Manifold hypothesis	High-dimensional real data lie near a much lower-dimensional curved surface (manifold); nonlinear methods try to preserve neighbourhoods on it.	brainzap::06-classical-ml::16-manifold-learning
 Classical MDS recipe	B = -1/2 J D^2 J with J = I - 11^T/n; coordinates = top eigenvectors of B times the square roots of their eigenvalues. For Euclidean D this is PCA.	brainzap::06-classical-ml::16-manifold-learning
 Isomap in three steps	k-nearest-neighbour graph with Euclidean edge lengths; replace distances by shortest-path (geodesic) lengths; run classical MDS.	brainzap::06-classical-ml::16-manifold-learning
@@ -836,12 +867,27 @@ Why high-degree polynomials fail	They are global (each coefficient moves the who
 Generalized additive model	g(E[y]) = b0 + f1(x1) + ... + fp(xp) with smooth f_j; fitted by backfitting or one penalized least-squares system; read by plotting each f_j.	brainzap::06-classical-ml::22-splines-and-gams
 P-spline penalty	lambda times the squared second differences of neighbouring B-spline coefficients; lambda to infinity gives straight lines, lambda to zero an unpenalized fit.	brainzap::06-classical-ml::22-splines-and-gams
 Effective degrees of freedom and GCV	edf = trace of the smoother matrix S = D(D'D + P)^-1 D'; GCV = n RSS / (n - tr S)^2 picks lambda from one fit.	brainzap::06-classical-ml::22-splines-and-gams
+Smoothing spline criterion and solution	min sum (y - g)^2 + lambda * integral g''^2. The minimizer is a natural cubic spline with a knot at each distinct x, shrunk by lambda; a linear smoother y_hat = S y with df = tr S (n at lambda = 0, 2 at infinity).	brainzap::06-classical-ml::22-splines-and-gams
+LOOCV for a linear smoother	(1/n) sum ((y_i - yhat_i)/(1 - S_ii))^2, from one fit; S_ii is the leverage of point i.	brainzap::06-classical-ml::22-splines-and-gams
+LOESS algorithm	For each x0: take the fraction s of nearest points, tricube weights (1 - (d/h)^3)^3, weighted local linear (or quadratic) fit, predict at x0. Choose the span s by CV; local linear fixes the boundary bias of local constant.	brainzap::06-classical-ml::22-splines-and-gams
+Pointwise band for a logistic basis regression	Compute eta_hat +- 2 SE on the logit scale (SE from the inverse Hessian), then apply the sigmoid; the band stays inside [0, 1].	brainzap::06-classical-ml::22-splines-and-gams
 LDA discriminant score	delta_k(x) = x' S^-1 mu_k - 0.5 mu_k' S^-1 mu_k + log pi_k; posteriors are the softmax of the scores; the boundary between two classes is a hyperplane with normal S^-1 (mu_1 - mu_0).	brainzap::06-classical-ml::23-discriminant-analysis
 QDA discriminant score	delta_k(x) = -0.5 log|S_k| - 0.5 (x - mu_k)' S_k^-1 (x - mu_k) + log pi_k: quadratic in x, one covariance per class.	brainzap::06-classical-ml::23-discriminant-analysis
 Fisher's criterion	Maximize w' S_B w / w' S_W w; the solution is w proportional to S_W^-1 (mu_1 - mu_0) for two classes, and the top K - 1 generalized eigenvectors of S_B v = lambda S_W v for K classes.	brainzap::06-classical-ml::23-discriminant-analysis
 LDA versus QDA parameters	LDA: K p means + p(p+1)/2 covariance numbers. QDA: K p means + K p(p+1)/2. LDA is biased if covariances differ; QDA has high variance if data are scarce.	brainzap::06-classical-ml::23-discriminant-analysis
 Gaussian naive Bayes versus QDA	Naive Bayes with Gaussian features is QDA with diagonal covariances: fewer parameters, biased if features are correlated.	brainzap::06-classical-ml::23-discriminant-analysis
 LDA versus logistic regression	Same linear log-odds form when classes are Gaussian with a shared covariance; LDA is more efficient if the Gaussian assumption holds, logistic regression makes no assumption about x.	brainzap::06-classical-ml::23-discriminant-analysis
+Log-odds of LDA, QDA, naive Bayes, logistic regression	LDA and logistic: linear a + sum b_j x_j. QDA: quadratic with cross terms. Naive Bayes: additive a + sum g_j(x_j), no interactions. A Gaussian NB with shared variances is LDA with a diagonal covariance.	brainzap::06-classical-ml::23-discriminant-analysis
+Which classifier wins when	Linear-Gaussian truth: LDA/logistic. Different covariances or quadratic boundary: QDA. Strongly nonlinear boundary and enough data: CV-tuned kNN. No method dominates.	brainzap::06-classical-ml::23-discriminant-analysis
+Right censoring	We observe y = min(T, C) and delta = 1{T <= C}; for a censored subject we only know that the event time T exceeds y.	brainzap::06-classical-ml::24-survival-analysis
+Hazard function	h(t) = lim P(t < T <= t + dt | T > t) / dt, the event rate among those still at risk. S(t) = exp(-H(t)) with H the integral of h, and f = h S.	brainzap::06-classical-ml::24-survival-analysis
+Censored likelihood	L = prod f(y_i)^delta_i S(y_i)^(1 - delta_i). For the exponential the MLE of the rate is (number of events) / (total time at risk).	brainzap::06-classical-ml::24-survival-analysis
+Kaplan-Meier estimator	S-hat(t) = prod over event times t_k <= t of (1 - q_k / r_k), with r_k at risk and q_k events at t_k; Greenwood: Var = S^2 sum q_k / (r_k (r_k - q_k)).	brainzap::06-classical-ml::24-survival-analysis
+Log-rank test	At each event time compare the observed events in group 1 with the hypergeometric mean q r1 / r; z = sum(observed - expected) / sqrt(sum of variances), z^2 is chi-square with 1 df.	brainzap::06-classical-ml::24-survival-analysis
+Cox partial likelihood	l(b) = sum over events of [x_i b - log sum over the risk set of exp(x_j b)]; the baseline hazard cancels, so b is estimated without specifying it.	brainzap::06-classical-ml::24-survival-analysis
+Hazard ratio exp(beta_j)	The factor by which the hazard is multiplied for a one-unit increase in x_j, at every time under proportional hazards. It is not a ratio of mean survival times.	brainzap::06-classical-ml::24-survival-analysis
+Harrell's C-index	Among pairs where the shorter observed time is an event, the fraction in which that subject has the higher risk score (ties count one half). 0.5 is chance, 1 is perfect; it is the survival analogue of AUC.	brainzap::06-classical-ml::24-survival-analysis
+Checking proportional hazards	Under PH the curves log(-log S) of two groups are parallel; or fit log HR(t) = b + c log t and test c = 0.	brainzap::06-classical-ml::24-survival-analysis
 PAC learnable (realizable): the guarantee	For every eps, delta in (0,1) and every D, with m >= m_H(eps, delta) examples the algorithm returns h with P_S[L_D(h) <= eps] >= 1 - delta.	brainzap::07-statistical-learning-theory::01-pac-learning
 Agnostic PAC guarantee	With probability >= 1 - delta, L_D(h) <= min over H of L_D + eps.	brainzap::07-statistical-learning-theory::01-pac-learning
 Sample size, finite H, realizable	m >= (ln|H| + ln(1/delta)) / eps.	brainzap::07-statistical-learning-theory::01-pac-learning
@@ -902,6 +948,8 @@ Split R-hat	Split each chain in half, compare between- and within-chain variance
 Optimal random-walk acceptance rate	About 0.44 in one dimension and 0.234 in high dimension (Roberts, Gelman, Gilks 1997).	brainzap::07-statistical-learning-theory::08-mcmc
 Burn-in (warm-up)	Initial draws discarded because the chain has not yet reached the stationary distribution.	brainzap::07-statistical-learning-theory::08-mcmc
 Why the Metropolis step in HMC	Leapfrog discretization does not conserve H exactly; accepting with min(1, exp(H_old - H_new)) corrects the error and keeps the target invariant.	brainzap::07-statistical-learning-theory::08-mcmc
+BART in one sentence	A sum of many small trees with priors that keep them shallow and leaf values small, sampled by MCMC (Metropolis-Hastings on tree structure, Gibbs for leaf values and noise), with the post-burn-in draws averaged.	brainzap::07-statistical-learning-theory::08-mcmc
+Partial residual (BART, backfitting)	The response minus the current predictions of all trees except the one being updated.	brainzap::07-statistical-learning-theory::08-mcmc
 Evidence lower bound	L(q) = E_q[log p(x, z)] - E_q[log q(z)] = log p(x) - KL(q(z) || p(z | x)).	brainzap::07-statistical-learning-theory::09-variational-inference
 ELBO as reconstruction minus complexity	L(q) = E_q[log p(x | z)] - KL(q(z) || p(z)).	brainzap::07-statistical-learning-theory::09-variational-inference
 CAVI update	q_j(z_j) proportional to exp(E_{-j}[log p(x, z)]), the expectation over all other factors.	brainzap::07-statistical-learning-theory::09-variational-inference
@@ -1006,6 +1054,7 @@ Symptom of evaluating in train mode with dropout	The same input gives different 
 Symptom of softmax before F.cross_entropy	The loss cannot fall below log(1 + (K-1)/e) (1.46 for K = 10), because cross_entropy already applies log-softmax to its input.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
 Symptom of shape (n, 1) predictions against shape (n,) targets in MSE	They broadcast to (n, n); the model learns about the target mean and the loss equals the target variance.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
 Train loss low, validation loss high and rising	Overfitting: get more data, add regularization, or stop early.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
+When is a deep network worth it?	Large n, unstructured inputs (images, text, audio), interpretation not the goal. For small tabular data a lasso or boosted trees usually ties it at lower cost (Occam's razor).	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
 Convolution output size formula	floor((n + 2p - d(k - 1) - 1) / s) + 1, for input n, kernel k, padding p, stride s, dilation d.	brainzap::09-architectures::01-convolutional-networks
 Parameters of a k x k conv layer from C to O channels	O*C*k^2 weights plus O biases, independent of image size.	brainzap::09-architectures::01-convolutional-networks
 Receptive field recurrence	Start r = 1, j = 1. Each layer: r <- r + (k - 1) * j, then j <- j * s.	brainzap::09-architectures::01-convolutional-networks
@@ -1028,6 +1077,9 @@ GRU update (PyTorch form)	r, z = sigmoid(...); n = tanh(W_in x + b_in + r*(W_hn 
 Backpropagation through time	Backprop on the unrolled network; shared weights sum gradient contributions from every step.	brainzap::09-architectures::03-rnns-and-lstms
 Who added the forget gate to the LSTM	Gers, Schmidhuber and Cummins (2000); the 1997 LSTM had no forget gate.	brainzap::09-architectures::03-rnns-and-lstms
 Why pack padded sequences	So the RNN stops at each sequence's true length and the final state is not computed on padding.	brainzap::09-architectures::03-rnns-and-lstms
+Why pack padded sequences for an RNN?	pack_padded_sequence makes each sequence stop at its true length, so the final hidden state comes from the last real token and not from the padding.	brainzap::09-architectures::03-rnns-and-lstms
+Bag-of-words limitation	Counts ignore order: one weight per word cannot make 'not' reverse the next word. A sequence model such as an LSTM can.	brainzap::09-architectures::03-rnns-and-lstms
+Forecasting as a table (lag windows)	Slide a window of L past steps over the series: the inputs are the L lagged values, the target is the next value. Split train and test in time order.	brainzap::09-architectures::03-rnns-and-lstms
 Scaled dot-product attention	softmax(Q K^T / sqrt(d_k)) V, softmax over keys (each row sums to 1).	brainzap::09-architectures::04-attention
 Why divide scores by sqrt(d_k)	q . k of d_k unit-variance terms has variance d_k; dividing by sqrt(d_k) restores variance 1 so the softmax does not saturate.	brainzap::09-architectures::04-attention
 Causal mask	Query i may attend only to keys j <= i; blocked scores are set to -infinity before the softmax.	brainzap::09-architectures::04-attention

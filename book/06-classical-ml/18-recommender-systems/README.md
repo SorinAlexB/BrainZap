@@ -258,6 +258,8 @@ objective J per iteration: [11081  9057  6372  5780  5542  5431]
 
 The objective falls at every iteration, as the theory promised. Too little regularization with many factors overfits (reg 1, 10 factors); too much shrinks everything towards the global mean (reg 10). The data was generated with 4 taste dimensions plus two biases, and our ALS has no explicit bias terms, so it needs a factor or two beyond 4 to represent them, which is consistent with 5 factors doing well.
 
+A rating table with most cells missing is a matrix-completion problem. The alternation in ALS (solve for the users, then for the items) has a cousin that works on a small, mostly observed matrix: fill the gaps, take a truncated SVD, copy the approximation into the gaps only, and repeat. That is iterative SVD imputation, built in [6.15](../15-pca/README.md) (Step 7). ALS differs in that it never fills the gaps, it fits the factors on the observed ratings alone with a ridge penalty, which is what lets it scale to a table where 99% of the cells are missing.
+
 ### Step 6: RMSE is not the goal; ranking is
 
 Now refit the tuned models on train + valid and do what a recommender actually does: for every user, score every item they have not rated, show the top 10, and check the list against their held-out test ratings. We add one more model that ignores the user entirely: rank items by how many 4 or 5 star ratings they received.

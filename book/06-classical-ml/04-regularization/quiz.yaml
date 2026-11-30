@@ -28,6 +28,19 @@ quiz:
     choices: ["Both give them equal weights", "Both zero them out together", "Lasso spreads weight; elastic net keeps one", "Lasso keeps one; elastic net spreads weight"]
     answer: 3
     why: "The L1 penalty is indifferent to how a fixed total is split, so the lasso's choice is arbitrary; the added L2 term makes the equal split strictly cheapest."
+  - q: "How does principal components regression with M < p differ from ridge regression along the principal directions?"
+    choices: ["PCR keeps the top M directions fully and drops the rest, while ridge shrinks every direction smoothly", "PCR selects M of the original features, while ridge selects none", "PCR looks at y to pick its directions, while ridge ignores y", "PCR shrinks the top directions the most, while ridge shrinks the bottom ones"]
+    answer: 0
+    why: "PCR's weights on the directions are 1 for the first M and 0 afterwards. Ridge multiplies direction j by d_j^2/(d_j^2 + alpha). PCR directions come from X alone and every score mixes all the original features, so it is not feature selection."
+  - q: "When does partial least squares find a good one-component model that principal components regression misses?"
+    choices: ["When the number of features is smaller than the number of rows", "When y depends on a direction in which the features vary only a little", "When the features are uncorrelated and have equal variance", "When the response is binary instead of numeric"]
+    answer: 1
+    why: "PCR's first direction is the one with the largest variance in X, chosen without y, so it can be irrelevant. PLS builds its directions from the covariance of each feature with y, so it finds the quiet relevant direction first."
+  - q: "n = 30 rows, 29 pure-noise predictors, ordinary least squares. What do you observe?"
+    choices: ["Training R-squared of about 0.5 and a similar test error", "Training R-squared of exactly 1 and a very large test error", "Training R-squared near 0 and a test error near the noise level", "The fit fails because the predictors are random"]
+    answer: 1
+    why: "With 30 parameters and 30 points the fit interpolates, so training R-squared is 1 regardless of the features, while the weights are fitted noise and the test error is far above the noise level."
+
 cards:
   - front: "Ridge closed form (centred data)"
     back: "w = (X^T X + alpha I)^(-1) X^T y; always invertible for alpha > 0."
@@ -43,3 +56,9 @@ cards:
     back: "g_j = x_j^T(y - Xw)/n equals alpha*sign(w_j) where w_j != 0, and |g_j| <= alpha where w_j = 0."
   - front: "Bayesian view of ridge and lasso"
     back: "MAP estimates under a Gaussian prior (ridge) or a Laplace prior (lasso) on the weights."
+  - front: "Principal components regression"
+    back: "Standardize X, take scores Z = X V_M on the top M principal directions, regress y on Z (M by CV). M = p gives OLS. Directions ignore y; not feature selection."
+  - front: "Partial least squares (one response)"
+    back: "Direction phi proportional to X'y, score z = X phi, regress y on z, deflate X by regressing each column on z, repeat. Supervised directions; often no better than ridge or PCR in accuracy."
+  - front: "Why training R^2 and sigma-hat break when p is near n"
+    back: "At p + 1 = n least squares interpolates: R^2 = 1, training MSE = 0. sigma2_hat = RSS/(n - p - 1) has few degrees of freedom, so Cp, AIC, adjusted R^2 can favour huge models."

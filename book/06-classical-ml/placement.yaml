@@ -1,5 +1,5 @@
 # Placement check for Part 6. Take it before reading the part; the questions test this part's own content (the last one a prerequisite). `answer` is the 0-based index.
-# 9 or more right: take checkpoint.yaml. Fewer: read the part, starting with the chapters named in the `why` of the questions you missed.
+# 10 or more right: take checkpoint.yaml. Fewer: read the part, starting with the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "Model A has 1% training error and 14% validation error. Model B has 18% training error and 19% validation error. What is the most likely diagnosis?"
     choices: ["A underfits; B overfits", "A overfits; B underfits", "Both overfit", "Both are well fit"]
@@ -45,6 +45,10 @@ quiz:
     choices: ["Curved; QDA", "A staircase; a decision tree", "Linear; a nearest-neighbor rule", "Linear; linear discriminant analysis"]
     answer: 3
     why: "With a shared covariance the quadratic terms cancel, so the log-odds are linear in x; LDA estimates the class means and pooled covariance and uses Bayes' rule. Chapter 6.23."
+  - q: "A churn study is analyzed today. Some customers are still subscribed. How should their rows be treated?"
+    choices: ["Drop them, since their cancel time is unknown", "Record today as their cancel time", "Keep them with the time so far and an event flag of 0", "Replace their time with the average cancel time"]
+    answer: 2
+    why: "A customer who is still subscribed has told us only that the time to cancel is longer than the time observed (right censoring). Dropping or relabelling them biases the cancel rate upward, while a time plus an event flag of 0 lets methods such as Kaplan-Meier and Cox regression use the partial information. Chapter 6.24."
   - q: "A disease has prevalence 2%. The test has 95% sensitivity and a 5% false-positive rate. Which is closest to P(disease | positive)?"
     choices: ["28%", "95%", "50%", "2%"]
     answer: 0

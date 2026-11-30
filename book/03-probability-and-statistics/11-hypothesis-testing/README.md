@@ -90,6 +90,9 @@ Run m independent tests on pure noise at α = 0.05. The chance of at least one f
 - **Family-wise error rate (FWER)**: P(at least one false positive). **Bonferroni** controls it at α by rejecting only when pᵢ ≤ α/m. Simple, valid under any dependence, and conservative.
 - **False discovery rate (FDR)**: the expected fraction of rejections that are false. **Benjamini–Hochberg (BH)** ([Benjamini & Hochberg 1995](#references)) controls it at α for independent tests (and under certain kinds of positive dependence): sort the p-values p₍₁₎ ≤ … ≤ p₍ₘ₎, find the largest k with p₍ₖ₎ ≤ k·α/m, and reject the k smallest. Much more powerful than Bonferroni when many effects are real; standard in genomics and feature screening.
 
+- **Holm's step-down** procedure sorts the p-values and rejects p₍ⱼ₎ while p₍ⱼ₎ ≤ α/(m − j + 1), stopping at the first failure. The smallest p-value faces Bonferroni's threshold α/m, the next faces the slightly looser α/(m − 1), and so on. It controls the FWER under any dependence, like Bonferroni, and rejects everything Bonferroni rejects and often more, so there is no reason to prefer Bonferroni.
+- **Scheffé's method** is the post-hoc tool for comparing group means in an ANOVA with k groups and n observations. A contrast is a weighted combination of group means whose weights sum to zero (for example "the best group against the average of the others"). A contrast chosen after looking at the data is a hidden multiple test over every possible contrast, and Scheffé's rule pays for all of them at once: reject when t² > (k − 1)·F_{k−1, n−k, α}. It is valid for any number of contrasts chosen in any way, and therefore more conservative than [Tukey's method](../17-anova-and-count-tests/README.md), which is tuned for the pairwise differences only.
+
 ### Power and sample size
 
 Power is the probability of rejecting H₀ when a specific alternative is true. For a two-sample comparison it depends on four things: the **effect size** d = (μ₁ − μ₂)/σ (Cohen's d), n per group, α, and the test. With the normal approximation, the z statistic is centred at d/√(2/n) under the alternative, so
@@ -243,6 +246,66 @@ BH (FDR .05) rejections=  58  true= 55  false=  3  false share=0.052
 
 Unadjusted testing finds 91 of the 100 real effects, but a third of its "discoveries" are false: 5% of 900 nulls is about 45 false positives. Bonferroni makes no false claims and finds only 20 real effects. BH finds 55 while keeping the false share near its 5% target. (The FDR is an expected share, so one run can land a little above or below 0.05.)
 
+Holm in code (module [`multiple_testing.py`](src/multiple_testing.py)): a five-p-value example where it beats Bonferroni, then the same 1,000 features as above.
+
+```python
+from scipy import stats
+from multiple_testing import holm
+
+small_p = np.array([0.001, 0.011, 0.012, 0.04, 0.2])
+print("Bonferroni:", bonferroni(small_p), " Holm:", holm(small_p))
+report("Holm", holm(pvals))
+rng_h = np.random.default_rng(0)
+never_fewer = all(holm(pv).sum() >= bonferroni(pv).sum() for pv in rng_h.uniform(0, 0.1, size=(50, 40)))
+print("Holm rejects at least what Bonferroni rejects on 50 random p-vectors:", never_fewer)
+```
+
+Expected output:
+
+```text
+Bonferroni: [ True False False False False]  Holm: [ True  True  True False False]
+Holm         rejections=  20  true= 20  false=  0  false share=0.000
+Holm rejects at least what Bonferroni rejects on 50 random p-vectors: True
+```
+
+With five p-values the Bonferroni cut-off is 0.01, so only 0.001 passes. Holm's cut-offs are 0.01, 0.0125, 0.0167, 0.025, 0.05: three p-values pass and the fourth (0.04) stops the procedure. On the 1,000 features Holm finds the same 20 as Bonferroni; its gain is largest when several effects are strong.
+
+Now Scheffé. Four groups of 12, three with true mean 0 and one that is truly 1.2 higher. The contrast "group 4 against the average of the others" is the one we would pick after looking at the means, so its plain t-test is not valid.
+
+```python
+from multiple_testing import scheffe_contrast_test, scheffe_critical, tukey_critical
+
+print(f"critical |t|, 4 groups, 48 observations: plain t {stats.t.ppf(0.975, 44):.3f}, "
+      f"Tukey (pairs) {tukey_critical(4, 48):.3f}, Scheffe (all contrasts) {scheffe_critical(4, 48):.3f}")
+
+rng_s = np.random.default_rng(5)
+groups_s = [rng_s.normal(mu, 1, 12) for mu in (0, 0, 0, 1.2)]
+t_s, p_scheffe = scheffe_contrast_test(groups_s, [-1 / 3, -1 / 3, -1 / 3, 1])
+print(f"contrast best-vs-rest: t = {t_s:.2f}, plain p = {2 * stats.t.sf(abs(t_s), 44):.4f}, Scheffe p = {p_scheffe:.4f}")
+
+# all four means equal; pick the contrast "winner vs the rest" after seeing the data
+fa_plain = fa_scheffe = 0
+for _ in range(2000):
+    g = [rng_s.normal(0, 1, 12) for _ in range(4)]
+    win = int(np.argmax([x.mean() for x in g]))
+    w = [-1 / 3] * 4
+    w[win] = 1.0
+    t0, p0 = scheffe_contrast_test(g, w)
+    fa_plain += 2 * stats.t.sf(abs(t0), 44) < 0.05
+    fa_scheffe += p0 < 0.05
+print(f"false-alarm rate with no real difference: plain {fa_plain / 2000:.3f}, Scheffe {fa_scheffe / 2000:.3f}")
+```
+
+Expected output:
+
+```text
+critical |t|, 4 groups, 48 observations: plain t 2.015, Tukey (pairs) 2.670, Scheffe (all contrasts) 2.907
+contrast best-vs-rest: t = 3.16, plain p = 0.0029, Scheffe p = 0.0281
+false-alarm rate with no real difference: plain 0.099, Scheffe 0.011
+```
+
+Choosing the contrast after the fact makes the plain test reject far too often; Scheffé stays at or below 5%. Its critical value is larger than Tukey's because it guards against every contrast, not only the six pairwise differences. Use Tukey when pairwise differences are all you will report, and Scheffé when you cannot say in advance which comparisons you will make.
+
 ### Step 7: power and sample size
 
 ```python
@@ -319,6 +382,57 @@ under H0, simulated share of exact p <= 0.05: 0.054 (SE about 0.007)
 
 The exact p of 0.0159 is 4 of 252 splits. The shuffle p wobbles at B = 100 and settles near it by B = 20,000, and `scipy.stats.permutation_test` with `n_resamples=np.inf` reproduces the exact value. The last two lines show the level control: at most 12 of the 252 relabelings can be called significant at α = 0.05, an attained level of 4.76%, and the simulated rejection rate agrees within its simulation error.
 
+### Step 9: estimating the FDR by resampling
+
+BH assumes the p-values behave as the theory says: normal data, enough observations, independent tests. With 10 observations per group and heavy tails that is doubtful, and there is a way not to rely on it. Permute the group labels, which makes every null hypothesis true while keeping the data's real distribution and its correlations between features, and recompute all m test statistics. Doing this B times gives m·B statistics from the null world.
+
+For a threshold c, the expected number of false rejections is about V̂(c) = #{|T*| ≥ c}/B, counted over the pooled null statistics, and the number of actual rejections is R(c) = #{|T| ≥ c}. The estimated FDR is
+
+```text
+FDR̂(c) = V̂(c) / R(c)
+```
+
+and the procedure picks the smallest c whose FDR̂ is at most the target q, which rejects as many hypotheses as that budget allows. It slightly overstates the FDR because it treats all m hypotheses as null in the permutation world, so it is on the conservative side. The function is `resampling_fdr` in the same module. 100 features, 10 observations per group, 20 features with a real shift of 1.5, B = 200 permutations, target q = 0.1.
+
+```python
+from multiple_testing import permutation_null_stats, resampling_fdr, two_sample_t_stats
+
+
+def one_experiment(seed, df=None, shift=1.5, m=100, n=10, m_real=20, q=0.1, B=200):
+    rng_e = np.random.default_rng(seed)
+    Xe = rng_e.normal(size=(2 * n, m)) if df is None else rng_e.standard_t(df, size=(2 * n, m))
+    lab = np.arange(2 * n) < n
+    real = np.arange(m) < m_real
+    Xe[:n][:, real] += shift
+    T = two_sample_t_stats(Xe, lab)
+    c, rej, grid, fdr_hat = resampling_fdr(T, permutation_null_stats(Xe, lab, B, seed), q)
+    bh = benjamini_hochberg(2 * stats.t.sf(np.abs(T), 2 * n - 2), q)[0]
+    return rej, bh, real, c, grid, fdr_hat
+
+
+rej0, bh0, real0, c0, grid0, fdr0 = one_experiment(0)
+print(f"threshold c = {c0:.2f}: resampling rejects {rej0.sum()} ({(rej0 & ~real0).sum()} false), "
+      f"BH rejects {bh0.sum()} ({(bh0 & ~real0).sum()} false)")
+print("FDR-hat at |T| >= 1.5, 2.5, 3.5, 4.5:", [round(float(fdr0[np.searchsorted(grid0, c)]), 3) for c in (1.5, 2.5, 3.5, 4.5)])
+
+for label, df_t in [("normal data", None), ("t(5) data", 5)]:
+    runs = [one_experiment(s, df=df_t, shift=1.5 if df_t is None else 2.0) for s in range(50)]
+    fdp = lambda k: np.mean([(r[k] & ~r[2]).sum() / max(r[k].sum(), 1) for r in runs])
+    print(f"{label}: mean rejections resampling {np.mean([r[0].sum() for r in runs]):.1f}, "
+          f"BH {np.mean([r[1].sum() for r in runs]):.1f}; realized false share resampling {fdp(0):.3f}, BH {fdp(1):.3f}")
+```
+
+Expected output:
+
+```text
+threshold c = 2.79: resampling rejects 16 (1 false), BH rejects 16 (1 false)
+FDR-hat at |T| >= 1.5, 2.5, 3.5, 4.5: [0.453, 0.122, 0.029, 0.011]
+normal data: mean rejections resampling 16.9, BH 17.0; realized false share resampling 0.069, BH 0.070
+t(5) data: mean rejections resampling 17.8, BH 17.3; realized false share resampling 0.077, BH 0.066
+```
+
+The two procedures reject nearly the same number of features and both keep the realized false share (averaged over 50 simulated studies) at or below the target 0.1; with 80% of the features null, a procedure that spends the whole FDR budget would sit near 0.08. The t(5) rows use heavier tails and a shift of 2.0 for the real features. The estimated FDR falls as the threshold rises, so asking for a smaller q simply moves c up. The practical value of the resampling estimate is that it does not need the t distribution to be right: it uses the data's own null world. Prefer it when n is small, the data are far from normal or the features are correlated (a gene-expression study is the usual example), and keep BH when you trust the theory and want the shortcut.
+
 ## Use it
 
 SciPy and statsmodels implement all of this. Our numbers should match.
@@ -378,6 +492,8 @@ SciPy's permutation p (0.050) is a little higher than ours (0.048) for two reaso
 - Many tests: Bonferroni (p ≤ α/m) controls the chance of any false positive; Benjamini–Hochberg controls the expected share of false discoveries and keeps far more power.
 - Power depends on effect size, n, α; n per group ≈ 2(z₁₋α/₂ + z_power)²/d², about 64 for d = 0.5 at 80% power.
 - For small groups enumerate all C(n, k) relabelings for an exact p-value (never above α, no Monte Carlo error); random shuffles approximate it. The pooled-bootstrap variant resamples both groups with replacement, so it also models the sampling of subjects.
+- Holm's step-down (p₍ⱼ₎ ≤ α/(m − j + 1)) controls the FWER under any dependence and rejects at least what Bonferroni rejects; Scheffé's rule (t² > (k − 1)F_{k−1,n−k,α}) protects contrasts chosen after seeing the data and is more conservative than Tukey for pairwise ones.
+- A permutation estimate of the FDR, FDR̂(c) = [#{|T*| ≥ c}/B]/#{|T| ≥ c}, needs no distributional theory and is preferable when n is small, the data are heavy-tailed or the tests are dependent; it is conservative because it treats every hypothesis as null.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -392,3 +508,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists*, 1st ed. O'Reilly. Chapter 3, "Statistical Experiments and Significance Testing" (permutation tests, t-tests, multiple testing, chi-square test, power and sample size).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 13, "Multiple Testing". https://www.statlearning.com
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 3, section "Exhaustive and Bootstrap Permutation Test".
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 13.3 (Holm and Tukey), 13.4 (the false discovery rate), 13.5 (resampling approaches to the p-value and the FDR) and 13.6 (the Scheffé idea of paying for every contrast). https://www.statlearning.com
+- Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics*, 6(2), 65–70.
+- Scheffé, H. (1953). A method for judging all contrasts in the analysis of variance. *Biometrika*, 40(1–2), 87–110. https://doi.org/10.1093/biomet/40.1-2.87

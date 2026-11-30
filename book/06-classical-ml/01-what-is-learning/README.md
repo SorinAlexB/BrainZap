@@ -76,6 +76,19 @@ The test set is spent the moment you use it to make a choice. If you try ten mod
 
 A model class is **parametric** when a fixed number of parameters describes every model in it (a line has two, whatever n is), and **nonparametric** when the model's size grows with the data (k-nearest neighbours stores all n points, a decision tree grows more leaves). Every learner also has an **inductive bias**: the assumptions that make it prefer one function over another when the data alone cannot decide. Wolpert's "no free lunch" theorems make this precise: averaged over all possible target functions, no learner beats any other on unseen inputs ([Wolpert 1996](#references)). A learner only does well when its bias matches the problems it meets.
 
+**Flexibility versus interpretability.** Methods differ in how many shapes of function they can fit (flexibility) and in how easily a person can read what they learned (interpretability). The two tend to trade off:
+
+| Method | Flexibility | Interpretability | Chapter |
+| --- | --- | --- | --- |
+| Subset selection, lasso | lowest: a sparse linear model | highest: a short list of coefficients | [6.4](../04-regularization/README.md) |
+| Least squares, logistic regression | low: linear in the inputs | high: one coefficient per input | [6.2](../02-linear-regression/README.md), [6.5](../05-logistic-regression/README.md) |
+| Generalized additive models, splines | medium: smooth curve per input | medium: plot one curve per input | [6.22](../22-splines-and-gams/README.md) |
+| Single decision tree | medium: axis-aligned pieces | medium to high while the tree is small | [6.10](../10-decision-trees/README.md) |
+| Bagging, random forests, boosting, kernel SVM | high | low: many trees or an implicit feature map | [6.11](../11-random-forests/README.md), [6.12](../12-gradient-boosting/README.md), [6.13](../13-support-vector-machines/README.md) |
+| Deep neural networks | highest | lowest without extra tools | [Part 8](../../08-deep-learning-core/README.md) |
+
+The placement is a tendency, not a law: a tree with 500 leaves is not readable, and a regularized linear model with thousands of features is not either. A less flexible model is the right choice in two situations. When the goal is **inference** (which inputs matter, by how much, with what uncertainty), only models whose parts can be read answer the question, and the confidence intervals of [3.12](../../03-probability-and-statistics/12-regression-inference/README.md) exist only for them. When the goal is **prediction**, the simpler model is often still the better one: a flexible method has more variance and can fit noise, so on small or noisy data its test error is higher than a rigid model's, which is the bias–variance trade-off of [6.3](../03-bias-variance-and-overfitting/README.md). Flexible models win when there is a lot of data and the true relation is complicated, and [8.11](../../08-deep-learning-core/11-training-recipes-and-debugging/README.md) shows the cost-benefit check on a small tabular problem.
+
 ## Build it
 
 We will make data from a distribution we control, so we can compare training error, test error, and the true risk, which is normally hidden. The code lives in [`src/learning_setup.py`](src/learning_setup.py).
@@ -234,6 +247,7 @@ The predictions agree to rounding error. At high degree they can drift apart, be
 - A held-out test set gives an unbiased estimate of the chosen model's risk, with standard error about s/√m.
 - The best possible model (conditional mean, Bayes classifier) still has the irreducible error; for y = f(x) + ε it is Var(ε).
 - Underfitting: too rigid to capture f. Overfitting: flexible enough to fit noise, so training error drops while true risk rises.
+- Flexibility and interpretability trade off roughly in this order: lasso and subset selection, least squares, additive models, small trees, ensembles and kernel methods, deep networks. Prefer the less flexible model for inference, and for prediction whenever the data are small or noisy, since extra flexibility mostly adds variance.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -242,6 +256,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Samuel, A. L. (1959). Some studies in machine learning using the game of checkers. *IBM Journal of Research and Development*, 3(3), 210–229. https://doi.org/10.1147/rd.33.0210
 - Vapnik, V. N. (1998). *Statistical Learning Theory*. Wiley.
 - Wolpert, D. H. (1996). The lack of a priori distinctions between learning algorithms. *Neural Computation*, 8(7), 1341–1390. https://doi.org/10.1162/neco.1996.8.7.1341
-- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 2, "Statistical Learning". https://www.statlearning.com
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 2, "Statistical Learning" (Section 2.1.3 on the accuracy-interpretability trade-off). https://www.statlearning.com
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 1, "The Machine Learning Landscape".
 - Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning*, 2nd ed. Springer. Section 2.4, "Statistical Decision Theory".

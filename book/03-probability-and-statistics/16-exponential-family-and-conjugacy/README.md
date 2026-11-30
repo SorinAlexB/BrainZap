@@ -338,6 +338,111 @@ Newton weights: [ 0.3735  0.4515 -0.3619]   sklearn: [ 0.3735  0.4515 -0.3619]
 analytic gradient matches finite differences at w = 0.1: True
 ```
 
+### Step 7: Poisson regression on counts
+
+Counts (rentals per hour, calls per day, clicks per page) are non-negative integers whose spread grows with their level. A straight-line model fits them badly for two reasons: it can predict a negative count, and it assumes the noise has the same size everywhere. The Poisson GLM with its canonical log link, log E[y | x] = xᵀβ, has neither problem. The prediction E[y | x] = exp(xᵀβ) is positive, and the variance equals the mean.
+
+The log link makes the coefficients multiplicative: adding 1 to xⱼ multiplies the expected count by e^{βⱼ}. A coefficient of 0.30 means about 35% more events. For a categorical variable such as the hour of the day, **sum coding** ([5.5](../../05-data-science/05-feature-engineering/README.md)) gives each level a coefficient measured against the average level instead of an arbitrary baseline: the columns are +1 for the level, −1 for the last level, and the last level's own effect is minus the sum of the others.
+
+Fitting uses Newton's method from Step 6 in a form called **iteratively reweighted least squares** (IRLS). With the current mean μᵢ, the Hessian is XᵀWX with W = diag(μ), and one Newton step is the solution of a weighted least-squares problem with response zᵢ = ηᵢ + (yᵢ − μᵢ)/μᵢ, where η = Xβ. A handful of iterations converge. The code is in [`poisson_glm.py`](src/poisson_glm.py). Data: 8,000 simulated hours of bike rentals, with a commuting-hours curve, a seasonal curve, weather (clear, cloudy, rain) and temperature.
+
+```python
+import statsmodels.api as sm
+from poisson_glm import (binned_variance_check, pearson_dispersion, poisson_irls, quasi_poisson_se,
+                         rental_design, simulate_rentals)
+
+rent = simulate_rentals(8000, seed=7)
+Xr, yr = rental_design(rent), rent["y"]
+print(f"rows {len(yr)}, mean count {yr.mean():.1f}, range {yr.min()} to {yr.max()}")
+
+ols_coef = np.linalg.lstsq(Xr, yr, rcond=None)[0]
+ols_pred = Xr @ ols_coef
+fit_p = poisson_irls(Xr, yr)
+print(f"negative predictions: OLS {(ols_pred < 0).sum()}, Poisson {(fit_p.mu < 0).sum()}")
+
+edges = np.quantile(ols_pred, np.linspace(0, 1, 6))
+bin_of = np.clip(np.searchsorted(edges, ols_pred, side="right") - 1, 0, 4)
+print("OLS residual sd by fitted-value fifth:", [round(float((yr - ols_pred)[bin_of == k].std()), 1) for k in range(5)])
+print("   mean fitted value in those fifths:", [round(float(ols_pred[bin_of == k].mean()), 1) for k in range(5)])
+```
+
+Expected output:
+
+```text
+rows 8000, mean count 35.0, range 0 to 280
+negative predictions: OLS 1166, Poisson 0
+OLS residual sd by fitted-value fifth: [8.3, 5.9, 7.8, 9.6, 20.6]
+   mean fitted value in those fifths: [-6.6, 14.7, 33.9, 54.1, 78.9]
+```
+
+The straight line predicts a negative number of rentals for about one hour in seven (the quiet ones), and its residual spread rises from about 6 in the second fifth to about 21 in the top fifth, a funnel that breaks the classical standard errors, as in Step 3 of [3.12](../12-regression-inference/README.md). Now the Poisson fit: our IRLS against `statsmodels.GLM`, the multiplicative effects, and the mean–variance check.
+
+```python
+ref_p = sm.GLM(yr, Xr, family=sm.families.Poisson()).fit()
+print(f"IRLS iterations: {fit_p.n_iter}; max |coef - statsmodels| = {np.abs(fit_p.coef - ref_p.params).max():.1e}; "
+      f"max |se - statsmodels| = {np.abs(fit_p.se - ref_p.bse).max():.1e}")
+
+b_w = fit_p.coef[35:37]                                  # sum-coded weather columns
+w_eff = np.r_[b_w, -b_w.sum()]
+print(f"temperature: +10 degrees multiplies the mean by {np.exp(fit_p.coef[-1]):.3f} (truth {np.exp(0.3):.3f})")
+print(f"cloudy vs clear x{np.exp(w_eff[1] - w_eff[0]):.3f} (truth {np.exp(-0.25):.3f}); "
+      f"rain vs clear x{np.exp(w_eff[2] - w_eff[0]):.3f} (truth {np.exp(-0.9):.3f})")
+
+print("fitted mean vs mean squared residual by tenth of the fitted mean (Poisson says they agree):")
+for m_k, v_k in binned_variance_check(fit_p.mu, yr):
+    print(f"  {m_k:7.2f}  {v_k:7.2f}")
+print(f"Pearson dispersion chi2/df = {pearson_dispersion(yr, fit_p.mu, Xr.shape[1]):.3f}")
+```
+
+Expected output:
+
+```text
+IRLS iterations: 5; max |coef - statsmodels| = 1.8e-14; max |se - statsmodels| = 5.0e-11
+temperature: +10 degrees multiplies the mean by 1.350 (truth 1.350)
+cloudy vs clear x0.779 (truth 0.779); rain vs clear x0.405 (truth 0.407)
+fitted mean vs mean squared residual by tenth of the fitted mean (Poisson says they agree):
+     3.28     3.59
+     5.52     5.31
+     8.08     7.85
+    11.80    11.46
+    18.87    17.71
+    29.13    28.30
+    39.57    36.74
+    52.61    53.64
+    71.54    71.20
+   109.58   117.08
+Pearson dispersion chi2/df = 0.998
+```
+
+The coefficients are recovered with the standard errors statsmodels reports, the multipliers land on their true values, and in every tenth of the fitted range the squared residual is close to the mean, the signature of Poisson noise.
+
+**Exposure and offsets.** Counts often come from observation windows of different length: a store counted for 3 hours versus 30. The model for the *rate* per unit exposure is log(rate) = xᵀβ, so the count has log E[y] = log(exposure) + xᵀβ. The term log(exposure) enters with its coefficient fixed at 1 and is called an **offset**. Leaving it out lets exposure hide inside the noise and bends the other coefficients.
+
+```python
+rng_o = np.random.default_rng(0)
+n_o = 3000
+x_o = rng_o.normal(size=n_o)
+hours_obs = rng_o.uniform(1, 24, n_o)
+y_o = rng_o.poisson(hours_obs * np.exp(-1.0 + 0.5 * x_o))          # rate per hour exp(-1 + 0.5 x)
+X_o = np.column_stack([np.ones(n_o), x_o])
+with_off = poisson_irls(X_o, y_o, offset=np.log(hours_obs))
+no_off = poisson_irls(X_o, y_o)
+ref_off = sm.GLM(y_o, X_o, family=sm.families.Poisson(), offset=np.log(hours_obs)).fit()
+print("true (intercept, slope) = (-1.0, 0.5)")
+print("with offset:   ", np.round(with_off.coef, 3), " statsmodels:", np.round(ref_off.params, 3))
+print("without offset:", np.round(no_off.coef, 3), f"  dispersion {pearson_dispersion(y_o, no_off.mu, 2):.1f} vs {pearson_dispersion(y_o, with_off.mu, 2):.2f}")
+```
+
+Expected output:
+
+```text
+true (intercept, slope) = (-1.0, 0.5)
+with offset:    [-0.986  0.494]  statsmodels: [-0.986  0.494]
+without offset: [1.537 0.51 ]   dispersion 2.4 vs 0.98
+```
+
+The offset model recovers the per-hour rate. Without it the intercept absorbs an average exposure, and the Pearson dispersion jumps from 0.98 to 2.4 because the unmodelled exposure acts as extra noise.
+
 ## Use it
 
 SciPy and scikit-learn already implement the families and the GLMs; the only new idea is the shared structure.
@@ -366,6 +471,49 @@ Bernoulli scipy mean/variance: [0.3  0.21]
 Gamma     scipy mean/variance: [3. 3.]
 ```
 
+### Overdispersion, and a table of GLM families
+
+A GLM is a choice of distribution for y (which fixes the variance function V(μ)) and a link for the mean. The common ones:
+
+| Family | Typical link | Variance V(μ) | Typical use |
+| --- | --- | --- | --- |
+| Gaussian | identity | 1 (times σ²) | continuous, symmetric noise; plain linear regression |
+| Bernoulli / binomial | logit | μ(1 − μ) | yes/no outcomes, proportions ([6.5](../../06-classical-ml/05-logistic-regression/README.md)) |
+| Poisson | log | μ | counts with variance about equal to the mean |
+| Gamma | log | μ² | positive, right-skewed amounts: costs, durations |
+| Negative binomial | log | μ + αμ² | counts whose variance exceeds the mean |
+
+Real counts are often **overdispersed**: more variable than a Poisson with the fitted mean, because unmeasured differences between rows add variance. The check is the Pearson dispersion, χ²/df = Σ(yᵢ − μ̂ᵢ)²/μ̂ᵢ divided by n − p, which sits near 1 for Poisson data. When it is well above 1 the coefficients are usually still fine, but the Poisson standard errors are too small and the p-values too optimistic. Two remedies: **quasi-Poisson** keeps the Poisson coefficients and multiplies every standard error by √dispersion, or a **negative binomial** model gives the variance its own parameter α. Below, the same covariates generate counts with negative-binomial noise (variance μ + μ²/2, so α = 0.5).
+
+```python
+rent_nb = simulate_rentals(8000, seed=7, nb_size=2.0)
+yn = rent_nb["y"]
+fit_nb_poisson = poisson_irls(Xr, yn)
+disp_nb = pearson_dispersion(yn, fit_nb_poisson.mu, Xr.shape[1])
+print(f"Pearson dispersion: Poisson data {pearson_dispersion(yr, fit_p.mu, Xr.shape[1]):.2f}, negative-binomial data {disp_nb:.2f}")
+
+qse = quasi_poisson_se(fit_nb_poisson, yn)
+ref_q = sm.GLM(yn, Xr, family=sm.families.Poisson()).fit(scale="X2")
+print("temperature coefficient:", round(fit_nb_poisson.coef[-1], 4), "(truth 0.3)")
+print(f"its standard error: Poisson {fit_nb_poisson.se[-1]:.4f}, quasi-Poisson {qse[-1]:.4f} "
+      f"= Poisson x sqrt({disp_nb:.2f}); statsmodels scale='X2' gives {ref_q.bse[-1]:.4f}")
+
+nb_model = sm.NegativeBinomial(yn, Xr).fit(disp=0, maxiter=200)
+print(f"negative binomial: alpha = {nb_model.params[-1]:.3f} (truth 0.5), temperature {nb_model.params[-2]:.4f} "
+      f"with se {nb_model.bse[-2]:.4f}")
+```
+
+Expected output:
+
+```text
+Pearson dispersion: Poisson data 1.00, negative-binomial data 17.23
+temperature coefficient: 0.3046 (truth 0.3)
+its standard error: Poisson 0.0024, quasi-Poisson 0.0100 = Poisson x sqrt(17.23); statsmodels scale='X2' gives 0.0100
+negative binomial: alpha = 0.483 (truth 0.5), temperature 0.2986 with se 0.0106
+```
+
+The dispersion is far from 1 for the negative-binomial data, and the Poisson standard error is about four times too small. Quasi-Poisson repairs the standard error (it matches statsmodels' `scale="X2"`), and the negative-binomial model recovers its dispersion parameter and gives almost the same standard error for the coefficient. Its advantage is a full probability model, so it also gives sensible predictive distributions and likelihood-based comparisons. `sm.GLM(..., family=sm.families.NegativeBinomial(alpha=0.5))` fits the same model when α is known.
+
 ## Common mistakes
 
 - **Mixing up natural and usual parameters.** The Bernoulli's natural parameter is the logit, not p; the Gaussian's is (μ/σ², −1/(2σ²)). Moment matching holds for E[φ] in terms of the natural parameter; say which parameterization you are in.
@@ -381,6 +529,8 @@ Gamma     scipy mean/variance: [3. 3.]
 - ∇A = E[φ] and ∇²A = Cov[φ] ⪰ 0, so A is convex, the log-likelihood is concave, and the MLE matches the model's expected statistics to the empirical average.
 - A conjugate prior exp(⟨θ, χ⟩ − νA(θ)) updates by (χ + Σφ(xᵢ), ν + N): Beta–Bernoulli, Gamma–Poisson, Gamma–Exponential, Normal–Normal, Inverse-Gamma–Normal variance, Dirichlet–Categorical, Inverse-Wishart–Normal covariance.
 - Only exponential families have fixed-size sufficient statistics (Pitman–Koopman–Darmois); canonical-link GLMs have gradient Σ(yᵢ − E[y | xᵢ])xᵢ.
+- A Poisson GLM (log link) models counts as E[y | x] = exp(xᵀβ): positive predictions, variance equal to the mean, and e^β is a multiplicative effect. It is fitted by IRLS (Newton's method as weighted least squares), which matches `statsmodels.GLM(family=Poisson())`; an offset log(exposure) turns counts into rates.
+- Overdispersion (Pearson χ²/df well above 1) makes Poisson standard errors too small; quasi-Poisson multiplies them by √dispersion, and a negative binomial model (variance μ + αμ²) fits the extra variance directly. Gaussian, Bernoulli, Poisson, Gamma and negative binomial differ in their variance functions V(μ).
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -392,3 +542,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 6.6.1 (sufficient statistics), 6.6.2 (exponential family) and 6.6.3 (conjugacy).
 - Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer. Section 2.4 (the exponential family) and Section 4.3.6 (canonical link functions).
 - Murphy, K. P. (2012). *Machine Learning: A Probabilistic Perspective*. MIT Press. Chapter 9 (generalized linear models and the exponential family).
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 4.6 and 4.7 (Poisson regression, generalized linear models and the bikeshare data's lessons: negative predictions, mean-variance relation, the log link). https://www.statlearning.com
+- McCullagh, P., Nelder, J. A. (1989). *Generalized Linear Models*, 2nd ed. Chapman and Hall. Chapter 6 (counts, offsets) and Section 10.5 (overdispersion and quasi-likelihood).

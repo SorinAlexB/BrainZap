@@ -1,6 +1,6 @@
 # Part 6: Classical machine learning
 
-This part builds machine learning on tabular data from first principles. You start with what it means to learn from data, fit linear and logistic regression, study bias, variance and regularization, learn to evaluate honestly with metrics and cross-validation, and meet nearest neighbors. Trees, random forests, gradient boosting, clustering, PCA and interpretability follow, and a capstone ties them together. Naive Bayes, SVMs, manifold learning, anomaly detection, recommenders and time series are Deep, as are two late additions: splines and additive models (6.22) and discriminant analysis (6.23). Fifteen chapters are Core (including the capstone); eight are Deep.
+This part builds machine learning on tabular data from first principles. You start with what it means to learn from data, fit linear and logistic regression, study bias, variance and regularization, learn to evaluate honestly with metrics and cross-validation, and meet nearest neighbors. Trees, random forests, gradient boosting, clustering, PCA and interpretability follow, and a capstone ties them together. Naive Bayes, SVMs, manifold learning, anomaly detection, recommenders and time series are Deep, as are three late additions: splines and additive models (6.22), discriminant analysis (6.23) and survival analysis for censored data (6.24). Fifteen chapters are Core (including the capstone); nine are Deep.
 
 ## What you will be able to do
 
@@ -13,6 +13,7 @@ This part builds machine learning on tabular data from first principles. You sta
 - Cluster data and reduce dimension with k-means, DBSCAN and PCA, and say what each assumes.
 - Explain a model with permutation importance, partial dependence and Shapley values.
 - Fit bending relationships with splines and additive models, and classify with linear and quadratic discriminant analysis.
+- Analyze time-to-event data with censoring: Kaplan-Meier curves, the log-rank test and Cox regression.
 - Run an end-to-end tabular project with a sealed test set and a cost-based threshold.
 
 ## Chapters
@@ -42,19 +43,20 @@ This part builds machine learning on tabular data from first principles. You sta
 | 6.21 | [Capstone: an end-to-end tabular ML project](21-capstone-tabular-project/README.md) | Core | ~120 min |
 | 6.22 | [Polynomial regression, splines, and generalized additive models](22-splines-and-gams/README.md) | Deep | ~100 min |
 | 6.23 | [Linear and quadratic discriminant analysis](23-discriminant-analysis/README.md) | Deep | ~95 min |
+| 6.24 | [Survival analysis and censored data](24-survival-analysis/README.md) | Deep | ~100 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (6.9, 6.13, 6.16, 6.17, 6.18, 6.19, 6.22, 6.23); nothing in a Core chapter depends on them. Chapters 6.22 and 6.23 sit at the end of the part, after the capstone, so no earlier chapter number changes; read them any time after 6.7 (6.22) or 6.5 and 6.9 (6.23).
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (6.9, 6.13, 6.16, 6.17, 6.18, 6.19, 6.22, 6.23, 6.24); nothing in a Core chapter depends on them. Chapters 6.22, 6.23 and 6.24 sit at the end of the part, after the capstone, so no earlier chapter number changes; read them any time after 6.7 (6.22), after 6.5 and 6.9 (6.23), or after 6.4 to 6.6 (6.24).
 
 ## Placement check
 
-This part assumes Part 2 (linear algebra, gradients), Part 3 (probability, MLE) and Part 5 (data preparation). If you have fit regression and classification models with scikit-learn, cross-validated them and chosen metrics for imbalanced data, take [placement.yaml](placement.yaml) (12 questions on the content of this part, no preparation, answers are 0-based indexes) before reading:
+This part assumes Part 2 (linear algebra, gradients), Part 3 (probability, MLE) and Part 5 (data preparation). If you have fit regression and classification models with scikit-learn, cross-validated them and chosen metrics for imbalanced data, take [placement.yaml](placement.yaml) (13 questions on the content of this part, no preparation, answers are 0-based indexes) before reading:
 
-- **9 or more right:** skim the `why` of the questions you missed, then take the checkpoint.
-- **Fewer than 9:** read the part. The `why` of each question you missed names the chapter to review first.
+- **10 or more right:** skim the `why` of the questions you missed, then take the checkpoint.
+- **Fewer than 10:** read the part. The `why` of each question you missed names the chapter to review first.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (23 questions, one per chapter) from memory. Questions 1-15 cover the Core chapters and questions 16-23 cover the eight Deep chapters, each marked "(Deep track)". On the Fast track, 12 or more of questions 1-15 is a pass. If you read the whole part, 19 or more of 23 is a pass. Then go on: on the full track to [Part 7: Statistical learning theory and probabilistic models](../07-statistical-learning-theory/01-pac-learning/README.md) from 7.1 (PAC learning); on the Fast track to 7.5 (EM and Gaussian mixtures), then Part 8. Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (24 questions, one per chapter) from memory. Questions 1-15 cover the Core chapters and questions 16-24 cover the nine Deep chapters, each marked "(Deep track)". On the Fast track, 12 or more of questions 1-15 is a pass. If you read the whole part, 20 or more of 24 is a pass. Then go on: on the full track to [Part 7: Statistical learning theory and probabilistic models](../07-statistical-learning-theory/01-pac-learning/README.md) from 7.1 (PAC learning); on the Fast track to 7.5 (EM and Gaussian mixtures), then Part 8. Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

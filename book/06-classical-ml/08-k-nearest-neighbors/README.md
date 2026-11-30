@@ -341,6 +341,51 @@ StackingClassifier (kNN probabilities + raw features -> logistic): CV AUC 0.946
 
 The out-of-fold feature lifts the held-out AUC of the logistic model by about 0.02, because the moons are curved and a line cannot follow them. The in-fold feature inflates the *training* AUC (and at k = 1 it simply copies the label, giving 1.000), so any score or tuning decision made on the training rows is misleading. On held-out rows the damage is small here because the final model is a plain logistic regression with one extra column; a flexible final model such as boosted trees would latch onto the leaked column and generalise worse. Use the out-of-fold version always, so the question never arises. `StackingClassifier` applies the same recipe: `cv=5` produces the out-of-fold predictions for the training set, the final estimator is fitted on them, and `passthrough=True` keeps the raw features alongside. The chapter on ensembles ([6.12](../12-gradient-boosting/README.md)) returns to stacking; the same feature works as an extra column for a boosted tree model.
 
+### Step 8: against a straight line
+
+kNN is **nonparametric**: it assumes nothing about the shape of the regression function. Linear regression is **parametric**: it assumes a straight line and estimates a handful of numbers. Which one wins depends on how wrong the assumption is and on how many features there are. The experiment uses 100 training points, 5,000 test points and noise standard deviation 0.5 (so the best possible test MSE is 0.25), with a truth f(x₁) = 1 + 2x₁ + c·(x₁² − 1/3) on x₁ in [−1, 1]. The curvature c is 0 for a straight line. For kNN we report the best k on the test set among nine values, which flatters it, and still the comparison is informative. Means over 8 data sets; the code is in [`knn_vs_linear.py`](src/knn_vs_linear.py).
+
+```python
+from knn_vs_linear import compare
+
+print("One feature (p = 1), growing curvature c:")
+print(f"{'c':>5} {'OLS MSE':>8} {'best-k kNN MSE':>15} {'typical best k':>15}")
+for c in (0.0, 0.3, 0.6, 1.5):
+    ols_mse, knn_mse, k_med = compare(0, c, n_train=100, n_test=5000, n_reps=8, seed=0)
+    print(f"{c:>5} {ols_mse:>8.3f} {knn_mse:>15.3f} {k_med:>15.0f}")
+
+print("Strong curvature c = 1.5 and extra pure-noise features:")
+print(f"{'p':>5} {'OLS MSE':>8} {'best-k kNN MSE':>15} {'kNN / OLS':>10}")
+for n_noise in (0, 1, 2, 3, 10, 20):
+    ols_mse, knn_mse, _ = compare(n_noise, 1.5, n_train=100, n_test=5000, n_reps=8, seed=0)
+    print(f"{1 + n_noise:>5} {ols_mse:>8.3f} {knn_mse:>15.3f} {knn_mse / ols_mse:>10.2f}")
+```
+
+Expected output:
+
+```text
+One feature (p = 1), growing curvature c:
+    c  OLS MSE  best-k kNN MSE  typical best k
+  0.0    0.256           0.275              12
+  0.3    0.264           0.274              12
+  0.6    0.289           0.275              12
+  1.5    0.463           0.278              12
+Strong curvature c = 1.5 and extra pure-noise features:
+    p  OLS MSE  best-k kNN MSE  kNN / OLS
+    1    0.463           0.278       0.60
+    2    0.466           0.341       0.73
+    3    0.469           0.407       0.87
+    4    0.478           0.545       1.14
+   11    0.513           0.972       1.89
+   21    0.561           1.256       2.24
+```
+
+First table. With a straight-line truth the straight-line model wins: its 2 parameters are exactly right, so it has almost no variance, while kNN averages over a neighbourhood and pays for it with a little extra variance and bias. As the true curve bends, linear regression's bias grows (nothing can fix a line that cannot bend) and kNN's best error stays almost flat, because a neighbourhood of 12 points out of 100 is small enough to follow the bend. Somewhere between c = 0.3 and 0.6 they cross, and by c = 1.5 kNN is far better.
+
+Second table. The curve is fixed and irrelevant features are added. OLS barely notices them: each extra feature costs one more estimated coefficient whose true value is 0, a small variance. kNN is hit harder: its neighbours are chosen by distance in all p dimensions, so noise features push the nearest points away from the points that matter, which is the curse of dimensionality of Step 5 in action. Its error climbs more than four-fold (0.28 to 1.26), and with these settings the ratio kNN/OLS passes 1 between p = 3 and p = 4: a line that is wrong in shape but cheap in variance beats the flexible method that is right in principle. By p = 11 and p = 21 the best kNN is two to four times worse than the line.
+
+The lesson is the bias-variance trade-off ([6.3](../03-bias-variance-and-overfitting/README.md)) seen from the model-class side. A parametric model has low variance and, when its form is wrong, an unavoidable bias; a nonparametric model has little bias but variance that rises quickly with the dimension and falls only slowly with n. It also gives no coefficients to read, which is the interpretability cost of [6.1](../01-what-is-learning/README.md). For few features and plenty of data, kNN or another flexible method is hard to beat; with many features, little data, or a roughly linear truth, the simple model wins on accuracy and on explanation.
+
 ## Use it
 
 scikit-learn's `KNeighborsClassifier` and `KNeighborsRegressor` implement the same rule, with brute force, k-d tree or ball tree search chosen by `algorithm` ("auto" picks one from the data's shape). Put the scaler and the model in one `Pipeline`, so cross-validation refits the scaler inside each fold.
@@ -402,6 +447,7 @@ When to reach for kNN in practice:
 - With infinite data, 1-NN's error is at most twice the Bayes error (Cover and Hart 1967); in high dimensions neighbourhoods stop being local and distances concentrate.
 - k-d trees and ball trees speed up exact search in low dimensions; large-scale vector search uses approximate indexes.
 - kNN's neighbour vote can be a feature for another model (stacking). Build it out-of-fold, so no training row's feature uses its own label; the in-fold version leaks, inflates training AUC and generalises worse. `StackingClassifier(cv=5, passthrough=True)` does this for you.
+- Parametric versus nonparametric: with a linear truth, linear regression beats kNN at every k; as the truth curves, kNN overtakes it; adding irrelevant features hurts kNN far more than OLS (variance and the curse of dimensionality), so past a few features the line wins again. kNN also gives no interpretable coefficients.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

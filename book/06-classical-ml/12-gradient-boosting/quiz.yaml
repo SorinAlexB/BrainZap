@@ -36,6 +36,11 @@ quiz:
     choices: ["They shrink, so the next stump ignores them", "They grow, and together they carry half of the total weight", "They are reset to 1/n", "They are removed from the data set"]
     answer: 1
     why: "Each wrong row's weight is multiplied by e^alpha, which is larger than one when the error is under one half; after normalising, the wrong rows together hold exactly half the weight, forcing the next stump to focus on them."
+  - q: "Which statement about overfitting as the number of trees grows is true?"
+    choices: ["Forests never overfit from more trees; boosting can, so it needs early stopping", "Boosting never overfits from more rounds; forests need early stopping", "Both overfit once the number of trees passes the number of features", "Neither overfits as long as the trees are deep enough"]
+    answer: 0
+    why: "Averaging independent trees only lowers variance, so adding trees to a forest or a bagged ensemble converges to a limit. Boosting fits the residual round after round, so late trees can start fitting noise and the rounds must be tuned."
+
 cards:
   - front: "Pseudo-residual in gradient boosting"
     back: "r_i = -dL(y_i, F)/dF evaluated at the current prediction F_{m-1}(x_i); each tree is fit to these."

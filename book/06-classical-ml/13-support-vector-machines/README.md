@@ -76,6 +76,39 @@ The term max(0, 1 − m) of the functional margin m = y·f(x) is the **hinge los
 
 **Subgradient.** Hinge loss has a kink at m = 1, so instead of a gradient we use a subgradient: for a point with m < 1 it is −yᵢxᵢ (and −yᵢ for b), otherwise 0. That is enough for subgradient descent, which is what our `LinearSVMScratch` does.
 
+### Loss plus penalty: one template for many models
+
+The unconstrained soft-margin form has the shape that most of the book's models share:
+
+```text
+minimize    Σ_i L(y_i, f(x_i))  +  λ · P(β)
+```
+
+A **loss** L measures how badly the fit misses the data, and a **penalty** P keeps the coefficients small. Choosing the pair gives the familiar models:
+
+| Model | Loss L | Penalty P |
+|---|---|---|
+| Ridge regression | squared error (y − f)² | Σ βⱼ² |
+| Lasso | squared error | Σ \|βⱼ\| |
+| Logistic regression | log(1 + e^(−y f)) | Σ βⱼ² (or Σ \|βⱼ\|) |
+| Support vector classifier | hinge max(0, 1 − y f) | Σ βⱼ² |
+| Support vector regression | ε-insensitive max(0, \|y − f\| − ε) | Σ βⱼ² |
+
+In the SVM form ½‖w‖² + C Σ hinge, the roles are swapped: C is large when λ is small. Hinge and logistic loss are close cousins. Both are convex, decrease as the margin y·f grows, and are nearly the same for points on the wrong side. They differ for confidently correct points: the hinge loss is exactly 0 once y·f ≥ 1, so those points have no say in the fit (which is why only support vectors matter), while the logistic loss never reaches 0, so every point keeps pulling a little. Step 9 prints the numbers.
+
+Rules of thumb that follow. When the classes are well separated, the SVM's focus on the points near the boundary works well, and logistic regression is fine too. When the classes overlap heavily, logistic regression's use of every point is steadier, and it gives probabilities directly; the SVM's scores need extra calibration to become probabilities (see [6.6](../06-evaluation-metrics/README.md)). Neither rule is strict, so tune and compare on held-out data.
+
+**Support vector regression.** Replace the hinge loss by the ε-insensitive loss max(0, |y − f(x)| − ε): residuals smaller than ε cost nothing, larger ones cost linearly. The fitted function runs in a tube of half-width ε around the data, and only points on or outside the tube become support vectors. A wider tube means fewer support vectors and a smoother fit, and when ε exceeds every residual of a constant function the fit is flat.
+
+### More than two classes
+
+An SVM is a two-class machine. Two standard reductions turn K classes into binary problems:
+
+- **One versus one (OvO).** Train one classifier for every pair of classes, K(K − 1)/2 in all, each on only the data of its two classes. To classify a point, let every pairwise classifier vote and pick the class with the most votes. Each training problem is small, but the number of models grows with K².
+- **One versus rest (OvR, also called one versus all).** Train K classifiers, each separating one class from all others. To classify a point, evaluate all K decision values and pick the class with the largest. There are fewer models, but each is trained on all the data and faces imbalanced classes.
+
+In scikit-learn, `SVC` uses OvO internally (whatever `decision_function_shape` shows), while `LinearSVC` uses OvR. Step 8 builds both reductions on top of a binary `SVC`.
+
 ### The dual
 
 Attach a multiplier αᵢ ≥ 0 to each margin constraint and μᵢ ≥ 0 to each ξᵢ ≥ 0. The Lagrangian (chapter 2.16) is
@@ -391,6 +424,155 @@ primal objective 15.4343 = dual objective 15.4343
 
 Strong duality: the primal and dual objectives agree. Both QP routes, SMO inside `SVC` and LIBLINEAR's solver reach the same hyperplane.
 
+### Step 8: one versus one and one versus rest, built from a binary SVM
+
+Our wrappers in `svm_extras.py` take a factory for a binary classifier. We use `SVC(kernel="linear")` as the base, so we can compare with scikit-learn's own wrappers `OneVsOneClassifier` and `OneVsRestClassifier`, and with `SVC`'s built-in handling of three classes. The data are the first six features of the wine data (three classes, standardized), with 40% held out. The small number of features keeps the problem from being trivial.
+
+```python
+from sklearn.datasets import load_wine
+from sklearn.model_selection import train_test_split
+from sklearn.multiclass import OneVsOneClassifier, OneVsRestClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from svm_extras import OneVsOneScratch, OneVsRestScratch
+
+Xw, yw = load_wine(return_X_y=True)
+Xw_tr, Xw_te, yw_tr, yw_te = train_test_split(Xw[:, :6], yw, test_size=0.4, random_state=0, stratify=yw)
+scw = StandardScaler().fit(Xw_tr)
+Xw_tr, Xw_te = scw.transform(Xw_tr), scw.transform(Xw_te)
+base = lambda: SVC(kernel="linear", C=1.0)
+
+ovo = OneVsOneScratch(base).fit(Xw_tr, yw_tr)
+ovr = OneVsRestScratch(base).fit(Xw_tr, yw_tr)
+sk_ovo = OneVsOneClassifier(base()).fit(Xw_tr, yw_tr)
+sk_ovr = OneVsRestClassifier(base()).fit(Xw_tr, yw_tr)
+svc3 = SVC(kernel="linear", C=1.0).fit(Xw_tr, yw_tr)
+
+print("pairwise models:", len(ovo.models_), " one-vs-rest models:", len(ovr.models_))
+votes, _ = ovo.votes(Xw_te)
+print("votes for the first test point (classes 0, 1, 2):", votes[0], " true class:", yw_te[0])
+for name, model in [("our OvO", ovo), ("OneVsOneClassifier", sk_ovo), ("SVC (built-in OvO)", svc3),
+                    ("our OvR", ovr), ("OneVsRestClassifier", sk_ovr)]:
+    print(f"{name:<20} test accuracy {np.mean(model.predict(Xw_te) == yw_te):.3f}")
+print("our OvO equals OneVsOneClassifier:", np.array_equal(ovo.predict(Xw_te), sk_ovo.predict(Xw_te)))
+print("our OvR equals OneVsRestClassifier:", np.array_equal(ovr.predict(Xw_te), sk_ovr.predict(Xw_te)))
+print("test points where SVC's own OvO differs from ours:", int(np.sum(svc3.predict(Xw_te) != ovo.predict(Xw_te))))
+```
+
+Expected output:
+
+```text
+pairwise models: 3  one-vs-rest models: 3
+votes for the first test point (classes 0, 1, 2): [1. 2. 0.]  true class: 1
+our OvO              test accuracy 0.903
+OneVsOneClassifier   test accuracy 0.903
+SVC (built-in OvO)   test accuracy 0.903
+our OvR              test accuracy 0.944
+OneVsRestClassifier  test accuracy 0.944
+our OvO equals OneVsOneClassifier: True
+our OvR equals OneVsRestClassifier: True
+test points where SVC's own OvO differs from ours: 1
+```
+
+Both of our reductions reproduce scikit-learn's wrappers exactly. With three classes there are three pairwise models and three one-versus-rest models, and each test point collects three votes. The two schemes can reach different accuracies on the same data: they train different binary problems. Neither is uniformly better, and with K = 3 the cost difference is small. With K = 100, OvO trains 4,950 models on small subsets while OvR trains 100 on everything, and which is cheaper depends on the solver, since SVM training time grows faster than linearly with the number of rows. `SVC` agrees with our OvO except at the number of points printed on the last line: it resolves vote ties its own way, and a tie is where identical pairwise models can still disagree.
+
+### Step 9: loss values, and a support vector regression
+
+First the numbers behind "hinge versus logistic". For margins y·f from −2 to 3:
+
+```python
+from svm_extras import epsilon_insensitive_loss, logistic_loss, zero_one_loss
+
+margins = np.arange(-2, 4)
+print("margin       " + "".join(f"{m:>7}" for m in margins))
+print("zero-one     " + "".join(f"{v:>7.2f}" for v in zero_one_loss(margins)))
+print("hinge        " + "".join(f"{v:>7.2f}" for v in np.maximum(0, 1 - margins)))
+print("logistic     " + "".join(f"{v:>7.2f}" for v in logistic_loss(margins)))
+```
+
+Expected output:
+
+```text
+margin            -2     -1      0      1      2      3
+zero-one        1.00   1.00   1.00   0.00   0.00   0.00
+hinge           3.00   2.00   1.00   0.00   0.00   0.00
+logistic        2.13   1.31   0.69   0.31   0.13   0.05
+```
+
+Wrong on the left (margin < 0), both losses are close to linear and similar in size. At margin 1 the hinge loss is exactly 0, while the logistic loss is still 0.31 and only tends to 0 as the margin grows. A point with margin 3 costs nothing under the hinge loss and still costs 0.05 under logistic loss.
+
+Now support vector regression on a noisy sine, with four tube widths:
+
+```python
+from sklearn.svm import SVR
+
+r_sv = np.random.default_rng(0)
+x_sv = np.sort(r_sv.uniform(0, 6, 80))
+y_sv = np.sin(x_sv) + 0.15 * r_sv.standard_normal(80)
+print(f"{'epsilon':>7} {'#SV':>4} {'share inside tube':>18} {'sd of fitted values':>20}")
+for eps in [0.05, 0.2, 0.5, 3.0]:
+    svr = SVR(kernel="rbf", C=10, gamma=1, epsilon=eps).fit(x_sv[:, None], y_sv)
+    resid = y_sv - svr.predict(x_sv[:, None])
+    outside_sv = np.ones(80, bool)
+    outside_sv[svr.support_] = False
+    assert np.all(np.abs(resid[outside_sv]) <= eps + 1e-6)          # non-support points are inside the tube
+    print(f"{eps:>7} {len(svr.support_):>4} {np.mean(np.abs(resid) <= eps + 1e-6):>18.2f} "
+          f"{svr.predict(x_sv[:, None]).std():>20.3f}")
+print("mean epsilon-insensitive loss at eps = 0.2:",
+      round(float(epsilon_insensitive_loss(y_sv - SVR(kernel="rbf", C=10, gamma=1, epsilon=0.2).fit(x_sv[:, None], y_sv).predict(x_sv[:, None]), 0.2).mean()), 3))
+```
+
+Expected output:
+
+```text
+epsilon  #SV  share inside tube  sd of fitted values
+   0.05   55               0.39                0.688
+    0.2   17               0.85                0.715
+    0.5    4               0.95                0.486
+    3.0    0               1.00                0.000
+mean epsilon-insensitive loss at eps = 0.2: 0.003
+```
+
+As ε grows, fewer points are support vectors (55 of 80, 17, 4, then none) and more residuals fall inside the tube. At ε = 3, wider than any residual of a constant fit, nothing is penalized, no point is a support vector, and the fitted function is flat (standard deviation 0). The assert inside the loop checks the property that defines the tube: every point that is not a support vector lies inside it.
+
+### Step 10: more features than rows
+
+With p much larger than n a linear classifier can separate any labels. We draw n = 60 samples with p = 2,000 "gene" features. Only the first 50 features differ between the classes (their mean shifts by ±0.3), the other 1,950 are noise. Then we test on 2,000 fresh samples.
+
+```python
+rg = np.random.default_rng(0)
+n_g, p_g, informative = 60, 2000, 50
+
+
+def make_genes(n):
+    labels = rg.integers(0, 2, n)
+    data = rg.standard_normal((n, p_g))
+    data[:, :informative] += 0.3 * (2 * labels[:, None] - 1)
+    return data, labels
+
+
+Xg, yg = make_genes(n_g)
+Xg_new, yg_new = make_genes(2000)
+for C_g in [0.001, 1.0, 1000.0]:
+    clf_g = SVC(kernel="linear", C=C_g).fit(Xg, yg)
+    print(f"C = {C_g:>7}: train accuracy {clf_g.score(Xg, yg):.3f}, test accuracy {clf_g.score(Xg_new, yg_new):.3f}, "
+          f"support vectors {len(clf_g.support_)} of {n_g}")
+oracle = SVC(kernel="linear", C=1.0).fit(Xg[:, :informative], yg)
+print(f"same model on only the {informative} informative features: "
+      f"test accuracy {oracle.score(Xg_new[:, :informative], yg_new):.3f}")
+```
+
+Expected output:
+
+```text
+C =   0.001: train accuracy 1.000, test accuracy 0.708, support vectors 60 of 60
+C =     1.0: train accuracy 1.000, test accuracy 0.708, support vectors 60 of 60
+C =  1000.0: train accuracy 1.000, test accuracy 0.708, support vectors 60 of 60
+same model on only the 50 informative features: test accuracy 0.957
+```
+
+The training accuracy is 1.0 for every C: with 2,000 features and 60 points the classes are separable by chance, every point becomes a support vector, and the training score says nothing about quality. The test accuracy is far lower, and it is identical for the three values of C in this run, so tuning C does not rescue the model. Restricting to the informative features raises the test accuracy, which is the argument for feature selection or strong regularization when p is much larger than n (see [6.4](../04-regularization/README.md) for the lasso on the same kind of data). Report test accuracy from data the model never saw, never the training score.
+
 ## Use it
 
 ### SVC and LinearSVC
@@ -507,6 +689,9 @@ In the raw breast cancer data, "worst area" is in the thousands while "smoothnes
 - Dual: maximize Σαᵢ − ½ΣΣ αᵢαⱼyᵢyⱼ K(xᵢ, xⱼ) with 0 ≤ αᵢ ≤ C and Σαᵢyᵢ = 0; f(x) = Σ αᵢyᵢK(xᵢ, x) + b, and only support vectors (α > 0) matter.
 - Kernel trick: the dual needs only inner products, so replacing them by K(x, z) = φ(x)·φ(z) trains a linear classifier in a huge feature space at the cost of K.
 - In practice: scale features, tune C and γ jointly, use `LinearSVC` or SGD for large linear problems.
+- Loss plus penalty is a shared template: ridge, lasso, logistic regression, the SVM (hinge loss) and support vector regression (ε-insensitive loss) differ only in the loss and the penalty. Hinge loss is exactly 0 beyond margin 1, logistic loss never is (Step 9).
+- Multi-class SVMs reduce to binary ones: one versus one trains K(K − 1)/2 pairwise classifiers and takes a vote; one versus rest trains K classifiers and takes the largest decision value. `SVC` uses OvO, `LinearSVC` uses OvR (Step 8).
+- With p much larger than n, a linear SVM always reaches training accuracy 1.0, so only held-out accuracy is informative (Step 10).
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -522,3 +707,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Shalev-Shwartz, S., Singer, Y., Srebro, N., Cotter, A. (2011). Pegasos: primal estimated sub-gradient solver for SVM. *Mathematical Programming*, 127(1), 3–30. https://doi.org/10.1007/s10107-010-0420-4
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 9, "Support Vector Machines".
 - Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Chapter 12, "Classification with Support Vector Machines", including Sections 12.2.4 (the convex-hull view) and 12.5 (the QP form).
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 9.4 (SVMs with more than two classes), 9.5 (relationship to logistic regression) and 9.6 (lab).

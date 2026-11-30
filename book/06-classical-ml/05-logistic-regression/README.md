@@ -22,6 +22,43 @@ Score 0 means a coin flip; each step of +2 in the score moves you most of the wa
 
 To train it, we ask the probabilities to be honest: when the label is 1 the model should have said a high p, when it is 0 a low p. The penalty for saying p when the truth was 1 is −log p: nearly 0 for p = 0.99, 2.3 for p = 0.1, and unbounded as p → 0. Confident and wrong is punished hardest.
 
+### Why not just use linear regression?
+
+Code the label as 0 and 1 and fit ordinary least squares. It is not absurd: the fitted value estimates P(y = 1 | x), and for two classes the resulting classifier is a decent one (the numbers below show its direction equals the linear discriminant direction of [6.23](../23-discriminant-analysis/README.md)). But the fitted values are not probabilities. A line has no reason to stay between 0 and 1, so some predictions are below 0 or above 1, and the noise of a 0/1 target is far from constant (a Bernoulli's variance is p(1 − p)). With three or more classes the problem is worse: coding the classes as 1, 2, 3 tells the model that class 2 sits between 1 and 3 and that the gaps are equal. Another coding of the same classes implies a different order and gives different predictions, although nothing about the data changed.
+
+```python
+import numpy as np
+from sklearn.datasets import load_breast_cancer as _load_bc, load_iris
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.preprocessing import StandardScaler as _SS
+
+from logit_extras import coded_class_predictions, cosine, ols_scores
+
+bc = _load_bc()
+Xbc = _SS().fit_transform(bc.data)
+fitted_bc, w_ols = ols_scores(Xbc, bc.target)
+print(f"OLS on the 0/1 label: {int((fitted_bc < 0).sum())} fitted values below 0 and {int((fitted_bc > 1).sum())} above 1 (of {len(fitted_bc)})")
+lda_dir = LinearDiscriminantAnalysis(solver="svd").fit(Xbc, bc.target).coef_[0]
+print(f"cosine between the OLS direction and the LDA direction: {cosine(w_ols, lda_dir):.6f}")
+
+iris = load_iris()
+petal, species = iris.data[:, 2:4], iris.target
+pred_a = coded_class_predictions(petal, species, [1, 2, 3])     # setosa 1, versicolor 2, virginica 3
+pred_b = coded_class_predictions(petal, species, [2, 1, 3])     # setosa 2, versicolor 1, virginica 3
+print(f"coding 1/2/3: accuracy {np.mean(pred_a == species):.3f}; coding 2/1/3: accuracy {np.mean(pred_b == species):.3f}; "
+      f"the two codings disagree on {int(np.sum(pred_a != pred_b))} of {len(species)} flowers")
+```
+
+Expected output:
+
+```text
+OLS on the 0/1 label: 68 fitted values below 0 and 110 above 1 (of 569)
+cosine between the OLS direction and the LDA direction: 1.000000
+coding 1/2/3: accuracy 0.960; coding 2/1/3: accuracy 0.420; the two codings disagree on 87 of 150 flowers
+```
+
+Roughly a third of the fitted values leave the unit interval, so they cannot be read as probabilities, and the direction OLS finds is the same as linear discriminant analysis's (cosine 1): its ranking of cases is fine, its probabilities are not. The class-coding experiment is the sharper warning: merely relabelling which species gets which number moves accuracy from 0.96 to 0.42. Logistic regression and softmax regression need no order, because each class gets its own score.
+
 ## The idea, precisely
 
 **Model.** For input x ∈ ℝᵈ, label y ∈ {0, 1}:
@@ -77,7 +114,7 @@ J(w, b) = ½ ‖w‖² + C · Σᵢ ℓᵢ
 
 C is the *inverse* of the regularization strength: large C means little regularization, and C = ∞ (`C=np.inf`) means none. Equivalently it minimizes Σℓᵢ + (1/(2C))‖w‖², which is Σℓᵢ + (λ/2)‖w‖² with λ = 1/C (in 6.4's α‖w‖² form, α = 1/(2C)); on the mean loss, λ = 1/(nC). The intercept is not penalized by the default `lbfgs` solver (the `liblinear` solver does penalize it, a source of surprising differences). The gradient and Hessian just pick up the penalty: ∇_w J = C·Xᵀ(p − y) + w and H_J = C·XᵀSX + I on the w block. As in 6.4, standardize features first so the penalty treats them alike.
 
-**More than two classes.** **Softmax regression** (multinomial logistic regression) gives each class k its own score zₖ = wₖᵀx + bₖ and sets P(y = k | x) = e^(zₖ) / Σⱼ e^(zⱼ). Its loss is the categorical cross-entropy −log P(y = true class | x), and its gradient with respect to wₖ is Σᵢ (pᵢₖ − [yᵢ = k]) xᵢ, the same "prediction minus truth" pattern. scikit-learn uses it for three or more classes (exercise 5 builds it).
+**More than two classes.** **Softmax regression** (multinomial logistic regression) gives each class k its own score zₖ = wₖᵀx + bₖ and sets P(y = k | x) = e^(zₖ) / Σⱼ e^(zⱼ). Its loss is the categorical cross-entropy −log P(y = true class | x), and its gradient with respect to wₖ is Σᵢ (pᵢₖ − [yᵢ = k]) xᵢ, the same "prediction minus truth" pattern. scikit-learn uses it for three or more classes (exercise 5 builds it). The scores are only defined up to a common shift, so statistics texts fix a baseline class instead; Step 7 shows the two forms are the same model.
 
 ## Build it
 
@@ -272,6 +309,91 @@ IRLS step equals Newton step: True
 
 Read the odds ratios per standard deviation of the feature, since the inputs were standardized; an OR is only comparable across features when they share a scale. A confidence interval that straddles 1 means the data cannot rule out "no effect". Keep in mind that this data set codes y = 1 as benign, so an OR below 1 means *more likely malignant*. These inference tools apply to the unpenalized fit (C = ∞): with an L2 penalty the weights are deliberately biased and the inverse-Hessian standard errors no longer describe their sampling variability.
 
+**Confounding in multiple logistic regression.** The coefficient of a predictor in a model with other predictors is its effect *at fixed values of the others*, which can differ in sign from its effect alone. Here a binary group g tends to have a higher risk score x, and the outcome rises with x. At any fixed x, group 1 does *worse* at producing the outcome (its coefficient is −0.8), but because group 1 mostly has high x, its raw outcome rate is higher. This is a confounder at work ([3.15](../../03-probability-and-statistics/15-causal-inference/README.md)).
+
+```python
+from logit_extras import confounded_data
+
+g_c, x_c, y_c = confounded_data(n=4000, seed=0)
+alone = sm.Logit(y_c, sm.add_constant(g_c)).fit(disp=0)
+adjusted = sm.Logit(y_c, sm.add_constant(np.column_stack([g_c, x_c]))).fit(disp=0)
+print(f"outcome rate: group 0 {y_c[g_c == 0].mean():.3f}, group 1 {y_c[g_c == 1].mean():.3f}; corr(g, x) = {np.corrcoef(g_c, x_c)[0, 1]:.2f}")
+print(f"y ~ g:      coefficient of g = {alone.params[1]:+.3f}, odds ratio {np.exp(alone.params[1]):.2f}")
+print(f"y ~ g + x:  coefficient of g = {adjusted.params[1]:+.3f}, odds ratio {np.exp(adjusted.params[1]):.2f}  (true -0.800)")
+```
+
+Expected output:
+
+```text
+outcome rate: group 0 0.334, group 1 0.572; corr(g, x) = 0.59
+y ~ g:      coefficient of g = +0.982, odds ratio 2.67
+y ~ g + x:  coefficient of g = -0.943, odds ratio 0.39  (true -0.800)
+```
+
+The simple regression reports the *marginal* association, which mixes the group's own effect with the fact that its members have higher x. The multiple regression reports the *conditional* one, comparing a person in group 1 with a person in group 0 who has the same x. Neither number is wrong; they answer different questions, and only the second is the effect of the group "holding x fixed". Which one is the right question depends on the causal story, and a regression alone cannot tell you.
+
+### Step 7: several classes, baseline coding and softmax
+
+Softmax regression has one weight vector per class, but the probabilities do not change if the same vector is added to every class's score: the parameters are not identified. The classical fix, used by `statsmodels.MNLogit` and most statistics texts, is **baseline-category coding**: pick a reference class (statsmodels uses the first) and write the model as K − 1 log-odds against it,
+
+```text
+log( P(y = k | x) / P(y = baseline | x) ) = (w_k − w_baseline) · x + (b_k − b_baseline),    k ≠ baseline
+```
+
+so the K − 1 coefficient vectors are *differences* of softmax weights. Converting is just subtraction (`to_baseline_coding` in [`logit_extras.py`](src/logit_extras.py)). The numbers are interpreted against the baseline, so they change with it, while the probabilities and the log-odds between any two classes do not. Data: three wine cultivars described by alcohol and colour intensity. (Iris is not suitable here: with each of the sepal and petal feature pairs we tried, the classes separate and the unpenalized fit diverges.)
+
+```python
+import warnings
+from sklearn.datasets import load_wine
+from sklearn.linear_model import LogisticRegression
+from logit_extras import probs_from_baseline, to_baseline_coding
+
+wine = load_wine()
+Xw = _SS().fit_transform(wine.data[:, [0, 9]])
+yw = wine.target
+soft = LogisticRegression(C=np.inf, tol=1e-12, max_iter=100_000).fit(Xw, yw)       # unpenalized softmax
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    mnl = sm.MNLogit(yw, sm.add_constant(Xw)).fit(disp=0, maxiter=500, method="newton")
+
+b0 = to_baseline_coding(soft.coef_, soft.intercept_, baseline=0)
+b2 = to_baseline_coding(soft.coef_, soft.intercept_, baseline=2)
+print("MNLogit params (rows: intercept, alcohol, colour; columns: class 1 vs 0, class 2 vs 0):")
+print(np.round(np.asarray(mnl.params), 3))
+print("converted from softmax, baseline 0:")
+print(np.round(b0, 3))
+print("max difference to MNLogit:", float(np.abs(b0 - np.asarray(mnl.params)).max().round(4)))
+print("baseline 2 coding (class 0 vs 2, class 1 vs 2):")
+print(np.round(b2, 3))
+
+p0, p2 = probs_from_baseline(Xw, b0, 0), probs_from_baseline(Xw, b2, 2)
+print("probabilities identical under both baselines:", np.allclose(p0, p2),
+      "| equal to scikit-learn's:", np.allclose(p0, soft.predict_proba(Xw), atol=1e-6))
+print("log-odds of class 1 vs 2 identical:", np.allclose(np.log(p0[:, 1] / p0[:, 2]), np.log(p2[:, 1] / p2[:, 2])))
+```
+
+Expected output:
+
+```text
+MNLogit params (rows: intercept, alcohol, colour; columns: class 1 vs 0, class 2 vs 0):
+[[-0.71   0.257]
+ [-3.764 -2.609]
+ [-3.002  1.938]]
+converted from softmax, baseline 0:
+[[-0.71   0.257]
+ [-3.764 -2.609]
+ [-3.002  1.938]]
+max difference to MNLogit: 0.0
+baseline 2 coding (class 0 vs 2, class 1 vs 2):
+[[-0.257 -0.966]
+ [ 2.609 -1.155]
+ [-1.938 -4.939]]
+probabilities identical under both baselines: True | equal to scikit-learn's: True
+log-odds of class 1 vs 2 identical: True
+```
+
+The coefficients differ completely between the two codings (they answer "against class 0" and "against class 2"), yet the probabilities and every pairwise log-odds agree to rounding error. Report which baseline you used, and when a reader cares about one particular contrast pick the baseline that makes it a coefficient. In the neural-network world the redundant softmax form is kept because it is symmetric and, with weight decay, still has a unique solution.
+
 ## Use it
 
 `LogisticRegression` minimizes the same J. Its default solver, L-BFGS, is a quasi-Newton method that stops at `tol=1e-4`; the `newton-cholesky` solver is our Newton method, so with a tight tolerance the two agree to rounding error.
@@ -338,6 +460,9 @@ Notice the coefficients: +24.6 for radius, −16.2 for perimeter, −16.5 for ar
 - On separable data the unpenalized weights diverge; L2 regularization gives a unique finite solution.
 - scikit-learn minimizes ½‖w‖² + C·Σℓᵢ with an unpenalized intercept; C is the inverse strength, and C = ∞ means no penalty.
 - exp(wⱼ) is the odds ratio for a one-unit increase in feature j. Deviance D = −2 log L compares models: the drop in D when k parameters are added is about chi-square with k degrees of freedom (the likelihood-ratio test), AIC = D + 2p, and McFadden R² = 1 − D/D_null. One Newton step equals one weighted-least-squares fit (IRLS).
+- Linear regression on a 0/1 label gives fitted values outside [0, 1] and non-constant noise; its direction equals LDA's for two classes. Coding K > 2 classes as numbers imposes an order and equal gaps, so a different coding gives different predictions; logistic and softmax models give each class its own score.
+- A coefficient in a multiple logistic regression is a conditional effect at fixed other predictors; the marginal effect can have the opposite sign when a confounder is omitted.
+- Softmax weights are identified only up to a common shift; baseline-category coding subtracts a reference class's weights (statsmodels `MNLogit` uses the first). Coefficients change with the baseline; probabilities and pairwise log-odds do not.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -352,3 +477,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 4.3, "Logistic Regression".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 4, section on logistic regression.
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 5, sections "Logistic Regression" and "Interpreting the Coefficients and Odds Ratios".
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 4.2 (why not linear regression), 4.3.4 (multiple logistic regression and confounding) and 4.3.5 (multinomial logistic regression, baseline coding and the softmax form).

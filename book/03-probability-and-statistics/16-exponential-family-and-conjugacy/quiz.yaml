@@ -36,6 +36,19 @@ quiz:
     choices: ["Σ(yᵢ − E[y | xᵢ]) xᵢ", "Σ(yᵢ − E[y | xᵢ])²", "Σ xᵢ / E[y | xᵢ]", "Σ log(E[y | xᵢ]) xᵢ"]
     answer: 0
     why: "Differentiating Σ[yᵢ wᵀxᵢ − A(wᵀxᵢ)] gives residual times features, the common form of linear, logistic and Poisson regression."
+  - q: "A Poisson regression has coefficient 0.20 on temperature (per 10 degrees). How does the expected count change per extra 10 degrees?"
+    choices: ["It rises by 0.20 events", "It is multiplied by about 1.22", "It rises by 20%, exactly", "It is multiplied by 0.20"]
+    answer: 1
+    why: "With a log link the coefficient adds to log E[y], so each 10 degrees multiplies the mean by exp(0.20), about 1.22, which is roughly but not exactly a 20% rise."
+  - q: "Counts come from stores observed for different numbers of hours. How should the model account for that?"
+    choices: ["Divide the counts by hours and fit a Poisson model to the ratios", "Add log(hours) as a feature with a free coefficient", "Add log(hours) to the linear predictor with its coefficient fixed at 1", "Drop the rows with short observation windows"]
+    answer: 2
+    why: "The expected count is the rate times the exposure, so log E[y] = log(exposure) + x'b. Fixing the coefficient at 1 is the offset; the ratios are no longer Poisson, and a free coefficient would not model rates."
+  - q: "A Poisson fit has Pearson chi-square / df = 4.5. What follows?"
+    choices: ["The coefficients are biased and must be discarded", "The model is perfect because the fit statistic is large", "The standard errors are too small; scale them by about 2.1 or fit a negative binomial", "The counts are underdispersed and the model needs more predictors"]
+    answer: 2
+    why: "A dispersion well above 1 means the variance exceeds the mean. The coefficients can still be consistent, but Poisson standard errors understate the uncertainty by roughly the square root of the dispersion, sqrt(4.5) = 2.1."
+
 cards:
   - front: "Fisher–Neyman factorization"
     back: "T is sufficient for θ iff p(x | θ) = g(T(x), θ) h(x), with h free of θ."
@@ -49,3 +62,11 @@ cards:
     back: "Prior pseudo-counts (χ, ν) become (χ + Σφ(xᵢ), ν + N): add the sufficient statistics."
   - front: "Canonical-link GLM gradient"
     back: "Σᵢ (yᵢ − E[y | xᵢ]) xᵢ: residual times features, with a concave log-likelihood."
+  - front: "Poisson regression"
+    back: "log E[y|x] = x'b, y ~ Poisson; e^b_j multiplies the expected count per unit of x_j. Fit by IRLS: weights mu, working response eta + (y - mu)/mu."
+  - front: "Offset in a count model"
+    back: "Add log(exposure) to the linear predictor with coefficient fixed at 1, so the model describes the rate per unit exposure."
+  - front: "Pearson dispersion and overdispersion"
+    back: "sum (y - mu)^2/mu divided by n - p; about 1 for Poisson. Well above 1 means overdispersion: use quasi-Poisson (se x sqrt(dispersion)) or a negative binomial model."
+  - front: "Variance functions of common GLMs"
+    back: "Gaussian 1, Bernoulli mu(1 - mu), Poisson mu, Gamma mu^2, negative binomial mu + alpha mu^2."

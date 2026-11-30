@@ -118,6 +118,7 @@ parts:
       - [21-capstone-tabular-project, "Capstone: an end-to-end tabular ML project", C]
       - [22-splines-and-gams, "Polynomial regression, splines, and generalized additive models", D]
       - [23-discriminant-analysis, "Linear and quadratic discriminant analysis", D]
+      - [24-survival-analysis, "Survival analysis and censored data", D]
   - id: "07-statistical-learning-theory"
     title: "Statistical learning theory and probabilistic models"
     chapters:

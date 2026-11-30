@@ -28,6 +28,11 @@ quiz:
     choices: ["Straight lines y = a + b x", "Polynomials of degree 3", "k-nearest neighbours", "Logistic regression with 10 features"]
     answer: 2
     why: "Nonparametric means the model's size grows with the data. The others have a fixed number of parameters."
+  - q: "A team has 300 labelled rows and wants to know which of 8 inputs drive churn, with a confidence interval for each. Which choice follows from the flexibility-interpretability trade-off?"
+    choices: ["A deep network, because the highest flexibility always gives the best accuracy", "A random forest, because ensembles are always more accurate than linear models", "A sparse or plain linear model whose coefficients can be read and tested", "A 500-leaf decision tree, because trees are always interpretable"]
+    answer: 2
+    why: "The goal is inference on few inputs with little data. A linear model gives one readable coefficient with an interval per input, and its lower variance usually helps prediction at this size. A huge tree or a network hides the effect of each input."
+
 cards:
   - front: "Risk R(h) of a model h"
     back: "Expected loss on a fresh example from the data distribution: E[loss(h(x), y)]."
@@ -45,3 +50,5 @@ cards:
     back: "The model is too rigid to capture f, so both training error and true risk are high."
   - front: "i.i.d. assumption"
     back: "Examples are drawn independently from one fixed distribution; the future data follow the same distribution as the training data."
+  - front: "Flexibility versus interpretability, in order"
+    back: "Lasso/subset selection, least squares, GAMs, small trees, bagging/boosting/kernel SVM, deep nets: flexibility rises and interpretability falls. Less flexible models are preferred for inference and for small or noisy data."

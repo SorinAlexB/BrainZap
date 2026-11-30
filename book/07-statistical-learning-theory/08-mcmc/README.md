@@ -343,6 +343,56 @@ step 6.0: R-hat 1.002, chain means [-0.22  0.31 -0.06 -0.1 ], overall mean -0.02
 
 With step 0.5 every chain stays in the mode where it started. Each chain on its own looks healthy (a bell-shaped histogram with standard deviation about 1, ESS 120 to 230 per chain), and a single chain would report a posterior mean of −4 or 4 with confidence. Only the comparison across chains exposes the problem: R̂ = 4.4. The overall mean comes out near 0 only because we placed two chains in each mode; with three chains on one side it would be wrong, so a large R̂ means "do not report anything", not "average the chains". With step 6 the chains jump between modes, agree with each other and R̂ = 1.002. In real problems large steps are rarely enough to cross modes; remedies include tempering methods and reparameterization, and sometimes the honest answer is that the posterior is multimodal and needs a different model.
 
+### Step 7: sampling over trees (a small BART)
+
+MCMC is not only for parameters in a formula. Bayesian additive regression trees (BART) put a posterior over a sum of small trees, and sample it with exactly the machinery of this chapter. The model is y = t₁(x) + t₂(x) + ... + t_K(x) + noise, where every tree is deliberately weak. The sampler sweeps over the trees:
+
+1. Take tree k and form its **partial residual**: y minus the current predictions of the other K − 1 trees.
+2. Propose a small change to the structure of tree k (grow a split, prune one, or move one). Accept it with the Metropolis-Hastings rule, scoring each candidate by how well it explains the partial residual. Because the leaf values have a Gaussian prior, they can be integrated out, so the score is a closed-form marginal likelihood.
+3. Draw the leaf values of tree k from their Gaussian conditional posterior (a Gibbs step), then draw the noise variance from its inverse-gamma conditional.
+
+Record the summed prediction after every sweep, drop the first L sweeps as burn-in, and average the rest. Quantiles of the stored predictions give pointwise posterior intervals for free.
+
+Two things keep it from overfitting. The prior on the tree structure makes deep splits unlikely, and the prior on leaf values shrinks each tree towards 0 by an amount that grows with K, so no single tree can explain much (the same idea as the small learning rate of boosting, [6.12](../../06-classical-ml/12-gradient-boosting/README.md)). The chain also moves by small steps, so more sweeps add samples to the average rather than more flexibility. Our `bart_lite.py` is a simplified version for one input: trees have depth at most 2, each slot picks a cut from a grid of 25 quantiles, and the proposal redraws one slot. The full priors and proposals of [Chipman, George and McCulloch (2010)](#references) are more elaborate and handle many inputs. The test below uses a sine plus a slope with noise sd 0.3, so the best possible test MSE is the noise variance 0.09.
+
+```python
+from bart_lite import bart_fit, stump_test_mse
+
+f_true = lambda x: np.sin(2 * np.pi * x) + 0.5 * x
+rb = np.random.default_rng(20)
+x_tr = rb.uniform(0, 1, 100)
+y_tr = f_true(x_tr) + 0.3 * rb.standard_normal(100)
+x_te = np.linspace(0, 1, 400)
+y_te = f_true(x_te) + 0.3 * np.random.default_rng(21).standard_normal(400)
+
+_, pred, sig = bart_fit(x_tr, y_tr, x_te, n_trees=20, n_iter=1000, seed=0)
+burn = 200
+mse = lambda p: np.mean((y_te - p) ** 2)
+print(f"one stump:                       test MSE {stump_test_mse(x_tr, y_tr, x_te, y_te):.3f}")
+print(f"a single sweep (the last one):   test MSE {mse(pred[-1]):.3f}")
+for T in (300, 500, 1000):
+    print(f"posterior mean, sweeps {burn}-{T}:   test MSE {mse(pred[burn:T].mean(axis=0)):.3f}")
+lo, hi = np.quantile(pred[burn:], [0.05, 0.95], axis=0)
+inside = np.mean((f_true(x_te) >= lo) & (f_true(x_te) <= hi))
+print(f"noise sd: posterior mean {sig[burn:].mean():.2f}, 90% interval "
+      f"({np.quantile(sig[burn:], 0.05):.2f}, {np.quantile(sig[burn:], 0.95):.2f}), true 0.30")
+print(f"true curve inside the 90% pointwise band at {inside:.0%} of the test points")
+```
+
+Expected output:
+
+```text
+one stump:                       test MSE 0.166
+a single sweep (the last one):   test MSE 0.115
+posterior mean, sweeps 200-300:   test MSE 0.091
+posterior mean, sweeps 200-500:   test MSE 0.091
+posterior mean, sweeps 200-1000:   test MSE 0.091
+noise sd: posterior mean 0.31, 90% interval (0.28, 0.36), true 0.30
+true curve inside the 90% pointwise band at 90% of the test points
+```
+
+The posterior mean is about as good as any method can be here (the noise floor is 0.09), roughly half the error of the best single stump, and a single sweep is worse than the average because one draw carries sampling noise. The key line is the sequence over T: extending the chain from 300 to 1000 sweeps does not raise the error, which is the "iterations do not overfit" property. Contrast boosting, where more rounds keep fitting the training noise until you stop early. The noise estimate recovers the true 0.3, and the band shows where the model is unsure. The 90% band contains the true curve at 90% of the test points here, but that is one dataset and one seed: pointwise credible intervals from a flexible prior are calibrated on average over the prior, not at every x, so do not expect exactly 90% each time. Check convergence with several seeds and split R̂ as in Step 6 before trusting a band.
+
 ## Use it
 
 Check the autocorrelation function against statsmodels and the posterior against SciPy's exact distributions:
@@ -381,6 +431,19 @@ print(az.summary(idata))   # mean, sd, HDI, MCSE, ess_bulk, ess_tail, r_hat
 
 The summary columns are exactly the quantities built here: posterior mean and standard deviation, Monte Carlo standard error, bulk and tail ESS, and (rank-normalized, split) R̂.
 
+For real problems with many inputs, use a maintained BART implementation. `pymc-bart` is the PyMC wrapper, and it is not in this book's requirements, so the sketch is optional and not run:
+
+```python
+# no-run
+import pymc as pm
+import pymc_bart as pmb   # pip install pymc-bart
+
+with pm.Model():
+    mu = pmb.BART("mu", X, y, m=50)          # a sum of 50 trees
+    pm.Normal("y_obs", mu=mu, sigma=pm.HalfNormal("sigma", 1), observed=y)
+    idata = pm.sample(1000, random_seed=0)
+```
+
 ## Common mistakes
 
 - **Running one chain.** A single chain stuck in one mode looks converged (Step 6). Run at least four chains from dispersed starts and check R̂ < 1.01.
@@ -396,6 +459,7 @@ The summary columns are exactly the quantities built here: posterior mean and st
 - Gibbs sampling draws each coordinate from its full conditional; it is MH with acceptance 1 and struggles when coordinates are strongly correlated (lag-1 autocorrelation ρ² for a bivariate normal).
 - ESS = N/τ with τ = 1 + 2Σρ_t; the Monte Carlo standard error is sd/√ESS. Tune random-walk steps for ESS (acceptance about 0.44 in 1-D, 0.234 in high dimension).
 - Run several chains from dispersed starts, discard warm-up, and require split R̂ near 1 (below 1.01) before reporting.
+- A posterior over a sum of small trees (BART) is sampled by sweeping over the trees: Metropolis-Hastings on one tree's structure given the partial residual, then Gibbs draws of leaf values and the noise variance. Priors that keep trees shallow and leaves small, plus averaging after burn-in, stop it from overfitting as sweeps accumulate (Step 7).
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -418,3 +482,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Murphy, K. P. (2007). Conjugate Bayesian analysis of the Gaussian distribution. Technical note. https://www.cs.ubc.ca/~murphyk/Papers/bayesGauss.pdf
 - Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer. Chapter 11.
 - Murphy, K. P. (2023). *Probabilistic Machine Learning: Advanced Topics*. MIT Press. Chapters 11 and 12. https://probml.github.io/pml-book/book2.html
+- Chipman, H. A., George, E. I., McCulloch, R. E. (2010). BART: Bayesian additive regression trees. *The Annals of Applied Statistics*, 4(1), 266–298. https://doi.org/10.1214/09-AOAS285
+- James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 8.2.4, "Bayesian additive regression trees".

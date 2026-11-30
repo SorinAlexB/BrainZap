@@ -1,6 +1,6 @@
-# Checkpoint for Part 6: 23 questions, one per chapter, taken from memory after the part. `answer` is the 0-based index.
-# Questions 1-15 cover the Core chapters; questions 16-23 (marked "(Deep track)") cover the eight Deep chapters 6.9, 6.13, 6.16, 6.17, 6.18, 6.19, 6.22 and 6.23.
-# Fast track: 12 or more of questions 1-15 is a pass. Whole part: 19 or more of 23 is a pass. Otherwise reread the chapters named in the `why` of the questions you missed.
+# Checkpoint for Part 6: 24 questions, one per chapter, taken from memory after the part. `answer` is the 0-based index.
+# Questions 1-15 cover the Core chapters; questions 16-24 (marked "(Deep track)") cover the nine Deep chapters 6.9, 6.13, 6.16, 6.17, 6.18, 6.19, 6.22, 6.23 and 6.24.
+# Fast track: 12 or more of questions 1-15 is a pass. Whole part: 20 or more of 24 is a pass. Otherwise reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "Why is a model's training error an optimistic estimate of its error on new data?"
     choices: ["Training uses a smaller loss than testing", "Training rows are always noisier", "The parameters were chosen to fit those very rows", "New data always follow another distribution"]
@@ -94,3 +94,7 @@ quiz:
     choices: ["LDA ignores the class means", "QDA uses more features than LDA", "LDA's single pooled covariance cannot describe different shapes", "QDA needs no estimate of the priors"]
     answer: 2
     why: "LDA assumes one covariance for all classes, which makes the boundary linear; when the class shapes differ, the Bayes boundary is curved, which QDA's per-class covariances can represent. Chapter 6.23."
+  - q: "(Deep track) Customer A cancels at month 4. Customer B is still subscribed when the data are collected at month 9. Which pair of (observed time, event flag) records them correctly?"
+    choices: ["A: (4, 0) and B: (9, 1)", "A: (4, 1) and B: (9, 0)", "A: (4, 1) and B: (9, 1)", "A: (4, 1), and B is left out"]
+    answer: 1
+    why: "The event flag is 1 only when the event was observed. B was observed for 9 months without cancelling, so B is censored: time 9, flag 0. Setting B's flag to 1 invents a cancellation, and leaving B out discards the information that B stayed at least 9 months. Chapter 6.24."

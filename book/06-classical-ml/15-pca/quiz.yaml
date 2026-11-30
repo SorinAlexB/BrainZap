@@ -40,6 +40,15 @@ quiz:
     choices: ["An eigenvector of XXᵀ", "Zero", "An eigenvector of XᵀX with eigenvalue λ, with norm √λ for unit c", "An eigenvector of XᵀX with eigenvalue λ², with norm 1"]
     answer: 2
     why: "Multiplying XXᵀc = λc by Xᵀ gives (XᵀX)(Xᵀc) = λ(Xᵀc), and ‖Xᵀc‖² = cᵀXXᵀc = λ, so divide by √λ to normalize."
+  - q: "In iterative SVD imputation, which cells are overwritten with the rank-M approximation after each SVD?"
+    choices: ["Only the cells that were missing in the original matrix", "Every cell, so the approximation replaces the data", "Only the cells with the largest residuals", "Only the observed cells, so the fit is smoothed"]
+    answer: 0
+    why: "Observed values are data and must stay as given. Only the missing cells are free to take whatever value fits the low-rank structure, which is what makes the observed-cell error non-increasing."
+  - q: "Why is the rank M for matrix completion chosen by hiding extra observed cells instead of by the error on the observed cells?"
+    choices: ["The observed-cell error is not defined when cells are missing", "The error on observed cells keeps falling as the rank grows, so it cannot detect overfitting", "Hidden cells are cheaper to compute than observed ones", "A rank above two is never allowed for iterative SVD"]
+    answer: 1
+    why: "A higher rank can always fit the observed cells at least as well, so that error favours the largest rank. Scoring on cells the fit never saw measures how well missing values are predicted, which is the task."
+
 cards:
   - front: "PCA as an optimization problem"
     back: "Maximize w^T Sigma w subject to ||w|| = 1; the solution is the top eigenvector of the covariance Sigma, with variance equal to its eigenvalue."
@@ -59,3 +68,7 @@ cards:
     back: "J = sum of the discarded eigenvalues, so min reconstruction error and max variance give the same subspace."
   - front: "PCA with n ≪ d"
     back: "Eigendecompose the n × n Gram matrix XXᵀ; Xᵀc / √λ is the matching unit eigenvector of XᵀX. Cost O(n²d + n³) instead of O(d³)."
+  - front: "Iterative SVD imputation"
+    back: "Fill missing cells with column means; repeat: rank-M SVD of the completed matrix, copy it into the missing cells only. Observed cells never change."
+  - front: "Choosing the rank for matrix completion"
+    back: "Hide some observed cells, complete, and score on them (hold-out). The error on the observed cells always favours a higher rank."
