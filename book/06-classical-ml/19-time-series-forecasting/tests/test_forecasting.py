@@ -271,3 +271,43 @@ def test_exercise4_sliding_vs_expanding(co2):
 def test_exercise5_interval_coverage_close_to_nominal():
     cov = interval_coverage(n_sims=120, n=100, phi=0.7, horizons=(1, 6), seed=0)
     assert all(0.88 <= c <= 0.99 for c in cov.values())
+
+
+# ---------- seasonal ARIMA ----------
+
+def test_seasonal_difference_by_hand_equals_statsmodels():
+    from statsmodels.tsa.statespace.tools import diff as sm_diff
+    from forecast_scratch import difference, make_daily_sales
+    d = make_daily_sales(100)
+    assert np.allclose(difference(d, 7), sm_diff(d, k_diff=0, k_seasonal_diff=1, seasonal_periods=7))
+    both = difference(difference(d, 1), 7)
+    assert np.allclose(both, sm_diff(d, k_diff=1, k_seasonal_diff=1, seasonal_periods=7))
+
+
+def test_multiplicative_polynomials_expand_as_written():
+    theta, Theta = 0.4, 0.6
+    ma = np.convolve([1, theta], [1] + [0] * 11 + [Theta])
+    assert np.flatnonzero(ma).tolist() == [0, 1, 12, 13]
+    assert np.isclose(ma[13], theta * Theta)
+    dp = np.convolve([1, -1], [1] + [0] * 11 + [-1])
+    assert {i: v for i, v in enumerate(dp) if v} == {0: 1, 1: -1, 12: -1, 13: 1}
+
+
+def test_aic_search_sorted_and_prefers_true_seasonal_model():
+    from forecast_scratch import aic_search, make_daily_sales
+    d = make_daily_sales(260, seed=1)
+    res = aic_search(d, [(1, 0, 0), (1, 0, 1)], [(0, 0, 0, 7), (0, 1, 1, 7)])
+    aics = [r[0] for r in res]
+    assert aics == sorted(aics)
+    assert res[0][2] == (0, 1, 1, 7)               # a model without any seasonal term fits a weekly series worse
+
+
+def test_sarimax_forecaster_shape_and_season():
+    from forecast_scratch import make_daily_sales, sarimax_forecaster
+    d = make_daily_sales(200)
+    fc = sarimax_forecaster((1, 0, 0), (0, 1, 1, 7))(d, 14)
+    assert fc.shape == (14,)
+    weekly_profile = fc[:7] - fc[:7].mean()
+    truth = np.array([0.0, 2.0, 3.0, 3.5, 5.0, 9.0, 7.0])
+    truth = np.roll(truth, -(200 % 7)) - truth.mean()
+    assert np.abs(weekly_profile - truth).max() < 2.0

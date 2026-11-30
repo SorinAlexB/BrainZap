@@ -36,6 +36,19 @@ quiz:
     choices: ["KL(pi_new || pi_old)", "KL(pi_old || pi_new)", "The expected clipped ratio", "The entropy gap between the two policies"]
     answer: 1
     why: "KL(old || new) = E_{a ~ old}[log old(a) - log new(a)], so the sample mean over actions drawn from the old policy is an unbiased estimate of it."
+  - q: "Why does the Atari preprocessing take the pixelwise maximum over the last two frames of a skipped action?"
+    choices: ["It halves the memory use", "It sharpens the image", "Some sprites are drawn only on alternate frames, so one frame can miss them", "It clips the rewards"]
+    answer: 2
+    why: "Hardware limits made some games flicker objects on alternate frames; a single frame may not contain them. The maximum over two consecutive frames keeps whichever was drawn. Memory, sharpness and reward clipping are separate steps."
+  - q: "What does stacking the last 4 frames give a feed-forward Q-network or policy?"
+    choices: ["Information about motion, such as the direction a ball is moving", "A longer discount horizon", "Lower-variance advantages", "Invariance to reward scale"]
+    answer: 0
+    why: "A single frame is a snapshot with no velocity, so the state is not Markov for the network. A short stack of frames contains the differences that reveal motion. Horizon, variance and reward scale are handled elsewhere (gamma, GAE, clipping)."
+  - q: "Which change distinguishes TD3 from DDPG?"
+    choices: ["A stochastic actor with an entropy bonus", "Asynchronous workers", "Twin critics with the minimum, target policy smoothing and delayed actor updates", "An intrinsic reward from prediction error"]
+    answer: 2
+    why: "TD3 keeps DDPG's deterministic actor and adds three fixes against over-estimation and brittle critics. The entropy bonus is SAC, asynchronous workers are A3C, and prediction-error bonuses are ICM and RND."
+
 cards:
   - front: "Actor and critic"
     back: "The actor is the policy pi_theta(a | s). The critic is a value function V_phi(s) used to build baselines and advantages."

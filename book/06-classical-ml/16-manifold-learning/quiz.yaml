@@ -36,6 +36,10 @@ quiz:
     choices: ["t-SNE coordinates are always perfectly separable", "Two dimensions are too few for any classifier", "t-SNE changes the labels of the points", "It cannot map new points"]
     answer: 3
     why: "scikit-learn's TSNE has no transform, and the axes carry no meaning. t-SNE optimizes the coordinates of the given points directly; there is no learned function. Refitting with the new points changes the whole map. Use PCA, a parametric method or UMAP's transform, and keep t-SNE for visualization."
+  - q: "In locally linear embedding, why are the reconstruction weights constrained to sum to 1?"
+    choices: ["So the embedding has unit variance", "So each point's weights are unchanged when its neighbourhood is shifted, rotated or scaled, which makes them describe local shape and carry over to the low-dimensional space", "So the weight matrix is symmetric", "So the eigenvalues of M are all positive"]
+    answer: 1
+    why: "With weights summing to 1, the reconstruction is an affine combination, and translations, rotations and rescalings of the neighbourhood leave the weights alone. That is why the same weights can be reused in the embedding, and why the constant vector is an exact zero-eigenvalue solution that must be skipped."
 cards:
   - front: "Manifold hypothesis"
     back: "High-dimensional real data lie near a much lower-dimensional curved surface (manifold); nonlinear methods try to preserve neighbourhoods on it."

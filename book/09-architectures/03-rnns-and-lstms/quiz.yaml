@@ -45,6 +45,22 @@ quiz:
     answer: 3
     why: "A nonlinearity only helps if the data have nonlinear structure. Here least squares reaches the optimum in closed form, so the equal score says the simpler model is enough. A longer window could help neither model if the process only has two lags."
 
+  - q: "Why can a bidirectional RNN not be used to forecast the next value of a series?"
+    choices: ["It has twice as many parameters to train", "At prediction time the backward direction would need the future values that are being predicted", "Its two directions cannot be concatenated", "It only works on text"]
+    answer: 1
+    why: "The backward half at step t has read inputs t+1 and later. For tagging a complete sentence that is fine, but forecasting or generating means those inputs do not exist yet."
+  - q: "In a sequence-to-sequence forecaster trained with a target of shape (N, T, H), what is read at inference time to forecast H steps ahead?"
+    choices: ["The output at the first position", "The mean over all positions", "The output at the last position", "The output at a random position"]
+    answer: 2
+    why: "Each position t is trained to predict the next H values after t. Only the last position has seen the whole available history, so its output is the forecast."
+  - q: "A WaveNet-style stack uses kernel size 2 and dilations 1, 2, 4, 8, 16. How many past inputs can one output depend on?"
+    choices: ["5", "16", "32", "31 plus the future ones"]
+    answer: 2
+    why: "The receptive field is 1 plus the sum of (kernel - 1) times each dilation: 1 + (1 + 2 + 4 + 8 + 16) = 32 = 2^5. Causal padding means none of them is in the future."
+  - q: "Layer normalization is applied to the gate pre-activations of an LSTM instead of batch normalization mainly because"
+    choices: ["it needs no statistics over the batch, so it works with batch size 1 and gives the same computation at every time step", "it is cheaper than batch normalization", "it removes the need for the forget gate", "it makes the cell stateless"]
+    answer: 0
+    why: "Layer norm uses statistics of the units within one example, so it works at any batch size and needs no running averages that would differ between time steps."
 cards:
   - front: "Elman RNN update (PyTorch layout)"
     back: "h_t = tanh(x_t W_ih^T + b_ih + h_{t-1} W_hh^T + b_hh)"

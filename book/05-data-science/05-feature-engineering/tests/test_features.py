@@ -104,3 +104,57 @@ def test_expanding_target_encoding_matches_brute_force():
         same = earlier[earlier["k"] == r["k"]]
         expected = (same["y"].sum() + 2.0 * prior) / (len(same) + 2.0)
         assert enc[i] == pytest.approx(expected)
+
+
+# ---------- more numeric transforms and the custom transformer ----------
+
+def test_rbf_similarity_matches_sklearn():
+    from sklearn.metrics.pairwise import rbf_kernel
+    from features_scratch import rbf_similarity
+    rng = np.random.default_rng(0)
+    x, m = rng.normal(size=(40, 2)), rng.normal(size=(3, 2))
+    assert np.allclose(rbf_similarity(x, m, 0.7), rbf_kernel(x, m, gamma=0.7), atol=1e-12)
+    assert np.allclose(rbf_similarity(x[:, 0], [0.5], 2.0)[:, 0], np.exp(-2.0 * (x[:, 0] - 0.5) ** 2))
+
+
+def test_target_transformer_equals_manual_log_exp():
+    from sklearn.compose import TransformedTargetRegressor
+    from sklearn.linear_model import Ridge
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(100, 3))
+    y = np.exp(X @ [0.3, -0.2, 0.1] + rng.normal(0, 0.1, 100))
+    ttr = TransformedTargetRegressor(Ridge(1.0), func=np.log, inverse_func=np.exp).fit(X, y)
+    manual = np.exp(Ridge(1.0).fit(X, np.log(y)).predict(X))
+    assert np.allclose(ttr.predict(X), manual, atol=1e-12)
+    # exp(mean log y) is the geometric mean: below the mean for positive, non-constant y
+    assert np.exp(np.log(y).mean()) < y.mean()
+
+
+def test_ratio_feature_carries_the_signal():
+    from features_scratch import make_blocks
+    b = make_blocks()
+    r = b["total_rooms"] / b["households"]
+    assert abs(np.corrcoef(r, b["price"])[0, 1]) > 0.8 > abs(np.corrcoef(b["households"], b["price"])[0, 1])
+
+
+def test_custom_transformers_pass_check_estimator_and_clone():
+    import warnings
+    from sklearn.base import clone
+    from sklearn.utils.estimator_checks import check_estimator
+    from cluster_similarity import CenterShift, ClusterSimilarity
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        check_estimator(CenterShift())
+        check_estimator(ClusterSimilarity(n_clusters=3, random_state=0))
+    cs = ClusterSimilarity(n_clusters=5, gamma=0.3, random_state=2)
+    assert clone(cs).get_params() == {"n_clusters": 5, "gamma": 0.3, "random_state": 2}
+
+
+def test_cluster_similarity_output_names_and_range():
+    from cluster_similarity import ClusterSimilarity
+    X = np.random.default_rng(0).uniform(0, 10, (60, 2))
+    cs = ClusterSimilarity(n_clusters=4, random_state=0).fit(X)
+    out = cs.transform(X)
+    assert out.shape == (60, 4) and out.min() > 0 and out.max() <= 1
+    assert list(cs.get_feature_names_out()) == [f"cluster_{i}_similarity" for i in range(4)]
+    assert cs.kmeans_.cluster_centers_.shape == (4, 2)

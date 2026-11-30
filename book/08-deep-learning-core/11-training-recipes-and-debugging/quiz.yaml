@@ -45,6 +45,26 @@ quiz:
     answer: 2
     why: "Networks earn their cost when there is enough data to fit many parameters and the inputs are raw signals whose features must be learned. A small interpretable table is the opposite case."
 
+  - q: "Your validation loss has not improved for more than `patience` epochs under a plateau schedule with factor 0.1. What happens?"
+    choices: ["Training stops", "The learning rate is multiplied by 0.1 and the count of bad epochs restarts", "The learning rate is multiplied by 10", "The batch size is doubled"]
+    answer: 1
+    why: "Performance scheduling reacts to the run: a stall of more than `patience` epochs cuts the rate by `factor`, then counting starts again (after any cooldown)."
+  - q: "In cosine annealing with warm restarts, what is T_mult?"
+    choices: ["The factor by which the maximum learning rate shrinks at each restart", "The factor by which each cycle is longer than the previous one", "The number of restarts", "The momentum multiplier"]
+    answer: 1
+    why: "With T_0 steps in the first cycle and T_mult = 2 the cycles last T_0, 2 T_0, 4 T_0 and so on; the rate jumps back to its maximum at the start of each."
+  - q: "At an equal parameter budget, you compare one wide hidden layer with five narrow ones on an image-pixel vector with no hierarchical structure. What is the likely result?"
+    choices: ["The deep network always wins", "The shallow, wide network often does as well or better, since each deep layer is narrower", "They are mathematically identical", "Neither can be trained"]
+    answer: 1
+    why: "Depth helps when the target is a composition of simpler functions. For a flat problem like digit pixels, a fixed budget spread over more layers just makes each layer smaller."
+  - q: "In Bayesian optimization with a Gaussian-process surrogate, which candidate has the largest expected improvement, all else equal?"
+    choices: ["The one with the lowest predicted mean", "One with a high predicted mean or a large predictive standard deviation, i.e. promising or unexplored", "The one closest to the previous trial", "The one with zero predictive variance"]
+    answer: 1
+    why: "EI = (mu - f*) Phi(z) + sigma phi(z) grows with both the predicted mean and the predictive spread, which balances exploiting good regions and exploring uncertain ones."
+  - q: "What does a median pruner do?"
+    choices: ["Stops a trial whose intermediate score is below the median of finished trials at the same epoch", "Stops every trial after the median number of epochs", "Removes the median hyperparameter value from the search space", "Averages the weights of trials"]
+    answer: 0
+    why: "It uses the score so far as a cheap stand-in for the final score, so clearly bad trials stop early and compute goes to promising ones."
 cards:
   - front: "Cross-entropy of a uniform prediction over K classes"
     back: "ln K (2.303 for K = 10). A correctly initialized classifier starts near it."

@@ -49,6 +49,14 @@ quiz:
     answer: 0
     why: "The n fitted models are nearly identical, so the n held-out errors move together. The average of strongly correlated numbers keeps most of the variance of a single one."
 
+  - q: "Training error is 4%, train-dev error (held-out rows from the same data source) is 5%, and dev error (rows from production) is 19%. Where should you spend effort?"
+    choices: ["On regularization, because the model overfits", "On a bigger model, because the training error is too high", "On making the training data resemble production, because the gap appears only when the data source changes", "Nowhere: the dev error is just noise from a small set"]
+    answer: 2
+    why: "Train and train-dev agree, so the model generalizes within its own data source. The jump appears only on production rows: a data mismatch. More regularization or capacity treats problems that this pattern does not show."
+  - q: "Successive halving starts 27 configurations on a small budget b with eta = 3. What does the schedule look like, and what does it cost?"
+    choices: ["27 configurations at b, then 9 at 3b, then 3 at 9b, then 1 at 27b: every round costs the same, 27b", "27 configurations at b, then 24 at 2b, then 21 at 3b: the cost grows each round", "27 configurations at b, then 9 at b, then 3 at b: the budget never changes", "27 configurations at 27b, because every candidate must see the full data once"]
+    answer: 0
+    why: "Each round keeps the best third and triples the budget, so the product of survivors and budget stays at 27b. Four rounds cost about four full-budget fits (when 27b is the full data), yet 27 configurations are explored."
 cards:
   - front: "k-fold cross-validation"
     back: "Split the rows into k folds; train on k-1, score the held-out fold; repeat k times so every row is scored once; average."

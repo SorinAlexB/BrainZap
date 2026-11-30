@@ -33,6 +33,14 @@ quiz:
     answer: 2
     why: "The goal is inference on few inputs with little data. A linear model gives one readable coefficient with an interval per input, and its lower variance usually helps prediction at this size. A huge tree or a network hides the effect of each input."
 
+  - q: "A model is trained once a week on a growing archive. Now data arrives as a continuous stream and prices drift. You switch to online learning with a constant learning rate. What does raising that rate do?"
+    choices: ["It gives the model a longer memory of old data", "It makes the model forget old data faster, so it adapts quickly to drift but is noisier when nothing changes", "It makes online learning identical to batch learning", "It stops the model from reacting to bad rows in the stream"]
+    answer: 1
+    why: "With a constant rate each update weights recent rows by about that rate and old rows by a geometrically shrinking amount. A high rate is a short memory: fast recovery after a change, a noisier plateau otherwise. It offers no protection against bad rows; that needs monitoring."
+  - q: "In a store's baskets, milk appears in 80% of baskets, and 85% of the baskets containing cereal also contain milk. What does lift say about the rule cereal -> milk?"
+    choices: ["Lift is 0.85, so the rule is strong", "Lift is about 1.06, so cereal barely changes the chance of milk", "Lift is 0.8 x 0.85 = 0.68, so the rule is weak", "Lift cannot be computed without the support of cereal"]
+    answer: 1
+    why: "Lift = confidence / support(milk) = 0.85 / 0.80, about 1.06. A high confidence is expected when the right-hand item is common anyway. Only the ratio against the baseline shows whether cereal adds anything."
 cards:
   - front: "Risk R(h) of a model h"
     back: "Expected loss on a fresh example from the data distribution: E[loss(h(x), y)]."

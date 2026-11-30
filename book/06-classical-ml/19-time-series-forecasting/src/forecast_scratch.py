@@ -285,3 +285,45 @@ def fit_holt_winters(y: np.ndarray, period: int, h: int = 0):
 def holt_winters_forecaster(period: int):
     """A `forecaster(train, h)` function for `backtest`."""
     return lambda train, h: fit_holt_winters(train, period, h)[2]
+
+
+# ---------------------------------------------------------------- seasonal ARIMA with statsmodels
+
+def sarimax_forecaster(order: tuple[int, int, int], seasonal_order: tuple[int, int, int, int]):
+    """A `forecaster(train, h)` function for `backtest`: refit statsmodels SARIMAX on every fold."""
+    def forecast(train: np.ndarray, h: int) -> np.ndarray:
+        import warnings
+
+        from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fit = SARIMAX(np.asarray(train, float), order=order, seasonal_order=seasonal_order).fit(disp=False)
+        return np.asarray(fit.forecast(h))
+
+    return forecast
+
+
+def aic_search(y: np.ndarray, orders, seasonal_orders) -> list[tuple[float, tuple, tuple]]:
+    """Fit SARIMAX for every (order, seasonal order) pair; return (AIC, order, seasonal order), best first."""
+    import warnings
+
+    from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+    out = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for o in orders:
+            for so in seasonal_orders:
+                out.append((float(SARIMAX(np.asarray(y, float), order=o, seasonal_order=so).fit(disp=False).aic), o, so))
+    return sorted(out)
+
+
+def make_daily_sales(n: int = 420, seed: int = 0) -> np.ndarray:
+    """A daily series with a weekly pattern: slow upward trend, a fixed weekday profile, AR(1) noise."""
+    rng = np.random.default_rng(seed)
+    profile = np.array([0.0, 2.0, 3.0, 3.5, 5.0, 9.0, 7.0])           # Monday ... Sunday
+    noise = np.zeros(n)
+    for t in range(1, n):
+        noise[t] = 0.6 * noise[t - 1] + rng.normal(0, 1.0)
+    return 100 + 0.05 * np.arange(n) + profile[np.arange(n) % 7] + noise

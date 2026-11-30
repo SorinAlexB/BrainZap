@@ -40,6 +40,14 @@ quiz:
     choices: ["Group postcodes by median residual using all the data, then cross-validate the grouped model", "Group postcodes by median residual using only each training fold, then apply the map to the test fold", "One-hot encode all 500 levels, since more columns never hurt a linear model", "Drop postcodes that appear fewer than 5 times and keep the rest"]
     answer: 1
     why: "The grouping uses the outcome, so computing it on all rows lets test-fold information leak into the features and flatters the score. Doing it per training fold keeps the test fold unseen."
+  - q: "Your custom transformer's `__init__` stores `self.n_clusters = n_clusters`, and `fit` creates `self.kmeans_`. Why is the trailing underscore on `kmeans_` part of the contract?"
+    choices: ["Python requires it for attributes set outside `__init__`", "It makes the attribute private so `get_params` hides it", "It marks a value learned from data that exists only after `fit`, so `clone` and `check_is_fitted` can tell it from a parameter", "It tells `GridSearchCV` to include the attribute in the search"]
+    answer: 2
+    why: "Parameters (set in `__init__`, read by `get_params`) are what you choose; trailing-underscore attributes are what `fit` learned. `clone` copies only the parameters, so a clone starts unfitted, and `check_is_fitted` looks for the learned attributes."
+  - q: "You fit a regressor on log(rent) and report exp(prediction). On a skewed target, how does the average of these back-transformed predictions compare with the average actual rent?"
+    choices: ["Typically below it, because exp(mean of log y) is a geometric mean, closer to the median than the mean", "Equal, because exp is the exact inverse of log", "Above it, because exp magnifies every error", "Unrelated, because the log fit changes the model's bias at random"]
+    answer: 0
+    why: "The model estimates the mean of log y. Because exp is convex, exp(E[log y]) <= E[y] (Jensen), so the back-transformed average falls short unless you apply a smearing correction. Exact inversion holds for each number, not for averages."
 cards:
   - front: "The fit/transform contract"
     back: "fit learns parameters from training rows only; transform applies them unchanged to any rows. Breaking it leaks test information."

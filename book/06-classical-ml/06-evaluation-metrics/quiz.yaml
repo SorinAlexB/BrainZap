@@ -40,6 +40,14 @@ quiz:
     choices: ["Contact the 500 highest-scoring people, whatever the score values", "Contact everyone whose probability exceeds 0.5", "Contact 500 people chosen at random", "Contact everyone whose score is above the average"]
     answer: 0
     why: "A budget cut-off sorts by score and takes as many as can be afforded; a fixed threshold would contact too many or too few whenever the score distribution moves."
+  - q: "A photo model predicts 5 tags per image. On a test set, per-tag accuracy is 95% for every tag, and the tags are independent. About what is the subset accuracy (all 5 tags right)?"
+    choices: ["95%, the same as each tag", "About 77%, because 0.95 raised to the fifth power is the chance that all five are right", "About 99%, because errors cancel across tags", "25%, one fifth of 95%"]
+    answer: 1
+    why: "For independent tags, every one must be right at once: 0.95^5 is about 0.77. Subset accuracy is never above the accuracy of any single label, and it drops quickly as labels are added; Hamming loss (here 5%) does not."
+  - q: "In a classifier chain, label B is predicted using the predicted value of label A as an extra feature. When does reordering to B-then-A help or hurt?"
+    choices: ["Order never matters, since both labels see the same inputs", "It matters only for tree models", "It matters: the chain helps only where a later label depends on an earlier one, so the wrong order can remove the benefit", "It matters only at training time, because test predictions ignore the chain"]
+    answer: 2
+    why: "Each link receives the earlier labels (true ones when training, predicted ones at test time). If B depends on A, putting A first lets B use it; the reverse order gives A no useful information from B. Order is therefore a hyperparameter."
 cards:
   - front: "Precision"
     back: "TP/(TP+FP): the fraction of flagged cases that are real."

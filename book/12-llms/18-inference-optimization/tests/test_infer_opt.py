@@ -10,7 +10,7 @@ from infer_opt import (CachedGPT, GPTConfig, acceptance_rate, bigram_probs, dequ
                        kv_cache_bytes, quantize_model, quantize_symmetric, speculative_generate,
                        speculative_step, verify_token)
 from infer_opt_solutions import (best_gamma, dequantize_asymmetric, emitted_distribution, max_batch,
-                                 quantize_asymmetric, speedup)
+                                 quantize_asymmetric, speedup, nf4_block_sweep)
 
 
 @pytest.fixture(scope="module")
@@ -215,3 +215,11 @@ def test_ex5_wrong_residual_is_biased():
                                    atol=1e-12)
     p, q = np.array([0.6, 0.3, 0.1]), np.array([0.3, 0.3, 0.4])
     np.testing.assert_allclose(emitted_distribution(p, q, "target"), [0.48, 0.39, 0.13])
+
+
+def test_nf4_block_sweep_error_falls_and_bits_rise():
+    torch.manual_seed(0)
+    w = torch.distributions.StudentT(3.0).sample((256, 256))
+    res = nf4_block_sweep(w, [256, 64, 16])
+    assert res[0][0] > res[1][0] > res[2][0]
+    assert res[0][1] < res[1][1] < res[2][1]

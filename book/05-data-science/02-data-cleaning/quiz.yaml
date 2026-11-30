@@ -28,6 +28,10 @@ quiz:
     choices: ["Call pd.to_datetime(format='mixed')", "Assume US order, as pandas does", "Drop the column from the table", "Use the format documented by the source, e.g. '%d/%m/%Y'"]
     answer: 3
     why: "Day-first and month-first readings are both valid; no parser can tell them apart from the string. Get the format from the source and pass it explicitly."
+  - q: "You fill blanks in `income` with kNN imputation on columns that are unrelated to income. Compared with median filling, what should you expect?"
+    choices: ["A much lower error, because kNN is a model", "The same rows imputed from fewer neighbours, so a much higher error", "About the same error, because neighbours carry no information about the blank", "Zero error on the rows that were filled"]
+    answer: 2
+    why: "kNN averages the values of rows that look alike on the other columns. If those columns say nothing about income, the neighbours are an arbitrary sample and their mean is no better than the overall median. Model-based imputation helps only when columns are related."
 cards:
   - front: "MCAR"
     back: "Missing completely at random: whether a value is missing does not depend on any data, observed or not."

@@ -28,6 +28,14 @@ quiz:
     choices: ["For c < 1 only", "When sqrt(v_hat) is comparable to epsilon", "When beta1 > 0.5", "Never, it is exact"]
     answer: 1
     why: "This happens for tiny gradients, where the update turns into lr * m_hat / epsilon. The update is lr * m_hat / (sqrt(v_hat) + eps). Scaling the gradient by c scales both m_hat and sqrt(v_hat) by c, which cancels only while eps is negligible next to c * sqrt(v_hat)."
+  - q: "Why does AdaMax need no bias correction on its second-moment term u, while Adam needs one on v?"
+    choices: ["u is computed from fewer samples", "u is a running maximum, so after one step it is already at the scale of the gradient instead of being pulled towards its zero start", "u is always larger than 1", "Because AdaMax uses a larger learning rate"]
+    answer: 1
+    why: "An exponential average that starts at 0 underestimates by the factor 1 - beta^t. A maximum max(beta u, |g|) is |g| after the first step, so there is no systematic shortfall to correct."
+  - q: "What does NAdam change relative to Adam?"
+    choices: ["It replaces the second moment with a maximum", "It decouples weight decay from the gradient", "It uses the first-moment momentum of the next step, a Nesterov look-ahead, in the update", "It removes the bias correction"]
+    answer: 2
+    why: "NAdam applies Nesterov's idea to Adam's first moment: the update blends the current gradient with the momentum buffer after it has absorbed this step's gradient."
 cards:
   - front: "SGD with momentum, PyTorch form"
     back: "b <- beta b + g; theta <- theta - lr * b. Long-run step along a consistent gradient is lr * g / (1 - beta)."

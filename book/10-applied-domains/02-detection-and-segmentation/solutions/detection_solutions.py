@@ -14,6 +14,11 @@ cluster leaders keep their scores and the duplicates are pushed far down the
 ranking instead of being deleted, so they cost little precision but can still
 be recovered if they were in fact a second object.
 
+Exercise 6 (SORT patience). With object 1 hidden for 5 frames, any max_misses below 5 deletes
+its track, so a new id is born when it reappears (one identity switch); max_misses of 5 or more
+bridges the gap. The price of a large patience is that tracks of objects that really left
+stay alive, keep drifting on their last velocity, and can steal a later detection.
+
 Exercise 5 (when to use Dice). Dice is popular when the object covers a tiny
 fraction of the image (medical lesions), because cross-entropy is dominated by
 the many easy background pixels, while Dice only looks at the overlap with the
@@ -92,3 +97,10 @@ def soft_dice_loss(probs: torch.Tensor, target: torch.Tensor, eps: float = 1e-6)
     """
     inter = (probs * target).sum()
     return 1 - (2 * inter + eps) / (probs.sum() + target.sum() + eps)
+
+
+def switches_vs_patience(ms, occlusion=(15, 19), n_frames: int = 40, seed: int = 0) -> dict:
+    """Identity switches of SORT on the Step 8 scenario with an occlusion, for each max_misses in ms."""
+    from sort_tracking import Sort, count_id_switches, make_scenario, run_tracker
+    gt, dets = make_scenario(n_frames, seed, occlusion=occlusion)
+    return {m: count_id_switches(gt, run_tracker(dets, Sort(max_misses=m)))[0] for m in ms}

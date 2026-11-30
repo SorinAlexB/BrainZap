@@ -187,3 +187,76 @@ def test_winners_curse_exact_vs_simulated():
     assert winners_curse_exact(100, 2000, 0.8) < winners_curse_exact(100, 200, 0.8) / 2
     sim = winners_curse_simulated(10, 200, 0.8, reps=20_000, seed=0)
     assert sim == pytest.approx(vals[1], abs=0.001)
+
+
+# ---------- train-dev diagnosis and successive halving ----------
+
+def test_diagnose_errors_identifies_planted_mismatch():
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.model_selection import train_test_split
+    from cv_scratch import diagnose_errors, make_web_app
+
+    def rates(shift):
+        (Xw, yw), (Xa, ya) = make_web_app(shift=shift)
+        X_fit, X_td, y_fit, y_td = train_test_split(Xw, yw, test_size=0.2, random_state=0)
+        rf = RandomForestClassifier(100, min_samples_leaf=5, random_state=0).fit(X_fit, y_fit)
+        e = lambda X, y: 1 - rf.score(X, y)
+        return e(X_fit, y_fit), e(X_td, y_td), e(Xa[:150], ya[:150])
+
+    assert diagnose_errors(*rates(2.5), floor=0.05) == ["data mismatch"]
+    assert diagnose_errors(*rates(0.0), floor=0.05) == ["none above tolerance"]
+    assert diagnose_errors(0.0, 0.2, 0.2) == ["variance"]
+    assert diagnose_errors(0.3, 0.3, 0.3) == ["bias"]
+
+
+def test_halving_schedule_formula_and_cost():
+    from cv_scratch import halving_schedule, successive_halving
+    sched = halving_schedule(27, 3, 39)
+    assert sched == [(27, 39), (9, 117), (3, 351), (1, 1053)]
+    assert all(n * b == 27 * 39 for n, b in sched)                    # every round costs the same
+    assert halving_schedule(1, 3, 5) == [(1, 5)]
+    calls = []
+
+    def evaluate(cfg, budget):
+        calls.append((cfg["q"], budget))
+        return cfg["q"]                                               # quality does not depend on budget
+
+    configs = [{"q": q} for q in np.linspace(0, 1, 27)]
+    out = successive_halving(evaluate, configs, eta=3, min_budget=39)
+    assert out["best"]["q"] == 1.0 and out["cost"] == 4 * 27 * 39
+    assert [(r["n"], r["budget"]) for r in out["log"]] == sched
+    assert len(calls) == 27 + 9 + 3 + 1
+
+
+def test_halving_matches_sklearn_schedule():
+    from scipy.stats import loguniform
+    from sklearn.datasets import load_digits
+    from sklearn.experimental import enable_halving_search_cv  # noqa: F401
+    from sklearn.model_selection import HalvingRandomSearchCV
+    from sklearn.svm import SVC
+    from cv_scratch import halving_schedule
+    X, y = load_digits(return_X_y=True)
+    hs = HalvingRandomSearchCV(SVC(), {"C": loguniform(1e-2, 1e3), "gamma": loguniform(1e-6, 1e1)},
+                               n_candidates=27, factor=3, min_resources=39, max_resources=1077, cv=5, random_state=0)
+    hs.fit(X[:1347] / 16, y[:1347])
+    assert list(zip(hs.n_candidates_, hs.n_resources_)) == halving_schedule(27, 3, 39)
+
+
+def test_halving_beats_equal_cost_random_search_on_average():
+    from sklearn.datasets import load_digits
+    from sklearn.model_selection import train_test_split
+    from sklearn.svm import SVC
+    from cv_scratch import successive_halving
+    X, y = load_digits(return_X_y=True)
+    X = X / 16
+    X_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.4, random_state=0)
+    X_sel, X_fin, y_sel, y_fin = train_test_split(X_rest, y_rest, test_size=0.5, random_state=0)
+    ev = lambda c, b: SVC(C=c["C"], gamma=c["gamma"]).fit(X_fit[: int(b)], y_fit[: int(b)]).score(X_sel, y_sel)
+    fin = lambda c: SVC(C=c["C"], gamma=c["gamma"]).fit(X_fit[:1053], y_fit[:1053]).score(X_fin, y_fin)
+    h, r = [], []
+    for seed in range(8):
+        rng = np.random.default_rng(seed)
+        cfgs = [{"C": 10 ** rng.uniform(-2, 3), "gamma": 10 ** rng.uniform(-6, 1)} for _ in range(27)]
+        h.append(fin(successive_halving(ev, cfgs, 3, 39)["best"]))
+        r.append(fin(max(cfgs[:4], key=lambda c: ev(c, 1053))))
+    assert np.mean(h) > np.mean(r)

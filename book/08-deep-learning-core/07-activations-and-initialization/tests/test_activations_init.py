@@ -135,3 +135,59 @@ def test_exercise_4_orthogonal():
     w = torch.empty(64, 64, dtype=torch.float64)
     nn.init.orthogonal_(w)
     np.testing.assert_allclose((w.T @ w).numpy(), np.eye(64), atol=1e-12)
+
+
+# ---------- SELU, PReLU, RReLU, Mish ----------
+
+def test_selu_and_mish_match_torch_and_derivatives_are_right():
+    import torch
+    from activations_init import d_mish, d_selu, mish, selu
+    z = np.linspace(-5, 5, 41)
+    zt = torch.tensor(z, requires_grad=True)
+    for f, df, tf in [(selu, d_selu, torch.selu), (mish, d_mish, torch.nn.functional.mish)]:
+        out = tf(zt)
+        (g,) = torch.autograd.grad(out.sum(), zt)
+        assert np.allclose(f(z), out.detach().numpy(), atol=1e-12)
+        assert np.allclose(df(z), g.numpy(), atol=1e-10)
+
+
+def test_selu_fixed_point_and_fifty_layers():
+    from activations_init import layer_moments, selu
+    z = np.random.default_rng(0).normal(size=2_000_000)
+    assert abs(selu(z).mean()) < 0.01 and abs(selu(z).var() - 1) < 0.01
+    m, v = layer_moments("selu", lambda n: 1 / np.sqrt(n), depth=50, width=256)
+    assert np.all(np.abs(m) < 0.1) and np.all(np.abs(v - 1) < 0.2)
+    m2, v2 = layer_moments("relu", lambda n: np.sqrt(2 / n), depth=50, width=256)
+    assert abs(m2[-1]) > 0.5                                             # ReLU's mean is not 0
+
+
+def test_alpha_dropout_keeps_moments_plain_dropout_does_not():
+    from activations_init import alpha_dropout, selu
+    rng = np.random.default_rng(0)
+    x = selu(rng.normal(size=1_000_000))
+    y = alpha_dropout(x, 0.1, rng)
+    assert abs(y.mean()) < 0.01 and abs(y.var() - 1) < 0.01
+    plain = np.where(rng.random(x.shape) >= 0.1, x, 0.0) / 0.9
+    assert plain.var() > 1.08
+    assert np.array_equal(alpha_dropout(x, 0.0, rng), x)
+
+
+def test_prelu_slope_gets_a_gradient_and_matches_torch():
+    import torch
+    from activations_init import d_prelu_slope, prelu
+    z = np.array([-2.0, -1.0, 0.5, 3.0])
+    layer = torch.nn.PReLU(init=0.3).double()
+    out = layer(torch.tensor(z))
+    out.sum().backward()
+    assert layer.weight.grad.item() != 0.0
+    assert np.isclose(layer.weight.grad.item(), d_prelu_slope(z).sum())
+    assert np.allclose(prelu(z, 0.3), out.detach().numpy())
+
+
+def test_rrelu_random_in_training_fixed_in_eval():
+    from activations_init import rrelu
+    z = -np.ones(1000)
+    train = rrelu(z, np.random.default_rng(0))
+    assert -1 / 3 <= train.min() and train.max() <= -1 / 8 and train.std() > 0.03
+    assert np.allclose(rrelu(z), -(1 / 8 + 1 / 3) / 2)
+    assert np.array_equal(rrelu(np.array([2.0]), np.random.default_rng(0)), [2.0])

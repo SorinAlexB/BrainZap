@@ -99,6 +99,8 @@ The code is in [`src/long_context.py`](src/long_context.py): cost functions, the
 
 ```python
 import torch
+
+torch.set_num_threads(1)                    # the book's numbers are reproduced single-threaded
 from long_context import (RopeConfig, RopeGPT, alibi_bias, alibi_slopes, apply_rope, attention_flops, causal_mask,
                           crossover_length, dense_layer_flops, influence_by_distance, kv_cache_bytes, loss_by_position,
                           margin_for_weight, receptive_field, rope_frequencies, rope_wavelengths, score_matrix_bytes,
@@ -321,6 +323,73 @@ margin needed to put weight 0.5 on the single matching key:
 
 The margin must grow like ln n to keep the same weight: from 2.2 at 10 keys to 11.5 at 100,000 (a fixed margin of 5 gives 0.94 weight at 10 keys and 0.001 at 100,000). Real distractors are not equal, and models can build large margins with learned sharp heads, so this is an illustration of a scaling pressure, not a model of the "lost in the middle" curve. The measured U shape depends on the models and the data; here we only see that retrieval among more candidates asks more of the scores.
 
+### Step 8: faster attention: tiling with an online softmax, and linear attention
+
+FlashAttention's trick is exact. Process the keys in blocks; for each query row keep the running maximum m, the running normaliser l = Σ exp(s − m) and the running weighted sum of values. When a new block raises the maximum, the old sums are multiplied by exp(m_old − m_new) and everything stays consistent. The n × n matrix never exists: only an n × block piece does. `tiled_attention` in [`src/fast_attention.py`](src/fast_attention.py) does this in plain torch (a real kernel does the same arithmetic in fast on-chip memory, which is where the speed comes from).
+
+```python
+from fast_attention import (flops_linear, flops_softmax, linear_attention, linear_attention_recurrent,
+                            make_linear_gpt, tiled_attention)
+
+torch.manual_seed(0)
+q, k, v = (torch.randn(2, 4, 256, 32) * 3 for _ in range(3))        # large scores on purpose
+for causal in (False, True):
+    ref = torch.nn.functional.scaled_dot_product_attention(q, k, v, is_causal=causal)
+    for block in (16, 64):
+        out, peak = tiled_attention(q, k, v, block, causal, return_stats=True)
+        print(f"causal={causal!s:<5} block={block:>2}  max |tiled - sdpa| = {(out - ref).abs().max():.1e}   largest score piece {peak:,} of {256 * 256:,} entries")
+```
+
+Expected output:
+
+```text
+causal=False block=16  max |tiled - sdpa| = 1.1e-05   largest score piece 4,096 of 65,536 entries
+causal=False block=64  max |tiled - sdpa| = 1.2e-05   largest score piece 16,384 of 65,536 entries
+causal=True  block=16  max |tiled - sdpa| = 1.1e-05   largest score piece 4,096 of 65,536 entries
+causal=True  block=64  max |tiled - sdpa| = 1.1e-05   largest score piece 16,384 of 65,536 entries
+```
+
+The result is equal to PyTorch's fused attention to rounding error, for both masks, while the largest score piece held at once is a fraction of the full matrix. Cost in FLOPs is unchanged (still quadratic); what changes is memory traffic and storage, which is why FlashAttention is faster in practice.
+
+Linear attention changes the arithmetic instead. Replace exp(q·k) by a product of positive feature maps, φ(q)·φ(k) with φ(x) = elu(x) + 1. Then Σ_j φ(q)·φ(k_j) v_j = φ(q)(Σ_j φ(k_j) v_jᵀ): the sum in brackets is a d × d matrix that does not depend on the query, so the cost is about 4nd² instead of 4n²d. In the causal case the bracket becomes a prefix sum S_t = S_{t−1} + φ(k_t) v_tᵀ, so the layer is a recurrence with a fixed-size state, like an RNN at inference time.
+
+```python
+torch.manual_seed(0)
+q, k, v = (torch.randn(1, 2, 64, 8, dtype=torch.float64) for _ in range(3))
+par = linear_attention(q, k, v, causal=True)
+rec = linear_attention_recurrent(q, k, v)
+print("parallel form vs recurrence, max difference:", f"{(par - rec).abs().max():.1e}")
+print("n where linear attention becomes cheaper than softmax (d = 64):", next(n for n in range(1, 10_000) if flops_linear(n, 64) < flops_softmax(n, 64)))
+```
+
+Expected output:
+
+```text
+parallel form vs recurrence, max difference: 4.4e-16
+n where linear attention becomes cheaper than softmax (d = 64): 65
+```
+
+The recurrence and the parallel form agree to rounding error, so one set of weights can be trained in parallel and run token by token with a state of d × d numbers. Linear attention is cheaper once n > d (here 65); below that, the d² term costs more.
+
+How much quality is lost? Swap the softmax of the Step 3 model for the causal linear rule (same weights layout, same rotary positions) and train it identically:
+
+```python
+torch.manual_seed(0)
+lin = make_linear_gpt(RopeConfig(V))
+train_rope_gpt(lin, train_data, context=64, steps=500)
+report("softmax, trained on 64", base)
+report("linear attention, trained on 64", lin)
+```
+
+Expected output:
+
+```text
+softmax, trained on 64              positions 0-63: 1.851   64-127: 3.001   128-255: 3.585
+linear attention, trained on 64     positions 0-63: 2.286   64-127: 2.495   128-255: 2.588
+```
+
+Inside the trained range the linear model is clearly worse (2.29 against 1.85 nats per character): a positive-feature average cannot make the sharp, selective lookups that softmax can (Step 7 is the same pressure seen from the other side). Beyond the trained range its loss grows by only 0.3 nats instead of 1.7. This is one seed and one small model; read it as "cheaper and gentler, but less accurate", which matches why production models keep softmax attention (with FlashAttention-style kernels) and use linear or state-space layers only in part of the stack.
+
 ## Use it
 
 Hugging Face `transformers` implements RoPE scaling as a configuration option. The names change between versions (as of 2026, check the documentation of your version), so this is a sketch and does not run here:
@@ -369,7 +438,7 @@ same rotation after permuting coordinates: True
 
 ## Summary
 
-- Attention compares all token pairs: about 4n²d FLOPs per layer against 24nd² for the rest of the block, equal at n = 6d. Unfused attention also stores heads·n² scores; FlashAttention avoids that without changing the result.
+- Attention compares all token pairs: about 4n²d FLOPs per layer against 24nd² for the rest of the block, equal at n = 6d. Unfused attention also stores heads·n² scores; FlashAttention avoids that without changing the result, by tiling with an online softmax (running max and normaliser, Step 8). Linear attention replaces the softmax by feature maps, costs 4nd² and runs as a recurrence, at a loss in accuracy.
 - RoPE rotates pairs of coordinates of q and k by angle p·θ_i with θ_i = b^(−2i/d); the score depends on the distance m − n only. Sinusoidal vectors have this property for their raw dot product, and ALiBi has it by construction.
 - A RoPE model degrades beyond its trained length, most likely because slow pairs reach unseen angles; position interpolation divides positions by L′/L to stay in range, and a short fine-tune restores quality.
 - A window of W tokens makes attention cost linear in n and gives reach ℓ(W − 1) after ℓ layers; the KV cache becomes a fixed-size ring buffer.
@@ -391,6 +460,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Touvron, H., et al. (2023). Llama 2: open foundation and fine-tuned chat models. https://arxiv.org/abs/2307.09288
 - Ainslie, J., et al. (2023). GQA: training generalized multi-query Transformer models from multi-head checkpoints. *EMNLP 2023*. https://arxiv.org/abs/2305.13245
 - Dao, T., Fu, D. Y., Ermon, S., Rudra, A., Ré, C. (2022). FlashAttention: fast and memory-efficient exact attention with IO-awareness. *NeurIPS 2022*. https://arxiv.org/abs/2205.14135
+- Katharopoulos, A., Vyas, A., Pappas, N., Fleuret, F. (2020). Transformers are RNNs: fast autoregressive Transformers with linear attention. *ICML 2020*. https://arxiv.org/abs/2006.16236
+- Milakov, M., Gimelshein, N. (2018). Online normalizer calculation for softmax. https://arxiv.org/abs/1805.02867
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 17, "Speeding Up Transformers" (FlashAttention, linear attention).
 - Liu, N. F., et al. (2024). Lost in the middle: how language models use long contexts. *Transactions of the Association for Computational Linguistics*, 12, 157-173. https://arxiv.org/abs/2307.03172
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly.
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning.

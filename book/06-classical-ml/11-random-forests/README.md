@@ -252,6 +252,119 @@ sum of importances: 1.0
 
 The top features are size (radius, perimeter, area) and concave-points measurements, mostly of the "worst" cells; the pruned tree of [6.10](../10-decision-trees/README.md) also split on worst perimeter and worst concave points. Remember that these numbers rank features by how much training impurity their splits removed, not by how much the test error would suffer without them.
 
+### Step 7: voting over different kinds of models
+
+A random forest averages many copies of one learner. A **voting classifier** combines different learners. Hard voting takes the majority of their predicted labels; soft voting averages their predicted probabilities and picks the class with the highest average, which usually works better because a confident model counts for more than a hesitant one. We combine logistic regression, an RBF support vector machine (wrapped in `CalibratedClassifierCV` to give probabilities) and a random forest on two noisy half-moons, and check our few-line versions against `VotingClassifier` using its own fitted members:
+
+```python
+from scipy.stats import binom
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.datasets import make_moons
+from sklearn.ensemble import RandomForestClassifier, VotingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
+from ensemble_variants import hard_vote, majority_accuracy, simulate_majority, soft_vote
+
+Xm, ym = make_moons(1000, noise=0.35, random_state=0)
+Xm_tr, Xm_te, ym_tr, ym_te = train_test_split(Xm, ym, test_size=0.4, random_state=0)
+members = [("logreg", LogisticRegression()),
+           ("svm", CalibratedClassifierCV(SVC(), ensemble=False)),
+           ("forest", RandomForestClassifier(100, random_state=0))]
+for voting, scratch in (("hard", hard_vote), ("soft", soft_vote)):
+    vc = VotingClassifier(members, voting=voting).fit(Xm_tr, ym_tr)
+    ours = scratch(vc.estimators_, Xm_te, vc.classes_)
+    print(f"{voting} voting accuracy {vc.score(Xm_te, ym_te):.3f}, scratch equals sklearn: {bool((ours == vc.predict(Xm_te)).all())}")
+for name, m in vc.named_estimators_.items():
+    print(f"  member {name:7s} accuracy {m.score(Xm_te, ym_te):.3f}")
+```
+
+Expected output:
+
+```text
+hard voting accuracy 0.865, scratch equals sklearn: True
+soft voting accuracy 0.877, scratch equals sklearn: True
+  member logreg  accuracy 0.818
+  member svm     accuracy 0.877
+  member forest  accuracy 0.880
+```
+
+The combination is about as good as the best member here and clearly above the weakest (logistic regression cannot draw a curved boundary). Voting helps most when the members make *different* mistakes. Why does the majority beat its members at all? Take n voters that are each right with probability p = 0.51, barely better than a coin, and independent. The majority is right when more than n/2 of them are, a binomial tail. We use odd n so that no ties occur:
+
+```python
+for n in (1, 11, 1001):
+    print(f"n = {n:4d} independent voters, each 51% right: majority is right {majority_accuracy(n, 0.51):.3f}")
+print("simulation check, n = 1001:", round(simulate_majority(1001, 0.51, copy_prob=0.0, trials=20000), 3))
+for c in (0.5, 0.9):
+    print(f"voters copy a shared coin with probability {c}: majority is right {simulate_majority(1001, 0.51, c, 20000):.3f}")
+```
+
+Expected output:
+
+```text
+n =    1 independent voters, each 51% right: majority is right 0.510
+n =   11 independent voters, each 51% right: majority is right 0.527
+n = 1001 independent voters, each 51% right: majority is right 0.737
+simulation check, n = 1001: 0.736
+voters copy a shared coin with probability 0.5: majority is right 0.506
+voters copy a shared coin with probability 0.9: majority is right 0.506
+```
+
+A thousand independent weak voters reach about 74%, and the simulation agrees (the standard error of a simulated accuracy near 0.74 with 20,000 trials is about 0.003). That is the law of large numbers working on a vote. The last two lines show its limit: when each voter partly copies one shared judgement (the same mistake made for the same reason), the majority is no better than a single voter. This is the correlation term of the variance formula above, seen through classification. Ensembles pay off in proportion to the diversity of their members, which is why we mix algorithms or randomize the data each one sees.
+
+### Step 8: pasting, random subspaces and random patches
+
+`BaggingClassifier` is the general recipe: draw rows and features for each member, fit the base learner on that slice, then vote. Two switches give four variants:
+
+| Variant | Rows for each member | Features for each member |
+| --- | --- | --- |
+| Bagging | bootstrap (with replacement), n rows | all |
+| Pasting | sample without replacement, a fraction | all |
+| Random subspaces | all | a random subset |
+| Random patches | a fraction, without replacement | a random subset |
+
+A random forest differs: its trees all see every feature, but each *split* considers a fresh random subset (Step 3). Subspace and patch methods choose the subset once per member instead, which is cheaper and useful when there are very many features. We reproduce `BaggingClassifier`'s random draws from its seed and compare the variants on the 64-pixel digits, measuring how correlated the members' mistakes are (the ρ of the variance formula):
+
+```python
+from sklearn.datasets import load_digits
+from sklearn.ensemble import BaggingClassifier
+from sklearn.tree import DecisionTreeClassifier
+from ensemble_variants import bagging_draws, mean_pairwise_correlation
+
+Xd, yd = load_digits(return_X_y=True)
+Xd_tr, Xd_te, yd_tr, yd_te = train_test_split(Xd, yd, test_size=0.3, random_state=0)
+variants = {
+    "bagging": dict(bootstrap=True),
+    "pasting (50% rows)": dict(bootstrap=False, max_samples=0.5),
+    "random subspaces (50% features)": dict(bootstrap=False, max_features=0.5),
+    "random patches (50% / 50%)": dict(bootstrap=False, max_samples=0.5, max_features=0.5),
+}
+print(f"{'variant':34s} accuracy  error correlation  same draws as sklearn")
+for name, kw in variants.items():
+    bag = BaggingClassifier(DecisionTreeClassifier(random_state=0), n_estimators=50, random_state=0, **kw).fit(Xd_tr, yd_tr)
+    draws = bagging_draws(50, len(Xd_tr), 64, len(bag.estimators_samples_[0]), len(bag.estimators_features_[0]),
+                          bag.bootstrap, bag.bootstrap_features, random_state=0)
+    same = all(np.array_equal(f, bf) and np.array_equal(r, np.asarray(bs))
+               for (f, r), bf, bs in zip(draws, bag.estimators_features_, bag.estimators_samples_))
+    errors = np.array([t.predict(Xd_te[:, f]) != yd_te for t, f in zip(bag.estimators_, bag.estimators_features_)], dtype=float)
+    print(f"{name:34s} {bag.score(Xd_te, yd_te):8.3f}  {mean_pairwise_correlation(errors):16.3f}  {same}")
+rf50 = RandomForestClassifier(50, random_state=0).fit(Xd_tr, yd_tr)
+errors = np.array([t.predict(Xd_te) != yd_te for t in rf50.estimators_], dtype=float)
+print(f"{'random forest (per-split sampling)':34s} {rf50.score(Xd_te, yd_te):8.3f}  {mean_pairwise_correlation(errors):16.3f}")
+```
+
+Expected output:
+
+```text
+variant                            accuracy  error correlation  same draws as sklearn
+bagging                               0.954             0.313  True
+pasting (50% rows)                    0.933             0.307  True
+random subspaces (50% features)       0.972             0.228  True
+random patches (50% / 50%)            0.961             0.219  True
+random forest (per-split sampling)    0.972             0.193
+```
+
+Pasting changes little: using half the rows weakens each tree (average error 0.21 against 0.19) and leaves the error correlation where bootstrapping had it, at about 0.31. Sampling features is what decorrelates: subspaces and patches cut the error correlation from about 0.31 to about 0.22, and the ensemble gets better even though each tree is individually worse (the average member error rises from 0.19 to 0.21 and 0.26). The random forest decorrelates further, to about 0.19, by drawing a fresh subset at every split, which gives each tree many chances to use different features. When a few strong features would otherwise dominate every tree, any of these tricks pays.
+
 ## Use it
 
 scikit-learn's `RandomForestClassifier` and `RandomForestRegressor` are optimized versions of the same algorithm, with `oob_score=True` for the OOB estimate and `n_jobs` to grow trees in parallel. Their random numbers differ from ours, so individual trees differ; we compare two things that must agree: the OOB computation on *their* trees, and the accuracy distribution over many seeds.
@@ -293,6 +406,7 @@ Practical settings:
 
 ## Common mistakes
 
+- **Voting with models that fail together.** Five near-identical models vote like one. Check the correlation of their errors, not only their accuracies.
 - **Tuning the number of trees as if it could overfit.** It cannot, in Breiman's sense: error converges as B grows. Pick it large enough for a stable OOB score and stop.
 - **Using OOB error on grouped or time-ordered data.** Bootstrap rows of the same patient or the same week land in-bag and OOB together, so OOB error is as optimistic as random K-fold. Use group or time-based validation ([6.7](../07-cross-validation-and-tuning/README.md)).
 - **Reading MDI importances as causal or as test-set relevance.** They are training-set impurity sums, biased toward high-cardinality features and split among correlated features. Use permutation importance on held-out data ([6.20](../20-interpretability/README.md)).
@@ -306,6 +420,8 @@ Practical settings:
 - A random forest decorrelates trees by drawing `max_features` candidate features at every split (defaults √p for classification, p/3 or all for regression).
 - Each row is out of bag for about 36.8% of the trees; predicting it with those trees gives a free, nearly unbiased estimate of test error.
 - Forests need little tuning, do not overfit as trees are added, cannot extrapolate, and come with MDI importances that should be checked by permutation.
+- Voting combines different models: hard voting takes the majority label, soft voting averages probabilities. The majority of n independent voters, each right with probability p > 1/2, tends to 1 as n grows; correlated voters give no such gain.
+- Pasting (rows without replacement), random subspaces (feature subset per member) and random patches (both) are other ways to make ensemble members differ; sampling features decorrelates members most.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -322,3 +438,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 8.2.1–8.2.2 (bagging, out-of-bag error, random forests).
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 6, "Ensemble Learning and Random Forests".
 - scikit-learn developers. Ensembles: forests of randomized trees, user guide. https://scikit-learn.org/stable/modules/ensemble.html#forest
+- Ho, T. K. (1998). The random subspace method for constructing decision forests. *IEEE Transactions on Pattern Analysis and Machine Intelligence*, 20(8), 832–844. https://doi.org/10.1109/34.709601
+- Breiman, L. (1999). Pasting small votes for classification in large databases and on-line. *Machine Learning*, 36, 85–103.
+- Louppe, G., Geurts, P. (2012). Ensembles on random patches. *ECML PKDD 2012*, LNCS 7523, 346–361. https://doi.org/10.1007/978-3-642-33460-3_28

@@ -542,6 +542,105 @@ Expected output:
 ['aten.linear.default', 'aten.relu.default', 'aten.linear.default', 'aten.relu.default', 'aten.linear.default']
 ```
 
+### Step 10: inference mode, `torch.compile` and `torch.export`
+
+Three PyTorch tools for serving a model, with code in [`src/compile_export.py`](src/compile_export.py). First, `torch.inference_mode()` is a stricter, slightly faster `torch.no_grad()`: besides not recording a graph, it skips the bookkeeping autograd needs for tensors (version counters, view tracking). The price is that its output tensors can never take part in autograd afterwards.
+
+```python
+import logging
+from compile_export import BranchlessNet, BreakyNet, exported_ops, graph_report
+
+model.eval()
+x = torch.tensor(Xte[:64], dtype=torch.float32)
+with torch.no_grad():
+    a = model(x)
+with torch.inference_mode():
+    b = model(x)
+print("no_grad      : requires_grad", a.requires_grad, " is_inference", a.is_inference())
+print("inference_mode: requires_grad", b.requires_grad, " is_inference", b.is_inference(), " same values:", torch.equal(a, b))
+head = torch.nn.Linear(10, 2)
+try:
+    head(b).sum().backward()
+except RuntimeError as err:
+    print("backward through an inference tensor:", str(err).split(".")[0])
+head(b.clone()).sum().backward()
+print("a clone made outside inference mode works with autograd")
+```
+
+Expected output:
+
+```text
+no_grad      : requires_grad False  is_inference False
+inference_mode: requires_grad False  is_inference True  same values: True
+backward through an inference tensor: Inference tensors cannot be saved for backward
+a clone made outside inference mode works with autograd
+```
+
+Second, `torch.compile` traces the Python code into a graph of tensor operations (TorchDynamo) and generates fused kernels for it (TorchInductor); the output must equal eager. Anything the tracer cannot follow, such as `.item()` used in an `if`, is a **graph break**: the graph is cut, Python runs that part, and tracing resumes, which loses most of the benefit. `torch._dynamo.explain` counts them.
+
+```python
+compiled = torch.compile(model, backend="aot_eager")        # traces and runs the graph without generating kernels
+with torch.inference_mode():
+    print("compiled equals eager:", torch.allclose(compiled(x), model(x), atol=1e-6))
+z = torch.randn(3, 4)
+print("branch with .item()  : graphs, breaks =", graph_report(BreakyNet(), z))
+print("branch as torch.where: graphs, breaks =", graph_report(BranchlessNet(), z))
+```
+
+Expected output:
+
+```text
+compiled equals eager: True
+branch with .item()  : graphs, breaks = (2, 1)
+branch as torch.where: graphs, breaks = (1, 0)
+```
+
+The `mode` argument chooses how much work to spend: `"default"` fuses operations; `"reduce-overhead"` also records CUDA graphs, replaying a whole step with one launch (it helps when kernels are tiny and launch overhead dominates, on a GPU); `"max-autotune"` additionally benchmarks several kernel variants, which can take minutes. Compilation happens at the first call (and again when a shape changes), so a server must warm up before taking traffic. Does it pay off here? The block below does not run in the book because timings depend on the machine; it shows what one run on the CPU used to build this book printed:
+
+```python
+# no-run
+import time
+from compile_export import median_ms
+
+compiled = torch.compile(model)                              # default mode, the Inductor backend
+for batch in (1, 256):
+    xb = torch.tensor(Xte, dtype=torch.float32).repeat(2, 1)[:batch]
+    with torch.inference_mode():
+        t0 = time.perf_counter(); compiled(xb); first = time.perf_counter() - t0
+        eager, comp = median_ms(lambda: model(xb)), median_ms(lambda: compiled(xb))
+    print(f"batch {batch:>3}: eager {eager:.3f} ms, compiled {comp:.3f} ms (speed-up {eager / comp:.2f}x), first compiled call {first:.1f} s")
+```
+
+```text
+batch   1: eager 0.037 ms, compiled 0.056 ms (speed-up 0.65x), first compiled call 2.1 s
+batch 256: eager 0.106 ms, compiled 0.123 ms (speed-up 0.86x), first compiled call 0.9 s
+```
+
+For this three-layer network the compiled version is *slower* (speed-up below 1): there are only five operators, each already one fast library call, so fusion has nothing to remove while the compiled wrapper adds its own overhead per call. (The first call took 2 s here because Inductor had cached the kernels from an earlier run; a cold start of the same model took about 30 s.) Compilation pays off for models with many small element-wise operations between the matrix products, such as a Transformer block's layer norms, activations and masks, and above all on GPUs; measure your own model, with warm-up, at the batch sizes you serve.
+
+Third, `torch.export` captures the model ahead of time as an `ExportedProgram`: a graph of ATen operators with the parameters as explicit inputs, no Python left, and shapes that are baked in unless you declare them dynamic. This is PyTorch's own counterpart of the ONNX graph in Step 9, and it is what ExecuTorch and several compilers take as input.
+
+```python
+ops, ep = exported_ops(model, x[:8])
+print("operators:", ops)
+print("parameter inputs:", len(ep.graph_signature.parameters), " matches eager:", torch.allclose(ep.module()(x[:8]), model(x[:8]), atol=1e-6))
+try:
+    ep.module()(x[:5])
+except Exception as err:
+    print("a different batch size fails:", str(err).split(":")[0])
+ops, ep_dyn = exported_ops(model, x[:8], dynamic_batch=True)
+print("with a dynamic batch dimension, batch 5 works:", torch.allclose(ep_dyn.module()(x[:5]), model(x[:5]), atol=1e-6))
+```
+
+Expected output:
+
+```text
+operators: ['linear', 'relu', 'linear', 'relu', 'linear']
+parameter inputs: 6  matches eager: True
+a different batch size fails: Guard failed
+with a dynamic batch dimension, batch 5 works: True
+```
+
 ## Use it
 
 PyTorch's dynamic quantization stores the weights of `Linear` layers as int8 and quantizes the activations on the fly for each batch. We compare it with the scheme we built. In the PyTorch version used to build this book, a notice says these eager-mode quantization APIs are being migrated to the `torchao` library, so treat the call as the behaviour of this version and check the documentation for yours.
@@ -622,6 +721,7 @@ After any conversion, check three things on real data: outputs close to the orig
 - PTQ is near-free at 8 bits and degrades below 4; quantization-aware training, which rounds in the forward pass and uses straight-through gradients, can recover most of the loss.
 - Unstructured pruning needs fine-tuning and special kernels or formats to pay off (CSR beats dense only below density v/(v+4)); structured pruning shrinks dense matrices and helps every runtime.
 - A deployable model is a graph of operators plus weights; ONNX standardises that, and PyTorch's `torch.export` captures the graph. Always re-check accuracy and latency on the target device after conversion.
+- `torch.inference_mode` is a stricter `no_grad` whose outputs cannot enter autograd; `torch.compile` traces into a graph and fuses kernels (graph breaks cut it; warm-up and recompilation on new shapes cost time; a small network may run slower); `torch.export` captures an ahead-of-time ATen graph with fixed or declared-dynamic shapes.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -639,3 +739,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - PyTorch documentation. `torch.export` and quantization. https://pytorch.org/docs/stable/
 - Gift, N., Deza, A. (2021). *Practical MLOps*, O'Reilly (containers and edge devices; ONNX).
 - Treveil, M., et al. (2020). *Introducing MLOps*, O'Reilly.
+- Ansel, J., et al. (2024). PyTorch 2: faster machine learning through dynamic Python bytecode transformation and graph compilation. *ASPLOS 2024*. https://pytorch.org/assets/pytorch2-2.pdf
+- PyTorch documentation. `torch.export`, `torch.compile` and inference mode. https://pytorch.org/docs/stable/
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 10, "Compiling and Optimizing a PyTorch Model".

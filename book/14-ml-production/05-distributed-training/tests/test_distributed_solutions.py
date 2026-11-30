@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from allreduce_sim import allreduce_time
-from distributed_solutions import (microbatches_for_bubble, min_gpus_zero3, naive_root_bytes,
+from distributed_solutions import (checkpoint_plan, microbatches_for_bubble, min_gpus_zero3, naive_root_bytes,
                                    ring_all_gather, ring_bytes_per_worker, scaling_efficiency)
 from parallel_sched import bubble_fraction
 
@@ -45,3 +45,10 @@ def test_scaling_efficiency():
     assert e0 == pytest.approx(1 / (1 + allreduce_time(1e9, 8, 1e9)))
     assert e1 > e0
     assert scaling_efficiency(1.0, 1e9, 8, 1e9, overlap=1.0) == 1.0
+
+
+def test_checkpoint_plan():
+    assert checkpoint_plan(48, 12) == (24, 48)
+    k, peak = checkpoint_plan(100, 1)
+    assert k == 10 and peak == 20
+    assert checkpoint_plan(48, 12)[1] < 48 * 12

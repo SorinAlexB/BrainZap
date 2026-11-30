@@ -24,6 +24,23 @@ quiz:
     choices: ["The learning rate is too high, so the loss oscillates", "Same-class captions in the batch act as false negatives", "The temperature is too large, so the softmax saturates and gradients vanish", "The model is underfitting and needs more layers"]
     answer: 1
     why: "An image cannot single out its own caption among same-class ones, so these false negatives put a floor under the loss. With about 6 same-class captions per image, even a perfect model spreads probability over them, giving a floor near the average log of that count."
+  - q: "What is the extra [DIST] token in DeiT trained to predict?"
+    choices: ["The class chosen by the teacher CNN for the same augmented image", "The position of each patch", "The mean of all patch tokens", "The true label, as [CLS] does"]
+    answer: 0
+    why: "With hard-label distillation the distillation token has its own head and cross-entropy against the teacher's argmax, while [CLS] is trained on the true label. That is how a convolutional teacher's habits reach the ViT."
+  - q: "In Swin, windows of M x M tokens on a map of n tokens give attention matrices of total size"
+    choices: ["n^2", "n * log n", "n * M^2", "M^4"]
+    answer: 2
+    why: "Each of the n queries attends to the M^2 tokens of its window, so the pairs number n * M^2, linear in n for a fixed window. Global attention has n^2 pairs."
+  - q: "Why does Swin shift the window grid by half a window in every second block?"
+    choices: ["To reduce the number of parameters", "To make windows overlap in memory", "To let tokens near a window border exchange information with the neighbouring window", "To avoid the cyclic roll"]
+    answer: 2
+    why: "Within fixed windows a token never sees a token across the border. Shifting the grid puts old borders in the middle of new windows, and the mask keeps the wrapped cells from attending to each other. The roll is how the shift is implemented, not something it avoids."
+  - q: "PVT's spatial-reduction attention with reduction R makes the attention matrix of an n-token map"
+    choices: ["n x n, unchanged", "n x (n / R^2)", "(n / R) x (n / R)", "n x R"]
+    answer: 1
+    why: "Queries stay at n tokens, while keys and values come from a map reduced by R along each side, so n / R^2 tokens. The cost of the attention products drops by R^2."
+
 cards:
   - front: "ViT input sequence"
     back: "[CLS] token followed by one linear embedding per image patch, plus learned position embeddings."

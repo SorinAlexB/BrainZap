@@ -32,6 +32,22 @@ quiz:
     choices: ["An error is raised", "Training is unchanged", "The decoder stops training", "The encoder gets no reconstruction gradient"]
     answer: 3
     why: "The sample is a constant as far as autograd is concerned, so no gradient reaches mu and std through the reconstruction term. No error is raised, which is why it is a silent bug."
+  - q: "In a tied-weight autoencoder the decoder uses the transpose of the encoder matrix. What does this change?"
+    choices: ["The latent size must double", "The decoder bias is dropped", "The weight matrix gets gradient only from the encoder", "The parameter count about halves, and the matrix is trained by both uses"]
+    answer: 3
+    why: "One matrix serves both directions, so its gradient is the sum of the encoder and decoder contributions and the weight count falls by roughly half. Each side keeps its own bias, and the latent size is free."
+  - q: "You score anomalies by the reconstruction error of a model fitted only on normal data. Which statement is correct?"
+    choices: ["A rank-k PCA gives the squared distance to the principal subspace, a strong baseline to beat", "The error is meaningful only for a variational model", "A larger code always improves detection", "Anomalies must be present in training"]
+    answer: 0
+    why: "PCA's score is the squared length of the part of x outside the subspace. A flexible network can reconstruct anomalies too, so a larger code can hurt, and the fit needs normal data only. On the digits task PCA matched or beat the autoencoder."
+  - q: "Why does the Gumbel-max trick sample correctly from a categorical distribution?"
+    choices: ["It sharpens the probabilities with a temperature", "The argmax of logits plus independent Gumbel noise is distributed as softmax(logits)", "It removes the need for logits", "It averages many one-hot draws"]
+    answer: 1
+    why: "Adding independent Gumbel noise to each logit and taking the argmax picks index i with probability exp(l_i) / sum exp(l_j), which a chi-square test on many draws confirms. The temperature belongs to the softmax relaxation, not to the exact trick."
+  - q: "A VQ-VAE codebook of 64 entries has only 53 in use after training. Which fix does the chapter measure to help?"
+    choices: ["Lower the learning rate", "Remove the commitment loss", "Re-initialize unused codes to encoder outputs", "Shrink the latent dimension"]
+    answer: 2
+    why: "Dead codes receive no gradient because no input is nearest to them, so they stay dead. Moving them onto live encoder outputs brought all 64 into use and lowered the error. Dropping the commitment loss would let encoder outputs drift."
 
 cards:
   - front: "ELBO identity"

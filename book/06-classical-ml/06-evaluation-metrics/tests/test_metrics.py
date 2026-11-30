@@ -153,3 +153,42 @@ def test_ex5_bootstrap(scores):
     assert lo < M.roc_auc_score(y, p) < hi and hi - lo < 0.1
     dlo, dhi = bootstrap_auc_ci(y, p, n_boot=300, seed=0, score_b=q)
     assert dlo > 0          # logistic beats naive Bayes on AUC beyond bootstrap noise
+
+
+# ---------- multilabel ----------
+
+def test_multilabel_scratch_metrics_match_sklearn():
+    from sklearn.metrics import accuracy_score, hamming_loss
+    from metrics_scratch import hamming_loss_scratch, subset_accuracy
+    rng = np.random.default_rng(0)
+    Y = rng.integers(0, 2, (50, 4))
+    P = np.where(rng.random(Y.shape) < 0.2, 1 - Y, Y)
+    assert np.isclose(hamming_loss_scratch(Y, P), hamming_loss(Y, P))
+    assert np.isclose(subset_accuracy(Y, P), accuracy_score(Y, P))     # sklearn's accuracy on a matrix is subset accuracy
+    assert subset_accuracy(Y, Y) == 1.0 and hamming_loss_scratch(Y, Y) == 0.0
+
+
+def test_classifier_chain_uses_earlier_labels():
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.multioutput import ClassifierChain, MultiOutputClassifier
+    from metrics_scratch import make_chain_labels, subset_accuracy
+    X, Y = make_chain_labels()
+    tr, te = slice(0, 1000), slice(1000, 2000)
+    base = LogisticRegression(C=100)
+    indep = subset_accuracy(Y[te], MultiOutputClassifier(base).fit(X[tr], Y[tr]).predict(X[te]))
+    chain = subset_accuracy(Y[te], ClassifierChain(base, order=[0, 1]).fit(X[tr], Y[tr]).predict(X[te]))
+    reverse = subset_accuracy(Y[te], ClassifierChain(base, order=[1, 0]).fit(X[tr], Y[tr]).predict(X[te]))
+    assert chain > indep + 0.05 and chain > reverse + 0.05
+
+
+def test_multioutput_denoising_beats_noisy_input():
+    from sklearn.datasets import load_digits
+    from sklearn.model_selection import train_test_split
+    from sklearn.neighbors import KNeighborsClassifier
+    rng = np.random.default_rng(0)
+    clean = load_digits().data.astype(int)
+    noisy = np.clip(clean + rng.normal(0, 6, clean.shape), 0, 16).round().astype(int)
+    n_tr, n_te, c_tr, c_te = train_test_split(noisy, clean, test_size=0.3, random_state=0)
+    restored = KNeighborsClassifier(5).fit(n_tr, c_tr).predict(n_te)
+    assert restored.shape == c_te.shape == (540, 64)
+    assert np.abs(restored - c_te).mean() < np.abs(n_te - c_te).mean()

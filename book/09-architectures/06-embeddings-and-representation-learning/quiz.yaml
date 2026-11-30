@@ -29,6 +29,18 @@ quiz:
     answer: 3
     why: "A probe freezes the representation and trains a linear classifier on top, on one task. A high score says the information is present and easy to read for that task; it says nothing about other tasks, and it is not fine-tuning."
 
+  - q: "In DINO, what do centering and sharpening each protect against?"
+    choices: ["Centering prevents one prototype from dominating all images; sharpening prevents collapse to a uniform output", "Centering prevents collapse to a uniform output; sharpening prevents a single prototype from dominating", "Both prevent overfitting", "Both only speed up training"]
+    answer: 0
+    why: "Subtracting a running mean of the teacher logits removes any dimension that is large for every image, but on its own it flattens the output towards uniform. A low teacher temperature sharpens the output towards one-hot. Used together they balance."
+  - q: "How is the DINO teacher obtained?"
+    choices: ["It is trained separately with labels", "As an exponential moving average of the student's weights, with no gradient flowing through it", "It is a frozen random network", "It is a copy of the student reset every epoch"]
+    answer: 1
+    why: "The teacher's parameters are updated as m * teacher + (1 - m) * student, with m close to 1. It receives no gradient; it is a slowly moving, smoother version of the student."
+  - q: "In a masked autoencoder with a 75% mask ratio, which patches does the encoder process, and on which patches is the loss computed?"
+    choices: ["All patches; the loss on all patches", "Only the visible 25%; the loss on the masked patches only", "Only the visible 25%; the loss on the visible patches", "Only the masked 75%; the loss on the masked patches"]
+    answer: 1
+    why: "The encoder never sees the hidden patches, which makes it cheap. The decoder reconstructs them from the encoded visible tokens and mask tokens, and the loss is measured only where information was hidden."
 cards:
   - front: "Embedding layer as a matrix product"
     back: "embed(i) = e_i^T W with e_i one-hot; implemented as the row lookup W[i]."

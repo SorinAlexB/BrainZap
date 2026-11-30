@@ -41,6 +41,14 @@ quiz:
     answer: 0
     why: "Averaging independent trees only lowers variance, so adding trees to a forest or a bagged ensemble converges to a limit. Boosting fits the residual round after round, so late trees can start fitting noise and the rounds must be tuned."
 
+  - q: "In stacking, why is the blender trained on out-of-fold predictions of the base models rather than their predictions on the rows they were fitted on?"
+    choices: ["Out-of-fold predictions are cheaper to compute", "Base models are too accurate on their own training rows, so the blender would learn to trust the most overfit model", "The blender needs predictions of exactly the same size as the test set", "Fitted rows give predictions that are all equal"]
+    answer: 1
+    why: "A flexible model predicts its own training rows almost perfectly, so on those rows it looks better than it really is. A blender fitted on such predictions over-weights it. Out-of-fold predictions imitate the situation at prediction time: the model has not seen the row."
+  - q: "A soft vote and a stack both combine logistic regression, kNN, a forest and boosted trees. On data where the weak members still capture different parts of the signal, what usually happens?"
+    choices: ["The vote wins, since equal weights are the least biased", "They tie exactly, because both average probabilities", "The stack wins, because the blender learns unequal weights from out-of-fold predictions", "Neither can beat the best single model"]
+    answer: 2
+    why: "A vote gives every model the same weight, so weak members drag the result down. The blender learns how much to trust each model on held-out predictions, and may still win by combining models that make different errors. Stacks are not guaranteed to win, which is why you compare them on held-out data."
 cards:
   - front: "Pseudo-residual in gradient boosting"
     back: "r_i = -dL(y_i, F)/dF evaluated at the current prediction F_{m-1}(x_i); each tree is fit to these."

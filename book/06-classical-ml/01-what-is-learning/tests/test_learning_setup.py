@@ -108,3 +108,65 @@ def test_ex5_train_mse_formula(degree):
 def test_ex5_optimism_grows():
     o3, o5, o8 = optimism(3, sims=150), optimism(5, sims=150), optimism(8, sims=150)
     assert 0 < o3 < o5 < o8
+
+
+# ---------- online learning and association rules ----------
+
+def test_online_stream_matches_batch_fit():
+    from sklearn.linear_model import LinearRegression, SGDRegressor
+    from online_assoc import make_stream
+    chunks = list(make_stream(n_chunks=20, chunk=200, seed=0))
+    X = np.vstack([c[0] for c in chunks])
+    y = np.concatenate([c[1] for c in chunks])
+    batch = LinearRegression().fit(X, y)
+    online = SGDRegressor(learning_rate="constant", eta0=0.01, penalty=None, random_state=0)
+    for Xc, yc in chunks:
+        online.partial_fit(Xc, yc)
+    assert np.all(np.abs(online.coef_ - batch.coef_) <= 0.05 * np.abs(batch.coef_))
+
+
+def test_larger_learning_rate_recovers_faster_after_drift():
+    from sklearn.linear_model import SGDRegressor
+    from online_assoc import make_stream
+
+    def mse_after_flip(eta):
+        m = SGDRegressor(learning_rate="constant", eta0=eta, penalty=None, random_state=0)
+        out = []
+        for t, (X, y) in enumerate(make_stream(20, 200, flip_at=10, seed=0)):
+            if t == 12:
+                out.append(float(np.mean((m.predict(X) - y) ** 2)))
+            m.partial_fit(X, y)
+        return out[0]
+
+    assert mse_after_flip(0.05) < 1.0 < mse_after_flip(0.001)
+
+
+def test_rule_metrics_match_pandas():
+    import pandas as pd
+    from online_assoc import rule_metrics
+    rng = np.random.default_rng(0)
+    items = list("abcde")
+    rows = rng.random((200, 5)) < [0.5, 0.4, 0.3, 0.2, 0.6]
+    rows[:, 1] |= rows[:, 0] & (rng.random(200) < 0.5)           # make a -> b informative
+    baskets = [frozenset(i for i, f in zip(items, r) if f) for r in rows]
+    df = pd.DataFrame(rows, columns=items)
+    m = rule_metrics(baskets, frozenset("a"), frozenset("b"))
+    both = (df.a & df.b).mean()
+    assert np.isclose(m["support"], both)
+    assert np.isclose(m["confidence"], both / df.a.mean())
+    assert np.isclose(m["lift"], both / df.a.mean() / df.b.mean())
+
+
+def test_apriori_equals_brute_force_and_prunes():
+    from itertools import combinations
+    from online_assoc import apriori, support
+    rng = np.random.default_rng(1)
+    items = list("abcdef")
+    baskets = [frozenset(i for i in items if rng.random() < p) for p in rng.choice([0.2, 0.5, 0.7], 80)
+               for _ in [0]]
+    baskets = [b for b in baskets if b] or [frozenset("a")]
+    freq, counted = apriori(baskets, 0.25)
+    brute = {frozenset(c): support(baskets, frozenset(c)) for k in range(1, 7)
+             for c in combinations(items, k) if support(baskets, frozenset(c)) >= 0.25}
+    assert freq.keys() == brute.keys()
+    assert counted <= 2 ** len(items) - 1

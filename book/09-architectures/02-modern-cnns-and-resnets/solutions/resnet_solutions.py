@@ -62,3 +62,38 @@ def chain_jacobian_norms(depth: int, dim: int = 16, scale: float = 0.1, seed: in
         plain = a @ plain
         resid = (eye + a) @ resid
     return torch.linalg.matrix_norm(plain, 2).item(), torch.linalg.matrix_norm(resid, 2).item()
+
+
+# --- exercises 6 and 7 (squeeze-and-excitation overhead, reversible rounding error) ---
+
+def se_overhead_fraction(channels: int, reduction: int) -> float:
+    """Extra parameters of one SE block divided by the parameters of the basic block it is added to.
+
+    SE has Linear(C, C/r) and Linear(C/r, C), each with a bias: 2 C^2 / r + C / r + C weights. A BasicBlock(C, C)
+    has two bias-free 3x3 convolutions (18 C^2) and two batch norms (4 C): 18 C^2 + 4 C.
+    """
+    mid = channels // reduction
+    se = channels * mid + mid + mid * channels + channels
+    block = 18 * channels ** 2 + 4 * channels
+    return se / block
+
+
+def rev_inverse_error(n_blocks: int, dtype: torch.dtype = torch.float32, seed: int = 0) -> float:
+    """Largest absolute error when n_blocks stacked RevBlock(8) are inverted back to the input.
+
+    Each inverse subtracts a value that the forward pass added, so every block contributes one rounding error of
+    size about eps * |activation|; the errors of successive blocks add, so float32 loses digits with depth while
+    float64 stays near 1e-15.
+    """
+    from revnet import RevBlock
+
+    torch.manual_seed(seed)
+    blocks = [RevBlock(8).to(dtype) for _ in range(n_blocks)]
+    x = torch.randn(4, 8, 6, 6, dtype=dtype)
+    with torch.no_grad():
+        y = x
+        for b in blocks:
+            y = b(y)
+        for b in reversed(blocks):
+            y = b.inverse(y)
+    return (y - x).abs().max().item()

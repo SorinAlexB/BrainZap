@@ -7,7 +7,7 @@ from dqn import ReplayBuffer, evaluate_policy, linear_schedule, mlp, td_targets,
 from q_learning import (CliffWalking, Corridor, epsilon_greedy, greedy_path, optimal_q_by_value_iteration,
                         q_learning, sarsa)
 from q_learning_solutions import (dqn_loss_by_hand, double_vs_plain_targets, maximization_bias_episode_stats,
-                                  online_return_by_epsilon, q_update)
+                                  online_return_by_epsilon, per_probabilities, per_weights, q_update)
 
 
 def test_q_learning_finds_optimal_path_and_value():
@@ -169,3 +169,12 @@ def test_solution_online_return_by_epsilon():
     out = online_return_by_epsilon([0.02, 0.2], episodes=300, seeds=3)
     assert out["q_learning"][1] < out["sarsa"][1] - 10
     assert out["q_learning"][1] < out["q_learning"][0]
+
+
+def test_per_probabilities_and_weights_match_the_hand_computation():
+    p = per_probabilities([0.5, 2, 0.1, 1], 0.6, eps=0.0)
+    assert np.allclose(p, [0.1925, 0.4423, 0.0733, 0.2918], atol=1e-4) and np.isclose(p.sum(), 1)
+    assert np.allclose(per_weights(p, 0.4), [0.6796, 0.4873, 1.0, 0.5754], atol=1e-4)
+    w1 = per_weights(p, 1.0)
+    assert np.allclose(p * w1, (p * w1)[0]) and np.allclose(per_weights(p, 0.0), 1.0)
+    assert np.allclose(per_probabilities([0.5, 2, 0.1, 1], 0.0), 0.25)           # alpha = 0 is uniform

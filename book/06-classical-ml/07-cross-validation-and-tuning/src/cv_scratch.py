@@ -215,3 +215,71 @@ class ColumnSubsetClassifier:
 
     def predict(self, X) -> np.ndarray:
         return self.model_.predict(np.asarray(X)[:, list(self.columns)])
+
+
+# ---------- data mismatch: train / train-dev / dev ----------
+
+def make_web_app(n_web: int = 4000, n_app: int = 600, shift: float = 2.5, flip: float = 0.05, seed: int = 0):
+    """Plentiful 'web' rows and scarce 'app' rows with the same labelling rule but shifted inputs.
+
+    Rule: y = [sin(3 x1) + 0.5 x2 > 0], with `flip` of the labels flipped at random. Web inputs have
+    x1 ~ N(0, 1); app inputs have x1 ~ N(shift, 1), where web data is thin.
+    """
+    rng = np.random.default_rng(seed)
+
+    def draw(n, mu):
+        X = rng.normal(0, 1, (n, 2))
+        X[:, 0] += mu
+        y = (np.sin(3 * X[:, 0]) + 0.5 * X[:, 1] > 0).astype(int)
+        return X, np.where(rng.random(n) < flip, 1 - y, y)
+
+    return draw(n_web, 0.0), draw(n_app, shift)
+
+
+def diagnose_errors(train_err: float, train_dev_err: float, dev_err: float, tol: float = 0.05,
+                    floor: float = 0.0) -> list[str]:
+    """Name the problems visible in three error rates.
+
+    train_err: error on training rows. train_dev_err: error on held-out rows of the TRAINING distribution.
+    dev_err: error on held-out rows of the TARGET distribution. floor: the lowest error you think is
+    reachable (human or Bayes error). A gap bigger than tol is reported.
+    """
+    problems = []
+    if train_err - floor > tol:
+        problems.append("bias")
+    if train_dev_err - train_err > tol:
+        problems.append("variance")
+    if dev_err - train_dev_err > tol:
+        problems.append("data mismatch")
+    return problems or ["none above tolerance"]
+
+
+# ---------- successive halving ----------
+
+def halving_schedule(n_configs: int, eta: int, min_budget: float) -> list[tuple[int, float]]:
+    """(configurations alive, budget each) per round: n, n/eta, ... and b, b*eta, ... until one is left."""
+    rounds, n, b = [], n_configs, min_budget
+    while True:
+        rounds.append((n, b))
+        if n == 1:
+            return rounds
+        n, b = max(1, n // eta), b * eta
+
+
+def successive_halving(evaluate: Callable[[dict, float], float], configs: list[dict], eta: int,
+                       min_budget: float) -> dict:
+    """Keep the best 1/eta of the configurations each round and give the survivors eta times more budget.
+
+    evaluate(config, budget) returns a score (higher is better). Returns the best config, the
+    per-round log and the total budget spent.
+    """
+    alive, budget, log, cost = list(configs), min_budget, [], 0.0
+    while True:
+        scores = [evaluate(c, budget) for c in alive]
+        cost += budget * len(alive)
+        order = np.argsort(scores)[::-1]
+        log.append({"n": len(alive), "budget": budget, "best": float(scores[order[0]])})
+        if len(alive) == 1:
+            return {"best": alive[0], "log": log, "cost": cost}
+        alive = [alive[i] for i in order[: max(1, len(alive) // eta)]]
+        budget *= eta

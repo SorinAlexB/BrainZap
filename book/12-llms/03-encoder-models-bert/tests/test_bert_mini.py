@@ -4,8 +4,8 @@ import pytest
 import torch
 
 from bert_mini import BertConfig, Encoder, MaskedLM, SelfAttention, mask_tokens, mean_pool, mlm_loss, train_mlm
-from bert_solutions import (changed_positions, encoder_param_count, make_causal, mask_rates,
-                            pseudo_log_likelihood)
+from bert_solutions import (albert_ratio, changed_positions, encoder_param_count, make_causal, mask_rates,
+                            pseudo_log_likelihood, replaced_labels)
 from toy_topics import CONTENT_WORDS, SYNONYM, WORD_TOPIC, WordVocab, corpus, paraphrase
 
 VOCAB = WordVocab()
@@ -143,3 +143,9 @@ def test_pseudo_log_likelihood(trained):
         fake = pseudo_log_likelihood(model, torch.tensor(VOCAB.encode(shuffled, 12)), VOCAB.mask, SPECIAL)
         wins += real > fake
     assert wins >= 54
+
+
+def test_replaced_labels_and_albert_ratio():
+    assert replaced_labels([3, 7, 7, 2], [3, 9, 7, 5]) == [0, 1, 0, 1]
+    r = albert_ratio(30000, 512, 768, 12, 128)
+    assert abs(r - 11_094_016 / 108_489_216) < 1e-9 and r < 0.11

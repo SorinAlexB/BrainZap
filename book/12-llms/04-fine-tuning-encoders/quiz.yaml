@@ -28,6 +28,19 @@ quiz:
     choices: ["Adam ignores the learning rate for pretrained weights", "Adam only ever updates the parameters of the head", "Adam raises the learning rate automatically when loss stalls", "Each weight moves about one learning rate per step"]
     answer: 3
     why: "Adam normalises the update by the running gradient scale, so each weight moves about lr per step even when gradients are small or noisy. After t steps the drift can approach t * lr, which must stay small relative to the weights."
+  - q: "A template probe swaps one word of a fixed sentence frame between groups and compares the classifier's score. What does a large difference for words of equal meaning show?"
+    choices: ["The classifier is more accurate on the first group", "The test set is too small", "The classifier's output depends on the surface form, which should not matter", "The temperature is too high"]
+    answer: 2
+    why: "With the frame held fixed and the meaning unchanged, any systematic shift comes from the swapped words themselves, i.e. the model treats equivalent inputs differently. Accuracy and sample size are separate questions, and temperature does not enter."
+  - q: "You expand the template 'the {adj} {noun} {verb}' with 3 adjectives, 6 nouns and 4 verbs. How many sentences does expand_templates return?"
+    choices: ["13", "72", "18", "432"]
+    answer: 1
+    why: "All combinations of the slot values: 3 * 6 * 4 = 72. A sum would count the values, not the sentences, and 432 is the count when a six-valued filler slot is added."
+  - q: "Which is NOT something to check on a model card before using a pretrained checkpoint through a pipeline?"
+    choices: ["The data it was fine-tuned on", "Its label scheme and language", "The colour of the logo", "Reported limitations and evaluation sets"]
+    answer: 2
+    why: "The training data, labels, language, licence, evaluation and stated limits decide whether the checkpoint suits your domain. A pipeline returns a confident score for any input, so the card is the place to learn where that score is meaningless."
+
 cards:
   - front: "Parameters of a classification head (width d, K classes)"
     back: "K*d + K: one weight matrix and a bias vector."

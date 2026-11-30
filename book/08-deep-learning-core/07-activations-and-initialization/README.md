@@ -41,8 +41,16 @@ A hidden layer computes z = h W + b and passes φ(z) on, elementwise. The common
 | ELU | z if z > 0, else α(eᶻ − 1) | 1 or α eᶻ | (−α, ∞) | smooth negative part, mean closer to 0 |
 | GELU | z Φ(z) | Φ(z) + z φ_N(z) | about [−0.17, ∞) | Φ and φ_N: standard normal CDF and density |
 | SiLU (Swish) | z σ(z) | σ(z)(1 + z(1 − σ(z))) | about [−0.28, ∞) | smooth, non-monotonic near z ≈ −1.3 |
+| SELU | λ z if z > 0, else λ α (eᶻ − 1), with λ ≈ 1.0507, α ≈ 1.6733 | λ or λ α eᶻ | (−λα, ∞) | scaled ELU; keeps mean 0 and variance 1 under the conditions below |
+| PReLU | z if z > 0, else a z, with a learned | 1 or a | ℝ | leaky ReLU whose slope is a trained parameter, one per unit or one per layer |
+| RReLU | z if z ≥ 0, else a z, with a ~ U(1/8, 1/3) in training and a = 11/48 at test time | 1 or a | ℝ | leaky ReLU with a random slope; the randomness acts as a regularizer |
+| Mish | z tanh(softplus(z)) | tanh(softplus(z)) + z σ(z)(1 − tanh²(softplus(z))) | about [−0.31, ∞) | smooth and non-monotonic, close to SiLU in shape |
 
 (ReLU has no derivative at exactly 0; every library uses 0 there. GELU's minimum is about −0.17 near z = −0.75; SiLU's is about −0.28 near z = −1.28.) The GELU derivative follows from the product rule and Φ′ = φ_N. Many codebases use the approximation GELU(z) ≈ ½ z (1 + tanh(√(2/π)(z + 0.044715 z³))) from the same paper, which is within about 5 × 10⁻⁴ of the exact value.
+
+**SELU and self-normalization.** [Klambauer et al. (2017)](#references) chose λ and α so that, for pre-activations z ~ N(0, 1), the output has mean 0 and variance 1. That point is a stable fixed point of the map (mean, variance) → (mean, variance) that one layer applies: if the incoming activations are a little off, the next layer pulls them back. The guarantee holds only under four conditions: the inputs are standardized, the weights are LeCun normal (variance 1/n_in), the network is a plain stack of dense layers (no skip connections, no batch norm), and any dropout is *alpha dropout*, which sets dropped units to SELU's negative saturation value −λα and then applies an affine map that restores mean 0 and variance 1. Break one of these and the property is lost, which is why SELU is rare outside plain MLPs on tabular data.
+
+PReLU turns the leaky slope into a parameter a. Since φ(z) = a z for z ≤ 0, the gradient of the loss with respect to a is the sum over negative pre-activations of z times the upstream gradient, so a is trained like any weight. RReLU draws a fresh slope from U(1/8, 1/3) for every negative input in training and uses the mean slope, 11/48, at evaluation time, the same train/eval split as dropout. Mish is z tanh(softplus(z)) with softplus(z) = ln(1 + eᶻ); like SiLU it is smooth, non-monotonic and unbounded above.
 
 Three failure modes explain why ReLU-like functions replaced sigmoid and tanh in hidden layers:
 
@@ -251,6 +259,97 @@ Expected output (PyTorch 2.15 on CPU; other versions may differ in the last digi
 
 N(0, 0.01²) and the PyTorch default never leave ln 10 = 2.303. By the output layer almost nothing of the input is left, so the network gives (nearly) the same logits for every image, and the best a constant prediction can do on ten balanced classes is ln 10. The gradients that reach the lower layers are shrunk by the same chain of factors, so they are too small to fix this within 15 epochs. Glorot (g = ½ for ReLU when n_in = n_out) shrinks the rms by 2⁻⁵ ≈ 1/32 over 10 layers, which is bad but not fatal: it spends several epochs on the plateau before it escapes. He initialization starts learning in the first epoch.
 
+### Step 6: SELU, PReLU, RReLU and Mish
+
+First, the "signal through 50 layers" experiment again, tracking the mean and variance of the activations rather than only their rms. SELU gets LeCun-normal weights (std 1/√n); ReLU gets He (std √(2/n)); ELU, which SELU is a scaled version of, gets He too:
+
+```python
+from activations_init import (layer_moments, selu, mish, rrelu, prelu, d_prelu_slope, alpha_dropout,
+                              SELU_LAMBDA, SELU_ALPHA)
+
+print(f"lambda = {SELU_LAMBDA:.4f}, alpha = {SELU_ALPHA:.4f}")
+z = np.random.default_rng(1).normal(size=1_000_000)
+print(f"one SELU layer on N(0,1): mean {selu(z).mean():+.4f}, variance {selu(z).var():.4f}")
+cases = [("selu", "LeCun", lambda n: 1 / np.sqrt(n)), ("relu", "He", lambda n: np.sqrt(2 / n)),
+         ("elu", "He", lambda n: np.sqrt(2 / n))]
+print(f"{'':5}{'init':>6}   mean after layer 1 / 10 / 50        variance after layer 1 / 10 / 50")
+for act, init, s in cases:
+    m, v = layer_moments(act, s, depth=50, width=256)
+    print(f"{act:5}{init:>6}   " + " ".join(f"{m[i]:+7.3f}" for i in (0, 9, 49)) + "        "
+          + " ".join(f"{v[i]:8.3f}" for i in (0, 9, 49)))
+```
+
+Expected output:
+
+```text
+lambda = 1.0507, alpha = 1.6733
+one SELU layer on N(0,1): mean -0.0003, variance 0.9970
+       init   mean after layer 1 / 10 / 50        variance after layer 1 / 10 / 50
+selu  LeCun    -0.003  -0.000  +0.007           1.003    1.004    0.997
+relu     He    +0.563  +0.609  +0.867           0.683    0.787    1.536
+elu      He    +0.275  +0.633  +2.136           1.126    3.279   17.541
+```
+
+SELU holds both moments at 0 and 1 through all 50 layers, with nothing but the activation and the initialization doing the work. ReLU's mean climbs to about 0.9 because it outputs only non-negative values, and its variance drifts; ELU with He weights is worse, because its slope on the positive side is 1 and the He scale assumes ReLU's halving.
+
+The conditions matter. Replace standard dropout by alpha dropout on SELU activations that already have mean 0 and variance 1:
+
+```python
+rng = np.random.default_rng(0)
+x = selu(rng.normal(size=1_000_000))
+p = 0.1
+plain = np.where(rng.random(x.shape) >= p, x, 0.0) / (1 - p)
+alpha = alpha_dropout(x, p, rng)
+print(f"no dropout     : mean {x.mean():+.3f}, variance {x.var():.3f}")
+print(f"plain dropout  : mean {plain.mean():+.3f}, variance {plain.var():.3f}")
+print(f"alpha dropout  : mean {alpha.mean():+.3f}, variance {alpha.var():.3f}")
+```
+
+Expected output:
+
+```text
+no dropout     : mean +0.001, variance 1.001
+plain dropout  : mean +0.001, variance 1.112
+alpha dropout  : mean +0.002, variance 1.001
+```
+
+Plain dropout inflates the variance by about 11%, and that error would compound layer after layer. Now the learned and random slopes, checked against PyTorch:
+
+```python
+import torch
+
+zt = torch.linspace(-3, 3, 7, dtype=torch.float64, requires_grad=True)
+print("SELU  max diff vs torch:", f"{np.abs(selu(zt.detach().numpy()) - torch.selu(zt).detach().numpy()).max():.1e}")
+print("Mish  max diff vs torch:", f"{np.abs(mish(zt.detach().numpy()) - torch.nn.functional.mish(zt).detach().numpy()).max():.1e}")
+
+# PReLU: the slope is a parameter and receives a gradient
+layer = torch.nn.PReLU(num_parameters=1, init=0.25).double()
+out = layer(zt)
+out.sum().backward()
+print("PReLU slope gradient (torch):", f"{layer.weight.grad.item():.4f}",
+      "| by hand, sum of z over z <= 0:", f"{d_prelu_slope(zt.detach().numpy()).sum():.4f}")
+
+# RReLU: random slope in training, fixed mean slope in evaluation
+r = torch.nn.RReLU(lower=1 / 8, upper=1 / 3)
+neg = -torch.ones(5)
+r.train()
+print("RReLU(-1) in training, five calls:", np.round(r(neg).numpy(), 3), "(varies)")
+r.eval()
+print("RReLU(-1) in evaluation:", np.round(r(neg).numpy(), 4), "= -(1/8 + 1/3)/2 =", round(-(1 / 8 + 1 / 3) / 2, 4))
+```
+
+Expected output:
+
+```text
+SELU  max diff vs torch: 2.2e-16
+Mish  max diff vs torch: 4.4e-16
+PReLU slope gradient (torch): -6.0000 | by hand, sum of z over z <= 0: -6.0000
+RReLU(-1) in training, five calls: [-0.253 -0.166 -0.279 -0.295 -0.183] (varies)
+RReLU(-1) in evaluation: [-0.2292 -0.2292 -0.2292 -0.2292 -0.2292] = -(1/8 + 1/3)/2 = -0.2292
+```
+
+In training RReLU's negative slope is a random draw in [1/8, 1/3]; in evaluation it is the fixed mean 11/48. The PReLU gradient equals the sum of the negative inputs, as derived above. In a practical model use `nn.SELU` with `nn.AlphaDropout` and LeCun-normal weights, which is `nn.init.kaiming_normal_(w, nonlinearity="linear")` (std 1/√fan_in).
+
 ## Use it
 
 PyTorch has every piece in `torch.nn.init` and `torch.nn.functional`. Two conventions to remember: an `nn.Linear(n_in, n_out)` weight has shape (n_out, n_in), so fan-in is `weight.shape[1]`; and the init functions modify the tensor in place (hence the trailing underscore).
@@ -374,3 +473,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Shazeer, N. (2020). GLU variants improve Transformer. arXiv:2002.05202. https://arxiv.org/abs/2002.05202
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 11, "Training Deep Neural Networks".
 - PyTorch documentation: `torch.nn.init`. https://pytorch.org/docs/stable/nn.init.html
+- Misra, D. (2020). Mish: a self regularized non-monotonic activation function. *BMVC 2020*. https://arxiv.org/abs/1908.08681
+- Xu, B., Wang, N., Chen, T., Li, M. (2015). Empirical evaluation of rectified activations in convolutional network (RReLU). arXiv:1505.00853. https://arxiv.org/abs/1505.00853

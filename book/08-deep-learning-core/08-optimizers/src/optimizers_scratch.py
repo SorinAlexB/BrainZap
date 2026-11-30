@@ -1,4 +1,4 @@
-"""SGD, momentum, Nesterov, AdaGrad, RMSprop, Adam and AdamW from scratch (chapter 8.8).
+"""SGD, momentum, Nesterov, AdaGrad, RMSprop, Adam, AdamW, Adamax and NAdam from scratch (chapter 8.8).
 
 Each optimizer holds a list of NumPy parameter arrays and updates them in place
 when `step(grads)` is called with one gradient array per parameter. The update
@@ -125,6 +125,65 @@ class Adam(Optimizer):
             m_hat = m_hat / (1 - self.b1 ** self.t)
             v_hat = v_hat / (1 - self.b2 ** self.t)
         p -= self.lr * m_hat / (np.sqrt(v_hat) + self.eps)
+
+
+class Adamax(Optimizer):
+    """Adam with the second moment replaced by an exponentially weighted infinity norm.
+
+    u <- max(beta2 * u, |g| + eps); step = lr * m / ((1 - beta1^t) * u). u needs no bias
+    correction: a maximum started at 0 is already at the scale of the gradient after one step.
+    """
+
+    def __init__(self, params, lr: float = 2e-3, betas: tuple[float, float] = (0.9, 0.999),
+                 eps: float = 1e-8, weight_decay: float = 0.0):
+        super().__init__(params, lr)
+        self.b1, self.b2 = betas
+        self.eps, self.weight_decay = eps, weight_decay
+        self.m = [np.zeros_like(p) for p in self.params]
+        self.u = [np.zeros_like(p) for p in self.params]
+
+    def _update(self, i, p, g):
+        if self.weight_decay:
+            g = g + self.weight_decay * p
+        self.m[i] = self.b1 * self.m[i] + (1 - self.b1) * g
+        self.u[i] = np.maximum(self.b2 * self.u[i], np.abs(g) + self.eps)
+        p -= self.lr / (1 - self.b1 ** self.t) * self.m[i] / self.u[i]
+
+
+class NAdam(Optimizer):
+    """Adam with Nesterov momentum on the first moment (Dozat 2016), PyTorch's form.
+
+    The momentum coefficient follows a schedule mu_t = beta1 * (1 - 0.5 * 0.96^(t * psi)),
+    psi = momentum_decay. The step combines the current gradient, weighted for the
+    look-ahead, with the momentum buffer evaluated one step ahead (mu_(t+1)).
+    """
+
+    def __init__(self, params, lr: float = 2e-3, betas: tuple[float, float] = (0.9, 0.999),
+                 eps: float = 1e-8, weight_decay: float = 0.0, momentum_decay: float = 4e-3):
+        super().__init__(params, lr)
+        self.b1, self.b2 = betas
+        self.eps, self.weight_decay, self.psi = eps, weight_decay, momentum_decay
+        self.m = [np.zeros_like(p) for p in self.params]
+        self.v = [np.zeros_like(p) for p in self.params]
+        self.mu_product = 1.0
+        self._mu_t = self._mu_next = 0.0
+
+    def step(self, grads):
+        # the schedule is shared by all parameters, so advance it once per step
+        t = self.t + 1
+        self._mu_t = self.b1 * (1 - 0.5 * 0.96 ** (t * self.psi))
+        self._mu_next = self.b1 * (1 - 0.5 * 0.96 ** ((t + 1) * self.psi))
+        self.mu_product *= self._mu_t
+        super().step(grads)
+
+    def _update(self, i, p, g):
+        if self.weight_decay:
+            g = g + self.weight_decay * p
+        self.m[i] = self.b1 * self.m[i] + (1 - self.b1) * g
+        self.v[i] = self.b2 * self.v[i] + (1 - self.b2) * g * g
+        denom = np.sqrt(self.v[i] / (1 - self.b2 ** self.t)) + self.eps
+        p -= self.lr * (1 - self._mu_t) / (1 - self.mu_product) * g / denom
+        p -= self.lr * self._mu_next / (1 - self.mu_product * self._mu_next) * self.m[i] / denom
 
 
 def AdamW(params, lr: float = 1e-3, betas: tuple[float, float] = (0.9, 0.999), eps: float = 1e-8,

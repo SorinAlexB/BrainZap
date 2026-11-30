@@ -88,3 +88,13 @@ def scaling_efficiency(compute_s: float, grad_bytes: float, workers: int, bandwi
 #   dominates: first improve bandwidth (faster network), reduce bytes (bf16 or compressed
 #   gradients, or fewer data-parallel ranks via tensor/pipeline parallelism), or raise the
 #   compute per step (larger micro-batch, gradient accumulation).
+
+
+def checkpoint_plan(n, ratio):
+    """Exercise 6. Peak with k segments = k + ceil(n / k) * ratio (inputs kept + one segment recomputed).
+    For n = 48, ratio = 12: k = 24 gives 24 + 2 * 12 = 48 units (k = 23 gives 23 + 3 * 12 = 59),
+    against 48 * 12 = 576 without checkpointing, 12 times less. Extra compute: one more forward pass,
+    1 / 3 of a step (forward 1 + backward 2 becomes 1 + 1 + 2 = 4 units instead of 3)."""
+    import math
+    best = min(range(1, n + 1), key=lambda k: (k + math.ceil(n / k) * ratio, k))
+    return best, best + math.ceil(n / best) * ratio

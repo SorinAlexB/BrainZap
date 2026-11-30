@@ -68,6 +68,16 @@ L   = (1 / 2B) Σ_k ℓ_k
 
 Each view must pick out its partner among the 2B − 1 other views: a (2B − 1)-way classification whose label comes free. With random features every candidate is about equally likely, so an untrained model scores about ln(2B − 1); for B = 128 that is ln 255 ≈ 5.54. The loss is NT-Xent, SimCLR's variant of the InfoNCE loss ([van den Oord, Li and Vinyals 2018](#references)). The temperature τ (0.2 here) sharpens the softmax. After training, g is discarded and f(x) is the representation; Chen et al. found the layer before the head transfers better than the head's output. What the encoder learns to ignore is decided by the augmentations: if every pair differs by a shift, it learns to be insensitive to shifts. Chapter [12.5](../../12-llms/05-training-embedding-models/README.md) uses the same loss, under the name InfoNCE, to train text embeddings for retrieval.
 
+**Self-distillation without negatives (DINO, [Caron et al. 2021](#references)).** SimCLR needs many negatives. DINO needs none: a **student** network is trained to match the output of a **teacher** network that has the same architecture and whose weights are an exponential moving average (EMA) of the student's, θ_t ← m θ_t + (1 − m) θ_s with m close to 1. Both map an image to a softmax distribution over K "prototypes". The student sees many augmented views of an image, two large **global** crops and several small **local** crops; the teacher sees only the global ones. The loss is the cross-entropy between the teacher's distribution for a global view and the student's for every *other* view, so a local crop must predict what the whole-image view says:
+
+```text
+L = mean over (i, j ≠ i) of  −Σ_k p_t^(i)[k] log p_s^(j)[k],     p_t = softmax((t − c) / τ_t),  p_s = softmax(s / τ_s)
+```
+
+Nothing in this loss prevents the trivial solution in which every image gets the same output. Two cheap devices prevent the two kinds of collapse. **Centering** subtracts a running mean c of the teacher's logits (c ← μ c + (1 − μ) mean(t)), which stops any one prototype from dominating for all images but pushes towards the *uniform* distribution. **Sharpening**, a low teacher temperature τ_t (0.04 here against the student's 0.1), pushes the other way, towards one-hot outputs. Each one alone collapses; together they balance. A good diagnostic is the entropy of the batch-averaged teacher distribution: near ln K when many prototypes are used, near 0 when one dominates; compare it with the mean per-image entropy: a healthy model has a sharp output per image (low) and a spread-out average (high).
+
+**Masked autoencoders (MAE, [He et al. 2022](#references)).** Split an image into patches, hide most of them (75%), encode only the *visible* patches, and train a light decoder to reconstruct the pixels of the hidden ones from the encoded visible tokens plus a learned *mask token* at each hidden position. The loss is the mean squared error on the **masked patches only**: the visible ones are given. Because the encoder sees only a quarter of the patches, pretraining is cheap, and because most of the image is missing the task cannot be solved by copying neighbours: the model has to learn what objects look like.
+
 ## Build it
 
 The code is in [`src/embeddings_repr.py`](src/embeddings_repr.py).
@@ -77,6 +87,7 @@ The code is in [`src/embeddings_repr.py`](src/embeddings_repr.py).
 ```python
 import numpy as np
 import torch
+torch.set_num_threads(1)   # one thread keeps the trained numbers identical across machines
 from torch import nn
 from embeddings_repr import one_hot, embed_lookup, embed_lookup_grad
 
@@ -234,6 +245,115 @@ The first epoch's loss, 5.45, is close to the ln 255 of a model that cannot tell
 
 At scale the same recipe is competitive with supervised training: [Chen et al. (2020)](#references) report a linear probe on SimCLR features of a wide ResNet-50 matching a supervised ResNet-50 on ImageNet (76.5% top-1). The lesson from the table carries over: **the augmentations define what the representation ignores**, so choose them to match the changes your task must be robust to.
 
+### Step 6: DINO, and why it needs centering
+
+`train_dino` trains a student and an EMA teacher (m = 0.996) with the same architecture: the Step 5 encoder plus a small head whose output is the cosine similarity to 64 learned prototypes. Per batch the student sees 2 global views (the Step 5 augmentation) and 4 local views (a random 5×5 window of an augmented image, resized back to 8×8); the teacher sees the two global views. 30 epochs, no labels. We run it with centering and without it, tracking the two entropies of the teacher's output distribution (ln 64 = 4.16 is the maximum):
+
+```python
+from dino_mae import train_dino, local_crop, ema_update, dino_loss
+
+print(f"{'':>13} {'epoch':>5} {'mean per-image entropy':>23} {'entropy of the average':>23}")
+dino = {}
+for centering in (True, False):
+    student, teacher, hist = train_dino(X_pool, epochs=30, use_centering=centering)
+    dino[centering] = student.eval()
+    for e in (0, 9, 29):
+        print(f"{'centering' if centering else 'no centering':>13} {e + 1:>5} {hist[e]['per_image_entropy']:>23.2f} {hist[e]['mean_entropy']:>23.2f}")
+```
+
+Expected output:
+
+```text
+              epoch  mean per-image entropy  entropy of the average
+    centering     1                    1.32                    3.73
+    centering    10                    1.76                    3.94
+    centering    30                    2.94                    4.06
+ no centering     1                    1.21                    3.48
+ no centering    10                    1.38                    3.06
+ no centering    30                    1.09                    1.55
+```
+
+Without centering the entropy of the average distribution falls (3.5 to 1.5): a few prototypes take over and every image is assigned to one of them; trained longer it reaches 0 (every image gets the same one-hot output). With centering the average stays high (3.7 to 4.1) and the per-image entropy is lower than it, which is the healthy pattern: each image is peaked, the dataset is spread over many prototypes. Even so, the per-image entropy drifts upward over training, a hint that on a dataset this small the balance is delicate. Now the linear probes of Step 5 on the DINO encoders, with SimCLR from Step 5 beside them:
+
+```python
+reps["DINO (centering)"] = lambda A: encode(dino[True].encoder, A)
+reps["DINO (no centering)"] = lambda A: encode(dino[False].encoder, A)
+print("labels/class  representation        test   test shifted")
+for k in (1, 10, 100):
+    tr = few_labels(y_pool, k)
+    for name in ("contrastive", "DINO (centering)", "DINO (no centering)"):
+        f = reps[name]
+        clean = linear_probe(f(X_pool[tr]), y_pool[tr], f(X_test), y_test)
+        moved = linear_probe(f(X_pool[tr]), y_pool[tr], f(X_shift), y_test)
+        print(f"{k:12d}  {name:19s}  {clean:.3f}  {moved:.3f}")
+```
+
+Expected output:
+
+```text
+labels/class  representation        test   test shifted
+           1  contrastive          0.557  0.500
+           1  DINO (centering)     0.417  0.169
+           1  DINO (no centering)  0.381  0.113
+          10  contrastive          0.852  0.670
+          10  DINO (centering)     0.681  0.293
+          10  DINO (no centering)  0.728  0.220
+         100  contrastive          0.911  0.770
+         100  DINO (centering)     0.854  0.311
+         100  DINO (no centering)  0.870  0.280
+```
+
+On this problem DINO is behind SimCLR on both columns, and the no-centering encoder, despite its collapsing teacher, probes about as well as the centered one: the encoder only has to keep images apart for the probe to work, and the collapse here is partial. We should not oversell DINO from this table: it was designed for large Vision Transformers and millions of images, where its features also carry object segmentation. What the experiment shows well is the mechanism: a loss with no negatives needs centering to keep the prototypes in use.
+
+### Step 7: a masked autoencoder
+
+`random_patch_mask(n, ratio, gen, batch)` hides exactly round(ratio · n) patches per image, chosen uniformly (the ranks of random noise). The 8×8 digits are cut into sixteen 2×2 patches, so 75% masking hides 12 and shows 4:
+
+```python
+from dino_mae import random_patch_mask, patchify, train_mae, mae_features, TinyMAE
+
+gen = torch.Generator().manual_seed(0)
+mask = random_patch_mask(16, 0.75, gen, batch=1)[0]
+print("hidden patches:", int(mask.sum()), "of 16 | visible fraction:", float((~mask).float().mean()))
+grid = np.where(mask.view(4, 4).numpy(), ".", "#")
+print("\n".join(" ".join(r) for r in grid), "   (# visible, . hidden)")
+```
+
+Expected output:
+
+```text
+hidden patches: 12 of 16 | visible fraction: 0.25
+. # . .
+. # . #
+. # . .
+. . . .    (# visible, . hidden)
+```
+
+`TinyMAE` embeds each visible patch, adds a position embedding and runs a two-layer Transformer encoder over the **four visible tokens only**; the decoder gets those encodings, a learned mask token at the twelve hidden positions, and one more Transformer layer, and predicts all 64 pixels. Train for 40 epochs on the unlabeled pool (a few seconds) and compare the loss on masked patches of the test images with the trivial predictor "every hidden pixel equals the mean pixel":
+
+```python
+mae, history = train_mae(X_pool, epochs=40)
+xt = torch.tensor(X_test)
+test_mask = random_patch_mask(16, 0.75, torch.Generator().manual_seed(1), len(xt))
+_, _, loss = mae.eval()(xt, test_mask)
+baseline = ((patchify(xt) - patchify(torch.tensor(X_pool)).mean()) ** 2)[test_mask].mean().item()
+print(f"masked-patch MSE: epoch 1 {history[0]:.4f}, epoch 40 {history[-1]:.4f} | test {loss.item():.4f} | mean-pixel predictor {baseline:.4f}")
+reps["MAE encoder"] = lambda A: mae_features(mae, A)
+tr = few_labels(y_pool, 10)
+f = reps["MAE encoder"]
+print(f"linear probe, 10 labels per class: MAE {linear_probe(f(X_pool[tr]), y_pool[tr], f(X_test), y_test):.3f} "
+      f"(SimCLR {linear_probe(reps['contrastive'](X_pool[tr]), y_pool[tr], reps['contrastive'](X_test), y_test):.3f}, raw pixels {linear_probe(X_pool[tr], y_pool[tr], X_test, y_test):.3f})")
+```
+
+Expected output:
+
+```text
+masked-patch MSE: epoch 1 0.1764, epoch 40 0.0725 | test 0.0734 | mean-pixel predictor 0.1414
+linear probe, 10 labels per class: MAE 0.369 (SimCLR 0.852, raw pixels 0.906)
+```
+
+The masked MSE falls to half the mean-pixel baseline, so the model has learned something about what digits look like. The mean of the encoder's tokens is a weak feature for a *linear* probe (0.37 with 10 labels against 0.85 for SimCLR): MAE features are known to need fine-tuning, or a non-linear probe, to show their quality, and a pooled mean of four-token encodings on 8×8 images is a poor test. The point of the MAE here is the data-efficient pretext task: because the encoder only processes 25% of the patches, its cost is a fraction of a full encoder's.
+
 ## Use it
 
 PyTorch's `nn.Embedding` is the table of Step 1. Three options matter in practice:
@@ -299,3 +419,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Eckart, C., Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika*, 1(3), 211-218. https://doi.org/10.1007/BF02288367
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*, O'Reilly. Chapter 2, "Tokens and Embeddings".
 - PyTorch documentation: `torch.nn.Embedding`, `torch.nn.EmbeddingBag`. https://pytorch.org/docs/stable/generated/torch.nn.Embedding.html
+- Caron, M., Touvron, H., Misra, I., Jégou, H., Mairal, J., Bojanowski, P., Joulin, A. (2021). Emerging properties in self-supervised vision transformers. *ICCV 2021*, 9650–9660. https://arxiv.org/abs/2104.14294
+- He, K., Chen, X., Xie, S., Li, Y., Dollár, P., Girshick, R. (2022). Masked autoencoders are scalable vision learners. *CVPR 2022*, 16000–16009. https://arxiv.org/abs/2111.06377
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 18, "Autoencoders, GANs, and Diffusion Models" (self-supervised learning).

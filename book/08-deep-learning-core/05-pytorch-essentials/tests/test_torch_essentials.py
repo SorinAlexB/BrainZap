@@ -102,3 +102,108 @@ def test_fit_keep_best():
     best = min(h["val_loss"] for h in hist)
     assert hist[best_epoch - 1]["val_loss"] == best
     assert evaluate(m, va, nn.CrossEntropyLoss())[0] == pytest.approx(best, abs=1e-6)
+
+
+# ---------- wide & deep, multiple heads, image pipeline ----------
+
+def test_wide_deep_forward_shape_contract():
+    from wide_deep_torch import DeepOnly, WideDeep, WideOnly
+    xw, xd = torch.randn(9, 3), torch.randn(9, 4)
+    assert WideDeep(3, 4)(xw, xd).shape == (9,)
+    assert WideDeep(5, 5)(torch.randn(9, 5)).shape == (9,)             # one input feeds both paths
+    assert WideOnly(3)(xw).shape == DeepOnly(4)(xw, xd).shape == (9,)
+    m = WideDeep(3, 4, hidden=8)
+    assert m.out.in_features == 3 + 8                                   # the wide input is concatenated, not summed
+
+
+def test_wide_path_skips_the_hidden_layers():
+    from wide_deep_torch import WideDeep
+    m = WideDeep(3, 4, hidden=8)
+    xw = torch.randn(5, 3, requires_grad=True)
+    m(xw, torch.randn(5, 4)).sum().backward()
+    # the gradient w.r.t. the wide input includes the direct linear path: out.weight[:, :3]
+    assert xw.grad is not None and torch.count_nonzero(xw.grad) > 0
+    m.out.weight.data[:, 3:] = 0.0                                      # cut the deep path: output is linear in x_wide
+    xw2 = torch.randn(5, 3)
+    expected = xw2 @ m.out.weight[0, :3] + m.out.bias
+    assert torch.allclose(m(xw2, torch.randn(5, 4)), expected, atol=1e-6)
+
+
+def test_two_input_dataset_batches_as_nested_tuple():
+    from torch.utils.data import DataLoader
+    from wide_deep_torch import TwoInputDataset, make_wide_deep_data
+    d = make_wide_deep_data(50, 0)
+    ds = TwoInputDataset(d["X"], d["y"], range(3), range(3, 7))
+    (xw, xd), y = next(iter(DataLoader(ds, batch_size=8)))
+    assert xw.shape == (8, 3) and xd.shape == (8, 4) and y.shape == (8,)
+
+
+def test_weighted_loss_gradient_is_weighted_sum_of_gradients():
+    from wide_deep_torch import MultiHeadNet, weighted_loss
+    torch.manual_seed(0)
+    net = MultiHeadNet(6, 8, aux_outputs=1)
+    x, y, ya = torch.randn(10, 6), torch.randn(10), torch.randn(10)
+    params = list(net.parameters())
+
+    def grads(loss_fn):
+        out, aux = net(x)
+        return torch.autograd.grad(loss_fn(out, aux), params, allow_unused=True)
+
+    mse = torch.nn.functional.mse_loss
+    g_main = grads(lambda o, a: mse(o, y))
+    g_aux = grads(lambda o, a: mse(a.squeeze(1), ya))
+    g_both = grads(lambda o, a: weighted_loss([mse(o, y), mse(a.squeeze(1), ya)], [0.9, 0.1]))
+    for gm, ga, gb in zip(g_main, g_aux, g_both):
+        zero = torch.zeros_like(gb)
+        expected = 0.9 * (zero if gm is None else gm) + 0.1 * (zero if ga is None else ga)
+        assert torch.allclose(gb, expected, atol=1e-6)
+    out, aux = net(x)
+    assert out.shape == (10,) and aux.shape == (10, 1)
+
+
+def test_auxiliary_labels_on_more_rows_help_the_main_head():
+    from wide_deep_torch import make_wide_deep_data, train_heads
+    d = make_wide_deep_data(2500, 0, n_noise=5, label_noise=0.5)
+    X = torch.tensor(d["X"], dtype=torch.float32)
+    y, ya, lab = (torch.tensor(d["y"], dtype=torch.float32), torch.tensor(d["y_aux"], dtype=torch.float32),
+                  torch.tensor(d["label"]))
+
+    def err(kind, n_aux):
+        e = []
+        for s in range(3):
+            net = train_heads(X, y, ya, lab, 100, n_aux, kind, 0.1, s, epochs=250)
+            with torch.no_grad():
+                e.append(float(torch.nn.functional.mse_loss(net(X[2000:])[0], y[2000:])))
+        return np.mean(e)
+
+    assert err("reg", 2000) < 0.8 * err("none", 100)
+
+
+def test_image_pipeline_statistics_split_and_augmentation_mode():
+    from sklearn.datasets import load_digits
+    from image_pipeline import Compose, ImageDataset, Normalize, RandomShift, ToFloat, split_indices
+    d = load_digits()
+    imgs, y = torch.tensor(d.images.astype(np.int64)), d.target
+    a, b = split_indices(len(y), seed=3), split_indices(len(y), seed=3)
+    assert all((u == v).all() for u, v in zip(a, b)) and sum(len(u) for u in a) == len(y)
+    assert not (split_indices(len(y), seed=4)[0] == a[0]).all()
+    assert len(set(a[0]) & set(a[1])) == 0 and len(set(a[0]) & set(a[2])) == 0
+    to_float = ToFloat(16.0)
+    px = torch.stack([to_float(imgs[i]) for i in a[0]])
+    mean, std = float(px.mean()), float(px.std())
+    plain = ImageDataset(imgs[a[0]], y[a[0]], Compose([to_float, Normalize(mean, std)]))
+    X = torch.stack([plain[i][0] for i in range(len(plain))])
+    assert abs(float(X.mean())) < 1e-5 and abs(float(X.std()) - 1) < 1e-5 and X.shape[1:] == (1, 8, 8)
+    shift = RandomShift(1, generator=torch.Generator().manual_seed(0))
+    ds = ImageDataset(imgs[a[0]], y[a[0]], Compose([to_float, Normalize(mean, std)]), [shift], train=True)
+    assert len({tuple(ds[0][0].flatten().tolist()) for _ in range(40)}) > 3          # varies in training mode
+    ds.train = False
+    assert all(torch.equal(ds[0][0], plain[0][0]) for _ in range(5))                  # identical in eval mode
+
+
+def test_random_shift_moves_pixels_and_fills_border():
+    from image_pipeline import RandomShift
+    x = torch.arange(16.0).reshape(1, 4, 4)
+    out = RandomShift(1, fill=-1.0, generator=torch.Generator().manual_seed(5))(x)
+    assert out.shape == x.shape
+    assert set(out.flatten().tolist()) <= set(x.flatten().tolist()) | {-1.0}

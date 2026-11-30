@@ -190,3 +190,37 @@ def test_exercise5_umap_fuzzy_graph(roll):
     np.fill_diagonal(D, np.inf)
     nn = D.argmin(axis=1)
     assert np.allclose(W[np.arange(120), nn], 1.0)
+
+
+# ---------- locally linear embedding ----------
+
+def test_lle_weights_sum_to_one_and_reconstruct_a_plane_exactly():
+    from lle_scratch import reconstruction_weights
+    rng = np.random.default_rng(0)
+    X = np.column_stack([rng.normal(size=(80, 2)), np.zeros(80)])           # a flat sheet inside 3-D
+    W = reconstruction_weights(X, 6, reg=1e-9)
+    assert np.allclose(W.sum(axis=1), 1.0)
+    assert (np.count_nonzero(W, axis=1) <= 6).all()
+    assert np.allclose(W @ X, X, atol=1e-4)                                  # affine hull of neighbours contains x
+
+
+def test_lle_matches_sklearn_standard_lle():
+    from sklearn.datasets import make_swiss_roll
+    from sklearn.manifold import LocallyLinearEmbedding
+    from lle_scratch import lle
+    X, _ = make_swiss_roll(300, random_state=0)
+    ours = lle(X, 12, 2)
+    ref = LocallyLinearEmbedding(n_neighbors=12, n_components=2, method="standard", eigen_solver="dense").fit_transform(X)
+    for j in range(2):
+        assert abs(np.corrcoef(ours[:, j], ref[:, j])[0, 1]) > 0.99
+
+
+def test_lle_embedding_is_centered_orthonormal_and_unrolls_the_roll_at_small_k():
+    from sklearn.datasets import make_swiss_roll
+    from isomap_scratch import spearman
+    from lle_scratch import lle
+    X, t = make_swiss_roll(600, random_state=0)
+    Y = lle(X, 8, 2)
+    assert np.allclose(Y.mean(axis=0), 0.0, atol=1e-8)                       # orthogonal to the skipped constant vector
+    assert np.allclose(Y.T @ Y, np.eye(2), atol=1e-8)
+    assert max(abs(spearman(Y[:, 0], t)), abs(spearman(Y[:, 1], t))) > 0.95

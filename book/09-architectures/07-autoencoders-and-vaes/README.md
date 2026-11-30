@@ -107,6 +107,14 @@ There is an older estimator that works for any distribution, even a discrete one
 
 Both are unbiased; the first is about 7 times less noisy at μ = 1.
 
+### Autoencoder variants
+
+Several tricks change what an autoencoder is forced to learn. **Tied weights** set the decoder weight to the transpose of the encoder weight, W_dec = W_encᵀ: one matrix used twice, about half the parameters, and a regularizer. **Greedy layer-wise training** builds a deep encoder one layer at a time: train a 64 → 32 → 64 autoencoder, freeze it, train a 32 → 16 → 32 autoencoder on its codes, and stack the encoders; it was the way to train deep networks before good initialization and normalization ([Hinton and Salakhutdinov 2006](#references)), and unsupervised pretraining on plentiful unlabeled data followed by fine-tuning on few labels is the idea behind much of modern representation learning ([9.6](../06-embeddings-and-representation-learning/README.md)). A **convolutional autoencoder** uses Conv2d with stride 2 to downsample, where each layer's output length is ⌊(n + 2p − k)/s⌋ + 1, and ConvTranspose2d to upsample, with output length (n − 1)s − 2p + k + output_padding. A **denoising autoencoder** ([Vincent et al. 2008](#references)) corrupts the input (Gaussian noise, or dropping pixels) and is trained to reconstruct the *clean* image, so it cannot learn the identity and must learn what digits look like. A **sparse autoencoder** uses more hidden units than inputs but penalizes activity: with sigmoid units and target mean activation ρ, the penalty Σ_j KL(ρ ‖ ρ̂_j) = Σ_j [ρ log(ρ/ρ̂_j) + (1 − ρ) log((1 − ρ)/(1 − ρ̂_j))], where ρ̂_j is unit j's mean activation over the batch, pushes ρ̂_j towards ρ. The same idea with an ℓ1 penalty on the hidden units is used to find features inside language models ([16.4](../../16-safety-ethics-law/04-mechanistic-interpretability/README.md)).
+
+### Discrete latent variables
+
+Some data are naturally discrete (words, choices), and discrete codes are also convenient: a sequence of integers can be modelled by a Transformer. The difficulty is that sampling a category is not differentiable. The **Gumbel-max trick**: adding independent Gumbel noise g_k = −log(−log u_k), u_k ~ U(0, 1), to the logits and taking the argmax gives a sample from softmax(logits). Replacing the argmax by a softmax with temperature τ, y = softmax((logits + g)/τ), gives the differentiable **Gumbel-softmax** (concrete) relaxation: as τ → 0 it approaches a one-hot sample, as τ grows it flattens. The **straight-through estimator** uses the hard one-hot in the forward pass and the gradient of the soft sample in the backward pass: y_hard = one_hot + (y − sg(y)). A **VQ-VAE** ([van den Oord et al. 2017](#references)) avoids sampling: an encoder outputs vectors z, each is replaced by the nearest of K learned codebook vectors e_k, and the decoder works from the e's. The argmin is not differentiable either, so the gradient is copied straight through: q = z + sg(e − z), whose value is e and whose gradient with respect to z is the identity. Two extra loss terms train the codebook and the encoder: ‖sg(z) − e‖² moves the code to the encoder outputs assigned to it, and β‖z − sg(e)‖² (commitment, β = 0.25) keeps the encoder output close to its code. An image becomes a short grid of integers, which a Transformer ([9.5](../05-transformer-from-scratch/README.md)) can model one token at a time: the idea behind the original DALL-E and many latent image and audio models.
+
 ## Build it
 
 The code lives in [`src/autoencoders_vae.py`](src/autoencoders_vae.py). Each step uses it; the key functions are short enough to read in the file.
@@ -310,6 +318,241 @@ classes of the VAE samples: [ 98  98 112  93  83 130  95  75 139  77]
 
 Prior samples of the σ = 0.25 VAE are almost as close to the training digits as real held-out digits are (1.26 against 1.08, and 3.56 for noise), the judge is more confident on them than on noise but less than on real digits (they are blurry), and every class appears. As σ grows the model stops paying for detail: the KL falls, latent dimensions switch off, and reconstructions get worse. At the extreme the encoder ignores x altogether and outputs the prior for every image; the decoder then produces one blurry average digit. This failure is called **posterior collapse**. Small σ goes the other way: better reconstructions, paid for with a larger KL, meaning more nats of information about each image kept in the code. Choosing σ (equivalently, the weight β on the KL in a β-VAE, [Higgins et al. 2017](#references)) is the central tuning decision. Here the numbers say where the trade lies on this dataset; they would differ on another.
 
+### Step 7: tied weights, denoising, convolutions and sparsity
+
+All in `ae_variants.py`. First tied against untied weights (64 → 32 ReLU units → 64), by parameter count and test MSE, with a check that the tied decoder really uses the encoder's matrix; then a denoising autoencoder against a plain one, tested on corrupted test images (Gaussian noise σ = 0.3, or 30% of pixels dropped); then the shape arithmetic of a convolutional autoencoder; and last a sparse autoencoder with ρ = 0.05.
+
+```python
+from ae_variants import (TiedAutoencoder, fit_reconstruction, n_params, ConvAutoencoder, fit_conv, conv_out,
+                         conv_transpose_out, gaussian_noise, dropout_noise, SparseAutoencoder, sparse_loss)
+
+mse = lambda model, X: F.mse_loss(model(torch.as_tensor(X)), torch.as_tensor(X)).item()
+for tied in (False, True):
+    ae = fit_reconstruction(TiedAutoencoder(64, 32, tied=tied), Xtr)
+    print(f"{'tied  ' if tied else 'untied'}: {n_params(ae):>5} parameters, test MSE {mse(ae, Xte):.4f}")
+tied_ae = ae
+print("tied decoder is the encoder matrix transposed:",
+      torch.allclose(tied_ae.decode(torch.eye(32)) - tied_ae.dec_bias, tied_ae.enc.weight), "| one weight Parameter:",
+      sum(p.dim() == 2 for p in tied_ae.parameters()) == 1)
+
+plain = fit_reconstruction(TiedAutoencoder(64, 32, tied=False), Xtr)
+print(f"{'':>26} {'clean test':>10} {'Gaussian noise':>15} {'dropped pixels':>15}")
+noisy = {"Gaussian noise": gaussian_noise(torch.as_tensor(Xte), torch.Generator().manual_seed(5)),
+         "dropped pixels": dropout_noise(torch.as_tensor(Xte), torch.Generator().manual_seed(5))}
+rows = {"plain autoencoder": plain,
+        "denoising (Gaussian)": fit_reconstruction(TiedAutoencoder(64, 32, tied=False), Xtr, corrupt=gaussian_noise),
+        "denoising (dropout)": fit_reconstruction(TiedAutoencoder(64, 32, tied=False), Xtr, corrupt=dropout_noise)}
+print(f"{'input itself':>26} {0.0:>10.4f} " + " ".join(f"{F.mse_loss(v, torch.as_tensor(Xte)).item():>15.4f}" for v in noisy.values()))
+for name, m in rows.items():
+    with torch.no_grad():
+        errs = [F.mse_loss(m(v), torch.as_tensor(Xte)).item() for v in noisy.values()]
+    print(f"{name:>26} {mse(m, Xte):>10.4f} " + " ".join(f"{e:>15.4f}" for e in errs))
+```
+
+Expected output:
+
+```text
+untied:  4192 parameters, test MSE 0.0050
+tied  :  2144 parameters, test MSE 0.0031
+tied decoder is the encoder matrix transposed: True | one weight Parameter: True
+                           clean test  Gaussian noise  dropped pixels
+              input itself     0.0000          0.0901          0.0682
+         plain autoencoder     0.0073          0.0396          0.0501
+      denoising (Gaussian)     0.0134          0.0244          0.0373
+       denoising (dropout)     0.0197          0.0825          0.0271
+```
+
+The tied model has half the parameters and, here, even a lower error (a regularizer helps a model this over-parameterized). Corruption is the point of the denoising models: on the kind of noise they were trained on they cut the error to 54 to 62% of the plain model's (0.0244 against 0.0396 for Gaussian noise, 0.0271 against 0.0501 for dropped pixels), and they pay for it on clean inputs, where the plain model is better. A model trained against one corruption does not transfer to the other (the dropout-trained one is worse than plain on Gaussian noise). Now the shapes of the convolutional autoencoder, computed by the formulas and read off the model, and its size:
+
+```python
+size = 8
+for name, (k, s, p, op) in {"conv 1": (3, 2, 1, None), "conv 2": (3, 2, 1, None), "transposed 1": (3, 2, 1, 1), "transposed 2": (3, 2, 1, 1)}.items():
+    new = conv_out(size, k, s, p) if op is None else conv_transpose_out(size, k, s, p, op)
+    print(f"{name:>12}: {size} -> {new}")
+    size = new
+cae = fit_conv(ConvAutoencoder(), Xtr)
+Xte_img = torch.as_tensor(Xte).view(-1, 1, 8, 8)
+with torch.no_grad():
+    print("code shape", tuple(cae.enc(Xte_img[:1]).shape), "= 64 numbers | parameters", n_params(cae),
+          "| test MSE", f"{F.mse_loss(cae(Xte_img), Xte_img).item():.4f}")
+
+for weight in (0.0, 0.1):
+    sp = SparseAutoencoder(64, 64)
+    fit_reconstruction(sp, Xtr, forward=lambda m, xin, x: sparse_loss(m, xin, x, rho=0.05, weight=weight))
+    with torch.no_grad():
+        act = sp.activations(torch.as_tensor(Xte))
+    print(f"sparsity weight {weight}: test MSE {mse(sp, Xte):.4f}, mean activation {act.mean():.3f}, "
+          f"units with mean activation > 0.2: {int((act.mean(0) > 0.2).sum())} of 64")
+```
+
+Expected output:
+
+```text
+      conv 1: 8 -> 4
+      conv 2: 4 -> 2
+transposed 1: 2 -> 4
+transposed 2: 4 -> 8
+code shape (1, 16, 2, 2) = 64 numbers | parameters 2481 | test MSE 0.0068
+sparsity weight 0.0: test MSE 0.0023, mean activation 0.513, units with mean activation > 0.2: 64 of 64
+sparsity weight 0.1: test MSE 0.0347, mean activation 0.053, units with mean activation > 0.2: 0 of 64
+```
+
+The two conv layers shrink 8 × 8 to 2 × 2 with 16 channels (64 numbers, the same size as the input, so this is a wide code rather than a compressed one); the transposed layers undo the shape exactly. The sparse penalty pulls the mean activation from about 0.5 to the target 0.05, at the price of a higher reconstruction error. Sparsity is a different bottleneck from a narrow code: many units, few active at once.
+
+### Step 8: greedy layer-wise training and unsupervised pretraining
+
+`greedy_stack` follows the layer-wise recipe for layer sizes 64 → 128 → 64 → 32: train the autoencoder 64 → 128 → 64, freeze it and encode the data, train 128 → 64 → 128 on those codes, then 64 → 32 → 64, and stack the three encoders. All of it uses the 1,257 unlabeled training images. We then fine-tune the stacked encoder plus a linear head on only 50 labels (5 per class), against the same architecture trained from random initialization on the same 50 labels, over three random label subsets:
+
+```python
+import copy
+from ae_variants import greedy_stack, train_classifier, accuracy, labelled_subset
+from torch import nn
+
+sizes = (64, 128, 64, 32)
+scores = {"pretrained": [], "from scratch": []}
+for seed in range(3):
+    idx = labelled_subset(ytr, 5, seed)
+    stack = greedy_stack(Xtr, sizes=sizes, epochs=100, seed=seed)
+    scores["pretrained"].append(accuracy(train_classifier(stack, Xtr[idx], ytr[idx], lr=3e-3, seed=seed), Xte, yte))
+    torch.manual_seed(seed)
+    scratch = nn.Sequential(*[l for a, b in zip(sizes[:-1], sizes[1:]) for l in (nn.Linear(a, b), nn.ReLU())])
+    scores["from scratch"].append(accuracy(train_classifier(scratch, Xtr[idx], ytr[idx], lr=3e-3, seed=seed), Xte, yte))
+for name, s in scores.items():
+    print(f"{name:>13}: test accuracy per subset {np.round(s, 3)}, mean {np.mean(s):.3f}")
+```
+
+Expected output:
+
+```text
+   pretrained: test accuracy per subset [0.806 0.778 0.781], mean 0.788
+ from scratch: test accuracy per subset [0.759 0.778 0.783], mean 0.773
+```
+
+The pretrained network is ahead by about 1.5 points, which is inside the spread between label subsets (several points): on this dataset unsupervised pretraining gives **no reliable gain** at 50 labels. We tried other learning rates, weight decays and depths; none gave a consistent win. The reason is that the digits are small, clean and already almost linearly separable in pixel space, so there is little for a pixel-reconstruction objective to add; pretraining shines when raw inputs are high-dimensional and unlabeled data far outnumber labels, as with the language-model and self-supervised pretraining of [9.6](../06-embeddings-and-representation-learning/README.md) and [Part 12](../../12-llms/01-language-modeling/README.md).
+
+### Step 9: anomaly detection by reconstruction error
+
+Train a model only on "normal" data, then call an input anomalous if it is reconstructed badly. Here the normal class is one digit (we average over each of the ten digits in turn): the models see 70% of that class (about 125 images); the test set is the remaining 30% of the class plus 100 random images of the other nine digits, so it is about two thirds anomalies. We compare an autoencoder with an 8-unit code, PCA with 8 components (score = squared distance to the principal subspace) and an isolation forest ([6.17](../../06-classical-ml/17-anomaly-detection/README.md)), by ROC-AUC and average precision (anomalies are the positive class), averaged over the ten choices of normal class:
+
+```python
+from ae_anomaly import compare_detectors, threshold_from_training, pca_fit, pca_scores, pca_scores_by_reconstruction, one_class_split
+
+results = {}
+for normal in range(10):
+    r, *_ = compare_detectors(normal, seed=0)
+    for name, v in r.items():
+        results.setdefault(name, []).append(v)
+print(f"{'detector':>17} {'ROC-AUC':>8} {'avg precision':>14}")
+for name, v in results.items():
+    print(f"{name:>17} {np.mean([a for a, _ in v]):>8.3f} {np.mean([b for _, b in v]):>14.3f}")
+
+r, scores, train_scores, y_te = compare_detectors(3, seed=0)
+th = threshold_from_training(train_scores["autoencoder"], 95)
+flagged = scores["autoencoder"] > th
+print(f"normal digit 3, threshold = 95th percentile of the training scores = {th:.3f}: "
+      f"{flagged[y_te == 0].mean():.1%} of held-out normal images flagged, {flagged[y_te == 1].mean():.1%} of anomalies caught")
+X_tr3, X_te3, _ = one_class_split(3, 0)
+mean, V = pca_fit(X_tr3, 8)
+print("PCA score equals the squared reconstruction error:", np.allclose(pca_scores(X_te3, mean, V), pca_scores_by_reconstruction(X_te3, mean, V)))
+```
+
+Expected output:
+
+```text
+         detector  ROC-AUC  avg precision
+      autoencoder    0.986          0.992
+              PCA    0.996          0.998
+ isolation forest    0.980          0.990
+normal digit 3, threshold = 95th percentile of the training scores = 3.117: 12.7% of held-out normal images flagged, 93.0% of anomalies caught
+PCA score equals the squared reconstruction error: True
+```
+
+All three detectors are excellent on this easy problem, and the simplest wins: PCA is at least as good as the autoencoder, which is expected because the autoencoder (trained on about 125 images) is a more flexible model fitted to very little data. Use a nonlinear autoencoder when the normal data lie on a curved surface that a linear subspace misses and there are enough examples to fit it. The threshold rule needs no anomalies at all: a score above the 95th percentile of the normal training scores is flagged, which flags about 5% of the normal *training* images by construction; held-out normal images are reconstructed a little worse than the ones the model was fitted to, so more of them are flagged (12.7% here). Choose the percentile on a held-out normal set if the false-alarm rate matters.
+
+### Step 10: sampling discrete variables
+
+`gumbel_max` samples categories as argmax(logits + Gumbel noise). We check against the softmax probabilities with a chi-square test on 100,000 draws, then look at the Gumbel-softmax relaxation at different temperatures and at the straight-through gradient:
+
+```python
+from scipy.stats import chisquare
+from discrete_latents import gumbel_max, gumbel_softmax
+
+probs = torch.tensor([0.1, 0.2, 0.3, 0.4])
+gen = torch.Generator().manual_seed(0)
+draws = gumbel_max(torch.log(probs).expand(100_000, 4), gen)
+counts = np.bincount(draws.numpy(), minlength=4)
+stat, pval = chisquare(counts, np.array([0.1, 0.2, 0.3, 0.4]) * 100_000)
+print("counts:", counts.tolist(), "| expected:", (probs * 100_000).int().tolist(), f"| chi-square p-value {pval:.2f}")
+
+logits = torch.log(probs)
+for tau in (5.0, 1.0, 0.1):
+    ys = gumbel_softmax(logits.expand(5000, 4), tau, gen=gen)
+    print(f"tau {tau:>4}: mean of the sample {np.round(ys.mean(0).numpy(), 3)}, mean max entry {ys.max(1).values.mean():.3f}")
+
+logits = torch.tensor([[1.0, 0.0, -1.0]], requires_grad=True)
+y_hard = gumbel_softmax(logits, tau=1.0, hard=True, gen=torch.Generator().manual_seed(3))
+weights = torch.tensor([[1.0, 2.0, 3.0]])
+(y_hard * weights).sum().backward()
+soft = torch.Generator().manual_seed(3)
+l2 = logits.detach().clone().requires_grad_(True)
+(gumbel_softmax(l2, tau=1.0, gen=soft) * weights).sum().backward()
+print("hard sample:", y_hard.detach().tolist(), "| gradient with straight-through equals the soft sample's gradient:",
+      bool(torch.allclose(logits.grad, l2.grad)))
+```
+
+Expected output:
+
+```text
+counts: [9904, 20131, 30076, 39889] | expected: [10000, 20000, 30000, 40000] | chi-square p-value 0.52
+tau  5.0: mean of the sample [0.213 0.245 0.262 0.28 ], mean max entry 0.331
+tau  1.0: mean of the sample [0.134 0.221 0.291 0.354], mean max entry 0.613
+tau  0.1: mean of the sample [0.106 0.202 0.302 0.39 ], mean max entry 0.953
+hard sample: [[1.0, 0.0, 0.0]] | gradient with straight-through equals the soft sample's gradient: True
+```
+
+The frequencies match the probabilities (p-value well above 0.05). As τ grows the relaxed sample flattens (each entry tends to 1/4, the largest entry shrinks); as τ falls it approaches a one-hot vector whose mean is the probability vector. The straight-through sample is exactly one-hot, but its gradient is the soft sample's, which makes discrete choices trainable at the cost of a biased gradient estimate.
+
+### Step 11: a tiny VQ-VAE
+
+Each digit is cut into its four 4 × 4 quadrants, and each quadrant becomes one token: an encoder maps it to an 8-dimensional vector, which is replaced by the nearest of K codebook vectors, and the decoder reconstructs the quadrant from the code. First the quantization on a toy codebook, including the straight-through gradient, then the trained VQ-VAE for three codebook sizes:
+
+```python
+from discrete_latents import VectorQuantizer, train_vqvae, codebook_usage
+
+vq = VectorQuantizer(4, 2)
+vq.codebook.weight.data = torch.tensor([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+z = torch.tensor([[0.1, 0.2], [0.9, 0.1], [0.4, 0.9], [2.0, 2.0]], requires_grad=True)
+q, loss, idx = vq(z)
+print("nearest codes:", idx.tolist(), "| quantized values:", q.detach().tolist())
+q.sum().backward()
+print("straight-through gradient w.r.t. z:", z.grad.tolist(), "(the identity: all ones)")
+print(f"codebook + commitment loss {loss.item():.4f} = (1 + 0.25) * mean squared distance to the assigned codes")
+
+print(f"{'codes K':>12} {'test MSE':>9} {'codes used':>11} {'perplexity':>11}")
+for K, reset in [(4, True), (16, True), (64, False), (64, True)]:
+    model = train_vqvae(Xtr, n_codes=K, dead_code_reset=reset)
+    with torch.no_grad():
+        x = torch.as_tensor(Xte)
+        mse_vq = F.mse_loss(model(x)[0], x).item()
+    used, perplexity, _ = codebook_usage(model, Xte)
+    print(f"{str(K) + ('' if reset else ' no reset'):>12} {mse_vq:>9.4f} {used:>11} {perplexity:>11.1f}")
+```
+
+Expected output:
+
+```text
+nearest codes: [0, 1, 2, 3] | quantized values: [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]
+straight-through gradient w.r.t. z: [[1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0]] (the identity: all ones)
+codebook + commitment loss 0.3500 = (1 + 0.25) * mean squared distance to the assigned codes
+     codes K  test MSE  codes used  perplexity
+           4    0.0697           4         3.3
+          16    0.0362          16        15.1
+ 64 no reset    0.0224          53        47.7
+          64    0.0206          64        59.4
+```
+
+More codes mean a finer description of each quadrant and a lower reconstruction error: K = 4 gives a blocky image, K = 64 a close copy. All codes are in use (perplexity, the effective number of codes, is near K), which required a fix: codes that go unused are *reset* to current encoder outputs during training. Without it (the "64 no reset" row), only part of the 64 codes are used. This is the usual failure of VQ-VAEs, the **codebook collapse**. The image is now four integers, and a Transformer can model "what token comes next" exactly as it models words.
+
 ## Use it
 
 PyTorch ships the same pieces. `torch.distributions.Normal` has `rsample()` (the reparameterized draw; plain `sample()` does not track gradients) and `kl_divergence` implements the closed form for pairs of distributions.
@@ -370,4 +613,10 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Deisenroth, M. P., Faisal, A. A. and Ong, C. S. (2020). *Mathematics for Machine Learning*, Cambridge University Press. (PCA as the best linear reconstruction; KL and Gaussian identities.)
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*, O'Reilly. (Autoencoders and VAEs chapter.)
 - Rombach, R. et al. (2022). High-resolution image synthesis with latent diffusion models. CVPR 2022. [arXiv:2112.10752](https://arxiv.org/abs/2112.10752).
+- Hinton, G. E. and Salakhutdinov, R. R. (2006). Reducing the dimensionality of data with neural networks. *Science* 313, 504-507.
+- Vincent, P. et al. (2008). Extracting and composing robust features with denoising autoencoders. ICML 2008.
+- Ng, A. (2011). Sparse autoencoder. CS294A lecture notes, Stanford.
+- Jang, E., Gu, S. and Poole, B. (2017). Categorical reparameterization with Gumbel-softmax. ICLR 2017. [arXiv:1611.01144](https://arxiv.org/abs/1611.01144).
+- Maddison, C. J., Mnih, A. and Teh, Y. W. (2017). The Concrete distribution. ICLR 2017. [arXiv:1611.00712](https://arxiv.org/abs/1611.00712).
+- van den Oord, A., Vinyals, O. and Kavukcuoglu, K. (2017). Neural discrete representation learning. NeurIPS 2017. [arXiv:1711.00937](https://arxiv.org/abs/1711.00937).
 - Eckart, C. and Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika* 1, 211-218.

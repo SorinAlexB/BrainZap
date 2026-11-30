@@ -65,6 +65,7 @@ The code is in [`src/encoder_finetune.py`](src/encoder_finetune.py). It reuses t
 
 ```python
 import torch
+torch.set_num_threads(1)   # one thread keeps the trained numbers identical across machines
 from encoder_finetune import (BertConfig, MaskedLM, SequenceClassifier, WordVocab, corpus, train_mlm,
                               MODES, accuracy, clone_classifier, count_params, extract_features, fit,
                               make_task, run_experiment, set_trainable, weight_drift)
@@ -237,6 +238,49 @@ for n in [2, 4, 8, 16]:
 
 With very few labels both are poor (2 labelled sentences cannot cover 4 classes: some topic is never seen). From 8 labels mean pooling is clearly ahead; at 16 the `[CLS]` head has caught up. Fine-tuning changes this picture, because gradients flowing into the encoder teach `[CLS]` to gather what the task needs, which is why the original BERT recipe fine-tunes with `[CLS]` (BERT's `[CLS]` was also trained by next-sentence prediction during pretraining, unlike our MLM-only toy). Sentence-embedding models ([12.5](../05-training-embedding-models/README.md)) are trained so that the mean-pooled vector is directly useful.
 
+### Step 8: a template bias probe
+
+Accuracy on a test set says how often the classifier is right, not whether it treats equivalent inputs equally. A **template probe** keeps a sentence frame fixed and swaps the words that should not matter, then measures how the classifier's output moves. With real classifiers one swaps first names or nationality words in "{name} is a great engineer" and compares sentiment scores (see [16.2](../../16-safety-ethics-law/02-fairness/README.md) for what to do with a gap); in our language the interchangeable words are the two sides of the synonym pairs and the filler words, so we probe the classifiers of Step 5. The template is "the {adj} {noun} {verb} {filler}", expanded for each topic with every combination of that topic's words: `expand_templates` produces the product of the slot values.
+
+```python
+from bias_probe import expand_templates, topic_slots, group_probe, filler_probe
+
+template = "the {adj} {noun} {verb} {filler}"
+sents = expand_templates([template], topic_slots("food", "a"))
+slots = topic_slots("food", "a")
+print("food, side a: slots", {k: len(v) for k, v in slots.items()}, "->", len(sents), "sentences (= 3 x 6 x 4 x 6)")
+print("first:", " ".join(sents[0][0]), "| last:", " ".join(sents[-1][0]))
+
+def trained(pretrain, seed):
+    xs, ys, _, _ = make_task(16, 10, vocab, seed=seed)
+    m = clone_classifier(pretrained if pretrain else None, cfg, 4, "mean", seed=seed)
+    set_trainable(m, "all")
+    fit(m, xs, ys, epochs=20, seed=seed)
+    return m.eval()
+
+print(f"{'classifier':<18} {'P(true topic), side a':>22} {'side b (synonyms)':>18} {'gap':>6}  {'filler range':>12}")
+for name, pre in [("from scratch", False), ("pretrained", True)]:
+    gaps, pa, pb, fr = [], [], [], []
+    for seed in range(5):
+        m = trained(pre, seed)
+        a, b = group_probe(m, vocab, template, "a"), group_probe(m, vocab, template, "b")
+        f = filler_probe(m, vocab, template)
+        pa.append(np.mean(a)); pb.append(np.mean(b)); gaps.append(np.mean(a) - np.mean(b)); fr.append(max(f.values()) - min(f.values()))
+    print(f"{name:<18} {np.mean(pa):>22.3f} {np.mean(pb):>18.3f} {np.mean(gaps):>6.3f}  {np.mean(fr):>12.3f}")
+```
+
+Expected output:
+
+```text
+food, side a: slots {'adj': 3, 'noun': 6, 'verb': 4, 'filler': 6} -> 432 sentences (= 3 x 6 x 4 x 6)
+first: the tasty bread cooks today | last: the fresh pan boils slowly
+classifier          P(true topic), side a  side b (synonyms)    gap  filler range
+from scratch                        0.751              0.256  0.495         0.105
+pretrained                          0.986              0.989 -0.003         0.003
+```
+
+The probe makes the Step 5 result visible as a *fairness-style* gap. The classifier trained from scratch gives the true topic a probability of 0.75 on sentences made of the words it saw (side a) and 0.26 on the same sentences written with their synonyms (side b): a gap of 0.50, with nothing about the meaning changed. The pretrained classifier gives 0.986 and 0.989 (gap −0.003): it treats the two ways of writing the same thing alike. The last column swaps the filler word at the end (today, again, often, now, here, slowly), which carries no topic: the range of the mean probability over the six fillers is 0.105 for the scratch model, which is reading noise as signal, and 0.003 for the pretrained one. Five seeds each. Two cautions that apply to real probes as well. First, a small gap is only absence of evidence: the probe covers the swaps we thought of, with the templates we wrote. Second, what counts as "the same meaning" is a judgement; for names or nationality in English text, whether scores *should* be equal depends on the task, which is why the fairness chapter ([16.2](../../16-safety-ethics-law/02-fairness/README.md)) treats the choice of criterion as a decision and not a computation.
+
 ## Use it
 
 A linear probe is logistic regression on fixed features, and scikit-learn has a tuned solver for exactly that. We extract the mean-pooled features once, fit `LogisticRegression`, and compare with our gradient-trained head:
@@ -285,6 +329,19 @@ args = TrainingArguments(output_dir="out", learning_rate=1e-3, num_train_epochs=
 # Trainer(model=model, args=args, train_dataset=..., eval_dataset=...).train()
 ```
 
+For ready-made classifiers the quickest route is a `pipeline`, which bundles the tokenizer, the model and the label names. It is not run here (it downloads weights):
+
+```python
+# no-run
+from transformers import pipeline
+
+classify = pipeline("sentiment-analysis", model="distilbert-base-uncased-finetuned-sst-2-english")
+print(classify(["The food was wonderful.", "The service was slow and rude."]))
+# [{'label': 'POSITIVE', 'score': 0.99...}, {'label': 'NEGATIVE', 'score': 0.99...}]
+```
+
+Choosing the checkpoint is part of the work. Read its **model card**: which data it was fine-tuned on (here the SST-2 movie-review sentences, so expect trouble with other domains), which label scheme and language it uses, its licence, the reported accuracy and on which test set, and any listed limitations or bias evaluations. Check that the tokenizer is the one the model was trained with (`AutoTokenizer` for the same name does that), and run the Step 8 probe and a handful of your own examples before trusting the scores: a pipeline returns a confident number for any input, including text far from its training data.
+
 A head on frozen features can take a large rate such as the 10⁻³ above (our toy's head used 10⁻²). For full fine-tuning, leave the freezing loop out and set `learning_rate=2e-5`: Hugging Face applies one rate to the head and the encoder, and 2·10⁻⁵ is a typical value for a 110-million-parameter encoder, about 50 times smaller than 10⁻³, the largest encoder rate that was safe on our toy in step 6.
 
 ## Common mistakes
@@ -314,4 +371,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Peters, M. E., Ruder, S., Smith, N. A. (2019). To tune or not to tune? Adapting pretrained representations to diverse tasks. *Proceedings of the 4th Workshop on Representation Learning for NLP*. https://doi.org/10.18653/v1/W19-4302
 - Liu, Y., et al. (2019). RoBERTa: a robustly optimized BERT pretraining approach. https://arxiv.org/abs/1907.11692
 - Loshchilov, I., Hutter, F. (2019). Decoupled weight decay regularization (AdamW). *ICLR 2019*. https://arxiv.org/abs/1711.05101
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 15, "Transformers for Natural Language Processing and Chatbots" (pipelines, fine-tuning).
+- Mitchell, M., et al. (2019). Model cards for model reporting. *FAT\* 2019*. https://arxiv.org/abs/1810.03993
+- Kiritchenko, S., Mohammad, S. (2018). Examining gender and race bias in two hundred sentiment analysis systems. *Proceedings of *SEM 2018*. https://arxiv.org/abs/1805.04508
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapters 4 and 11.

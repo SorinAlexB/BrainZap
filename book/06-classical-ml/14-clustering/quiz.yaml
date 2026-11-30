@@ -53,6 +53,18 @@ quiz:
     answer: 3
     why: "Stability is necessary rather than sufficient: a coarse clustering can be stable simply because the data have a clear top-level split. A difference of 0.01 is within noise, and stability does not say which level of structure you care about."
 
+  - q: "Elkan's algorithm and Lloyd's algorithm start from the same centers. What differs in their results?"
+    choices: ["Elkan converges to a slightly worse local minimum, in exchange for speed", "Nothing: the labels and centers are identical, and Elkan only skips distance computations the triangle inequality rules out", "Elkan ignores points near the boundary between clusters", "Elkan updates centers from random batches instead of all points"]
+    answer: 1
+    why: "Elkan's bounds only skip comparisons that cannot change a point's nearest center, so the output is exactly Lloyd's. Mini-batch k-means is the variant that trades exactness for speed."
+  - q: "You can afford 50 labels on 1,200 unlabelled digit images. Which choice usually gives the best classifier?"
+    choices: ["Label 50 random images, because random sampling is unbiased", "Cluster into 50 groups and label the image nearest each center, then also spread each label over its cluster", "Label the 50 images with the largest pixel values", "Label the 50 images farthest from every cluster center"]
+    answer: 1
+    why: "Random sampling can miss digit styles and repeat others. One representative per cluster covers every region, and cluster propagation turns 50 labels into a large, mostly correct training set. Outliers (the farthest images) are the least typical, so they are the worst picks."
+  - q: "Two interleaved half-moons are clustered with k-means (k = 2) and with spectral clustering. Why does spectral clustering separate them while k-means does not?"
+    choices: ["Spectral clustering uses more clusters internally", "k-means is random and happened to fail", "Spectral clustering works on a similarity graph, so points joined by a chain of near neighbours stay together even if the shape is curved; k-means cuts by distance to a center", "Spectral clustering removes the noise before clustering"]
+    answer: 2
+    why: "k-means assigns each point to the nearest center, which produces convex, round cells and slices each moon. Spectral clustering embeds points with eigenvectors of a graph Laplacian built from local similarities, where each moon is a connected piece."
 cards:
   - front: "k-means objective (inertia)"
     back: "J = sum_i ||x_i - mu_c(i)||^2, the within-cluster sum of squared distances."

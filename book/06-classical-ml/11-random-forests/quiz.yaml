@@ -36,6 +36,14 @@ quiz:
     choices: ["It clips predictions by design", "Each leaf averages training targets", "Trees need scaled targets first", "The bootstrap removes extreme rows"]
     answer: 1
     why: "An average of averages stays within the range. Each tree predicts a constant per leaf equal to the mean of training targets, so every prediction lies between the smallest and largest target. A linear model can extrapolate; a forest cannot."
+  - q: "Five classifiers each reach 90% accuracy, but they were trained on the same features by nearly identical algorithms and make the same mistakes. What does hard voting over them give?"
+    choices: ["About 99%, because five voters outvote any error", "About 90%, since voters that fail together add little", "About 81%, the product of their accuracies", "Worse than any single member"]
+    answer: 1
+    why: "The binomial gain from majority voting assumes independent errors. If every member is wrong on the same rows, the majority is wrong there too. Diversity of the members, not their number, creates the gain."
+  - q: "You build an ensemble of trees where every tree sees all rows but only a random half of the columns, chosen once per tree. What is this called, and how does it differ from a random forest?"
+    choices: ["Pasting; a forest draws rows without replacement", "Random subspaces; a forest draws a fresh feature subset at every split instead of once per tree", "Random patches; a forest draws both rows and features once per tree", "Boosting; a forest fits trees one after another"]
+    answer: 1
+    why: "Using all rows with a per-member feature subset is the random subspace method. A forest also samples features, but at each split, so one tree can use many different features. Patches sample both rows and columns per member."
 cards:
   - front: "Bagging"
     back: "Bootstrap aggregating: fit the same model on B bootstrap resamples and average (regression) or average probabilities / vote (classification). Reduces variance, leaves bias unchanged."

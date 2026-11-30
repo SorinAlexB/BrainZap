@@ -98,6 +98,19 @@ The GRU merges cell and hidden state and uses one gate z to interpolate between 
 
 The weights get one contribution per time step, because they are used at every step.
 
+**Four ways to lay out a sequence model.** What changes between tasks is where inputs and outputs sit in time. With B sequences in a batch, T steps, D features per step and H hidden units (and `batch_first=True` in PyTorch):
+
+| layout | input | output | typical task | where in the book |
+| --- | --- | --- | --- | --- |
+| sequence to sequence | (B, T, D) | (B, T, H) per step | tagging, forecasting at every step, language modeling | Step 8 and [12.1](../../12-llms/01-language-modeling/README.md) |
+| sequence to vector | (B, T, D) | (B, H), the last hidden state | classification, regression on a whole sequence | Step 7 |
+| vector to sequence | (B, D) | (B, T_out, V) | image captioning, music from a seed | the encoder is [9.1](../01-convolutional-networks/README.md), the text decoder [12.1](../../12-llms/01-language-modeling/README.md) |
+| encoder-decoder | (B, T_in, D) | (B, T_out, V), a different length | translation, summarization | [9.4](../04-attention/README.md) |
+
+In an encoder-decoder the encoder compresses the input into a final state and the decoder starts from it, which is the bottleneck attention was invented to remove ([9.4](../04-attention/README.md)).
+
+**Deep and bidirectional RNNs.** A **deep** (stacked) RNN feeds the whole output sequence of layer l as the input sequence of layer l + 1, so each layer has its own weights and hidden state: the layers see the sequence at higher levels of abstraction, as in a feed-forward net. A **bidirectional** RNN ([Schuster and Paliwal 1997](#references)) runs one network forward in time and another over the reversed sequence, and concatenates their states at each step, so the output at step t summarizes both the past and the future of x_t. That is exactly what tagging or classifying a *complete* sequence wants. It cannot be used for forecasting or generation, because at prediction time the future is not available; and using it there during training would leak the answer: the backward half at step t has already read the values it is asked to predict.
+
 **Vanishing and exploding gradients.** The gradient from step T back to step 1 passes through T − 1 Jacobians ∂h_t/∂h_{t-1} = diag(1 − h_t²) W_hh. Its size behaves roughly like a product of T − 1 numbers, each about the size of W_hh times a tanh slope at most 1. If those factors are below 1, the gradient shrinks exponentially; above 1, it grows exponentially ([Bengio et al. 1994](#references); [Pascanu et al. 2013](#references)). Explosion is easy to treat: clip the gradient's norm. Vanishing is not, because a tiny gradient carries no signal about what to change.
 
 **Why the LSTM fixes it.** Inside one step the gates depend on x_t and h_{t-1}, not on c_{t-1}, so
@@ -119,6 +132,7 @@ The test that our formula is PyTorch's formula: create a `torch.nn.RNNCell`, cop
 ```python
 import numpy as np
 import torch
+torch.set_num_threads(1)   # one thread keeps the trained numbers identical across machines
 from torch import nn
 from rnn_cells import rnn_cell, lstm_cell, gru_cell
 
@@ -355,6 +369,222 @@ RNN + weekday      test R^2  0.506
 
 Three findings. First, "yesterday" has a negative R²: it is worse than predicting the test mean, because the series is noisy and the weekly pattern moves it from day to day, so copying today adds noise. Second, the RNN and the linear AR model are about equally good. That is no accident: the series is a linear process, so there is nothing for the nonlinearity to find, and the RNN has to learn what least squares gets in closed form. (An RNN with one unit and no nonlinearity computes a weighted sum of the past inputs whose weights decay geometrically with lag, which is a constrained AR model. The tanh adds the ability to model nonlinear dynamics, which this data does not have.) Third, the weekday factor raises both models by 0.08 to 0.10 in R²: the lags show the weekly pattern only indirectly and noisily, while tomorrow's day of the week is known exactly in advance. Use an RNN on a series when the dynamics are nonlinear, the series are many, or the inputs are mixed; try the linear AR model first, as it is the baseline an RNN must beat.
 
+### Step 9: tensor shapes, deep and bidirectional RNNs
+
+`sequence_shapes()` runs the four layouts with real GRUs and a linear head (B = 4, T_in = 7, T_out = 5, D = 3, H = 6, vocabulary 11) and returns the shape at each interface:
+
+```python
+from rnn_stacks import sequence_shapes, manual_deep_rnn, manual_bilstm
+from torch import nn
+import torch
+
+for name, shape in sequence_shapes().items():
+    print(f"{name:>16}: {shape}")
+```
+
+Expected output:
+
+```text
+           input: (4, 7, 3)
+      seq-to-seq: (4, 7, 6)
+   seq-to-vector: (4, 6)
+   vector-to-seq: (4, 5, 11)
+ encoder-decoder: (4, 5, 11)
+```
+
+A deep RNN is a loop over layers. `manual_deep_rnn` builds two `nn.RNNCell` layers with the weights copied from an `nn.RNN(num_layers=2)` and compares both the output sequence and the final state of each layer. A bidirectional LSTM is two `LSTMCell`s, one run on the reversed sequence whose outputs are flipped back; compare with `nn.LSTM(bidirectional=True)`:
+
+```python
+torch.manual_seed(0)
+x = torch.randn(4, 6, 3, dtype=torch.double)
+deep = nn.RNN(3, 5, num_layers=2, batch_first=True).double()
+out, h_n = deep(x)
+m_out, m_h = manual_deep_rnn(x, deep)
+print(f"deep RNN, 2 layers: output max diff {(out - m_out).abs().max():.1e}, final states {(h_n - m_h).abs().max():.1e}")
+
+bi = nn.LSTM(3, 5, batch_first=True, bidirectional=True).double()
+out_bi, _ = bi(x)
+print(f"bidirectional LSTM: output shape {tuple(out_bi.shape)}, max diff {(out_bi - manual_bilstm(x, bi)).abs().max():.1e}")
+
+x2 = x.clone()
+x2[:, 5] += 1.0                                              # change only the LAST input step
+out2, _ = bi(x2)
+change = (out2 - out_bi).abs()[:, :5]                        # outputs at steps 0..4
+print("change at earlier steps, forward half :", f"{change[..., :5].max():.2f}")
+print("change at earlier steps, backward half:", f"{change[..., 5:].max():.2f}")
+```
+
+Expected output:
+
+```text
+deep RNN, 2 layers: output max diff 2.2e-16, final states 8.3e-17
+bidirectional LSTM: output shape (4, 6, 10), max diff 0.0e+00
+change at earlier steps, forward half : 0.00
+change at earlier steps, backward half: 0.07
+```
+
+The last two lines show why a bidirectional model cannot forecast: changing the last input leaves the forward half of earlier outputs unchanged (they cannot see the future) but changes the backward half, which has read it.
+
+### Step 10: forecasting several steps ahead
+
+Predicting a week ahead (H = 7) is different from predicting tomorrow. Three common designs, all reading the last L = 14 days of the three series and predicting series 0:
+
+1. **Recursive.** Train a one-step model that predicts all three series, then feed its predictions back as inputs, seven times. Simple, but errors compound and every series must be predicted.
+2. **Direct multi-output.** One network with a head of size H predicts all seven days at once from the window.
+3. **Sequence-to-sequence.** Run the RNN over a longer sequence and give *every position t* a target vector of the next H values, so Y has shape (N, T, H): the model is trained on all T positions of each example at once, a lot more training signal per sequence. At inference, read the output at the last position.
+
+`make_seq2seq_data` builds that target tensor. A check on a toy series 0, 1, 2, ... shows the alignment: the target at position t, horizon h is the value h + 1 steps after the input at t.
+
+```python
+import numpy as np
+from multistep_forecasting import make_seq2seq_data, forecast_all, sarima_forecasts, mae_per_horizon
+from series_forecasting import make_series
+
+toy = np.stack([np.arange(12.0), np.arange(12.0) * 10], axis=1)
+inputs, targets, starts = make_seq2seq_data(toy, T=4, H=3)
+print("shapes:", inputs.shape, targets.shape, "| first example input series 0:", inputs[0, :, 0])
+print("targets[0, t, :] for t = 0..3:", targets[0].tolist())
+```
+
+Expected output:
+
+```text
+shapes: (6, 4, 2) (6, 4, 3) | first example input series 0: [0. 1. 2. 3.]
+targets[0, t, :] for t = 0..3: [[1.0, 2.0, 3.0], [2.0, 3.0, 4.0], [3.0, 4.0, 5.0], [4.0, 5.0, 6.0]]
+```
+
+Now the comparison on the series of Step 8: train on the first 75% of days, forecast days o + 1 ... o + 7 from every origin o in the last 25% (349 origins), and report the mean absolute error at each horizon, averaged over three seeds. The classical baseline is the seasonal ARIMA of [6.19](../../06-classical-ml/19-time-series-forecasting/README.md): ARIMA(2, 0, 0)(1, 0, 0)₇ fitted once on the training days to series 0 *alone* (an ARIMA of this kind has no way to use the other two series), and "seasonal naive", repeating the value from a week earlier.
+
+```python
+X_s, _ = make_series(seed=0)
+H, cut = 7, int(0.75 * len(X_s))
+acc = {}
+for seed in range(3):
+    origins, truth, preds = forecast_all(X_s, cut, seed=seed)
+    for name, p in preds.items():
+        acc.setdefault(name, []).append(mae_per_horizon(truth, p))
+acc = {k: np.mean(v, axis=0) for k, v in acc.items()}
+acc["SARIMA (series 0 only)"] = mae_per_horizon(truth, sarima_forecasts(X_s[:, 0], cut, H))
+acc["seasonal naive"] = mae_per_horizon(truth, np.stack([X_s[origins + 1 + h - 7, 0] for h in range(H)], axis=1))
+print(f"{'MAE by horizon':>24}" + "".join(f"{'h=' + str(h + 1):>7}" for h in range(H)) + f"{'mean':>7}")
+for name, v in acc.items():
+    print(f"{name:>24}" + "".join(f"{x:7.3f}" for x in v) + f"{v.mean():7.3f}")
+```
+
+Expected output:
+
+```text
+          MAE by horizon    h=1    h=2    h=3    h=4    h=5    h=6    h=7   mean
+               recursive  0.938  1.066  1.060  1.055  1.054  1.060  1.055  1.041
+                  direct  0.931  1.063  1.050  1.062  1.041  1.051  1.066  1.038
+                 seq2seq  1.005  1.155  1.138  1.140  1.131  1.147  1.151  1.124
+  SARIMA (series 0 only)  1.055  1.214  1.213  1.218  1.214  1.212  1.205  1.190
+          seasonal naive  1.493  1.493  1.494  1.502  1.493  1.488  1.486  1.493
+```
+
+Read it carefully. The recursive and direct networks are the best and about equal: 1.04 mean MAE, against 1.19 for the SARIMA and 1.49 for the seasonal naive rule. Part of their edge is information the SARIMA lacks (the other two series). The seq2seq network is clearly behind the other two networks here (1.12), contrary to the hope that supervising every position helps; its sequences overlap almost completely, so the extra positions add little new signal on a 1,000-day series, and it still has to learn a different mapping at every position. Do not treat that ranking as general: with longer series and more variety it is the design that scales best. What does hold broadly is that the error is lowest at horizon 1 (0.93) and then flat from horizon 2 on: this series is mostly weekly pattern plus noise, so what the models cannot predict is the noise, which no horizon makes easier or harder.
+
+**Recursive with H = 1 is the one-step model.** Exactly: its first output is the model's one-step forecast, which is the horizon-1 column of the table. The tests check this equality.
+
+### Step 11: layer normalization inside a recurrent cell
+
+[Layer normalization](../../08-deep-learning-core/09-normalization/README.md) fits recurrent nets because it does not depend on a batch. In an LSTM ([Ba et al. 2016](#references)) it is applied to the gate pre-activations: the input and recurrent contributions are normalized separately over the H units of each gate, with a learned gain, and the cell state is normalized before the output tanh. `LNLSTMCell` implements this and, with `layer_norm=False`, the plain cell with the same parameterization. The effect shows in the gradient. Take a random 200-step input, and measure the norm of ∂(Σ last hidden state)/∂x_t for chosen steps t (the last step, t = 199, is naturally large):
+
+```python
+from ln_cells_wavenet import LNLSTMCell, gradient_norms_over_time
+
+print(f"{'':>12} {'weights x':>9}" + "".join(f"{'t=' + str(t):>10}" for t in (0, 50, 100, 150, 199)))
+for ln in (False, True):
+    for scale in (1.0, 3.0):
+        torch.manual_seed(0)
+        cell = LNLSTMCell(8, 32, layer_norm=ln)
+        with torch.no_grad():
+            cell.ih.weight *= scale
+            cell.hh.weight *= scale
+        g = gradient_norms_over_time(cell)
+        print(f"{'layer norm' if ln else 'plain LSTM':>12} {scale:>9}" + "".join(f"{g[t].item():>10.1e}" for t in (0, 50, 100, 150, 199)))
+```
+
+Expected output:
+
+```text
+             weights x       t=0      t=50     t=100     t=150     t=199
+  plain LSTM       1.0   1.5e-19   1.7e-14   2.5e-10   2.8e-06   8.0e-01
+  plain LSTM       3.0   4.1e-20   9.0e-15   8.5e-10   2.2e-05   2.8e+00
+  layer norm       1.0   3.2e-01   2.1e-02   4.8e-02   7.1e-02   6.3e-01
+  layer norm       3.0   3.9e-01   2.3e-02   4.0e-02   1.1e-01   6.3e-01
+```
+
+In the plain cell, the gradient to the early inputs is negligible, 10⁻¹⁹ at t = 0, even with a forget-gate bias of 1. With layer normalization it is about 0.3 at t = 0 in this experiment, and it barely changes when the weights are scaled by 3, because the normalization removes the scale of the pre-activations. The price is two extra normalizations per step, which makes the cell slower, and it is not a cure for everything: it keeps gradients usable, not necessarily the memory content.
+
+### Step 12: causal dilated convolutions (WaveNet-style)
+
+A convolution can model a sequence without recurrence. A **causal** 1D convolution pads only on the left, so the output at t depends on inputs up to t and never on later ones. **Dilation** d makes the kernel skip d − 1 inputs between taps, so stacking layers with dilations 1, 2, 4, ..., 2^(L−1) and kernel size 2 gives a receptive field of 1 + Σ 2^i = 2^L inputs with only L layers ([van den Oord et al. 2016](#references), the WaveNet that generates audio). In general the receptive field is 1 + Σ (k − 1) d over the layers. Check both properties on an impulse and on the output, for L = 5 (receptive field 32):
+
+```python
+from ln_cells_wavenet import WaveNet, receptive_field, train_wavenet_memory, train_wavenet_forecaster
+
+torch.manual_seed(0)
+net = WaveNet(4, 8, n_layers=5)
+x = torch.randn(1, 64, 4, requires_grad=True)
+net(x)[0, 40].sum().backward()                       # which inputs does the output at t = 40 depend on?
+used = (x.grad[0].abs().sum(1) > 0).nonzero().flatten()
+print("dilations", net.dilations, "| receptive field formula:", receptive_field(2, net.dilations), "| measured:", len(used),
+      f"(inputs {used.min().item()} to {used.max().item()})")
+x_future = x.detach().clone()
+x_future[0, 41:] += 1.0                              # change only inputs AFTER t = 40
+print("outputs up to t = 40 unchanged when the future changes:", torch.allclose(net(x.detach())[0, :41], net(x_future)[0, :41]))
+```
+
+Expected output:
+
+```text
+dilations [1, 2, 4, 8, 16] | receptive field formula: 32 | measured: 32 (inputs 9 to 40)
+outputs up to t = 40 unchanged when the future changes: True
+```
+
+Now the memory task of Step 6 (output the first token; 1,000 Adam steps on fresh batches of 64, chance 0.125) with a WaveNet of L layers. Its memory is not learned but built in: it can see exactly 2^L steps.
+
+```python
+print(f"{'sequence length':>15} {'L=3 (RF 8)':>11} {'L=4 (RF 16)':>12} {'L=5 (RF 32)':>12}")
+for length in (8, 16, 30):
+    accs = [train_wavenet_memory(L, length, steps=1000)[1] for L in (3, 4, 5)]
+    print(f"{length:>15} {accs[0]:>11.3f} {accs[1]:>12.3f} {accs[2]:>12.3f}")
+```
+
+Expected output:
+
+```text
+sequence length  L=3 (RF 8)  L=4 (RF 16)  L=5 (RF 32)
+              8       1.000        1.000        1.000
+             16       0.145        1.000        0.130
+             30       0.122        0.115        1.000
+```
+
+When the first token lies outside a WaveNet's receptive field the accuracy is at chance (0.11 to 0.15), however long it trains, because no path from that token reaches the output. When it lies inside, the network usually learns the task perfectly (L = 3 at length 8, L = 4 at length 16, L = 5 at length 30), but not always: L = 5 at length 16 stayed at chance within 1,000 steps, so being in range is necessary, not sufficient. The LSTM of Step 6 could in principle carry the token any distance but must learn to; the convolution reaches a fixed distance by construction and no further. Finally the forecasting task of Step 8 (window of 5 days, three seeds; the table of Step 8 had the RNN at 0.429 and 0.506 and AR at 0.414 and 0.509 for the same split):
+
+```python
+from series_forecasting import make_windows, r2
+W5, y5, prev5, d5 = make_windows(X_f, dow_f, L=5)   # X_f, dow_f from Step 8
+cut5 = int(0.75 * len(y5))
+tr5, te5 = slice(0, cut5), slice(cut5, len(y5))
+for use_dow in (False, True):
+    scores = []
+    for seed in range(3):
+        pred = train_wavenet_forecaster(W5[tr5], y5[tr5], d5[tr5] if use_dow else None, seed=seed)
+        scores.append(r2(y5[te5], pred(W5[te5], d5[te5] if use_dow else None)))
+    print(f"WaveNet{' + weekday' if use_dow else '          '} test R^2: seeds {np.round(scores, 3)}, mean {np.mean(scores):.3f}")
+```
+
+Expected output:
+
+```text
+WaveNet           test R^2: seeds [0.313 0.368 0.405], mean 0.362
+WaveNet + weekday test R^2: seeds [0.412 0.434 0.5  ], mean 0.449
+```
+
+The WaveNet is a little behind the RNN and the AR model on this linear series, and the weekday factor helps it as much as it helped them. On a linear AR process there is nothing for a deeper convolution to find; WaveNets earn their keep on long, rich sequences such as raw audio, where their parallel training (no step-by-step loop) is the advantage.
+
 ## Use it
 
 In practice you use `nn.LSTM` (or `nn.GRU`) on a whole batch of sequences. Three details matter: `batch_first=True` changes the layout to (batch, T, features); the layer returns all hidden states plus the final (h, c); and sequences of different lengths are padded to a common length, then **packed** so that padding steps are skipped.
@@ -418,3 +648,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*, O'Reilly. Chapter 13, "Processing Sequences Using RNNs and CNNs".
 - PyTorch documentation: `torch.nn.LSTM` and `torch.nn.GRU` (equations and weight layout). https://pytorch.org/docs/stable/generated/torch.nn.LSTM.html
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 10.5 (recurrent neural networks), 10.5.1 (sequential models for document classification) and 10.5.2 (time series forecasting).
+- Ba, J. L., Kiros, J. R., Hinton, G. E. (2016). Layer normalization. arXiv:1607.06450. https://arxiv.org/abs/1607.06450
+- van den Oord, A., et al. (2016). WaveNet: a generative model for raw audio. arXiv:1609.03499. https://arxiv.org/abs/1609.03499
+- Schuster, M., Paliwal, K. K. (1997). Bidirectional recurrent neural networks. *IEEE Transactions on Signal Processing*, 45(11), 2673–2681.

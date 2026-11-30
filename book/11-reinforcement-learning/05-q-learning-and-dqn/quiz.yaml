@@ -28,6 +28,19 @@ quiz:
     choices: ["The target network's values are always lower", "To make the target network unnecessary", "A max over noisy estimates is biased upward", "To make the policy stochastic"]
     answer: 2
     why: "E[max of noisy estimates] is at least the max of the expectations. If the estimate that picks the action is not the one that scores it, the error that made an action look best is not also counted as its value."
+  - q: "In prioritized replay, why are the loss terms multiplied by importance-sampling weights (N * P(i))^(-beta)?"
+    choices: ["To make the loss smaller", "To correct the bias from sampling high-error transitions more often than their share of the data", "To keep priorities positive", "To make the sum-tree balanced"]
+    answer: 1
+    why: "Sampling in proportion to priority changes the distribution the gradient is averaged over. Dividing each term's weight by the sampling probability (raised to beta) undoes this in expectation at beta = 1. Positivity of priorities comes from the added epsilon, and the tree is balanced by construction."
+  - q: "A sum-tree holds priorities 1, 2, 3, 4 in its leaves. A draw u = 2.5 from [0, 10) walks to which leaf?"
+    choices: ["Leaf 0 (priority 1)", "Leaf 3 (priority 4)", "Leaf 2 (priority 3)", "Leaf 1 (priority 2)"]
+    answer: 3
+    why: "The cumulative sums are 1, 3, 6, 10, and 2.5 lies in the interval [1, 3), which belongs to the second leaf. At the root the left subtree has sum 3, so we go left; there the left leaf has 1, so we subtract it (1.5) and go right."
+  - q: "In the dueling head Q = V + A - mean(A), what does subtracting the mean achieve?"
+    choices: ["It lowers the variance of the loss", "It makes the Q-values positive", "It removes the need for a target network", "It makes V and A identifiable: V(s) becomes the average of Q(s, .) over actions"]
+    answer: 3
+    why: "V + c and A - c give the same Q for every constant c, so without the subtraction the split is arbitrary. Forcing the mean advantage to zero picks the one decomposition in which V is the mean of the Q-values. It does not change positivity or the need for a target network."
+
 cards:
   - front: "Q-learning update"
     back: "Q(S,A) <- Q(S,A) + alpha [R + gamma max_a' Q(S',a') - Q(S,A)]; max over a terminal state is 0."

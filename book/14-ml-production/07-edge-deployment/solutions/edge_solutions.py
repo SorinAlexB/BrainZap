@@ -96,3 +96,13 @@ def layer_sensitivity(layers, X, y, bits: int) -> dict[int, float]:
 # Exercise 5: see the README run; the small final layer (10 x 64) has the fewest weights per
 #   output and each logit depends directly on its quantization, and in many networks the first and
 #   last layers are the most sensitive. Measure it, as the answer depends on the model.
+
+
+def breakeven_calls(eager_ms, compiled_ms, first_call_s):
+    """Exercise 6. Compiling costs first_call_s once (its own call is not counted separately) and saves
+    (eager_ms - compiled_ms) per call: break-even at n = first_call_s * 1000 / (eager_ms - compiled_ms), rounded up.
+    Step 10 (0.037 ms vs 0.056 ms): None, it never pays. Eager 12 ms, compiled 8 ms, 40 s: 10,000 calls."""
+    import math
+    if compiled_ms >= eager_ms:
+        return None
+    return math.ceil(first_call_s * 1000 / (eager_ms - compiled_ms))

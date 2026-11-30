@@ -97,9 +97,21 @@ where clip(r, a, b) limits r to [a, b], and ε is a small constant, typically be
 
 So an action with positive advantage stops being made more likely once its probability has grown by a factor 1 + ε relative to the old policy, and an action with negative advantage stops being made less likely at 1 − ε. The min makes the objective a pessimistic bound: L_clip ≤ r Â always, and a step that makes things worse is never hidden by the clip. Two things the clip does **not** do: it does not guarantee that the new policy stays within ε (a ratio can overshoot in one minibatch step, and a shared network moves the ratios of states that are not in the minibatch), and it does not constrain the KL divergence. It only removes the incentive to go further. That is why logs usually track the fraction of clipped samples and an approximate KL, `mean(log π_old − log π_new)` over the batch, which is an unbiased estimate of KL(π_old ‖ π_new) because the samples come from π_old.
 
+### The algorithm map beyond PPO
+
+PPO is the default on-policy method; the other families you will meet differ in what they learn and what data they can reuse. One paragraph and the key equation each.
+
+**SAC (soft actor-critic).** Off-policy, for continuous actions, and it maximises reward *plus policy entropy*, J = E[Σ_t r_t + α H(π(· | s_t))], so the agent prefers, among equally good behaviours, the most random one, which helps exploration and robustness. It learns two critics Q₁, Q₂ and uses the smaller one (against over-estimation, as in Double DQN), with soft target y = r + γ (1 − d) (min_i Q̄_i(s′, a′) − α log π(a′ | s′)), a′ ~ π(· | s′), and trains the policy to minimise E[α log π(a | s) − min_i Q_i(s, a)]. The temperature α is itself learned by gradient descent so that the entropy stays near a target value.
+
+**DDPG and TD3.** For continuous actions, learn a deterministic actor a = μ_θ(s) and a critic Q_φ(s, a); the actor follows the chain rule ∇_θ J = E[∇_a Q_φ(s, a)|_{a = μ(s)} ∇_θ μ_θ(s)] (the deterministic policy gradient), exploration is noise added to the action, and target networks track the online ones by Polyak averaging θ′ ← τ θ + (1 − τ) θ′. TD3 repairs DDPG's over-estimation with three changes: *twin critics* (take the minimum), *target policy smoothing* (the target action is μ′(s′) + clip(ε, −c, c) with Gaussian ε, so the critic cannot exploit sharp peaks) and *delayed policy updates* (the actor and targets are updated once every two critic updates).
+
+**A3C and A2C.** A3C runs many workers asynchronously, each with its own copy of the environment, computing n-step actor-critic gradients and applying them to shared parameters without waiting for the others. A2C, the synchronous version (and what this chapter implements), waits for all workers, stacks their data into one batch, and does one update: it is simpler, deterministic and makes better use of a GPU. Asynchrony turned out not to matter for the quality of the result.
+
+**Curiosity-driven exploration (ICM, RND).** When rewards are rare, add an *intrinsic* reward for novelty, r = r_ext + β r_int. The Intrinsic Curiosity Module sets r_int = ‖φ̂(s_{t+1}) − φ(s_{t+1})‖², the error of a forward model that predicts the next state's features from φ(s_t) and a_t; the features φ are trained with an inverse model (predict a_t from φ(s_t) and φ(s_{t+1})) so that they ignore what the agent cannot influence. Random Network Distillation is simpler: r_int = ‖f_θ(s) − f̄(s)‖², where f̄ is a fixed, randomly initialised network and f_θ is trained to imitate it on the visited states; the error is large on rarely visited states and shrinks as they become familiar.
+
 ## Build it
 
-The code is in [`src/actor_critic_ppo.py`](src/actor_critic_ppo.py). It contains GAE (recursion, direct definition, λ-return), tiny PyTorch actor and critic networks on a one-hot state, a rollout function, the A2C and PPO losses and a training loop. The environments are the 4 × 4 gridworld of 11.6 and the random walk of 11.4.
+The code is in [`src/actor_critic_ppo.py`](src/actor_critic_ppo.py) (and, for Steps 6 and 7, [`src/atari_wrappers.py`](src/atari_wrappers.py)). It contains GAE (recursion, direct definition, λ-return), tiny PyTorch actor and critic networks on a one-hot state, a rollout function, the A2C and PPO losses and a training loop. The environments are the 4 × 4 gridworld of 11.6 and the random walk of 11.4.
 
 ### Step 1: GAE by recursion, by definition and as a λ-return
 
@@ -244,6 +256,113 @@ for label, eps in [("eps = 0.2", 0.2), ("no clip", 1e9)]:
 
 With the clip, every seed ends near the optimum (one seed is slower) and the average KL between consecutive policies is small. Without it, the plain surrogate rewards moving as far as the optimiser can, and the average KL per batch is about 13 times larger. One seed's policy becomes nearly deterministic early and never reaches the goal (return −30, the time limit). Once a policy is nearly deterministic the ratios and the KL are close to 0, which is why the unclipped run's "outside" fraction, averaged over all iterations, is lower than the clipped run's even though its early steps were far larger. The clip removed the incentive to move that far; it did not make the method immune, since a quarter of the samples in the clipped run still ended outside [0.8, 1.2]. Practical implementations therefore also keep the learning rate small and often stop the epochs early when the KL grows too large. These numbers come from 3 seeds on a toy task; read them as a demonstration of the mechanism, not as a benchmark.
 
+### Step 6: Atari preprocessing as wrappers
+
+Atari agents never see raw frames. `CatchGame` is a tiny image game with the same traps: a falling ball that is drawn only on every second frame (like a flickering sprite), three lives, and a reward of 5 for a catch. The wrappers of `src/atari_wrappers.py` each fix one problem: `MaxAndSkip` repeats each action 4 frames and takes the pixelwise maximum of the last two, `GrayResize` converts to grey and shrinks 40×40 to 20×20, `FrameStack` stacks the last 4 frames, `ClipReward` replaces the reward by its sign and `EpisodicLife` ends the learner's episode when a life is lost. The frame max first:
+
+```python
+from atari_wrappers import CatchGame, MaxAndSkip, make_env, SyncVectorEnv
+
+def ball_visible(frame):
+    return bool((frame[..., 0] == 255).any())            # the ball is the only red object
+
+raw, skipped = CatchGame(seed=0), MaxAndSkip(CatchGame(seed=0), 4)
+raw.reset(); skipped.reset()
+single, pooled = [], []
+for _ in range(60):
+    single.append(ball_visible(raw.step(0)[0]))
+    f, _, te, tr, _ = skipped.step(0)
+    pooled.append(ball_visible(f))
+    if te or tr:
+        skipped.reset()
+print(f"ball visible in a single raw frame: {np.mean(single):.2f} of the time")
+print(f"ball visible after frame skip with max: {np.mean(pooled):.2f}")
+```
+
+Expected output:
+
+```text
+ball visible in a single raw frame: 0.50 of the time
+ball visible after frame skip with max: 0.97
+```
+
+A single raw frame shows the ball only half the time, so an agent that looked at one frame would be blind every other step; after the skip-and-max the ball is visible in 97% of the observations. The flicker is the reason the max is over *two* frames, not one.
+
+Now the whole stack. We play 3,000 agent steps with random actions, once with the raw game and once with the full preprocessing, and count rewards and episodes.
+
+```python
+rng = np.random.default_rng(0)
+
+def play(env, n=3000):
+    obs, _ = env.reset()
+    rewards, episodes = [], 0
+    for _ in range(n):
+        obs, r, te, tr, _ = env.step(int(rng.integers(3)))
+        rewards.append(r)
+        if te or tr:
+            episodes += 1
+            obs, _ = env.reset()
+    return obs, np.array(rewards), episodes
+
+_, r_raw, ep_raw = play(make_env(0, clip=False, life=False, k=1))
+obs, r_pre, ep_pre = play(make_env(0))
+print("without clip or lives  :", sorted(set(r_raw.tolist())), "| game-over episodes:", ep_raw)
+print("full preprocessing    :", sorted(set(r_pre.tolist())), "| learner episodes (one per life):", ep_pre)
+print("observation            :", obs.shape, obs.dtype, f"values in [{obs.min():.1f}, {obs.max():.1f}]")
+env = make_env(0)
+first, _ = env.reset()
+print("stack at reset: all four frames equal:", all(np.array_equal(first[0], f) for f in first))
+second = env.step(0)[0]
+print("after one step the oldest three frames are the previous newest three:", all(np.array_equal(second[i], first[i + 1]) for i in range(3)))
+```
+
+Expected output:
+
+```text
+without clip or lives  : [0.0, 5.0] | game-over episodes: 168
+full preprocessing    : [0.0, 1.0] | learner episodes (one per life): 506
+observation            : (4, 20, 20) float32 values in [0.0, 0.5]
+stack at reset: all four frames equal: True
+after one step the oldest three frames are the previous newest three: True
+```
+
+Clipping maps the game's reward of 5 to 1, and the episodic-life wrapper turns each lost life into the end of a learner episode: 506 episodes against 168 whole games (about three lives per game: a random policy loses all of them). The observation is a (4, 20, 20) float array with values in [0, 0.5] (the dimmest colours here), and the two stacking checks pass: at reset the first frame is repeated four times (no history yet, but a fixed shape), and each step slides the window by one frame, oldest first. The stacked frames are what let a feed-forward network see which way the ball is moving: velocity is not visible in one frame.
+
+### Step 7: vectorized environments
+
+Collecting data from one environment makes the policy network run once per environment step. `SyncVectorEnv` steps several environments in lock-step and resets each one automatically when it ends, so one forward pass on a batch of 8 observations chooses 8 actions at once. Here a random policy (so only the data-collection pattern matters) gathers 128 transitions each way.
+
+```python
+single = make_env(1)
+obs, _ = single.reset()
+calls, ended = 0, 0
+for _ in range(128):
+    calls += 1                                         # one policy forward pass per step
+    obs, r, te, tr, _ = single.step(int(rng.integers(3)))
+    if te or tr:
+        ended += 1
+        obs, _ = single.reset()
+print(f"1 environment x 128 steps: {calls} policy calls, {ended} episodes finished, all samples come from one stream")
+
+venv = SyncVectorEnv([lambda s=s: make_env(s) for s in range(8)])
+obs = venv.reset()
+calls, ended = 0, 0
+for _ in range(16):
+    calls += 1                                         # one batched forward pass for all 8 environments
+    obs, r, te, tr = venv.step(rng.integers(0, 3, size=8))
+    ended += int((te | tr).sum())
+print(f"8 environments x 16 steps: {calls} policy calls, {ended} episodes finished, samples from 8 independent streams; batch shape {obs.shape}")
+```
+
+Expected output:
+
+```text
+1 environment x 128 steps: 128 policy calls, 21 episodes finished, all samples come from one stream
+8 environments x 16 steps: 16 policy calls, 19 episodes finished, samples from 8 independent streams; batch shape (8, 4, 20, 20)
+```
+
+The same 128 samples cost 128 policy calls from one environment and 16 batched calls from eight. With a neural network that is 8 times fewer sequential forward passes (each pass handles a batch of 8, which is nearly free on a GPU), and the 128 samples come from eight independent games at different stages, not 128 consecutive steps of one, so a minibatch drawn from it is less correlated. PPO is on-policy: it cannot reuse old data as DQN does (Chapter 11.5), so how fast it collects fresh data decides how fast it trains, and vectorized collection is the standard answer. Boundaries need care: when an environment ends inside the batch, the stored observation is the first one of the new episode, and the advantage computation must not bootstrap across it (the `terminated` and `truncated` flags of Step 1 say how).
+
 ## Use it
 
 PyTorch does not ship a PPO, and the reinforcement-learning libraries (Stable-Baselines3 and others) are not dependencies of this book. What PyTorch gives us is autograd, which lets us check the central identity: at the old policy, the gradient of the PPO surrogate is the policy-gradient estimate Â ∇log π.
@@ -277,6 +396,21 @@ model = PPO("MlpPolicy", "CartPole-v1", clip_range=0.2, gae_lambda=0.95, n_epoch
 model.learn(total_timesteps=50_000)
 ```
 
+For Atari the same library packages Step 6 and Step 7 in two calls: `make_atari_env` applies the standard wrappers (no-op resets, frame skip with max, episodic life, fire on reset, 84×84 grey, reward clipping) and runs `n_envs` copies in a vectorized environment, and `VecFrameStack` stacks the frames; the policy is a convolutional network. It needs `ale-py` for the game ROMs, so it is not run here:
+
+```python
+# no-run
+# Optional: needs `pip install "stable-baselines3[extra]" ale-py`.
+from stable_baselines3 import PPO
+from stable_baselines3.common.env_util import make_atari_env
+from stable_baselines3.common.vec_env import VecFrameStack
+
+env = make_atari_env("PongNoFrameskip-v4", n_envs=8, seed=0)      # wrappers of Step 6, 8 copies as in Step 7
+env = VecFrameStack(env, n_stack=4)                               # frame stacking, k = 4
+model = PPO("CnnPolicy", env, n_steps=128, batch_size=256, n_epochs=4, clip_range=0.1, ent_coef=0.01, seed=0)
+model.learn(total_timesteps=10_000_000)                           # Atari needs millions of frames
+```
+
 ## Common mistakes
 
 - **Treating a time-out as a terminal state.** Setting the bootstrap value to 0 when the episode was merely cut off biases the advantages near the limit. Distinguish `terminated` from `truncated` and bootstrap with V(S_T) on truncation.
@@ -299,6 +433,14 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
+- Mnih, V., et al. (2015). Human-level control through deep reinforcement learning. *Nature* 518, 529-533.
+- Haarnoja, T., Zhou, A., Abbeel, P., Levine, S. (2018). Soft actor-critic: off-policy maximum entropy deep reinforcement learning with a stochastic actor. *ICML 2018*. https://arxiv.org/abs/1801.01290
+- Lillicrap, T. P., et al. (2016). Continuous control with deep reinforcement learning (DDPG). *ICLR 2016*. https://arxiv.org/abs/1509.02971
+- Fujimoto, S., van Hoof, H., Meger, D. (2018). Addressing function approximation error in actor-critic methods (TD3). *ICML 2018*. https://arxiv.org/abs/1802.09477
+- Pathak, D., Agrawal, P., Efros, A. A., Darrell, T. (2017). Curiosity-driven exploration by self-supervised prediction (ICM). *ICML 2017*. https://arxiv.org/abs/1705.05363
+- Burda, Y., Edwards, H., Storkey, A., Klimov, O. (2019). Exploration by random network distillation. *ICLR 2019*. https://arxiv.org/abs/1810.12894
+- Raffin, A., et al. (2021). Stable-Baselines3: reliable reinforcement learning implementations. *Journal of Machine Learning Research* 22(268). https://jmlr.org/papers/v22/20-1364.html
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 19, "Reinforcement Learning".
 - Barto, A. G., Sutton, R. S., Anderson, C. W. (1983). Neuronlike adaptive elements that can solve difficult learning control problems. *IEEE Transactions on Systems, Man, and Cybernetics*, SMC-13(5), 834–846. https://doi.org/10.1109/TSMC.1983.6313077
 - Mnih, V., Badia, A. P., Mirza, M., Graves, A., Lillicrap, T., Harley, T., Silver, D., Kavukcuoglu, K. (2016). Asynchronous methods for deep reinforcement learning. *ICML 2016*. https://arxiv.org/abs/1602.01783
 - Schulman, J., Levine, S., Abbeel, P., Jordan, M., Moritz, P. (2015). Trust region policy optimization. *ICML 2015*. https://arxiv.org/abs/1502.05477

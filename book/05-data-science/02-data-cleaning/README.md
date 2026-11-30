@@ -2,7 +2,7 @@
 
 > Track: **Core** · Time: ~80 min · Prerequisites: [5.1 pandas essentials](../01-pandas-essentials/README.md), [3.4 Expectation, variance, covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md)
 >
-> You will be able to: profile a messy table, parse text into correct types, standardize categories, remove duplicates, tell the three kinds of missing data apart, choose an imputation that does not leak test data, and separate data errors from real outliers.
+> You will be able to: profile a messy table, parse text into correct types, standardize categories, remove duplicates, tell the three kinds of missing data apart, choose an imputation that does not leak test data (including kNN and iterative imputation), and separate data errors from real outliers.
 
 **Origin.** The vocabulary for missing data (missing completely at random, missing at random, and the non-ignorable case now called missing not at random) comes from Donald Rubin's 1976 paper "Inference and missing data" ([Rubin 1976](#references)). The 1.5 × IQR rule for flagging outliers is from John Tukey's *Exploratory Data Analysis* ([Tukey 1977](#references)).
 
@@ -313,6 +313,98 @@ max |modified z| for log(income): 3.05
 
 On age, the fences catch exactly the typing errors (ages above 200) and nothing else. On income they flag several customers whose incomes are high but real: income is right-skewed (roughly log-normal), and Tukey's fences assume a roughly symmetric distribution. On the log scale, where income is symmetric, the same rule flags fewer (4 instead of 6) and no modified z-score reaches 3.5: nothing is extreme once the skew is removed. Look at the shape of a distribution before applying an outlier rule ([5.3 Exploratory data analysis](../03-exploratory-data-analysis/README.md)).
 
+### Step 9: impute from similar rows (k nearest neighbours and iterative)
+
+A median ignores everything else we know about a row. Two model-based fixes use the other columns.
+
+**kNN imputation.** To fill a blank in row *i*, find the *k* rows most similar to row *i* that do have that column, and average their values. Similarity needs a distance that tolerates blanks. The NaN-aware Euclidean distance uses only the columns both rows have, then scales up to the full width so rows with fewer shared columns are not unfairly close:
+
+```text
+d(a, b) = sqrt( n_features / n_shared * sum over shared columns of (a_j - b_j)^2 )
+```
+
+Columns must be on one scale first, otherwise income (tens of thousands) would decide every neighbourhood and age would count for nothing. We standardize, then call the scratch `knn_impute` and compare it with scikit-learn's `KNNImputer`.
+
+```python
+from sklearn.experimental import enable_iterative_imputer  # noqa: F401  (needed to unlock it)
+from sklearn.impute import IterativeImputer, KNNImputer
+from data_cleaning import knn_impute
+
+tenure = (clean["signup_date"].max() - clean["signup_date"]).dt.days.to_numpy(float)
+plan_code = clean["plan"].map({"basic": 0, "pro": 1, "premium": 2}).to_numpy(float)
+M = np.column_stack([clean["age"].to_numpy(), clean["income"].to_numpy(), tenure, plan_code])
+Z = (M - np.nanmean(M, axis=0)) / np.nanstd(M, axis=0)       # standardize, NaN-aware
+
+mine = knn_impute(Z, k=5)
+lib = KNNImputer(n_neighbors=5).fit_transform(Z)
+print("max |scratch - sklearn|:", float(np.abs(mine - lib).max()))
+```
+
+Expected output:
+
+```text
+max |scratch - sklearn|: 0.0
+```
+
+**Iterative (model-based) imputation.** `IterativeImputer` repeatedly regresses each incomplete column on all the others and refills it from the prediction, cycling through the columns round-robin until the fills settle. This is the idea behind MICE (multivariate imputation by chained equations, van Buuren and Groothuis-Oudshoorn 2011). Now compare the three methods against the hidden truth, and look at how much variance each leaves in the filled column (the observed column has ratio 1 by construction):
+
+```python
+def score_fill(name, filled, miss, truth_vals, observed_var):
+    rmse = float(np.sqrt(np.mean((filled[miss] - truth_vals[miss]) ** 2)))
+    print(f"{name:10s} rmse {rmse:9.2f}   variance ratio filled/observed {np.var(filled) / observed_var:.3f}")
+
+iterative = IterativeImputer(random_state=0, max_iter=10).fit_transform(Z)
+for col, name in [(1, "income"), (0, "age")]:
+    mu, sd = np.nanmean(M[:, col]), np.nanstd(M[:, col])
+    miss = np.isnan(M[:, col])
+    tv = truth[name].to_numpy(float)
+    print(name)
+    score_fill("median", np.where(miss, np.nanmedian(M[:, col]), M[:, col]), miss, tv, np.nanvar(M[:, col]))
+    score_fill("kNN", mine[:, col] * sd + mu, miss, tv, np.nanvar(M[:, col]))
+    score_fill("iterative", iterative[:, col] * sd + mu, miss, tv, np.nanvar(M[:, col]))
+```
+
+Expected output:
+
+```text
+income
+median     rmse  26866.07   variance ratio filled/observed 0.879
+kNN        rmse  24924.85   variance ratio filled/observed 0.904
+iterative  rmse  25082.31   variance ratio filled/observed 0.875
+age
+median     rmse      9.59   variance ratio filled/observed 0.925
+kNN        rmse     11.12   variance ratio filled/observed 0.956
+iterative  rmse      9.70   variance ratio filled/observed 0.925
+```
+
+On this table the three are close, and none beats the median by a margin that matters (kNN is even worse on age). That is the correct result, not a failure: the generator draws age, income, tenure and plan independently, so the other columns carry no information about the blank. A neighbour-based or regression-based filler can only help when the columns are related. Here is a table where they are, with three correlated columns and 20% of the middle one blanked:
+
+```python
+rng = np.random.default_rng(1)
+a = rng.normal(size=300)
+b = 0.9 * a + 0.3 * rng.normal(size=300)
+c = -0.8 * a + 0.5 * rng.normal(size=300)
+full = np.column_stack([a, b, c])
+holed = full.copy()
+miss = rng.random(300) < 0.2
+holed[miss, 1] = np.nan
+
+observed_var = np.var(full[:, 1])          # the variance an honest fill should keep
+score_fill("median", np.where(np.isnan(holed[:, 1]), np.nanmedian(holed[:, 1]), holed[:, 1]), miss, full[:, 1], observed_var)
+score_fill("kNN", knn_impute(holed, 5)[:, 1], miss, full[:, 1], observed_var)
+score_fill("iterative", IterativeImputer(random_state=0).fit_transform(holed)[:, 1], miss, full[:, 1], observed_var)
+```
+
+Expected output:
+
+```text
+median     rmse      0.91   variance ratio filled/observed 0.858
+kNN        rmse      0.34   variance ratio filled/observed 0.963
+iterative  rmse      0.32   variance ratio filled/observed 0.969
+```
+
+With related columns the error drops by about two thirds, and the variance of the filled column stays much closer to the true one: the median stacks every blank on one value and squeezes the spread, while the model-based fills spread out in step with the other columns. Neither fixes MNAR (Step 6): if the blank depends on the missing value itself, no model built from observed rows sees it. As in Step 7, fit the imputer on training rows only; `KNNImputer` and `IterativeImputer` both have `fit` and `transform` for this.
+
 ## Use it
 
 pandas has vectorized versions of every step. They are faster and shorter; the cost is that each one has defaults you must know.
@@ -397,3 +489,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists*. O'Reilly. Chapter 1 (estimates of location and variability, outliers).
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 2, "End-to-End Machine Learning Project" (cleaning and imputation with scikit-learn).
 - pandas development team. `read_csv` (`na_values`), `to_numeric`, `to_datetime` documentation. https://pandas.pydata.org/docs/reference/
+- van Buuren, S., Groothuis-Oudshoorn, K. (2011). mice: Multivariate imputation by chained equations in R. *Journal of Statistical Software*, 45(3). https://doi.org/10.18637/jss.v045.i03

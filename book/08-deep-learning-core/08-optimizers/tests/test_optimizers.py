@@ -130,3 +130,46 @@ def test_path_gap_adam_scale_invariant_sgd_not():
     assert all(path_gap("adam", c) < 1e-4 for c in (1e-3, 1.0, 1e3))
     assert path_gap("sgd", 0.1) > 0.1
     assert path_gap("adam", 1e-9) > 0.05
+
+
+# ---------- Adamax and NAdam in the scratch module ----------
+
+def test_scratch_adamax_matches_torch_20_steps():
+    from optimizers_scratch import Adamax as ScratchAdamax
+    d = compare_with_torch(lambda p: ScratchAdamax(p), lambda p: torch.optim.Adamax(p), steps=20)
+    assert d < 1e-6
+
+
+def test_scratch_nadam_matches_torch_20_steps_and_float32_state_is_the_gap():
+    from optimizers_scratch import NAdam
+    d32 = compare_with_torch(lambda p: NAdam(p), lambda p: torch.optim.NAdam(p), steps=20)
+    assert d32 < 1e-6
+    torch.set_default_dtype(torch.float64)
+    try:
+        d64 = compare_with_torch(lambda p: NAdam(p), lambda p: torch.optim.NAdam(p), steps=20)
+    finally:
+        torch.set_default_dtype(torch.float32)
+    assert d64 < 1e-12 < d32
+
+
+def test_adamax_u_is_a_decaying_maximum_and_needs_no_bias_correction():
+    from optimizers_scratch import Adamax as ScratchAdamax
+    p = [np.zeros(1)]
+    opt = ScratchAdamax(p, betas=(0.9, 0.999), eps=0.0)
+    opt.step([np.array([5.0])])
+    assert opt.u[0][0] == 5.0                              # one step: u equals |g|, not (1 - beta2) |g|
+    opt.step([np.array([0.1])])
+    assert np.isclose(opt.u[0][0], 0.999 * 5.0)            # a big gradient decays only by beta2 per step
+
+
+def test_nadam_first_step_formula():
+    from optimizers_scratch import NAdam
+    p = [np.zeros(1)]
+    opt = NAdam(p, lr=0.1, eps=0.0)
+    g = 2.0
+    opt.step([np.array([g])])
+    mu1 = 0.9 * (1 - 0.5 * 0.96 ** 0.004)
+    mu2 = 0.9 * (1 - 0.5 * 0.96 ** 0.008)
+    m, denom = 0.1 * g, abs(g)                              # v_hat_1 = g^2
+    expected = -0.1 * ((1 - mu1) / (1 - mu1) * g + mu2 / (1 - mu1 * mu2) * m) / denom
+    assert np.isclose(p[0][0], expected)

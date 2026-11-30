@@ -356,6 +356,160 @@ with nothing missing, the result is the rank-2 PCA reconstruction: True
 
 Mean imputation uses only the column and ignores the other five measurements of the same row; the SVD fill uses them. With the true rank M = 2 the error is about half of mean imputation's, and the hold-out score picks M = 2 without looking at the deleted cells. A rank that is too low (1) misses a factor. A rank that is too high (3 or 4) is worse than doing nothing clever: with only 270 observed cells, the extra freedom fits the noise, and the fill for a missing cell becomes unreliable. The observed-cell error is a training objective and keeps falling as the rank grows, which is why it cannot choose the rank. The numbers come from one draw of the missing cells, so the exact errors vary with the seed, but the shape (a U with its minimum at the true rank) is stable across the seeds we tried.
 
+### Step 8: randomized PCA for large matrices
+
+The SVD of an m × n matrix costs about O(m·n·min(m, n)). When you want only the top k = 20 components of a 5,000 × 1,500 matrix, most of that work is wasted. **Randomized SVD** (Halko, Martinsson and Tropp 2011) finds a small orthonormal basis that captures the top directions, and runs the exact SVD only on a small matrix:
+
+1. Draw a Gaussian matrix Ω of size n × (k + p) (p is a few extra columns, "oversampling", usually about 10).
+2. Y = AΩ. The columns of Y are random combinations of A's columns, and the directions with the largest singular values are the best represented.
+3. Sharpen with q **power iterations**: replace Y by A(AᵀY), re-orthonormalizing by QR in between. Each pass multiplies the singular values by themselves, widening the gap between the directions you want and the ones you don't. Without it, a slowly decaying spectrum leaks error in.
+4. Q = orthonormal basis of Y (QR). Form the small matrix B = QᵀA of size (k + p) × n.
+5. Exact SVD of B = Ũ S Vᵀ. Then A ≈ (QŨ) S Vᵀ, so S and Vᵀ are A's top singular values and right singular vectors, approximately.
+
+The cost is O(m·n·d) with d = k + p, from the products with A, against O(m·n·min(m, n)) for the full SVD. We test on a matrix with 20 strong directions plus noise, measuring how far the recovered subspace is from the exact one with **principal angles** (the angles between subspaces; 0 means identical):
+
+```python
+import time
+from scipy.linalg import subspace_angles
+from randomized_pca import make_low_rank_plus_noise, randomized_pca
+
+A = make_low_rank_plus_noise(m=5000, n=1500, rank=20, noise=0.1)
+Ac = A - A.mean(axis=0)
+t0 = time.perf_counter()
+_, s_exact, Vt_exact = np.linalg.svd(Ac, full_matrices=False)
+t_exact = time.perf_counter() - t0
+print(f"exact SVD of a {A.shape[0]} x {A.shape[1]} matrix (time varies)")
+for q in (0, 1, 2, 4):
+    t0 = time.perf_counter()
+    comps, s_rand = randomized_pca(A, 20, n_power=q)
+    t_rand = time.perf_counter() - t0
+    angle = subspace_angles(Vt_exact[:20].T, comps.T).max()
+    err = np.abs(s_rand - s_exact[:20]).max() / s_exact[0]
+    print(f"power iterations {q}: largest principal angle {angle:.1e}, singular value error {err:.1e}, {t_exact / t_rand:.0f}x faster (time varies)")
+```
+
+Expected output:
+
+```text
+exact SVD of a 5000 x 1500 matrix (time varies)
+power iterations 0: largest principal angle 2.8e-01, singular value error 8.8e-02, 22x faster (time varies)
+power iterations 1: largest principal angle 8.8e-03, singular value error 1.9e-04, 12x faster (time varies)
+power iterations 2: largest principal angle 3.1e-04, singular value error 2.2e-07, 8x faster (time varies)
+power iterations 4: largest principal angle 4.6e-07, singular value error 4.4e-13, 9x faster (time varies)
+```
+
+With no power iterations the subspace is only roughly right (the noise directions leak in), and each iteration cuts the error by a large factor; two or four iterations are enough here. On a matrix that is exactly low rank the error is at the level of rounding, because the 30 random columns span the whole signal. scikit-learn's `PCA(svd_solver="randomized")` is this algorithm, and `svd_solver="auto"` picks it when the data are large and few components are wanted.
+
+### Step 9: incremental PCA for data that do not fit in memory
+
+Randomized PCA still needs the matrix in memory. **Incremental PCA** (Ross et al. 2008) processes the data in chunks. For each new chunk it stacks the current k components (scaled by their singular values), the chunk (mean-corrected), and one correction row for the shift in the mean, and takes an SVD of that small stack to get the updated components. Memory is O(batch × n) however many rows there are. We write a matrix to a file on disk, read it back as a memory-mapped array (the operating system loads only the rows we touch), and feed 500 rows at a time:
+
+```python
+import os
+import tempfile
+from sklearn.decomposition import PCA, IncrementalPCA
+
+A_disk = make_low_rank_plus_noise(m=5000, n=400, rank=20, noise=0.1)
+with tempfile.TemporaryDirectory() as folder:
+    path = os.path.join(folder, "matrix.dat")
+    on_disk = np.memmap(path, dtype="float64", mode="w+", shape=A_disk.shape)
+    on_disk[:] = A_disk
+    on_disk.flush()
+    del on_disk                                              # the data now live only in the file
+    mm = np.memmap(path, dtype="float64", mode="r", shape=A_disk.shape)
+    inc = IncrementalPCA(n_components=20)
+    for start in range(0, len(mm), 500):
+        inc.partial_fit(np.asarray(mm[start:start + 500]))   # one chunk in memory at a time
+    print("chunks seen:", int(inc.n_samples_seen_) // 500)
+    batch = PCA(n_components=20, svd_solver="full").fit(A_disk)
+    angle = subspace_angles(inc.components_.T, batch.components_.T).max()
+    print(f"largest principal angle between the incremental and batch subspaces: {angle:.1e}")
+    ratio = np.abs(inc.explained_variance_ - batch.explained_variance_).max() / batch.explained_variance_[0]
+    print(f"largest relative difference in explained variance: {ratio:.1e}")
+```
+
+Expected output:
+
+```text
+chunks seen: 10
+largest principal angle between the incremental and batch subspaces: 7.0e-04
+largest relative difference in explained variance: 1.6e-06
+```
+
+The subspace matches batch PCA to within a milli-radian, and the variances match to a few parts per million. The result is not bit-for-bit identical, since each update keeps only the top 20 directions of the stack, but when the data have a clear low-rank structure the discarded part is noise.
+
+### Step 10: random projection and the Johnson-Lindenstrauss lemma
+
+PCA finds the best low-dimensional view but costs an SVD. A **random projection** multiplies the data by a random matrix instead, with no learning at all, and still keeps distances. The **Johnson-Lindenstrauss lemma** says: for any m points in any dimension and any 0 < ε < 1, a random linear map to d dimensions preserves every pairwise distance within a factor 1 ± ε with high probability, as long as
+
+```text
+d  >=  4 ln(m) / (ε²/2 − ε³/3)
+```
+
+Notice what d depends on: the number of points m (only logarithmically) and the tolerance ε, but not on the original dimension n. Two random matrices work. A **Gaussian** one has independent N(0, 1/d) entries, so that the expected squared length of a projected vector equals the original. A **sparse** one (Achlioptas 2003, Li, Hastie and Church 2006) has entries that are 0 with probability 1 − s and ±√(1/(s·d)) otherwise, which makes the product cheap; s = 1/3 or s = 1/√n both keep the guarantee for practical purposes. First the bound against scikit-learn, then the measured distortion on 300 random points in 5,000 dimensions at ε = 0.25:
+
+```python
+from sklearn.random_projection import johnson_lindenstrauss_min_dim
+from random_projection_scratch import (distance_ratios, fraction_within, gaussian_projection, jl_bound, jl_min_dim,
+                                       sparse_projection)
+
+for m, eps in ((300, 0.25), (1000, 0.1), (1_000_000, 0.1)):
+    print(f"m = {m:>9,}, eps = {eps}: bound {jl_bound(m, eps):9.2f}  scikit-learn {johnson_lindenstrauss_min_dim(m, eps=eps)}  ours (rounded up) {jl_min_dim(m, eps)}")
+
+rng = np.random.default_rng(0)
+X_pts = rng.normal(size=(300, 5000))
+d = jl_min_dim(300, 0.25)
+for name, R in (("Gaussian", gaussian_projection(5000, d)), ("sparse, s = 1/3", sparse_projection(5000, d, 1 / 3)),
+                ("sparse, s = 1/sqrt(n)", sparse_projection(5000, d))):
+    r = distance_ratios(X_pts, X_pts @ R)
+    print(f"{name:22s} d = {d}: ratios in [{r.min():.3f}, {r.max():.3f}], within 1 +- 0.25: {fraction_within(r, 0.25):.1%}, nonzero entries {np.mean(R != 0):.1%}")
+```
+
+Expected output:
+
+```text
+m =       300, eps = 0.25: bound    876.10  scikit-learn 876  ours (rounded up) 877
+m =     1,000, eps = 0.1: bound   5920.93  scikit-learn 5920  ours (rounded up) 5921
+m = 1,000,000, eps = 0.1: bound  11841.87  scikit-learn 11841  ours (rounded up) 11842
+Gaussian               d = 877: ratios in [0.908, 1.101], within 1 +- 0.25: 100.0%, nonzero entries 100.0%
+sparse, s = 1/3        d = 877: ratios in [0.893, 1.100], within 1 +- 0.25: 100.0%, nonzero entries 33.3%
+sparse, s = 1/sqrt(n)  d = 877: ratios in [0.900, 1.098], within 1 +- 0.25: 100.0%, nonzero entries 1.4%
+```
+
+The bound grows slowly with m (a million points need only about 12,000 dimensions at ε = 0.1, whatever n is) and every pair stays well inside the 25% tolerance, even for the very sparse matrix with 1.4% nonzero entries. The bound is a worst-case guarantee and is conservative for typical data: half as many dimensions usually still works. Finally the practical use: shrink the input of a nearest-neighbour classifier. The data are 3,000 points in 5,000 dimensions from 8 noisy classes:
+
+```python
+from sklearn.datasets import make_blobs
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+
+Xb, yb = make_blobs(3000, n_features=5000, centers=8, cluster_std=8, center_box=(-10, 10), random_state=0)
+Xb_tr, Xb_te, yb_tr, yb_te = train_test_split(Xb, yb, test_size=0.3, random_state=0)
+
+def knn_accuracy(A_tr, A_te):
+    t0 = time.perf_counter()
+    acc = KNeighborsClassifier(5).fit(A_tr, yb_tr).score(A_te, yb_te)
+    return acc, time.perf_counter() - t0
+
+acc_raw, t_raw = knn_accuracy(Xb_tr, Xb_te)
+print(f"5000 raw features:         accuracy {acc_raw:.3f}")
+for d_proj in (10, 50, 200):
+    R = gaussian_projection(5000, d_proj)
+    acc, t_proj = knn_accuracy(Xb_tr @ R, Xb_te @ R)
+    print(f"projected to {d_proj:3d} dimensions: accuracy {acc:.3f}, {t_raw / t_proj:.0f}x faster (time varies)")
+```
+
+Expected output:
+
+```text
+5000 raw features:         accuracy 1.000
+projected to  10 dimensions: accuracy 0.722, 5x faster (time varies)
+projected to  50 dimensions: accuracy 0.990, 3x faster (time varies)
+projected to 200 dimensions: accuracy 1.000, 11x faster (time varies)
+```
+
+At 50 dimensions the classifier loses about a point of accuracy and runs many times faster; at 10 the distortion is too large for these overlapping classes. Unlike PCA, a random projection needs no fitting, can be generated from a seed alone, and works on data too large for an SVD; unlike PCA, it makes no effort to keep the *useful* directions, so on data with a clear low-rank structure PCA gives a better small representation.
+
 ## Use it
 
 ```python
@@ -428,6 +582,8 @@ Accuracy climbs with k and 40 components come within a point of all 64 pixels, b
 - Components are defined only up to sign; scikit-learn makes the largest-magnitude entry positive. Align signs before comparing.
 - Standardize features with different units, and fit PCA inside a pipeline when it feeds a model.
 - The same low-rank idea powers regression and imputation. Principal components regression (PCR, [6.4](../04-regularization/README.md)) regresses on the first M scores. Iterative SVD imputation (Step 7) fills missing cells by alternating a rank-M SVD with copying the approximation into the missing cells only; the observed-cell error never increases, and the rank is chosen by hiding observed cells.
+- For a large matrix and few components, randomized SVD (random sketch, power iterations, small exact SVD) costs O(m·n·d) instead of O(m·n·min(m, n)); incremental PCA updates the components chunk by chunk, so data on disk (a memory map) can be used.
+- Random projection to d ≥ 4 ln(m) / (ε²/2 − ε³/3) dimensions preserves all pairwise distances within 1 ± ε (Johnson-Lindenstrauss), independent of the original dimension; Gaussian and sparse matrices both work.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -439,6 +595,11 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Halko, N., Martinsson, P.-G., Tropp, J. A. (2011). Finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions. *SIAM Review*, 53(2), 217–288. https://doi.org/10.1137/090771806
 - Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Chapter 10, "Dimensionality Reduction with Principal Component Analysis", including Section 10.3 (projection perspective) and Section 10.5 (PCA in high dimensions).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 12.2, "Principal Components Analysis".
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 7, "Dimensionality Reduction".
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 7, "Dimensionality Reduction" (randomized and incremental PCA, random projection).
 - Mazumder, R., Hastie, T., Tibshirani, R. (2010). Spectral regularization algorithms for learning large incomplete matrices. *Journal of Machine Learning Research*, 11, 2287–2322. https://jmlr.org/papers/v11/mazumder10a.html
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 12.3, "Missing values and matrix completion".
+- Ross, D. A., Lim, J., Lin, R.-S., Yang, M.-H. (2008). Incremental learning for robust visual tracking. *International Journal of Computer Vision*, 77, 125–141. https://doi.org/10.1007/s11263-007-0075-7
+- Johnson, W. B., Lindenstrauss, J. (1984). Extensions of Lipschitz mappings into a Hilbert space. *Contemporary Mathematics*, 26, 189–206.
+- Dasgupta, S., Gupta, A. (2003). An elementary proof of a theorem of Johnson and Lindenstrauss. *Random Structures and Algorithms*, 22(1), 60–65. https://doi.org/10.1002/rsa.10073
+- Achlioptas, D. (2003). Database-friendly random projections: Johnson-Lindenstrauss with binary coins. *Journal of Computer and System Sciences*, 66(4), 671–687. https://doi.org/10.1016/S0022-0000(03)00025-4
+- Li, P., Hastie, T. J., Church, K. W. (2006). Very sparse random projections. *Proceedings of KDD 2006*, 287–296. https://doi.org/10.1145/1150402.1150436

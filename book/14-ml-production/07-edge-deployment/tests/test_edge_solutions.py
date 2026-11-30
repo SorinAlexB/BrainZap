@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from edge_model import accuracy, linear_weights, load_data, make_mlp, train
-from edge_solutions import (best_clip_percentile, fixed_point_requant, layer_sensitivity, max_rounding_error,
+from edge_solutions import (best_clip_percentile, breakeven_calls, fixed_point_requant, layer_sensitivity, max_rounding_error,
                             model_size_bytes, quantize_multiplier)
 from quantize_scratch import choose_qparams, dequantize, quantize
 
@@ -55,3 +55,9 @@ def test_layer_sensitivity():
     assert set(s8) == {0, 1, 2}
     assert all(base - v < 0.01 for v in s8.values())
     assert min(s2.values()) < base - 0.02
+
+
+def test_breakeven_calls():
+    assert breakeven_calls(0.037, 0.056, 2.1) is None
+    assert breakeven_calls(12, 8, 40) == 10_000
+    assert breakeven_calls(10, 9, 1) == 1_000

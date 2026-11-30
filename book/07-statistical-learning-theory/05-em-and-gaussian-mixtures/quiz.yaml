@@ -40,6 +40,14 @@ quiz:
     choices: ["Each point contributes −1 and responsibilities sum to one over the components", "The weights are all equal at the optimum", "The multiplier is fixed by the covariance update", "The log-likelihood equals −N at the optimum"]
     answer: 0
     why: "Multiplying the stationarity condition by πₖ gives N_k + λπₖ = 0, and summing over k uses Σₖ N_k = N and Σₖ πₖ = 1, so λ = −N and πₖ = N_k/N."
+  - q: "A 3-component Gaussian mixture is fitted in 10 dimensions. How many free covariance parameters do the `full` and `diag` types have?"
+    choices: ["165 and 30", "55 and 10", "165 and 10", "55 and 30"]
+    answer: 0
+    why: "Full: each component has a symmetric 10 x 10 matrix, 10 x 11 / 2 = 55 numbers, times 3 components = 165. Diagonal: 10 variances per component, times 3 = 30. Tied would share a single 55-number matrix."
+  - q: "You flag the 2% lowest-density training points of a GMM as anomalies. If the training data contain many unnoticed anomalies, what typically goes wrong?"
+    choices: ["Nothing, because the percentile adapts", "The components stretch to cover the stray points, so the threshold falls and many true anomalies are no longer flagged", "The model refuses to converge", "The threshold rises, so too many normal points are flagged"]
+    answer: 1
+    why: "The mixture treats everything in training as data to explain. Stray points inflate covariances or earn their own component, the training density distribution moves down, and the 2% rule now cuts at a much lower density. Precision stays high but recall collapses."
 cards:
   - front: "Gaussian mixture density"
     back: "p(x) = sum_k pi_k N(x | mu_k, Sigma_k), with pi_k >= 0 and sum_k pi_k = 1."

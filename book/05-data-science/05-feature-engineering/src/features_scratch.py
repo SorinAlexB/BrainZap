@@ -121,3 +121,35 @@ def cyclical(values, period: float) -> np.ndarray:
     """Encode a periodic value (month, hour, weekday) as (sin, cos) on the unit circle."""
     angle = 2 * np.pi * np.asarray(values, dtype=float) / period
     return np.column_stack([np.sin(angle), np.cos(angle)])
+
+
+# ---------- more numeric transforms ----------
+
+def rbf_similarity(x, centers, gamma: float) -> np.ndarray:
+    """Gaussian similarity exp(-gamma * ||x - m||^2) of each row of x to each centre m (one column per centre)."""
+    x = np.asarray(x, dtype=float)
+    centers = np.asarray(centers, dtype=float)
+    if x.ndim == 1:
+        x = x[:, None]
+    if centers.ndim == 1:
+        centers = centers[:, None]
+    sq = ((x[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)
+    return np.exp(-gamma * sq)
+
+
+def make_blocks(n: int = 1500, seed: int = 0) -> pd.DataFrame:
+    """Synthetic city blocks. The price depends on rooms PER household, not on either count alone."""
+    rng = np.random.default_rng(seed)
+    households = rng.integers(20, 400, n).astype(float)
+    rooms_per_hh = np.clip(rng.normal(5.0, 1.5, n), 2.0, 9.0)
+    total_rooms = np.round(households * rooms_per_hh)
+    price = 80 + 35 * (total_rooms / households) + rng.normal(0, 25, n)
+    return pd.DataFrame({"households": households, "total_rooms": total_rooms, "price": np.round(price, 1)})
+
+
+def make_building_ages(n: int = 1200, seed: int = 0) -> pd.DataFrame:
+    """Building age (a two-peaked feature) and a rent index that is high for both new and historic buildings."""
+    rng = np.random.default_rng(seed)
+    age = np.where(rng.random(n) < 0.5, rng.normal(8, 4, n), rng.normal(70, 10, n)).clip(0, 120)
+    index = 1.0 + 0.9 * np.exp(-((age - 8) ** 2) / (2 * 6**2)) + 0.9 * np.exp(-((age - 70) ** 2) / (2 * 12**2))
+    return pd.DataFrame({"age": age, "rent_index": index + rng.normal(0, 0.1, n)})

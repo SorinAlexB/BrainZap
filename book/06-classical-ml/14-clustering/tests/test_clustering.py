@@ -122,3 +122,89 @@ def test_cut_tree_matches_fcluster():
         assert adjusted_rand_score(ours, ref) == pytest.approx(1.0)
     assert len(set(cut_tree(merges, len(X), 1e9))) == 1
     assert len(set(cut_tree(merges, len(X), -1.0))) == len(X)
+
+
+# ---------- faster k-means, segmentation, semi-supervised, spectral ----------
+
+def _blobs(n=1500, centers=8, seed=0):
+    from sklearn.datasets import make_blobs
+    return make_blobs(n, n_features=6, centers=centers, cluster_std=2.0, random_state=seed)[0]
+
+
+def test_minibatch_inertia_within_three_percent_of_lloyd():
+    from kmeans_fast import minibatch_kmeans
+    X = _blobs(8000, 10)
+    init = kmeans_plusplus_init(X, 10, np.random.default_rng(0))
+    J_lloyd = lloyd(X, init)[2]
+    J_mb = minibatch_kmeans(X, init, batch_size=512, n_steps=60)[2]
+    assert J_lloyd <= J_mb <= 1.03 * J_lloyd
+
+
+def test_minibatch_step_is_a_running_mean():
+    from kmeans_fast import minibatch_kmeans
+    # one center, one point per batch: after t steps the center is the mean of all points drawn
+    X = np.array([[0.0], [10.0]])
+    c, _, _ = minibatch_kmeans(X, np.array([[5.0]]), batch_size=1, n_steps=50, seed=3)
+    rng = np.random.default_rng(3)
+    pts = [X[rng.integers(0, 2, 1)][0] for _ in range(50)]
+    assert np.isclose(c[0, 0], np.mean([p[0] for p in pts]))
+
+
+def test_elkan_equals_lloyd_and_skips_distances():
+    from kmeans_fast import elkan, lloyd_counting
+    X = _blobs(1200, 8, seed=1)
+    init = kmeans_plusplus_init(X, 8, np.random.default_rng(1))
+    c1, l1, n1, it1 = lloyd_counting(X, init)
+    c2, l2, n2, it2 = elkan(X, init)
+    assert np.array_equal(l1, l2) and it1 == it2
+    assert np.allclose(c1, c2, atol=1e-9)
+    assert n2 < 0.4 * n1
+
+
+def test_quantization_error_falls_with_k_and_palette_size_is_k():
+    from cluster_semisup import make_toy_image, quantize_colors
+    img = make_toy_image()
+    errs = []
+    for k in (2, 4, 8):
+        out, e = quantize_colors(img, k)
+        assert len(np.unique(out.reshape(-1, 3), axis=0)) <= k
+        errs.append(e)
+    assert errs[0] > errs[1] > errs[2]
+
+
+def test_representative_labelling_beats_random_labelling():
+    from sklearn.datasets import load_digits
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import train_test_split
+    from cluster_semisup import closest_fraction, representative_indices
+    X, y = load_digits(return_X_y=True)
+    X = X / 16
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, random_state=0)
+    rep_acc, rnd_acc = [], []
+    for seed in range(5):
+        km = KMeans(50, n_init=2, random_state=seed).fit(X_tr)
+        rep = representative_indices(X_tr, km.cluster_centers_)
+        idx = np.random.default_rng(seed).choice(len(X_tr), 50, replace=False)
+        rep_acc.append(LogisticRegression(max_iter=2000).fit(X_tr[rep], y_tr[rep]).score(X_te, y_te))
+        rnd_acc.append(LogisticRegression(max_iter=2000).fit(X_tr[idx], y_tr[idx]).score(X_te, y_te))
+    assert np.mean(rep_acc) > np.mean(rnd_acc) + 0.05
+    keep = closest_fraction(X_tr, km.labels_, km.cluster_centers_, 0.2)
+    assert 0.15 < keep.mean() < 0.35
+
+
+def test_least_confident_picks_lowest_top_probability():
+    from cluster_semisup import least_confident
+    P = np.array([[0.9, 0.1], [0.55, 0.45], [0.6, 0.4], [0.5, 0.5]])
+    assert list(least_confident(P, 2)) == [3, 1]
+
+
+def test_spectral_matches_sklearn_on_two_moons():
+    from sklearn.cluster import SpectralClustering
+    from sklearn.datasets import make_moons
+    from clustering_scratch import spectral_clustering
+    X, y = make_moons(300, noise=0.06, random_state=0)
+    ours = spectral_clustering(X, 2, gamma=30)
+    lib = SpectralClustering(2, affinity="rbf", gamma=30, random_state=0).fit_predict(X)
+    assert adjusted_rand_score(ours, lib) == 1.0
+    assert adjusted_rand_score(ours, y) == 1.0
+    assert adjusted_rand_score(KMeans(2, n_init=10, random_state=0).fit_predict(X), y) < 0.5

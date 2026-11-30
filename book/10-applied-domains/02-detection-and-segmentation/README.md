@@ -83,9 +83,28 @@ flowchart LR
     e1 -. skip .-> c1
 ```
 
+**Fully convolutional networks.** A classifier that ends in Flatten and a dense layer needs one input size. But a dense layer from a c×h×w feature map to K outputs is the same linear map as a convolution with K kernels of size h×w over c channels; only the weights' shape differs (reshape the K×(c·h·w) matrix to K×c×h×w). With that change the network accepts any larger image and returns a *score map*: one K-vector per window position, the same answer as running the classifier on every crop. The shared computation makes it far cheaper than cropping, because neighbouring crops overlap. Dense per-pixel prediction (Long et al. 2015) then comes from upsampling the map. Mind the stride: with pooling inside the network, windows shift by the total stride, not by one pixel.
+
+**Set prediction (DETR).** Instead of anchors and NMS, a Transformer decoder takes N learned *object queries* and outputs N (class, box) pairs in parallel, with N larger than any image's object count. The class set has one extra "no object" label. To train it, the N predictions and the T ground-truth objects are put in one-to-one correspondence by the **Hungarian algorithm** on a matching cost for pair (i, j),
+
+```text
+cost(i, j) = - p_i(class_j)  +  λ_L1 · |box_i - box_j|_1  -  λ_giou · GIoU(box_i, box_j)
+```
+
+(the Hungarian algorithm finds the permutation of minimum total cost; `scipy.optimize.linear_sum_assignment`). Matched queries are trained toward their target (cross-entropy plus L1 and GIoU box losses), and every unmatched query toward "no object", with that class down-weighted because it dominates. **There is no NMS** because the loss is set-level and one-to-one: if two queries predict the same object, only one can be matched, the other is told "no object", so duplicates are punished during training and the model learns to emit one box per object. GIoU, from Exercise 3, replaces plain IoU in the loss because it still has a gradient when boxes do not overlap.
+
+**Tracking (SORT).** Detection per frame does not say that the person in frame 10 is the person in frame 9. SORT (Bewley et al. 2016) is the simplest answer: give each tracked object a Kalman filter with a constant-velocity model; each frame, *predict* where every track should be, match predictions to the new detections by IoU with the Hungarian algorithm, *update* the matched filters with their detections, start a new track from every unmatched detection, and delete a track that has gone unmatched for too long. The Kalman filter keeps a Gaussian belief (mean x, covariance P) over the box state (centre, size, velocity):
+
+```text
+predict:  x = F x             P = F P Fᵀ + Q
+update:   S = H P Hᵀ + R      K = P Hᵀ S⁻¹      x = x + K (z - H x)      P = (I - K H) P
+```
+
+with F adding the velocity to the centre. DeepSORT adds an appearance embedding, a small CNN's feature vector of each box's crop, and mixes the cosine distance between a track's recent embeddings and a detection into the matching cost; this lets a track survive long occlusions, where the motion model alone has drifted, and cuts identity switches when objects cross.
+
 ## Build it
 
-Everything lives in [`src/boxes_and_masks.py`](src/boxes_and_masks.py).
+Steps 1 to 5 live in [`src/boxes_and_masks.py`](src/boxes_and_masks.py); Steps 6 to 8 in [`src/fully_conv.py`](src/fully_conv.py), [`src/set_prediction.py`](src/set_prediction.py) and [`src/sort_tracking.py`](src/sort_tracking.py).
 
 ### Step 1: IoU by hand and in code
 
@@ -284,6 +303,151 @@ skips=False: 26450 parameters, final loss 0.038, object IoU 0.890, mean IoU 0.93
 
 IoU here is computed over all test pixels at once (the standard way to score a dataset). "Object IoU" scores the object class alone; the mean IoU of the table in the Intuition section averages it with the background class, which is easy and pulls the number up. The no-skip model is also about 10% smaller, because its decoder blocks take fewer input channels, so this compares two designs, not two models of equal size. Without skips, the decoder only sees the 8×8 bottleneck and must guess the exact boundary; with skips it can copy the precise edges from the full-resolution encoder. Check the Dice-IoU identity on the first line: 2 · 0.929 / 1.929 ≈ 0.963.
 
+### Step 6: a classifier becomes a fully convolutional network
+
+`DigitNet` classifies 8×8 digits: two 3×3 convolutions (8 and 16 channels, no padding, no pooling) leave a 16×4×4 map, then a dense layer gives 10 logits. `to_fully_convolutional` turns that dense layer into a 4×4 convolution by reshaping its weights. We train the classifier, paste three test digits on a blank 24×24 canvas, and compare the score map with the classifier run on every 8×8 crop.
+
+```python
+import numpy as np
+import torch
+torch.set_num_threads(1)   # one thread keeps trained numbers identical across machines
+from sklearn.datasets import load_digits
+from fully_conv import (train_digitnet, to_fully_convolutional, sliding_scores, make_canvas,
+                        macs_per_window, macs_sliding, macs_fcn)
+
+X, y = load_digits(return_X_y=True)
+X = X / 16
+net = train_digitnet(X[:1400], y[:1400])
+test_x = torch.tensor(X[1400:], dtype=torch.float32).view(-1, 1, 8, 8)
+print(f"classifier test accuracy: {(net(test_x).argmax(1).numpy() == y[1400:]).mean():.3f}")
+
+fcn = to_fully_convolutional(net).eval()
+positions = [(2, 3), (10, 14), (14, 2)]
+canvas = make_canvas(X[1400:1403], positions, size=24)
+with torch.no_grad():
+    score_map = fcn(canvas[None])[0]
+    slid = sliding_scores(net, canvas)
+    both = [m.double() for m in (net, fcn)]            # same check in float64
+    diff64 = (both[1](canvas[None].double())[0] - sliding_scores(net, canvas.double())).abs().max().item()
+print("score map shape:", tuple(score_map.shape), "(classes, 24-8+1, 24-8+1)")
+print(f"max |FCN - sliding crops|: {(score_map - slid).abs().max().item():.1e} (float32), {diff64:.1e} (float64)")
+for (r, c), label in zip(positions, y[1400:1403]):
+    print(f"window at {(r, c)}: true digit {label}, FCN says {score_map[:, r, c].argmax().item()}")
+print(f"multiplies: sliding crops {macs_sliding(net, 24, 24):,}, FCN {macs_fcn(net, 24, 24):,}, "
+      f"ratio {macs_sliding(net, 24, 24) / macs_fcn(net, 24, 24):.1f}x ({17 * 17} windows x {macs_per_window(net):,} each)")
+```
+
+Expected output:
+
+```text
+classifier test accuracy: 0.935
+score map shape: (10, 17, 17) (classes, 24-8+1, 24-8+1)
+max |FCN - sliding crops|: 2.5e-05 (float32), 4.3e-14 (float64)
+window at (2, 3): true digit 2, FCN says 2
+window at (10, 14): true digit 8, FCN says 8
+window at (14, 2): true digit 2, FCN says 2
+multiplies: sliding crops 6,815,776, FCN 1,235,488, ratio 5.5x (289 windows x 23,584 each)
+```
+
+The map is exactly the sliding-window answer (to rounding error: float32 sums in a different order), and at the three pasted positions it reads the right digit. It costs 5.5 times fewer multiplications on this small canvas, and the ratio grows with the image because each convolution output is computed once, however many crops contain it. The map is 17×17 because there are that many 8×8 windows in a 24×24 image; with pooling or strides the windows would shift by the stride instead of one pixel.
+
+### Step 7: Hungarian matching and the set loss
+
+First the pieces, checked against brute force, then a toy of what training does. `pairwise_giou` gives IoU minus the fraction of the enclosing box that neither box covers, `matching_cost` builds the cost matrix above, and `hungarian` solves the assignment.
+
+```python
+import itertools
+from set_prediction import pairwise_giou, matching_cost, hungarian, brute_force_cost, set_loss, fit_free_queries
+
+a = torch.tensor([[0.0, 0, 4, 4]])
+others = torch.tensor([[1.0, 1, 3, 3], [2, 2, 6, 6], [10, 10, 14, 14], [40, 40, 44, 44]])
+print("nested box (1,1,3,3) inside (0,0,4,4): GIoU =", round(pairwise_giou(a, others)[0, 0].item(), 4), "= IoU =", 4 / 16)
+print("GIoU of (0,0,4,4) against boxes (10,10,14,14) and (40,40,44,44):", [round(v, 3) for v in pairwise_giou(a, others)[0, 2:].tolist()])
+
+g = torch.Generator().manual_seed(0)
+worst = 0.0
+for trial in range(200):
+    n, t = 5, int(torch.randint(1, 6, (1,), generator=g))
+    cost = torch.randn(n, t, generator=g)
+    q, tt = hungarian(cost)
+    worst = max(worst, abs(cost[q, tt].sum().item() - brute_force_cost(cost)))
+print(f"Hungarian vs brute force over 200 random 5-query problems: largest gap {worst:.1e}")
+```
+
+Expected output:
+
+```text
+nested box (1,1,3,3) inside (0,0,4,4): GIoU = 0.25 = IoU = 0.25
+GIoU of (0,0,4,4) against boxes (10,10,14,14) and (40,40,44,44): [-0.837, -0.983]
+Hungarian vs brute force over 200 random 5-query problems: largest gap 6.0e-07
+```
+
+Now the loss. Two targets (class 0 and class 2) and four queries, each query a free set of class logits and box coordinates optimised against the set loss with no network in between. This is the whole of DETR's training signal without its Transformer:
+
+```python
+tgt_labels = torch.tensor([0, 2])
+tgt_boxes = torch.tensor([[0.1, 0.1, 0.4, 0.5], [0.5, 0.5, 0.9, 0.8]])
+logits, boxes = fit_free_queries(tgt_labels, tgt_boxes, n_queries=4, n_classes=3, steps=400)
+probs = logits.softmax(-1)
+names = ["class 0", "class 1", "class 2", "no object"]
+q, t = hungarian(matching_cost(logits, boxes, tgt_labels, tgt_boxes))
+for i in range(4):
+    j = dict(zip(q, t)).get(i)
+    print(f"query {i}: {names[probs[i].argmax()]:>9} (p = {probs[i].max():.2f})  matched to target {j}")
+print("set loss before permuting the queries:", round(set_loss(logits, boxes, tgt_labels, tgt_boxes).item(), 4))
+perm = torch.tensor([2, 0, 3, 1])
+print("set loss after permuting the queries :", round(set_loss(logits[perm], boxes[perm], tgt_labels, tgt_boxes).item(), 4))
+print("predicted box of the class-0 query:", [round(v, 2) for v in boxes[probs[:, 0].argmax()].tolist()])
+```
+
+Expected output:
+
+```text
+query 0: no object (p = 1.00)  matched to target None
+query 1: no object (p = 0.99)  matched to target None
+query 2:   class 2 (p = 1.00)  matched to target 1
+query 3:   class 0 (p = 0.99)  matched to target 0
+set loss before permuting the queries: 0.1961
+set loss after permuting the queries : 0.1961
+predicted box of the class-0 query: [0.1, 0.1, 0.39, 0.5]
+```
+
+Two queries each took one object and the other two learned "no object": there are no duplicate boxes to remove, which is why the architecture needs no NMS. The loss does not change when the queries are permuted, because the matching undoes the permutation (a set has no order).
+
+### Step 8: SORT on synthetic moving boxes
+
+Three boxes move with constant velocity for 40 frames, two of them on crossing paths; each detection is the true box plus Gaussian noise of 0.5 pixels. `Sort` confirms a track after 3 hits and deletes it after 3 consecutive misses. We count **identity switches** (an object's track id changes) and distinct ids (3 is perfect) on four versions of the scene: clean, with 10% of detections randomly dropped, with object 1 hidden for 2 frames while it crosses another object, and hidden for 5 frames.
+
+```python
+from sort_tracking import KalmanBox, make_scenario, run_tracker, count_id_switches
+
+print(f"{'scenario':>22} {'id switches':>12} {'track ids':>10}")
+for name, kw in [("clean", {}), ("10% dropouts", dict(dropout=0.1)),
+                 ("2-frame occlusion", dict(occlusion=(15, 16))), ("5-frame occlusion", dict(occlusion=(15, 19)))]:
+    gt, dets = make_scenario(40, seed=0, **kw)
+    sw, n_ids = count_id_switches(gt, run_tracker(dets))
+    print(f"{name:>22} {sw:>12} {n_ids:>10}")
+
+kf = KalmanBox(np.array([0.0, 0, 10, 10]))
+for step in range(1, 6):
+    kf.predict()
+    kf.update(np.array([2.0 * step, 1.0 * step, 10 + 2.0 * step, 10 + 1.0 * step]))
+print("after 5 frames of motion (2, 1) per frame, estimated velocity:", np.round(kf.x[4:], 2), "| position uncertainty:", round(kf.P[0, 0], 2))
+```
+
+Expected output:
+
+```text
+              scenario  id switches  track ids
+                 clean            0          3
+          10% dropouts            0          3
+     2-frame occlusion            0          3
+     5-frame occlusion            1          4
+after 5 frames of motion (2, 1) per frame, estimated velocity: [2. 1.] | position uncertainty: 0.57
+```
+
+SORT keeps all three identities through noise, random dropouts and a 2-frame occlusion: the Kalman prediction carries each track across the gap and the box reappears where it was predicted. A 5-frame occlusion outlasts the 3-miss patience: the track is deleted, and when the object reappears a new id is born (one switch, four ids). A longer patience would bridge it but also keeps dead tracks alive longer; this is where DeepSORT's appearance embedding helps, since it can recognise the same object after a long gap. In the last line the filter, starting with unknown velocity, learns (2, 1) per frame after five measurements, and its position variance (0.57) is already below the measurement variance of 1, because the filter combines the measurements with its motion model.
+
 ## Use it
 
 **IoU and NMS in libraries.** `torchvision.ops` has `box_iou`, `nms` and `batched_nms` (class-wise NMS done with one call), all in corner format. torchvision is not in this book's requirements, so the comparison is shown but not run:
@@ -363,4 +527,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - He, K., Gkioxari, G., Dollár, P., Girshick, R. (2017). Mask R-CNN. *ICCV 2017*. https://arxiv.org/abs/1703.06870
 - Everingham, M., Van Gool, L., Williams, C. K. I., Winn, J., Zisserman, A. (2010). The PASCAL Visual Object Classes (VOC) challenge. *International Journal of Computer Vision*, 88(2), 303–338. https://doi.org/10.1007/s11263-009-0275-4
 - Lin, T.-Y., et al. (2014). Microsoft COCO: Common objects in context. *ECCV 2014*. https://arxiv.org/abs/1405.0312
+- Carion, N., Massa, F., Synnaeve, G., Usunier, N., Kirillov, A., Zagoruyko, S. (2020). End-to-end object detection with transformers. *ECCV 2020*. https://arxiv.org/abs/2005.12872
+- Bewley, A., Ge, Z., Ott, L., Ramos, F., Upcroft, B. (2016). Simple online and realtime tracking. *ICIP 2016*. https://arxiv.org/abs/1602.00763
+- Wojke, N., Bewley, A., Paulus, D. (2017). Simple online and realtime tracking with a deep association metric. *ICIP 2017*. https://arxiv.org/abs/1703.07402
+- Kuhn, H. W. (1955). The Hungarian method for the assignment problem. *Naval Research Logistics Quarterly* 2, 83-97.
+- Kalman, R. E. (1960). A new approach to linear filtering and prediction problems. *Journal of Basic Engineering* 82(1), 35-45.
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 12 (object detection, segmentation).

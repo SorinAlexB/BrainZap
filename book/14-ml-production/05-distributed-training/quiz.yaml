@@ -32,6 +32,19 @@ quiz:
     choices: ["The global batch is 256", "The effective batch stays 32", "Training is exactly 8 times faster per epoch", "Each GPU needs 8 times less memory"]
     answer: 0
     why: "The global batch grows to 256, which changes the optimization, so consider scaling the learning rate and warming it up. Data parallelism replicates the model, so memory per GPU does not fall, and communication prevents a perfect 8x speed-up."
+  - q: "With activation checkpointing, what is stored during the forward pass and what happens in backward?"
+    choices: ["Only the inputs of each segment; the segment's forward is recomputed in backward", "Only the gradients; activations are never needed", "Every activation, but in 16-bit precision", "Only the weights; activations are sent to another GPU"]
+    answer: 0
+    why: "Checkpointing trades compute for memory: segment inputs are kept, the interior activations are dropped and recomputed when backward reaches that segment, giving the same gradients."
+  - q: "A network of 100 layers is split into k equal checkpointed segments, all layers equal in size. Which k minimises the peak stored layers, k + 100 / k?"
+    choices: ["1", "5", "10", "100"]
+    answer: 2
+    why: "k + n/k is smallest where the two terms balance, at k = √n = 10, giving 20 layer-sized units instead of 100."
+  - q: "About how much extra compute does checkpointing every block cost per training step, when backward costs twice a forward?"
+    choices: ["None, recomputation is free", "About one third more: one extra forward pass on top of 1 + 2", "Double", "About 5% more"]
+    answer: 1
+    why: "A normal step is 1 (forward) + 2 (backward) = 3 units; recomputing the forward adds 1, so 4/3 of the original."
+
 cards:
   - front: "Why gradient averaging equals large-batch SGD"
     back: "The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average."

@@ -42,6 +42,19 @@ Notation as in [8.8](../08-optimizers/README.md): θ are the parameters, g_t the
 
 Decay matters because a constant η leaves the parameters bouncing around a minimum with a radius set by the gradient noise ([8.8](../08-optimizers/README.md)); shrinking η shrinks that radius.
 
+**Other schedules.** Warmup plus cosine is one choice among several, and each one answers "how fast should η fall?" differently. With t the step:
+
+| name | η_t | PyTorch | notes |
+| --- | --- | --- | --- |
+| exponential | η₀ γᵗ | `ExponentialLR(gamma=γ)` | a constant factor per step; η is cut by 10 every ln(10)/ln(1/γ) steps |
+| power | η₀ / (1 + t/s)ᶜ | `LambdaLR` with that function | falls fast at first, then slowly; c = 1 is the classic 1/t decay |
+| piecewise constant | a list of values, switched at chosen steps | `StepLR` (equal intervals, factor γ) or `MultiStepLR` | the schedule of the ResNet papers: hold, then drop by 10 |
+| performance | cut η by a factor once the validation loss stops improving | `ReduceLROnPlateau` | reacts to the run instead of following a clock |
+| cosine with warm restarts | cosine decay over a cycle of T₀ steps, then jump back to η_max; each cycle T_mult times longer | `CosineAnnealingWarmRestarts` | SGDR ([Loshchilov and Hutter 2017](#references)) |
+| 1cycle | η rises from η_max/25 to η_max over the first 30% of steps, then falls to about η_max/(25 · 10⁴); momentum moves the other way | `OneCycleLR` | ([Smith 2018](#references)) one cycle for the whole run |
+
+Performance scheduling needs a rule for "stops improving": the loss counts as an improvement if it is below best · (1 − threshold), the number of epochs without improvement is counted, and when it exceeds `patience` the rate is multiplied by `factor` (0.1 by default) and the count restarts, optionally after a cooldown. 1cycle's momentum goes down while η goes up and back up while η comes down: large rates and large momentum together can overshoot, so one is traded for the other at the peak.
+
 **Gradient norm and clipping.** The global gradient norm is ‖g‖ = √(Σ over all parameters of g²). Watching it per step is the cheapest health monitor: a healthy run has a smooth, slowly changing norm; spikes precede loss spikes; a norm of exactly 0 or NaN means dead or broken. Clipping rescales the whole gradient when its norm exceeds a threshold c:
 
 ```text
@@ -204,6 +217,110 @@ warmup 30 + cosine: train loss 0.002   val loss 0.056   val acc 0.982
 ```
 
 Decay is the larger effect here: with a constant η = 0.03, Adam's parameters keep bouncing, while decaying to zero lets them settle. Warmup helps a little on this tiny network, and this is a single seed, so do not read more into the gap between the last two rows than that. Warmup earns its keep on deep or large-batch networks and Transformers, where the first updates are the most dangerous ([Goyal et al. 2017](#references)).
+
+### Step 3b: the other schedules, value for value
+
+`lr_schedules.py` has each schedule as a plain function of the step. Compare each one with its PyTorch scheduler for 300 steps: the largest difference between our learning rate and the one the scheduler sets.
+
+```python
+from torch.optim import lr_scheduler as S
+from lr_schedules import (exponential_decay, power_decay, step_decay, piecewise_constant, cosine_restarts,
+                          one_cycle, one_cycle_momentum, Plateau, torch_trace, train_with_schedule, restart_steps)
+
+N = 300
+cases = [
+    ("exponential, gamma .98", lambda t: exponential_decay(t, 0.1, 0.98), lambda o: S.ExponentialLR(o, 0.98)),
+    ("power, s = 40, c = 1", lambda t: power_decay(t, 0.1, 40), lambda o: S.LambdaLR(o, lambda t: 1 / (1 + t / 40))),
+    ("step decay, 50 x 0.5", lambda t: step_decay(t, 0.1, 50, 0.5), lambda o: S.StepLR(o, 50, 0.5)),
+    ("piecewise 100/200", lambda t: piecewise_constant(t, [100, 200], [0.1, 0.03, 0.01]),
+     lambda o: S.LambdaLR(o, lambda t: [1, 0.3, 0.1][(t >= 100) + (t >= 200)])),
+    ("restarts T0 30, Tmult 2", lambda t: cosine_restarts(t, 0.1, 30, 2, 1e-4), lambda o: S.CosineAnnealingWarmRestarts(o, 30, 2, 1e-4)),
+    ("1cycle", lambda t: one_cycle(t, N, 0.1), lambda o: S.OneCycleLR(o, 0.1, total_steps=N)),
+]
+for name, ours, make in cases:
+    mine = np.array([ours(t) for t in range(N)])
+    lrs, moms = torch_trace(make, N, momentum=True)
+    print(f"{name:>24}: max |ours - torch| over {N} steps = {np.abs(mine - np.array(lrs)).max():.1e}")
+mine_m = np.array([one_cycle_momentum(t, N) for t in range(N)])
+print(f"{'1cycle momentum':>24}: max |ours - torch| over {N} steps = {np.abs(mine_m - np.array(moms)).max():.1e}")
+print("restart steps for T0 = 30, Tmult = 2:", restart_steps(N, 30, 2))
+```
+
+Expected output:
+
+```text
+  exponential, gamma .98: max |ours - torch| over 300 steps = 1.4e-17
+    power, s = 40, c = 1: max |ours - torch| over 300 steps = 1.4e-17
+    step decay, 50 x 0.5: max |ours - torch| over 300 steps = 0.0e+00
+       piecewise 100/200: max |ours - torch| over 300 steps = 1.7e-18
+ restarts T0 30, Tmult 2: max |ours - torch| over 300 steps = 0.0e+00
+                  1cycle: max |ours - torch| over 300 steps = 0.0e+00
+         1cycle momentum: max |ours - torch| over 300 steps = 0.0e+00
+restart steps for T0 = 30, Tmult = 2: [30, 90, 210]
+```
+
+(`moms` holds the momentum trace of the last case in the loop, the 1cycle run.) Performance scheduling depends on the validation history rather than on t, so test it on a scripted loss sequence, one that improves, stalls, improves a little, stalls again, then improves a lot:
+
+```python
+seq = [1.0, 0.9, 0.9, 0.91, 0.9, 0.89, 0.89, 0.9, 0.9, 0.9, 0.9, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+p = torch.nn.Parameter(torch.zeros(1))
+opt = torch.optim.SGD([p], lr=0.1)
+theirs = S.ReduceLROnPlateau(opt, factor=0.5, patience=2)
+ours = Plateau(0.1, factor=0.5, patience=2)
+print("epoch  val loss   ours   torch")
+for e, v in enumerate(seq):
+    theirs.step(v)
+    print(f"{e:>5}  {v:>8.2f}  {ours.step(v):.3f}  {opt.param_groups[0]['lr']:.3f}")
+```
+
+Expected output:
+
+```text
+epoch  val loss   ours   torch
+    0      1.00  0.100  0.100
+    1      0.90  0.100  0.100
+    2      0.90  0.100  0.100
+    3      0.91  0.100  0.100
+    4      0.90  0.050  0.050
+    5      0.89  0.050  0.050
+    6      0.89  0.050  0.050
+    7      0.90  0.050  0.050
+    8      0.90  0.025  0.025
+    9      0.90  0.025  0.025
+   10      0.90  0.025  0.025
+   11      0.50  0.025  0.025
+   12      0.50  0.025  0.025
+   13      0.50  0.025  0.025
+   14      0.50  0.013  0.013
+   15      0.50  0.013  0.013
+   16      0.50  0.013  0.013
+   17      0.50  0.006  0.006
+```
+
+The rate stays at 0.1 while the loss improves, the first cut comes at epoch 4, after the bad epochs 2, 3 and 4 push the count past the patience of 2 (epoch 1 was an improvement, 0.9 below 1.0, but the 0.9 at epoch 2 does not beat the best 0.9 by the 10⁻⁴ threshold), and later cuts follow the same rule. Now train the same 64-64-64-10 network with Adam at base rate 0.03 for 300 steps under each schedule, averaged over three seeds. Performance scheduling looks at the validation loss every 10 steps (factor 0.3, patience 2):
+
+```python
+print(f"{'schedule':>14} {'train loss':>10} {'val loss':>9} {'val acc':>8} {'final lr':>9}")
+for name in ["constant", "exponential", "power", "step", "plateau", "restarts", "one_cycle", "warmup_cosine"]:
+    r = np.mean([train_with_schedule(name, seed=s) for s in range(3)], axis=0)
+    print(f"{name:>14} {r[0]:>10.4f} {r[1]:>9.3f} {r[2]:>8.3f} {r[3]:>9.4f}")
+```
+
+Expected output:
+
+```text
+      schedule train loss  val loss  val acc  final lr
+      constant     0.0282     0.165    0.955    0.0300
+   exponential     0.0103     0.089    0.969    0.0015
+         power     0.0182     0.090    0.969    0.0027
+          step     0.0080     0.086    0.972    0.0012
+       plateau     0.0040     0.072    0.976    0.0010
+      restarts     0.0042     0.069    0.976    0.0046
+     one_cycle     0.0028     0.063    0.980    0.0000
+ warmup_cosine     0.0023     0.069    0.979    0.0000
+```
+
+Every schedule that decays beats the constant rate on validation loss, which is the same lesson as in Step 3: the large fixed rate keeps the parameters bouncing. The ranking among the decaying schedules is within what three seeds can resolve for most pairs, except that the ones that end at a rate near zero (1cycle, warmup plus cosine, the restart cycle that ends its last cycle low) lead and the slow-decaying power and exponential schedules trail. Pick by the structure of your run: cosine or 1cycle when the number of steps is known in advance, performance scheduling when it is not, piecewise constant when you are reproducing a published recipe.
 
 ### Step 4: reading loss curves
 
@@ -452,6 +569,198 @@ The three models are within a few percent of each other: the network does not be
 
 **When to choose the network.** Occam's razor applies: when two models predict equally well, take the simpler one, since it is cheaper to fit, easier to explain, and easier to check and maintain. A deep network pays for itself when (1) the data are large (tens of thousands of rows or more, so the extra flexibility can be fitted), (2) the inputs are unstructured, such as images, text and audio, where the useful features are not given and must be learned (convolutions and attention, [Part 9](../../09-architectures/README.md)), and (3) interpretation is not the main goal. For a small table of numbers, start with a linear model or a gradient-boosted tree ensemble ([6.12](../../06-classical-ml/12-gradient-boosting/README.md)), and move to a network only when the baseline is clearly beaten on held-out data.
 
+### Step 8: how big should the network be?
+
+Three questions come up before the first run: how many layers, how wide, and how much capacity is too much. The parameter count of a dense net with layer sizes n₀, n₁, ..., n_L is Σ (n_(l−1) n_l + n_l), and `mlp_param_count` computes it; `width_for_budget` finds the widest constant width that fits a budget. First check the helper against PyTorch, then compare depths at an **equal parameter budget** of about 5,000 on the digits (64 inputs, 1,000 training images, 797 test images, 60 epochs of Adam, three seeds):
+
+```python
+from net_sizing import (mlp_param_count, width_for_budget, make_net, train_classifier, teacher_data, train_regressor)
+
+net = make_net([64, 40, 30, 10])
+print("count helper:", mlp_param_count([64, 40, 30, 10]), "| sum of p.numel():", sum(p.numel() for p in net.parameters()))
+Xtr, ytr, Xva, yva = digits_tensors(1000)
+print(f"{'hidden layers':>13} {'width':>5} {'params':>6} {'test acc':>8}")
+for depth in (1, 2, 4, 6):
+    h = width_for_budget(64, 10, depth, 5000)
+    sizes = [64] + [h] * depth + [10]
+    acc = np.mean([train_classifier(make_net(sizes, s), Xtr, ytr, Xva, yva, epochs=60, seed=s)[1] for s in range(3)])
+    print(f"{depth:>13} {h:>5} {mlp_param_count(sizes):>6} {acc:>8.3f}")
+```
+
+Expected output:
+
+```text
+count helper: 4140 | sum of p.numel(): 4140
+hidden layers width params test acc
+            1    66   4960    0.975
+            2    42   4966    0.967
+            4    29   4795    0.950
+            6    24   4810    0.908
+```
+
+On digits, a flat vector of pixels with no hierarchy to exploit, the single wide layer wins and each step towards depth costs accuracy: at a fixed budget, depth makes every layer narrower. That is not a law. Depth pays when the target is a composition of simpler functions ([Telgarsky 2016](#references)). Here the target is the output of a random five-layer, width-6 ReLU network on six inputs (a *teacher*), the student has a budget of about 600 parameters, and we report the test mean squared error on standardized targets, averaged over four teachers:
+
+```python
+print(f"{'hidden layers':>13} {'width':>5} {'params':>6} {'test MSE':>8}")
+for depth in (1, 2, 3, 5, 7):
+    h = width_for_budget(6, 1, depth, 600)
+    sizes = [6] + [h] * depth + [1]
+    mse = np.mean([train_regressor(make_net(sizes, s), *teacher_data(s), seed=s) for s in range(4)])
+    print(f"{depth:>13} {h:>5} {mlp_param_count(sizes):>6} {mse:>8.4f}")
+```
+
+Expected output:
+
+```text
+hidden layers width params test MSE
+            1    74    593   0.0713
+            2    20    581   0.0344
+            3    14    533   0.0171
+            5    10    521   0.0237
+            7     8    497   0.0320
+```
+
+Now the shallow net is the worst by a factor of four (0.071 against 0.017 at three layers), and going deeper again loses ground, because the width left per layer is too small and training gets harder. So: start with two or three hidden layers and a width that gives the parameter count you can afford, and change depth only when a held-out experiment says so.
+
+**Stretch pants.** Instead of searching for the exact size, take a network that is too large and rely on regularization to keep it from overfitting: early stopping ([8.10](../10-regularization-for-deep-nets/README.md)) stops it before it memorizes and weight decay shrinks the weights. The cost is compute, not accuracy. On 300 training digits:
+
+```python
+X, y, Xv, yv = Xtr[:300], ytr[:300], Xtr[300:600], ytr[300:600]
+configs = [("small, 12 hidden units", [64, 12, 10], 0.0, None),
+           ("oversized 256-256", [64, 256, 256, 10], 0.0, None),
+           ("oversized + weight decay", [64, 256, 256, 10], 0.1, None),
+           ("oversized + early stopping", [64, 256, 256, 10], 0.0, 10),
+           ("oversized + both", [64, 256, 256, 10], 0.1, 10)]
+print(f"{'model':>27} {'params':>7} {'train acc':>9} {'test acc':>8} {'epochs':>6}")
+for name, sizes, wd, pat in configs:
+    r = np.mean([train_classifier(make_net(sizes, s), X, y, Xva, yva, epochs=200, weight_decay=wd, seed=s,
+                                  Xval=Xv, yval=yv, patience=pat) for s in range(4)], axis=0)
+    print(f"{name:>27} {mlp_param_count(sizes):>7} {r[0]:>9.3f} {r[1]:>8.3f} {r[2]:>6.0f}")
+```
+
+Expected output:
+
+```text
+                      model  params train acc test acc epochs
+     small, 12 hidden units     910     1.000    0.949    200
+          oversized 256-256   85002     1.000    0.957    200
+   oversized + weight decay   85002     1.000    0.960    200
+ oversized + early stopping   85002     0.999    0.952     20
+           oversized + both   85002     0.999    0.954     23
+```
+
+The 85,000-parameter network fits the training set perfectly and still generalizes about as well as the 910-parameter one (the differences between rows are within seed noise); early stopping reaches the same accuracy in a tenth of the epochs. Overparameterized networks trained with gradient descent often behave like this, and it is why practitioners size generously.
+
+**Pyramid or constant?** The older advice was a pyramid, wide layers first and narrower ones later, as in [LeCun et al. 1998](#references). Compare it at the same budget with a constant width and with the reverse:
+
+```python
+budget = mlp_param_count([64, 128, 64, 32, 10])
+shapes = [("pyramid 128-64-32", [64, 128, 64, 32, 10]),
+          ("constant at same budget", [64] + [width_for_budget(64, 10, 3, budget)] * 3 + [10]),
+          ("inverted 32-64-128", [64, 32, 64, 128, 10])]
+for name, sizes in shapes:
+    acc = np.mean([train_classifier(make_net(sizes, s), Xtr, ytr, Xva, yva, epochs=60, seed=s)[1] for s in range(4)])
+    print(f"{name:>24}: {sizes[1:-1]}  params {mlp_param_count(sizes):>6}  test acc {acc:.3f}")
+```
+
+Expected output:
+
+```text
+       pyramid 128-64-32: [128, 64, 32]  params  18986  test acc 0.971
+ constant at same budget: [80, 80, 80]  params  18970  test acc 0.976
+      inverted 32-64-128: [32, 64, 128]  params  13802  test acc 0.972
+```
+
+The three shapes land within about half a point, so on this problem the shape does not matter; the commonly used constant width is simpler to tune (one number instead of several). Finally, the cheapest way to size a network is not to: if a model for a related task exists, **reuse its lower layers** and train only a new top. The lower layers hold general features that already took millions of examples to learn, so training starts from a good place and converges in far fewer steps; see [10.1 Image classification and transfer learning](../../10-applied-domains/01-image-classification-and-transfer/README.md).
+
+### Step 9: searching for hyperparameters with a surrogate model
+
+Grid and random search treat every trial as independent. **Bayesian optimization** uses the trials already run: it fits a cheap probabilistic model of "score as a function of hyperparameters" and runs next the setting where an improvement looks most likely. The model here is the Gaussian process of [7.7](../../07-statistical-learning-theory/07-gaussian-processes/README.md) on the three hyperparameters scaled to the unit cube, with the scores standardized. The posterior at a candidate point gives a mean μ and a standard deviation σ. The **expected improvement** over the best score so far, f*, for maximization, is
+
+```text
+EI = E[max(f − f*, 0)],  f ~ N(μ, σ²)  =  (μ − f*) Φ(z) + σ φ(z),   z = (μ − f*) / σ
+```
+
+(Φ and φ are the standard normal CDF and density.) It is large where μ is high (exploit) or σ is large (explore). The loop: run a few random trials, then repeatedly fit the GP, evaluate EI at 2,000 random candidates and train the network at the best one. The search space is the learning rate (1e-4 to 0.3, log scale), the width (8 to 256, log scale) and the dropout (0 to 0.6) of the 64-w-w-10 MLP, trained for up to 30 epochs on 600 digits, scored by validation accuracy on the remaining 1,197.
+
+**Pruning.** Most bad settings reveal themselves after a few epochs. A *median pruner* compares a trial's best validation accuracy at epoch e with the median of what finished trials had at epoch e, and stops it if it is worse (after 5 finished trials and 5 epochs). It uses the score so far as a stand-in for the final score, a judgment call that saves compute at the price of occasionally stopping a slow starter.
+
+```python
+from bayes_opt_nets import run_search, gp_posterior, expected_improvement, decode, MedianPruner
+
+# the surrogate on a one-dimensional toy: EI is large near the best point and in the unexplored gap
+Xo = np.array([[0.1], [0.4], [0.9]])
+yo = np.array([0.2, 0.9, 0.1])
+grid = np.linspace(0, 1, 11)[:, None]
+mu, sd = gp_posterior(Xo, yo, grid)
+ei = expected_improvement(mu, sd, yo.max())
+print("x    :", " ".join(f"{v:5.1f}" for v in grid[:, 0]))
+print("mean :", " ".join(f"{v:5.2f}" for v in mu))
+print("std  :", " ".join(f"{v:5.2f}" for v in sd))
+print("EI   :", " ".join(f"{v:5.3f}" for v in ei))
+```
+
+Expected output:
+
+```text
+x    :   0.0   0.1   0.2   0.3   0.4   0.5   0.6   0.7   0.8   0.9   1.0
+mean : -0.02  0.20  0.48  0.74  0.90  0.91  0.77  0.55  0.30  0.10 -0.03
+std  :  0.25  0.01  0.15  0.14  0.01  0.20  0.36  0.38  0.25  0.01  0.30
+EI   : 0.000 0.000 0.000 0.009 0.004 0.086 0.089 0.037 0.001 0.000 0.000
+```
+
+The mean reproduces the observations at the observed points (where σ is about 0 and EI almost 0, since nothing can improve on a known value except through the noise). EI is highest next to the best observation, where the mean is high and σ is still positive, and is also positive in the unexplored region between 0.4 and 0.9. Now compare the strategies at an equal budget of 25 trials, averaged over 4 independent searches:
+
+```python
+print(f"{'method':>22} {'best @10 trials':>15} {'best @25 trials':>15} {'epochs trained':>14}")
+rows, timing = {}, []
+for method, prune in [("random", False), ("bayes", False), ("random", True), ("bayes", True)]:
+    runs = [run_search(method, 25, seed=s, prune=prune) for s in range(4)]
+    name = method + (" + pruning" if prune else "")
+    print(f"{name:>22} {np.mean([r.best_so_far()[9] for r in runs]):>15.4f} "
+          f"{np.mean([r.best_so_far()[-1] for r in runs]):>15.4f} {np.mean([sum(r.epochs) for r in runs]):>14.0f}")
+    timing.append(f"{name}: {np.mean([r.seconds for r in runs]):.1f}s")
+print("mean wall time per search:", ", ".join(timing), "(varies)")
+```
+
+Expected output:
+
+```text
+                method best @10 trials best @25 trials epochs trained
+                random          0.9699          0.9735            750
+                 bayes          0.9733          0.9741            750
+      random + pruning          0.9699          0.9735            432
+       bayes + pruning          0.9733          0.9762            490
+mean wall time per search: random: 7.9s, bayes: 8.5s, random + pruning: 5.1s, bayes + pruning: 6.2s (varies)
+```
+
+Read it for what it is. After 10 trials the surrogate-guided search is ahead (0.973 against 0.970); after 25 the gap has closed to a fraction of a point, which is within the noise of four searches, because this problem is easy and random search already lands on a good setting. Pruning is the clear win: it cuts the epochs trained by 35 to 40 percent without lowering the best score. On a problem where each trial is expensive and the good region is small, both effects grow.
+
+In practice you would use a library. The same three pieces appear in Optuna: the sampler (`TPESampler` models good and bad settings with two densities rather than a GP), `trial.report` for intermediate scores and `trial.should_prune()` for the pruner. This block is not run here because Optuna is not a dependency of the book:
+
+```python
+# no-run
+import optuna
+
+def objective(trial):
+    params = {"lr": trial.suggest_float("lr", 1e-4, 0.3, log=True),
+              "width": trial.suggest_int("width", 8, 256, log=True),
+              "dropout": trial.suggest_float("dropout", 0.0, 0.6)}
+    model, opt = build(params)                       # your model and optimizer
+    for epoch in range(1, 31):
+        train_one_epoch(model, opt)
+        acc = validation_accuracy(model)
+        trial.report(acc, epoch)                     # intermediate score
+        if trial.should_prune():                     # the median pruner decides
+            raise optuna.TrialPruned()
+    return acc
+
+study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=0),
+                            pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=5))
+study.optimize(objective, n_trials=25)
+print(study.best_params)
+```
+
 ### The debugging checklist
 
 Work down the list and stop at the first failure.
@@ -546,3 +855,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapters 10 and 11.
 - PyTorch documentation: `torch.optim.lr_scheduler`, `torch.nn.utils.clip_grad_norm_`. https://pytorch.org/docs/stable/optim.html
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 10.6 (when to use deep learning) and 10.9.1 (a single-layer network on the Hitters data).
+- Smith, L. N. (2018). A disciplined approach to neural network hyper-parameters: part 1, learning rate, batch size, momentum, and weight decay. arXiv:1803.09820. https://arxiv.org/abs/1803.09820
+- Telgarsky, M. (2016). Benefits of depth in neural networks. *COLT 2016*, PMLR 49, 1517–1539. https://proceedings.mlr.press/v49/telgarsky16.html
+- LeCun, Y., Bottou, L., Orr, G. B., Müller, K.-R. (1998). Efficient BackProp. In *Neural Networks: Tricks of the Trade*, Lecture Notes in Computer Science 1524, 9–50. Springer. https://doi.org/10.1007/3-540-49430-8_2
+- Snoek, J., Larochelle, H., Adams, R. P. (2012). Practical Bayesian optimization of machine learning algorithms. *Advances in Neural Information Processing Systems 25*. https://arxiv.org/abs/1206.2944
+- Akiba, T., Sano, S., Yanase, T., Ohta, T., Koyama, M. (2019). Optuna: a next-generation hyperparameter optimization framework. *KDD 2019*, 2623–2631. https://arxiv.org/abs/1907.10902
+- Bergstra, J., Bengio, Y. (2012). Random search for hyper-parameter optimization. *Journal of Machine Learning Research*, 13, 281–305. https://jmlr.org/papers/v13/bergstra12a.html

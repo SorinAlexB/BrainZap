@@ -94,6 +94,25 @@ using the geometric sum. Starting the average at zero biases it towards zero by 
 
 Multiplying the loss by a constant c > 0 multiplies m̂ by c and √v̂ by c, so Adam's path does not change (as long as gradients stay well above ε). SGD's would: its step scales with c.
 
+### Two variants: AdaMax and NAdam
+
+**AdaMax** replaces Adam's second moment by a different norm of the gradient history. Adam's v_t is an exponentially weighted average of g², so √v_t is a weighted ℓ² norm of the past gradients, scaled. Generalize to the ℓᵖ norm, u_t = (β₂ᵖ u_(t−1)ᵖ + (1 − β₂ᵖ)|g_t|ᵖ)^(1/p). As p → ∞ the sum is dominated by its largest term and the limit is a maximum:
+
+```text
+u_t = max(β₂ u_(t−1), |g_t|)             u_0 = 0
+θ_t = θ_(t−1) − η m̂_t / u_t
+```
+
+([Kingma and Ba 2015](#references), section 7.1.) Unlike v_t, u_t needs no bias correction: a maximum started at 0 is already at the scale of the largest recent gradient after one step, so it is not biased towards zero the way an average is. Only m_t is corrected. PyTorch writes the maximum as max(β₂ u, |g| + ε), which also keeps the division finite. A single huge gradient keeps u large for a long time (it decays by β₂ each step), so AdaMax's steps shrink more reliably than Adam's after a spike.
+
+**NAdam** ([Dozat 2016](#references)) applies Nesterov's idea to Adam's first moment: use the momentum a step ahead. Write the Adam update as θ ← θ − η [(β₁ m_(t−1) + (1 − β₁) g_t)/(1 − β₁ᵗ)] / (√v̂ + ε), where the bracket is a blend of the old momentum and the new gradient. Nesterov's trick is to take the momentum of the *next* step, so NAdam's blend uses β₁ m_t, which already contains g_t, in place of β₁ m_(t−1). PyTorch's version also lets the momentum coefficient grow with a schedule, μ_t = β₁ (1 − ½ · 0.96^(t ψ)) with ψ = 0.004, and keeps the running product of the μ's, Π_t = μ₁ μ₂ ⋯ μ_t:
+
+```text
+θ_t = θ_(t−1) − η (1 − μ_t)/(1 − Π_t) · g_t/(√v̂_t + ε) − η μ_(t+1)/(1 − Π_t μ_(t+1)) · m_t/(√v̂_t + ε)
+```
+
+The first term is the current gradient and the second is the look-ahead momentum.
+
 ### L2 regularization is not weight decay, except for SGD
 
 Weight decay shrinks every weight by a constant factor each step: θ ← (1 − ηλ) θ − η g. An L2 penalty adds (λ/2)‖θ‖² to the loss, so its gradient λθ is added to g. For SGD the two are identical:
@@ -124,7 +143,7 @@ Feed a constant gradient g = 1 to the two EMAs of Adam and watch the raw and cor
 
 ```python
 import numpy as np
-from optimizers_scratch import (SGD, Adagrad, RMSprop, Adam, AdamW, quadratic, rotated_quadratic,
+from optimizers_scratch import (SGD, Adagrad, RMSprop, Adam, AdamW, Adamax, NAdam, quadratic, rotated_quadratic,
                                 steps_to_tolerance, compare_with_torch, weight_decay_demo,
                                 digits_data, train_mlp, mlp_accuracy)
 
@@ -232,6 +251,7 @@ cases = {
                            lambda p: torch.optim.Adam(p, lr=1e-3, weight_decay=1e-2)),
     "AdamW":              (lambda p: AdamW(p, lr=1e-3, weight_decay=1e-2),
                            lambda p: torch.optim.AdamW(p, lr=1e-3, weight_decay=1e-2)),
+    "Adamax":             (lambda p: Adamax(p), lambda p: torch.optim.Adamax(p)),
 }
 for name, (ours, theirs) in cases.items():
     diff = compare_with_torch(ours, theirs, steps=100)
@@ -248,9 +268,30 @@ Expected output:
   RMSprop momentum: max |ours - torch| after 100 steps = 3.3e-16
          Adam + L2: max |ours - torch| after 100 steps = 1.1e-16
              AdamW: max |ours - torch| after 100 steps = 1.1e-16
+            Adamax: max |ours - torch| after 100 steps = 1.7e-16
 ```
 
 Differences of one or two units in the last place of a float64 after 100 steps: the formulas are the same, including where ε goes (outside the square root, after the bias correction) and that the momentum buffer starts at the first gradient rather than at zero.
+
+NAdam has one more detail that matters for the check. PyTorch stores the running product Π_t as a tensor in the *default dtype* (float32), so even with float64 parameters its update differs from an exact float64 computation by about 10⁻¹⁰. Setting the default dtype to float64 first makes the two agree:
+
+```python
+for dtype in (torch.float32, torch.float64):
+    torch.set_default_dtype(dtype)
+    diff = compare_with_torch(lambda p: NAdam(p), lambda p: torch.optim.NAdam(p), steps=100)
+    print(f"NAdam, torch default dtype {str(dtype):>13}: max |ours - torch| after 100 steps = {diff:.1e}")
+torch.set_default_dtype(torch.float32)
+```
+
+Expected output:
+
+```text
+NAdam, torch default dtype torch.float32: max |ours - torch| after 100 steps = 1.2e-10
+NAdam, torch default dtype torch.float64: max |ours - torch| after 100 steps = 2.2e-16
+```
+
+Adamax, whose state is all float64 here, matches at the 10⁻¹⁶ level like the others.
+
 
 ### Step 5: L2 inside Adam versus AdamW
 
@@ -382,7 +423,7 @@ max |torch weight - ours|: 7.5e-09
 
 The buffers are the same; the weights agree to float32 rounding (NumPy and PyTorch order a few float32 operations differently).
 
-`torch.optim` also offers `NAdam` (Adam with Nesterov momentum), `Adamax` (exercise 2), `RAdam` and `LBFGS`; their documentation pages print each update rule as pseudocode, which you can now read line by line. For large models, PyTorch's optimizers have `foreach` and `fused` implementations that apply the same arithmetic to many tensors at once; they change speed, not the update.
+`torch.optim` also offers `NAdam` and `Adamax` (both implemented above), `RAdam` and `LBFGS`; their documentation pages print each update rule as pseudocode, which you can now read line by line. For large models, PyTorch's optimizers have `foreach` and `fused` implementations that apply the same arithmetic to many tensors at once; they change speed, not the update.
 
 ## Common mistakes
 
@@ -416,3 +457,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Wilson, A. C., Roelofs, R., Stern, M., Srebro, N., Recht, B. (2017). The marginal value of adaptive gradient methods in machine learning. *Advances in Neural Information Processing Systems 30*. https://arxiv.org/abs/1705.08292
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 11, "Training Deep Neural Networks" (section "Faster Optimizers").
 - PyTorch documentation: `torch.optim` (each optimizer's page gives its update rule as pseudocode). https://pytorch.org/docs/stable/optim.html
+- Dozat, T. (2016). Incorporating Nesterov momentum into Adam. *ICLR 2016 Workshop*.

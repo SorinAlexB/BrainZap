@@ -2,7 +2,7 @@
 
 > Track: **Core** · Time: ~80 min · Prerequisites: [5.2 Data cleaning](../02-data-cleaning/README.md), [5.3 Exploratory data analysis](../03-exploratory-data-analysis/README.md). Helpful: [6.2 Linear regression](../../06-classical-ml/02-linear-regression/README.md) (we use a linear model as a black box here)
 >
-> You will be able to: scale and transform numeric features, encode categories with one-hot, target and hashing encoders, encode cyclical time, build features inside a scikit-learn pipeline so nothing leaks, and measure what each feature step is worth with cross-validation.
+> You will be able to: scale and transform numeric features (ratios, bins, RBF similarity, a transformed target), write your own scikit-learn transformer, encode categories with one-hot, target and hashing encoders, encode cyclical time, build features inside a scikit-learn pipeline so nothing leaks, and measure what each feature step is worth with cross-validation.
 
 **Origin.** Target encoding of high-cardinality categories, with shrinkage of rare categories toward the overall mean, was described by Daniele Micci-Barreca ([Micci-Barreca 2001](#references)). The hashing trick for mapping unbounded vocabularies into a fixed number of columns was analyzed by Kilian Weinberger and colleagues ([Weinberger et al. 2009](#references)); Lakshmanan, Robinson and Munn catalog it as the "Hashed Feature" design pattern ([Lakshmanan et al. 2020](#references)).
 
@@ -327,6 +327,181 @@ levels per group: [12, 12, 12, 12, 12]
 
 Five groups recover most of the gain of the 60 dummies at a twelfth of the columns. Compare with target encoding (Step 3), which also compresses a factor into one number: grouping keeps a categorical output a linear model can use as separate effects, while target encoding keeps a single numeric column and needs cross-fitting.
 
+### Step 6: ratios, bins, similarity, and a transformed target
+
+Four more numeric moves, each on a small synthetic table where we know why it helps.
+
+**Ratios.** Sometimes the quantity that matters is a per-unit value, which a linear model cannot form from two raw columns (it can add and scale them, not divide them). In the city-blocks table the price depends on rooms per household. Neither count alone has the information; their ratio does:
+
+```python
+from features_scratch import make_blocks
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import KFold, cross_val_score
+
+blocks = make_blocks()
+blocks["rooms_per_household"] = blocks["total_rooms"] / blocks["households"]
+print(blocks.corr()["price"].drop("price").round(3).to_dict())
+
+cv5 = KFold(5, shuffle=True, random_state=0)
+for cols in (["households", "total_rooms"], ["households", "total_rooms", "rooms_per_household"]):
+    r2 = cross_val_score(LinearRegression(), blocks[cols], blocks["price"], cv=cv5).mean()
+    print(f"{len(cols)} features R2 = {r2:.3f}")
+```
+
+Expected output:
+
+```text
+{'households': 0.018, 'total_rooms': 0.45, 'rooms_per_household': 0.902}
+2 features R2 = 0.638
+3 features R2 = 0.811
+```
+
+Check the correlation before you trust a ratio: in the rental data, area per room has a correlation of only about -0.05 with log rent, so there it would be wasted effort.
+
+**Bucketizing.** When the effect of a feature is not monotone, a single slope cannot follow it. Quantile bins (each bin holds the same number of rows) plus one-hot give every bin its own level, so a linear model draws a staircase. Our building-age table has two peaks of rent, for new and for historic buildings:
+
+```python
+from features_scratch import make_building_ages, rbf_similarity
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import KBinsDiscretizer
+
+bld = make_building_ages()
+age, idx = bld[["age"]], bld["rent_index"]
+r2 = lambda model, X: cross_val_score(model, X, idx, cv=cv5).mean()
+print(f"raw age, one slope      R2 = {r2(LinearRegression(), age):.3f}")
+for nb in (4, 8, 12):
+    binned = make_pipeline(KBinsDiscretizer(nb, encode="onehot", strategy="quantile"), LinearRegression())
+    print(f"{nb:2d} quantile bins, one-hot R2 = {r2(binned, age):.3f}")
+```
+
+Expected output:
+
+```text
+raw age, one slope      R2 = 0.008
+ 4 quantile bins, one-hot R2 = 0.002
+ 8 quantile bins, one-hot R2 = 0.442
+12 quantile bins, one-hot R2 = 0.646
+```
+
+Few bins smooth away both peaks (4 bins cannot separate them). More bins follow the curve, at the cost of more columns and noisier levels.
+
+**RBF similarity.** Instead of cutting the axis, measure how close a value is to a chosen centre m with a Gaussian bump, exp(-γ (x - m)²). With m at the two modes of the age feature, two columns capture "near new" and "near historic". The scratch function matches scikit-learn's kernel:
+
+```python
+from sklearn.metrics.pairwise import rbf_kernel
+
+gamma = 1 / (2 * 10**2)                      # bump width about 10 years
+F = rbf_similarity(bld["age"], [8, 70], gamma)
+print("scratch equals rbf_kernel:", np.allclose(F, rbf_kernel(age, [[8], [70]], gamma=gamma), atol=1e-12))
+print(f"two RBF columns          R2 = {r2(LinearRegression(), F):.3f}")
+```
+
+Expected output:
+
+```text
+scratch equals rbf_kernel: True
+two RBF columns          R2 = 0.651
+```
+
+Two well-placed columns match what twelve bins gave. The price is that you must choose the centres and the width (γ); a clustering step can choose centres for you, as Step 7 does.
+
+**A transformed target, with its inverse.** Rent is skewed and errors are multiplicative, so we fit on log(rent) and map predictions back with exp. `TransformedTargetRegressor` does exactly this bookkeeping:
+
+```python
+from sklearn.compose import TransformedTargetRegressor
+from sklearn.linear_model import Ridge
+
+rent = df["rent"].to_numpy(float)
+Xd = df[["area", "rooms", "balcony"]].to_numpy(float)
+ttr = TransformedTargetRegressor(Ridge(alpha=1.0), func=np.log, inverse_func=np.exp)
+ttr.fit(Xd[is_train], rent[is_train])
+manual = np.exp(Ridge(alpha=1.0).fit(Xd[is_train], np.log(rent[is_train])).predict(Xd[~is_train]))
+print("wrapper equals manual log/exp:", np.allclose(ttr.predict(Xd[~is_train]), manual, atol=1e-12))
+print(f"mean test rent {rent[~is_train].mean():.1f}, mean of exp(predictions) {manual.mean():.1f}")
+```
+
+Expected output:
+
+```text
+wrapper equals manual log/exp: True
+mean test rent 601.1, mean of exp(predictions) 589.0
+```
+
+The two routes agree. Notice the second line: exp of the predicted log is below the average rent. A model of log(y) estimates the mean of log(y), and exp(mean of log y) is the geometric mean, which for a skewed positive variable is closer to the median than the mean (Jensen's inequality: exp is convex, so exp(E[z]) <= E[exp(z)]). If you need the mean of rent, multiply by a smearing factor, the average of exp(residual) on the training rows (Duan 1983), or fit a model that predicts the mean directly.
+
+### Step 7: write your own scikit-learn transformer
+
+Real feature steps belong in a pipeline, and a pipeline accepts any object that follows the estimator contract. The rules are few, and every one has a reason:
+
+- `__init__` only stores its arguments, unchanged and under the same names. Nothing is computed there, so `clone` and `set_params` (which `GridSearchCV` uses to try values) can rebuild the object from its parameters alone.
+- `fit` learns from the training data, stores what it learned in attributes that end in an underscore (`mean_`, `kmeans_`), and returns `self`. The trailing underscore marks "exists only after fit".
+- `transform` first calls `check_is_fitted`, so an unfitted object fails with a clear error, then applies the stored attributes to any rows.
+- `get_feature_names_out` names the output columns, so a `ColumnTransformer` can report them.
+- Inheriting `BaseEstimator` supplies `get_params` and `set_params` (read from the `__init__` signature); inheriting `TransformerMixin` supplies `fit_transform`.
+
+The smallest transformer that obeys all of this centers columns. It passes scikit-learn's own conformance checker:
+
+```python
+import warnings
+from sklearn.base import clone
+from sklearn.utils.estimator_checks import check_estimator
+from cluster_similarity import CenterShift, ClusterSimilarity, make_geo_rents
+
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")               # the checker skips array-API tests unless enabled
+    check_estimator(CenterShift())
+    check_estimator(ClusterSimilarity(n_clusters=3, random_state=0))
+print("check_estimator passed for CenterShift and ClusterSimilarity")
+
+cs = ClusterSimilarity(n_clusters=4, gamma=0.5, random_state=0)
+print(clone(cs).get_params())
+print(cs.fit(np.random.default_rng(0).uniform(0, 10, (50, 2))).get_feature_names_out())
+```
+
+Expected output:
+
+```text
+check_estimator passed for CenterShift and ClusterSimilarity
+{'gamma': 0.5, 'n_clusters': 4, 'random_state': 0}
+['cluster_0_similarity' 'cluster_1_similarity' 'cluster_2_similarity'
+ 'cluster_3_similarity']
+```
+
+`ClusterSimilarity` is a transformer that is useful: it runs k-means on location columns and replaces each point by its RBF similarity to every cluster centre. The listings now have coordinates, with three hot spots where rent is high. We want to know whether the number of clusters and the width matter, so we tune them with `GridSearchCV` through the pipeline's parameter names (step name, double underscore, parameter name). `make_column_selector` picks the location columns by name pattern instead of a fixed list:
+
+```python
+from sklearn.compose import ColumnTransformer, make_column_selector
+from sklearn.model_selection import GridSearchCV
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+
+geo = make_geo_rents()
+y_geo = np.log(geo["rent"])
+features = ColumnTransformer([
+    ("where", ClusterSimilarity(n_clusters=8, gamma=0.5, random_state=0), make_column_selector(pattern="^(?:lat|lon)$")),
+    ("size", make_pipeline(FunctionTransformer(np.log), StandardScaler()), ["area"]),
+])
+model = make_pipeline(features, Ridge(alpha=1.0))
+
+raw = make_pipeline(ColumnTransformer([("all", StandardScaler(), ["lat", "lon", "area"])]), Ridge(alpha=1.0))
+print(f"raw lat, lon, area       R2 = {cross_val_score(raw, geo, y_geo, cv=cv5).mean():.3f}")
+
+grid = GridSearchCV(model, {"columntransformer__where__n_clusters": [2, 4, 8, 12, 16],
+                            "columntransformer__where__gamma": [0.1, 0.5, 1.0]}, cv=cv5)
+grid.fit(geo, y_geo)
+print("best:", grid.best_params_)
+print(f"cluster similarity (tuned) R2 = {grid.best_score_:.3f}")
+```
+
+Expected output:
+
+```text
+raw lat, lon, area       R2 = 0.720
+best: {'columntransformer__where__gamma': 0.5, 'columntransformer__where__n_clusters': 8}
+cluster similarity (tuned) R2 = 0.905
+```
+
+A linear model on raw coordinates cannot draw three bumps, because a plane has one slope. Cluster similarities turn the map into a handful of "near hot spot k" columns, and the grid search finds that about as many clusters as there are real structures (here more than three, because a bump is wide and k-means splits it) work best. Because the transformer is part of the pipeline, each cross-validation fold refits the clustering on its own training rows, so the leak rule of Step 1 still holds.
+
 ## Use it
 
 ### scikit-learn's transformers give the same numbers
@@ -408,6 +583,7 @@ Feature engineering is the step where the most leakage happens in practice, and 
 - **Target encoding without cross-fitting.** Rare levels encode their own targets; the model memorizes them. Use `TargetEncoder.fit_transform` on training data (it cross-fits) and smoothing.
 - **Category codes as numbers.** `LabelEncoder` output fed to a linear model invents an order. Use one-hot, target, or hashing encodings (tree models tolerate arbitrary codes better, but still prefer meaningful ones).
 - **Unstable hashing.** `hash("abc") % B` changes between Python processes. Use a fixed hash such as MurmurHash3 or one from `hashlib`, and keep B well above the number of important levels.
+- **Computing in `__init__`.** A custom transformer that fits or transforms its arguments in the constructor, or renames them, breaks `clone` and `GridSearchCV`. Store the arguments untouched; learn in `fit`.
 - **Features from the future.** A feature computed with information not available at prediction time ("total purchases this month" for a prediction made on the 3rd) looks great offline and fails live. For each feature, ask when its value becomes known.
 
 ## Summary
@@ -417,6 +593,8 @@ Feature engineering is the step where the most leakage happens in practice, and 
 - One-hot for low-cardinality categories, target encoding (m-estimate, cross-fitted) for high cardinality, hashing when the vocabulary is unbounded.
 - Cyclical values go on the unit circle as (sin, cos); crosses let linear models represent interactions.
 - Measure each feature step with cross-validation instead of assuming it helps.
+- Ratios, quantile bins and RBF similarity let a linear model see per-unit values and non-monotone effects; a target transform needs its inverse, and exp of a mean log estimates a median-like value, not the mean.
+- A custom transformer stores arguments in `__init__`, learns trailing-underscore attributes in `fit`, checks fitted state in `transform`, and names its outputs; then `clone`, pipelines and grid search work.
 - A factor in a regression needs k − 1 columns; the coding changes the meaning of the coefficients, not the predictions: treatment coding gives differences from a baseline, sum coding differences from the average of the level means, polynomial contrasts the linear, quadratic, ... trend of ordered levels.
 - Use ordinal encoding (with the order stated) when the effect is monotone and rows are few; consolidate factors with many levels by grouping median residuals into a handful of groups, inside each training fold.
 
@@ -430,3 +608,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 2, "End-to-End Machine Learning Project" (feature scaling, custom transformers, pipelines).
 - scikit-learn developers. Preprocessing data; Target Encoder. https://scikit-learn.org/stable/modules/preprocessing.html
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 4, sections "Factor Variables in Regression" (dummy variables representation, factor variables with many levels, ordered factor variables).
+- Duan, N. (1983). Smearing estimate: a nonparametric retransformation method. *Journal of the American Statistical Association*, 78(383), 605–610. https://doi.org/10.1080/01621459.1983.10478017
+- Buitinck, L., et al. (2013). API design for machine learning software: experiences from the scikit-learn project. https://arxiv.org/abs/1309.0238

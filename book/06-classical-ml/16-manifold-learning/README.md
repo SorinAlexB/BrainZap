@@ -318,6 +318,66 @@ t-SNE            0.567              0.882
 
 The three nonzero eigenvalues are of similar size, so no plane captures most of the roll: PCA's picture is the roll squashed onto a plane, in which layers overlap, and its rank correlation with `t` is poor. With k = 5 Isomap recovers the ordering along the roll almost perfectly. With k = 3 the graph is disconnected, and with k = 30 neighbours reach across the gap between layers, the geodesics short-circuit and the unrolling degrades badly. t-SNE preserves the most local neighbourhoods (highest 10-NN score) but does not try to keep the global order along the roll, so it scores lower on the rank correlation.
 
+### Step 6: locally linear embedding
+
+**Locally linear embedding** (LLE, Roweis and Saul 2000) uses a different idea from Isomap's geodesics: *every point is a weighted average of its neighbours, and those weights describe the local shape of the manifold, so look for low-dimensional points with the same weights.* In three steps:
+
+1. **Neighbours.** Find the k nearest neighbours of every point.
+2. **Weights.** For point xᵢ with neighbours xⱼ, find weights wᵢⱼ that sum to 1 and make Σⱼ wᵢⱼ xⱼ as close to xᵢ as possible. With Z the matrix whose rows are xⱼ − xᵢ, the local Gram matrix C = Z Zᵀ (k × k) gives the best weights from the linear system C w = 1, then w ← w / Σw. When k is larger than the data dimension, C is singular, so a small multiple of the identity is added: C + 10⁻³·tr(C)·I. Weights that sum to 1 are unchanged by shifting, scaling and rotating the neighbourhood, so they describe the *shape* of the local patch.
+3. **Embedding.** Find points yᵢ in d dimensions that minimize Σᵢ ‖yᵢ − Σⱼ wᵢⱼ yⱼ‖² with the weights held fixed. With the matrix W of weights, this is the quadratic form yᵀ(I − W)ᵀ(I − W) y, whose minimizers (with the constraints that the points have zero mean and unit covariance) are the eigenvectors of M = (I − W)ᵀ(I − W) with the smallest eigenvalues. The very smallest has eigenvalue 0 and is a constant vector (all points the same), which is useless, so it is skipped and the next d are the coordinates.
+
+```python
+from sklearn.manifold import LocallyLinearEmbedding
+from lle_scratch import lle, reconstruction_weights
+
+W_lle = reconstruction_weights(Xr, 12)
+print("weights sum to 1 in every row:", bool(np.allclose(W_lle.sum(axis=1), 1.0)), "| nonzeros per row:", int((W_lle[0] != 0).sum()))
+Y_lle = lle(Xr, n_neighbors=12)
+ref = LocallyLinearEmbedding(n_neighbors=12, n_components=2, method="standard", eigen_solver="dense").fit_transform(Xr)
+cors = [abs(np.corrcoef(Y_lle[:, j], ref[:, j])[0, 1]) for j in range(2)]
+print("correlation with scikit-learn, per coordinate (up to sign):", [round(float(c), 4) for c in cors])
+```
+
+Expected output:
+
+```text
+weights sum to 1 in every row: True | nonzeros per row: 12
+correlation with scikit-learn, per coordinate (up to sign): [1.0, 1.0]
+```
+
+Both coordinates agree with scikit-learn's (up to sign, since an eigenvector can be negated). Now the Swiss roll, with the same scores as Step 5. LLE has one knob, k, and the answer is touchy:
+
+```python
+print("LLE by number of neighbours k:        rank corr. with t   10-NN preserved")
+for k in (6, 8, 10, 12, 20, 30):
+    Yk = lle(Xr, n_neighbors=k)
+    print(f"  k = {k:2d}                             {unrolled(Yk):10.3f} {knn_preservation(Xr, Yk, 10):18.3f}")
+
+from scipy.spatial.distance import pdist
+from scipy.stats import spearmanr
+from isomap_scratch import floyd_warshall, knn_graph
+geodesic = floyd_warshall(knn_graph(Xr, 5))[np.triu_indices(len(Xr), 1)]
+for name, Y in (("Isomap k=5", Y_iso), ("LLE k=8", lle(Xr, 8)), ("LLE k=12", Y_lle)):
+    print(f"{name:11s} rank correlation of embedded vs geodesic distances (all pairs): {spearmanr(geodesic, pdist(Y))[0]:.3f}")
+```
+
+Expected output:
+
+```text
+LLE by number of neighbours k:        rank corr. with t   10-NN preserved
+  k =  6                                  0.712              0.377
+  k =  8                                  1.000              0.532
+  k = 10                                  0.878              0.624
+  k = 12                                  0.574              0.479
+  k = 20                                  0.067              0.486
+  k = 30                                  0.118              0.464
+Isomap k=5  rank correlation of embedded vs geodesic distances (all pairs): 0.995
+LLE k=8     rank correlation of embedded vs geodesic distances (all pairs): 0.798
+LLE k=12    rank correlation of embedded vs geodesic distances (all pairs): 0.565
+```
+
+At k = 8 LLE unrolls the roll perfectly along t (rank correlation 1.0), yet at larger k the neighbourhoods start to include points from the next layer of the roll (Isomap suffers the same shortcut at k = 10 in Step 5) and the embedding folds. With very few neighbours the local weights are noisy and the graph can fall apart. Isomap's choice of k is also delicate (Step 5) but its failures are easier to see. The last lines show a structural weakness: LLE only constrains *local* relationships, so distances between faraway points in the embedding bear little relation to distances along the manifold (rank correlation 0.57 at k = 12), while Isomap, which fits geodesic distances directly, preserves them. Choose LLE when you care about local structure and have clean, evenly sampled data. For scale: the weights are cheap (one small solve per point), but the eigenproblem is over an m × m matrix, so the dense computation here grows at least quadratically in memory and faster in time; sparse eigensolvers, which exploit that M is sparse, are the standard remedy, and on very large data t-SNE and UMAP ([above](#umap-in-brief)) are the usual choice.
+
 ## Use it
 
 scikit-learn's `TSNE` with `method="exact"` and `init="random"` optimizes the same objective with the same schedule, so its final KL should be close to ours (not equal: the random starts differ and the objective has many local minima).
@@ -420,6 +480,7 @@ Y_new = reducer.transform(Xd[:10])        # unlike t-SNE, UMAP can place new poi
 - The heavy-tailed Student-t solves the crowding problem; early exaggeration, momentum and adaptive gains make optimization work.
 - UMAP builds a fuzzy kNN graph, uses a cross-entropy with negative sampling and spectral initialization; it scales better and supports `transform`.
 - Trust local neighbourhoods in these maps; do not trust cluster sizes, between-cluster distances, or a single run.
+- LLE finds weights that rebuild each point from its k neighbours (summing to 1, from a regularized local Gram system), then the points in low dimension with the same weights, the bottom eigenvectors of (I − W)ᵀ(I − W) after skipping the constant one. It is sensitive to k and preserves far-pair distances poorly.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -433,4 +494,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Tenenbaum, J. B., de Silva, V., Langford, J. C. (2000). A global geometric framework for nonlinear dimensionality reduction. *Science*, 290(5500), 2319–2323. https://doi.org/10.1126/science.290.5500.2319
 - Venna, J., Kaski, S. (2001). Neighborhood preservation in nonlinear projection methods: an experimental study. *Artificial Neural Networks — ICANN 2001*, Lecture Notes in Computer Science 2130, 485–491. https://doi.org/10.1007/3-540-44668-0_68
 - Wattenberg, M., Viégas, F., Johnson, I. (2016). How to use t-SNE effectively. *Distill*. https://doi.org/10.23915/distill.00002
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 7, "Dimensionality Reduction".
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 7, "Dimensionality Reduction" (locally linear embedding, other manifold methods).
+- Roweis, S. T., Saul, L. K. (2000). Nonlinear dimensionality reduction by locally linear embedding. *Science*, 290(5500), 2323–2326. https://doi.org/10.1126/science.290.5500.2323
+- Saul, L. K., Roweis, S. T. (2003). Think globally, fit locally: unsupervised learning of low dimensional manifolds. *Journal of Machine Learning Research*, 4, 119–155.

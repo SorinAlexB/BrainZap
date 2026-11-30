@@ -8,7 +8,7 @@ from boxes_and_masks import (TinyUNet, average_precision, box_iou, decode_boxes,
                              make_shapes, mask_iou, match_detections, mean_average_precision,
                              nms, precision_recall, random_scene, train_segmenter)
 from detection_solutions import (giou, iou_by_pixels, soft_dice_loss, soft_nms_linear,
-                                 xywh_to_xyxy)
+                                 switches_vs_patience, xywh_to_xyxy)
 
 torch.set_num_threads(1)
 
@@ -195,3 +195,8 @@ def test_soft_nms_on_chapter_example():
     keep, final = soft_nms_linear(boxes, [0.9, 0.8, 0.7, 0.85, 0.6])
     assert keep.tolist() == [0, 3, 2, 4, 1]
     assert np.round(final, 4).tolist() == [0.9, 0.85, 0.1244, 0.1229, 0.0282]
+
+
+def test_switches_vs_patience_bridges_a_five_frame_gap_only_with_enough_patience():
+    res = switches_vs_patience(range(1, 9))
+    assert all(res[m] >= 1 for m in range(1, 5)) and all(res[m] == 0 for m in range(5, 9))

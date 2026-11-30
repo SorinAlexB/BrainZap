@@ -107,3 +107,108 @@ def test_chain_jacobians():
     plain, resid = chain_jacobian_norms(depth=30)
     assert plain < 1e-20
     assert 0.3 < resid < 5
+
+
+# ---------- Inception, squeeze-and-excitation, architecture costs, reversible blocks ----------
+
+def test_inception_module_params_equal_formula_and_shape():
+    from inception_module import InceptionModule, inception_params, se_params
+    for args in [(192, 64, 96, 128, 16, 32, 32), (16, 4, 4, 8, 2, 4, 4)]:
+        m = InceptionModule(*args)
+        assert sum(p.numel() for p in m.parameters()) == inception_params(*args)
+        out = m(torch.randn(2, args[0], 7, 7))
+        assert out.shape == (2, args[1] + args[3] + args[5] + args[6], 7, 7)
+    assert se_params(32, 4) == sum(p.numel() for p in __import__("resnet_blocks").SqueezeExcite(32, 4).parameters())
+
+
+def test_squeeze_excite_equals_numpy_gate():
+    from resnet_blocks import SqueezeExcite
+    torch.manual_seed(1)
+    se = SqueezeExcite(12, 3)
+    x = torch.randn(4, 12, 5, 6)
+    s = x.mean(dim=(2, 3)).numpy()
+    W1, b1, W2, b2 = (p.detach().numpy() for p in (se.fc1.weight, se.fc1.bias, se.fc2.weight, se.fc2.bias))
+    gate = 1 / (1 + np.exp(-(np.maximum(s @ W1.T + b1, 0) @ W2.T + b2)))
+    assert np.allclose(se(x).detach().numpy(), x.numpy() * gate[:, :, None, None], atol=1e-6)
+    assert gate.min() > 0 and gate.max() < 1
+
+
+def test_basic_block_with_se_adds_exactly_se_params_and_default_is_unchanged():
+    from inception_module import se_params
+    plain, with_se = BasicBlock(32, 32), BasicBlock(32, 32, se_reduction=4)
+    assert n_params(with_se) - n_params(plain) == se_params(32, 4)
+    # the gate sits on the residual branch: zero-init + SE still starts as ReLU(x)
+    b = BasicBlock(16, 16, zero_init=True, se_reduction=4).eval()
+    x = torch.rand(2, 16, 4, 4)
+    assert torch.allclose(b(x), torch.relu(x), atol=1e-6)
+
+
+def test_architecture_param_counts_match_published_numbers():
+    from arch_costs import count_macs, count_params, mobilenet_v1, vgg11
+    assert count_params(vgg11()) == 132_863_336
+    assert count_params(mobilenet_v1()) == 4_231_976
+    assert count_params(resnet18()) == 11_689_512
+    assert 1.80e9 < count_macs(resnet18(), (3, 224, 224)) < 1.83e9
+
+
+def test_saved_activation_bytes_match_formula_for_small_cnn():
+    from arch_costs import saved_activation_bytes
+    net = nn.Sequential(nn.Conv2d(3, 8, 3, padding=1), nn.ReLU(), nn.Conv2d(8, 16, 3, padding=1), nn.ReLU(),
+                        nn.Flatten(), nn.Linear(16 * 8 * 8, 10))
+    for B in (1, 3, 7):
+        assert saved_activation_bytes(net, torch.randn(B, 3, 8, 8)) == 4 * B * (3 + 8 + 16) * 64
+
+
+def test_inference_memory_is_independent_of_depth_and_training_is_not():
+    from arch_costs import peak_inference_bytes, saved_activation_bytes
+    def stack(n):
+        return nn.Sequential(*[m for _ in range(n) for m in (nn.Conv2d(4, 4, 3, padding=1), nn.ReLU())])
+    x = torch.randn(2, 4, 8, 8)
+    assert peak_inference_bytes(stack(2), x) == peak_inference_bytes(stack(10), x)
+    assert saved_activation_bytes(stack(10), x) > 3 * saved_activation_bytes(stack(2), x)
+
+
+def test_revblock_inverse_gradients_and_constant_memory():
+    from arch_costs import saved_activation_bytes
+    from revnet import RevBlock, reversible_forward
+    torch.manual_seed(0)
+    blocks = [RevBlock(8).double() for _ in range(4)]
+    params = [p for b in blocks for p in b.parameters()]
+    x = torch.randn(2, 8, 5, 5, dtype=torch.double, requires_grad=True)
+    y = x
+    for b in blocks:
+        y = b(y)
+    back = y.detach()
+    for b in reversed(blocks):
+        back = b.inverse(back)
+    assert (back - x.detach()).abs().max() < 1e-12
+    y.pow(2).sum().backward()
+    ref, dx = [p.grad.clone() for p in params], x.grad.clone()
+    for p in params:
+        p.grad = None
+    x2 = x.detach().clone().requires_grad_(True)
+    y2 = reversible_forward(blocks, x2)
+    assert torch.allclose(y, y2)
+    y2.pow(2).sum().backward()
+    assert all(torch.allclose(a, p.grad, atol=1e-10) for a, p in zip(ref, params))
+    assert torch.allclose(dx, x2.grad, atol=1e-10)
+
+    class S(nn.Module):
+        def __init__(self, n):
+            super().__init__()
+            self.bl = nn.ModuleList([RevBlock(8) for _ in range(n)])
+
+        def forward(self, z):
+            return reversible_forward(list(self.bl), z)
+    xin = torch.randn(2, 8, 5, 5, requires_grad=True)
+    assert saved_activation_bytes(S(2), xin) == saved_activation_bytes(S(12), xin) == xin.numel() * 4
+
+
+def test_se_overhead_fraction_and_reversible_rounding_exercises():
+    from resnet_solutions import rev_inverse_error, se_overhead_fraction
+    for c, r in [(64, 16), (512, 16)]:
+        extra = n_params(BasicBlock(c, c, se_reduction=r)) - n_params(BasicBlock(c, c))
+        assert se_overhead_fraction(c, r) == pytest.approx(extra / n_params(BasicBlock(c, c)))
+    assert se_overhead_fraction(512, 16) < se_overhead_fraction(64, 16)
+    assert rev_inverse_error(8, torch.float64) < 1e-10
+    assert rev_inverse_error(8, torch.float32) > 100 * rev_inverse_error(8, torch.float64)

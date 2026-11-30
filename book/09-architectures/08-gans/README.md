@@ -95,6 +95,18 @@ Both push ℓ up (the gradient is negative and we minimise), and both have the s
 - **No convergence guarantee.** Alternating gradient steps on a min-max game can circle the equilibrium instead of approaching it, the way gradient steps on f(x, y) = xy circle the saddle at 0.
 - **Disjoint supports.** Real images live near a thin manifold, and so do early fakes. If the supports do not overlap, JSD(p_data‖p_g) = log 2 no matter how close they are, and a perfect discriminator exists whose gradient is zero almost everywhere ([Arjovsky and Bottou 2017](#references)).
 
+### Practical remedies
+
+Three families of fixes sit on top of the losses above.
+
+- **DCGAN guidelines** ([Radford et al. 2016](#references)). Replace pooling by strided convolutions (discriminator) and fractionally strided, i.e. transposed, convolutions (generator) so both nets learn their own resampling; use no dense hidden layers; put batch norm in both nets except the generator's output layer and the discriminator's input layer; use ReLU in the generator with a tanh output, and LeakyReLU in the discriminator.
+- **Show D more than one sample at a time.** A discriminator that scores samples one by one cannot see that a whole batch of fakes is nearly identical. *Minibatch discrimination* ([Salimans et al. 2016](#references)) adds features built from distances between samples in the batch; the cheaper *minibatch standard deviation* layer of [Karras et al. 2018](#references) appends one number: the standard deviation of each feature across the batch, averaged over features. A collapsed batch has a standard deviation near zero, which D can learn to reject. A related trick is *experience replay*: keep a buffer of old fakes and sometimes show D one of those instead of a fresh one, so D does not forget earlier generator outputs and G cannot cycle back to a mode D has forgotten.
+- **Grow and style.** *Progressive growing* starts both nets at low resolution (4×4) and adds layers, with a fade-in, as training proceeds, so the early game is easy and stable. StyleGAN ([Karras et al. 2019](#references)) changes the generator: a *mapping network* turns the noise z into an intermediate vector w, a learned constant replaces the input, and w drives every block through **adaptive instance normalization**,
+
+  AdaIN(x_c, w) = s_c(w) · (x_c − μ(x_c)) / σ(x_c) + b_c(w),
+
+  where x_c is one channel (one feature map) of one sample, μ and σ are its spatial mean and standard deviation, and s_c, b_c come from a learned linear map of w. The normalisation erases the channel's own mean and scale, and the style writes new ones: w alone sets the "style" of each block. *Noise inputs* (a per-pixel Gaussian map, scaled by a learned per-channel weight, added after each convolution) supply fine stochastic detail such as hair placement without touching the global style.
+
 ### The Wasserstein GAN
 
 The **Wasserstein-1** (earth mover's) distance is the least total "mass × distance" needed to move p_g onto p_data. Its dual form (Kantorovich-Rubinstein) is
@@ -315,6 +327,168 @@ MMD^2 WGAN-GP vs real: 0.0511
 
 All modes are covered, but fewer samples are tightly on a blob and MMD² is higher than for the standard GAN. A Wasserstein critic is smooth by construction, so it pushes samples toward the modes less sharply than a classifier that can say "real" only on the blobs. On image data the main win of WGAN-GP is stability across architectures and hyperparameters, which a single toy run cannot show.
 
+### Step 7: the DCGAN recipe, and what it costs
+
+`dcgan_generator` and `dcgan_discriminator` in `src/gan_practice.py` follow the guidelines for 8×8 images: the generator grows a 1×1 noise map to 2×2, 4×4 and 8×8 with transposed convolutions, and the discriminator shrinks the image back to one logit with strided convolutions.
+
+```python
+import numpy as np
+import torch
+import torch.nn as nn
+torch.set_num_threads(1)   # one thread keeps trained numbers identical across machines
+from gan_practice import dcgan_generator, dcgan_discriminator
+
+G, D = dcgan_generator(z_dim=16, base=16), dcgan_discriminator(base=16)
+x = torch.randn(4, 16, 1, 1)
+for layer in G:
+    x = layer(x)
+    print(f"G {layer.__class__.__name__:<16} -> {tuple(x.shape)}")
+img = x
+for layer in D:
+    x = layer(x)
+    print(f"D {layer.__class__.__name__:<16} -> {tuple(x.shape)}")
+n = lambda m: sum(p.numel() for p in m.parameters())
+print("parameters  G:", n(G), " D:", n(D))
+print("dense or pooling layers:", sum(isinstance(m, (nn.Linear, nn.MaxPool2d, nn.AvgPool2d)) for m in list(G) + list(D)))
+print("generator output range:", f"[{img.min():.2f}, {img.max():.2f}]", "(tanh keeps it inside [-1, 1])")
+```
+
+Expected output:
+
+```text
+G ConvTranspose2d  -> (4, 32, 2, 2)
+G BatchNorm2d      -> (4, 32, 2, 2)
+G ReLU             -> (4, 32, 2, 2)
+G ConvTranspose2d  -> (4, 16, 4, 4)
+G BatchNorm2d      -> (4, 16, 4, 4)
+G ReLU             -> (4, 16, 4, 4)
+G ConvTranspose2d  -> (4, 1, 8, 8)
+G Tanh             -> (4, 1, 8, 8)
+D Conv2d           -> (4, 16, 4, 4)
+D LeakyReLU        -> (4, 16, 4, 4)
+D Conv2d           -> (4, 32, 2, 2)
+D BatchNorm2d      -> (4, 32, 2, 2)
+D LeakyReLU        -> (4, 32, 2, 2)
+D Conv2d           -> (4, 1, 1, 1)
+D Flatten          -> (4, 1)
+parameters  G: 10593  D: 8657
+dense or pooling layers: 0
+generator output range: [-0.96, 0.99] (tanh keeps it inside [-1, 1])
+```
+
+After the first layer (a 2×2 kernel that turns the 1×1 noise map into 2×2) every layer changes the size by exactly a factor of two: a kernel of 4, stride 2 and padding 1 doubles a size in a transposed convolution and halves it in a convolution. There is not a single dense or pooling layer, batch norm sits everywhere except the generator's output and the discriminator's input, and the tanh keeps pixels in the range of images scaled to [−1, 1]. The generator is the larger net here only because transposed convolutions carry a full kernel per channel pair.
+
+### Step 8: minibatch standard deviation on the ring
+
+`MinibatchStd` appends one feature to the discriminator's last hidden layer. First check what it computes, then the claim that matters: a batch of identical samples gives zero.
+
+```python
+from gan_practice import MinibatchStd
+
+h = torch.randn(64, 5)
+out = MinibatchStd()(h)
+print("shape:", tuple(h.shape), "->", tuple(out.shape))
+print("new column is the same for all samples:", bool((out[:, -1] == out[0, -1]).all()))
+print(f"matches mean of per-feature std: {out[0, -1].item():.4f} vs {h.std(0, unbiased=False).mean().item():.4f}")
+print("a collapsed batch gives:", f"{MinibatchStd()(torch.full((64, 5), 0.3))[0, -1].item():.5f}")
+```
+
+Expected output:
+
+```text
+shape: (64, 5) -> (64, 6)
+new column is the same for all samples: True
+matches mean of per-feature std: 0.9567 vs 0.9567
+a collapsed batch gives: 0.00010
+```
+
+Now the effect on mode coverage. To make mode collapse likely we use small networks (16 hidden units), 1,500 steps of batch 256 and eight seeds, with the non-saturating loss of Step 3. `train_ring_gan` is that GAN with two switches: `mbstd` adds the layer to D, `replay` feeds D old fakes half of the time.
+
+```python
+from gan_practice import train_ring_gan, coverage
+from gan_toy import ring_of_gaussians
+
+def real_sampler(n, g):
+    return ring_of_gaussians(n, 8, 2.0, 0.1, generator=g)
+
+print(f"{'variant':>18} {'modes covered per seed':>26} {'mean':>6} {'high-quality':>13}")
+for name, kw in [("plain", {}), ("minibatch std", dict(mbstd=True)), ("replay", dict(replay=True))]:
+    res = [coverage(train_ring_gan(real_sampler, steps=1500, batch=256, seed=s, **kw)[0]) for s in range(8)]
+    modes = [r[0] for r in res]
+    print(f"{name:>18} {str(modes):>26} {np.mean(modes):>6.2f} {np.mean([r[1] for r in res]):>13.3f}")
+```
+
+Expected output:
+
+```text
+           variant     modes covered per seed   mean  high-quality
+             plain   [8, 8, 7, 8, 8, 2, 7, 7]   6.88         0.138
+     minibatch std   [7, 8, 8, 8, 8, 8, 8, 8]   7.88         0.167
+            replay   [4, 3, 8, 7, 2, 1, 2, 2]   3.62         0.072
+```
+
+With minibatch standard deviation the discriminator separates a collapsed batch from a spread-out one, and the mean number of modes found rises from 6.88 to 7.88 of 8 over the same eight seeds; the one seed that collapsed to 2 modes without the layer (seed 5) found all 8 with it. The effect is real but modest and the experiment is small: the plain GAN already covers all 8 modes on four of the eight seeds, so the gain comes from rescuing the bad runs, and eight seeds are too few to call the gain significant. Experience replay did **not** help here, it made things much worse (3.62 modes): with a small generator that moves fast, old fakes are stale and D spends half of its capacity on samples G no longer produces, which blunts the signal G learns from. Replay was introduced for adversarially trained image refiners with a slowly changing generator; treat it as a tool to try, not a default.
+
+### Step 9: AdaIN and a style-based generator
+
+First the operation itself: after AdaIN every channel of every sample has exactly the mean and standard deviation the style asks for, whatever the input had.
+
+```python
+from gan_practice import adain, StyleGenerator, NoiseInput
+
+torch.manual_seed(0)
+x = torch.randn(3, 4, 8, 8) * torch.tensor([1.0, 5.0, 0.2, 3.0]).view(1, 4, 1, 1) + torch.tensor([0.0, 10.0, -3.0, 1.0]).view(1, 4, 1, 1)
+scale, bias = torch.rand(3, 4) + 0.5, torch.randn(3, 4)
+y = adain(x, scale, bias)
+print("input channel std (sample 0) :", np.round(x[0].std(dim=(1, 2), unbiased=False).numpy(), 2))
+print("style scale (sample 0)       :", np.round(scale[0].numpy(), 2))
+print("output channel std (sample 0):", np.round(y[0].std(dim=(1, 2), unbiased=False).numpy(), 2))
+print("output mean equals style bias:", torch.allclose(y.mean(dim=(2, 3)), bias, atol=1e-5))
+ref = nn.InstanceNorm2d(4, affine=False)(x)
+print("scale 1, bias 0 equals nn.InstanceNorm2d:", torch.allclose(adain(x, torch.ones(3, 4), torch.zeros(3, 4)), ref, atol=1e-5))
+```
+
+Expected output:
+
+```text
+input channel std (sample 0) : [1.04 5.17 0.16 2.56]
+style scale (sample 0)       : [0.62 0.85 1.16 0.56]
+output channel std (sample 0): [0.62 0.85 1.16 0.56]
+output mean equals style bias: True
+scale 1, bias 0 equals nn.InstanceNorm2d: True
+```
+
+Now the style-based generator, untrained, to see which input does what. It has a mapping network (three layers), a learned 4×4 constant, two blocks of convolution, noise input and AdaIN, and an 8×8 output. We train nothing; we only look at how each input changes the image. The noise weights start at zero, so we set them to 0.1 to see their effect, and we feed `synthesize` the style vector w directly (an untrained mapping network squeezes all its outputs into a small region, which would hide the effect of the style).
+
+```python
+G = StyleGenerator(z_dim=16, style_dim=16, channels=8, size=8).eval()
+for m in G.modules():
+    if isinstance(m, NoiseInput):
+        m.weight.data.fill_(0.1)
+gen = torch.Generator().manual_seed(1)
+w1, w2 = torch.randn(1, 16, generator=gen), torch.randn(1, 16, generator=gen)
+noise_a = (torch.randn(1, 1, 4, 4, generator=gen), torch.randn(1, 1, 8, 8, generator=gen))
+noise_b = (torch.randn(1, 1, 4, 4, generator=gen), torch.randn(1, 1, 8, 8, generator=gen))
+with torch.no_grad():
+    base, new_noise, new_style = G.synthesize(w1, noise_a), G.synthesize(w1, noise_b), G.synthesize(w2, noise_a)
+rms = lambda a, b: (a - b).pow(2).mean().sqrt().item()
+print(f"same w, different noise : RMS change {rms(base, new_noise):.3f}")
+print(f"different w, same noise : RMS change {rms(base, new_style):.3f}")
+print("image shape:", tuple(base.shape), "| parameters:", sum(p.numel() for p in G.parameters()))
+print("blocks driven by the one style vector w:", sum(1 for m in G.modules() if m.__class__.__name__ == "AdaIN"))
+```
+
+Expected output:
+
+```text
+same w, different noise : RMS change 0.511
+different w, same noise : RMS change 0.528
+image shape: (1, 1, 8, 8) | parameters: 2681
+blocks driven by the one style vector w: 2
+```
+
+After AdaIN the channel standard deviations are exactly the style's scales (0.62, 0.85, 1.16, 0.56) although the inputs had 1.04, 5.17, 0.16 and 2.56: the input's own statistics are gone, replaced by the style's. With scale 1 and bias 0 it is `nn.InstanceNorm2d`. In the generator both inputs change the picture, through different paths: w sets a mean and scale for every channel at both blocks (a global, coarse effect), while the noise map is added per pixel before the normalisation (a local effect). On an untrained net, with these particular settings, the two changes are of similar size (0.51 against 0.53 RMS), so the numbers confirm only that both paths are live and independent; separating coarse from fine detail is something training does. The 2,681 parameters are three 16-to-16 mapping layers (816), a 4×4×8 constant (128), two 3×3 convolutions (1,168), two vectors of per-channel noise weights (16), two AdaIN affine maps (544) and a 1×1 output convolution (9); the mapping network is the one part that does not touch a pixel.
+
 ## Use it
 
 The chapter's pieces each have a standard counterpart. Check that they agree.
@@ -390,6 +564,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Gulrajani, I., Ahmed, F., Arjovsky, M., Dumoulin, V., Courville, A. (2017). Improved training of Wasserstein GANs. *NeurIPS 2017*. https://arxiv.org/abs/1704.00028
 - Metz, L., Poole, B., Pfau, D., Sohl-Dickstein, J. (2017). Unrolled generative adversarial networks. *ICLR 2017*. https://arxiv.org/abs/1611.02163
 - Radford, A., Metz, L., Chintala, S. (2016). Unsupervised representation learning with deep convolutional generative adversarial networks. *ICLR 2016*. https://arxiv.org/abs/1511.06434
+- Salimans, T., Goodfellow, I., Zaremba, W., Cheung, V., Radford, A., Chen, X. (2016). Improved techniques for training GANs. *NeurIPS 2016*. https://arxiv.org/abs/1606.03498
+- Karras, T., Aila, T., Laine, S., Lehtinen, J. (2018). Progressive growing of GANs for improved quality, stability, and variation. *ICLR 2018*. https://arxiv.org/abs/1710.10196
+- Shrivastava, A., Pfister, T., Tuzel, O., Susskind, J., Wang, W., Webb, R. (2017). Learning from simulated and unsupervised images through adversarial training. *CVPR 2017*. https://arxiv.org/abs/1612.07828
 - Heusel, M., Ramsauer, H., Unterthiner, T., Nessler, B., Hochreiter, S. (2017). GANs trained by a two time-scale update rule converge to a local Nash equilibrium. *NeurIPS 2017*. https://arxiv.org/abs/1706.08500
 - Gretton, A., Borgwardt, K. M., Rasch, M. J., Schölkopf, B., Smola, A. (2012). A kernel two-sample test. *Journal of Machine Learning Research*, 13, 723–773.
 - Karras, T., Laine, S., Aila, T. (2019). A style-based generator architecture for generative adversarial networks. *CVPR 2019*. https://arxiv.org/abs/1812.04948

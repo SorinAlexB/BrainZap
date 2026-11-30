@@ -1,4 +1,15 @@
-"""Solutions to the exercises of chapter 12.3 Encoder models: BERT."""
+"""Solutions to the exercises of chapter 12.3 Encoder models: BERT.
+
+Exercise 5 (written). For original [3, 7, 7, 2] and repaired [3, 9, 7, 5] the labels are [0, 1, 0, 1]. A masked position
+where the generator happens to sample the original token gets label 0: the text there is real, so the discriminator is
+right to call it original. A discriminator can therefore never be perfect where the generator is good: the better the
+generator, the more of its repairs are indistinguishable from the original text.
+
+Exercise 6 (written). With V = 30,000, P = 512, H = 768, L = 12, E = 128: BERT has 108,489,216 parameters, ALBERT with a
+shared block 11,094,016, a ratio of 0.102. The factorised embedding removes 19,428,608 parameters of the
+embedding tables; sharing removes eleven blocks of 7,087,872 parameters each (77,966,592 in total), so on this
+configuration sharing gives most of the saving.
+"""
 from __future__ import annotations
 
 import math
@@ -107,3 +118,16 @@ chain into one joint distribution; summed over all possible sentences, exp(PLL) 
 It still ranks sentences well. Scoring one sentence of n tokens costs n forward passes (one per masked
 position, batched here), where a GPT needs one pass to get every log P(x_t | x_<t).
 """
+
+
+# Exercise 5 -----------------------------------------------------------------------------------
+def replaced_labels(original, repaired) -> list[int]:
+    """1 where the repaired token differs from the original, else 0."""
+    return [int(a != b) for a, b in zip(original, repaired)]
+
+
+# Exercise 6 -----------------------------------------------------------------------------------
+def albert_ratio(V: int, P: int, H: int, L: int, E: int) -> float:
+    """ALBERT (factorised embedding of width E, one shared block) parameters divided by BERT's."""
+    from encoder_family import encoder_params
+    return encoder_params(V, P, H, L, e=E, shared=True) / encoder_params(V, P, H, L)

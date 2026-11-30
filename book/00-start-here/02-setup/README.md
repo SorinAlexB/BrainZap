@@ -123,6 +123,16 @@ python -m ipykernel install --user --name brainzap --display-name "BrainZap (.ve
 
 Then choose the kernel "BrainZap (.venv)" in Jupyter or VS Code.
 
+**Hidden state.** A notebook is a live Python session with a document wrapped around it. The session remembers every variable that any cell ever created, in the order you ran the cells, not the order they appear on the page. Three things follow. A cell you ran earlier and then deleted still leaves its variables alive, so later cells can work by accident. Cells run out of order give results that nobody can reproduce from the top of the file. And a cell that changes data in place gives a different answer the second time you run it. Here is a three-cell notebook where that bites:
+
+```text
+cell 1:  prices = [10, 20, 30]
+cell 2:  prices.append(prices[-1] * 2)   # grow the list
+cell 3:  print(sum(prices))
+```
+
+Run top to bottom once, cell 3 prints 120. Run cell 2 a second time before cell 3 and it prints 240, because `prices` now has five items. The page looks identical both times. The fix is a habit: before you trust a number, choose "Restart kernel and run all cells" (in VS Code, "Restart" then "Run All"). That throws away the hidden state and replays the page exactly as written. Code you want to reuse belongs in a `.py` module under `src/` that cells import, so it does not depend on what was run when.
+
 ### Step 6: git in five commands
 
 git stores **commits**: snapshots of every tracked file, each with a message and a pointer to the previous one. A **branch** is a movable name for a line of commits. You will keep your notes and exercise attempts on your own branch, so updating the book never collides with your work.
@@ -250,6 +260,7 @@ Note that the name you install is not always the name you import: `pip install s
 - **`python` means a different program.** On macOS and Linux `python` may be missing or be an old version; on Windows typing `python` can open the Microsoft Store. Inside an active venv, `python` is always the right one. Check with `python --version` and, in Python, `sys.executable`.
 - **The notebook kernel is not your venv.** Packages "missing" in Jupyter but present in the terminal means two different Pythons. Register the kernel (setup Step 5).
 - **Committing `.venv` or large data.** The `.gitignore` already excludes `.venv/`; keep it that way. An environment is rebuilt from requirements.txt, not copied.
+- **Trusting a notebook you never restarted.** A result that came from cells run out of order, or from a deleted cell's leftover variable, may not appear when someone else runs the file. Restart the kernel and run all cells before you believe, save, or share a number.
 - **Editing the generated notebooks.** Changes to `notebook.ipynb` are overwritten by `tools/build_notebooks.py`. Experiment in a copy, or in your own `my-work/` folder.
 
 ## Summary
@@ -272,3 +283,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Pérez, F., Granger, B. E. (2007). IPython: A system for interactive scientific computing. *Computing in Science & Engineering*, 9(3), 21–29. https://doi.org/10.1109/MCSE.2007.53
 - Kluyver, T., et al. (2016). Jupyter Notebooks: a publishing format for reproducible computational workflows. In *Positioning and Power in Academic Publishing*, IOS Press, 87–90. https://doi.org/10.3233/978-1-61499-649-1-87
 - PyTorch. Get started locally. https://pytorch.org/get-started/locally/
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 2.

@@ -230,3 +230,82 @@ def test_oob_permutation_importance_finds_signal_features():
     assert imp[:2].min() > 0.1
     assert imp[2:].max() < 0.05
     assert imp[:2].min() > 4 * imp[2:].max()
+
+
+# ---------- voting, pasting, subspaces, patches ----------
+
+def _moons():
+    from sklearn.datasets import make_moons
+    from sklearn.model_selection import train_test_split
+    X, y = make_moons(600, noise=0.35, random_state=0)
+    return train_test_split(X, y, test_size=0.4, random_state=0)
+
+
+def test_scratch_voting_equals_voting_classifier():
+    from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.ensemble import RandomForestClassifier, VotingClassifier
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.svm import SVC
+    from ensemble_variants import hard_vote, soft_vote
+    X_tr, X_te, y_tr, _ = _moons()
+    members = [("lr", LogisticRegression()), ("svm", CalibratedClassifierCV(SVC(), ensemble=False)),
+               ("rf", RandomForestClassifier(30, random_state=0))]
+    for voting, f in (("hard", hard_vote), ("soft", soft_vote)):
+        vc = VotingClassifier(members, voting=voting).fit(X_tr, y_tr)
+        assert (f(vc.estimators_, X_te, vc.classes_) == vc.predict(X_te)).all()
+
+
+def test_hard_vote_tie_goes_to_smallest_class():
+    from ensemble_variants import hard_vote
+
+    class Const:
+        def __init__(self, c): self.c = c
+        def predict(self, X): return np.full(len(X), self.c)
+
+    out = hard_vote([Const(1), Const(0)], np.zeros((3, 1)), np.array([0, 1]))
+    assert (out == 0).all()
+
+
+def test_majority_formula_matches_simulation_and_correlation_kills_gain():
+    from ensemble_variants import majority_accuracy, simulate_majority
+    assert np.isclose(majority_accuracy(1, 0.51), 0.51)
+    assert majority_accuracy(11, 0.51) < majority_accuracy(1001, 0.51)
+    trials = 20000
+    sim = simulate_majority(1001, 0.51, 0.0, trials, seed=1)
+    se = np.sqrt(0.74 * 0.26 / trials)
+    assert abs(sim - majority_accuracy(1001, 0.51)) < 3 * se
+    # voters that mostly copy one shared coin are no better than one voter (p = 0.51)
+    assert abs(simulate_majority(1001, 0.51, 0.9, trials, seed=1) - 0.51) < 3 * np.sqrt(0.25 / trials) + 0.01
+
+
+def test_bagging_draws_reproduce_sklearn_for_every_variant():
+    from sklearn.ensemble import BaggingClassifier
+    from sklearn.tree import DecisionTreeClassifier
+    from ensemble_variants import bagging_draws
+    X = np.random.default_rng(0).normal(size=(120, 10))
+    y = (X[:, 0] > 0).astype(int)
+    for kw in (dict(bootstrap=True), dict(bootstrap=False, max_samples=0.5),
+               dict(bootstrap=False, max_features=0.5), dict(bootstrap=False, max_samples=0.5, max_features=0.5),
+               dict(bootstrap=True, bootstrap_features=True, max_features=0.7)):
+        bag = BaggingClassifier(DecisionTreeClassifier(), n_estimators=8, random_state=3, **kw).fit(X, y)
+        draws = bagging_draws(8, 120, 10, len(bag.estimators_samples_[0]), len(bag.estimators_features_[0]),
+                              bag.bootstrap, bag.bootstrap_features, random_state=3)
+        for (f, r), bf, bs in zip(draws, bag.estimators_features_, bag.estimators_samples_):
+            assert np.array_equal(f, bf) and np.array_equal(r, bs)
+
+
+def test_feature_sampling_lowers_error_correlation():
+    from sklearn.datasets import load_digits
+    from sklearn.ensemble import BaggingClassifier
+    from sklearn.model_selection import train_test_split
+    from sklearn.tree import DecisionTreeClassifier
+    from ensemble_variants import mean_pairwise_correlation
+    X, y = load_digits(return_X_y=True)
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.3, random_state=0)
+
+    def corr(**kw):
+        bag = BaggingClassifier(DecisionTreeClassifier(random_state=0), n_estimators=30, random_state=0, **kw).fit(X_tr, y_tr)
+        E = np.array([t.predict(X_te[:, f]) != y_te for t, f in zip(bag.estimators_, bag.estimators_features_)], dtype=float)
+        return mean_pairwise_correlation(E)
+
+    assert corr(bootstrap=False, max_features=0.5) < corr(bootstrap=True) - 0.05

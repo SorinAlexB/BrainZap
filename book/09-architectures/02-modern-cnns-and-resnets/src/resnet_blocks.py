@@ -8,6 +8,26 @@ from sklearn.model_selection import train_test_split
 from torch import nn
 
 
+class SqueezeExcite(nn.Module):
+    """Squeeze-and-excitation (Hu et al. 2018): rescale each channel by a gate computed from the whole map.
+
+    squeeze: global average pool -> (N, C); excite: Linear(C, C // r) -> ReLU -> Linear(C // r, C) -> sigmoid;
+    output = x * gate, with the gate broadcast over the spatial positions.
+    """
+
+    def __init__(self, channels: int, reduction: int = 4) -> None:
+        super().__init__()
+        self.fc1 = nn.Linear(channels, channels // reduction)
+        self.fc2 = nn.Linear(channels // reduction, channels)
+
+    def gate(self, x: torch.Tensor) -> torch.Tensor:
+        s = x.mean(dim=(2, 3))
+        return torch.sigmoid(self.fc2(torch.relu(self.fc1(s))))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return x * self.gate(x)[:, :, None, None]
+
+
 class BasicBlock(nn.Module):
     """The two-layer residual block of He et al. (2016): out = ReLU(F(x) + shortcut(x)).
 
@@ -17,13 +37,15 @@ class BasicBlock(nn.Module):
     """
 
     def __init__(self, c_in: int, c_out: int, stride: int = 1, residual: bool = True,
-                 zero_init: bool = False) -> None:
+                 zero_init: bool = False, se_reduction: int | None = None) -> None:
         super().__init__()
         self.residual = residual
         self.conv1 = nn.Conv2d(c_in, c_out, 3, stride=stride, padding=1, bias=False)
         self.bn1 = nn.BatchNorm2d(c_out)
         self.conv2 = nn.Conv2d(c_out, c_out, 3, stride=1, padding=1, bias=False)
         self.bn2 = nn.BatchNorm2d(c_out)
+        # squeeze-and-excitation on the residual branch, before the addition (SE-ResNet)
+        self.se: nn.Module = SqueezeExcite(c_out, se_reduction) if se_reduction else nn.Identity()
         if zero_init:
             nn.init.zeros_(self.bn2.weight)  # the block starts as the identity (if residual)
         self.shortcut: nn.Module = nn.Identity()
@@ -33,7 +55,7 @@ class BasicBlock(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         out = torch.relu(self.bn1(self.conv1(x)))
-        out = self.bn2(self.conv2(out))
+        out = self.se(self.bn2(self.conv2(out)))
         if self.residual:
             out = out + self.shortcut(x)
         return torch.relu(out)
@@ -57,11 +79,12 @@ class Bottleneck(nn.Module):
 class DigitsResNet(nn.Module):
     """Stem conv -> `n_blocks` blocks at `width` channels -> global average pool -> linear."""
 
-    def __init__(self, n_blocks: int, width: int = 16, residual: bool = True, n_classes: int = 10) -> None:
+    def __init__(self, n_blocks: int, width: int = 16, residual: bool = True, n_classes: int = 10,
+                 se_reduction: int | None = None) -> None:
         super().__init__()
         self.stem = nn.Sequential(nn.Conv2d(1, width, 3, padding=1, bias=False),
                                   nn.BatchNorm2d(width), nn.ReLU())
-        self.blocks = nn.Sequential(*[BasicBlock(width, width, residual=residual) for _ in range(n_blocks)])
+        self.blocks = nn.Sequential(*[BasicBlock(width, width, residual=residual, se_reduction=se_reduction) for _ in range(n_blocks)])
         self.head = nn.Linear(width, n_classes)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

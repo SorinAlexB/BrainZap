@@ -28,6 +28,19 @@ quiz:
     choices: ["For the tested models and tasks, accuracy was highest for passages at the start or end", "Accuracy fell steadily from the start to the end of the input", "The effect is caused by RoPE, since it weakens with distance", "Models with longer windows were clearly better at using long inputs"]
     answer: 0
     why: "The paper reports a U-shaped dependence on position for the tested models in multi-document QA and key-value retrieval, not a steady decline. It does not identify RoPE as the cause, and it found longer-window models were not clearly better on these tasks."
+  - q: "In tiled attention with an online softmax, a new key block raises a row's running maximum from m_old to m_new. What happens to the sums already accumulated?"
+    choices: ["They are discarded and the row is recomputed", "They are multiplied by exp(m_old − m_new)", "They are divided by the number of blocks seen", "They are left unchanged, because softmax is shift-invariant"]
+    answer: 1
+    why: "Earlier terms were stored as exp(s − m_old). To express them relative to the new maximum they are multiplied by exp(m_old − m_new), after which the final division by the normaliser gives exactly the full softmax."
+  - q: "What does FlashAttention-style tiling change compared with standard attention?"
+    choices: ["It approximates softmax to save FLOPs", "It makes the number of FLOPs linear in n", "It never stores the n × n score matrix, and gives the same result", "It drops keys whose scores are small"]
+    answer: 2
+    why: "The arithmetic is still quadratic and the output is exact up to rounding; what shrinks is the memory for scores and the traffic to slow memory."
+  - q: "Causal linear attention with feature map φ keeps a state S_t = S_{t−1} + φ(k_t) v_tᵀ. For head size d, how much memory does the state take per head, as the sequence grows?"
+    choices: ["It grows in proportion to t, like a KV cache", "A fixed d × d matrix (plus a length-d normaliser), whatever t is", "It grows as t², like the score matrix", "Nothing: the state is recomputed from the tokens"]
+    answer: 1
+    why: "The prefix sums collapse all earlier keys and values into one d × d matrix, so inference memory per step does not depend on the context length, unlike a KV cache."
+
 cards:
   - front: "Attention vs other FLOPs per block"
     back: "Attention ≈ 4n²d, projections and feed-forward ≈ 24nd². Equal at n = 6d."

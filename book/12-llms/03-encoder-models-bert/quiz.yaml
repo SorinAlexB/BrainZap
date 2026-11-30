@@ -28,6 +28,23 @@ quiz:
     choices: ["Dropping it does not hurt, given more training", "It is essential for downstream accuracy", "It should replace masked-word prediction", "It helps only when segment embeddings are removed"]
     answer: 0
     why: "Liu et al. 2019 dropped NSP and trained longer with dynamic masking on more data, matching or beating BERT."
+  - q: "What does ALBERT's cross-layer parameter sharing change?"
+    choices: ["The number of layers run in the forward pass", "The vocabulary size", "The masking rate", "The parameter count only, with the same computation per input"]
+    answer: 3
+    why: "All layers reuse one block, so its parameters are counted once, but the forward pass still applies it L times, so compute is unchanged. The factorised embedding (V x E plus E x H) is the other saving and also leaves the depth alone."
+  - q: "In ELECTRA, how is the label of a token in the discriminator's input defined?"
+    choices: ["1 where the input token differs from the original token", "1 for every position the generator was asked to fill in", "1 for the first token of each sentence", "The identity of the original token"]
+    answer: 0
+    why: "The label is replaced-or-original. A masked position whose sampled token equals the original counts as original (0), and positions the generator did not touch are 0. The discriminator is trained on all real tokens, not only the masked ones."
+  - q: "DeBERTa's attention score between tokens i and j is a sum of content-to-content, content-to-position and position-to-content terms. What do the position terms depend on?"
+    choices: ["The absolute index of i only", "The number of padding tokens", "The relative distance between i and j, clipped to a maximum", "The segment embedding"]
+    answer: 2
+    why: "The position vectors are indexed by the clipped relative distance i - j (and j - i for the other term), so only the content of the tokens and their offset enter. There are no absolute position vectors inside the attention."
+  - q: "In T5's span corruption, how is the original text recovered from the corrupted input and the target?"
+    choices: ["The target is the full original", "Each sentinel in the input is replaced by the tokens that follow the same sentinel in the target", "The sentinels are deleted", "The target holds only the sentinel count"]
+    answer: 1
+    why: "The target lists each sentinel followed by the tokens it hides, then an end token. Putting those spans back where their sentinels stand restores the text. Regenerating the whole original is BART's way."
+
 cards:
   - front: "BERT's masking rule"
     back: "Choose 15% of ordinary tokens as targets; replace 80% of them with [MASK], 10% with a random token, keep 10%. Loss only on the targets."

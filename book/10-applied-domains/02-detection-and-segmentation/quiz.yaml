@@ -28,6 +28,19 @@ quiz:
     choices: ["YOLO does not use a CNN, so it needs no anchors", "YOLO skips the proposal stage and predicts from a dense grid", "Two-stage detectors never need NMS, since proposals are unique", "One-stage detectors cannot detect more than one object per image"]
     answer: 1
     why: "YOLO predicts boxes and classes in one pass over a grid, while Faster R-CNN first proposes regions, then classifies and refines each. The proposal stage is what makes a detector two-stage. Both families still score many candidates and typically use NMS."
+  - q: "How do you turn a trained dense layer from a 16x4x4 feature map to 10 classes into a convolution?"
+    choices: ["Use a 4x4 convolution with 10 kernels, reshaping the weight matrix to (10, 16, 4, 4)", "Use a 1x1 convolution with 16 kernels", "Retrain the layer from scratch as a convolution", "Insert global average pooling before the layer"]
+    answer: 0
+    why: "A dense layer over a flattened c x h x w map is a linear map with c*h*w weights per output, exactly a kernel of that shape. Only a reshape is needed, and the converted net then returns one score vector per window of a larger image. A 1x1 kernel would ignore the spatial layout, and pooling would change the function."
+  - q: "Why does DETR not need non-maximum suppression?"
+    choices: ["Its boxes never overlap", "It applies NMS inside the backbone", "Only the class with the highest score is kept", "One-to-one Hungarian matching trains duplicate queries to predict no object"]
+    answer: 3
+    why: "Each target is matched to exactly one query, and every other query is trained toward the no-object class, so a second query on the same object is penalised and learns to stay silent. Nothing prevents boxes from overlapping, and picking one class per query does not remove duplicate queries."
+  - q: "In SORT, what does the Kalman filter's predict step provide for the association step?"
+    choices: ["The detector's confidence for each box", "The appearance embedding of each track", "Where each track should be in the new frame, to compare with detections by IoU", "A new id for every unmatched detection"]
+    answer: 2
+    why: "The constant-velocity model moves each track's box forward one frame, and those predicted boxes are matched to the new detections by IoU. Appearance embeddings belong to DeepSORT, and new ids are assigned to unmatched detections afterwards."
+
 cards:
   - front: "IoU of two boxes"
     back: "area(intersection) / area(union), with union = area(A) + area(B) - intersection."

@@ -158,3 +158,64 @@ def test_pca_gram_matches_svd_on_wide_data():
     assert np.allclose(comps @ comps.T, np.eye(4), atol=1e-10)
     full_vals = np.linalg.eigvalsh(np.cov(X, rowvar=False))
     assert np.sum(full_vals > 1e-8) == 29
+
+
+# ---------- randomized PCA, incremental PCA, random projection ----------
+
+def test_randomized_pca_exact_on_low_rank_matrix():
+    from scipy.linalg import subspace_angles
+    from randomized_pca import make_low_rank_plus_noise, randomized_pca
+    A = make_low_rank_plus_noise(600, 200, rank=10, noise=0.0)
+    Ac = A - A.mean(axis=0)
+    _, s, Vt = np.linalg.svd(Ac, full_matrices=False)
+    comps, s_r = randomized_pca(A, 10, n_power=2)
+    assert subspace_angles(Vt[:10].T, comps.T).max() < 1e-6
+    assert np.allclose(s_r, s[:10], atol=1e-8)
+
+
+def test_power_iterations_improve_the_subspace():
+    from scipy.linalg import subspace_angles
+    from randomized_pca import make_low_rank_plus_noise, randomized_pca
+    A = make_low_rank_plus_noise(800, 300, rank=10, noise=0.2)
+    _, _, Vt = np.linalg.svd(A - A.mean(axis=0), full_matrices=False)
+    angles = [subspace_angles(Vt[:10].T, randomized_pca(A, 10, n_power=q)[0].T).max() for q in (0, 1, 3)]
+    assert angles[0] > angles[1] > angles[2]
+
+
+def test_incremental_pca_over_memmap_matches_batch_subspace(tmp_path):
+    from scipy.linalg import subspace_angles
+    from sklearn.decomposition import PCA, IncrementalPCA
+    from randomized_pca import make_low_rank_plus_noise
+    A = make_low_rank_plus_noise(1500, 120, rank=8, noise=0.1)
+    path = tmp_path / "m.dat"
+    mm = np.memmap(path, dtype="float64", mode="w+", shape=A.shape)
+    mm[:] = A
+    mm.flush()
+    mm = np.memmap(path, dtype="float64", mode="r", shape=A.shape)
+    inc = IncrementalPCA(n_components=8)
+    for i in range(0, len(mm), 250):
+        inc.partial_fit(np.asarray(mm[i:i + 250]))
+    batch = PCA(8, svd_solver="full").fit(A)
+    assert subspace_angles(inc.components_.T, batch.components_.T).max() < 1e-2
+
+
+def test_jl_bound_matches_sklearn_and_pairs_are_preserved():
+    from sklearn.random_projection import johnson_lindenstrauss_min_dim
+    from random_projection_scratch import (distance_ratios, fraction_within, gaussian_projection, jl_bound,
+                                           jl_min_dim, sparse_projection)
+    for m, eps in ((300, 0.25), (1000, 0.1), (10 ** 6, 0.3)):
+        assert int(np.floor(jl_bound(m, eps))) == johnson_lindenstrauss_min_dim(m, eps=eps)
+        assert jl_min_dim(m, eps) >= jl_bound(m, eps)
+    X = np.random.default_rng(0).normal(size=(120, 2000))
+    d = jl_min_dim(120, 0.3)
+    for R in (gaussian_projection(2000, d), sparse_projection(2000, d, 1 / 3), sparse_projection(2000, d)):
+        assert fraction_within(distance_ratios(X, X @ R), 0.3) >= 0.99
+
+
+def test_projection_matrices_preserve_expected_squared_length():
+    from random_projection_scratch import gaussian_projection, sparse_projection
+    x = np.random.default_rng(1).normal(size=3000)
+    for R in (gaussian_projection(3000, 400, seed=2), sparse_projection(3000, 400, seed=2)):
+        assert abs(np.sum((x @ R) ** 2) / np.sum(x ** 2) - 1) < 0.2
+    R = sparse_projection(3000, 400, density=1 / 3, seed=0)
+    assert abs((R != 0).mean() - 1 / 3) < 0.01 and set(np.unique(np.abs(R[R != 0]).round(8))) == {round(np.sqrt(3 / 400), 8)}

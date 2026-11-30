@@ -49,6 +49,18 @@ quiz:
     answer: 1
     why: "A higher rank can always fit the observed cells at least as well, so that error favours the largest rank. Scoring on cells the fit never saw measures how well missing values are predicted, which is the task."
 
+  - q: "Randomized SVD of a matrix whose singular values decay slowly gives an inaccurate top subspace. Which change helps most?"
+    choices: ["Use fewer random columns", "Add power iterations, which raise the singular values to a higher power and widen the gap between wanted and unwanted directions", "Skip the QR steps, because they only add rounding error", "Center the data a second time"]
+    answer: 1
+    why: "A power iteration multiplies by A and A transposed, squaring the singular values. A slow decay becomes a fast one, so the unwanted directions fall away. The QR steps are needed so rounding error does not erase the small directions."
+  - q: "You need PCA on a 50-million-row file that cannot be loaded at once. What is the right tool?"
+    choices: ["IncrementalPCA with partial_fit over chunks read from disk", "PCA with svd_solver='full', after buying more memory", "A random subset of 100 rows, since components never change with more data", "KMeans on the columns, then take cluster centers as components"]
+    answer: 0
+    why: "Incremental PCA updates the components one chunk at a time from the previous components and the new chunk, so memory depends on the chunk size, not the row count. The result approximates batch PCA closely when the structure is low rank."
+  - q: "The Johnson-Lindenstrauss bound for m = 10,000 points at tolerance 0.2 gives a target dimension d. Your data have 2,000,000 features. How does the bound change if the data had 20,000,000 features instead?"
+    choices: ["It grows tenfold, because d is proportional to the original dimension", "It does not change: d depends on the number of points and the tolerance, not on the original dimension", "It shrinks, because more features make distances more similar", "It becomes meaningless above 1,000,000 features"]
+    answer: 1
+    why: "The bound d >= 4 ln(m) / (eps^2/2 - eps^3/3) contains only m and eps. The original dimension affects the cost of multiplying by the projection matrix, not how many dimensions are needed."
 cards:
   - front: "PCA as an optimization problem"
     back: "Maximize w^T Sigma w subject to ||w|| = 1; the solution is the top eigenvector of the covariance Sigma, with variance equal to its eigenvalue."

@@ -355,6 +355,85 @@ training accuracy: ours 0.900, scikit-learn AdaBoostClassifier 0.910
 
 The first stump has the largest vote because it faces the original equal weights; later stumps work on a hard residue and earn smaller α. The product of factors matches the measured exponential loss, and the numerical minimiser matches the closed-form α. scikit-learn's `AdaBoostClassifier` uses the same SAMME update (its newer versions no longer offer the older real-valued variant); its stump picks splits by Gini impurity rather than by weighted error, so its model differs slightly from ours. AdaBoost is sensitive to label noise, since mislabelled rows keep gaining weight; the log-loss and shrinkage of gradient boosting treat them more gently, one reason gradient boosting replaced it in practice.
 
+### Step 6: stacking diverse models
+
+Boosting stacks *the same kind* of weak learner. **Stacking** (Wolpert 1992) combines *different* models by learning how to combine them. Base models (a linear model, a nearest-neighbour model, a forest, a boosted ensemble) each predict a probability; a small **blender** model takes those predictions as its input features and learns how much to trust each. The trap is the same as for target encoding ([5.5](../../05-data-science/05-feature-engineering/README.md)): if the blender trains on predictions the base models made for rows they were *fitted on*, it learns to trust whichever model memorizes most. So the blender trains on **out-of-fold** predictions: split the training rows into 5 folds, and for each fold predict it with models fitted on the other four. Then refit every base model on all the training rows for use on new data.
+
+```text
+for each fold f:  fit base models on the other folds, predict fold f      -> Z[f]  (a column per model)
+blender  = fit on (Z, y)
+base models refitted on all training rows;   new rows: Z_new = their predictions -> blender
+```
+
+The data below mix a linear part, a product of two features, a sine and a step in the log-odds, so every family is right about one piece. We compare each model, a soft vote ([6.11](../11-random-forests/README.md)), our scratch stack, and scikit-learn's `StackingClassifier` with the same folds:
+
+```python
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier, StackingClassifier, VotingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import log_loss
+from sklearn.model_selection import StratifiedKFold
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from stacking_scratch import StackScratch, make_nonlinear_mix, out_of_fold_proba
+
+Xs, ys = make_nonlinear_mix()
+Xs_tr, Xs_te, ys_tr, ys_te = train_test_split(Xs, ys, test_size=0.4, random_state=0)
+base = [("logreg", make_pipeline(StandardScaler(), LogisticRegression())),
+        ("kNN", make_pipeline(StandardScaler(), KNeighborsClassifier(25))),
+        ("forest", RandomForestClassifier(200, min_samples_leaf=3, random_state=0)),
+        ("hist-GB", HistGradientBoostingClassifier(learning_rate=0.05, random_state=0))]
+folds = list(StratifiedKFold(5, shuffle=True, random_state=0).split(Xs_tr, ys_tr))
+
+for name, m in base:
+    print(f"{name:13s} test log-loss {log_loss(ys_te, m.fit(Xs_tr, ys_tr).predict_proba(Xs_te)[:, 1]):.3f}")
+vote = VotingClassifier(base, voting="soft").fit(Xs_tr, ys_tr)
+print(f"{'soft vote':12s} test log-loss {log_loss(ys_te, vote.predict_proba(Xs_te)[:, 1]):.3f}")
+
+stack = StackScratch([m for _, m in base], folds=folds).fit(Xs_tr, ys_tr)
+print(f"{'scratch stack':12s} test log-loss {log_loss(ys_te, stack.predict_proba(Xs_te)[:, 1]):.3f}")
+print("blender weights (logreg, kNN, forest, hist-GB):", stack.blender_.coef_.round(2)[0])
+
+sk = StackingClassifier(base, final_estimator=LogisticRegression(), cv=folds).fit(Xs_tr, ys_tr)
+print("same blender weights as StackingClassifier:", np.allclose(sk.final_estimator_.coef_, stack.blender_.coef_, atol=1e-6))
+print("same test features as sk.transform:", np.allclose(sk.transform(Xs_te), stack.transform(Xs_te)))
+print("same test probabilities:", np.allclose(sk.predict_proba(Xs_te), stack.predict_proba(Xs_te)))
+```
+
+Expected output:
+
+```text
+logreg        test log-loss 0.517
+kNN           test log-loss 0.485
+forest        test log-loss 0.481
+hist-GB       test log-loss 0.437
+soft vote    test log-loss 0.459
+scratch stack test log-loss 0.416
+blender weights (logreg, kNN, forest, hist-GB): [-0.28  4.12 -0.05  2.98]
+same blender weights as StackingClassifier: True
+same test features as sk.transform: True
+same test probabilities: True
+```
+
+The stack beats the best single model and the soft vote. A vote gives every member the same weight, so the weak logistic regression and kNN drag it below the boosted model; the blender puts almost all its weight on kNN and the boosted model, which err in different ways (the boosted trees capture the product and the step, the neighbours the smooth sine), and almost none on the linear model and the forest. The blender weights match scikit-learn's exactly, which proves that our out-of-fold features are the same ones it built. Use a simple blender (logistic regression, or ridge for regression): it has few inputs, and a flexible blender can overfit the base models' idiosyncrasies. Stacking more layers brings diminishing returns, as the next block shows, with a second layer of two blenders feeding a third:
+
+```python
+two_layer = StackingClassifier(base, cv=folds, final_estimator=StackingClassifier(
+    [("blend-lr", LogisticRegression()), ("blend-forest", RandomForestClassifier(100, min_samples_leaf=10, random_state=0))],
+    final_estimator=LogisticRegression(), cv=folds)).fit(Xs_tr, ys_tr)
+print(f"one-layer stack  test log-loss {log_loss(ys_te, sk.predict_proba(Xs_te)[:, 1]):.3f}")
+print(f"two-layer stack  test log-loss {log_loss(ys_te, two_layer.predict_proba(Xs_te)[:, 1]):.3f}")
+```
+
+Expected output:
+
+```text
+one-layer stack  test log-loss 0.416
+two-layer stack  test log-loss 0.421
+```
+
+The second layer does not help: all the usable information was already in the four base predictions, and the extra layer adds fitting noise and training time. Stack when the members are diverse and the gain is worth the complexity (many competitions are won this way); one layer and a simple blender are the sensible default.
+
 ## Use it
 
 ### scikit-learn's GradientBoostingRegressor and GradientBoostingClassifier
@@ -462,8 +541,11 @@ Bagging, random forests, boosting and Bayesian additive regression trees ([7.8](
 
 The practical ordering on tabular data is usually boosting at its best, then BART and random forests close behind, then bagging. Boosting needs the most tuning, and forests and BART work well with defaults. The costs differ: forests train in parallel, boosting is sequential, and BART runs a long chain, so it is the slowest of the four.
 
+These four families combine trees of one kind. A fifth way, **stacking** (Step 6), combines *different* kinds of models, such as a linear model, nearest neighbours, a forest and a boosted ensemble, by training a blender on their out-of-fold predictions. It is the least tied to trees and the most expensive, since every base model is fitted several times, and it pays off when the members are accurate in different regions.
+
 ## Common mistakes
 
+- **Training the blender on in-fold predictions.** Base models predict their own training rows too well, so the blender over-trusts the most flexible one. Use out-of-fold predictions, as `StackingClassifier(cv=...)` does.
 - **Tuning the number of trees on the test set.** Early stopping *is* tuning. Use a separate validation set (or cross-validation), and look at the test set once.
 - **Learning rate 1 by default.** It converges in few trees and overfits quickly, as Step 3 showed. Start at 0.1 or lower and let early stopping pick M.
 - **Deep trees by habit.** Random forests want deep trees; boosting wants shallow ones (depth 2 to 8). Depth sets the order of feature interactions each tree can express; depth 1 gives an additive model.
@@ -479,6 +561,7 @@ The practical ordering on tabular data is usually boosting at its best, then BAR
 - Histogram-based boosting (scikit-learn's HistGradientBoosting, LightGBM, XGBoost's `hist`) bins features for speed and handles missing values natively.
 - AdaBoost re-weights rows: fit a stump on the weighted data, give it the vote α = ½ ln((1 − ε)/ε), multiply each weight by exp(−α y h), renormalise, and predict the sign of the weighted vote. It is forward stagewise modelling with exponential loss, so it is a special case of the gradient boosting loop with an exact line search.
 - Bagging and random forests average independent deep trees (more trees never overfit); boosting adds small trees one after another (rounds, learning rate and depth need tuning); BART samples a sum of small trees by MCMC. The table in "The four tree ensembles side by side" lists how each is grown and what limits its overfitting.
+- Stacking trains a simple blender on the out-of-fold predictions of diverse base models, then refits the base models on all rows; it usually beats both the best member and an equal-weight vote, and a second layer rarely adds more.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -491,9 +574,10 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Ke, G., et al. (2017). LightGBM: a highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems 30*.
 - Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., Gulin, A. (2018). CatBoost: unbiased boosting with categorical features. *Advances in Neural Information Processing Systems 31*.
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 8.2.3, "Boosting".
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 6, "Ensemble Learning and Random Forests".
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 6, "Ensemble Learning and Random Forests" (boosting, stacking).
 - scikit-learn developers. Gradient-boosted trees, user guide. https://scikit-learn.org/stable/modules/ensemble.html
 - Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. *Journal of Computer and System Sciences*, 55(1), 119–139.
 - Friedman, J., Hastie, T., Tibshirani, R. (2000). Additive logistic regression: a statistical view of boosting. *Annals of Statistics*, 28(2), 337–407.
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 6, section "Boosting" (the boosting algorithm).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 8.2.4, "Bayesian additive regression trees", and 8.2.5, "Summary of tree ensemble methods".
+- Wolpert, D. H. (1992). Stacked generalization. *Neural Networks*, 5(2), 241–259. https://doi.org/10.1016/S0893-6080(05)80023-1

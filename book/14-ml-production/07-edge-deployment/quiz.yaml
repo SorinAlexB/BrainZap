@@ -32,6 +32,19 @@ quiz:
     choices: ["The file extension is .onnx", "The file is smaller than the original", "Outputs match on real data and operators are supported", "The model was exported with the newest opset"]
     answer: 2
     why: "Exporters can change behaviour, runtimes support different operator sets, and speed depends on the device, so also measure latency on the target. Size, extension and opset version prove nothing about correctness."
+  - q: "What is the difference between torch.no_grad() and torch.inference_mode()?"
+    choices: ["inference_mode also disables dropout", "Tensors made in inference_mode cannot later take part in autograd, and the mode skips more autograd bookkeeping", "no_grad is faster because it records less", "They are identical in PyTorch 2"]
+    answer: 1
+    why: "Both stop recording a graph. inference_mode additionally drops version-counter and view tracking, so its outputs are inference tensors that raise an error if used in a computation autograd must differentiate; layer behaviour such as dropout is set by eval(), not by either mode."
+  - q: "In torch.compile, what is a graph break?"
+    choices: ["A point where Python code cannot be traced, so the graph is cut and that code runs eagerly", "A crash caused by a shape mismatch", "A node of the graph being removed by fusion", "The end of the first training epoch"]
+    answer: 0
+    why: "Data-dependent control flow on tensor values (such as an if on .item()) cannot be captured, so the tracer ends one graph, lets Python run, and starts another. Many breaks leave little to optimise."
+  - q: "A three-layer MLP is compiled with torch.compile on a CPU and gets slower per call than eager. Which explanation fits?"
+    choices: ["Compiled code is always slower on CPUs", "Eager mode secretly uses the GPU", "Five operators that are already single library calls leave nothing to fuse, while the compiled wrapper adds per-call overhead", "The model must have more than 8 layers to be compiled"]
+    answer: 2
+    why: "Compilation helps by fusing many small operations and removing launch overhead; with a few large matrix products there is little to gain, so measure after warm-up instead of assuming a speed-up."
+
 cards:
   - front: "Affine quantization formulas"
     back: "q = clamp(round(x/s) + z, qmin, qmax); x_hat = s (q - z). Asymmetric: s = (xmax - xmin)/(qmax - qmin); symmetric: s = max|x| / qmax, z = 0."

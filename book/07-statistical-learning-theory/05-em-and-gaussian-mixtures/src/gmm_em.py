@@ -155,3 +155,29 @@ def grad_weight_logits(X: np.ndarray, weights, means, covs) -> np.ndarray:
     """d log p(X) / d a_k for pi = softmax(a): sum_n (r_nk - pi_k) = N_k - N pi_k."""
     resp, _ = e_step(X, weights, means, covs)
     return resp.sum(axis=0) - len(X) * np.asarray(weights, dtype=float)
+
+
+# ---------------------------------------------------------------------------
+# Covariance types and density-based anomaly detection
+# ---------------------------------------------------------------------------
+
+def n_parameters(K: int, D: int, covariance_type: str = "full") -> int:
+    """Free parameters of a K-component GMM in D dimensions: weights (K - 1) + means (K D) + covariances.
+
+    full: K D (D + 1) / 2   tied (one shared full matrix): D (D + 1) / 2
+    diag: K D               spherical (one variance per component): K
+    """
+    cov = {"full": K * D * (D + 1) // 2, "tied": D * (D + 1) // 2, "diag": K * D, "spherical": K}[covariance_type]
+    return (K - 1) + K * D + cov
+
+
+def make_gmm_anomaly_data(n_normal: int, n_anomalies: int, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Normal points from four Gaussian clusters plus anomalies uniform over a wide box. Returns (X, is_anomaly)."""
+    rng = np.random.default_rng(seed)
+    means = [[0, 0], [4, 1], [1, 5], [6, 6]]
+    covs = [[[1, 0.6], [0.6, 1]], [[0.6, -0.3], [-0.3, 0.5]], [[1.5, 0], [0, 0.3]], [[0.4, 0], [0, 0.4]]]
+    sizes = (np.array([0.33, 0.25, 0.25, 0.17]) * n_normal).astype(int)
+    sizes[0] += n_normal - sizes.sum()
+    normal = np.vstack([rng.multivariate_normal(m, c, k) for m, c, k in zip(means, covs, sizes)])
+    odd = rng.uniform([-4, -4], [10, 10], (n_anomalies, 2))
+    return np.vstack([normal, odd]), np.r_[np.zeros(n_normal, bool), np.ones(n_anomalies, bool)]

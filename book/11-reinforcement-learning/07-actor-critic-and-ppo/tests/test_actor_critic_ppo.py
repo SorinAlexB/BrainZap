@@ -4,7 +4,7 @@ import torch
 
 from actor_critic_ppo import (ActorCritic, GridWorld, RandomWalk, collect, gae, gae_direct, greedy_return,
                               lambda_return, one_hot, ppo_clip_objective, ppo_policy_loss, train)
-from actor_critic_ppo_solutions import (gae_special_cases, lambda_return_stats, ppo_gradient_wrt_ratio,
+from actor_critic_ppo_solutions import (gae_special_cases, lambda_return_stats, lives_lost_episodes, ppo_gradient_wrt_ratio,
                                         surrogate_gradients_agree, td_errors, timeout_advantages)
 
 rng = np.random.default_rng(0)
@@ -111,3 +111,9 @@ def test_unclipped_reuse_drifts_further_than_clipped():
 def test_random_walk_episode_shapes():
     s, r = RandomWalk(0).episode()
     assert len(s) == len(r) and sum(r) in (0.0, 1.0)
+
+
+def test_lives_lost_episodes():
+    assert lives_lost_episodes([3, 3, 2, 2, 2, 1, 0]) == (3, [2, 5, 6])
+    assert lives_lost_episodes([3, 3, 3]) == (1, [2])
+    assert lives_lost_episodes([2, 1, 1, 1]) == (2, [1, 3])

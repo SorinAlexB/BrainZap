@@ -40,6 +40,14 @@ quiz:
     choices: ["The test window may overlap the training window if it is short", "The training window must always keep the same size", "The test windows must not cover the final year", "Test strictly after training, features from training only"]
     answer: 3
     why: "Every test observation comes strictly after every training observation, and any feature or scaling constant is computed from the training window only. Backtesting must mimic production: forecasts are made from the past only. Windows can expand or slide, and the horizon should match the decision. Using statistics from the whole series leaks the future."
+  - q: "In the airline model SARIMA(0,1,1)(0,1,1) with period 12, the moving-average side is (1 + theta B)(1 + Theta B^12). Which lags carry a shock coefficient?"
+    choices: ["Lags 1 and 12 only, with free coefficients", "Lags 1, 12 and 13, where the lag-13 coefficient is the product theta times Theta", "Lags 1 and 13, because the seasonal part multiplies", "Only lag 12, because differencing removes the rest"]
+    answer: 1
+    why: "Multiplying the two polynomials gives 1 + theta B + Theta B^12 + theta Theta B^13. The extra lag-13 term is not a new parameter: it is forced to be the product. That is what 'multiplicative' seasonal models mean."
+  - q: "You compare a SARIMA model with 3 parameters and one with 6 parameters. The larger model has a higher log-likelihood. How do you pick by AIC?"
+    choices: ["Take the one with the higher log-likelihood", "Take the one with the lower AIC, since AIC adds a penalty of 2 per parameter to minus twice the log-likelihood", "Take the one with the higher AIC, since higher means more information", "AIC cannot compare models of different sizes"]
+    answer: 1
+    why: "AIC = 2k - 2 log L, with k parameters. Lower is better: extra parameters must buy enough likelihood to pay for their penalty. The comparison is valid only for models fitted to the same series with the same differencing."
 cards:
   - front: "Weak stationarity"
     back: "Constant mean and variance, and covariance between y_t and y_(t-k) that depends only on the lag k."

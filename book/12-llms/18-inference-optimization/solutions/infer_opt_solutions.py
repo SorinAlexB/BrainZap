@@ -87,3 +87,10 @@ def emitted_distribution(p: np.ndarray, q: np.ndarray, residual: str = "correct"
         out[x] += q[x] * accept
         out += q[x] * (1 - accept) * r
     return out
+
+
+def nf4_block_sweep(w, blocks):
+    """Exercise 6. Smaller blocks isolate outliers, so the error falls, while the scales cost 32 / block bits per weight:
+    block 256 gives about 4.125 bits, block 16 gives 6 bits. Error falls monotonically for heavy-tailed weights."""
+    from nf4_quant import bits_per_weight, mse, nf4_levels, quantize_dequantize
+    return [(mse(quantize_dequantize(w, nf4_levels(), block=b), w), bits_per_weight(block=b)) for b in blocks]

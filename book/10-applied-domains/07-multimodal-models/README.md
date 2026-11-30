@@ -64,9 +64,19 @@ Each pair is its own logistic regression, so no term needs a sum over the whole 
 
 All three are the same idea: make image information available in the language model's own representation space, and train a small adapter instead of the whole system.
 
+**More members of the family.** The three recipes above are the ones used by today's systems. Five earlier or neighbouring designs show the same pieces in other combinations.
+
+- *Captioning with visual attention (Show, Attend and Tell).* A CNN turns the image into a grid of L feature vectors a_1..a_L (one per location). An LSTM writes the caption word by word; at each step its hidden state h_{t−1} scores every location, e_{t,l} = f(a_l, h_{t−1}), the scores are softmaxed into weights α_{t,l}, and the *context vector* ẑ_t = Σ_l α_{t,l} a_l is fed to the LSTM with the previous word. It is Bahdanau attention ([9.4](../../09-architectures/04-attention/README.md)) with image locations in place of source words, and the weights α show where the model "looked" when it wrote each word.
+- *VideoBERT.* Frame features from a video network are clustered with k-means into a vocabulary of K "visual words", so a video becomes a sequence of discrete tokens like text. A BERT-style encoder ([12.3](../../12-llms/03-encoder-models-bert/README.md)) then reads one sequence of text tokens and video tokens, with a separator between them, and is trained with masked-token prediction plus a linking task (do this text and this clip belong together?).
+- *ViLBERT.* Two streams, one Transformer for image-region features and one for text, with **co-attentional layers** in between: in the image stream the queries come from the image and the keys and values from the text, and the other way round in the text stream. Each modality keeps its own depth and width, and fusion happens only at the exchange layers. The pretraining tasks are masked region/word prediction and image-text alignment.
+- *DALL·E.* A discrete VAE (the idea of [9.7](../../09-architectures/07-autoencoders-and-vaes/README.md)'s VQ-VAE and Gumbel-softmax) turns a 256×256 image into a 32×32 grid of tokens from a codebook of 8,192 entries; an autoregressive Transformer is trained on the sequence [text tokens, image tokens] and, given text, samples the image tokens one at a time, which the dVAE decoder turns back into pixels. DALL·E 2 changes the recipe: a *prior* maps the CLIP text embedding to a CLIP image embedding, and a diffusion decoder ([9.10](../../09-architectures/10-diffusion-models/README.md), with classifier-free guidance) generates the image from that embedding.
+- *BLIP.* One model with three objectives on image-text pairs: an image-text contrastive loss (ITC, as CLIP), an image-text matching loss (ITM: a binary classifier on a fused encoder, trained with hard negatives chosen by ITC similarity) and a language-modelling loss (LM) for captioning. It also bootstraps its data: a captioner writes synthetic captions for web images, a filter built with ITM removes noisy pairs, and the cleaned set trains the next model.
+
+**Perceiver.** Self-attention costs O(N²) in the number of inputs, which rules out pixels or audio samples as direct tokens. The Perceiver keeps a small, fixed array of M learned latent vectors and builds the model around them. One *cross-attention* layer has the latents as queries and the N inputs as keys and values, costing O(N·M); then ordinary self-attention is applied to the latents only, costing O(M²) per layer and independent of N. The output is always M vectors, however large N is. Inputs carry no order of their own, so position features (e.g. Fourier features of the pixel coordinates) are added to them. **Perceiver IO** adds a decoder with the same trick in reverse: a set of *output queries*, one per desired output (a class, a pixel, a word), cross-attends to the latents, so the model can emit any number of outputs, of any shape, from the same latent array.
+
 ## Build it
 
-The code is in [`src/multimodal_fusion.py`](src/multimodal_fusion.py). Everything is synthetic and tiny.
+The code is in [`src/multimodal_fusion.py`](src/multimodal_fusion.py) and, for Step 9, [`src/perceiver.py`](src/perceiver.py). Everything is synthetic and tiny.
 
 ### Step 1: why concatenation fails
 
@@ -330,6 +340,47 @@ average patches + question (late fusion)        3142     0.454
 
 The two models that keep patches as separate, position-aware tokens solve the task exactly. The other two see which colours are present but not where, so they can only guess among the colours present in the image, which is right less than half the time here (about 45%). Note also what the cross-attention variant shows: the question token alone is a query that finds the right patch, with about a third of the parameters of the prefix model here.
 
+### Step 9: a Perceiver reads 4,096 inputs with 32 latents
+
+`Perceiver(d_input, n_latents=32, dim=64, n_self=2)` reads inputs of any length. We feed a 64×64 "image" (N = 4,096 pixels, each with a grey value and Fourier position features) and check three things: the output shape does not depend on N, the multiplication count grows linearly with N (counted with PyTorch's FLOP counter, halved to count multiply-adds, and compared with the formula `perceiver_macs`), and Perceiver IO returns exactly as many outputs as there are queries.
+
+```python
+from torch.utils.flop_counter import FlopCounterMode
+from perceiver import Perceiver, PerceiverIO, fourier_positions, perceiver_macs, full_attention_macs
+
+torch.manual_seed(0)
+d_in = 1 + fourier_positions(2).shape[1]                  # grey value + position features
+net = Perceiver(d_input=d_in, n_latents=32, dim=64, n_self=2).eval()
+mlp = 3 * 32 * (64 * 128 + 128 * 64)                       # the three MLPs, not in the attention formula
+print(f"{'inputs N':>9} {'output shape':>14} {'counted multiplies':>19} {'formula + MLPs':>15} {'full self-attention':>20}")
+for side in (16, 32, 64):
+    n = side * side
+    x = torch.cat([torch.randn(1, n, 1), fourier_positions(side)[None]], -1)
+    with FlopCounterMode(display=False) as fc:
+        out = net(x)
+    counted = fc.get_total_flops() // 2
+    print(f"{n:>9} {str(tuple(out.shape)):>14} {counted:>19,} {perceiver_macs(n, d_in, 32, 64, 2) + mlp:>15,} {full_attention_macs(n, 64):>20,}")
+
+io = PerceiverIO(d_input=d_in, d_query=8, d_out=3, n_latents=32, dim=64).eval()
+x = torch.cat([torch.randn(1, 4096, 1), fourier_positions(64)[None]], -1)
+for q in (1, 10, 4096):
+    print(f"Perceiver IO with {q:>4} output queries -> output shape {tuple(io(x, torch.randn(1, q, 8)).shape)}")
+```
+
+Expected output:
+
+```text
+ inputs N   output shape  counted multiplies  formula + MLPs  full self-attention
+      256    (1, 32, 64)           4,816,896       4,816,896           12,582,912
+     1024    (1, 32, 64)           9,830,400       9,830,400          150,994,944
+     4096    (1, 32, 64)          29,884,416      29,884,416        2,214,592,512
+Perceiver IO with    1 output queries -> output shape (1, 1, 3)
+Perceiver IO with   10 output queries -> output shape (1, 10, 3)
+Perceiver IO with 4096 output queries -> output shape (1, 4096, 3)
+```
+
+The output is 32 × 64 for every N, and the counted multiplications equal the formula to the digit. Going from 1,024 to 4,096 inputs (4×) adds 20.1 M multiplications after 5.0 M for 256 to 1,024: linear in N, as O(N·M) says (the cross-attention products are 2·M·N·D = 16.8 M of the 29.9 M at N = 4,096, the rest being the key and value projections of the inputs, which are also linear in N). Self-attention applied directly to the 4,096 pixels would need 2.2 billion, 74 times more, and its cost would grow fourfold for every doubling of the image side. The latent self-attention blocks cost the same at every N because they never see the inputs. Perceiver IO returns exactly as many outputs as queries (1, 10 or 4,096) from the same 32 latents, so a class label, a few tokens and a full-resolution pixel map are all just different query sets.
+
 ## Use it
 
 For real image-text models the standard tool is the Hugging Face `transformers` library; it needs a download, so the snippet is optional, and model names and APIs change (as of 2026).
@@ -379,3 +430,12 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 6. Alayrac, J.-B., et al. (2022). Flamingo: a visual language model for few-shot learning. NeurIPS 2022. arXiv:2204.14198.
 7. Li, J., Li, D., Savarese, S., Hoi, S. (2023). BLIP-2: bootstrapping language-image pre-training with frozen image encoders and large language models. ICML 2023. arXiv:2301.12597.
 8. Liu, H., Li, C., Wu, Q., Lee, Y. J. (2023). Visual instruction tuning (LLaVA). NeurIPS 2023. arXiv:2304.08485.
+9. Xu, K., et al. (2015). Show, attend and tell: neural image caption generation with visual attention. ICML 2015. arXiv:1502.03044.
+10. Sun, C., Myers, A., Vondrick, C., Murphy, K., Schmid, C. (2019). VideoBERT: a joint model for video and language representation learning. ICCV 2019. arXiv:1904.01766.
+11. Lu, J., Batra, D., Parikh, D., Lee, S. (2019). ViLBERT: pretraining task-agnostic visiolinguistic representations for vision-and-language tasks. NeurIPS 2019. arXiv:1908.02265.
+12. Ramesh, A., et al. (2021). Zero-shot text-to-image generation (DALL-E). ICML 2021. arXiv:2102.12092.
+13. Ramesh, A., Dhariwal, P., Nichol, A., Chu, C., Chen, M. (2022). Hierarchical text-conditional image generation with CLIP latents (DALL-E 2). arXiv:2204.06125.
+14. Li, J., Li, D., Xiong, C., Hoi, S. (2022). BLIP: bootstrapping language-image pre-training for unified vision-language understanding and generation. ICML 2022. arXiv:2201.12086.
+15. Jaegle, A., et al. (2021). Perceiver: general perception with iterative attention. ICML 2021. arXiv:2103.03206.
+16. Jaegle, A., et al. (2022). Perceiver IO: a general architecture for structured inputs and outputs. ICLR 2022. arXiv:2107.14795.
+17. Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 16, "Vision and Multimodal Transformers".

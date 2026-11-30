@@ -436,6 +436,121 @@ ridge regression             0.502           0.594
 
 Shuffled folds put the neighbours of every test month into the training set, so the model only has to interpolate. In shuffled folds the forest looks nearly as good as ridge regression (0.54 against 0.50), but on forward-in-time folds its error is 1.54 against 0.59 for ridge, and almost three times its own shuffled estimate: trees predict averages of values seen in training, so they cannot extrapolate a rising trend. Only the time-ordered estimate shows that.
 
+### Step 9: seasonal ARIMA, with orders chosen by AIC
+
+Step 7 handled the season by differencing at lag 12 and fitting a plain ARMA to the result. A **seasonal ARIMA**, SARIMA(p, d, q)(P, D, Q)ₛ, makes the season a full part of the model. With the backshift operator B (By_t = y_{t−1}) and season length s:
+
+```text
+Φ(Bˢ) φ(B) (1 − B)^d (1 − Bˢ)^D y_t  =  c + Θ(Bˢ) θ(B) e_t
+
+φ(B)  = 1 − φ₁B − ... − φ_p B^p            ordinary AR       Φ(Bˢ) = 1 − Φ₁Bˢ − ... − Φ_P B^(Ps)    seasonal AR
+θ(B)  = 1 + θ₁B + ... + θ_q B^q            ordinary MA       Θ(Bˢ) = 1 + Θ₁Bˢ + ... + Θ_Q B^(Qs)    seasonal MA
+```
+
+(1 − B)^d is ordinary differencing, and (1 − Bˢ)^D is **seasonal differencing**: y_t − y_{t−s}, the change since the same season last cycle. The two sides are *multiplied*, which matters. The best-known seasonal model, the "airline model" SARIMA(0,1,1)(0,1,1)₁₂, reads (1 − B)(1 − B¹²) y_t = (1 + θB)(1 + ΘB¹²) e_t. Multiply out the polynomials and you get shocks at lags 1 and 12 and also at lag 13, whose coefficient is forced to be the product θΘ. So with only two parameters the model links this month to last month, to the same month last year, and to the month just before that. Check the algebra with polynomial multiplication, and check seasonal differencing by hand against statsmodels, on the CO2 series and on a daily series with a weekly pattern (s = 7):
+
+```python
+from statsmodels.tsa.statespace.tools import diff as sm_diff
+from forecast_scratch import difference, make_daily_sales
+
+theta, Theta = 0.4, 0.6
+ma = np.convolve([1, theta], [1] + [0] * 11 + [Theta])         # (1 + theta B)(1 + Theta B^12)
+print("MA coefficients at lags 0, 1, 12, 13:", ma[[0, 1, 12, 13]].round(2), "(lag 13 = theta * Theta =", theta * Theta, ")")
+dp = np.convolve([1, -1], [1] + [0] * 11 + [-1])               # (1 - B)(1 - B^12)
+print("differencing polynomial, nonzero lags:", {int(i): int(v) for i, v in enumerate(dp) if v})
+
+daily = make_daily_sales()
+for name, series, s in (("CO2, s = 12", y, 12), ("daily sales, s = 7", daily, 7)):
+    mine = difference(series, s)
+    lib = sm_diff(series, k_diff=0, k_seasonal_diff=1, seasonal_periods=s)
+    print(f"{name:18s} (1 - B^s) y by hand equals statsmodels: {np.allclose(mine, lib)}")
+```
+
+Expected output:
+
+```text
+MA coefficients at lags 0, 1, 12, 13: [1.   0.4  0.6  0.24] (lag 13 = theta * Theta = 0.24 )
+differencing polynomial, nonzero lags: {0: 1, 1: -1, 12: -1, 13: 1}
+CO2, s = 12        (1 - B^s) y by hand equals statsmodels: True
+daily sales, s = 7 (1 - B^s) y by hand equals statsmodels: True
+```
+
+Now fit SARIMAX (state-space SARIMA, fitted by exact maximum likelihood) and pick orders by **AIC**, the criterion that rewards fit and penalizes parameters (AIC = 2·(parameters) − 2·log-likelihood; lower is better, and it is only comparable between models fitted to the same data with the same differencing). We search a small grid on the first 240 months, which is the training window of the first backtest fold, so the choice does not peek at the later folds:
+
+```python
+from forecast_scratch import aic_search, sarimax_forecaster
+
+grid = aic_search(y[:240], [(0, 1, 1), (1, 1, 1), (2, 1, 1), (1, 1, 0)], [(0, 1, 1, 12), (1, 1, 1, 12), (1, 1, 0, 12)])
+print("lowest AIC first:")
+for aic, order, seasonal in grid[:4]:
+    print(f"  SARIMA{order}x{seasonal}  AIC {aic:.1f}")
+best_order, best_seasonal = grid[0][1], grid[0][2]
+```
+
+Expected output:
+
+```text
+lowest AIC first:
+  SARIMA(0, 1, 1)x(0, 1, 1, 12)  AIC 102.8
+  SARIMA(1, 1, 1)x(0, 1, 1, 12)  AIC 103.4
+  SARIMA(2, 1, 1)x(0, 1, 1, 12)  AIC 104.4
+  SARIMA(0, 1, 1)x(1, 1, 1, 12)  AIC 104.8
+```
+
+The airline model wins, and adding parameters does not pay: AIC rises when they are added. Now put it into the rolling-origin backtest of Step 7, with the same 22 folds (the order is fixed, the parameters are refitted on every fold):
+
+```python
+sarima = sarimax_forecaster(best_order, best_seasonal)
+rows = {
+    "seasonal naive": lambda tr, h: seasonal_naive_forecast(tr, h, 12),
+    "Holt-Winters": holt_winters_forecaster(12),
+    "ARIMA(1,1,1) + seasonal diff": arima_forecaster(1, 1, 1, 1, 12),
+    f"SARIMAX{best_order}x{best_seasonal}": sarima,
+}
+print(f"{'method':<34}{'mean MAE':>9}{'worst fold':>11}")
+for name, f in rows.items():
+    maes = backtest(y, f, 240, 12, 12, mae)
+    print(f"{name:<34}{maes.mean():9.3f}{maes.max():11.3f}")
+```
+
+Expected output:
+
+```text
+method                             mean MAE worst fold
+seasonal naive                        1.548      2.914
+Holt-Winters                          0.406      1.063
+ARIMA(1,1,1) + seasonal diff          0.517      1.355
+SARIMAX(0, 1, 1)x(0, 1, 1, 12)        0.404      0.934
+```
+
+SARIMAX with two parameters matches Holt-Winters (0.40 against 0.41 mean MAE) and clearly beats the plain ARMA fitted after differencing (0.52): the seasonal moving-average term does something differencing alone cannot, correcting each season for last season's shock. On the daily series the picture is different:
+
+```python
+daily_grid = aic_search(daily[:300], [(0, 0, 0), (1, 0, 0), (1, 0, 1), (2, 0, 0)], [(0, 1, 1, 7), (1, 1, 0, 7), (1, 1, 1, 7)])
+print("daily series, lowest AIC:", daily_grid[0][1], daily_grid[0][2], f"AIC {daily_grid[0][0]:.1f}")
+daily_methods = {
+    "seasonal naive": lambda tr, h: seasonal_naive_forecast(tr, h, 7),
+    "Holt-Winters": holt_winters_forecaster(7),
+    "ARIMA(1,0,0) + seasonal diff": arima_forecaster(1, 0, 0, 1, 7),
+    f"SARIMAX{daily_grid[0][1]}x{daily_grid[0][2]}": sarimax_forecaster(daily_grid[0][1], daily_grid[0][2]),
+}
+for name, f in daily_methods.items():
+    maes = backtest(daily, f, 300, 14, 14, mae)
+    print(f"{name:<34} mean MAE {maes.mean():.3f} over {len(maes)} folds")
+```
+
+Expected output:
+
+```text
+daily series, lowest AIC: (1, 0, 1) (0, 1, 1, 7) AIC 917.0
+seasonal naive                     mean MAE 1.152 over 8 folds
+Holt-Winters                       mean MAE 1.148 over 8 folds
+ARIMA(1,0,0) + seasonal diff       mean MAE 1.136 over 8 folds
+SARIMAX(1, 0, 1)x(0, 1, 1, 7)      mean MAE 1.245 over 8 folds
+```
+
+Here every method lands within about 10% of the same error: the weekly pattern is fixed and the leftover noise (an AR(1) process with standard deviation about 1.25) cannot be forecast beyond a day or two, so no model can do much better than the noise floor, and the extra flexibility of SARIMAX is spent on noise. On a series with a stable season, simple methods are hard to beat. Treat SARIMA as one more candidate to backtest against the simple methods, not as an automatic upgrade; it also gives model-based prediction intervals, which the baselines do not.
+
 ## Use it
 
 statsmodels covers everything above and more. `statsmodels.tsa.arima.model.ARIMA` and `SARIMAX` handle seasonal AR and MA terms and exogenous regressors, `ExponentialSmoothing` fits the smoothing constants and initial states by least squares on the one-step errors, `ETSModel` by maximum likelihood, and `STL` does a robust decomposition.
@@ -483,6 +598,7 @@ The seasonal ARIMA has a seasonal moving-average term, which our version lacks; 
 - The ACF of an MA(q) cuts off after q and its PACF decays; the PACF of an AR(p) cuts off after p and its ACF decays. AR coefficients come from least squares or the Yule-Walker equations.
 - ARIMA(p, d, q) is ARMA on the d-times differenced series; it is fitted by conditional least squares or exact likelihood, forecasts by feeding forecasts back with zero future shocks, and its forecast error variance is σ² Σ ψ_j².
 - Simple exponential smoothing equals ARIMA(0,1,1); Holt-Winters adds trend and seasonal states with constants α, β, γ.
+- A seasonal ARIMA(p,d,q)(P,D,Q)ₛ multiplies seasonal polynomials in Bˢ by the ordinary ones: seasonal differencing is (1 − Bˢ)^D, and the airline model (0,1,1)(0,1,1)₁₂ has MA terms at lags 1, 12 and 13 with the last forced to θΘ. Choose orders by AIC (lower is better, same data and differencing), then check with a rolling-origin backtest.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -498,3 +614,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Hyndman, R. J., Athanasopoulos, G. (2021). *Forecasting: Principles and Practice*, 3rd ed. OTexts. https://otexts.com/fpp3/
 - Seabold, S., Perktold, J. (2010). statsmodels: econometric and statistical modeling with Python. *Proceedings of the 9th Python in Science Conference*. https://doi.org/10.25080/Majora-92bf1922-011
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 13, section "Forecasting a Time Series" (naive baselines, differencing, ARMA, ARIMA and SARIMA).
+- Box, G. E. P., Jenkins, G. M. (1976). *Time Series Analysis: Forecasting and Control*, revised ed. Holden-Day. Chapter 9 (seasonal models).
+- Akaike, H. (1974). A new look at the statistical model identification. *IEEE Transactions on Automatic Control*, 19(6), 716–723. https://doi.org/10.1109/TAC.1974.1100705

@@ -201,3 +201,43 @@ def clean_customers(messy: pd.DataFrame) -> pd.DataFrame:
     # One row per customer; after normalization the duplicates are identical.
     df = df.drop_duplicates(subset="customer_id", keep="first")
     return df.sort_values("customer_id").reset_index(drop=True)
+
+
+# ---------- neighbour-based imputation, written from scratch ----------
+
+def nan_euclidean(a: np.ndarray, b: np.ndarray) -> float:
+    """Euclidean distance on the columns observed in both rows, scaled up to all columns.
+
+    d = sqrt(n_features / n_shared * sum over shared columns of (a - b)^2).
+    Returns NaN when the rows share no observed column.
+    """
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    shared = ~(np.isnan(a) | np.isnan(b))
+    if not shared.any():
+        return float("nan")
+    return float(np.sqrt(len(a) / shared.sum() * np.sum((a[shared] - b[shared]) ** 2)))
+
+
+def knn_impute(X: np.ndarray, k: int = 5) -> np.ndarray:
+    """Fill each NaN with the mean of that column over the k nearest rows that have it observed.
+
+    "Nearest" uses nan_euclidean over the columns both rows have. Donor values are always the
+    original observed ones, never values filled in by this function.
+    """
+    X = np.asarray(X, dtype=float)
+    out = X.copy()
+    n, d = X.shape
+    dist = np.full((n, n), np.nan)
+    for i in range(n):
+        for j in range(i + 1, n):
+            dist[i, j] = dist[j, i] = nan_euclidean(X[i], X[j])
+    for i, j in zip(*np.where(np.isnan(X))):
+        donors = np.where(~np.isnan(X[:, j]) & ~np.isnan(dist[i]))[0]
+        donors = donors[donors != i]
+        if len(donors) == 0:
+            out[i, j] = np.nanmean(X[:, j])
+            continue
+        order = donors[np.argsort(dist[i, donors], kind="stable")][:k]
+        out[i, j] = X[order, j].mean()
+    return out

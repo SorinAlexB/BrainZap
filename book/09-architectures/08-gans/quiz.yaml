@@ -28,6 +28,18 @@ quiz:
     choices: ["Sample quality is improving", "Nothing on its own; check samples and FID", "The discriminator has overfit", "Mode collapse has been avoided"]
     answer: 1
     why: "GAN losses describe the current state of the game, measured against a moving opponent. A falling generator loss can mean the discriminator got worse, so judge samples and a metric such as MMD or FID."
+  - q: "What does a minibatch standard deviation layer add to the discriminator?"
+    choices: ["The per-feature standard deviation across the batch, averaged to one extra feature", "A normalisation of each sample by its own standard deviation", "A penalty on the generator's weights", "A second discriminator that sees only the noise"]
+    answer: 0
+    why: "The discriminator normally scores each sample alone; this one number summarises how varied the whole batch is, so a batch of near-identical fakes (standard deviation near zero) can be recognised as fake. It is computed across samples, not within one."
+  - q: "After adaptive instance normalization with style (s, b), what are the mean and standard deviation of a channel of one sample?"
+    choices: ["The input's own mean and std", "Mean 0 and std 1", "Mean s and std b", "Mean b and std s"]
+    answer: 3
+    why: "AdaIN first removes the channel's own mean and scale, then applies scale s and bias b, so the output has standard deviation s and mean b whatever the input had. Mean 0 and std 1 is plain instance norm."
+  - q: "Which of these is part of the DCGAN recipe?"
+    choices: ["Max pooling in the discriminator", "A dense hidden layer after the noise", "Batch norm on the generator output", "Strided convolutions instead of pooling, ReLU in G, LeakyReLU in D"]
+    answer: 3
+    why: "DCGAN lets both nets learn their own resampling with strided and transposed convolutions, avoids dense hidden layers, and uses batch norm everywhere except the generator output and discriminator input. A tanh output follows the generator's last layer."
 
 cards:
   - front: "GAN value function"

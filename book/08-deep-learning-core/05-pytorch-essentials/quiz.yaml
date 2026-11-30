@@ -28,6 +28,18 @@ quiz:
     choices: ["15 batches, the last of 40", "16 batches of 64", "16 batches, the last of 40", "15 batches of 64 and the rest is discarded"]
     answer: 2
     why: "15 * 64 = 960, leaving 40, so 16 batches. With drop_last=True there would be 15."
+  - q: "A Wide & Deep model receives all 27 columns on both paths, and does no better than a plain MLP. Which change is most likely to help, given that only 7 columns matter?"
+    choices: ["More hidden layers in the deep path", "Feed the wide path only the columns with simple linear effects and the deep path only the columns that need nonlinearity", "Remove the wide path", "Train for fewer epochs"]
+    answer: 1
+    why: "Wide & Deep helps when each path gets the inputs it suits. With all columns on both paths, the deep part still has to find the useful columns among the noise. Routing known-useful columns removes that search; capacity and epochs do not."
+  - q: "A multi-head network has loss = 0.9 * L_main + 0.1 * L_aux. How does the gradient reaching the shared trunk weights relate to the two heads' gradients?"
+    choices: ["It is the gradient of L_main only; the auxiliary head is ignored in the trunk", "It is 0.9 times the main head's gradient plus 0.1 times the auxiliary head's gradient", "It is the product of the two heads' gradients", "It is the larger of the two gradients"]
+    answer: 1
+    why: "Differentiation is linear, so the gradient of a weighted sum of losses is the weighted sum of the gradients. The head-specific layers only see their own loss; the shared trunk sees the blend."
+  - q: "You compute the mean and standard deviation for image normalization on the full dataset before splitting it. What is wrong?"
+    choices: ["Nothing: normalization is a fixed constant of the data", "Test images influenced the preprocessing, a mild leak; compute the statistics on the training split only and reuse them for validation and test", "The mean must be computed per image", "The standard deviation cannot be computed on more than 1,000 images"]
+    answer: 1
+    why: "Statistics learned from data are parameters, so they belong to the fit on training data. Using the same numbers on every split keeps the test set an honest stand-in for future data."
 cards:
   - front: "The five lines of a PyTorch training step"
     back: "optimizer.zero_grad(); out = model(xb); loss = loss_fn(out, yb); loss.backward(); optimizer.step()."

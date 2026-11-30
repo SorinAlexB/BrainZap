@@ -251,3 +251,87 @@ def train_sgd(model, X, y, epochs: int = 15, lr: float = 0.01, momentum: float =
         with torch.no_grad():
             history.append(F.cross_entropy(model(X), y).item())
     return history
+
+
+# --- the rest of the activation zoo (SELU, PReLU, RReLU, Mish) ----------------------
+
+SELU_ALPHA = 1.6732632423543772
+SELU_LAMBDA = 1.0507009873554805
+
+
+def selu(z: Array) -> Array:
+    """Scaled ELU: lambda * z for z > 0, lambda * alpha * (e^z - 1) otherwise."""
+    return SELU_LAMBDA * elu(z, SELU_ALPHA)
+
+
+def d_selu(z: Array) -> Array:
+    return SELU_LAMBDA * d_elu(z, SELU_ALPHA)
+
+
+def prelu(z: Array, a: float | Array) -> Array:
+    """Parametric ReLU: z for z > 0, a * z otherwise, with the slope a learned."""
+    z = np.asarray(z, dtype=float)
+    return np.where(z > 0, z, a * z)
+
+
+def d_prelu_slope(z: Array) -> Array:
+    """d prelu / d a = z for z <= 0 and 0 for z > 0."""
+    z = np.asarray(z, dtype=float)
+    return np.where(z > 0, 0.0, z)
+
+
+def rrelu(z: Array, rng: np.random.Generator | None = None, lower: float = 1 / 8, upper: float = 1 / 3) -> Array:
+    """Randomized leaky ReLU. Training (rng given): each negative input gets its own
+    slope drawn from U(lower, upper). Evaluation (rng None): the mean slope."""
+    z = np.asarray(z, dtype=float)
+    a = (lower + upper) / 2 if rng is None else rng.uniform(lower, upper, size=z.shape)
+    return np.where(z >= 0, z, a * z)
+
+
+def softplus(z: Array) -> Array:
+    return np.logaddexp(0.0, np.asarray(z, dtype=float))
+
+
+def mish(z: Array) -> Array:
+    """Mish: z * tanh(softplus(z))."""
+    z = np.asarray(z, dtype=float)
+    return z * np.tanh(softplus(z))
+
+
+def d_mish(z: Array) -> Array:
+    z = np.asarray(z, dtype=float)
+    t = np.tanh(softplus(z))
+    return t + z * (1 - t ** 2) * sigmoid(z)
+
+
+ACTIVATIONS["selu"] = (selu, d_selu)
+ACTIVATIONS["mish"] = (mish, d_mish)
+
+
+def layer_moments(activation: str, weight_std_fn, depth: int = 50, width: int = 256, batch: int = 512,
+                  seed: int = 0) -> tuple[Array, Array]:
+    """Push a standard-normal batch through `depth` bias-free layers with N(0, weight_std^2)
+    weights, where weight_std = weight_std_fn(width). Return the mean and the variance
+    of the activations after each layer (over every unit and example)."""
+    rng = np.random.default_rng(seed)
+    act, _ = ACTIVATIONS[activation]
+    s = weight_std_fn(width)
+    H = rng.normal(size=(batch, width))
+    means, variances = np.zeros(depth), np.zeros(depth)
+    for l in range(depth):
+        H = act(H @ rng.normal(0.0, s, size=(width, width)))
+        means[l], variances[l] = H.mean(), H.var()
+    return means, variances
+
+
+def alpha_dropout(h: Array, p: float, rng: np.random.Generator) -> Array:
+    """Dropout that keeps SELU's mean 0 / variance 1: dropped units are set to the
+    SELU saturation value alpha' = -lambda * alpha, then an affine map restores the moments."""
+    if p == 0.0:
+        return np.asarray(h, dtype=float)
+    alpha_p = -SELU_LAMBDA * SELU_ALPHA
+    keep = rng.random(np.shape(h)) >= p
+    q = 1.0 - p
+    a = (q + alpha_p ** 2 * q * p) ** -0.5
+    b = -a * p * alpha_p
+    return a * np.where(keep, h, alpha_p) + b

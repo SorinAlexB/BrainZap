@@ -29,6 +29,22 @@ quiz:
     answer: 3
     why: "With fixed weights only the evaluation procedure can change the result. In training mode batch norm uses each batch's statistics instead of the running averages; call model.eval() before evaluating."
 
+  - q: "Why does a GoogLeNet-style Inception module put 1x1 convolutions before its 3x3 and 5x5 branches?"
+    choices: ["To increase the number of channels fed to the larger kernels", "To reduce the channel count so the expensive 3x3 and 5x5 convolutions need far fewer weights", "To add a nonlinearity that the larger kernels lack", "To make the branches the same spatial size"]
+    answer: 1
+    why: "The cost of a k x k convolution is proportional to c_in * c_out * k^2. Shrinking c_in with a cheap 1x1 layer first cuts it sharply, which is why the module has far fewer weights than a single 3x3 layer with the same number of output channels."
+  - q: "In a squeeze-and-excitation block, what does the squeeze step compute?"
+    choices: ["A 1x1 convolution that halves the channels", "The global average of each channel, giving one number per channel", "A softmax over spatial positions", "The maximum activation over all channels"]
+    answer: 1
+    why: "Squeeze is global average pooling: a C x H x W map becomes a C-vector, which the excitation layers turn into one gate in (0, 1) per channel."
+  - q: "A reversible block computes y1 = x1 + F(x2) and y2 = x2 + G(y1). To recover its input from its output, which is correct?"
+    choices: ["x1 = y1 - F(y2) and x2 = y2 - G(y1)", "x2 = y2 - G(y1), then x1 = y1 - F(x2)", "F and G must be inverted", "The input cannot be recovered without storing it"]
+    answer: 1
+    why: "Recover x2 first, because G acts on y1 which is known, then x1 using the recovered x2. F and G only need to be evaluated forwards, never inverted."
+  - q: "Why does training a ResNet-18 need much more memory than running it, at the same batch size?"
+    choices: ["Training uses a larger model", "Backpropagation keeps every layer's activations until the backward pass reaches that layer, and adds gradients and optimizer state", "Inference stores the weights twice", "Batch norm is disabled during training"]
+    answer: 1
+    why: "At inference an activation can be freed once the next layer has used it. In training the backward pass needs most of them, so memory grows with batch size and depth, on top of gradients and the optimizer's state."
 cards:
   - front: "Residual block formula"
     back: "y = ReLU(F(x) + S(x)); F is conv-BN-ReLU-conv-BN, S is the identity or a 1x1 projection when the shape changes."

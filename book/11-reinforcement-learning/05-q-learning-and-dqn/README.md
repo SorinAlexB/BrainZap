@@ -62,6 +62,30 @@ where d = 1 if s′ is a true terminal state, and the target y is treated as a c
 
 Two details that often go wrong: a time-limit cut (the episode is stopped, not finished) is not a terminal state, so d must stay 0 there and the target must still bootstrap; and the loss is usually Huber with gradient clipping, since targets can be large. The Huber loss (smooth L1) is squared for small errors and linear for large ones (|e| − 1/2 for |e| > 1), so one huge TD error cannot produce a huge gradient. The `train_dqn` function below uses both.
 
+### Two refinements: prioritized replay and the dueling head
+
+**Prioritized experience replay** ([Schaul et al. 2016](#references)). Uniform replay wastes updates on transitions the network already predicts well. Give transition i a priority p_i = |δ_i| + ε, where δ_i = y_i − Q(s_i, a_i) is its latest TD error, and sample it with probability
+
+```text
+P(i) = p_i^α / Σ_k p_k^α                     (α = 0 is uniform sampling, α = 1 fully proportional)
+```
+
+New transitions enter with the largest priority seen so far, so each is replayed at least once. Sampling more of the surprising transitions changes the distribution the loss is taken under, which biases the gradient; the fix is an **importance-sampling weight** on each loss term,
+
+```text
+w_i = ( N · P(i) )^(−β) / max_j w_j
+```
+
+with N the buffer size. At β = 1 the weight exactly undoes the prioritization in expectation (P(i) · w_i is the same for every i), at β = 0 there is no correction. Early training can tolerate the bias, the end cannot, so β is annealed from about 0.4 to 1. To sample in O(log N) rather than O(N), keep the priorities in a **sum-tree**: a binary tree whose leaves hold the p_i^α and whose inner nodes hold the sum of their children, so the root is the total. Draw a number u uniform in [0, total) and walk down: go left if u is below the left child's sum, otherwise subtract that sum and go right. Updating one priority changes the O(log N) sums on the path from its leaf to the root. Stratified sampling (split [0, total) into one segment per minibatch member, one draw in each) lowers the variance.
+
+**Dueling networks** ([Wang et al. 2016](#references)). After a shared trunk, two heads: a state value V(s) and per-action advantages A(s, a), combined as
+
+```text
+Q(s, a) = V(s) + A(s, a) − (1/|A|) Σ_a' A(s, a')
+```
+
+Without the subtracted mean the split is not identifiable: V + c and A − c give the same Q for every constant c, so the network could put the value in either head. Subtracting the mean advantage pins it down (the mean of A over actions is exactly 0, so V(s) is the average of Q(s, ·) over actions, and A is each action's deviation from that average). The benefit: when several actions have almost the same value, as in states where the choice rarely matters, every update of a single action's Q also trains V(s), which all actions share.
+
 ## Build it
 
 The code is in [`src/q_learning.py`](src/q_learning.py), [`src/dqn.py`](src/dqn.py) and [`src/cartpole.py`](src/cartpole.py).
@@ -253,6 +277,95 @@ greedy evaluation over 5 fresh episodes: [107.0, 114.0, 110.0, 105.0, 108.0]
 
 Training returns rise from under 20 to about 200 within a few thousand steps, and the greedy policy survives over 100 steps in every test episode. This is a short run, and DQN on CartPole is known to be noisy: longer training and other seeds give a wide range of results, including collapses. Do not read much into one seed.
 
+### Step 7: a sum-tree and prioritized sampling
+
+`SumTree` and `PrioritizedReplay` live in [`src/dqn_extras.py`](src/dqn_extras.py). First the tree: put five priorities in, draw 50,000 samples, and compare the frequencies with the priorities; then change some priorities and check that the root still equals their sum.
+
+```python
+torch.set_num_threads(1)   # one thread keeps trained numbers identical across machines
+from scipy.stats import chisquare
+from dqn_extras import SumTree, PrioritizedReplay
+
+pri = np.array([1.0, 2.0, 3.0, 4.0, 0.5])
+tree = SumTree(5)
+for i, p in enumerate(pri):
+    tree.update(i, p)
+rng = np.random.default_rng(0)
+draws = np.array([tree.find(rng.random() * tree.total) for _ in range(50_000)])
+counts = np.bincount(draws, minlength=5)
+print("priorities      :", pri.tolist(), "| total", tree.total)
+print("sampling shares :", (counts / counts.sum()).round(3).tolist())
+print("priority shares :", (pri / pri.sum()).round(3).tolist(), "| chi-square p-value:", round(chisquare(counts, pri / pri.sum() * 50_000).pvalue, 3))
+for i, p in [(0, 7.0), (3, 0.0), (2, 1.5)]:
+    pri[i] = p
+    tree.update(i, p)
+print("after three updates, root", tree.total, "equals sum", pri.sum())
+
+buf = PrioritizedReplay(capacity=16, obs_dim=1, alpha=1.0, seed=0)
+for i in range(10):
+    buf.add(np.array([float(i)]), 0, 0.0, np.array([0.0]), False)
+buf.update_priorities(np.arange(10), np.arange(1, 11) - buf.eps)      # transition i gets priority i + 1
+for beta in (0.0, 0.4, 1.0):
+    _, idx, w = buf.sample(6, beta=beta)
+    p = (idx + 1) / 55.0
+    print(f"beta {beta}: sampled {idx.tolist()}, weights {[round(float(v), 2) for v in w]}, P(i) * w_i = {[round(float(v), 4) for v in p * w.numpy()]}")
+```
+
+Expected output:
+
+```text
+priorities      : [1.0, 2.0, 3.0, 4.0, 0.5] | total 10.5
+sampling shares : [0.097, 0.185, 0.287, 0.382, 0.048]
+priority shares : [0.095, 0.19, 0.286, 0.381, 0.048] | chi-square p-value: 0.062
+after three updates, root 11.0 equals sum 11.0
+beta 0.0: sampled [2, 4, 5, 6, 8, 9], weights [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], P(i) * w_i = [0.0545, 0.0909, 0.1091, 0.1273, 0.1636, 0.1818]
+beta 0.4: sampled [2, 5, 6, 8, 8, 9], weights [1.0, 0.76, 0.71, 0.64, 0.64, 0.62], P(i) * w_i = [0.0545, 0.0827, 0.0907, 0.1054, 0.1054, 0.1123]
+beta 1.0: sampled [3, 3, 6, 7, 8, 9], weights [1.0, 1.0, 0.57, 0.5, 0.44, 0.4], P(i) * w_i = [0.0727, 0.0727, 0.0727, 0.0727, 0.0727, 0.0727]
+```
+
+The sampling shares match the priority shares (chi-square p-value 0.06, no evidence of a difference), and after three updates, one of which sets a priority to 0 (that transition can no longer be drawn), the root still equals the sum of the leaves. The last three lines are the importance-sampling correction: at β = 0 the weights are all 1 and the product P(i) · w_i is just the sampling probability, which grows with the index because the priorities do; at β = 1 the product P(i) · w_i is the same for every sampled transition (0.0727), so the expected update is back to the uniform one. At β = 0.4 the correction is partial. Weights are scaled so the largest is 1, and a transition that is likely to be drawn gets the smaller weight.
+
+### Step 8: the four variants
+
+Plain Double DQN (the `train_dqn` of Step 5), prioritized replay, a dueling head and both together, on the two environments. The corridor now has 20 cells and a reward only at the far end, and we report the mean absolute error of the learned q against the exact q* after 3,000 steps (six seeds). On CartPole we report the greedy return over five evaluation episodes after 8,000 steps (five seeds).
+
+```python
+from dqn import mlp
+from dqn_extras import train_dqn_plus, DuelingQNet
+from q_learning import Corridor
+from cartpole import CartPole
+from dqn import evaluate_policy
+
+variants = [("plain", {}), ("prioritized", dict(prioritized=True)), ("dueling", dict(dueling=True)),
+            ("both", dict(prioritized=True, dueling=True))]
+exact = Corridor(n=20).optimal_q(0.95)
+print(f"{'variant':>12} {'corridor error (6 seeds)':>40} {'mean':>6} {'CartPole return (5 seeds)':>34} {'mean':>6}")
+for name, kw in variants:
+    errs, rets = [], []
+    for seed in range(6):
+        q, _, _ = train_dqn_plus(Corridor(n=20, max_steps=100), 3000, gamma=0.95, learning_starts=200, eps_duration=2000,
+                                 target_update=200, hidden=32, seed=seed, **kw)
+        with torch.no_grad():
+            errs.append(float(np.abs(q(torch.eye(20)[:19]).numpy() - exact).mean()))
+    for seed in range(5):
+        q, _, _ = train_dqn_plus(CartPole(seed=seed), 8000, gamma=0.99, hidden=64, learning_starts=500, eps_duration=3000,
+                                 target_update=250, train_every=2, seed=seed, **kw)
+        rets.append(float(np.mean(evaluate_policy(CartPole(), q, 5))))
+    print(f"{name:>12} {str(np.round(errs, 2).tolist()):>40} {np.mean(errs):>6.3f} {str(np.round(rets).astype(int).tolist()):>34} {np.mean(rets):>6.1f}")
+```
+
+Expected output:
+
+```text
+     variant                 corridor error (6 seeds)   mean          CartPole return (5 seeds)   mean
+       plain      [0.15, 0.34, 0.4, 0.22, 0.68, 0.24]  0.337          [109, 181, 119, 142, 101]  130.4
+ prioritized     [0.16, 0.23, 0.22, 0.18, 0.66, 0.18]  0.272           [96, 100, 250, 144, 115]  140.7
+     dueling     [0.21, 0.19, 0.54, 0.24, 0.23, 0.57]  0.331           [91, 115, 253, 198, 203]  171.8
+        both      [0.18, 0.22, 0.2, 0.57, 0.21, 0.26]  0.274           [151, 112, 113, 94, 115]  117.0
+```
+
+None of the three additions is clearly better than plain Double DQN here, and we should say so. On the corridor, prioritized replay lowers the mean error from 0.337 to 0.272, but the seed-to-seed spread of one variant is 0.15 to 0.68, much larger than the gap between variants; dueling alone and the combination show the same noise (0.331 and 0.274). On CartPole the dueling head has the highest mean (171.8 against 130.4) and the combination the lowest (117.0), but individual runs range from 91 to 253 within each row, and five seeds cannot separate them. The published gains of these methods come from Atari, with millions of frames and many tasks, where they were measured in aggregate; a small environment with a short run is not where a dueling head or a prioritized buffer pays off, and the extra machinery (a sum-tree, β annealing, one more hyperparameter α) has a cost. As a practical rule, add them one at a time to a working baseline and compare over many seeds.
+
 ## Use it
 
 The tabular code needs no library. For the network, the check that the hand-written pieces are what a framework would compute is the gradient: with the target held constant, the loss sends gradient only into the online network and only through the Q-value of the action taken. We verify both with PyTorch's autograd.
@@ -310,3 +423,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - van Hasselt, H. (2010). Double Q-learning. *Advances in Neural Information Processing Systems 23*.
 - Barto, A. G., Sutton, R. S., Anderson, C. W. (1983). Neuronlike adaptive elements that can solve difficult learning control problems. *IEEE Transactions on Systems, Man, and Cybernetics*, SMC-13(5), 834–846. https://doi.org/10.1109/TSMC.1983.6313077
 - Sutton, R. S., Barto, A. G. (2018). *Reinforcement Learning: An Introduction*, 2nd ed., MIT Press. Sections 6.4-6.7 (Examples 6.6 and 6.7) and 11.3. http://incompleteideas.net/book/the-book-2nd.html
+- Schaul, T., Quan, J., Antonoglou, I., Silver, D. (2016). Prioritized experience replay. *ICLR 2016*. https://arxiv.org/abs/1511.05952
+- Wang, Z., Schaul, T., Hessel, M., van Hasselt, H., Lanctot, M., de Freitas, N. (2016). Dueling network architectures for deep reinforcement learning. *ICML 2016*. https://arxiv.org/abs/1511.06581
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 19, "Reinforcement Learning".

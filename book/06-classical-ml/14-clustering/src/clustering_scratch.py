@@ -195,3 +195,24 @@ def silhouette_samples(X: np.ndarray, labels: np.ndarray) -> np.ndarray:
 
 def silhouette_score(X: np.ndarray, labels: np.ndarray) -> float:
     return float(silhouette_samples(X, labels).mean())
+
+
+# ---------- spectral clustering ----------
+
+def spectral_clustering(X: np.ndarray, n_clusters: int, gamma: float, seed: int = 0) -> np.ndarray:
+    """Normalized spectral clustering (Ng, Jordan and Weiss 2001).
+
+    1. Affinity W_ij = exp(-gamma ||x_i - x_j||^2) with a zero diagonal.
+    2. Symmetric normalized Laplacian L = I - D^-1/2 W D^-1/2, D = diag of row sums of W.
+    3. Take the eigenvectors of the n_clusters smallest eigenvalues of L, normalize each row to length 1.
+    4. Run k-means on those rows.
+    """
+    X = np.asarray(X, float)
+    W = np.exp(-gamma * pairwise_sq_dists(X, X))
+    np.fill_diagonal(W, 0.0)
+    d_inv_sqrt = 1.0 / np.sqrt(W.sum(axis=1))
+    L = np.eye(len(X)) - d_inv_sqrt[:, None] * W * d_inv_sqrt[None, :]
+    _, vecs = np.linalg.eigh(L)                                   # eigenvalues in ascending order
+    U = vecs[:, :n_clusters]
+    U = U / np.linalg.norm(U, axis=1, keepdims=True)
+    return kmeans(U, n_clusters, n_init=10, seed=seed)[1]

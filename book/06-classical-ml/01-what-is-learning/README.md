@@ -33,6 +33,16 @@ flowchart LR
     T --> E
 ```
 
+### Kinds of learning systems
+
+Mitchell's definition (1997) is short and worth keeping: a program learns from experience E on a task T with performance measure P if its performance on T, measured by P, improves with E. Spam filtering is the task, labelled emails are the experience, and the fraction of mail classified correctly is the measure. Systems are sorted along three questions:
+
+- **How much supervision?** *Supervised* learning has a target for every row (prices, labels). *Unsupervised* learning has none and looks for structure (clusters, a low-dimensional shape, see [6.14](../14-clustering/README.md) and [6.15](../15-pca/README.md)). *Semi-supervised* learning has a few labelled rows and many unlabelled ones, and uses the unlabelled rows to spread the labels: cluster first, then label whole clusters from a few examples ([6.14 Step 11](../14-clustering/README.md) shows this on digits). *Self-supervised* learning invents its target from the data itself (hide a word and predict it, [12.1](../../12-llms/01-language-modeling/README.md)). *Reinforcement* learning learns from rewards after actions ([Part 11](../../11-reinforcement-learning/README.md)).
+- **All at once or a little at a time?** *Batch* learning trains once on all the data. *Online* learning updates the model as data arrives, in chunks or one row at a time (Step 5 below).
+- **Memorize or generalize?** *Instance-based* learners keep the examples and compare new ones to them ([6.8 k-nearest neighbors](../08-k-nearest-neighbors/README.md)). *Model-based* learners fit parameters and discard the data.
+
+One more family does not predict a target at all. *Association rule learning* digs through many baskets of items for rules such as "buyers of A tend to buy B" (Step 6 below).
+
 ## The idea, precisely
 
 **Data.** Each example is a pair (x, y). x is the **input** (also called features or predictors), usually a vector of numbers. y is the **target** (label, response). We assume the examples are drawn independently from one fixed but unknown probability distribution P(x, y). "Independent and identically distributed", or **i.i.d.**, is the assumption that makes learning possible: the future looks like the past.
@@ -193,6 +203,111 @@ majority baseline:           0.4998
 
 Any sensible classifier on this problem lies between the Bayes error 0.159 and the majority baseline 0.5. A learning algorithm that reports 5% error here has a bug or a leak.
 
+### Step 5: learning from a stream (batch versus online)
+
+Batch learning needs all the data in memory and starts over to absorb new data. Online learning keeps one model and nudges it with each new chunk. The same idea handles data too big for memory (*out-of-core* learning: read a chunk, update, discard it). Gradient descent makes this natural, because one update uses only the current rows: `SGDRegressor.partial_fit` does one pass of updates per call. Here is a stream of 20 chunks of 200 rows, y = 3·x₁ − 2·x₂ + 1 + noise, against a batch fit on all 4,000 rows:
+
+```python
+from online_assoc import make_stream
+from sklearn.linear_model import LinearRegression, SGDRegressor
+
+chunks = list(make_stream(n_chunks=20, chunk=200, seed=0))
+X_all = np.vstack([c[0] for c in chunks])
+y_all = np.concatenate([c[1] for c in chunks])
+batch = LinearRegression().fit(X_all, y_all)
+
+online = SGDRegressor(learning_rate="constant", eta0=0.01, penalty=None, random_state=0)
+for X_c, y_c in chunks:
+    online.partial_fit(X_c, y_c)          # sees each chunk once, then forgets it
+
+print("batch  coefficients:", batch.coef_.round(3), "intercept", round(float(batch.intercept_), 3))
+print("online coefficients:", online.coef_.round(3), "intercept", round(float(online.intercept_[0]), 3))
+print("largest relative difference:", round(float(np.max(np.abs(online.coef_ - batch.coef_) / np.abs(batch.coef_))), 4))
+```
+
+Expected output:
+
+```text
+batch  coefficients: [ 2.991 -1.997] intercept 1.002
+online coefficients: [ 2.979 -1.988] intercept 0.99
+largest relative difference: 0.0046
+```
+
+One pass over the stream lands within a fraction of a percent of the batch answer, without ever holding the stream in memory. The learning rate η is now a design decision with two sides. A small η averages over many chunks (long memory, stable, slow to adapt). A large η weights recent chunks heavily (short memory, quick to adapt, noisier). Which is right depends on whether the world stands still. Flip the signs of the coefficients half-way through the stream (*concept drift*) and watch the squared error on each new chunk, measured before the model sees that chunk:
+
+```python
+for eta in (0.001, 0.01, 0.05):
+    model = SGDRegressor(learning_rate="constant", eta0=eta, penalty=None, random_state=0)
+    mse_by_chunk = []
+    for t, (X_c, y_c) in enumerate(make_stream(20, 200, flip_at=10, seed=0)):
+        if t > 0:
+            mse_by_chunk.append(float(np.mean((model.predict(X_c) - y_c) ** 2)))
+        model.partial_fit(X_c, y_c)
+    after = [round(mse_by_chunk[k - 1], 2) for k in (10, 11, 12, 15, 19)]
+    print(f"eta {eta:<6} MSE on chunks 10, 11, 12, 15, 19: {after}")
+```
+
+Expected output:
+
+```text
+eta 0.001  MSE on chunks 10, 11, 12, 15, 19: [47.32, 33.23, 21.78, 5.46, 1.39]
+eta 0.01   MSE on chunks 10, 11, 12, 15, 19: [53.35, 1.09, 0.28, 0.24, 0.24]
+eta 0.05   MSE on chunks 10, 11, 12, 15, 19: [53.74, 0.27, 0.27, 0.23, 0.26]
+```
+
+Every learner is hit hard by the change at chunk 10 (an MSE near 50, against the noise floor of 0.25). The large-η learners recover within one or two chunks, while η = 0.001 has not reached the noise floor even at chunk 19 (1.39 against 0.25). The price of a large η is a higher plateau when nothing changes. In production the opposite danger is bad data: an online model that learns from a faulty sensor or an attack starts predicting badly right away, so a deployed online learner needs monitoring and a way to roll back ([14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)).
+
+### Step 6: association rules, by hand
+
+Ten shopping baskets. Each basket is a set of items. A rule "A → B" is judged by three numbers:
+
+- **support** of an itemset: the fraction of baskets containing all its items;
+- **confidence** of A → B: support(A ∪ B) / support(A), the share of A-baskets that also contain B;
+- **lift**: confidence / support(B), how many times more often B appears with A than overall. Lift 1 means independence; above 1 means A raises the chance of B.
+
+```python
+from online_assoc import apriori, rule_metrics, support
+
+baskets = [frozenset(b.split()) for b in [
+    "bread milk", "bread butter", "milk diapers beer", "bread milk butter", "milk diapers beer bread",
+    "bread butter", "diapers beer", "milk bread", "diapers beer milk", "bread eggs"]]
+for lhs, rhs in [("beer", "diapers"), ("bread", "milk"), ("milk", "bread"), ("butter", "bread")]:
+    m = rule_metrics(baskets, frozenset([lhs]), frozenset([rhs]))
+    print(f"{lhs:>6} -> {rhs:<8} support {m['support']:.1f}  confidence {m['confidence']:.2f}  lift {m['lift']:.2f}")
+
+import pandas as pd
+onehot = pd.DataFrame([{i: i in b for i in "bread milk butter diapers beer eggs".split()} for b in baskets])
+print("pandas check, lift of beer -> diapers:",
+      round(float((onehot.beer & onehot.diapers).mean() / onehot.beer.mean() / onehot.diapers.mean()), 2))
+```
+
+Expected output:
+
+```text
+  beer -> diapers  support 0.4  confidence 1.00  lift 2.50
+ bread -> milk     support 0.4  confidence 0.57  lift 0.95
+  milk -> bread    support 0.4  confidence 0.67  lift 0.95
+butter -> bread    support 0.3  confidence 1.00  lift 1.43
+pandas check, lift of beer -> diapers: 2.5
+```
+
+"Beer → diapers" has confidence 1.0 (every beer basket has diapers) and a lift well above 1, while bread and milk are close to independent. Finding all such rules by brute force means counting every subset of the items: with 6 items there are 63 non-empty itemsets, and with 1,000 items about 10³⁰⁰. **Apriori** (Agrawal and Srikant 1994) avoids this with one observation: if an itemset is infrequent, every superset is too, so it never needs counting. Grow itemsets level by level and only extend the frequent ones:
+
+```python
+frequent, counted = apriori(baskets, min_support=0.3)
+print(f"frequent itemsets at min support 0.3: {len(frequent)}; candidates counted: {counted} (brute force: 63)")
+print(sorted((tuple(sorted(s)), v) for s, v in frequent.items() if len(s) >= 2))
+```
+
+Expected output:
+
+```text
+frequent itemsets at min support 0.3: 11; candidates counted: 17 (brute force: 63)
+[(('beer', 'diapers'), 0.4), (('beer', 'diapers', 'milk'), 0.3), (('beer', 'milk'), 0.3), (('bread', 'butter'), 0.3), (('bread', 'milk'), 0.4), (('diapers', 'milk'), 0.3)]
+```
+
+Eggs (support 0.1) is dropped at level 1, so no itemset containing eggs is ever counted. Rules are then read off the frequent itemsets by splitting each one into a left and a right side and keeping rules above a confidence threshold.
+
 ## Use it
 
 scikit-learn has all of these pieces. `train_test_split` shuffles and splits (its random stream differs from ours, so the rows chosen differ), the `Dummy*` estimators are the baselines every real model must beat, and a pipeline of `PolynomialFeatures` and `LinearRegression` is our polynomial model.
@@ -238,6 +353,8 @@ The predictions agree to rounding error. At high degree they can drift apart, be
 - **Using the test set to choose.** Each choice made by looking at test error (degree, features, threshold) leaks the test set into training. Use a validation set or cross-validation and touch the test set once.
 - **Not shuffling before splitting.** Files are often sorted by time, label, or source. A contiguous split then tests on a different distribution. (For genuine time series the opposite holds: you must split by time, see [6.19](../19-time-series-forecasting/README.md).)
 - **Ignoring the error bar.** A 2-point accuracy difference on 200 test examples is within noise. Compute the standard error before declaring a winner.
+- **Letting an online learner trust its stream.** A model that updates on every row also updates on garbage rows. Validate incoming data and monitor live error.
+- **Reading high confidence as an effect.** A rule's confidence can be high only because the right-hand item is common. Check lift: a lift near 1 means the rule says nothing.
 - **Expecting zero error.** Noisy targets have a floor. A test error below the irreducible error, or a near-perfect score on a hard problem, usually means the target leaked into the features.
 
 ## Summary
@@ -247,6 +364,7 @@ The predictions agree to rounding error. At high degree they can drift apart, be
 - A held-out test set gives an unbiased estimate of the chosen model's risk, with standard error about s/√m.
 - The best possible model (conditional mean, Bayes classifier) still has the irreducible error; for y = f(x) + ε it is Var(ε).
 - Underfitting: too rigid to capture f. Overfitting: flexible enough to fit noise, so training error drops while true risk rises.
+- Systems are classed by supervision (supervised, unsupervised, semi-supervised, self-supervised, reinforcement), by timing (batch or online) and by instance- or model-based. Online learning trades memory of old data against speed of adaptation through the learning rate; association rules are judged by support, confidence and lift.
 - Flexibility and interpretability trade off roughly in this order: lasso and subset selection, least squares, additive models, small trees, ensembles and kernel methods, deep networks. Prefer the less flexible model for inference, and for prediction whenever the data are small or noisy, since extra flexibility mostly adds variance.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -259,3 +377,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 2, "Statistical Learning" (Section 2.1.3 on the accuracy-interpretability trade-off). https://www.statlearning.com
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 1, "The Machine Learning Landscape".
 - Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning*, 2nd ed. Springer. Section 2.4, "Statistical Decision Theory".
+- Mitchell, T. M. (1997). *Machine Learning*. McGraw-Hill. Chapter 1 (the definition of a well-posed learning problem).
+- Agrawal, R., Srikant, R. (1994). Fast algorithms for mining association rules. *Proceedings of the 20th VLDB Conference*, 487–499.

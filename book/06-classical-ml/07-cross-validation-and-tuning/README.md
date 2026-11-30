@@ -452,6 +452,134 @@ Second, the **spread**. The validation estimate is far more variable, with a sta
 
 Third, **LOOCV is not the winner on variance**, whatever its low bias suggests. The n models it fits differ by one training point each, so their prediction errors are almost the same number viewed n times: averaging n highly correlated values does not reduce the variance the way averaging independent ones would. In this experiment LOOCV and 10-fold have nearly the same standard deviation (LOOCV is no better, even though it does n times the work of a single fit and, for models without a shortcut, up to n/10 times the work of 10-fold). The correlation argument says LOOCV's variance can be larger than k-fold's for unstable learners; with the smooth cubic here it is not, so treat the claim "LOOCV has much higher variance" as learner-dependent rather than a law. The practical rule survives: k = 5 or 10 gives bias and variance close to LOOCV's at a fraction of the cost, and a single validation split is the worst of the four on both counts.
 
+### Step 10: when training data does not look like production (train-dev set)
+
+A model trained on plentiful web data may be used on app data, where inputs look different and labelled rows are scarce. Two things can make the test error high, and they need different cures: **overfitting** (the model fits its training rows too closely) and **data mismatch** (the model is fine on data like its training data but production data are different). A random validation split cannot tell them apart. Add a fourth set:
+
+- **train**: most of the web rows, used to fit;
+- **train-dev**: web rows held out from fitting, same distribution as train;
+- **dev** and **test**: app rows only, because that is what you will be judged on.
+
+Compare three error rates. If train-dev error is far above train error, the model overfits. If dev error is far above train-dev error, the data differ. Our synthetic task has the same labelling rule on both sides (a wavy boundary, with 5% of labels flipped, so no model can beat 5%), but the app inputs are shifted into a region where the web data is thin:
+
+```python
+from cv_scratch import diagnose_errors, make_web_app
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+
+def make_sets(shift):
+    (X_web, y_web), (X_app, y_app) = make_web_app(shift=shift)
+    X_fit, X_td, y_fit, y_td = train_test_split(X_web, y_web, test_size=0.2, random_state=0)       # train, train-dev
+    X_extra, X_rest, y_extra, y_rest = train_test_split(X_app, y_app, test_size=0.5, random_state=0)  # app rows for training
+    X_dev, X_test, y_dev, y_test = train_test_split(X_rest, y_rest, test_size=0.5, random_state=0)    # dev, test
+    return X_fit, y_fit, X_td, y_td, X_extra, y_extra, X_dev, y_dev
+
+def error(model, X, y):
+    return 1 - model.score(X, y)
+
+for shift in (0.0, 2.5):
+    X_fit, y_fit, X_td, y_td, X_extra, y_extra, X_dev, y_dev = make_sets(shift)
+    for name, n_rows, leaf in (("overfit-prone (300 rows, leaf 1)", 300, 1), ("regularized (all rows, leaf 5)", len(y_fit), 5)):
+        rf = RandomForestClassifier(100, min_samples_leaf=leaf, random_state=0).fit(X_fit[:n_rows], y_fit[:n_rows])
+        e = [error(rf, X_fit[:n_rows], y_fit[:n_rows]), error(rf, X_td, y_td), error(rf, X_dev, y_dev)]
+        print(f"shift {shift}  {name:34s} train {e[0]:.3f}  train-dev {e[1]:.3f}  dev {e[2]:.3f}  -> {diagnose_errors(*e, floor=0.05)}")
+```
+
+Expected output:
+
+```text
+shift 0.0  overfit-prone (300 rows, leaf 1)   train 0.000  train-dev 0.126  dev 0.100  -> ['variance']
+shift 0.0  regularized (all rows, leaf 5)     train 0.054  train-dev 0.103  dev 0.060  -> ['none above tolerance']
+shift 2.5  overfit-prone (300 rows, leaf 1)   train 0.000  train-dev 0.126  dev 0.267  -> ['variance', 'data mismatch']
+shift 2.5  regularized (all rows, leaf 5)     train 0.054  train-dev 0.103  dev 0.233  -> ['data mismatch']
+```
+
+With no shift, the regularized model is fine and the small-data one shows pure variance (its dev error tracks its train-dev error). With the shift, the regularized model's dev error jumps although train-dev stays at the 10% it had: data mismatch, not overfitting. More regularization would not help, because the problem is not the model's fit to its training distribution. Two remedies, tried on the shifted data:
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+X_fit, y_fit, X_td, y_td, X_extra, y_extra, X_dev, y_dev = make_sets(2.5)
+rf = lambda: RandomForestClassifier(100, min_samples_leaf=5, random_state=0)
+print(f"web only                    dev error {error(rf().fit(X_fit, y_fit), X_dev, y_dev):.3f}")
+
+# importance weighting: weight each web row by how app-like it is, w = p(app | x) / p(web | x)
+domain = LogisticRegression().fit(np.vstack([X_fit, X_extra]), np.r_[np.zeros(len(X_fit)), np.ones(len(X_extra))])
+p_app = domain.predict_proba(X_fit)[:, 1]
+w = p_app / (1 - p_app) * len(X_fit) / len(X_extra)
+print(f"effective sample size of the weights: {w.sum() ** 2 / (w ** 2).sum():.0f} of {len(w)} web rows")
+print(f"importance-weighted web     dev error {error(rf().fit(X_fit, y_fit, sample_weight=w), X_dev, y_dev):.3f}")
+
+# add the few labelled app rows to the training set
+both = rf().fit(np.vstack([X_fit, X_extra]), np.r_[y_fit, y_extra])
+print(f"web + {len(y_extra)} app rows          dev error {error(both, X_dev, y_dev):.3f}")
+```
+
+Expected output:
+
+```text
+web only                    dev error 0.233
+effective sample size of the weights: 118 of 3200 web rows
+importance-weighted web     dev error 0.247
+web + 300 app rows          dev error 0.093
+```
+
+Importance weighting cannot help here: there are almost no web rows in the app region to up-weight, so the effective sample size collapses to about 3% of the rows. It works when the two distributions overlap (a mild shift) and fails when the production data live where the training data are absent. Adding 300 real app rows fixes most of the gap, because it supplies the missing region. The practical lesson is to put production-like data in dev and test from day one, and to collect or synthesize more of it for training.
+
+### Step 11: successive halving
+
+A grid or random search trains every candidate on the full data, though most are visibly bad after a fraction of the work. **Successive halving** (Jamieson and Talwalkar 2016) spends the budget unevenly. Start *n* configurations on a small budget *b* (rows, epochs, trees). Keep the best 1/η of them (η = 3 is typical), give the survivors η times more budget, and repeat until one remains. Each round costs about the same, n·b, because the number of survivors shrinks by the factor by which the budget grows:
+
+```text
+round r (0, 1, 2, ...):   n_r = n / η^r configurations,   budget b_r = b · η^r,   cost n_r · b_r = n · b
+```
+
+With n = 27, η = 3, b = 39 rows: rounds of (27 × 39), (9 × 117), (3 × 351) and (1 × 1053). The total is four full-data fits' worth of work. We compare halving with random search that spends the same total on fully trained candidates (so only four), tuning an RBF SVM on digits over C and γ, each on a log scale:
+
+```python
+from sklearn.datasets import load_digits
+from sklearn.svm import SVC
+from cv_scratch import halving_schedule, successive_halving
+
+Xd, yd = load_digits(return_X_y=True)
+Xd = Xd / 16
+X_fit, X_rest, y_fit, y_rest = train_test_split(Xd, yd, test_size=0.4, random_state=0)
+X_sel, X_fin, y_sel, y_fin = train_test_split(X_rest, y_rest, test_size=0.5, random_state=0)   # select / final report
+
+def evaluate(cfg, budget):
+    """Train on the first `budget` rows, score on the selection set."""
+    return SVC(C=cfg["C"], gamma=cfg["gamma"]).fit(X_fit[: int(budget)], y_fit[: int(budget)]).score(X_sel, y_sel)
+
+full = len(X_fit)
+b0 = full // 27
+print("schedule (configs, rows):", halving_schedule(27, 3, b0))
+
+halving_final, random_final = [], []
+for seed in range(20):
+    rng = np.random.default_rng(seed)
+    cfgs = [{"C": 10 ** rng.uniform(-2, 3), "gamma": 10 ** rng.uniform(-6, 1)} for _ in range(27)]
+    out = successive_halving(evaluate, cfgs, eta=3, min_budget=b0)
+    n_full_fits = int(out["cost"] // (b0 * 27))                          # same total cost, spent on full-data fits
+    best_random = max(cfgs[:n_full_fits], key=lambda c: evaluate(c, b0 * 27))
+    final = lambda c: SVC(C=c["C"], gamma=c["gamma"]).fit(X_fit[: b0 * 27], y_fit[: b0 * 27]).score(X_fin, y_fin)
+    halving_final.append(final(out["best"]))
+    random_final.append(final(best_random))
+print(f"total cost: {out['cost']:.0f} row-fits = {n_full_fits} fits on {b0 * 27} rows")
+print(f"final accuracy, mean of 20 searches: halving {np.mean(halving_final):.3f}, random {np.mean(random_final):.3f}")
+print("halving better / worse in", int(np.sum(np.array(halving_final) > random_final)), "/", int(np.sum(np.array(halving_final) < random_final)), "of 20")
+```
+
+Expected output:
+
+```text
+schedule (configs, rows): [(27, 39), (9, 117), (3, 351), (1, 1053)]
+total cost: 4212 row-fits = 4 fits on 1053 rows
+final accuracy, mean of 20 searches: halving 0.991, random 0.893
+halving better / worse in 13 / 0 of 20
+```
+
+Halving examines 27 configurations for the price of four, so it is far likelier to include a good (C, γ) pair; the cost is that an early, small-budget ranking can mislead (a configuration that needs more data to shine may be dropped), which is why η is not set too high. **Hyperband** (Li et al. 2017) hedges against that risk by running several halving brackets, from many configurations with tiny budgets to few configurations with large ones, and keeping the best result.
+
 ## Use it
 
 scikit-learn's splitters and search classes do all of the above. Because our folds are plain index arrays, we can hand them to scikit-learn and get the same numbers.
@@ -525,8 +653,31 @@ train [0 1 2 3 4 5 6 7 8] test [ 9 10 11]
 
 `GroupKFold` keeps all rows of a patient in one fold, so the model is always scored on people it has never seen. `TimeSeriesSplit` trains on the past and tests on the next block, never the reverse. Other tools worth knowing: `RepeatedStratifiedKFold` for repeated CV, `cross_validate` for several metrics and the training scores at once, and `RidgeCV` (leave-one-out from one decomposition, as in Step 3) and `LogisticRegressionCV` (a warm-started path of C values per fold).
 
+`HalvingRandomSearchCV` is the library version of Step 11. It cross-validates each configuration on a growing subsample, with the same schedule. Check ours against it (the resource is the number of training rows, capped by the size of a CV training fold, here 1,077 of the 1,347 rows):
+
+```python
+from sklearn.experimental import enable_halving_search_cv  # noqa: F401  (unlocks the class)
+from sklearn.model_selection import HalvingRandomSearchCV
+
+hs = HalvingRandomSearchCV(SVC(), {"C": loguniform(1e-2, 1e3), "gamma": loguniform(1e-6, 1e1)},
+                           n_candidates=27, factor=3, min_resources=b0, max_resources=1077, cv=5, random_state=0)
+hs.fit(np.vstack([X_fit, X_sel]), np.r_[y_fit, y_sel])
+print("sklearn candidates per round:", hs.n_candidates_)
+print("sklearn rows per round:      ", hs.n_resources_)
+print("same schedule as ours:", list(zip(hs.n_candidates_, hs.n_resources_)) == halving_schedule(27, 3, b0))
+```
+
+Expected output:
+
+```text
+sklearn candidates per round: [27, 9, 3, 1]
+sklearn rows per round:       [39, 117, 351, 1053]
+same schedule as ours: True
+```
+
 ## Common mistakes
 
+- **Validating on the wrong distribution.** If dev and test rows come from the web data but production is the app, the score is a promise about the wrong population. Draw dev and test from production, and keep a train-dev slice to separate overfitting from mismatch.
 - **Preprocessing before splitting.** Scaling, imputing, selecting features, target-encoding or oversampling on all rows leaks the test folds into training. Put every data-dependent step in a `Pipeline` and cross-validate the pipeline.
 - **Reporting the best CV score as the model's performance.** It is the winner of a contest among noisy scores and is biased upward. Report a held-out test score or a nested CV score.
 - **Tuning on the test set.** Looking at test scores to change a setting turns the test set into a validation set; its score is then optimistic too. Decide everything with CV on the training data, then evaluate once.
@@ -542,6 +693,8 @@ train [0 1 2 3 4 5 6 7 8] test [ 9 10 11]
 - Tune by grid search for one or two knobs and random search for more; prefer the simplest setting within one SE of the best; report a held-out test or nested CV score, never the best CV score.
 - The vast search effect: the best of many tried models is optimistically biased even though each model's score is honest. Use a sealed holdout and target shuffling (rerun the whole search on permuted labels, compare the real best score with that null) or `permutation_test_score` for one fixed model.
 - Bias and variance of CV estimators can be measured against a known truth: a validation split is the most biased (it trains on half) and by far the most variable; 5-fold and 10-fold are close to LOOCV in bias, and LOOCV, which averages n highly correlated fits, has about the same variance as 10-fold rather than a smaller one. Use k = 5 or 10.
+- When training data differ from production, carve a train-dev set from the training distribution: dev error far above train-dev error means data mismatch, train-dev far above train means overfitting. Take dev and test from production data.
+- Successive halving keeps the best 1/η of the configurations and multiplies the budget by η each round, so n configurations cost about as much as log_η n full fits; Hyperband runs several such brackets.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -556,8 +709,11 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bergstra, J., Bengio, Y. (2012). Random search for hyper-parameter optimization. *Journal of Machine Learning Research*, 13, 281–305.
 - Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning*, 2nd ed. Springer. Section 7.10, "Cross-Validation" (7.10.2, "The Wrong and Right Way to Do Cross-validation").
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 5.1, "Cross-Validation"; section 6.1.3, "Choosing the Optimal Model".
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 2, "End-to-End Machine Learning Project" (cross-validation, grid and randomized search).
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 2, "End-to-End Machine Learning Project" (cross-validation, grid and randomized search, train-dev sets and data mismatch, halving search).
 - scikit-learn user guide: Cross-validation: evaluating estimator performance; Tuning the hyper-parameters of an estimator. https://scikit-learn.org/stable/modules/cross_validation.html
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 2, section "Selection Bias" (vast search effect, data snooping, and target shuffling).
 - Ojala, M., Garriga, G. C. (2010). Permutation tests for studying classifier performance. *Journal of Machine Learning Research*, 11, 1833–1863.
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 5.1.4 (bias-variance trade-off for k-fold cross-validation), Section 5.1.2 (the validation set approach).
+- Jamieson, K., Talwalkar, A. (2016). Non-stochastic best arm identification and hyperparameter optimization. *Proceedings of AISTATS*, PMLR 51, 240–248.
+- Li, L., Jamieson, K., DeSalvo, G., Rostamizadeh, A., Talwalkar, A. (2017). Hyperband: a novel bandit-based approach to hyperparameter optimization. *Journal of Machine Learning Research*, 18(185), 1–52.
+- Quiñonero-Candela, J., Sugiyama, M., Schwaighofer, A., Lawrence, N. D. (eds.) (2009). *Dataset Shift in Machine Learning*. MIT Press.

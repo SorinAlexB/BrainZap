@@ -413,6 +413,97 @@ gradients at the EM solution are all below 1e-3: True
 
 The closed-form gradients agree with finite differences, and at the converged parameters the gradient with respect to the means, the covariances and the weight logits is zero to numerical precision. Since the three conditions are exactly what the M-step solves, a fixed point of EM is a stationary point of the log-likelihood.
 
+### Step 8: covariance types and their parameter counts
+
+A full covariance matrix per component is the most flexible choice and the most expensive: D(D + 1)/2 numbers per component. Scikit-learn offers three cheaper ones, each a different assumption about the shape of a cluster:
+
+| `covariance_type` | Shape of each component | Covariance parameters | For K = 4, D = 2 | For K = 4, D = 20 |
+| --- | --- | --- | --- | --- |
+| `full` | any ellipse, any orientation | K·D(D + 1)/2 | 12 | 840 |
+| `tied` | the same ellipse for every component | D(D + 1)/2 | 3 | 210 |
+| `diag` | axis-aligned ellipse, own widths | K·D | 8 | 80 |
+| `spherical` | a circle, own radius | K | 4 | 4 |
+
+On top of the covariances every model has K − 1 free weights and K·D means. Fewer parameters mean less overfitting and a faster fit, but a wrong shape assumption costs likelihood, and BIC (Step 6) weighs the two. We fit all four to the 2-D data of Step 4, which has tilted ellipses of different sizes, so the full model should win:
+
+```python
+from sklearn.mixture import GaussianMixture
+from gmm_em import n_parameters
+
+print(f"{'type':10s} {'params':>6s}  {'sklearn':>7s}  {'log-lik':>9s}  {'BIC':>8s}")
+for ctype in ("full", "tied", "diag", "spherical"):
+    g = GaussianMixture(4, covariance_type=ctype, n_init=3, random_state=0).fit(X2)
+    ours = n_parameters(4, 2, ctype)
+    print(f"{ctype:10s} {ours:6d}  {g._n_parameters():7d}  {g.score(X2) * len(X2):9.1f}  {g.bic(X2):8.1f}")
+```
+
+Expected output:
+
+```text
+type       params  sklearn    log-lik       BIC
+full           23       23    -2160.5    4468.2
+tied           14       14    -2282.0    4653.5
+diag           19       19    -2246.0    4613.6
+spherical      15       15    -2279.7    4655.3
+```
+
+Our count equals scikit-learn's (its method name starts with an underscore, so it is internal; the formula is what matters). The full model has the best likelihood and the lowest BIC even after paying 4 more parameters than `diag`: the clusters really are tilted, and a diagonal or circular model cannot represent that. `tied` and `spherical` are the worst: the four clusters differ in size and shape, which one shared ellipse or one radius per circle cannot capture. If your clusters were circles of similar size, `spherical` or `tied` would win on BIC and train faster. With D = 20 and many components, the full model's parameter count can rival the number of data points, and the diagonal or tied variants become the sensible default.
+
+### Step 9: anomaly detection with a mixture density
+
+A fitted mixture is a density model, so it can say how typical a point is. **Anomaly detection by density threshold**: compute the log-density of each point with `score_samples`, and flag the points whose density is below a threshold. A convenient way to set the threshold is a percentile of the *training* scores: with the 2nd percentile, 2% of the training points are flagged by construction, and you expect the true anomalies to fall below it because they lie where the model has little mass. We create 800 normal training points from the four clusters (Step 4), test on 1,000 normal and 100 anomalous points (anomalies uniform over a wide box), and move the percentile:
+
+```python
+from gmm_em import make_gmm_anomaly_data
+
+X_train, _ = make_gmm_anomaly_data(800, 0, seed=0)
+X_test, is_odd = make_gmm_anomaly_data(1000, 100, seed=1)
+gmm = GaussianMixture(4, n_init=5, random_state=0).fit(X_train)
+train_scores, test_scores = gmm.score_samples(X_train), gmm.score_samples(X_test)
+
+print("percentile  threshold  train flagged  precision  recall")
+for q in (1, 2, 5, 10, 20):
+    thr = np.percentile(train_scores, q)
+    flagged = test_scores < thr
+    precision = (flagged & is_odd).sum() / max(flagged.sum(), 1)
+    recall = (flagged & is_odd).sum() / is_odd.sum()
+    print(f"{q:9d}%  {thr:9.2f}  {np.mean(train_scores < thr):12.1%}  {precision:9.3f}  {recall:6.3f}")
+```
+
+Expected output:
+
+```text
+percentile  threshold  train flagged  precision  recall
+        1%      -6.84          1.0%      0.777   0.730
+        2%      -6.24          2.0%      0.699   0.790
+        5%      -5.59          5.0%      0.582   0.820
+       10%      -4.81         10.0%      0.411   0.850
+       20%      -4.23         20.0%      0.298   0.910
+```
+
+The flagged fraction of the training set equals the percentile, as designed. Moving the percentile trades precision against recall. A low percentile flags only very unlikely points (precision 0.78 at 1%) and misses anomalies that land near a cluster; a high one catches more of them (recall 0.91 at 20%) but flags a lot of normal data (precision 0.30). Some uniformly scattered anomalies fall inside a normal cluster by chance, so no threshold gets full recall without flagging real data. Choose the percentile from the cost of a false alarm against a missed anomaly, as in [6.6](../../06-classical-ml/06-evaluation-metrics/README.md).
+
+The method assumes the training data are mostly normal. When anomalies are present in training, the mixture tries to explain them too:
+
+```python
+X_dirty, _ = make_gmm_anomaly_data(800, 160, seed=0)             # 20% of the training rows are anomalies
+for name, Xtr in (("clean training", X_train), ("20% contaminated", X_dirty)):
+    g = GaussianMixture(4, n_init=5, random_state=0).fit(Xtr)
+    thr = np.percentile(g.score_samples(Xtr), 2)
+    flagged = g.score_samples(X_test) < thr
+    print(f"{name:17s} largest component volume (det of covariance) {np.linalg.det(g.covariances_).max():5.2f}, "
+          f"threshold {thr:6.2f}, precision {(flagged & is_odd).sum() / flagged.sum():.3f}, recall {(flagged & is_odd).sum() / is_odd.sum():.3f}")
+```
+
+Expected output:
+
+```text
+clean training    largest component volume (det of covariance)  0.62, threshold  -6.24, precision 0.699, recall 0.790
+20% contaminated  largest component volume (det of covariance)  3.80, threshold -10.11, precision 1.000, recall 0.150
+```
+
+With contamination the components stretch to cover the stray points, so the typical density falls, the threshold drops to a very small value, and recall collapses (the same 2% rule now flags only the most extreme points, which are not necessarily the anomalies). Remedies: clean the training data with a first pass (fit, drop the lowest-density rows, refit), use a robust method, or set the threshold from a labelled validation set instead of a percentile.
+
 ## Use it
 
 scikit-learn's `GaussianMixture` implements the same algorithm: the same E-step, the same M-step with `reg_covar` added to the diagonal, and the same stopping rule (change in mean log-likelihood per point below `tol`). Given identical starting parameters the two implementations should agree to round-off. `precisions_init` takes inverse covariances, and `score(X)` returns the *mean* log-likelihood per point.
@@ -458,6 +549,8 @@ The same iteration count, the same parameters and the same log-likelihood and BI
 - log p(x | θ) = ELBO(q, θ) + KL(q ‖ p(z | x, θ)). EM alternates q ← posterior (E) and θ ← argmax ELBO (M), so the log-likelihood never decreases.
 - EM converges to a stationary point, often local. Restart, regularize covariances (the likelihood is unbounded), and choose K with BIC.
 - Our implementation matches scikit-learn's `GaussianMixture` parameter for parameter when started from the same point.
+- Covariance types trade flexibility for parameters: full K·D(D+1)/2, tied D(D+1)/2, diag K·D, spherical K (plus K−1 weights and K·D means); compare them by BIC.
+- A GMM is a density model: flag points whose `score_samples` is below a percentile of the training scores. The percentile sets the false-alarm rate on training data and moves the precision/recall trade-off, and contamination of the training data stretches the components and weakens the detector.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -470,3 +563,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer. Chapter 9.
 - Schwarz, G. (1978). Estimating the dimension of a model. *The Annals of Statistics*, 6(2), 461–464. https://doi.org/10.1214/aos/1176344136
 - scikit-learn developers. Gaussian mixture models. https://scikit-learn.org/stable/modules/mixture.html
+- Pedregosa, F., et al. (2011). Scikit-learn: machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830. (mixture module; covariance types)
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 8, "Unsupervised Learning Techniques" (Gaussian mixtures: covariance types, anomaly detection).

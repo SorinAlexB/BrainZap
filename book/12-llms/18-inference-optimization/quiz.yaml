@@ -28,6 +28,19 @@ quiz:
     choices: ["It lowers it slightly, in exchange for speed", "It raises it, because two models vote", "It leaves the output distribution exactly unchanged", "It changes it only for greedy decoding"]
     answer: 2
     why: "Every emitted token, accepted or resampled, is a draw from the target distribution p. It is a pure speed-up, and with greedy decoding the output is also identical."
+  - q: "Why does NF4 place its 16 levels at quantiles of a normal distribution instead of evenly spaced?"
+    choices: ["Normal weights are mostly small, so levels are denser near zero and each level is used about equally often", "It makes the arithmetic faster than integer math", "It guarantees no rounding error for weights near zero", "It removes the need for per-block scales"]
+    answer: 0
+    why: "Bell-shaped weights crowd around zero. Equal-probability levels spend more resolution where the weights are, so the expected squared error is lower than with uniform spacing. Scales are still needed to map each block into [-1, 1]."
+  - q: "NF4 with blocks of 64 and a float32 scale per block costs how many bits per weight, and how much does double quantization (8-bit scales, groups of 256 scales) save?"
+    choices: ["4.0, and nothing to save", "4.5, saving about 0.37 bits", "5.0, saving about 1 bit", "8.5, saving about 4 bits"]
+    answer: 1
+    why: "Four bits of code plus 32/64 = 0.5 bits of scale gives 4.5. Storing the scale in 8 bits costs 8/64 plus a small second-level cost, 4.127 in total."
+  - q: "A block of 64 weights contains one value ten times larger than the others. With absmax block scaling, what happens to the other 63?"
+    choices: ["They are stored exactly, since only the outlier is scaled", "They are clipped to the outlier's size", "They are squeezed into few levels near zero and lose resolution", "The block is skipped and kept in float32"]
+    answer: 2
+    why: "The scale is set by the largest magnitude, so the other values occupy only a small part of [-1, 1] and map to the few levels around zero. Smaller blocks confine this damage."
+
 cards:
   - front: "KV cache"
     back: "Stored keys and values of all earlier positions, so each new token computes its own q, k, v once and attends over the cache. Logits are identical to full recomputation."

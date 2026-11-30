@@ -337,6 +337,109 @@ bin  uplift (treated rate - control rate)
 
 The two top bins show the planted +0.15 gain and the bottom two the planted −0.05 harm, with sampling noise. Contacting everyone would waste money on the bottom half and cost sales there. This needs randomised treatment data; applying lift to observational data answers a different question.
 
+### Step 8: several labels at once (multilabel)
+
+Sometimes one row has several yes/no answers: a photo tagged "beach", "dog", "night". The target is an **indicator matrix** with one 0/1 column per label, and any subset of labels can be true at once. This differs from the multiclass case of Step 6, where exactly one class is true. We build three labels from the digit images: "digit is at least 5", "digit is odd" and "digit is prime".
+
+```python
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import f1_score
+from sklearn.neighbors import KNeighborsClassifier
+from metrics_scratch import hamming_loss_scratch, subset_accuracy
+
+digits = load_digits()
+Xd, yd = digits.data, digits.target
+Y = np.column_stack([yd >= 5, yd % 2 == 1, np.isin(yd, [2, 3, 5, 7])]).astype(int)
+Xd_tr, Xd_te, Y_tr, Y_te = train_test_split(Xd, Y, test_size=0.3, random_state=0)
+
+knn = KNeighborsClassifier(n_neighbors=5).fit(Xd_tr, Y_tr)     # kNN accepts an indicator matrix directly
+Y_hat = knn.predict(Xd_te)
+print("target matrix", Y_te.shape, "label rates", Y.mean(axis=0).round(2))
+for avg in ("macro", "weighted"):
+    print(f"{avg:>8} F1 over labels: {f1_score(Y_te, Y_hat, average=avg):.3f}")
+print(f"Hamming loss {hamming_loss_scratch(Y_te, Y_hat):.4f}   subset accuracy {subset_accuracy(Y_te, Y_hat):.4f}")
+```
+
+Expected output:
+
+```text
+target matrix (540, 3) label rates [0.5 0.5 0.4]
+   macro F1 over labels: 0.989
+weighted F1 over labels: 0.989
+Hamming loss 0.0105   subset accuracy 0.9833
+```
+
+Three metrics, three questions. **Macro F1** averages the per-label F1 scores with equal weight, so a rare label counts as much as a common one; **weighted F1** weights each label by how often it is true. The **Hamming loss** is the fraction of wrong cells in the matrix, the multilabel analogue of error rate. **Subset accuracy** is strictest: a row counts only if every label is right, so it is never above the accuracy of any single label, and with more labels it falls fast.
+
+Two ways to turn any single-label classifier into a multilabel one differ in what they assume. `MultiOutputClassifier` trains one independent classifier per label. `ClassifierChain` trains them in a fixed order, and each classifier also receives the earlier labels as extra features (the true labels in training, the predictions at test time). The chain can exploit dependence between labels, and its answer depends on the order. We plant a dependence: label A is a half-plane, and label B is "A or x₂ > 0", which no single line separates but which is linear once A is a feature.
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.multioutput import ClassifierChain, MultiOutputClassifier
+from metrics_scratch import make_chain_labels
+
+Xc, Yc = make_chain_labels()
+tr, te = slice(0, 1000), slice(1000, 2000)
+base = LogisticRegression(C=100)
+models = {
+    "independent": MultiOutputClassifier(base),
+    "chain A then B": ClassifierChain(base, order=[0, 1]),
+    "chain B then A": ClassifierChain(base, order=[1, 0]),
+}
+for name, model in models.items():
+    P = model.fit(Xc[tr], Yc[tr]).predict(Xc[te])
+    wrong = (P != Yc[te]).mean(axis=0)
+    print(f"{name:15s} Hamming {hamming_loss_scratch(Yc[te], P):.3f}  subset acc {subset_accuracy(Yc[te], P):.3f}"
+          f"  error A {wrong[0]:.3f}  error B {wrong[1]:.3f}")
+```
+
+Expected output:
+
+```text
+independent     Hamming 0.042  subset acc 0.916  error A 0.002  error B 0.082
+chain A then B  Hamming 0.002  subset acc 0.996  error A 0.002  error B 0.002
+chain B then A  Hamming 0.051  subset acc 0.915  error A 0.020  error B 0.082
+```
+
+Predicting A first lets B use it, and B's error falls from 8% to 0.2%. With the reverse order B has no label to lean on and behaves like the independent model, while A is slightly worse (2% instead of 0.2%) because it now leans on a noisy prediction of B. Chains pay off when labels depend on each other in a way the inputs alone do not reveal; the order is a hyperparameter, often tried at random and averaged.
+
+### Step 9: several outputs per row (multioutput)
+
+**Multioutput** is the general case in which one row has several targets, each of which may itself be multiclass. Multilabel is the special case where every target is yes/no. A classic example is image denoising: the input is a noisy image, and the target is the clean image, one value per pixel. Each of the 64 pixels of a digit takes an integer intensity from 0 to 16, so this is 64 targets with 17 classes each (multiclass-multioutput). `KNeighborsClassifier` handles it directly: the neighbours of a noisy image vote, pixel by pixel.
+
+```python
+rng = np.random.default_rng(0)
+clean = digits.data.astype(int)
+noisy = np.clip(clean + rng.normal(0, 6, clean.shape), 0, 16).round().astype(int)
+n_tr, n_te, c_tr, c_te = train_test_split(noisy, clean, test_size=0.3, random_state=0)
+
+denoiser = KNeighborsClassifier(n_neighbors=5).fit(n_tr, c_tr)      # noisy image in, clean image out
+restored = denoiser.predict(n_te)
+print("target shape:", c_te.shape)
+print(f"mean absolute pixel error: noisy input {np.abs(n_te - c_te).mean():.2f}, restored {np.abs(restored - c_te).mean():.2f}")
+print("per-pixel error of the restored images (8 x 8 grid):")
+print(np.abs(restored - c_te).mean(axis=0).reshape(8, 8).round(1))
+```
+
+Expected output:
+
+```text
+target shape: (540, 64)
+mean absolute pixel error: noisy input 2.93, restored 2.15
+per-pixel error of the restored images (8 x 8 grid):
+[[0.  0.2 2.8 2.8 3.4 3.3 1.2 0.1]
+ [0.  1.6 3.4 3.1 4.2 3.4 1.7 0.1]
+ [0.  2.4 4.  3.7 3.5 3.6 1.7 0.1]
+ [0.  2.  3.9 4.1 3.4 3.8 1.6 0. ]
+ [0.  1.7 3.3 3.6 3.3 3.9 1.9 0. ]
+ [0.  1.2 3.1 3.3 3.5 4.  2.4 0. ]
+ [0.  0.6 4.2 3.9 3.7 3.7 2.8 0.3]
+ [0.  0.2 3.  2.7 2.7 3.5 1.7 0.5]]
+```
+
+The restored images are closer to the clean ones than the noisy inputs are. The grid shows where the error lives: the outer columns of a digit image are almost always 0 and are restored nearly perfectly, while the centre, where strokes vary from digit to digit, carries most of the error. Report per-output errors like this rather than one average, so you can see which outputs the model fails on.
+
 ## Use it
 
 Every metric above is one call in `sklearn.metrics`. We check them all against our versions on the same predictions.
@@ -396,6 +499,7 @@ True
 
 ## Common mistakes
 
+- **Using accuracy for several labels.** Subset accuracy counts a row wrong if any one label is wrong, and plain per-cell accuracy hides rare labels. Report Hamming loss together with macro-averaged F1 so a rare label cannot disappear.
 - **Accuracy on imbalanced data.** Always compare with the majority-class baseline, and prefer precision/recall, AP, or a cost-based metric when positives are rare.
 - **Using 0.5 by default.** The threshold should come from costs or a target precision or recall, chosen on validation data, never on the test set.
 - **Treating ROC-AUC as a measure of probability quality.** It only sees the ranking. A model can have a great AUC and badly miscalibrated probabilities, as the balanced model shows.
@@ -422,5 +526,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Fawcett, T. (2006). An introduction to ROC analysis. *Pattern Recognition Letters*, 27(8), 861–874. https://doi.org/10.1016/j.patrec.2005.10.010
 - Gneiting, T., Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102(477), 359–378. https://doi.org/10.1198/016214506000001437
 - Niculescu-Mizil, A., Caruana, R. (2005). Predicting good probabilities with supervised learning. *Proceedings of the 22nd International Conference on Machine Learning (ICML)*, 625–632. https://doi.org/10.1145/1102351.1102430
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 3, "Classification" (performance measures).
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 3, "Classification" (performance measures, multilabel and multioutput classification).
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 5, section "Evaluating Classification Models" (lift and uplift).
+- Read, J., Pfahringer, B., Holmes, G., Frank, E. (2011). Classifier chains for multi-label classification. *Machine Learning*, 85, 333–359. https://doi.org/10.1007/s10994-011-5256-5

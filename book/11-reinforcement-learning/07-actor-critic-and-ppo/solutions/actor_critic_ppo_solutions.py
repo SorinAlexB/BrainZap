@@ -1,5 +1,11 @@
 """Reference solutions for the chapter 11.7 exercises.
 
+Exercise 6 (written). The game must keep running after a lost life because a life lost is a bad event inside a longer
+game, and the agent should keep earning reward in the later lives; resetting the whole game at each loss would show
+the agent only the first life and remove everything that happens later. Treating the loss as terminal for learning
+(no bootstrapping past it) gives a sharp penalty signal; if the wrapper also ended the game, the value of a state
+with one life left could never reflect the future lives.
+
 Exercise 1 (by hand). Rewards (0, 0, 1), values (0.5, 0.6, 0.8), last value 0 (the episode ended), gamma = 1.
 The TD errors are delta = (0 + 0.6 - 0.5, 0 + 0.8 - 0.6, 1 + 0 - 0.8) = (0.1, 0.2, 0.2).
 With lambda = 0 the advantages are the TD errors. With lambda = 1 they are the return-to-go minus the value:
@@ -89,3 +95,12 @@ def surrogate_gradients_agree(seed: int = 0, n: int = 6, k: int = 4, eps: float 
     g1, = torch.autograd.grad(a2c_policy_loss(logp, adv), logits, retain_graph=True)
     g2, = torch.autograd.grad(ppo_policy_loss(logp, logp.detach(), adv, eps), logits)
     return float((g1 - g2).abs().max())
+
+
+def lives_lost_episodes(lives_sequence):
+    """Learner episodes produced by an episodic-life wrapper: an episode ends whenever the life count drops, and at the
+    last step. Returns (number of episodes, list of step indices, 0-based, at which they end)."""
+    ends = [i for i in range(1, len(lives_sequence)) if lives_sequence[i] < lives_sequence[i - 1]]
+    if not ends or ends[-1] != len(lives_sequence) - 1:
+        ends.append(len(lives_sequence) - 1)
+    return len(ends), ends

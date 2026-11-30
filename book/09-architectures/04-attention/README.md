@@ -73,6 +73,15 @@ In code, the h projections of size d are one E × E matrix whose output is resha
 
 **Additive attention.** Bahdanau et al. scored a decoder state q against an encoder state k with a small network, `score(q, k) = w_vᵀ tanh(W_q q + W_k k)`. The dot product is cheaper and maps onto matrix multiplies, which is why it won.
 
+**Attention in a recurrent encoder-decoder.** In the encoder-decoder of [9.3](../03-rnns-and-lstms/README.md) the encoder RNN reads the input and the decoder RNN starts from its final hidden state, so the whole input must fit into one vector of H numbers. Bahdanau attention gives the decoder access to *all* encoder states h₁ ... h_T. At decoder step i, the previous decoder state s_{i−1} is scored against every encoder state with the additive score, the scores are turned into weights by a softmax over the encoder positions, and the context vector c_i is the weighted sum:
+
+```text
+e_ij = vᵀ tanh(W_s s_{i−1} + W_h h_j),     α_i = softmax_j(e_ij),     c_i = Σ_j α_ij h_j
+s_i  = GRU([embedding(y_{i−1}); c_i], s_{i−1}),     output logits from [s_i; c_i]
+```
+
+The weights α_ij, collected for all output steps, form an (T_dec × T_enc) **alignment matrix**: row i says which input positions produced output i. For translation it is roughly diagonal with reorderings; for reversing a sequence it must be anti-diagonal. Training uses *teacher forcing*, the decoder receives the true previous token y_{i−1} rather than its own guess, and decoding at test time is *greedy*: feed back the most likely token.
+
 **No notion of order.** Self-attention treats its inputs as a set: permute the input tokens and the outputs are permuted the same way, with the same values. Word order has to be injected separately, with positional encodings ([9.5](../05-transformer-from-scratch/README.md)).
 
 **Cost.** Q Kᵀ has T_q·T_k entries and each takes d_k multiply-adds; multiplying by V costs the same again. For self-attention over T tokens that is 2·T²·d per head: doubling the context quadruples the attention cost, and storing the T × T weights naively needs T² numbers per head.
@@ -115,6 +124,7 @@ weights: [[0.401 0.198 0.401]]  output: [[28.02]]
 
 ```python
 import torch
+torch.set_num_threads(1)   # one thread keeps the trained numbers identical across machines
 import torch.nn.functional as F
 
 rng = np.random.default_rng(0)
@@ -242,6 +252,71 @@ shuffling the inputs just shuffles the outputs: True
 
 "dog bites man" and "man bites dog" would get the same set of output vectors. The next chapter adds positional information to fix this.
 
+### Step 7: a GRU encoder-decoder, with and without attention
+
+`Seq2SeqGRU` is a GRU encoder and a GRU decoder (hidden size 64) trained with teacher forcing to reverse a sequence of digits, the task of [9.5](../05-transformer-from-scratch/README.md), at lengths 5, 10 and 20. With `use_attention=False` the decoder sees the input only through the encoder's final state. We train each model for 1,500 Adam steps on fresh batches of 64 and report greedy-decoding accuracy on 1,000 new sequences (chance for a whole sequence is 10⁻ᴸ). This takes about two minutes.
+
+```python
+import torch
+from gru_attention import Seq2SeqGRU, AdditiveAttention, train_reversal_gru, reversal_accuracy_gru, reversal_data
+
+models = {}
+print(f"{'length':>6} {'no attention: token / sequence':>32} {'attention: token / sequence':>30}")
+for length in (5, 10, 20):
+    row = []
+    for att in (False, True):
+        model, losses = train_reversal_gru(att, length, steps=1500)
+        models[(att, length)] = model
+        row.append(reversal_accuracy_gru(model, length))
+    print(f"{length:>6} {row[0][0]:>20.3f} / {row[0][1]:<9.3f} {row[1][0]:>18.3f} / {row[1][1]:<9.3f}")
+```
+
+Expected output:
+
+```text
+length   no attention: token / sequence    attention: token / sequence
+     5                0.986 / 0.957                  1.000 / 1.000    
+    10                0.869 / 0.561                  0.999 / 0.999    
+    20                0.383 / 0.001                  0.962 / 0.905    
+```
+
+Without attention, accuracy collapses as the sequence grows: by length 20 the whole-sequence accuracy is essentially zero (0.001) (a token accuracy of 0.38 is far above the 0.1 of guessing, but one wrong digit spoils the sequence). The single 64-number vector cannot hold 20 digits in order. With attention each output step looks up the one input position it needs, so length hardly matters. The learned alignment is the anti-diagonal; print it for the length-10 attention model on one sequence (weights rounded to one decimal, rows are output steps, columns input positions):
+
+```python
+model = models[(True, 10)]
+src, _, tgt = reversal_data(1, 10, torch.Generator().manual_seed(5))
+pred, weights = model.greedy_decode(src, 10)
+print("input  :", src[0].tolist())
+print("output :", pred[0].tolist(), "| reversed input:", src[0].flip(0).tolist())
+print("alignment matrix (row = output step, column = input position):")
+for row in weights[0]:
+    print(" ".join(f"{v:.1f}" for v in row.tolist()))
+print("argmax input position per output step:", weights[0].argmax(1).tolist())
+print("each row sums to 1:", bool(torch.allclose(weights.sum(-1), torch.ones(1, 10), atol=1e-5)))
+```
+
+Expected output:
+
+```text
+input  : [1, 4, 7, 5, 6, 0, 2, 3, 8, 4]
+output : [4, 8, 3, 2, 0, 6, 5, 7, 4, 1] | reversed input: [4, 8, 3, 2, 0, 6, 5, 7, 4, 1]
+alignment matrix (row = output step, column = input position):
+0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 1.0
+0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.1 0.9
+0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.9 0.0
+0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.8 0.1 0.0
+0.0 0.0 0.0 0.0 0.0 0.1 0.9 0.0 0.0 0.0
+0.0 0.0 0.0 0.0 0.0 0.9 0.0 0.0 0.0 0.0
+0.0 0.0 0.0 0.0 0.9 0.0 0.0 0.0 0.0 0.0
+0.0 0.0 0.0 0.9 0.0 0.0 0.0 0.0 0.0 0.0
+0.0 0.1 0.8 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+0.1 0.6 0.2 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+argmax input position per output step: [9, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+each row sums to 1: True
+```
+
+The weights lie along the anti-diagonal: the first output step reads the end of the input and the last output step the beginning, with each row sharply peaked and summing to 1. It is shifted by one column (output step 2 peaks at input position 8, not 7; the argmax list reads 9, 9, 8, ..., 1). One reading: the encoder reads left to right, so its state at position j has already absorbed the digits before j, and the model is free to read the digit it needs from the neighbouring state. Attention made the model *interpretable* here: the matrix is a picture of the algorithm. The cost is that the decoder now does T_enc extra work per output step, and the sequential decoder loop cannot be parallelized across time, which is what the Transformer of [9.5](../05-transformer-from-scratch/README.md) changed.
+
 ## Use it
 
 In real models you call `F.scaled_dot_product_attention` (or a module that calls it). It dispatches to fused kernels such as FlashAttention ([Dao et al. 2022](#references)), which compute exactly the same result in tiles without ever storing the T × T weight matrix. That matters because the matrix grows quadratically:
@@ -295,5 +370,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebrón, F., Sanghai, S. (2023). GQA: Training generalized multi-query Transformer models from multi-head checkpoints. *EMNLP 2023*. https://arxiv.org/abs/2305.13245
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*, Manning. Chapter 3, "Coding attention mechanisms".
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*, O'Reilly. Chapter 3, "Looking Inside Large Language Models".
-- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*, O'Reilly. Chapter 14, "Natural Language Processing with RNNs and Attention".
+- Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*, O'Reilly. Chapter 14, "Natural Language Processing with RNNs and Attention" (encoder-decoder with attention).
 - PyTorch documentation: `torch.nn.functional.scaled_dot_product_attention` and `torch.nn.MultiheadAttention`. https://pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html

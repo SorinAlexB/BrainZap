@@ -529,6 +529,235 @@ variance share of the first 6 components: [0.031 0.031 0.024 0.024 0.024 0.023]
 
 The first components carry only about 3% of the variance each, because 960 of the 1,000 genes are noise, yet the first five scores hold the group structure: k-means on them recovers the groups almost perfectly, while Ward on all 1,000 genes is distracted by the noise (only one of its three clusters lines up with a k-means cluster, and the third spreads over all three). The crosstab shows the disagreement between the two. This is the usual argument for clustering on a few principal components: the PCs concentrate the shared signal and drop most of the independent noise. Two cautions. The number of components is a choice (using only 2 or 20 gave a lower ARI in the runs we tried), and any clustering of the PCs inherits the assumption that the groups differ along high-variance directions. On cleaner data (a larger shift) the two approaches agree closely, which the chapter's tests check.
 
+### Step 10: scaling k-means up (mini-batch and Elkan's bounds)
+
+Lloyd's iteration costs n·k distance computations per pass, and it needs every point at every pass. Two ideas cut the cost in different ways.
+
+**Mini-batch k-means** (Sculley 2010) does not look at all points per update. Each step draws a small random batch, assigns its points to the nearest centers, and moves each center toward its batch points with step size 1/count, where count is the number of points that center has absorbed so far. That step size makes a center the running mean of everything it has absorbed, so early updates are large and later ones small. It trades a little accuracy for large savings on big data. On 100,000 points in 10 dimensions with 20 groups, with the same k-means++ start:
+
+```python
+import time
+from sklearn.cluster import KMeans, MiniBatchKMeans
+from kmeans_fast import elkan, lloyd_counting, minibatch_kmeans
+
+X_big, _ = make_blobs(100_000, n_features=10, centers=20, cluster_std=2.0, random_state=0)
+init_big = kmeans_plusplus_init(X_big, 20, np.random.default_rng(0))
+
+t0 = time.perf_counter()
+_, _, J_lloyd, n_iter = lloyd(X_big, init_big)
+t_lloyd = time.perf_counter() - t0
+print(f"Lloyd           inertia {J_lloyd:,.0f}  ({n_iter} passes over all points)")
+for steps in (20, 100):
+    t0 = time.perf_counter()
+    _, _, J_mb = minibatch_kmeans(X_big, init_big, batch_size=1024, n_steps=steps)
+    print(f"mini-batch {steps:3d}  inertia {J_mb:,.0f}  ({J_mb / J_lloyd - 1:+.2%} vs Lloyd, {t_lloyd / (time.perf_counter() - t0):.0f}x faster, time varies)")
+sk_mb = MiniBatchKMeans(20, init=init_big, n_init=1, batch_size=1024, random_state=0).fit(X_big)
+print(f"sklearn MiniBatchKMeans inertia {sk_mb.inertia_:,.0f} ({sk_mb.inertia_ / J_lloyd - 1:+.2%} vs Lloyd)")
+```
+
+Expected output:
+
+```text
+Lloyd           inertia 5,625,711  (81 passes over all points)
+mini-batch  20  inertia 5,651,429  (+0.46% vs Lloyd, 39x faster, time varies)
+mini-batch 100  inertia 5,629,119  (+0.06% vs Lloyd, 8x faster, time varies)
+sklearn MiniBatchKMeans inertia 5,627,741 (+0.04% vs Lloyd)
+```
+
+Mini-batch k-means lands within a fraction of a percent of Lloyd's inertia at a fraction of the time, and scikit-learn's version (which adds early stopping and reassigns unused centers) agrees. The result is slightly worse and slightly random, which is the price. (Our Lloyd is a plain NumPy loop, so the speed ratio overstates the gap to a tuned library `KMeans`; the ratio is not the point, the distance-computation count is.)
+
+**Elkan's algorithm** (Elkan 2003) keeps the result exactly the same as Lloyd's and skips distance computations that the triangle inequality proves unnecessary. Keep, for every point x, an upper bound u(x) on its distance to its assigned center c, and a lower bound l(x, c′) on its distance to every other center c′. Two facts let us skip c′ without computing d(x, c′):
+
+```text
+if u(x) <= d(c, c')/2          then  d(x, c') >= d(c, c') - d(x, c) >= d(c, c') / 2 >= u(x) >= d(x, c)     c' is not closer
+if u(x) <= l(x, c')            then  d(x, c') >= l(x, c') >= u(x) >= d(x, c)                              c' is not closer
+```
+
+After the centers move by δ(c), every bound stays valid if we loosen it by the movement: u(x) grows by δ(c) and each l(x, c′) shrinks by δ(c′). Late in the run, centers move very little, so most points skip nearly all comparisons. The price is memory for the n × k lower bounds. Count the distances:
+
+```python
+X_el, _ = make_blobs(4000, n_features=10, centers=12, cluster_std=2.5, random_state=0)
+init_el = kmeans_plusplus_init(X_el, 12, np.random.default_rng(0))
+c_l, lab_l, n_dist_l, it_l = lloyd_counting(X_el, init_el)
+c_e, lab_e, n_dist_e, it_e = elkan(X_el, init_el)
+print(f"Lloyd:  {it_l} passes, {n_dist_l:,} point-to-center distances")
+print(f"Elkan:  {it_e} passes, {n_dist_e:,} distances ({1 - n_dist_e / n_dist_l:.1%} skipped)")
+print("identical labels:", bool(np.array_equal(lab_l, lab_e)), "| centers agree to 1e-9:", bool(np.allclose(c_l, c_e, atol=1e-9)))
+```
+
+Expected output:
+
+```text
+Lloyd:  15 passes, 720,000 point-to-center distances
+Elkan:  15 passes, 58,486 distances (91.9% skipped)
+identical labels: True | centers agree to 1e-9: True
+```
+
+Same labels, same centers, same number of passes, and about 92% of the distance computations never happen. scikit-learn's `KMeans(algorithm="elkan")` is this algorithm; the default `"lloyd"` is usually faster for small k and few dimensions, where bound bookkeeping costs more than it saves.
+
+### Step 11: color quantization and learning from few labels
+
+Clustering is useful as a step inside other tasks. Two examples.
+
+**Color quantization (image segmentation by color).** An image is a table with a row per pixel and three columns (red, green, blue). k-means on those rows picks k representative colors; replacing every pixel by the nearest one gives an image with only k colors, a form of compression, and it segments the image into regions of similar color. The error falls as k grows, until the palette starts to reproduce the noise:
+
+```python
+from cluster_semisup import make_toy_image, quantize_colors
+
+image = make_toy_image()
+print(f"image {image.shape}, noise variance {0.02 ** 2:.5f}")
+for k in (2, 4, 8, 16, 32):
+    quantized, mse_k = quantize_colors(image, k)
+    print(f"k = {k:2d} colors: mean squared error {mse_k:.5f}  ({len(np.unique(quantized.reshape(-1, 3), axis=0))} distinct colors in the result)")
+```
+
+Expected output:
+
+```text
+image (64, 64, 3), noise variance 0.00040
+k =  2 colors: mean squared error 0.01104  (2 distinct colors in the result)
+k =  4 colors: mean squared error 0.00169  (4 distinct colors in the result)
+k =  8 colors: mean squared error 0.00038  (8 distinct colors in the result)
+k = 16 colors: mean squared error 0.00027  (16 distinct colors in the result)
+k = 32 colors: mean squared error 0.00018  (32 distinct colors in the result)
+```
+
+The picture has four flat regions (sun and two hills, plus a sky that shades smoothly), and the error drops steeply until k reaches about 8. After that it keeps falling below the noise variance of 0.0004 that we added, which means the palette has started to reproduce noise instead of structure. The same elbow logic as Step 3 applies.
+
+**Semi-supervised learning.** Labels are costly, and unlabelled data are plentiful. Suppose we can pay for 50 labels on the 1,258 training digits. Which 50? Random labels will miss some digits and over-sample others. Cluster the images into 50 groups and ask for the label of the *representative* image of each: the one closest to its cluster center. Then use the clustering to spread labels:
+
+- **representative labels only:** train on the 50 labelled representatives;
+- **propagate to the whole cluster:** give every image the label of its cluster's representative (a noisy label for some), and train on all of them;
+- **propagate to the closest 20%:** only the 20% of each cluster nearest its center get the label (they are more likely to share it);
+- **one round of active learning:** after training on the 20% set, find the 50 images the model is least sure about, pay for their true labels, and retrain.
+
+```python
+from sklearn.datasets import load_digits
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from cluster_semisup import closest_fraction, least_confident, representative_indices
+
+Xdg, ydg = load_digits(return_X_y=True)
+Xdg = Xdg / 16
+Xdg_tr, Xdg_te, ydg_tr, ydg_te = train_test_split(Xdg, ydg, test_size=0.3, random_state=0)
+
+def accuracy(X_lab, y_lab):
+    return LogisticRegression(max_iter=2000).fit(X_lab, y_lab).score(Xdg_te, ydg_te)
+
+scores = {name: [] for name in ("50 random labels", "50 representative labels", "propagate to whole cluster",
+                                "propagate to closest 20%", "20% + 50 active labels")}
+for seed in range(10):
+    km = KMeans(50, n_init=3, random_state=seed).fit(Xdg_tr)
+    rep = representative_indices(Xdg_tr, km.cluster_centers_)
+    random_idx = np.random.default_rng(seed).choice(len(Xdg_tr), 50, replace=False)
+    propagated = ydg_tr[rep][km.labels_]                       # each image gets its cluster's representative label
+    keep = closest_fraction(Xdg_tr, km.labels_, km.cluster_centers_, 0.2)
+    model = LogisticRegression(max_iter=2000).fit(Xdg_tr[keep], propagated[keep])
+    ask = least_confident(model.predict_proba(Xdg_tr), 50)
+    scores["50 random labels"].append(accuracy(Xdg_tr[random_idx], ydg_tr[random_idx]))
+    scores["50 representative labels"].append(accuracy(Xdg_tr[rep], ydg_tr[rep]))
+    scores["propagate to whole cluster"].append(accuracy(Xdg_tr, propagated))
+    scores["propagate to closest 20%"].append(accuracy(Xdg_tr[keep], propagated[keep]))
+    scores["20% + 50 active labels"].append(accuracy(np.vstack([Xdg_tr[keep], Xdg_tr[ask]]), np.r_[propagated[keep], ydg_tr[ask]]))
+for name, s in scores.items():
+    print(f"{name:28s} test accuracy {np.mean(s):.3f} ± {np.std(s):.3f}")
+print(f"{'all 1,258 labels':28s} test accuracy {accuracy(Xdg_tr, ydg_tr):.3f}")
+```
+
+Expected output:
+
+```text
+50 random labels             test accuracy 0.777 ± 0.026
+50 representative labels     test accuracy 0.902 ± 0.011
+propagate to whole cluster   test accuracy 0.930 ± 0.009
+propagate to closest 20%     test accuracy 0.923 ± 0.006
+20% + 50 active labels       test accuracy 0.933 ± 0.007
+all 1,258 labels             test accuracy 0.961
+```
+
+Fifty well-chosen labels beat fifty random ones by more than ten points, because the clustering makes sure every region of the data is covered. Spreading each label over its cluster turns 50 training images into 1,258, at the cost of some wrong labels, and lifts accuracy to 0.93. Keeping only the 20% nearest each center reaches 0.92 from 272 images with cleaner labels. One active-learning round (paying for the 50 least-confident images) adds another point, and the fully labelled model reaches 0.96. scikit-learn's `LabelSpreading` is a library alternative: it builds a nearest-neighbour graph and lets the 50 labels flow along its edges.
+
+```python
+from sklearn.semi_supervised import LabelSpreading
+
+km = KMeans(50, n_init=3, random_state=0).fit(Xdg_tr)
+rep = representative_indices(Xdg_tr, km.cluster_centers_)
+partial = np.full(len(Xdg_tr), -1)                             # -1 means unlabelled
+partial[rep] = ydg_tr[rep]
+spread = LabelSpreading(kernel="knn", n_neighbors=7).fit(Xdg_tr, partial)
+print(f"LabelSpreading with the same 50 labels: test accuracy {spread.score(Xdg_te, ydg_te):.3f}")
+```
+
+Expected output:
+
+```text
+LabelSpreading with the same 50 labels: test accuracy 0.972
+```
+
+With the same 50 labels this beats even the logistic regression trained on all labels, because a neighbour graph suits digit images better than a linear boundary does.
+
+### Step 12: spectral clustering and other algorithms
+
+k-means and Ward assume compact blobs; DBSCAN follows density. **Spectral clustering** takes a different route: it builds a similarity graph over the points and cuts it into pieces, so it can separate shapes that are connected paths, such as two interleaved half-moons. The steps (Ng, Jordan and Weiss 2001):
+
+1. Similarity (affinity) W_ij = exp(−γ‖xᵢ − xⱼ‖²), with W_ii = 0.
+2. Degree matrix D = diag(Σⱼ W_ij) and the normalized Laplacian L = I − D^(−1/2) W D^(−1/2).
+3. The eigenvectors of the k smallest eigenvalues of L, as columns; normalize each row to length 1.
+4. Run k-means on those rows.
+
+Why it works: if the graph falls into k disconnected pieces, L has k eigenvalues equal to 0 whose eigenvectors are constant on each piece, so every point of a piece maps to the same point. Weak connections between pieces perturb this only slightly, and k-means separates the mapped clumps easily even when the original shapes were curved.
+
+```python
+from sklearn.cluster import SpectralClustering
+from clustering_scratch import spectral_clustering
+
+Xmoon, ymoon = make_moons(400, noise=0.06, random_state=0)
+ours = spectral_clustering(Xmoon, 2, gamma=30)
+lib = SpectralClustering(2, affinity="rbf", gamma=30, random_state=0).fit_predict(Xmoon)
+km_moon = KMeans(2, n_init=10, random_state=0).fit_predict(Xmoon)
+print(f"spectral (scratch) vs true moons ARI {adjusted_rand_score(ymoon, ours):.3f}")
+print(f"spectral (scratch) vs sklearn   ARI {adjusted_rand_score(lib, ours):.3f}")
+print(f"k-means vs true moons           ARI {adjusted_rand_score(ymoon, km_moon):.3f}")
+```
+
+Expected output:
+
+```text
+spectral (scratch) vs true moons ARI 1.000
+spectral (scratch) vs sklearn   ARI 1.000
+k-means vs true moons           ARI 0.274
+```
+
+Spectral clustering recovers the moons exactly and agrees with scikit-learn; k-means cuts them in half. The costs are an n × n affinity matrix and an eigendecomposition (O(n²) memory and about O(n³) time here), so it suits thousands of points, not millions, and γ must be chosen well. Four other algorithms complete the toolbox. Here is how each does on the same moons:
+
+```python
+from sklearn.cluster import HDBSCAN, AffinityPropagation, Birch, MeanShift
+
+others = {
+    "BIRCH (n_clusters=2)": Birch(n_clusters=2),
+    "mean shift (bandwidth 0.5)": MeanShift(bandwidth=0.5),
+    "affinity propagation": AffinityPropagation(damping=0.9, random_state=0),
+    "HDBSCAN (min size 20)": HDBSCAN(min_cluster_size=20, copy=True),
+}
+for name, algo in others.items():
+    lab = algo.fit_predict(Xmoon)
+    print(f"{name:28s} clusters found {len(set(lab)) - (1 if -1 in lab else 0):2d}   ARI vs true moons {adjusted_rand_score(ymoon, lab):.3f}")
+```
+
+Expected output:
+
+```text
+BIRCH (n_clusters=2)         clusters found  2   ARI vs true moons 0.219
+mean shift (bandwidth 0.5)   clusters found  6   ARI vs true moons 0.286
+affinity propagation         clusters found 14   ARI vs true moons 0.142
+HDBSCAN (min size 20)        clusters found  2   ARI vs true moons 0.985
+```
+
+- **BIRCH** (Zhang et al. 1996) summarizes the data in a tree of small cluster summaries (a CF-tree) in one pass and then clusters the summaries, so it fits huge data in memory limits. Like k-means it assumes round clusters, hence the poor score here.
+- **Mean shift** moves every point uphill toward the nearest density peak (the mode) of a kernel density estimate with a given bandwidth; the number of clusters is the number of modes found. Too small a bandwidth finds many modes, as here.
+- **Affinity propagation** (Frey and Dueck 2007) lets points exchange messages to elect *exemplars*, actual data points that represent the others, so k need not be given; it costs O(n²) and tends to find many small clusters unless tuned.
+- **HDBSCAN** (Campello et al. 2013) extends DBSCAN to clusters of varying density by building a hierarchy over all density levels and keeping the stable clusters, so no single eps is needed. It finds the moons here with only a minimum cluster size, and it is the clustering step in topic modeling pipelines ([12.6](../../12-llms/06-topic-modeling/README.md)).
+
 ## Use it
 
 scikit-learn's `KMeans` runs the same Lloyd iteration. Give it our k-means++ starting centers and `n_init=1` and it must land on the same solution. `AgglomerativeClustering`, SciPy's `linkage` (which returns the full merge tree), `DBSCAN` and `silhouette_score` are the library versions of the other pieces.
@@ -614,6 +843,9 @@ The silhouette prefers k = 2, because two of the three species (versicolor and v
 - Read a dendrogram by fusion height, not by horizontal neighbourhood: neighbours in the drawing can fuse high, and any two branches can be swapped. Centroid linkage can produce inversions (a later merge lower than an earlier one); single, complete, average and Ward cannot (Step 8).
 - Correlation distance (1 − corr) clusters profiles by shape and ignores volume; unscaled variables with large spread dominate Euclidean distance, so standardize (and weight deliberately) before clustering (Step 8).
 - Validate a clustering by subsample stability (adjusted Rand index against the full-data clustering, highest at the true k, though not a proof), watch for outliers that drag centres, and in p ≫ n data cluster a few principal component scores (Step 9).
+- Mini-batch k-means updates centers from random batches with step 1/count and lands within a fraction of a percent of Lloyd's inertia; Elkan's bounds give the identical result with far fewer distance computations.
+- k-means on pixel colors does color quantization; clustering plus a few labels (representative images, propagation, an active-learning round) gets much further than the same number of random labels.
+- Spectral clustering cuts a similarity graph using the smallest eigenvectors of the normalized Laplacian and separates non-convex shapes; BIRCH, mean shift, affinity propagation and HDBSCAN suit large data, mode-seeking, exemplar-based clustering and varying density.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -632,3 +864,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Huang, Z. (1998). Extensions to the k-means algorithm for clustering large data sets with categorical values. *Data Mining and Knowledge Discovery*, 2, 283–304 (k-prototypes).
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 7, sections "Interpreting the Clusters", "Categorical Data and Gower's Distance" and "Problems with Clustering Mixed Data".
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 12.4.2 (hierarchical clustering) and 12.5.4 (a gene-expression clustering lab).
+- Sculley, D. (2010). Web-scale k-means clustering. *Proceedings of the 19th International Conference on World Wide Web*, 1177–1178. https://doi.org/10.1145/1772690.1772862
+- Elkan, C. (2003). Using the triangle inequality to accelerate k-means. *Proceedings of the 20th ICML*, 147–153.
+- Ng, A. Y., Jordan, M. I., Weiss, Y. (2001). On spectral clustering: analysis and an algorithm. *Advances in Neural Information Processing Systems 14*.
+- Zhang, T., Ramakrishnan, R., Livny, M. (1996). BIRCH: an efficient data clustering method for very large databases. *ACM SIGMOD Record*, 25(2), 103–114. https://doi.org/10.1145/235968.233324
+- Frey, B. J., Dueck, D. (2007). Clustering by passing messages between data points. *Science*, 315(5814), 972–976. https://doi.org/10.1126/science.1136800
+- Campello, R. J. G. B., Moulavi, D., Sander, J. (2013). Density-based clustering based on hierarchical density estimates. *PAKDD 2013*, LNCS 7819, 160–172. https://doi.org/10.1007/978-3-642-37456-2_14

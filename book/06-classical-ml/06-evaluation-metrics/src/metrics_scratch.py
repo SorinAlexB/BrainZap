@@ -195,3 +195,29 @@ def regression_report(y_true, y_pred) -> dict[str, float]:
         "RMSE": float(np.sqrt(np.mean(err ** 2))),
         "R2": float(1 - np.sum(err ** 2) / np.sum((y - y.mean()) ** 2)),
     }
+
+
+# ---------- multilabel metrics ----------
+
+def hamming_loss_scratch(Y_true, Y_pred) -> float:
+    """Fraction of individual label slots that are wrong (rows x labels)."""
+    return float(np.mean(np.asarray(Y_true) != np.asarray(Y_pred)))
+
+
+def subset_accuracy(Y_true, Y_pred) -> float:
+    """Fraction of rows where every label is right (exact match of the whole label vector)."""
+    return float(np.mean(np.all(np.asarray(Y_true) == np.asarray(Y_pred), axis=1)))
+
+
+def make_chain_labels(n: int = 2000, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Two labels on 2-D inputs: A = [x1 > 0] and B = [x1 > 0 or x2 > 0].
+
+    A is linearly separable. B alone is not (it is a union of half-planes), but given A
+    it is: B = 1 whenever A = 1, and otherwise B = [x2 > 0]. So a classifier chain that
+    predicts A first can use it to predict B with a linear model.
+    """
+    rng = np.random.default_rng(seed)
+    X = rng.uniform(-1, 1, (n, 2))
+    A = (X[:, 0] > 0).astype(int)
+    B = ((X[:, 0] > 0) | (X[:, 1] > 0)).astype(int)
+    return X, np.column_stack([A, B])

@@ -28,6 +28,18 @@ quiz:
     choices: ["ReLU with Var(w) = 2/n", "tanh with gain 5/3", "sigmoid with gain 1", "GELU with Var(w) = 1/n"]
     answer: 0
     why: "ReLU is positively homogeneous: E[relu(z)^2] = E[z^2]/2 and E[relu'(z)^2] = 1/2 for any scale, so 2/n gives factor 1 in both passes. For tanh the factors depend on the signal level, and no single gain makes both exactly 1."
+  - q: "Which set of conditions does a self-normalizing SELU network need?"
+    choices: ["He-normal weights, batch norm after each layer, standard dropout", "Standardized inputs, LeCun-normal weights, a plain stack of dense layers and alpha dropout if dropout is used", "Any initialization, because SELU normalizes everything by itself", "Zero-mean weights and sigmoid output units"]
+    answer: 1
+    why: "The fixed point at mean 0 and variance 1 comes from the choice of lambda and alpha together with weight variance 1/n_in and standardized inputs. Skip connections, batch norm or ordinary dropout change the moments and break the guarantee."
+  - q: "A PReLU layer has one learnable slope a. For which inputs does a receive gradient?"
+    choices: ["Only inputs z > 0", "Only inputs z <= 0, where the gradient is z times the upstream gradient", "All inputs equally", "None, because a is not differentiable"]
+    answer: 1
+    why: "PReLU is a z for z <= 0 and z otherwise, so its derivative with respect to a is z on the negative side and 0 on the positive side."
+  - q: "How does RReLU behave at evaluation time?"
+    choices: ["It draws a new random slope for every call, as in training", "It uses a fixed slope equal to the mean of the training range", "It behaves like ReLU with slope 0", "It learns the slope on the test set"]
+    answer: 1
+    why: "Like dropout, RReLU randomizes only in training. At test time it uses the average slope so that predictions are deterministic."
 cards:
   - front: "Variance of a pre-activation z = sum_i h_i w_i at initialization"
     back: "Var(z) = n_in * Var(w) * E[h^2], for independent zero-mean weights."

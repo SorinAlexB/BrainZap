@@ -112,3 +112,20 @@ def dqn_loss_by_hand(q_net, target_net, batch, gamma: float) -> torch.Tensor:
         y = r + gamma * (1 - done) * target_net(s2).max(dim=1).values
     q = q_net(s).gather(1, a.unsqueeze(1)).squeeze(1)
     return ((q - y) ** 2).mean()
+
+
+def per_probabilities(td_errors, alpha: float, eps: float = 1e-6):
+    """P(i) = p_i^alpha / sum_k p_k^alpha with p_i = |delta_i| + eps.
+
+    alpha = 0 makes every transition equally likely (uniform replay); alpha = 1 is fully proportional."""
+    p = (np.abs(np.asarray(td_errors, dtype=float)) + eps) ** alpha
+    return p / p.sum()
+
+
+def per_weights(probs, beta: float):
+    """Importance-sampling weights (N * P(i))^(-beta), divided by their maximum.
+
+    beta = 0 gives all ones (no correction); beta = 1 makes P(i) * w_i constant, undoing the prioritisation."""
+    probs = np.asarray(probs, dtype=float)
+    w = (len(probs) * probs) ** (-beta)
+    return w / w.max()

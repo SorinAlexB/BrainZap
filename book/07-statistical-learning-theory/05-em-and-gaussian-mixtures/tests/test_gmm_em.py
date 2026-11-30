@@ -154,3 +154,53 @@ def test_gradients_match_finite_differences_and_vanish_at_fixed_point():
     assert np.abs(grad_means(X, fit.weights, fit.means, fit.covs)).max() < 1e-4
     assert np.abs(grad_covs(X, fit.weights, fit.means, fit.covs)).max() < 1e-4
     assert np.abs(grad_weight_logits(X, fit.weights, fit.means, fit.covs)).max() < 1e-4
+
+
+# ---------- covariance types and anomaly detection ----------
+
+def test_parameter_count_formula_matches_sklearn():
+    from sklearn.mixture import GaussianMixture
+    from gmm_em import make_gmm_anomaly_data, n_parameters
+    X, _ = make_gmm_anomaly_data(300, 0)
+    for K in (1, 3, 5):
+        for ctype in ("full", "tied", "diag", "spherical"):
+            g = GaussianMixture(K, covariance_type=ctype, random_state=0).fit(X)
+            assert n_parameters(K, 2, ctype) == g._n_parameters()
+    assert n_parameters(4, 20, "full") == 3 + 80 + 840
+    assert n_parameters(4, 20, "spherical") == 3 + 80 + 4
+
+
+def test_full_covariance_has_best_bic_on_tilted_clusters():
+    from sklearn.mixture import GaussianMixture
+    from gmm_em import make_gmm_anomaly_data
+    X, _ = make_gmm_anomaly_data(600, 0)
+    bics = {c: GaussianMixture(4, covariance_type=c, n_init=2, random_state=0).fit(X).bic(X)
+            for c in ("full", "tied", "diag", "spherical")}
+    assert min(bics, key=bics.get) == "full"
+
+
+def test_flagged_training_fraction_equals_percentile():
+    from sklearn.mixture import GaussianMixture
+    from gmm_em import make_gmm_anomaly_data
+    X, _ = make_gmm_anomaly_data(1000, 0)
+    s = GaussianMixture(4, random_state=0).fit(X).score_samples(X)
+    for q in (1, 2, 10):
+        assert abs(np.mean(s < np.percentile(s, q)) - q / 100) < 0.002
+
+
+def test_anomalies_get_lower_density_and_contamination_hurts_recall():
+    from sklearn.mixture import GaussianMixture
+    from gmm_em import make_gmm_anomaly_data
+    X_clean, _ = make_gmm_anomaly_data(800, 0, seed=0)
+    X_dirty, _ = make_gmm_anomaly_data(800, 160, seed=0)
+    X_test, odd = make_gmm_anomaly_data(1000, 100, seed=1)
+
+    def recall(Xtr):
+        g = GaussianMixture(4, n_init=3, random_state=0).fit(Xtr)
+        flagged = g.score_samples(X_test) < np.percentile(g.score_samples(Xtr), 2)
+        return (flagged & odd).sum() / odd.sum()
+
+    g = GaussianMixture(4, n_init=3, random_state=0).fit(X_clean)
+    s = g.score_samples(X_test)
+    assert np.median(s[odd]) < np.median(s[~odd]) - 3
+    assert recall(X_clean) > recall(X_dirty) + 0.3

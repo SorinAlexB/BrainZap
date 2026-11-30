@@ -121,3 +121,76 @@ def test_solution_sgd_l2_equals_decay_but_adam_does_not():
 def test_solution_optimal_margin(k, eps):
     assert numeric_optimal_margin(k, eps) == pytest.approx(optimal_margin(k, eps), abs=1e-3)
     assert optimal_margin(k, 0.0) == float("inf")
+
+
+# ---------- MC dropout and max-norm ----------
+
+def test_mc_dropout_with_p_zero_equals_deterministic_output():
+    from torch import nn
+    from regularization_deepnets import mc_predict
+    torch.manual_seed(0)
+    net = nn.Sequential(nn.Linear(6, 8), nn.ReLU(), nn.Dropout(0.0), nn.Linear(8, 3))
+    X = torch.randn(20, 6)
+    mean, std = mc_predict(net, X, T=10)
+    with torch.no_grad():
+        det = torch.softmax(net.eval()(X), dim=1)
+    assert torch.allclose(mean, det, atol=1e-6) and float(std.max()) < 1e-6
+
+
+def test_mc_dropout_is_stochastic_and_helper_leaves_batchnorm_in_eval():
+    from torch import nn
+    from regularization_deepnets import enable_mc_dropout, mc_predict
+    net = nn.Sequential(nn.Linear(6, 8), nn.BatchNorm1d(8), nn.ReLU(), nn.Dropout(0.5), nn.Linear(8, 3))
+    enable_mc_dropout(net)
+    assert net[1].training is False and net[3].training is True and net[0].training is False
+    rm = net[1].running_mean.clone()
+    X = torch.randn(32, 6)
+    mean, std = mc_predict(net, X, T=20)
+    assert torch.equal(net[1].running_mean, rm)                      # BN statistics untouched
+    assert float(std.max()) > 0.01 and torch.allclose(mean.sum(1), torch.ones(32), atol=1e-5)
+    assert net.training is False                                      # mc_predict restores evaluation mode
+
+
+def test_nll_and_ece_hand_cases():
+    from regularization_deepnets import nll, top_label_ece
+    p = torch.tensor([[0.9, 0.1], [0.8, 0.2], [0.3, 0.7], [0.6, 0.4]])
+    y = torch.tensor([0, 1, 1, 1])
+    assert np.isclose(nll(p, y), -np.mean(np.log([0.9, 0.2, 0.7, 0.4])), atol=1e-6)
+    # confidences .9, .8, .7, .6 -> bins (.8,.9], (.7,.8], (.6,.7], (.5,.6]; correct = 1, 0, 1, 0
+    expected = (abs(1 - 0.9) + abs(0 - 0.8) + abs(1 - 0.7) + abs(0 - 0.6)) / 4
+    assert np.isclose(top_label_ece(p, y), expected, atol=1e-6)
+    sure = torch.eye(3)
+    assert top_label_ece(sure, torch.arange(3)) == 0.0
+
+
+def test_max_norm_clips_large_rows_and_leaves_small_rows_alone():
+    from torch import nn
+    from regularization_deepnets import apply_max_norm, max_norm_scratch
+    rng = np.random.default_rng(0)
+    W = rng.normal(size=(7, 5)) * np.array([[0.05], [1], [2], [3], [0.1], [5], [0.2]])
+    out = max_norm_scratch(W, 1.0)
+    norms, before = np.linalg.norm(out, axis=1), np.linalg.norm(W, axis=1)
+    assert np.all(norms <= 1.0 + 1e-6)
+    small = before <= 1.0
+    assert np.array_equal(out[small], W[small])
+    assert np.allclose(np.linalg.norm(out[~small], axis=1), 1.0)
+    # direction is preserved
+    assert np.allclose(out[~small] / norms[~small, None], W[~small] / before[~small, None])
+    lin = nn.Linear(5, 7)
+    lin.weight.data = torch.tensor(W, dtype=torch.float32)
+    apply_max_norm(nn.Sequential(lin), 1.0)
+    assert lin.weight.norm(dim=1).max() <= 1.0 + 1e-6
+    assert np.allclose(lin.weight.detach().numpy(), out, atol=1e-5)
+    # a step of SGD followed by the projection keeps every norm within r
+    lin.zero_grad()
+    (lin(torch.randn(4, 5)) ** 2).sum().backward()
+    torch.optim.SGD(lin.parameters(), lr=10.0).step()
+    apply_max_norm(nn.Sequential(lin), 1.0)
+    assert lin.weight.norm(dim=1).max() <= 1.0 + 1e-6
+
+
+def test_max_norm_rescues_high_learning_rate_run():
+    from regularization_deepnets import train_max_norm
+    loss0, acc0, big0 = train_max_norm(lr=0.2, r=None, seed=0)
+    loss1, acc1, big1 = train_max_norm(lr=0.2, r=1.0, seed=0)
+    assert big1 <= 1.0 + 1e-5 < big0 and loss1 < loss0 and acc1 > acc0

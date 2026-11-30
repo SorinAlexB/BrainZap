@@ -3,9 +3,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.impute import SimpleImputer
+from sklearn.impute import KNNImputer, SimpleImputer
 
-from data_cleaning import (COUNTRY_MAP, MedianImputer, clean_customers, iqr_bounds, is_missing_token,
+from data_cleaning import (COUNTRY_MAP, knn_impute, nan_euclidean, MedianImputer, clean_customers, iqr_bounds, is_missing_token,
                            make_customers, modified_z, normalize_text, parse_bool, parse_date,
                            parse_money, standardize)
 from data_cleaning_solutions import (group_median_impute, missingness_report, parse_european_number,
@@ -116,3 +116,21 @@ def test_group_median_impute():
     res = simulate_mar()
     assert abs(res["group_median_fill"] - res["true_mean"]) < 300
     assert res["true_mean"] - res["overall_median_fill"] > 3_000
+
+
+def test_knn_impute_matches_sklearn():
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(60, 4))
+    X[:, 1] += X[:, 0]
+    X[rng.random(X.shape) < 0.15] = np.nan
+    X[np.isnan(X).all(axis=1)] = 0.0
+    for k in (1, 3, 5):
+        assert np.allclose(knn_impute(X, k), KNNImputer(n_neighbors=k).fit_transform(X), atol=1e-12)
+
+
+def test_nan_euclidean_scales_by_shared_columns():
+    a = np.array([1.0, np.nan, 3.0, 4.0])
+    b = np.array([2.0, 5.0, np.nan, 6.0])
+    # shared columns 0 and 3: squared diffs 1 and 4; scale 4 / 2
+    assert np.isclose(nan_euclidean(a, b), np.sqrt(4 / 2 * 5))
+    assert np.isnan(nan_euclidean(np.array([1.0, np.nan]), np.array([np.nan, 2.0])))

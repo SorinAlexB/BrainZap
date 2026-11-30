@@ -32,6 +32,19 @@ quiz:
     choices: ["All train the whole language model from scratch", "All replace the vision encoder with a learned one", "All remove the need for text input entirely", "All are small trainable adapters between image features and the language model"]
     answer: 3
     why: "They connect a vision encoder and a language model that are typically pretrained and mostly frozen; the adapter is the part trained first."
+  - q: "A Perceiver has M latents and reads N inputs. How do the cost of its input cross-attention and its output size depend on N?"
+    choices: ["Quadratic in N, output size N", "Linear in N, output size independent of N", "Independent of N, output size N", "Linear in N, output size N"]
+    answer: 1
+    why: "Each of the M latents attends to the N inputs, so the cross-attention products cost M * N (times the width), linear in N. The output is the M latent vectors whatever N is. The self-attention among latents does not depend on N at all."
+  - q: "In Perceiver IO, how many outputs can the model produce?"
+    choices: ["Exactly M, one per latent", "Exactly N, one per input", "Any number: one per output query that cross-attends to the latents", "Only one, a class label"]
+    answer: 2
+    why: "The decoder takes a set of output queries, one per desired output, and each reads the latent array by cross-attention, so the number of outputs is the number of queries."
+  - q: "Which description fits ViLBERT?"
+    choices: ["A single stream over concatenated image and text tokens", "Two streams (image and text) joined by co-attention layers where each side's queries attend to the other side", "A text decoder fed one image embedding as a prefix", "A diffusion model conditioned on CLIP"]
+    answer: 1
+    why: "ViLBERT keeps separate Transformers for regions and words and exchanges information only in co-attentional layers, in which keys and values come from the other modality. A prefix of image tokens is the LLaVA recipe, and a single stream is VideoBERT's."
+
 cards:
   - front: "Why does a linear model on concatenated features fail at 'do these agree?'"
     back: "It computes w.x + v.y, a sum of a function of x and a function of y, so it cannot represent interactions. Add an outer product, MLP or attention."
