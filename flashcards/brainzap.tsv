@@ -162,6 +162,8 @@ Cost of multiplying (m×k)(k×n)	m·k·n multiply-adds.	brainzap::02-math-founda
 (AB)ᵀ	BᵀAᵀ	brainzap::02-math-foundations::03-matrices-and-linear-maps
 Meaning of det of a 2×2 matrix	ad − bc: the signed factor by which the map scales area; 0 means the plane is squashed.	brainzap::02-math-foundations::03-matrices-and-linear-maps
 2D rotation by θ	[[cos θ, −sin θ], [sin θ, cos θ]]	brainzap::02-math-foundations::03-matrices-and-linear-maps
+Special orthogonal group SO(n)	The n×n matrices with RᵀR = I and det R = +1: the rotations of ℝⁿ.	brainzap::02-math-foundations::03-matrices-and-linear-maps
+Givens rotation R_ij(θ)	Identity except a 2×2 rotation by θ in rows and columns i, j; it rotates one coordinate plane and is used to zero matrix entries.	brainzap::02-math-foundations::03-matrices-and-linear-maps
 Three row operations that keep the solutions of Ax = b	Swap two rows; multiply a row by a nonzero number; add a multiple of one row to another.	brainzap::02-math-foundations::04-linear-systems-and-inverses
 Partial pivoting	At step k, swap up the row with the largest |entry| in column k, so |multipliers| ≤ 1.	brainzap::02-math-foundations::04-linear-systems-and-inverses
 PA = LU	Elimination with row swaps P: L holds the multipliers (unit lower triangular), U the eliminated upper-triangular matrix.	brainzap::02-math-foundations::04-linear-systems-and-inverses
@@ -169,6 +171,8 @@ Cost of LU vs. each extra solve	About (2/3)n³ operations to factor; about 2n² 
 Inverse of [[a, b], [c, d]]	(1/(ad − bc)) [[d, −b], [−c, a]], when ad − bc ≠ 0.	brainzap::02-math-foundations::04-linear-systems-and-inverses
 det A from elimination	(−1)^(row swaps) × product of the pivots.	brainzap::02-math-foundations::04-linear-systems-and-inverses
 (AB)⁻¹	B⁻¹A⁻¹	brainzap::02-math-foundations::04-linear-systems-and-inverses
+Convergence of x_{k+1} = Cx_k + d	Converges from every start iff the spectral radius ρ(C) < 1; the error satisfies e_{k+1} = C e_k.	brainzap::02-math-foundations::04-linear-systems-and-inverses
+Jacobi vs Gauss-Seidel splitting	Jacobi: M = diagonal of A (updates use the old vector). Gauss-Seidel: M = lower triangle of A (updates use new values immediately). Strict diagonal dominance guarantees convergence of both.	brainzap::02-math-foundations::04-linear-systems-and-inverses
 Subspace test (three checks)	Contains 0; closed under addition; closed under scalar multiplication.	brainzap::02-math-foundations::05-vector-spaces-basis-rank
 Linear independence	c₁v₁ + … + cₖvₖ = 0 only when every cᵢ = 0.	brainzap::02-math-foundations::05-vector-spaces-basis-rank
 Basis and dimension	A basis is an independent spanning list; every basis has the same length, the dimension.	brainzap::02-math-foundations::05-vector-spaces-basis-rank
@@ -176,6 +180,9 @@ Rank–nullity theorem	rank(A) + dim N(A) = number of columns of A.	brainzap::02
 All solutions of Ax = b	x_p + n for one particular solution x_p and any n in the null space N(A).	brainzap::02-math-foundations::05-vector-spaces-basis-rank
 rank(XᵀX)	Equals rank(X), because XᵀXv = 0 implies ‖Xv‖² = 0.	brainzap::02-math-foundations::05-vector-spaces-basis-rank
 Row rank vs. column rank	Always equal: rank(Aᵀ) = rank(A) ≤ min(m, n).	brainzap::02-math-foundations::05-vector-spaces-basis-rank
+Group axioms	Closure, associativity, a neutral element, and an inverse for every element; Abelian if the operation also commutes.	brainzap::02-math-foundations::05-vector-spaces-basis-rank
+Affine subspace	L = x₀ + U: a subspace U (direction space) shifted by a support point x₀. The solutions of Ax = b form x_p + N(A).	brainzap::02-math-foundations::05-vector-spaces-basis-rank
+Minus-1 trick	Pad the RREF to n×n by inserting a row with −1 on the diagonal for each free column; the columns holding a −1 are a null-space basis.	brainzap::02-math-foundations::05-vector-spaces-basis-rank
 Three axioms of a norm	‖x‖ ≥ 0 with equality only at 0; ‖cx‖ = |c|‖x‖; ‖x + y‖ ≤ ‖x‖ + ‖y‖.	brainzap::02-math-foundations::06-norms-inner-products-projections
 Cauchy–Schwarz inequality	|⟨x, y⟩| ≤ ‖x‖‖y‖, equality iff x and y are parallel.	brainzap::02-math-foundations::06-norms-inner-products-projections
 Projection of x onto the line through a	p = (aᵀx / aᵀa) a; the error x − p is orthogonal to a.	brainzap::02-math-foundations::06-norms-inner-products-projections
@@ -183,6 +190,12 @@ Normal equations	AᵀA x̂ = Aᵀb: the error b − Ax̂ is orthogonal to every 
 Projection matrix onto col(A)	P = A(AᵀA)⁻¹Aᵀ = QQᵀ; P² = P, Pᵀ = P.	brainzap::02-math-foundations::06-norms-inner-products-projections
 Orthogonal matrix Q	QᵀQ = I, so Q⁻¹ = Qᵀ; it preserves lengths and angles.	brainzap::02-math-foundations::06-norms-inner-products-projections
 Least squares with QR	A = QR, then solve R x̂ = Qᵀb by back substitution.	brainzap::02-math-foundations::06-norms-inner-products-projections
+Gram matrix of a basis	Aᵢⱼ = ⟨bᵢ, bⱼ⟩. It is symmetric positive definite, and ⟨x, y⟩ = x̂ᵀAŷ in coordinates.	brainzap::02-math-foundations::06-norms-inner-products-projections
+Parallelogram law	‖x+y‖² + ‖x−y‖² = 2‖x‖² + 2‖y‖²; holds exactly for norms induced by an inner product (ℓ₁ fails it).	brainzap::02-math-foundations::06-norms-inner-products-projections
+Orthogonal complement U⊥	All vectors orthogonal to every vector of U; dim U + dim U⊥ = D, and N(A) = row space of A's complement.	brainzap::02-math-foundations::06-norms-inner-products-projections
+Inner product of functions	⟨u, v⟩ = ∫ u(x) v(x) dx on [a, b]; sines and cosines of different frequencies are orthogonal on [−π, π].	brainzap::02-math-foundations::06-norms-inner-products-projections
+Projection onto an affine subspace x₀ + U	π(x) = x₀ + π_U(x − x₀).	brainzap::02-math-foundations::06-norms-inner-products-projections
+Distance from x to {wᵀz + b = 0}	|wᵀx + b| / ‖w‖.	brainzap::02-math-foundations::06-norms-inner-products-projections
 Eigenvector and eigenvalue	Av = λv with v ≠ 0: A only stretches (or flips) v, by the factor λ.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
 Characteristic polynomial	det(A − λI) = 0; for 2×2, λ² − tr(A)λ + det(A) = 0.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
 Sum and product of eigenvalues	Sum = trace, product = determinant.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
@@ -191,6 +204,11 @@ Spectral theorem	Real symmetric A = QΛQᵀ with real eigenvalues and orthonorma
 Power iteration convergence rate	Error shrinks by about |λ₂/λ₁| per step.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
 Rayleigh quotient	xᵀAx/xᵀx; for symmetric A it lies in [λ_min, λ_max] and equals λ at an eigenvector.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
 Positive semidefinite	Symmetric with xᵀAx ≥ 0 for all x, equivalently all eigenvalues ≥ 0.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
+det and trace in terms of eigenvalues	det A = product of the eigenvalues, tr A = their sum, in any dimension.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
+det(cA) for an n×n matrix	cⁿ det A.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
+Eigenspace E_λ	N(A − λI): the zero vector plus all eigenvectors of λ.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
+Algebraic vs geometric multiplicity	Root multiplicity in the characteristic polynomial vs dim E_λ; 1 ≤ geometric ≤ algebraic, and A is diagonalizable iff they agree for every λ.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
+QR algorithm	Iterate A_k = Q_k R_k, A_{k+1} = R_k Q_k: each iterate is similar to A and the sequence tends to a triangular matrix with the eigenvalues on its diagonal.	brainzap::02-math-foundations::07-eigenvalues-and-eigenvectors
 Singular value decomposition	A = UΣVᵀ with U and V orthogonal and Σ diagonal with σ₁ ≥ σ₂ ≥ ... ≥ 0. Every real matrix has one.	brainzap::02-math-foundations::08-singular-value-decomposition
 Geometric meaning of A = UΣVᵀ	Rotate or reflect (Vᵀ), stretch axis i by σᵢ (Σ), rotate or reflect again (U). The unit sphere maps to an ellipsoid with half-axes σᵢ.	brainzap::02-math-foundations::08-singular-value-decomposition
 Relation between A vᵢ and uᵢ	A vᵢ = σᵢ uᵢ.	brainzap::02-math-foundations::08-singular-value-decomposition
@@ -199,6 +217,9 @@ Spectral norm and Frobenius norm in terms of singular values	‖A‖₂ = σ₁.
 Eckart-Young theorem	Truncating the SVD to k terms gives the best rank-k approximation in the spectral and Frobenius norms; spectral error σₖ₊₁.	brainzap::02-math-foundations::08-singular-value-decomposition
 Moore-Penrose pseudo-inverse	A⁺ = VΣ⁺Uᵀ, inverting the nonzero singular values. A⁺b is the minimum-norm least-squares solution.	brainzap::02-math-foundations::08-singular-value-decomposition
 Condition number from the SVD	κ(A) = σₘₐₓ / σₘᵢₙ; κ(AᵀA) = κ(A)².	brainzap::02-math-foundations::08-singular-value-decomposition
+EVD vs SVD in one line	EVD: square non-defective matrices, one basis, any-sign eigenvalues. SVD: every matrix, two orthogonal bases, nonnegative singular values.	brainzap::02-math-foundations::08-singular-value-decomposition
+Normal matrix	AᵀA = AAᵀ; exactly the matrices with an orthonormal eigenbasis over ℂ. Symmetric and orthogonal matrices are normal.	brainzap::02-math-foundations::08-singular-value-decomposition
+Singular values of a symmetric matrix	The absolute values of its eigenvalues; for SPD matrices the SVD and eigendecomposition coincide.	brainzap::02-math-foundations::08-singular-value-decomposition
 Definition of the derivative f'(x)	lim as h → 0 of [f(x + h) − f(x)] / h, when the limit exists: the slope of the tangent line.	brainzap::02-math-foundations::09-derivatives
 Linear approximation from the derivative	f(x + h) is about f(x) + f'(x) h for small h.	brainzap::02-math-foundations::09-derivatives
 Product rule	(f g)' = f' g + f g'.	brainzap::02-math-foundations::09-derivatives
@@ -230,6 +251,10 @@ Gradient of ‖Ax − b‖²	2 Aᵀ (Ax − b); zero gives the normal equations 
 Gradient of aᵀX b with respect to X	a bᵀ	brainzap::02-math-foundations::12-matrix-calculus
 Gradient of log|det X|	X⁻ᵀ (X⁻¹ for symmetric X).	brainzap::02-math-foundations::12-matrix-calculus
 Linear layer Y = XWᵀ + b backward pass	dX = G W, dW = GᵀX, db = column sums of G, where G = dL/dY.	brainzap::02-math-foundations::12-matrix-calculus
+Derivative of F(X) with matrix output and matrix input	A tensor of shape (output shape)+(input shape) with entries ∂Fᵢⱼ/∂Xₖₗ; flattened, an mn×pq Jacobian.	brainzap::02-math-foundations::12-matrix-calculus
+∂(Ax)ᵢ/∂Aⱼₖ	δᵢⱼ xₖ (flattened row-major: I ⊗ xᵀ).	brainzap::02-math-foundations::12-matrix-calculus
+Gradient of (x − As)ᵀW(x − As), W symmetric	−2 AᵀW(x − As) in the same-shape layout; as a row it is −2(x − As)ᵀWA.	brainzap::02-math-foundations::12-matrix-calculus
+d det X	det X · tr(X⁻¹ dX), so ∇ det X = det X · X⁻ᵀ.	brainzap::02-math-foundations::12-matrix-calculus
 Taylor polynomial of degree n around a	Tₙ(x) = sumₖ₌₀ⁿ f^(k)(a) (x − a)ᵏ / k!	brainzap::02-math-foundations::13-taylor-series-and-approximation
 Lagrange remainder	f(x) − Tₙ(x) = f^(n+1)(ξ) (x − a)^(n+1) / (n+1)! for some ξ between a and x.	brainzap::02-math-foundations::13-taylor-series-and-approximation
 Second-order Taylor model in several variables	f(x + h) ~ f(x) + grad f(x)ᵀh + 0.5 hᵀH(x) h	brainzap::02-math-foundations::13-taylor-series-and-approximation
@@ -237,6 +262,8 @@ L-smooth function	Its gradient changes slowly: for twice-differentiable f, every
 Descent lemma	For L-smooth f: f(x - η grad f) ≤ f(x) - η (1 - L η / 2) |grad f|².	brainzap::02-math-foundations::13-taylor-series-and-approximation
 Newton step	h = -H⁻¹ grad f, the minimizer of the quadratic Taylor model.	brainzap::02-math-foundations::13-taylor-series-and-approximation
 Series of log(1 + x) and where it converges	x − x²/2 + x³/3 - ...; converges for -1 < x ≤ 1.	brainzap::02-math-foundations::13-taylor-series-and-approximation
+k-th derivative tensor D^k f(x)	An array with k indices (n^k entries) of partial derivatives ∂ᵏf/∂xᵢ₁…∂xᵢₖ; D¹ is the gradient, D² the Hessian.	brainzap::02-math-foundations::13-taylor-series-and-approximation
+Multivariate Taylor series	f(x₀ + δ) = Σₖ D^k f(x₀)[δᵏ]/k!, where [δᵏ] means contracting the tensor with δ in every index.	brainzap::02-math-foundations::13-taylor-series-and-approximation
 Riemann sum	sum of f(cᵢ) * h over n pieces of width h; the integral is its limit as n → infinity.	brainzap::02-math-foundations::14-integrals
 Fundamental theorem of calculus (two parts)	d/dx integralₐˣ f = f(x); integralₐᵇ f = F(b) − F(a) for any antiderivative F.	brainzap::02-math-foundations::14-integrals
 Error rates: one-sided Riemann, midpoint, trapezoid, Simpson	O(1/n), O(1/n²), O(1/n²), O(1/n⁴) for smooth functions.	brainzap::02-math-foundations::14-integrals
@@ -251,6 +278,8 @@ Best fixed learning rate and its rate	η = 2/(μ + L); error factor (κ - 1)/(κ
 Heavy-ball momentum	v ← β v - η grad f(x); x ← x + v.	brainzap::02-math-foundations::15-gradient-descent
 Tuned heavy-ball rate on a quadratic	About (√(κ) - 1)/(√(κ) + 1) per step, versus (κ - 1)/(κ + 1) for GD.	brainzap::02-math-foundations::15-gradient-descent
 Why standardize features before gradient descent	It makes the Hessian XᵀX better conditioned (smaller κ), so GD needs far fewer steps.	brainzap::02-math-foundations::15-gradient-descent
+Bold driver step-size rule	After an accepted step (loss did not rise) multiply η by about 1.1; after a rejected step undo it and halve η. Accepted losses never increase.	brainzap::02-math-foundations::15-gradient-descent
+Preconditioned gradient descent	x ← x − ηP⁻¹∇f(x). On a quadratic the speed is set by κ(P⁻¹A); P = diag(A) is the Jacobi choice and P = A is Newton's method.	brainzap::02-math-foundations::15-gradient-descent
 Definition of a convex function	f(t x + (1 - t) y) ≤ t f(x) + (1 - t) f(y) for all x, y in the domain and t in [0, 1].	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
 Second-order test for convexity	f twice differentiable on a convex set is convex iff its Hessian is positive semidefinite everywhere.	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
 Why convexity matters for optimization	Every local minimum is global; any stationary point is a global minimizer.	brainzap::02-math-foundations::16-convexity-and-constrained-optimization
@@ -267,6 +296,19 @@ Binary cross-entropy from a logit	softplus(z) − y z, which is what BCEWithLogi
 Catastrophic cancellation	Subtracting nearly equal numbers cancels their correct leading digits, leaving mostly rounding error. Fix by rewriting the formula (two-pass variance, 1 - cos x = 2 sin²(x/2)).	brainzap::02-math-foundations::17-numerical-stability
 Condition number and lost digits	κ(A) = σₘₐₓ / σₘᵢₙ; a linear solve loses roughly log10(κ) significant digits.	brainzap::02-math-foundations::17-numerical-stability
 Ill-conditioned problem vs unstable algorithm	Ill-conditioned: the problem itself amplifies input errors (large κ). Unstable: the algorithm loses more accuracy than the conditioning forces.	brainzap::02-math-foundations::17-numerical-stability
+Isomorphism, endomorphism, automorphism	Linear bijection; linear map V → V; bijective linear map V → V.	brainzap::02-math-foundations::18-linear-maps-and-change-of-basis
+dim V = dim W (finite-dimensional)	V and W are isomorphic exactly when their dimensions are equal.	brainzap::02-math-foundations::18-linear-maps-and-change-of-basis
+Transformation matrix of Φ in bases (B, C)	Column j holds the C-coordinates of Φ(b_j).	brainzap::02-math-foundations::18-linear-maps-and-change-of-basis
+Basis-change theorem	Ã = T⁻¹ A S, where S converts new domain coordinates to old and T new codomain coordinates to old.	brainzap::02-math-foundations::18-linear-maps-and-change-of-basis
+Similar matrices	Ã = S⁻¹ A S: the same endomorphism in two bases. They share det, trace, characteristic polynomial, eigenvalues and rank.	brainzap::02-math-foundations::18-linear-maps-and-change-of-basis
+Composition of affine maps	(A₂, b₂) after (A₁, b₁) is x ↦ (A₂A₁)x + (A₂b₁ + b₂).	brainzap::02-math-foundations::18-linear-maps-and-change-of-basis
+Weak duality	d* ≤ p*: the best dual value never exceeds the primal optimum, for every problem. It follows from max min ≤ min max.	brainzap::02-math-foundations::19-lp-qp-and-convex-duality
+Dual of min cᵀx s.t. Ax ≤ b	max −bᵀλ s.t. Aᵀλ = −c, λ ≥ 0. Strong duality holds when the primal has an optimum.	brainzap::02-math-foundations::19-lp-qp-and-convex-duality
+Complementary slackness	λᵢ(aᵢᵀx − bᵢ) = 0: a positive multiplier means its constraint is tight.	brainzap::02-math-foundations::19-lp-qp-and-convex-duality
+Dual of a QP with Q ≻ 0	max over λ ≥ 0 of −½(c + Aᵀλ)ᵀQ⁻¹(c + Aᵀλ) − bᵀλ; primal x = −Q⁻¹(c + Aᵀλ).	brainzap::02-math-foundations::19-lp-qp-and-convex-duality
+Convex conjugate	f*(s) = sup_x (sᵀx − f(x)); always convex. Fenchel–Young: f(x) + f*(s) ≥ sᵀx.	brainzap::02-math-foundations::19-lp-qp-and-convex-duality
+Conjugate of negative entropy on the simplex	Log-sum-exp: f*(s) = log Σ exp(sᵢ), attained at x = softmax(s).	brainzap::02-math-foundations::19-lp-qp-and-convex-duality
+Kernel form of ridge regression	w = Xᵀ(λI + XXᵀ)⁻¹y, from the Fenchel dual: it needs the n×n Gram matrix XXᵀ.	brainzap::02-math-foundations::19-lp-qp-and-convex-duality
 Kolmogorov's three axioms	P(A) >= 0; P(Omega) = 1; P of a union of pairwise disjoint events equals the sum of their probabilities.	brainzap::03-probability-and-statistics::01-probability-basics
 Inclusion-exclusion for two events	P(A or B) = P(A) + P(B) - P(A and B).	brainzap::03-probability-and-statistics::01-probability-basics
 Union bound	P(A1 or ... or An) <= P(A1) + ... + P(An), for any events.	brainzap::03-probability-and-statistics::01-probability-basics
@@ -275,6 +317,9 @@ Standard error of a Monte Carlo probability estimate from n runs	sqrt(p(1 - p) /
 C(n, k)	n! / (k! (n - k)!): the number of k-element subsets of n items (order does not matter).	brainzap::03-probability-and-statistics::01-probability-basics
 Smallest group with P(shared birthday) > 1/2 (365 equally likely days)	23 people, P = 0.5073.	brainzap::03-probability-and-statistics::01-probability-basics
 Birthday bound for N equally likely IDs	A collision becomes more likely than not at about sqrt(2 ln 2 N), roughly 1.18 sqrt(N) items.	brainzap::03-probability-and-statistics::01-probability-basics
+Event space (σ-algebra)	A family of subsets of Ω containing Ω, closed under complement and countable union.	brainzap::03-probability-and-statistics::01-probability-basics
+Law of a random variable X	P_X(S) = P(X⁻¹(S)): the probability of the outcomes that X sends into S (a pushforward of P).	brainzap::03-probability-and-statistics::01-probability-basics
+Uncertainty in the data vs in the parameters	Noise in the data stays with more data; uncertainty in learned parameters shrinks as data grows.	brainzap::03-probability-and-statistics::01-probability-basics
 Definition of P(A | B)	P(A and B) / P(B), for P(B) > 0.	brainzap::03-probability-and-statistics::02-conditional-probability-and-bayes
 Law of total probability	P(E) = sum_i P(E | H_i) P(H_i) for a partition H_1..H_n.	brainzap::03-probability-and-statistics::02-conditional-probability-and-bayes
 Bayes' rule	P(H | E) = P(E | H) P(H) / P(E): posterior = likelihood x prior / evidence.	brainzap::03-probability-and-statistics::02-conditional-probability-and-bayes
@@ -291,6 +336,10 @@ Quantile function of Exponential(rate lambda)	F^{-1}(u) = -ln(1 - u) / lambda.	b
 Empirical CDF	F_n(x) = (number of data points <= x) / n.	brainzap::03-probability-and-statistics::03-random-variables
 DKW inequality	P(sup |F_n - F| > eps) <= 2 exp(-2 n eps^2); 95% band half-width sqrt(ln 40 / (2n)).	brainzap::03-probability-and-statistics::03-random-variables
 Independence of two random variables	p(x, y) = p(x) p(y) for every pair of values (densities for continuous variables).	brainzap::03-probability-and-statistics::03-random-variables
+Probability integral transform	If X has continuous CDF F, then F(X) ~ Uniform(0, 1).	brainzap::03-probability-and-statistics::03-random-variables
+Density of Y = g(X), g monotone	f_Y(y) = f_X(g⁻¹(y)) |d g⁻¹/dy|.	brainzap::03-probability-and-statistics::03-random-variables
+Multivariate change of variables	f_Y(y) = f_X(g⁻¹(y)) |det J_{g⁻¹}(y)|.	brainzap::03-probability-and-statistics::03-random-variables
+Linear map of a Gaussian	X ~ N(μ, Σ), Y = AX + b ⇒ Y ~ N(Aμ + b, AΣAᵀ).	brainzap::03-probability-and-statistics::03-random-variables
 Linearity of expectation	E[aX + bY] = a E[X] + b E[Y] for any random variables, independent or not.	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
 Variance shortcut	Var[X] = E[X^2] - (E[X])^2 (exact in math, numerically fragile in floating point).	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
 Var[aX + b]	a^2 Var[X].	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
@@ -299,6 +348,10 @@ Covariance matrix of a random vector	Sigma = E[(x - mu)(x - mu)^T]; symmetric, p
 Cov[Ax + b]	A Sigma A^T.	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
 Bessel's correction	Divide the sum of squared deviations from the sample mean by n - 1 to get an unbiased variance estimate; dividing by n has expectation (n-1)/n sigma^2.	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
 Independent vs uncorrelated	Independent implies uncorrelated (Cov = 0); uncorrelated does not imply independent.	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
+Variance from pairwise differences	Var = (1/(2N²)) Σᵢⱼ (xᵢ − xⱼ)²: half the mean squared distance between two draws.	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
+Covariance as an inner product	⟨X, Y⟩ = Cov[X, Y] on centred variables: sd = length, corr = cos θ, uncorrelated = orthogonal.	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
+Cov[x, Ax + b]	ΣAᵀ, where Σ = Cov[x].	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
+Law of total variance	Var[X] = E[Var[X|Z]] + Var[E[X|Z]]: within-group plus between-group variance.	brainzap::03-probability-and-statistics::04-expectation-variance-covariance
 Binomial(n, p): mean and variance	Mean np, variance np(1 - p).	brainzap::03-probability-and-statistics::05-common-distributions
 Poisson(lambda): mean and variance	Both equal lambda.	brainzap::03-probability-and-statistics::05-common-distributions
 Exponential(rate lambda): mean, variance, survival function	Mean 1/lambda, variance 1/lambda^2, P(X > t) = e^(-lambda t).	brainzap::03-probability-and-statistics::05-common-distributions
@@ -315,6 +368,9 @@ Gaussian conditional covariance	Sigma_a|b = Sigma_aa - Sigma_ab Sigma_bb^{-1} Si
 Gaussian marginal	x_a ~ N(mu_a, Sigma_aa): drop the other rows and columns.	brainzap::03-probability-and-statistics::06-multivariate-gaussian
 Linear transform of a Gaussian	A x + b ~ N(A mu + b, A Sigma A^T).	brainzap::03-probability-and-statistics::06-multivariate-gaussian
 log det Sigma from the Cholesky factor	2 * sum_i log L_ii.	brainzap::03-probability-and-statistics::06-multivariate-gaussian
+Product of two Gaussian densities in x	N(x|a,A)·N(x|b,B) = N(a|b,A+B)·N(x|c,C), with C = (A⁻¹+B⁻¹)⁻¹ and c = C(A⁻¹a + B⁻¹b): precision-weighted fusion.	brainzap::03-probability-and-statistics::06-multivariate-gaussian
+Mean and variance of a two-component Gaussian mixture	Mean αμ₁+(1−α)μ₂; variance = average within-component variance + variance of the component means. The mixture is not Gaussian.	brainzap::03-probability-and-statistics::06-multivariate-gaussian
+Covariance of A⁺y when y has covariance σ²I	σ²(AᵀA)⁻¹ for tall full-column-rank A.	brainzap::03-probability-and-statistics::06-multivariate-gaussian
 Markov's inequality	For X >= 0 and a > 0: P(X >= a) <= E[X]/a.	brainzap::03-probability-and-statistics::07-lln-and-clt
 Chebyshev's inequality	P(|X - mu| >= k sigma) <= 1/k^2 for any distribution with finite variance.	brainzap::03-probability-and-statistics::07-lln-and-clt
 Weak law of large numbers (via Chebyshev)	P(|mean_n - mu| >= eps) <= sigma^2/(n eps^2) -> 0.	brainzap::03-probability-and-statistics::07-lln-and-clt
@@ -371,6 +427,9 @@ Credible interval vs confidence interval	Credible: holds 95% posterior probabili
 HPD interval	Highest posterior density interval: the narrowest interval containing the stated posterior probability.	brainzap::03-probability-and-statistics::13-bayesian-inference
 Grid approximation recipe	Evaluate log prior + log likelihood on a grid, subtract the max, exponentiate, divide by the sum. Marginalize by summing over an axis.	brainzap::03-probability-and-statistics::13-bayesian-inference
 Gamma-Poisson conjugacy	Gamma(alpha, beta) prior on a Poisson rate + counts x_1..x_n -> Gamma(alpha + sum x, beta + n).	brainzap::03-probability-and-statistics::13-bayesian-inference
+Bayes factor	BF₁₀ = p(D | M₁) / p(D | M₀); posterior odds = BF₁₀ times prior odds. Report the number, not only a verbal label.	brainzap::03-probability-and-statistics::13-bayesian-inference
+Evidence as Occam's razor	A flexible model spreads its probability over many datasets, so it gives each a small share; no explicit penalty is needed.	brainzap::03-probability-and-statistics::13-bayesian-inference
+Laplace approximation	Expand the log of prior times likelihood to second order at the mode: a Gaussian with covariance H⁻¹, giving log p(D) ≈ log p(D | θ̂) + log p(θ̂) + (d/2) log 2π − ½ log |H|.	brainzap::03-probability-and-statistics::13-bayesian-inference
 Entropy H(p)	-sum p(x) log p(x): average surprisal; minimum average code length; max log K for uniform.	brainzap::03-probability-and-statistics::14-information-theory
 Cross-entropy H(p, q)	-sum p(x) log q(x): average code length when data come from p but the code is built for q. Always >= H(p).	brainzap::03-probability-and-statistics::14-information-theory
 KL divergence	KL(p||q) = sum p log(p/q) = H(p, q) - H(p) >= 0; zero iff p = q; asymmetric; infinite if q = 0 where p > 0.	brainzap::03-probability-and-statistics::14-information-theory
@@ -387,6 +446,12 @@ Backdoor adjustment formula	P(Y=y | do(T=t)) = sum over z of P(Y=y | T=t, Z=z) P
 Chain, fork, collider	Chain A->M->B and fork A<-C->B are open unless you condition on the middle node; collider A->K<-B is blocked unless you condition on K (or its descendants).	brainzap::03-probability-and-statistics::15-causal-inference
 IPW estimator of the ATE	mean(T Y / e(X)) - mean((1 - T) Y / (1 - e(X))), with e(X) = P(T=1 | X).	brainzap::03-probability-and-statistics::15-causal-inference
 Difference-in-differences	(treated after - treated before) - (control after - control before); assumes parallel trends. Equals the interaction coefficient in y ~ treated * after.	brainzap::03-probability-and-statistics::15-causal-inference
+Fisher–Neyman factorization	T is sufficient for θ iff p(x | θ) = g(T(x), θ) h(x), with h free of θ.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+Exponential family, canonical form	p(x | θ) = h(x) exp(θ·φ(x) − A(θ)); φ are sufficient statistics, A the log-partition function.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+∇A and ∇²A	∇A(θ) = E[φ(x)] and ∇²A(θ) = Cov[φ(x)] ⪰ 0, so A is convex.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+MLE in an exponential family	Moment matching: the model's expected sufficient statistics equal the empirical average.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+Conjugate update, general rule	Prior pseudo-counts (χ, ν) become (χ + Σφ(xᵢ), ν + N): add the sufficient statistics.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
+Canonical-link GLM gradient	Σᵢ (yᵢ − E[y | xᵢ]) xᵢ: residual times features, with a concave log-likelihood.	brainzap::03-probability-and-statistics::16-exponential-family-and-conjugacy
 The five parts of a search problem	Initial state, actions(s), transition model result(s, a), goal test, action cost c(s, a, s').	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
 PEAS	Performance measure, Environment, Actuators, Sensors: the checklist for specifying an agent's task.	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
 Frontier used by BFS, UCS, DFS	BFS: FIFO queue. UCS: priority queue on path cost g(n). DFS: LIFO stack.	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
@@ -622,6 +687,10 @@ Support vector	A training point with alpha_i > 0: on the margin (0 < alpha < C) 
 RBF kernel and its gamma	K(x, z) = exp(-gamma ||x - z||^2). Large gamma: very local influence, wiggly boundary (overfit risk). Small gamma: nearly linear boundary.	brainzap::06-classical-ml::13-support-vector-machines
 Margin width of a linear SVM	2 / ||w|| between the hyperplanes f = -1 and f = +1.	brainzap::06-classical-ml::13-support-vector-machines
 Valid kernel (positive semidefinite kernel)	A symmetric K whose kernel matrix on any finite set of points is positive semidefinite; then K(x, z) = phi(x).phi(z) for some feature map phi.	brainzap::06-classical-ml::13-support-vector-machines
+Distance to a hyperplane	r = f(x)/‖w‖: x = x′ + r·w/‖w‖ with x′ on the hyperplane, and f(x′) = 0; w is orthogonal to the hyperplane.	brainzap::06-classical-ml::13-support-vector-machines
+Why the SVM margin is 1/‖w‖	The scale of (w, b) is free, so fix yᵢ f(xᵢ) = 1 for the closest points; maximizing r = 1/‖w‖ is minimizing ½‖w‖².	brainzap::06-classical-ml::13-support-vector-machines
+SVM dual as closest points	Hard margin: closest pair between the two class convex hulls; w ∝ p₊ − p₋, margin = half the distance. Soft margin: reduced hulls (weights ≤ C/s).	brainzap::06-classical-ml::13-support-vector-machines
+SVM as a standard-form QP	Primal in z = (w, b, ξ) with Q = blockdiag(I, 0, 0); dual in α with Q = (yyᵀ)∘K, 0 ≤ α ≤ C, yᵀα = 0. Primal for d ≪ n linear, dual for kernels.	brainzap::06-classical-ml::13-support-vector-machines
 k-means objective (inertia)	J = sum_i ||x_i - mu_c(i)||^2, the within-cluster sum of squared distances.	brainzap::06-classical-ml::14-clustering
 Lloyd's algorithm	Repeat: assign each point to its nearest center; move each center to the mean of its points. Converges to a local minimum.	brainzap::06-classical-ml::14-clustering
 k-means++ seeding	First center uniform from the data; each next center sampled with probability proportional to D(x)^2, the squared distance to the nearest chosen center.	brainzap::06-classical-ml::14-clustering
@@ -635,6 +704,9 @@ Explained variance ratio	lambda_j / sum of all lambda: the fraction of total var
 Eckart-Young theorem (for PCA)	The truncated SVD is the best rank-k approximation in squared error; the error equals the sum of the discarded s_j^2.	brainzap::06-classical-ml::15-pca
 scikit-learn's PCA sign convention	Each component is flipped so its entry with the largest absolute value is positive. Components are otherwise defined only up to sign.	brainzap::06-classical-ml::15-pca
 When to standardize before PCA	When features have different units or scales; otherwise the largest-variance column dominates the first components.	brainzap::06-classical-ml::15-pca
+PCA as projection	For fixed ONB B the best codes are z = Bᵀ(x − mean); the residual x − x̃ is orthogonal to the subspace, and J = Σ_{j>M} bⱼᵀΣbⱼ.	brainzap::06-classical-ml::15-pca
+Reconstruction loss at the PCA optimum	J = sum of the discarded eigenvalues, so min reconstruction error and max variance give the same subspace.	brainzap::06-classical-ml::15-pca
+PCA with n ≪ d	Eigendecompose the n × n Gram matrix XXᵀ; Xᵀc / √λ is the matching unit eigenvector of XᵀX. Cost O(n²d + n³) instead of O(d³).	brainzap::06-classical-ml::15-pca
 Manifold hypothesis	High-dimensional real data lie near a much lower-dimensional curved surface (manifold); nonlinear methods try to preserve neighbourhoods on it.	brainzap::06-classical-ml::16-manifold-learning
 Classical MDS recipe	B = -1/2 J D^2 J with J = I - 11^T/n; coordinates = top eigenvectors of B times the square roots of their eigenvalues. For Euclidean D this is PCA.	brainzap::06-classical-ml::16-manifold-learning
 Isomap in three steps	k-nearest-neighbour graph with Euclidean edge lengths; replace distances by shortest-path (geodesic) lengths; run classical MDS.	brainzap::06-classical-ml::16-manifold-learning
@@ -726,6 +798,7 @@ Moral-graph test for d-separation	Keep X, Y, Z and ancestors; connect co-parents
 Variable elimination	Repeatedly multiply the factors that mention a hidden variable and sum it out. Exact; cost exponential in the largest intermediate factor.	brainzap::07-statistical-learning-theory::04-probabilistic-graphical-models
 Markov blanket of a node	Its parents, its children, and its children's other parents. Given the blanket, the node is independent of everything else.	brainzap::07-statistical-learning-theory::04-probabilistic-graphical-models
 Markov random field	p(x) = (1/Z) prod_c psi_c(x_c) over cliques of an undirected graph; Z is the partition function.	brainzap::07-statistical-learning-theory::04-probabilistic-graphical-models
+Plate notation	A rectangle labelled N around nodes that are repeated N times; shaded = observed, clear = latent, shared parameters sit outside the plate.	brainzap::07-statistical-learning-theory::04-probabilistic-graphical-models
 Gaussian mixture density	p(x) = sum_k pi_k N(x | mu_k, Sigma_k), with pi_k >= 0 and sum_k pi_k = 1.	brainzap::07-statistical-learning-theory::05-em-and-gaussian-mixtures
 EM E-step for a GMM	r_nk = pi_k N(x_n | mu_k, Sigma_k) / sum_j pi_j N(x_n | mu_j, Sigma_j).	brainzap::07-statistical-learning-theory::05-em-and-gaussian-mixtures
 EM M-step for a GMM	N_k = sum_n r_nk; pi_k = N_k / N; mu_k = sum_n r_nk x_n / N_k; Sigma_k = sum_n r_nk (x_n - mu_k)(x_n - mu_k)^T / N_k.	brainzap::07-statistical-learning-theory::05-em-and-gaussian-mixtures
@@ -733,6 +806,8 @@ ELBO decomposition	log p(x | theta) = L(q, theta) + KL(q(z) || p(z | x, theta)),
 Why EM never decreases the likelihood	log p(theta_new) >= L(q, theta_new) >= L(q, theta_old) = log p(theta_old), with q the posterior under theta_old.	brainzap::07-statistical-learning-theory::05-em-and-gaussian-mixtures
 BIC	-2 log L + p ln N, lower is better; for a full-covariance GMM p = (K - 1) + K D + K D (D + 1) / 2.	brainzap::07-statistical-learning-theory::05-em-and-gaussian-mixtures
 Why work with log-densities in EM	Densities underflow to 0 in high dimension; log-sum-exp keeps responsibilities finite and accurate.	brainzap::07-statistical-learning-theory::05-em-and-gaussian-mixtures
+Gradient of the GMM log-likelihood	∂ log p(x)/∂θₖ = r_nk ∂ log N_k(x)/∂θₖ: the responsibility weights each point's single-Gaussian gradient.	brainzap::07-statistical-learning-theory::05-em-and-gaussian-mixtures
+Derivation of the GMM covariance update	Use ∂log det Σ = Σ⁻¹ and ∂(aᵀΣ⁻¹a) = −Σ⁻¹aaᵀΣ⁻¹; setting Σ_n r_nk(−Σ⁻¹ + Σ⁻¹ddᵀΣ⁻¹) = 0 gives Σₖ = (1/N_k) Σ r_nk ddᵀ.	brainzap::07-statistical-learning-theory::05-em-and-gaussian-mixtures
 HMM joint distribution	p(z, x) = pi_{z_1} B_{z_1}(x_1) prod_{t>=2} A_{z_{t-1} z_t} B_{z_t}(x_t).	brainzap::07-statistical-learning-theory::06-hidden-markov-models
 Forward recursion	alpha_t(j) = B_j(x_t) sum_i alpha_{t-1}(i) A_ij; p(x) = sum_i alpha_T(i). Cost O(T K^2).	brainzap::07-statistical-learning-theory::06-hidden-markov-models
 Backward recursion	beta_t(i) = sum_j A_ij B_j(x_{t+1}) beta_{t+1}(j), beta_T = 1.	brainzap::07-statistical-learning-theory::06-hidden-markov-models
@@ -763,6 +838,16 @@ Mode-seeking vs mass-covering	KL(q || p) is mode-seeking (zero-forcing); KL(p ||
 Reparameterization trick	Write z = g(eps, phi) with eps from a fixed distribution, e.g. z = m + s * eps; then differentiate through the sample.	brainzap::07-statistical-learning-theory::09-variational-inference
 Score-function estimator	grad E_q[f(z)] = E_q[f(z) grad log q(z)]; works for discrete z but has high variance.	brainzap::07-statistical-learning-theory::09-variational-inference
 Gradient of the Gaussian ELBO with respect to log s	E[(grad_w log p)_i * eps_i * s_i] + 1, the +1 coming from the entropy.	brainzap::07-statistical-learning-theory::09-variational-inference
+Posterior of Bayesian linear regression	S_N = (S₀⁻¹ + σ⁻²ΦᵀΦ)⁻¹, m_N = S_N(S₀⁻¹m₀ + σ⁻²Φᵀy): precisions add.	brainzap::07-statistical-learning-theory::10-bayesian-linear-regression
+MAP and ridge	With prior N(0, τ²I) the MAP weights are ridge regression with λ = σ²/τ².	brainzap::07-statistical-learning-theory::10-bayesian-linear-regression
+Predictive distribution	N(φ*ᵀm_N, φ*ᵀS_Nφ* + σ²): parameter uncertainty grows away from the data, noise stays.	brainzap::07-statistical-learning-theory::10-bayesian-linear-regression
+Marginal likelihood of the linear model	p(y) = N(y | Φm₀, ΦS₀Φᵀ + σ²I); compute with a Cholesky factor, never an explicit inverse.	brainzap::07-statistical-learning-theory::10-bayesian-linear-regression
+Bayesian linear regression as a GP	Kernel k(x, x′) = φ(x)ᵀS₀φ(x′); function-space solve is N × N, weight-space is p × p.	brainzap::07-statistical-learning-theory::10-bayesian-linear-regression
+PPCA generative model	z ~ N(0, I_M), x = Bz + μ + ε, ε ~ N(0, σ²I_D); marginal N(μ, BBᵀ + σ²I).	brainzap::07-statistical-learning-theory::11-probabilistic-pca
+PPCA posterior of the code	N(M⁻¹Bᵀ(x − μ), σ²M⁻¹) with M = BᵀB + σ²I.	brainzap::07-statistical-learning-theory::11-probabilistic-pca
+PPCA maximum likelihood	B = U_M(Λ_M − σ²I)^{1/2}R, σ² = mean of the discarded D − M eigenvalues of the sample covariance.	brainzap::07-statistical-learning-theory::11-probabilistic-pca
+PPCA and PCA in scikit-learn	PCA.score_samples evaluates the PPCA log-likelihood (unbiased covariance); noise_variance_ is the PPCA σ².	brainzap::07-statistical-learning-theory::11-probabilistic-pca
+Factor analysis versus PPCA	Diagonal noise Ψ instead of σ²I: invariant to feature rescaling, no closed-form ML, fitted by EM.	brainzap::07-statistical-learning-theory::11-probabilistic-pca
 What a threshold unit (perceptron) computes	step(w . x + b): 1 if the weighted sum plus bias is >= 0, else 0.	brainzap::08-deep-learning-core::01-perceptron
 Perceptron learning rule (labels 0/1)	w <- w + eta (y - y_hat) x and b <- b + eta (y - y_hat); updates only on mistakes.	brainzap::08-deep-learning-core::01-perceptron
 Linearly separable	Some hyperplane w . x + b = 0 puts every positive example on one side and every negative on the other.	brainzap::08-deep-learning-core::01-perceptron

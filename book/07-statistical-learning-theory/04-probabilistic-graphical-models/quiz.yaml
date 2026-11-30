@@ -28,6 +28,14 @@ quiz:
     choices: ["It counts the maximal cliques of the graph", "It is the largest value of the product of potentials", "It sums the potentials over the cliques of one configuration", "It normalizes the product of clique potentials into a distribution"]
     answer: 3
     why: "Potentials are arbitrary non-negative functions, so their product must be divided by its sum over all configurations. Computing Z is as hard as inference."
+  - q: "In plate notation, a shaded node inside a plate labelled n = 1, ..., N means:"
+    choices: ["A latent variable shared by all data points", "A fixed hyperparameter", "N observed variables, one per data point, each with its own copy", "A single observed variable of dimension N"]
+    answer: 2
+    why: "The plate replicates everything inside it N times, and shading marks an observed variable, so there are N separate observed copies. A shared latent parameter would sit outside the plate."
+  - q: "For the i.i.d. model with parameter θ outside the plate and observations x₁, ..., x_N inside, which statement is right?"
+    choices: ["The observations are independent given θ, but dependent when θ is not observed", "The observations are independent both with and without θ", "The observations are dependent even given θ", "θ is independent of every observation"]
+    answer: 0
+    why: "Every pair is connected by the fork xᵢ ← θ → xⱼ, which is blocked only when θ is observed. Marginally the path is open, which is why learning from one observation changes our expectation of another."
 cards:
   - front: "Bayesian network factorization"
     back: "p(x_1, ..., x_n) = prod_i p(x_i | pa(x_i)) over a directed acyclic graph."
@@ -43,3 +51,5 @@ cards:
     back: "Its parents, its children, and its children's other parents. Given the blanket, the node is independent of everything else."
   - front: "Markov random field"
     back: "p(x) = (1/Z) prod_c psi_c(x_c) over cliques of an undirected graph; Z is the partition function."
+  - front: "Plate notation"
+    back: "A rectangle labelled N around nodes that are repeated N times; shaded = observed, clear = latent, shared parameters sit outside the plate."

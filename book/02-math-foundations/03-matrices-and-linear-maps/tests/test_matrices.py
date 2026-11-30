@@ -123,3 +123,54 @@ def test_exercise_hand_answers():
     reflect, rot90 = [[1, 0], [0, -1]], [[0, -1], [1, 0]]
     M = matmul(reflect, rot90)
     assert M == [[0, -1], [-1, 0]] and det2(M) == -1
+
+
+def test_rotation_3d_is_special_orthogonal():
+    from matrices_scratch import rotation_3d
+    for axis in "xyz":
+        for theta in (0.0, 0.3, 2.0, -1.4):
+            R = np.array(rotation_3d(axis, theta))
+            assert np.allclose(R.T @ R, np.eye(3))
+            assert np.isclose(np.linalg.det(R), 1.0)
+            x = rng.normal(size=3)
+            assert np.isclose(np.linalg.norm(R @ x), np.linalg.norm(x))
+
+
+def test_rotation_3d_fixes_its_axis_and_follows_right_hand_rule():
+    from matrices_scratch import rotation_3d
+    e = np.eye(3)
+    for k, axis in enumerate("xyz"):
+        assert np.allclose(np.array(rotation_3d(axis, 1.1)) @ e[k], e[k])
+    # a quarter turn about z sends x to y, about x sends y to z, about y sends z to x
+    assert np.allclose(np.array(rotation_3d("z", math.pi / 2)) @ e[0], e[1])
+    assert np.allclose(np.array(rotation_3d("x", math.pi / 2)) @ e[1], e[2])
+    assert np.allclose(np.array(rotation_3d("y", math.pi / 2)) @ e[2], e[0])
+    with pytest.raises(ValueError):
+        rotation_3d("w", 1.0)
+
+
+def test_3d_rotations_do_not_commute_but_2d_ones_do():
+    from matrices_scratch import rotation_3d
+    Rx, Ry = np.array(rotation_3d("x", math.pi / 2)), np.array(rotation_3d("y", math.pi / 2))
+    assert not np.allclose(Rx @ Ry, Ry @ Rx)
+    A, B = np.array(rotation(0.4)), np.array(rotation(1.1))
+    assert np.allclose(A @ B, B @ A)
+
+
+def test_givens_is_a_rotation_in_one_plane():
+    from matrices_scratch import givens
+    G = np.array(givens(5, 1, 3, 0.8))
+    assert np.allclose(G.T @ G, np.eye(5)) and np.isclose(np.linalg.det(G), 1.0)
+    untouched = [0, 2, 4]
+    assert np.allclose(G[np.ix_(untouched, untouched)], np.eye(3))
+    assert np.allclose(G[1:4:2, 1:4:2], [[math.cos(0.8), -math.sin(0.8)], [math.sin(0.8), math.cos(0.8)]])
+
+
+def test_zero_with_givens_clears_the_entry_and_changes_two_rows_only():
+    from matrices_scratch import zero_with_givens
+    A = rng.normal(size=(5, 4))
+    G, GA = zero_with_givens(A.tolist(), 1, 4, 2)
+    GA = np.array(GA)
+    assert abs(GA[4, 2]) < 1e-12
+    assert np.allclose(GA[[0, 2, 3]], A[[0, 2, 3]])
+    assert np.allclose(GA, np.array(G) @ A)

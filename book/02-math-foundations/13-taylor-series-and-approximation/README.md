@@ -76,6 +76,22 @@ f(x + h) = f(x) + ∇f(x)ᵀ h + ½ hᵀ H(x + τ h) h,      for some τ in (0, 
 
 The first two terms are the tangent plane of [2.10](../10-partial-derivatives-and-gradients/README.md); the third adds curvature. The quadratic model has error O(‖h‖³), the linear one O(‖h‖²).
 
+### Higher orders: derivative tensors
+
+The quadratic model stops at the Hessian. Going on, the k-th derivative of f: ℝⁿ → ℝ at x is an array D^k f(x) with k indices, one per differentiation, with entries ∂ᵏf/∂xᵢ₁∂xᵢ₂…∂xᵢₖ. For k = 0, 1, 2 these are the value, the gradient (n numbers) and the Hessian (n×n); for k = 3 there are n³ entries (fewer distinct ones, since mixed partials commute). Feed the step δ into every index and sum:
+
+```text
+D^k f(x)[δᵏ] = Σ over i₁,…,iₖ of  (∂ᵏf / ∂xᵢ₁…∂xᵢₖ) · δᵢ₁ ⋯ δᵢₖ        (the tensor contracted with δ, k times)
+```
+
+For k = 1 this is ∇f(x)ᵀδ and for k = 2 it is δᵀH(x)δ, matching the formulas above. The multivariate **Taylor series** of a smooth f around x₀ is
+
+```text
+f(x₀ + δ) = Σ_{k=0}^{∞} D^k f(x₀)[δᵏ] / k!.
+```
+
+Truncating after order K leaves an error of size O(‖δ‖^{K+1}) when f is smooth, by the same one-variable argument applied to g(t) = f(x₀ + tδ), whose k-th derivative at 0 is exactly D^k f(x₀)[δᵏ]. If f is a polynomial of degree K, all higher derivative tensors vanish and the truncation is exact. In practice only k ≤ 2 is used for optimization (the size of D^k grows as nᵏ), but the third-order term explains skewness effects, and the full series underlies approximations such as the delta method in statistics.
+
 ### Why gradient descent works
 
 Take a step h = −η ∇f(x) with a step size (learning rate) η > 0. The linear model predicts
@@ -283,6 +299,60 @@ start f = 2.1824
 
 The true decrease is larger than the guarantee, because L bounds the worst curvature anywhere and the curvature along this step is smaller. As ηL approaches 2 the guarantee shrinks to nothing, while the actual loss may still drop: the lemma is a safe bound, not a prediction.
 
+### Step 6: all orders for a polynomial, and the error rate for a non-polynomial
+
+```python
+import torch
+from taylor_approx import derivative_tensors, taylor_nd
+
+def cubic(v):                                           # a degree-3 polynomial in two variables
+    x, y = v[0], v[1]
+    return x**3 + 2 * x**2 * y - x * y**2 + 3 * y + 1
+
+x0c = np.array([1.0, 2.0])
+D = derivative_tensors(cubic, x0c, 4)
+print("tensor shapes:", [t.shape for t in D])
+print("gradient:", np.round(D[1], 6), "  Hessian:", D[2].tolist())
+print("4th derivative tensor is zero:", np.allclose(D[4], 0))
+
+delta = np.array([0.7, -1.1])
+exact = float(cubic(torch.tensor(x0c + delta)))
+for K in (0, 1, 2, 3):
+    approx = taylor_nd(D, delta, K)
+    print(f"order {K}: Taylor value {approx:9.5f}   error {abs(approx - exact):.6f}")
+print("exact f(x0 + delta):", round(exact, 5))
+
+def smooth(v):
+    return torch.exp(v[0]) * torch.sin(v[1])
+
+x0s = np.array([0.3, 1.2])
+Ds = derivative_tensors(smooth, x0s, 3)
+direction = np.array([0.6, -0.8])
+print(f"{'|h|':>6} {'order 2 err':>12} {'order 3 err':>12}")
+for r in (0.2, 0.1, 0.05):
+    truth = float(smooth(torch.tensor(x0s + r * direction)))
+    print(f"{r:>6} {abs(taylor_nd(Ds, r * direction, 2) - truth):>12.2e} {abs(taylor_nd(Ds, r * direction, 3) - truth):>12.2e}")
+```
+
+Expected output:
+
+```text
+tensor shapes: [(), (2,), (2, 2), (2, 2, 2), (2, 2, 2, 2)]
+gradient: [7. 1.]   Hessian: [[14.0, 0.0], [0.0, -2.0]]
+4th derivative tensor is zero: True
+order 0: Taylor value   8.00000   error 4.438000
+order 1: Taylor value  11.80000   error 0.638000
+order 2: Taylor value  14.02000   error 1.582000
+order 3: Taylor value  12.43800   error 0.000000
+exact f(x0 + delta): 12.438
+   |h|  order 2 err  order 3 err
+   0.2     1.85e-03     5.20e-05
+   0.1     2.28e-04     3.29e-06
+  0.05     2.83e-05     2.07e-07
+```
+
+The cubic is reproduced exactly at order 3 (the error drops to rounding level). For the non-polynomial function, halving the step divides the order-2 error by about 8 and the order-3 error by about 16, the rates ‖h‖³ and ‖h‖⁴ from the series.
+
 ## Use it
 
 SymPy expands functions symbolically, and NumPy has the numerically careful `log1p` and `expm1`, which exist because of the Taylor series: for tiny x, 1 + x rounds away the digits of x before `log` ever sees them, while log1p(x) ≈ x − x²/2 keeps them.
@@ -357,7 +427,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §5.1.1 (Taylor series), §5.8 (linearization and multivariate Taylor series). https://mml-book.com
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §5.1.1 (Taylor series), §5.8 (linearization and multivariate Taylor series, including higher-order derivative tensors). https://mml-book.com
 - Nesterov, Y. (2018). *Lectures on Convex Optimization*, 2nd ed. Springer. §1.2 (L-smooth functions and the bound used in the descent lemma). https://doi.org/10.1007/978-3-319-91578-4
 - Boyd, S., Vandenberghe, L. (2004). *Convex Optimization*. Cambridge University Press. §9.3 (gradient descent), §9.5 (Newton's method). https://web.stanford.edu/~boyd/cvxbook/
 - Kline, M. (1972). *Mathematical Thought from Ancient to Modern Times*. Oxford University Press. Chapters on 18th-century analysis (Taylor, Maclaurin, Lagrange).

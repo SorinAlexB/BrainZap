@@ -116,6 +116,43 @@ All gradients in the same-shape layout. Each row is checked numerically in Build
 | logsumexp(z) | softmax(z) | |
 | −yᵀ log softmax(z) | softmax(z) − y | Σ yᵢ = 1 |
 
+### Derivatives with respect to a matrix: tensors and vectorization
+
+So far the output was a scalar. If the output is a vector or a matrix and the input is a matrix, the derivative has one index per output entry and one per input entry. For F: ℝ^{p×q} → ℝ^{m×n} the derivative is a four-index array with entries ∂Fᵢⱼ/∂Xₖₗ, a tensor of shape (m, n, p, q): **(output shape) followed by (input shape)**. A vector-valued function of a matrix (n = 1, say) has shape (m, p, q), and a scalar of a matrix has just the gradient shape (p, q) we used above.
+
+There is an alternative that keeps everything a matrix: flatten. Stack the entries of X into a vector vec(X) of length pq and those of F into vec(F) of length mn; the derivative is then the ordinary Jacobian of [2.11](../11-chain-rule-and-jacobians/README.md), an mn × pq matrix. The two views hold the same numbers (the tensor is that matrix with its rows and columns reshaped), and neither is a free lunch: the sizes multiply.
+
+**Example 1: f(A) = Ax.** For A ∈ ℝ^{m×n} and a fixed x ∈ ℝⁿ, the output (Ax)ᵢ = Σₖ Aᵢₖxₖ depends on A only through row i, so
+
+```text
+∂(Ax)ᵢ / ∂Aⱼₖ = δᵢⱼ xₖ        (δᵢⱼ = 1 if i = j, else 0),     tensor shape (m, m, n).
+```
+
+With row-major flattening of A it is the m × mn matrix Iₘ ⊗ xᵀ (a Kronecker product): row i has the vector xᵀ in the block of row i of A, and zeros elsewhere.
+
+**Example 2: F(R) = RᵀR.** For R ∈ ℝ^{m×n}, the entry (RᵀR)ₚq = Σᵢ Rᵢₚ Rᵢq. Differentiate with respect to Rᵢⱼ by the product rule; Rᵢₚ moves when p = j and Rᵢq moves when q = j:
+
+```text
+∂(RᵀR)ₚq / ∂Rᵢⱼ = δₚⱼ Rᵢq + Rᵢₚ δqⱼ,        tensor shape (n, n, m, n).
+```
+
+**Two more identities** that appear in least squares and in probabilistic models. For a symmetric W and a vector s,
+
+```text
+d/ds (x − As)ᵀ W (x − As) = −2 (x − As)ᵀ W A     as a row (numerator layout),
+∇ₛ = −2 Aᵀ W (x − As)                             in this book's same-shape layout.
+```
+
+(Chain rule: with r = x − As, d(rᵀWr) = 2rᵀW dr and dr = −A ds.) Setting it to zero gives the weighted normal equations AᵀWA s = AᵀWx, which Bayesian linear regression and the Kalman filter reuse. For the determinant of an invertible X,
+
+```text
+d det X = det X · tr(X⁻¹ dX)      ⇒      ∇ det X = det X · X⁻ᵀ,
+```
+
+which is the table's row log|det X| = X⁻ᵀ multiplied by det X, since d log|det X| = d det X / det X.
+
+**Why frameworks never build these tensors.** A training loss is a scalar L = ℓ(F(X)). With G = ∂L/∂F (same shape as F), the chain rule contracts G with the tensor: ∂L/∂Xₖₗ = Σᵢⱼ Gᵢⱼ ∂Fᵢⱼ/∂Xₖₗ. That sum can be organized so that the big tensor is never formed: the linear-layer backward pass above is exactly this contraction, done directly as GᵀX. For a 1000 × 1000 matrix X and F(X) = X², the full derivative tensor would have 10¹² entries, while the contraction needs only matrix products. PyTorch's `backward()` computes such vector-Jacobian products; `torch.autograd.functional.jacobian` builds the whole tensor and is for checking small cases, as in Step 4.
+
 ### Backward pass of a linear layer
 
 PyTorch's `nn.Linear` computes Y = XWᵀ + b for a batch X (n × d_in) and weights W (d_out × d_in). Suppose the layers above have sent back G = ∂L/∂Y (n × d_out). Then dL = tr(Gᵀ dY) with dY = dX Wᵀ + X dWᵀ + 1 dbᵀ (1 is a column of n ones). Take each piece:
@@ -248,6 +285,55 @@ dL/db matches: True
 G = 2 (Y - target): True
 ```
 
+### Step 4: Jacobian tensors of matrix-valued functions, checked with autograd
+
+```python
+import torch
+from matrix_calculus import (contract_with_upstream, det_grad, jacobian_Ax_wrt_A, jacobian_gram_wrt_R,
+                             weighted_residual_grad)
+
+rs = np.random.default_rng(5)
+m4, n4 = 3, 4
+A4, x4 = rs.normal(size=(m4, n4)), rs.normal(size=n4)
+T1 = jacobian_Ax_wrt_A(x4, m4)
+auto1 = torch.autograd.functional.jacobian(lambda A: A @ torch.tensor(x4), torch.tensor(A4)).numpy()
+print("d(Ax)/dA tensor shape:", T1.shape, " matches autograd:", np.allclose(T1, auto1))
+print("flattened Jacobian shape:", T1.reshape(m4, m4 * n4).shape, " equals I kron x^T:", np.allclose(T1.reshape(m4, -1), np.kron(np.eye(m4), x4[None, :])))
+
+R4 = rs.normal(size=(5, 3))
+T2 = jacobian_gram_wrt_R(R4)
+auto2 = torch.autograd.functional.jacobian(lambda R: R.T @ R, torch.tensor(R4)).numpy()
+print("d(R^T R)/dR tensor shape:", T2.shape, " matches autograd:", np.allclose(T2, auto2))
+
+# contracting the tensor with an upstream gradient equals the gradient of a scalar loss
+G = rs.normal(size=(3, 3))
+loss = lambda R: torch.sum(torch.tensor(G) * (R.T @ R))
+Rt = torch.tensor(R4, requires_grad=True)
+loss(Rt).backward()
+print("contraction equals backward():", np.allclose(contract_with_upstream(G, T2), Rt.grad.numpy()),
+      " also equals R (G + G^T):", np.allclose(Rt.grad.numpy(), R4 @ (G + G.T)))
+
+# weighted least squares gradient, and the determinant gradient
+Wm = rs.normal(size=(5, 5)); Wm = Wm @ Wm.T + np.eye(5)
+A5, x5, s5 = rs.normal(size=(5, 3)), rs.normal(size=5), rs.normal(size=3)
+numeric = np.array([(((x5 - A5 @ (s5 + e)) @ Wm @ (x5 - A5 @ (s5 + e))) - ((x5 - A5 @ (s5 - e)) @ Wm @ (x5 - A5 @ (s5 - e)))) / 2e-6
+                    for e in 1e-6 * np.eye(3)])
+print("weighted residual gradient:", np.allclose(weighted_residual_grad(x5, A5, Wm, s5), numeric, atol=1e-5))
+X5 = rs.normal(size=(4, 4))
+print("grad det X = det(X) X^-T:", np.allclose(det_grad(X5), numerical_grad(np.linalg.det, X5), atol=1e-6))
+```
+
+Expected output:
+
+```text
+d(Ax)/dA tensor shape: (3, 3, 4)  matches autograd: True
+flattened Jacobian shape: (3, 12)  equals I kron x^T: True
+d(R^T R)/dR tensor shape: (3, 3, 5, 3)  matches autograd: True
+contraction equals backward(): True  also equals R (G + G^T): True
+weighted residual gradient: True
+grad det X = det(X) X^-T: True
+```
+
 ## Use it
 
 Setting a gradient to zero solves an optimization problem in closed form. For ridge regression, f(w) = ‖Xw − y‖² + λ‖w‖², the table gives ∇f = 2Xᵀ(Xw − y) + 2λw. Zero gradient means (XᵀX + λI)w = Xᵀy. Compare with NumPy's least-squares solver (λ = 0) and scikit-learn's `Ridge`, which minimizes exactly this objective.
@@ -307,7 +393,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §5.4 (gradients of matrices), §5.5 (useful identities). https://mml-book.com
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §5.4 (gradients of vectors and matrices with respect to matrices, as tensors), §5.5 (useful identities). https://mml-book.com
 - Magnus, J. R., Neudecker, H. (2019). *Matrix Differential Calculus with Applications in Statistics and Econometrics*, 3rd ed. Wiley. https://doi.org/10.1002/9781119541219
 - Petersen, K. B., Pedersen, M. S. (2012). *The Matrix Cookbook*, version of November 15, 2012. Technical University of Denmark. https://www.math.uwaterloo.ca/~hwolkowi/matrixcookbook.pdf
 - Parr, T., Howard, J. (2018). The matrix calculus you need for deep learning. arXiv:1802.01528. https://arxiv.org/abs/1802.01528

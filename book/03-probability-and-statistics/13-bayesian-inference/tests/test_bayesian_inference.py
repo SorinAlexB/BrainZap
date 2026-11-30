@@ -96,3 +96,42 @@ def test_beta_hpd():
     eq = stats.beta.interval(0.95, 2, 20)
     assert hi - lo < eq[1] - eq[0]
     assert beta_hpd(5, 5) == pytest.approx(stats.beta.interval(0.95, 5, 5), abs=1e-4)
+
+
+def test_bayes_factor_closed_form():
+    from math import lgamma
+    from bayesian_inference import bayes_factor, log_evidence_beta, log_evidence_fair
+    k, n = 13, 20
+    # B(1 + k, 1 + n - k) / B(1, 1) = k! (n - k)! / (n + 1)!
+    exact = lgamma(k + 1) + lgamma(n - k + 1) - lgamma(n + 2)
+    assert log_evidence_beta(1, 1, k, n) == pytest.approx(exact)
+    assert bayes_factor(exact, log_evidence_fair(k, n)) == pytest.approx(0.6439, abs=1e-3)
+
+
+def test_posterior_model_probs_sum_to_one_and_follow_prior():
+    from bayesian_inference import posterior_model_probs
+    p = posterior_model_probs([-3.0, -1.0, -800.0])
+    assert p.sum() == pytest.approx(1.0) and p[1] > p[0] > p[2]
+    q = posterior_model_probs([-2.0, -2.0], [0.9, 0.1])
+    assert q == pytest.approx([0.9, 0.1])
+
+
+def test_lindley_effect():
+    from bayesian_inference import bayes_factor, log_evidence_fair, log_evidence_window
+    n, k = 10000, 5100
+    bfs = [bayes_factor(log_evidence_window(k, n, w), log_evidence_fair(k, n)) for w in (0.02, 0.1, 0.49)]
+    assert bfs[0] > 1 > bfs[1] > bfs[2]
+    assert 2 * stats.binom.sf(k - 1, n, 0.5) < 0.05
+
+
+def test_window_evidence_matches_beta_for_full_range():
+    from bayesian_inference import log_evidence_beta, log_evidence_window
+    assert log_evidence_window(30, 50, 0.5 - 1e-9, num=400001) == pytest.approx(log_evidence_beta(1, 1, 30, 50), abs=1e-3)
+
+
+def test_bic_error_does_not_grow_and_laplace_converges():
+    from bayesian_inference import bic_log_evidence, laplace_log_evidence_bernoulli, log_evidence_beta
+    errs = [log_evidence_beta(1, 1, int(0.6 * n), n) - bic_log_evidence(int(0.6 * n), n) for n in (100, 10000, 1000000)]
+    assert max(abs(e) for e in errs) < 0.3 and abs(errs[2] - errs[1]) < 1e-3
+    lap = [log_evidence_beta(1, 1, int(0.6 * n), n) - laplace_log_evidence_bernoulli(int(0.6 * n), n) for n in (10, 1000, 100000)]
+    assert abs(lap[2]) < abs(lap[1]) < abs(lap[0]) < 0.1

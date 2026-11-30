@@ -28,6 +28,18 @@ quiz:
     choices: ["numpy has a bug", "Rank is not defined for noisy matrices", "The product was not rank 2", "The noise makes the matrix exactly full rank; numerical rank depends on a tolerance you must choose for your data"]
     answer: 3
     why: "Tiny noise creates tiny but nonzero singular values. Raising the tolerance above the noise level recovers the 'effective' rank 2."
+  - q: "Which of these is a group?"
+    choices: ["The natural numbers under addition", "The integers under multiplication", "The nonzero real numbers under multiplication", "The singular 2×2 matrices under multiplication"]
+    answer: 2
+    why: "Every nonzero real has a reciprocal, and the product of nonzero reals is nonzero. The natural numbers lack negatives, the integers lack most reciprocals, and the singular matrices lack both the identity and inverses."
+  - q: "A is 3×5 with rank 3 and b is any vector in ℝ³. What is the dimension of the solution set {x : Ax = b}?"
+    choices: ["0", "3", "5", "2"]
+    answer: 3
+    why: "Rank 3 means the system is solvable for every b, and the solution set is x_p + N(A), an affine subspace of dimension equal to the nullity 5 − 3 = 2."
+  - q: "When is an affine subspace x₀ + U also a subspace?"
+    choices: ["Always, because U is a subspace", "Only when U = {0}", "Only when its dimension is below n", "Exactly when it contains 0"]
+    answer: 3
+    why: "A subspace must contain 0. If 0 is in x₀ + U, then x₀ ∈ U and the set equals U. The shifted copy of U does not contain 0 otherwise."
 cards:
   - front: "Subspace test (three checks)"
     back: "Contains 0; closed under addition; closed under scalar multiplication."
@@ -43,3 +55,9 @@ cards:
     back: "Equals rank(X), because XᵀXv = 0 implies ‖Xv‖² = 0."
   - front: "Row rank vs. column rank"
     back: "Always equal: rank(Aᵀ) = rank(A) ≤ min(m, n)."
+  - front: "Group axioms"
+    back: "Closure, associativity, a neutral element, and an inverse for every element; Abelian if the operation also commutes."
+  - front: "Affine subspace"
+    back: "L = x₀ + U: a subspace U (direction space) shifted by a support point x₀. The solutions of Ax = b form x_p + N(A)."
+  - front: "Minus-1 trick"
+    back: "Pad the RREF to n×n by inserting a row with −1 on the diagonal for each free column; the columns holding a −1 are a null-space basis."

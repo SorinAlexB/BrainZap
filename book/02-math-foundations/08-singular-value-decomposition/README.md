@@ -123,6 +123,37 @@ C = V Σᵀ Uᵀ U Σ Vᵀ / (n − 1) = V (Σ² / (n − 1)) Vᵀ.
 
 That is the eigendecomposition of C. So the principal directions are the right singular vectors **v**ᵢ, the variances along them are σᵢ²/(n − 1), and the coordinates of the data in that basis (the "scores") are X V = UΣ. Computing PCA from the SVD of X avoids forming XᵀX, for the accuracy reason below.
 
+### Eigendecomposition versus SVD, and a map of matrix types
+
+The eigendecomposition A = PDP⁻¹ ([2.7](../07-eigenvalues-and-eigenvectors/README.md)) and the SVD A = UΣVᵀ look alike but answer different questions.
+
+| | Eigendecomposition | SVD |
+| --- | --- | --- |
+| Which matrices | Square and non-defective only | Every matrix, any shape |
+| Bases | P is orthogonal only if A is normal (symmetric is the main case) | U and V are always orthogonal |
+| Input and output space | One basis serves both (P in, P⁻¹ out), so it needs the same space | Two bases: V for the input space, U for the output space |
+| Diagonal entries | Eigenvalues: any sign, possibly complex | Singular values: real, ≥ 0, sorted |
+| Symmetric A | Real eigenvalues, orthogonal P | σᵢ = \|λᵢ\| (the sign of a negative λ moves into U or V) |
+| Symmetric positive definite A | A = QΛQᵀ | The same factorization: U = V = Q, Σ = Λ |
+
+A matrix is **normal** if it commutes with its transpose, AᵀA = AAᵀ. Normal matrices are exactly those that can be diagonalized by an orthonormal basis (over the complex numbers). Symmetric matrices are normal, and so are orthogonal ones: a rotation of the plane is normal but not symmetric, with complex eigenvalues e^{±iθ} and all singular values equal to 1. The chain of classes, and which factorization applies where, is:
+
+```mermaid
+flowchart TD
+    R["Real m×n: SVD always exists"] --> SQ["Square n×n: LU with pivoting exists for invertible matrices"]
+    SQ --> ND["Non-defective: EVD exists (P may be non-orthogonal)"]
+    ND --> NO["Normal: AᵀA = AAᵀ, orthonormal eigenvectors over ℂ"]
+    NO --> SY["Symmetric: real eigenvalues, A = QΛQᵀ"]
+    NO --> OR["Orthogonal: AᵀA = I, rotations and reflections"]
+    SY --> SPD["Symmetric positive definite: Cholesky, EVD = SVD"]
+    SY --> DI["Diagonal"]
+    DI --> ID["Identity"]
+```
+
+Reading the diagram: every class includes the ones below it, Cholesky A = LLᵀ needs an SPD matrix, and a defective square matrix such as a shear has an SVD and an LU but no eigendecomposition.
+
+**A ratings matrix.** Let rows be users and columns be movies, entry = a rating. If people have a few "tastes", the matrix is close to low rank, and the SVD finds the tastes: a right singular vector vₖ is a pattern over movies, the matching left singular vector uₖ says how strongly each user follows it, and σₖ is the pattern's strength. Step 7 shows this on a tiny made-up table. This is the idea of collaborative filtering by matrix factorization ([6.18](../../06-classical-ml/18-recommender-systems/README.md)).
+
 ### Why the SVD via AᵀA is numerically worse
 
 The derivation above is also an algorithm: form AᵀA, take its eigendecomposition, take square roots. It works on paper and fails in floating point for small singular values. Double precision keeps about 16 significant digits relative to the largest entry. AᵀA has eigenvalues σᵢ², so a singular value σᵢ shows up as σᵢ², and if σᵢ/σ₁ is below about √ε ≈ 1.5 × 10⁻⁸ (ε = 2.2 × 10⁻¹⁶ is machine epsilon), then σᵢ²/σ₁² < ε and it is drowned by rounding error of size ε·σ₁². You get garbage of order √ε·σ₁ for σᵢ, sometimes a slightly negative eigenvalue whose square root does not exist, and inaccurate vectors. Library SVDs (Golub–Kahan bidiagonalization followed by an iterative step) work on A directly with orthogonal transformations, so they find every singular value to an *absolute* accuracy of about ε·σ₁, roughly √ε times better for the small ones ([Trefethen, Bau 1997](#references), Lecture 31).
@@ -309,6 +340,68 @@ both solve A x = b: True True
 same as lstsq: True
 ```
 
+### Step 7: tastes in a ratings matrix
+
+```python
+from svd_scratch import evd_svd_relations, is_normal
+
+movies = ["Alien", "Matrix", "Inception", "Titanic", "Notebook"]
+ratings = np.array([[5, 5, 4, 1, 1],          # three science-fiction fans
+                    [4, 5, 5, 1, 2],
+                    [5, 4, 5, 2, 1],
+                    [1, 2, 1, 5, 5],          # two romance fans
+                    [1, 1, 2, 4, 5],
+                    [3, 3, 3, 3, 3]], dtype=float)   # one person who rates everything 3
+Ur, sr, Vtr = np.linalg.svd(ratings, full_matrices=False)
+if Vtr[1, 0] < 0:                              # fix the sign: second pattern is positive on science fiction
+    Ur[:, 1], Vtr[1] = -Ur[:, 1], -Vtr[1]
+print("singular values:", np.round(sr, 3))
+print("share of squared Frobenius norm in the first two:", round(float((sr[:2] ** 2).sum() / (sr ** 2).sum()), 4))
+print("pattern 1 over movies (overall liking):", np.round(np.abs(Vtr[0]), 2))
+print("pattern 2 over movies (sci-fi minus romance):", {m: float(round(v, 2)) for m, v in zip(movies, Vtr[1])})
+print("pattern 2 over users:", np.round(Ur[:, 1], 2))
+R2 = Ur[:, :2] * sr[:2] @ Vtr[:2]
+print("max error of the rank-2 reconstruction:", round(float(np.abs(R2 - ratings).max()), 2))
+```
+
+Expected output:
+
+```text
+singular values: [17.053  7.932  1.431  1.414  0.49 ]
+share of squared Frobenius norm in the first two: 0.988
+pattern 1 over movies (overall liking): [0.49 0.51 0.51 0.34 0.36]
+pattern 2 over movies (sci-fi minus romance): {'Alien': 0.34, 'Matrix': 0.26, 'Inception': 0.26, 'Titanic': -0.57, 'Notebook': -0.65}
+pattern 2 over users: [ 0.36  0.27  0.29 -0.63 -0.55 -0.13]
+max error of the rank-2 reconstruction: 0.67
+```
+
+The first singular vector is the overall level (everybody likes everything somewhat, and all its entries share one sign). The second separates the genres: positive on the three science-fiction titles, negative on the two romances, and users line up the same way. A user's row in U scaled by Σ is that user's position in "taste space".
+
+### Step 8: symmetric, SPD and normal matrices
+
+```python
+rs = np.random.default_rng(4)
+M8 = rs.normal(size=(5, 5))
+S8 = M8 + M8.T                                      # symmetric, indefinite
+P8 = M8 @ M8.T + np.eye(5)                          # symmetric positive definite
+th = 0.9
+rot = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+print("symmetric indefinite:", evd_svd_relations(S8), "  has negative eigenvalue:", bool(np.linalg.eigvalsh(S8).min() < 0))
+print("SPD:", evd_svd_relations(P8))
+print("rotation is normal:", is_normal(rot), " symmetric:", np.allclose(rot, rot.T), " singular values:", np.round(np.linalg.svd(rot)[1], 6),
+      " eigenvalues:", np.round(np.linalg.eigvals(rot), 4))
+print("shear is normal:", is_normal(np.array([[1.0, 1.0], [0.0, 1.0]])), " (so no orthonormal eigenbasis exists)")
+```
+
+Expected output:
+
+```text
+symmetric indefinite: {'sigma == |lambda|': True}   has negative eigenvalue: True
+SPD: {'sigma == |lambda|': True, 'U == V up to signs': True}
+rotation is normal: True  symmetric: False  singular values: [1. 1.]  eigenvalues: [0.6216+0.7833j 0.6216-0.7833j]
+shear is normal: False  (so no orthonormal eigenbasis exists)
+```
+
 ## Use it
 
 ```python
@@ -363,13 +456,14 @@ TruncatedSVD top-2 singular values: [163.8333  30.1304]  ours: [163.8333  30.130
 - The vᵢ and σᵢ² are the eigenvectors and eigenvalues of AᵀA; the uᵢ are A**v**ᵢ/σᵢ (and the eigenvectors of AAᵀ).
 - ‖A‖₂ = σ₁, ‖A‖_F = √Σσᵢ², κ(A) = σ₁/σₙ, and κ(AᵀA) = κ(A)².
 - Truncating to k terms gives the best rank-k approximation (Eckart–Young), with spectral error σₖ₊₁; A⁺ = VΣ⁺Uᵀ gives minimum-norm least squares.
+- The eigendecomposition needs a square, non-defective matrix and one basis; the SVD exists for every matrix and uses two orthogonal bases. For symmetric A, σ = |λ|, and for SPD A the two decompositions coincide. Normal matrices (AᵀA = AAᵀ) are those with an orthonormal eigenbasis over ℂ; Cholesky needs SPD.
 - PCA is the SVD of the centred data: directions **v**ᵢ, variances σᵢ²/(n − 1). Compute it with a library SVD, never through AᵀA.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## References
 
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 4.5–4.6 (SVD, matrix approximation, Eckart–Young) and 10.4 (PCA via the SVD).
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 4.5–4.6 (SVD, matrix approximation, Eckart–Young), 4.5.3 (comparison with the eigendecomposition), 4.7 (the matrix-decomposition map) and 10.4 (PCA via the SVD).
 - Stewart, G. W. (1993). On the early history of the singular value decomposition. *SIAM Review*, 35(4), 551–566. https://doi.org/10.1137/1035134
 - Eckart, C., Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika*, 1(3), 211–218. https://doi.org/10.1007/BF02288367
 - Golub, G., Kahan, W. (1965). Calculating the singular values and pseudo-inverse of a matrix. *Journal of the Society for Industrial and Applied Mathematics, Series B: Numerical Analysis*, 2(2), 205–224. https://doi.org/10.1137/0702016

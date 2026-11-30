@@ -180,6 +180,25 @@ The cofactor formula and `np.linalg.det` (which uses LU) agree on both matrices.
 
 Some systems are sensitive no matter how carefully you solve them: a tiny change in **b** moves **x** a lot. The **condition number** κ(A) measures this; roughly, you can lose up to log₁₀ κ(A) of the about 16 significant digits that double precision carries. Nearly parallel lines (nearly dependent columns, such as two almost identical features in a regression) give a huge κ. Pivoting cannot fix a badly conditioned problem; it only avoids adding error of its own. [2.17 Numerical stability](../17-numerical-stability/README.md) covers this properly.
 
+### Iterative solvers: when elimination is too expensive
+
+Elimination costs about (2/3)n³ operations and destroys sparsity (zeros fill in). A system with a million unknowns whose matrix has only a handful of nonzeros per row, as happens with grids and graphs, cannot be factored that way, but one multiplication A**x** is cheap. **Iterative methods** use only such products and improve a guess step by step.
+
+Split the matrix as A = M − N, where M is easy to invert. Then A**x** = **b** reads M**x** = N**x** + **b**, which suggests the iteration
+
+```text
+x_{k+1} = M⁻¹(N x_k + b) = C x_k + d,     C = M⁻¹N,  d = M⁻¹b.
+```
+
+The true solution **x**\* satisfies **x**\* = C**x**\* + d, so the error **e**ₖ = **x**ₖ − **x**\* obeys **e**_{k+1} = C**e**ₖ, hence **e**ₖ = Cᵏ**e**₀ and ‖**e**_{k+1}‖ ≤ ‖C‖ ‖**e**ₖ‖ for any induced norm. The error shrinks to zero from every starting guess exactly when the **spectral radius** ρ(C), the largest |eigenvalue| of C, is below 1; a norm ‖C‖ < 1 is a sufficient, easy-to-check condition because ρ(C) ≤ ‖C‖.
+
+Write A = D + L + U with D the diagonal, L the strictly lower and U the strictly upper triangle.
+
+- **Jacobi:** M = D, so every entry is updated from the *old* vector: xᵢ ← (bᵢ − Σ_{j≠i} aᵢⱼxⱼ)/aᵢᵢ.
+- **Gauss–Seidel:** M = D + L, so each entry uses the entries *already updated in this sweep*. It usually converges faster, and it needs only one copy of **x**.
+
+Both converge for every starting guess if A is **strictly diagonally dominant** (each |aᵢᵢ| exceeds the sum of the other |aᵢⱼ| in its row); for Jacobi this is the statement ‖C‖∞ < 1. Without such a condition they can diverge, as Step 6 shows. **Successive over-relaxation** (SOR) blends the Gauss–Seidel update with the old value using a relaxation factor ω to speed convergence. The modern workhorses are **Krylov subspace methods**, which build the best answer within span{**r**, A**r**, A²**r**, …}: **conjugate gradients** (CG) for symmetric positive definite A and GMRES for general A. Iterative methods win for large sparse systems, where a few hundred cheap products beat an O(n³) factorization; LU wins for small or dense systems and when many right-hand sides share one factorization.
+
 ## Build it
 
 The full versions, with input checks, are in [`src/linsolve_scratch.py`](src/linsolve_scratch.py).
@@ -336,6 +355,42 @@ intercept 1.100, slope 1.960
 
 By hand: the system is 5w₀ + 10w₁ = 25.1 and 10w₀ + 30w₁ = 69.8. Subtract twice the first from the second: 10w₁ = 69.8 − 50.2 = 19.6, so w₁ = 1.96, then w₀ = (25.1 − 10·1.96)/5 = 1.1.
 
+### Step 6: Jacobi and Gauss-Seidel
+
+```python
+import numpy as np
+from linsolve_scratch import gauss_seidel, iteration_matrix, jacobi, spectral_radius   # the same code lives in src/
+
+A_dd = np.array([[10.0, 2.0, 1.0, 0.0],
+                 [1.0, 8.0, 2.0, 1.0],
+                 [0.0, 2.0, 9.0, 3.0],
+                 [2.0, 0.0, 1.0, 7.0]])      # strictly diagonally dominant
+b_dd = np.array([13.0, 12.0, 14.0, 10.0])
+x_true = np.linalg.solve(A_dd, b_dd)
+
+for name, method, solver in [("Jacobi", "jacobi", jacobi), ("Gauss-Seidel", "gs", gauss_seidel)]:
+    C = iteration_matrix(A_dd, method)
+    x, hist = solver(A_dd, b_dd, 25)
+    print(f"{name:13s} rho(C) = {spectral_radius(C):.3f}  |C|_inf = {np.abs(C).sum(axis=1).max():.3f}  "
+          f"residual after 5 sweeps = {hist[5]:.1e}  below 1e-6 after 25: {hist[25] < 1e-6}  "
+          f"close to solve: {np.allclose(x, x_true, atol=1e-6)}")
+
+A_bad = np.array([[1.0, 2.0], [3.0, 1.0]])     # not diagonally dominant
+C_bad = iteration_matrix(A_bad, "jacobi")
+_, hist_bad = jacobi(A_bad, np.array([3.0, 4.0]), 10)
+print(f"bad matrix: rho(C) = {spectral_radius(C_bad):.3f} > 1, residuals grow: {hist_bad[0]:.1f} -> {hist_bad[10]:.1f}")
+```
+
+Expected output:
+
+```text
+Jacobi        rho(C) = 0.449  |C|_inf = 0.556  residual after 5 sweeps = 4.6e-01  below 1e-6 after 25: True  close to solve: True
+Gauss-Seidel  rho(C) = 0.177  |C|_inf = 0.388  residual after 5 sweeps = 3.2e-03  below 1e-6 after 25: True  close to solve: True
+bad matrix: rho(C) = 2.449 > 1, residuals grow: 5.0 -> 38880.0
+```
+
+Gauss-Seidel shrinks the residual faster than Jacobi here, and its ρ(C) is smaller. On the matrix that is not diagonally dominant, ρ(C) = √6 > 1 and the iterates blow up even though the system has a perfectly good unique solution.
+
 ## Use it
 
 NumPy's `np.linalg.solve` calls LAPACK's LU with partial pivoting; SciPy exposes the factorization itself so it can be reused.
@@ -392,6 +447,29 @@ residual |Hx - b| with inv  : 1.6e-04
 
 The residual from `solve` is at the level of rounding error; the one from `inv` is about 10¹¹ times larger. With κ ≈ 10¹³, both answers for **x** itself have lost most of their digits, which is the conditioning warning from above: no algorithm recovers digits the problem does not determine.
 
+For a large sparse symmetric positive definite system, SciPy's conjugate gradient solver needs only matrix-vector products. Here is the tridiagonal "second difference" matrix of size 2000 (a 1-D grid) plus a small multiple of the identity, stored sparsely.
+
+```python
+import scipy.sparse as sps
+from scipy.sparse.linalg import cg
+
+n = 2000
+T = sps.diags([-1.0, 2.0, -1.0], [-1, 0, 1], shape=(n, n), format="csr") + sps.identity(n, format="csr") * 0.01
+rhs = np.ones(n)
+x_cg, info = cg(T, rhs, rtol=1e-10)
+print("converged (info = 0):", info == 0, " nonzeros:", T.nnz, "of", n * n)
+print("residual below 1e-6:", np.linalg.norm(T @ x_cg - rhs) < 1e-6)
+print("matches a dense solve:", np.allclose(x_cg, np.linalg.solve(T.toarray(), rhs), atol=1e-6))
+```
+
+Expected output:
+
+```text
+converged (info = 0): True  nonzeros: 5998 of 4000000
+residual below 1e-6: True
+matches a dense solve: True
+```
+
 ## Common mistakes
 
 - **Writing `inv(A) @ b`.** Use `np.linalg.solve(A, b)` (or `scipy.linalg.lu_factor` / `lu_solve` for many right-hand sides). It is faster and its residual is reliably small.
@@ -407,6 +485,7 @@ The residual from `solve` is at the level of rounding error; the one from `inv` 
 - Elimination factors PA = LU in about (2/3)n³ operations; each extra right-hand side then costs about 2n².
 - A is invertible exactly when det A ≠ 0, when every column has a pivot, and when A**x** = **0** forces **x** = **0**; the 2×2 inverse is (1/(ad − bc))[d −b; −c a].
 - Solve systems with `np.linalg.solve`, not `inv(A) @ b`; det A is the signed product of the pivots.
+- For large sparse systems, split A = M − N and iterate x ← M⁻¹(Nx + b): it converges from any start exactly when ρ(M⁻¹N) < 1, which strict diagonal dominance guarantees for Jacobi and Gauss–Seidel; Krylov methods such as CG are the practical choice.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -414,7 +493,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 - Grcar, J. F. (2011). How ordinary elimination became Gaussian elimination. *Historia Mathematica*, 38(2), 163–218. https://doi.org/10.1016/j.hm.2010.06.003
 - Wilkinson, J. H. (1961). Error analysis of direct methods of matrix inversion. *Journal of the ACM*, 8(3), 281–330. https://doi.org/10.1145/321075.321076
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 2.2.2 (inverse), 2.3 (solving systems of linear equations) and 4.1 (determinant).
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 2.2.2 (inverse), 2.3 (solving systems of linear equations, including 2.3.4 iterative methods) and 4.1 (determinant).
 - Strang, G. (2016). *Introduction to Linear Algebra*, 5th ed. Wellesley-Cambridge Press. Chapter 5 (determinants).
 - Trefethen, L. N., Bau, D. (1997). *Numerical Linear Algebra*. SIAM. Lectures 20–23 (Gaussian elimination, pivoting, stability).
 - Golub, G. H., Van Loan, C. F. (2013). *Matrix Computations*, 4th ed. Johns Hopkins University Press. Chapter 3.

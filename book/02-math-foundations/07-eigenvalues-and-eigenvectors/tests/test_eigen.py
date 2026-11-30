@@ -143,3 +143,51 @@ def test_pagerank_matches_networkx():
     ref = nx.pagerank(G, alpha=0.85, tol=1e-12)
     assert np.allclose(ours, [ref[i] for i in range(n)], atol=1e-8)
     assert ours.sum() == pytest.approx(1.0)
+
+
+def test_determinant_and_trace_identities_on_random_matrices():
+    r = np.random.default_rng(21)
+    for n in (2, 3, 5):
+        A, B = r.normal(size=(n, n)), r.normal(size=(n, n))
+        assert np.isclose(np.linalg.det(A.T), np.linalg.det(A))
+        assert np.isclose(np.linalg.det(np.linalg.inv(A)), 1 / np.linalg.det(A))
+        assert np.isclose(np.linalg.det(2.5 * A), 2.5**n * np.linalg.det(A))
+        assert np.isclose(np.linalg.det(A @ B), np.linalg.det(A) * np.linalg.det(B))
+        assert np.isclose(np.trace(A @ B), np.trace(B @ A))
+        assert np.isclose(np.trace(A + 3 * B), np.trace(A) + 3 * np.trace(B))
+        assert np.trace(np.eye(n)) == n
+        c = np.poly(A)
+        assert np.isclose(c[1], -np.trace(A)) and np.isclose(c[-1], (-1) ** n * np.linalg.det(A))
+
+
+def test_parallelepiped_volume_monte_carlo_matches_det():
+    from eigen_scratch import parallelepiped_volume_mc
+    M = np.array([[2.0, 0.5, 0.0], [0.0, 1.5, 1.0], [0.5, 0.0, 3.0]])
+    vol = parallelepiped_volume_mc(M, 400_000, np.random.default_rng(0))
+    assert vol == pytest.approx(abs(np.linalg.det(M)), rel=0.02)
+
+
+def test_multiplicities_of_identity_shear_and_partial_matrix():
+    from eigen_scratch import multiplicities
+    assert multiplicities([[1, 0], [0, 1]]) == {1: (2, 2)}
+    assert multiplicities([[1, 1], [0, 1]]) == {1: (2, 1)}
+    assert multiplicities([[2, 1, 0], [0, 2, 0], [0, 0, 3]]) == {2: (2, 1), 3: (1, 1)}
+    m = multiplicities([[2, 1], [1, 2]])
+    assert m == {3: (1, 1), 1: (1, 1)}
+    for lam, (alg, geo) in multiplicities([[4, 1, 0], [0, 4, 0], [1, 0, 2]]).items():
+        assert 1 <= geo <= alg
+
+
+def test_eigenvalues_of_a_triangular_matrix_are_the_diagonal():
+    T = np.triu(np.random.default_rng(2).normal(size=(5, 5)))
+    assert np.allclose(np.sort(np.linalg.eigvals(T).real), np.sort(np.diag(T)))
+
+
+def test_qr_algorithm_converges_to_the_eigenvalues_of_a_symmetric_matrix():
+    from eigen_scratch import qr_algorithm
+    r = np.random.default_rng(8)
+    M = r.normal(size=(5, 5))
+    S = M @ M.T + np.diag([1.0, 3.0, 6.0, 10.0, 20.0])
+    Ak = qr_algorithm(S, 500)
+    assert np.allclose(np.sort(np.diag(Ak)), np.linalg.eigvalsh(S), atol=1e-6)
+    assert np.allclose(Ak - np.diag(np.diag(Ak)), 0, atol=1e-5)

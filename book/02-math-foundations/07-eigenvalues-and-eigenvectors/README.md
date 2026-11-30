@@ -75,6 +75,25 @@ Two cautionary examples:
 - **Rotation by 90°**, [[0, −1], [1, 0]]: λ² + 1 = 0, so λ = ±i. No real vector keeps its direction under a rotation, so there are no real eigenvectors.
 - **Shear**, [[1, 1], [0, 1]]: λ² − 2λ + 1 = (λ − 1)², a double root. But A − I = [[0, 1], [0, 0]] has a one-dimensional null space, spanned by (1, 0). Only one eigen-direction exists. Such a matrix is called **defective**.
 
+### Determinant and trace, collected
+
+Two numbers summarize a square matrix, and the eigenvalues connect them. The properties you will use ([2.3](../03-matrices-and-linear-maps/README.md) and [2.4](../04-linear-systems-and-inverses/README.md) proved or stated several of them) are, for n×n matrices A, B and a scalar c:
+
+```text
+det(AB) = det A · det B        det(Aᵀ) = det A        det(A⁻¹) = 1/det A        det(cA) = cⁿ det A
+tr(A + B) = tr A + tr B        tr(cA) = c tr A        tr(Iₙ) = n               tr(AB) = tr(BA)
+```
+
+The reasons: det(cA) = cⁿ det A because every one of the n rows is scaled by c; det(A⁻¹) = 1/det A from det(A)·det(A⁻¹) = det(I) = 1; det Aᵀ = det A because transposing swaps the roles of rows and columns in the expansion; and trace is a sum of diagonal entries, so linearity is immediate. In n dimensions |det A| is the **volume** of the parallelepiped spanned by the columns of A, the image of the unit cube: each column of A is where a basis vector goes, and the 2×2 area argument in [2.3](../03-matrices-and-linear-maps/README.md) extends to volume scaling in n dimensions.
+
+For the characteristic polynomial, write p(λ) = det(λI − A), which has the same roots as det(A − λI). Expanding,
+
+```text
+p(λ) = λⁿ − tr(A) λⁿ⁻¹ + … + (−1)ⁿ det(A),
+```
+
+and since p(λ) = (λ − λ₁)⋯(λ − λₙ), comparing the last two coefficients gives det A = λ₁λ₂⋯λₙ and tr A = λ₁ + … + λₙ for any n (the 2×2 case above is n = 2). Both numbers are unchanged by a change of basis, which is why one can speak of the determinant and trace of a linear map ([2.18](../18-linear-maps-and-change-of-basis/README.md)). Step 6 checks the identities on random matrices and estimates a volume by Monte Carlo.
+
 ### Diagonalization and matrix powers
 
 Suppose A has n linearly independent eigenvectors **v**₁, …, **v**ₙ. Put them as the columns of V and the eigenvalues on the diagonal of Λ (capital lambda). The n equations A**v**ᵢ = λᵢ**v**ᵢ, written side by side, are AV = VΛ. V is invertible (independent columns), so
@@ -92,6 +111,19 @@ A² = VΛV⁻¹ VΛV⁻¹ = V Λ² V⁻¹,     Aᵏ = V Λᵏ V⁻¹,     Λᵏ 
 So the long-run behaviour of Aᵏ**x** is controlled by the eigenvalues of largest absolute value. If every |λᵢ| < 1, Aᵏ**x** → **0**; if some |λᵢ| > 1, it typically grows without bound. The largest |λᵢ| is the **spectral radius**.
 
 Eigenvectors for distinct eigenvalues are always linearly independent, so a matrix with n distinct eigenvalues is diagonalizable. Defective matrices like the shear are not.
+
+### Eigenspaces and multiplicities
+
+For an eigenvalue λ, the **eigenspace** is E_λ = N(A − λI): the zero vector together with all eigenvectors of λ. It is a subspace. The set of all eigenvalues is the **spectrum** of A. Two different counts attach to λ:
+
+- the **algebraic multiplicity**: how many times λ is a root of the characteristic polynomial;
+- the **geometric multiplicity**: dim E_λ, the number of independent eigenvectors for λ.
+
+Always 1 ≤ geometric ≤ algebraic. (Sketch: take a basis of E_λ with k vectors and extend it to a basis of ℝⁿ. In that basis the matrix has the block form [[λI_k, ∗], [0, D]], so (λ − t)ᵏ divides the characteristic polynomial, which is unchanged by the change of basis, [2.18](../18-linear-maps-and-change-of-basis/README.md).) Two 2×2 matrices show both extremes. The identity has the double eigenvalue 1 and E₁ = ℝ², so multiplicities (2, 2). The shear [[1, 1], [0, 1]] also has the double eigenvalue 1, but A − I = [[0, 1], [0, 0]] has a one-dimensional null space, so multiplicities (2, 1) and only one eigen-direction.
+
+**A matrix is diagonalizable exactly when the two multiplicities agree for every eigenvalue** (then the eigenspace dimensions add up to n, giving a basis of eigenvectors). Distinct eigenvalues are the easy sufficient case, since then every multiplicity is 1. For a **triangular** matrix, det(A − λI) is the product of the diagonal entries (aᵢᵢ − λ), so the eigenvalues are the diagonal entries.
+
+**How eigenvalues are really computed.** The characteristic polynomial is a poor tool in practice: by the Abel–Ruffini theorem there is no formula using roots and arithmetic for the roots of a general polynomial of degree 5 or more, so every eigenvalue method for n ≥ 5 is iterative, and rooting a polynomial is numerically fragile anyway. The standard method is the **QR algorithm**: factor Aₖ = QₖRₖ, then set Aₖ₊₁ = RₖQₖ. Since RₖQₖ = QₖᵀAₖQₖ, every iterate is similar to A and has the same eigenvalues, and (with shifts and an initial reduction, in library implementations) the iterates converge to a triangular matrix whose diagonal holds the eigenvalues. Power iteration below is the one-vector special case.
 
 ### Symmetric matrices: the spectral theorem
 
@@ -303,6 +335,66 @@ eigenvalues of P^T: [1.  0.4]
 
 By hand: π₁ = 0.9π₁ + 0.5π₂ gives 0.1π₁ = 0.5π₂, so π₁ = 5π₂, and with π₁ + π₂ = 1 that is (5/6, 1/6). The other eigenvalue, 0.4, sets how fast the chain forgets its starting day: deviations shrink by 0.4 per day. PageRank is this computation on the web's link graph.
 
+### Step 6: determinant, trace and volume
+
+```python
+from eigen_scratch import multiplicities, parallelepiped_volume_mc, qr_algorithm
+
+rs = np.random.default_rng(1)
+A6, B6 = rs.normal(size=(4, 4)), rs.normal(size=(4, 4))
+w6 = np.linalg.eigvals(A6)
+print("det(A^T) = det(A):", np.isclose(np.linalg.det(A6.T), np.linalg.det(A6)))
+print("det(A^-1) = 1/det(A):", np.isclose(np.linalg.det(np.linalg.inv(A6)), 1 / np.linalg.det(A6)))
+print("det(3A) = 3^4 det(A):", np.isclose(np.linalg.det(3 * A6), 3**4 * np.linalg.det(A6)))
+print("tr(AB) = tr(BA):", np.isclose(np.trace(A6 @ B6), np.trace(B6 @ A6)), "  tr(I_4) =", np.trace(np.eye(4)))
+print("det = product of eigenvalues:", np.isclose(np.linalg.det(A6), np.prod(w6).real), "  tr = sum:", np.isclose(np.trace(A6), np.sum(w6).real))
+coeffs = np.poly(A6)                               # coefficients of det(lambda I - A)
+print("poly coefficients [1, -tr, ..., det]:", np.isclose(coeffs[1], -np.trace(A6)), np.isclose(coeffs[-1], np.linalg.det(A6)))
+
+M3 = np.array([[2.0, 0.5, 0.0], [0.0, 1.5, 1.0], [0.5, 0.0, 3.0]])
+vol = parallelepiped_volume_mc(M3, 400_000, np.random.default_rng(0))
+print(f"|det| = {abs(np.linalg.det(M3)):.4f},  Monte Carlo volume (400,000 points) within 2%:", abs(vol / abs(np.linalg.det(M3)) - 1) < 0.02)
+```
+
+Expected output:
+
+```text
+det(A^T) = det(A): True
+det(A^-1) = 1/det(A): True
+det(3A) = 3^4 det(A): True
+tr(AB) = tr(BA): True   tr(I_4) = 4.0
+det = product of eigenvalues: True   tr = sum: True
+poly coefficients [1, -tr, ..., det]: True True
+|det| = 9.2500,  Monte Carlo volume (400,000 points) within 2%: True
+```
+
+### Step 7: multiplicities and the QR algorithm
+
+```python
+print("identity     :", multiplicities([[1, 0], [0, 1]]))
+print("shear        :", multiplicities([[1, 1], [0, 1]]))
+print("3x3 partial  :", multiplicities([[2, 1, 0], [0, 2, 0], [0, 0, 3]]))
+print("symmetric    :", multiplicities([[2, 1], [1, 2]]))
+
+S6 = np.array([[4.0, 1.0, 0.0], [1.0, 3.0, 1.0], [0.0, 1.0, 2.0]])
+Ak = qr_algorithm(S6, 200)
+print("QR iterates become diagonal:", np.allclose(Ak - np.diag(np.diag(Ak)), 0, atol=1e-8))
+print("diagonal vs eigvalsh:", np.round(np.sort(np.diag(Ak)), 6), np.round(np.linalg.eigvalsh(S6), 6))
+```
+
+Expected output:
+
+```text
+identity     : {1: (2, 2)}
+shear        : {1: (2, 1)}
+3x3 partial  : {2: (2, 1), 3: (1, 1)}
+symmetric    : {3: (1, 1), 1: (1, 1)}
+QR iterates become diagonal: True
+diagonal vs eigvalsh: [1.267949 3.       4.732051] [1.267949 3.       4.732051]
+```
+
+Each entry reads {eigenvalue: (algebraic, geometric)}. The shear and the partial 3×3 example have an eigenvalue whose two counts differ, so neither is diagonalizable.
+
 ## Use it
 
 `np.linalg.eig` handles any square matrix (complex results allowed). For symmetric matrices use `np.linalg.eigh`: it is faster, guarantees real eigenvalues and orthonormal eigenvectors, and returns eigenvalues in **ascending** order.
@@ -370,6 +462,8 @@ scikit-learn computes PCA through the SVD of the centered data rather than the c
 ## Summary
 
 - A**v** = λ**v**: eigenvectors are the directions a matrix only stretches; eigenvalues are the roots of det(A − λI) = 0. For 2×2: λ² − tr(A)λ + det(A) = 0, sum = trace, product = det.
+- In any dimension det A is the product and tr A the sum of the eigenvalues, |det A| is the volume scale factor, and the characteristic polynomial is λⁿ − tr(A)λⁿ⁻¹ + … + (−1)ⁿ det A.
+- The eigenspace E_λ = N(A − λI) has dimension (geometric multiplicity) at most the root multiplicity of λ (algebraic multiplicity); A is diagonalizable exactly when the two agree for every λ. For n ≥ 5 eigenvalues come from iterations such as the QR algorithm, not from formulas.
 - With n independent eigenvectors, A = VΛV⁻¹ and Aᵏ = VΛᵏV⁻¹; the largest |λ| controls long-run growth or decay.
 - Symmetric matrices have real eigenvalues and orthonormal eigenvectors: A = QΛQᵀ = Σ λᵢ**q**ᵢ**q**ᵢᵀ; PSD means all λᵢ ≥ 0.
 - The Rayleigh quotient **x**ᵀA**x**/**x**ᵀ**x** lies between λₙ and λ₁; the top eigenvector of a covariance matrix is the direction of greatest variance (PCA).
@@ -379,7 +473,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 4.1–4.4 (determinant and trace, eigenvalues, eigendecomposition, spectral theorem) and Chapter 10 (PCA).
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 4.1–4.4 (determinant and trace, eigenvalues and eigenspaces with multiplicities, eigendecomposition, spectral theorem; the Abel–Ruffini remark is in 4.2) and Chapter 10 (PCA).
 - von Mises, R., Pollaczek-Geiringer, H. (1929). Praktische Verfahren der Gleichungsauflösung. *ZAMM – Zeitschrift für Angewandte Mathematik und Mechanik*, 9(1), 58–77. https://doi.org/10.1002/zamm.19290090105
 - Brin, S., Page, L. (1998). The anatomy of a large-scale hypertextual Web search engine. *Computer Networks and ISDN Systems*, 30(1–7), 107–117. https://doi.org/10.1016/S0169-7552(98)00110-X
 - Trefethen, L. N., Bau, D. (1997). *Numerical Linear Algebra*. SIAM. Lectures 24–27 (eigenvalue problems, power iteration, Rayleigh quotient).

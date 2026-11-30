@@ -44,6 +44,8 @@ parts:
       - [15-gradient-descent, "Optimization and gradient descent", C]
       - [16-convexity-and-constrained-optimization, "Convexity, Lagrange multipliers, KKT", D]
       - [17-numerical-stability, "Numerical stability in practice", C]
+      - [18-linear-maps-and-change-of-basis, "Linear maps and change of basis", D]
+      - [19-lp-qp-and-convex-duality, "Linear and quadratic programming and convex duality", D]
   - id: "03-probability-and-statistics"
     title: "Probability and statistics"
     chapters:
@@ -62,6 +64,7 @@ parts:
       - [13-bayesian-inference, "Bayesian inference", C]
       - [14-information-theory, "Information theory: entropy, cross-entropy, KL", C]
       - [15-causal-inference, "Causal inference", D]
+      - [16-exponential-family-and-conjugacy, "The exponential family, sufficient statistics, and conjugate priors", D]
   - id: "04-roots-of-ai"
     title: "Roots of AI"
     chapters:
@@ -122,6 +125,8 @@ parts:
       - [07-gaussian-processes, "Gaussian processes", D]
       - [08-mcmc, "Markov chain Monte Carlo", D]
       - [09-variational-inference, "Variational inference", D]
+      - [10-bayesian-linear-regression, "Bayesian linear regression", D]
+      - [11-probabilistic-pca, "Probabilistic PCA and factor analysis", D]
   - id: "08-deep-learning-core"
     title: "Deep learning core"
     chapters:

@@ -38,6 +38,25 @@ subject to  y_i (w·x_i + b) ≥ 1    for i = 1..n
 
 a convex quadratic program with one optimal solution when the data are separable.
 
+### Margin geometry from scratch
+
+Why is the distance |f(x)|/‖w‖ and why can the margin be set to 1? Both follow from the projection facts of [2.6](../../02-math-foundations/06-norms-inner-products-projections/README.md).
+
+**The normal vector.** If xₐ and x_b both lie on the hyperplane {x : w·x + b = 0}, subtracting the two equations gives w·(xₐ − x_b) = 0. So w is orthogonal to every direction inside the hyperplane: w is its normal vector. The sign of f(x) = w·x + b says which side x is on, since moving along +w increases f.
+
+**The distance.** Let x′ be the orthogonal projection of x onto the hyperplane. The difference x − x′ is orthogonal to the hyperplane, so it is parallel to w: x = x′ + r·w/‖w‖ with r the signed distance. Apply f: f(x) = f(x′) + r·w·w/‖w‖ = 0 + r‖w‖, hence r = f(x)/‖w‖.
+
+**The traditional formulation.** With the distance in hand, "widest margin" reads: choose w, b to maximize the smallest distance r, where every point is on its correct side:
+
+```text
+maximize over (w, b, r)    r
+subject to   yᵢ (w·xᵢ + b) ≥ r  for all i,      ‖w‖ = 1.
+```
+
+The condition ‖w‖ = 1 makes yᵢ(w·xᵢ + b) the actual distance. It is not convex (a sphere constraint), so this form is not the one to solve, but it is the one that states the goal.
+
+**Equivalence with the form above.** Take any feasible (w, b, r) with r > 0 and rescale w′ = w/r, b′ = b/r. The constraints become yᵢ(w′·xᵢ + b′) ≥ 1, and the norm becomes ‖w′‖ = 1/r. Maximizing r is therefore the same as minimizing ‖w′‖, or equivalently ½‖w′‖². The unit-norm constraint has been traded for the margin being fixed at 1, and the problem became convex. Step 5 solves both forms numerically and compares them.
+
 ### Soft margin and hinge loss
 
 Add a slack ξᵢ ≥ 0 that lets point i violate its constraint, and pay C·ξᵢ for it:
@@ -53,7 +72,7 @@ At the optimum each slack is as small as allowed, ξᵢ = max(0, 1 − yᵢ f(x�
 minimize    ½‖w‖² + C Σ_i max(0, 1 - y_i f(x_i))
 ```
 
-The term max(0, 1 − m) of the functional margin m = y·f(x) is the **hinge loss**. It is zero for points safely on the right side (m ≥ 1), and grows linearly as a point enters the margin or crosses the boundary. Compare logistic loss log(1 + e^(−m)): both punish small margins, but hinge loss is exactly zero beyond m = 1, which is why most points end up with no influence. Large C means "violations are expensive" (narrow margin, low bias, high variance); small C means a wide margin with more violations.
+The term max(0, 1 − m) of the functional margin m = y·f(x) is the **hinge loss**. It is zero for points safely on the right side (m ≥ 1), and grows linearly as a point enters the margin or crosses the boundary. The **zero-one loss** (1 if m ≤ 0, else 0) counts mistakes but is flat almost everywhere and discontinuous, so it cannot be minimized by gradient methods; the hinge loss is a convex upper bound on it (max(0, 1 − m) ≥ 1 when m ≤ 0), and minimizing the bound is what makes the problem tractable. Compare logistic loss log(1 + e^(−m)): both punish small margins, but hinge loss is exactly zero beyond m = 1, which is why most points end up with no influence. Large C means "violations are expensive" (narrow margin, low bias, high variance); small C means a wide margin with more violations.
 
 **Subgradient.** Hinge loss has a kink at m = 1, so instead of a gradient we use a subgradient: for a point with m < 1 it is −yᵢxᵢ (and −yᵢ for b), otherwise 0. That is enough for subgradient descent, which is what our `LinearSVMScratch` does.
 
@@ -109,6 +128,29 @@ corresponds to an infinite-dimensional φ. Its γ sets how fast similarity decay
 ### Solving the dual: SMO in one paragraph
 
 The dual is a quadratic program with a box constraint and one equality constraint. Changing a single αᵢ would break Σαᵢyᵢ = 0, so SMO changes *two* at a time, αᵢ by +yᵢd and αⱼ by −yⱼd, which keeps the equality. Along that direction the objective is a one-dimensional quadratic with an exact minimizer, clipped to the box. Which pair? Write G = Qα − 1 for the gradient of the (minimized) dual, with Q_ij = yᵢyⱼK(xᵢ, xⱼ). The KKT conditions hold exactly when the largest value of −yₜGₜ over points that can move "up" is no bigger than the smallest over points that can move "down"; the **maximal violating pair** is the pair achieving these two extremes, and the algorithm stops when the gap is below a tolerance. The maximal violating pair is the first-order rule of [Keerthi et al. (2001)](#references). LIBSVM, the library behind scikit-learn's `SVC`, keeps the first index but picks the second with second-order information (the partner that most decreases the objective), which converges in fewer steps ([Fan et al. 2005; Chang and Lin 2011](#references)). Both stop at the same KKT tolerance and reach the same optimum.
+
+### The dual as a closest-points problem
+
+In the hard-margin dual the constraints Σαᵢyᵢ = 0 and αᵢ ≥ 0 split the multipliers into two groups with equal sums, say Σ_{i:y=+1} αᵢ = Σ_{j:y=−1} αⱼ = s. Divide by s: the positive-class weights aᵢ = αᵢ/s are non-negative and sum to 1, so p₊ = Σ aᵢxᵢ is a point of the **convex hull** of the positive points, and likewise p₋ for the negatives. Then w = Σαᵢyᵢxᵢ = s(p₊ − p₋), and the dual objective becomes a function of ‖p₊ − p₋‖². Solving the dual is the same as finding the **closest pair of points between the two convex hulls**:
+
+```text
+minimize ‖p₊ − p₋‖²   over   p₊ ∈ hull(positive points),  p₋ ∈ hull(negative points).
+```
+
+The hyperplane is the perpendicular bisector of the segment from p₋ to p₊: w is proportional to p₊ − p₋ and the margin 1/‖w‖ is half the distance ‖p₊ − p₋‖/2. Only the points with nonzero weight, the support vectors, are on the faces of the hulls nearest each other. If the hulls overlap the data are not separable and the problem has no solution. The soft-margin SVM caps each weight, 0 ≤ aᵢ ≤ U, with U = C/s, which shrinks each hull toward its centre (a **reduced convex hull**); for small enough U the reduced hulls are disjoint even when the data overlap, and the same closest-points picture applies to them.
+
+### SVMs as standard-form quadratic programs
+
+A **quadratic program** (QP) minimizes ½zᵀQz + cᵀz subject to Gz ≤ h and Az = e, with Q positive semidefinite. Collect the soft-margin primal's variables as z = (w, b, ξ) ∈ ℝ^{d+1+n}. Then
+
+```text
+Q = [[I_d, 0, 0], [0, 0, 0], [0, 0, 0]],      c = (0, 0, C·1),
+G = [[−diag(y)X, −y, −I_n], [0, 0, −I_n]],    h = (−1, 0),
+```
+
+where the first block row of G encodes yᵢ(w·xᵢ + b) + ξᵢ ≥ 1 and the second ξᵢ ≥ 0. Q is only semidefinite because b and ξ carry no quadratic term. The dual is a QP in the n variables α with Q = (yyᵀ) ∘ K (K the Gram matrix of the kernel), c = −1, box constraints 0 ≤ αᵢ ≤ C and the single equality yᵀα = 0.
+
+**Which one to solve.** The primal has d + 1 + n variables and the dual n; but the primal can be reduced to d + 1 unknowns with the hinge loss (the subgradient method of Step 2), and its cost scales with d, so it suits a linear kernel with d ≪ n. The dual touches the data only through the Gram matrix, which is what makes kernels possible, so it is the choice for non-linear kernels or for d ≫ n. In scikit-learn, `LinearSVC` (LIBLINEAR, coordinate descent in the primal or dual) is the linear specialist, and `SVC` (LIBSVM, SMO in the dual) handles kernels.
 
 ## Build it
 
@@ -248,6 +290,107 @@ training accuracy: 0.950
 
 Only about a quarter of the points carry the model. The 44 points at the bound α = C are inside the margin or misclassified; the 7 free ones lie exactly on it. The equality constraint Σαᵢyᵢ = 0 holds to rounding error because every SMO step preserves it.
 
+### Step 5: the traditional formulation and the QP give the same margin
+
+Forty separable points in the plane. Solve the unit-norm formulation (with a general constrained optimizer) and the convex QP, and compare with a hard-margin `SVC`.
+
+```python
+from sklearn.datasets import make_blobs
+from svm_scratch import distance_to_hyperplane, hard_margin_qp, max_margin_unit_norm
+
+Xs, ys01 = make_blobs(40, centers=[[-2, -1], [2, 1.5]], cluster_std=0.8, random_state=0)
+ys = np.where(ys01 == 1, 1, -1)
+w_u, b_u, r_u = max_margin_unit_norm(Xs, ys)
+w_q, b_q = hard_margin_qp(Xs, ys)
+sv = SVC(kernel="linear", C=1e6, tol=1e-8).fit(Xs, ys)
+print("unit-norm form : direction", np.round(w_u, 4), " margin r =", round(r_u, 4))
+print("QP form        : direction", np.round(w_q / np.linalg.norm(w_q), 4), " margin 1/||w|| =", round(1 / np.linalg.norm(w_q), 4))
+print("SVC (C = 1e6)  : direction", np.round(sv.coef_[0] / np.linalg.norm(sv.coef_[0]), 4), " margin 1/||w|| =", round(1 / np.linalg.norm(sv.coef_[0]), 4))
+d = distance_to_hyperplane(Xs, w_q, b_q)
+print("smallest signed distance times label:", round(float((ys * d).min()), 4), " (equals the margin)")
+```
+
+Expected output:
+
+```text
+unit-norm form : direction [0.9056 0.4241]  margin r = 0.9161
+QP form        : direction [0.9056 0.4241]  margin 1/||w|| = 0.9161
+SVC (C = 1e6)  : direction [0.9056 0.4241]  margin 1/||w|| = 0.9161
+smallest signed distance times label: 0.9161  (equals the margin)
+```
+
+The traditional and the rescaled forms are the same problem: the QP's direction and margin match the unit-norm solution, and the minimum of y·(distance to the hyperplane) is the margin itself.
+
+### Step 6: the closest points between the convex hulls
+
+```python
+from svm_scratch import closest_hull_points
+
+p_pos, p_neg, a, b_ = closest_hull_points(Xs[ys > 0], Xs[ys < 0])
+gap = p_pos - p_neg
+print("closest points  :", np.round(p_pos, 3), np.round(p_neg, 3))
+print("direction of p+ - p-:", np.round(gap / np.linalg.norm(gap), 4), " (the SVM direction above)")
+print("half the distance:", round(float(np.linalg.norm(gap) / 2), 4), " (the margin)")
+print("points with positive weight:", int((a > 1e-6).sum()), "+", int((b_ > 1e-6).sum()), "| support vectors in SVC:", len(sv.support_))
+
+# Overlapping classes: the soft margin is the reduced hull with weights capped at U = C_soft / s.
+Xo, yo01 = make_blobs(60, centers=[[-1, -0.5], [1, 0.8]], cluster_std=1.2, random_state=1)
+yo = np.where(yo01 == 1, 1, -1)
+C_soft = 1.0
+soft = SVC(kernel="linear", C=C_soft, tol=1e-8).fit(Xo, yo)
+dual = soft.dual_coef_[0]
+s_sum = dual[dual > 0].sum()
+q_pos, q_neg, _, _ = closest_hull_points(Xo[yo > 0], Xo[yo < 0], upper=C_soft / s_sum)
+print("sum of positive-class multipliers s =", round(float(s_sum), 3), " cap U = C/s =", round(float(C_soft / s_sum), 4))
+print("s * (p+ - p-):", np.round(s_sum * (q_pos - q_neg), 4), " SVC w:", np.round(soft.coef_[0], 4))
+```
+
+Expected output:
+
+```text
+closest points  : [0.886 0.953] [-0.774  0.175]
+direction of p+ - p-: [0.9056 0.4241]  (the SVM direction above)
+half the distance: 0.9161  (the margin)
+points with positive weight: 2 + 1 | support vectors in SVC: 3
+sum of positive-class multipliers s = 8.144  cap U = C/s = 0.1228
+s * (p+ - p-): [1.1255 0.6644]  SVC w: [1.1255 0.6644]
+```
+
+The segment between the hulls points along the SVM normal and has length twice the margin. For the overlapping data, rescaling the reduced-hull difference by s recovers the soft-margin weight vector.
+
+### Step 7: both SVM programs as generic QPs
+
+```python
+from sklearn.svm import LinearSVC
+from svm_scratch import soft_margin_dual_qp, soft_margin_primal_qp
+
+w_p, b_p, xi = soft_margin_primal_qp(Xo, yo, C_soft)
+alpha = soft_margin_dual_qp(Xo @ Xo.T, yo, C_soft)
+w_d = (alpha * yo) @ Xo
+free = (alpha > 1e-6) & (alpha < C_soft - 1e-6)
+b_d = float(np.mean(yo[free] - Xo[free] @ w_d))
+lin = LinearSVC(C=C_soft, loss="hinge", max_iter=200_000, tol=1e-10).fit(Xo, yo)
+print("primal QP : w =", np.round(w_p, 4), " b =", round(b_p, 4))
+print("dual QP   : w =", np.round(w_d, 4), " b =", round(b_d, 4))
+print("SVC       : w =", np.round(soft.coef_[0], 4), " b =", round(float(soft.intercept_[0]), 4))
+print("LinearSVC : w =", np.round(lin.coef_[0], 4), " b =", round(float(lin.intercept_[0]), 4))
+print("all four agree to 1e-3:", all(np.allclose(w, soft.coef_[0], atol=1e-3) for w in (w_p, w_d, lin.coef_[0])))
+print("primal objective", round(float(0.5 * w_p @ w_p + C_soft * xi.sum()), 4), "= dual objective", round(float(alpha.sum() - 0.5 * w_d @ w_d), 4))
+```
+
+Expected output:
+
+```text
+primal QP : w = [1.1255 0.6644]  b = -0.1967
+dual QP   : w = [1.1255 0.6644]  b = -0.1967
+SVC       : w = [1.1255 0.6644]  b = -0.1967
+LinearSVC : w = [1.1255 0.6644]  b = -0.1967
+all four agree to 1e-3: True
+primal objective 15.4343 = dual objective 15.4343
+```
+
+Strong duality: the primal and dual objectives agree. Both QP routes, SMO inside `SVC` and LIBLINEAR's solver reach the same hyperplane.
+
 ## Use it
 
 ### SVC and LinearSVC
@@ -378,4 +521,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Fan, R.-E., Chang, K.-W., Hsieh, C.-J., Wang, X.-R., Lin, C.-J. (2008). LIBLINEAR: a library for large linear classification. *Journal of Machine Learning Research*, 9, 1871–1874.
 - Shalev-Shwartz, S., Singer, Y., Srebro, N., Cotter, A. (2011). Pegasos: primal estimated sub-gradient solver for SVM. *Mathematical Programming*, 127(1), 3–30. https://doi.org/10.1007/s10107-010-0420-4
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 9, "Support Vector Machines".
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Chapter 12, "Classification with Support Vector Machines".
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Chapter 12, "Classification with Support Vector Machines", including Sections 12.2.4 (the convex-hull view) and 12.5 (the QP form).

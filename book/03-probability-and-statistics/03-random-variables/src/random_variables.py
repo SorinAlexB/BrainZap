@@ -107,3 +107,23 @@ def histogram_density(data: Iterable[float], bins: int, lo: float, hi: float) ->
     counts, edges = np.histogram(x, bins=bins, range=(lo, hi))
     width = edges[1] - edges[0]
     return counts / (x.size * width), edges
+
+
+def density_of_monotone_transform(f_x: Callable, g_inv: Callable, g_inv_prime: Callable) -> Callable:
+    """Density of Y = g(X) for monotone g: f_Y(y) = f_X(g^-1(y)) |d g^-1 / dy|."""
+    return lambda y: f_x(g_inv(y)) * np.abs(g_inv_prime(y))
+
+
+def density_after_affine_map(f_x: Callable, A, b) -> Callable:
+    """Density of Y = A X + b for invertible A: f_Y(y) = f_X(A^-1 (y - b)) / |det A|.
+
+    f_x takes an array whose last axis indexes the coordinates.
+    """
+    A, b = np.asarray(A, dtype=float), np.asarray(b, dtype=float)
+    Ainv, det = np.linalg.inv(A), abs(np.linalg.det(A))
+    return lambda y: f_x((np.asarray(y, dtype=float) - b) @ Ainv.T) / det
+
+
+def probability_integral_transform(x: np.ndarray, cdf: Callable) -> np.ndarray:
+    """F(X) for X drawn from the continuous distribution with CDF F: Uniform(0, 1)."""
+    return cdf(np.asarray(x, dtype=float))

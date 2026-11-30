@@ -28,6 +28,18 @@ quiz:
     choices: ["Different, PyTorch's converges faster", "Identical only when β = 0", "Different, ours diverges", "Identical, the buffer b and our velocity v differ only by the factor −lr"]
     answer: 3
     why: "Multiply PyTorch's buffer by −lr and you get our velocity exactly, for any constant lr and β."
+  - q: "In the bold-driver rule, what happens to the learning rate after a trial step that raised the loss?"
+    choices: ["The step is kept and the rate doubles", "The step is rejected and the rate is reduced", "The step is kept and the rate is reduced", "The run stops"]
+    answer: 1
+    why: "A step is accepted only if the loss did not rise. A rejected step is undone and the rate is cut (for example halved) before retrying, which also keeps the accepted losses monotone."
+  - q: "What does a diagonal (Jacobi) preconditioner P = diag(A) do in gradient descent on ½xᵀAx − bᵀx?"
+    choices: ["Changes the minimizer to a different point", "Replaces the gradient step by x − ηP⁻¹(Ax − b), so convergence depends on the eigenvalues of P⁻¹A", "Makes the step size irrelevant", "Computes the Hessian inverse exactly"]
+    answer: 1
+    why: "The fixed point stays at A x = b, but the effective Hessian becomes P⁻¹A, whose condition number is often far smaller. A full inverse (P = A) would be Newton's method; the diagonal is the cheap approximation."
+  - q: "Which statement connects feature standardization to preconditioning?"
+    choices: ["They are unrelated", "Scaling each column of X to unit length gives the same condition number as diagonally preconditioning XᵀX", "Standardization changes the minimizer of least squares", "Preconditioning requires the features to be uncorrelated"]
+    answer: 1
+    why: "Dividing coordinates by √diag(XᵀX) is exactly the Jacobi preconditioner for the Hessian XᵀX, while standardizing the data does the same rescaling before training. Neither requires uncorrelated features."
 cards:
   - front: "Gradient descent update"
     back: "xₖ₊₁ = xₖ - η grad f(xₖ)"
@@ -43,3 +55,7 @@ cards:
     back: "About (√(κ) - 1)/(√(κ) + 1) per step, versus (κ - 1)/(κ + 1) for GD."
   - front: "Why standardize features before gradient descent"
     back: "It makes the Hessian XᵀX better conditioned (smaller κ), so GD needs far fewer steps."
+  - front: "Bold driver step-size rule"
+    back: "After an accepted step (loss did not rise) multiply η by about 1.1; after a rejected step undo it and halve η. Accepted losses never increase."
+  - front: "Preconditioned gradient descent"
+    back: "x ← x − ηP⁻¹∇f(x). On a quadratic the speed is set by κ(P⁻¹A); P = diag(A) is the Jacobi choice and P = A is Newton's method."

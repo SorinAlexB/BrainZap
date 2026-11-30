@@ -51,3 +51,18 @@ def condition_number(A: np.ndarray) -> float:
     """sigma_max / sigma_min (inf for a singular matrix)."""
     s = np.linalg.svd(np.asarray(A, dtype=float), compute_uv=False)
     return float(np.inf) if s[-1] == 0 else float(s[0] / s[-1])
+
+
+def is_normal(A: np.ndarray, tol: float = 1e-10) -> bool:
+    """A^T A = A A^T: the matrix commutes with its transpose (real case)."""
+    return bool(np.allclose(A.T @ A, A @ A.T, atol=tol))
+
+
+def evd_svd_relations(A: np.ndarray) -> dict[str, bool]:
+    """For a symmetric A: singular values equal |eigenvalues|; for SPD A also U = V (up to column signs)."""
+    U, s, Vt = np.linalg.svd(A)
+    w = np.linalg.eigvalsh(A)
+    out = {"sigma == |lambda|": bool(np.allclose(np.sort(s), np.sort(np.abs(w))))}
+    if w.min() > 0:
+        out["U == V up to signs"] = bool(np.allclose(np.abs(U.T @ Vt.T), np.eye(len(s)), atol=1e-8))
+    return out

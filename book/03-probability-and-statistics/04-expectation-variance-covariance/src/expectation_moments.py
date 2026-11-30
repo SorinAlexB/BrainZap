@@ -81,3 +81,26 @@ def welford(xs: Iterable[float], ddof: int = 0) -> tuple[float, float]:
     if n - ddof <= 0:
         raise ValueError("need more observations than ddof")
     return mean, m2 / (n - ddof)
+
+
+def pairwise_variance(x: Iterable[float]) -> float:
+    """Variance (1/N version) from pairwise differences: sum_ij (x_i - x_j)^2 / (2 N^2)."""
+    a = np.asarray(list(x), dtype=float)
+    d = a[:, None] - a[None, :]
+    return float((d**2).sum() / (2 * a.size**2))
+
+
+def cov_inner(x: np.ndarray, y: np.ndarray) -> float:
+    """Sample covariance (1/(N-1)) as the inner product of centred data vectors."""
+    xc, yc = x - x.mean(), y - y.mean()
+    return float(xc @ yc / (len(x) - 1))
+
+
+def total_variance_decomposition(weights, means, variances) -> tuple[float, float, float]:
+    """For a finite mixture with component weights, means and variances:
+    (E[Var[X|Z]], Var[E[X|Z]], Var[X]) with Var[X] = the sum of the first two."""
+    w, m, v = (np.asarray(a, dtype=float) for a in (weights, means, variances))
+    within = float(w @ v)
+    mean = float(w @ m)
+    between = float(w @ (m - mean) ** 2)
+    return within, between, within + between

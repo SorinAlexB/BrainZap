@@ -105,3 +105,56 @@ def test_denoise_gets_closer_to_clean():
     err_noisy = np.mean((noisy - X) ** 2)
     err_denoised = np.mean((denoise(noisy, 20) - X) ** 2)
     assert err_denoised < 0.6 * err_noisy
+
+
+def _wine():
+    X = load_wine().data
+    return (X - X.mean(axis=0)) / X.std(axis=0)
+
+
+def test_reconstruction_loss_is_discarded_eigenvalues():
+    from pca_scratch import reconstruction_loss
+    X = _wine()
+    for k in (1, 3, 7):
+        B = PCAScratch(k).fit(X).components_.T
+        lam = np.sort(np.linalg.eigvalsh(np.cov(X, rowvar=False)))[::-1]
+        assert reconstruction_loss(X, B) == pytest.approx(lam[k:].sum())
+
+
+def test_random_bases_never_beat_pca():
+    from pca_scratch import random_orthonormal_basis, reconstruction_loss
+    X = _wine()
+    best = reconstruction_loss(X, PCAScratch(3).fit(X).components_.T)
+    rng = np.random.default_rng(0)
+    assert all(reconstruction_loss(X, random_orthonormal_basis(13, 3, rng)) >= best - 1e-12 for _ in range(300))
+
+
+def test_best_codes_are_projection_and_residual_orthogonal():
+    from pca_scratch import best_codes, random_orthonormal_basis
+    X = _wine()
+    Xc = X - X.mean(axis=0)
+    B = random_orthonormal_basis(13, 4, np.random.default_rng(1))
+    Z = best_codes(X, B)
+    assert np.allclose(Z, Xc @ B)
+    assert np.allclose((Xc - Z @ B.T) @ B, 0, atol=1e-10)
+
+
+def test_max_variance_equals_min_reconstruction():
+    from pca_scratch import reconstruction_loss
+    X = _wine()
+    Sigma = np.cov(X, rowvar=False)
+    B = PCAScratch(3).fit(X).components_.T
+    assert np.trace(Sigma) - np.trace(B.T @ Sigma @ B) == pytest.approx(reconstruction_loss(X, B))
+
+
+def test_pca_gram_matches_svd_on_wide_data():
+    from pca_scratch import pca_gram
+    rs = np.random.default_rng(2)
+    X = rs.normal(size=(30, 800)) @ np.diag(np.linspace(3, 0.2, 800))
+    vals, comps = pca_gram(X, 4)
+    ref = PCAScratch(4).fit(X)
+    assert np.allclose(vals, ref.explained_variance_)
+    assert np.allclose(comps, ref.components_, atol=1e-8)
+    assert np.allclose(comps @ comps.T, np.eye(4), atol=1e-10)
+    full_vals = np.linalg.eigvalsh(np.cov(X, rowvar=False))
+    assert np.sum(full_vals > 1e-8) == 29

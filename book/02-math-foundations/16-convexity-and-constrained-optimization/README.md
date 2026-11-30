@@ -28,7 +28,7 @@ A function f defined on a convex set is **convex** if, for all x, y and 0 ≤ t 
 f(t x + (1 − t) y) ≤ t f(x) + (1 − t) f(y).          (the chord lies above the graph)
 ```
 
-It is **strictly convex** if the inequality is strict for x ≠ y and 0 < t < 1. For differentiable f two equivalent tests are often easier ([Boyd and Vandenberghe 2004, §3.1](#references)):
+The chord condition has a picture: the **epigraph** of f, the set of points on or above its graph, epi f = {(x, t) : t ≥ f(x)}, is a convex set exactly when f is a convex function. This is how convex sets and convex functions are tied together, and it is what supporting hyperplanes (and the conjugate of [2.19](../19-lp-qp-and-convex-duality/README.md)) are drawn against. A function is **strictly convex** if the inequality is strict for x ≠ y and 0 < t < 1. For differentiable f two equivalent tests are often easier ([Boyd and Vandenberghe 2004, §3.1](#references)):
 
 ```text
 first order:   f(y) ≥ f(x) + ∇f(x)ᵀ (y − x)   for all x, y     (every tangent plane lies below the graph)
@@ -124,7 +124,7 @@ The solution (1.5, 0.5) is the projection of (2, 1) onto the half-plane, and μ 
 
 ### Duality, briefly
 
-For each μ ≥ 0, minimizing ℒ(x, μ) over x without constraints gives a number q(μ) that is never above the true optimum (**weak duality**), because on the feasible set μᵢgᵢ ≤ 0. Maximizing q over μ ≥ 0 is the **dual problem**, and under Slater's condition its value equals the original optimum (**strong duality**). Support vector machines (Part 6) are usually solved through their dual, which is where the "support vectors" (points with μᵢ > 0, that is, active constraints) come from.
+For each μ ≥ 0, minimizing ℒ(x, μ) over x without constraints gives a number q(μ) that is never above the true optimum (**weak duality**), because on the feasible set μᵢgᵢ ≤ 0. Maximizing q over μ ≥ 0 is the **dual problem**, and under Slater's condition its value equals the original optimum (**strong duality**). Linear and quadratic programs, the minimax proof of weak duality, and convex conjugates are worked out in [2.19](../19-lp-qp-and-convex-duality/README.md). Support vector machines (Part 6) are usually solved through their dual, which is where the "support vectors" (points with μᵢ > 0, that is, active constraints) come from.
 
 ## Build it
 
@@ -327,7 +327,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 ## References
 
 - Boyd, S., Vandenberghe, L. (2004). *Convex Optimization*. Cambridge University Press. Chapters 2–3 (convex sets and functions), Chapter 5 (duality and the KKT conditions). https://web.stanford.edu/~boyd/cvxbook/
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §7.2 (constrained optimization and Lagrange multipliers), §7.3 (convex optimization). https://mml-book.com
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §7.2 (constrained optimization and Lagrange multipliers), §7.3 (convex optimization, including convex sets and the epigraph). https://mml-book.com
 - Kuhn, H. W., Tucker, A. W. (1951). Nonlinear programming. *Proceedings of the Second Berkeley Symposium on Mathematical Statistics and Probability*, 481–492. University of California Press.
 - Jaynes, E. T. (1957). Information theory and statistical mechanics. *Physical Review*, 106(4), 620–630. https://doi.org/10.1103/PhysRev.106.620
 - Duchi, J., Shalev-Shwartz, S., Singer, Y., Chandra, T. (2008). Efficient projections onto the l1-ball for learning in high dimensions. *Proceedings of the 25th International Conference on Machine Learning*, 272–279. https://doi.org/10.1145/1390156.1390191

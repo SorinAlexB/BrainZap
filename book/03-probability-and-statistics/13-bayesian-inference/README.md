@@ -54,6 +54,28 @@ Two more properties are worth checking in code. **Order does not matter**: updat
 
 **A classic agreement.** For normal data with unknown μ and σ and the prior p(μ, σ) ∝ 1/σ, the marginal posterior of μ is exactly a t distribution with n − 1 degrees of freedom centred at x̄ with scale s/√n ([Gelman et al. 2013](#references), Section 3.2). Its equal-tailed credible interval is numerically the same as the t confidence interval. We will reproduce this on a grid.
 
+### Comparing models: evidence, Bayes factors and Occam's razor
+
+So far one model was fixed and we inferred its parameter. Bayes' rule also compares **models**. Give each model Mₖ a prior probability p(Mₖ); then
+
+```text
+p(Mₖ | D) ∝ p(D | Mₖ) p(Mₖ),        p(D | Mₖ) = ∫ p(D | θ, Mₖ) p(θ | Mₖ) dθ.
+```
+
+The integral is the **evidence** (or marginal likelihood) of the model: the probability the model, averaged over its own prior, assigned to the data actually seen. The ratio of two evidences is the **Bayes factor** BF₁₀ = p(D | M₁)/p(D | M₀), and it converts prior odds into posterior odds: posterior odds = BF₁₀ × prior odds. Conventional verbal scales ("3 to 10 is substantial, above 100 is decisive") exist, but they are conventions, not laws; always report the number.
+
+The evidence builds in an **automatic Occam's razor**. A flexible model spreads its prior probability over many possible datasets, so it gives each one a small probability; a rigid model concentrates probability on few datasets. When the data fall where the rigid model put its bet, the rigid model wins even though the flexible model can fit the data at least as well at its best parameter. Nothing penalizes complexity by hand: probabilities must sum to one, and that is enough.
+
+**The Jeffreys–Lindley paradox.** Compare a point null (p = 1/2) with an alternative that puts a prior on p. As the alternative's prior widens it spends more mass on values the data rule out, so its evidence falls and the Bayes factor swings toward the null, even with a fixed p-value just under 0.05. A frequentist test rejects; the Bayesian comparison, with a vague enough prior, favors the null. The lesson is that Bayes factors are sensitive to priors in a way posteriors are not: a prior that is harmless for estimating p can decide a model comparison.
+
+**Approximating the evidence.** The integral is rarely closed form. The **Laplace approximation** replaces the log of the integrand by its second-order Taylor expansion at the posterior mode θ̂ (the idea of [2.13](../../02-math-foundations/13-taylor-series-and-approximation/README.md)), which turns the integrand into a Gaussian that integrates in closed form:
+
+```text
+log p(D) ≈ log p(D | θ̂) + log p(θ̂) + (d/2) log(2π) − ½ log |H|,      H = −∇² log [p(D | θ) p(θ)] at θ̂.
+```
+
+For N observations, H grows like N, so the last term grows like (d/2) log N. Keeping only the terms that grow with N gives the **Bayesian information criterion**: −2 log p(D) ≈ BIC = −2 log L̂ + d log N. Its sibling, the Akaike criterion AIC = −2 log L̂ + 2d, estimates out-of-sample predictive loss instead of the evidence and penalizes complexity by 2 per parameter regardless of N; BIC penalizes more as N grows.
+
 ## Build it
 
 The functions live in [`src/bayesian_inference.py`](src/bayesian_inference.py).
@@ -223,6 +245,86 @@ P(lift > 1 point) = 0.840
 
 These are the statements a decision maker can use directly. They still depend on the model (independent users, a stable conversion rate) and on the priors, and peeking at them daily has its own pitfalls.
 
+### Step 7: model evidence for a coin
+
+Is a coin fair (M₀: p = 1/2), or does it have an unknown bias with a flat Beta(1, 1) prior (M₁)? For a fixed sequence with k heads in n flips the evidences are n log(1/2) and log B(1 + k, 1 + n − k) − log B(1, 1), where B is the Beta function.
+
+```python
+from bayesian_inference import bayes_factor, log_evidence_beta, log_evidence_fair, posterior_model_probs
+
+for k, n in [(10, 20), (13, 20), (17, 20)]:
+    l1, l0 = log_evidence_beta(1, 1, k, n), log_evidence_fair(k, n)
+    probs = posterior_model_probs([l0, l1])
+    print(f"k = {k:2d}, n = {n}: BF(biased vs fair) = {bayes_factor(l1, l0):7.3f}   P(fair | D) = {probs[0]:.3f}   P(biased | D) = {probs[1]:.3f}")
+```
+
+Expected output:
+
+```text
+k = 10, n = 20: BF(biased vs fair) =   0.270   P(fair | D) = 0.787   P(biased | D) = 0.213
+k = 13, n = 20: BF(biased vs fair) =   0.644   P(fair | D) = 0.608   P(biased | D) = 0.392
+k = 17, n = 20: BF(biased vs fair) =  43.800   P(fair | D) = 0.022   P(biased | D) = 0.978
+```
+
+Ten heads in twenty flips is the fair coin's best case, and the flexible model loses: it would have been equally happy with any count, so it gave this one little probability. Seventeen heads flips the verdict. The posterior model probabilities sum to 1 by construction.
+
+### Step 8: the Jeffreys–Lindley effect
+
+5,100 heads in 10,000 flips has a two-sided p-value near 0.047 against a fair coin. Let the alternative be p ~ Uniform(0.5 − w, 0.5 + w) and widen the window w.
+
+```python
+from scipy import stats
+from bayesian_inference import log_evidence_window
+
+n, k = 10000, 5100
+print("two-sided p-value of the exact binomial test:", round(float(2 * stats.binom.sf(k - 1, n, 0.5)), 4))
+for w in [0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 0.49]:
+    bf = bayes_factor(log_evidence_window(k, n, w), log_evidence_fair(k, n))
+    print(f"half-width w = {w:5.3f}: BF(alternative vs fair) = {bf:6.3f}")
+```
+
+Expected output:
+
+```text
+two-sided p-value of the exact binomial test: 0.0466
+half-width w = 0.005: BF(alternative vs fair) =  1.457
+half-width w = 0.010: BF(alternative vs fair) =  2.315
+half-width w = 0.020: BF(alternative vs fair) =  2.262
+half-width w = 0.050: BF(alternative vs fair) =  0.926
+half-width w = 0.100: BF(alternative vs fair) =  0.463
+half-width w = 0.250: BF(alternative vs fair) =  0.185
+half-width w = 0.490: BF(alternative vs fair) =  0.094
+```
+
+The Bayes factor is largest when the half-width is near 0.01 to 0.02, the scale of the observed deviation of 0.01 from one half, and then collapses: from w = 0.05 on the fair coin is favored, even though the p-value, which does not depend on the alternative's prior, stays under 0.05 throughout. A window of 0.49 is nearly the flat prior of Step 7, for which the Bayes factor is 0.093, about 11 to 1 for the fair coin.
+
+### Step 9: exact evidence versus Laplace and BIC
+
+Take 60% heads at growing N with the flat prior, and compare the exact log-evidence with the Laplace approximation and with −BIC/2.
+
+```python
+from bayesian_inference import bic_log_evidence, laplace_log_evidence_bernoulli
+
+print(f"{'N':>7} {'exact':>12} {'Laplace':>12} {'-BIC/2':>12} {'exact - BIC/2':>14}")
+for n in [10, 100, 1000, 10000, 100000]:
+    k = int(0.6 * n)
+    ex, la, bi = log_evidence_beta(1, 1, k, n), laplace_log_evidence_bernoulli(k, n), bic_log_evidence(k, n)
+    print(f"{n:7d} {ex:12.3f} {la:12.3f} {bi:12.3f} {ex - bi:14.3f}")
+```
+
+Expected output:
+
+```text
+      N        exact      Laplace       -BIC/2  exact - BIC/2
+     10       -7.745       -7.676       -7.881          0.136
+    100      -69.406      -69.398      -69.604          0.198
+   1000     -676.261     -676.260     -676.466          0.205
+  10000    -6734.517    -6734.516    -6734.722          0.205
+ 100000   -67306.718   -67306.718   -67306.923          0.205
+```
+
+The Laplace error shrinks to zero; the BIC error stops at a constant (the terms BIC drops do not grow with N), so BIC divided by N converges but BIC itself is only a consistent *comparison* tool when those constants are the same across models.
+
 ## Use it
 
 SciPy has the Beta distribution and the Beta-Binomial predictive distribution built in.
@@ -268,7 +370,10 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 ## References
 
+- Kass, R. E., Raftery, A. E. (1995). Bayes factors. *Journal of the American Statistical Association*, 90(430), 773–795. https://doi.org/10.1080/01621459.1995.10476572
+- Schwarz, G. (1978). Estimating the dimension of a model. *Annals of Statistics*, 6(2), 461–464. https://doi.org/10.1214/aos/1176344136
+- MacKay, D. J. C. (2003). *Information Theory, Inference, and Learning Algorithms*. Cambridge University Press. Chapter 28 (model comparison and Occam's razor). http://www.inference.org.uk/itila/
 - Bayes, T. (1763). An essay towards solving a problem in the doctrine of chances. *Philosophical Transactions of the Royal Society of London*, 53, 370–418. https://doi.org/10.1098/rstl.1763.0053
 - Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A., Rubin, D. B. (2013). *Bayesian Data Analysis*, 3rd ed. Chapman & Hall/CRC. Chapter 2 (single-parameter models, the binomial example) and Section 3.2 (normal data with a noninformative prior). http://www.stat.columbia.edu/~gelman/book/
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Section 6.6.1 (conjugacy, Beta-Binomial example). https://mml-book.github.io
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Sections 6.6.1 (conjugacy, Beta-Binomial example), 8.4.2 (Laplace approximation) and 8.6 (Bayesian model selection and Bayes factors). https://mml-book.github.io
 - McElreath, R. (2020). *Statistical Rethinking*, 2nd ed. Chapman & Hall/CRC. Chapter 2 (grid approximation).

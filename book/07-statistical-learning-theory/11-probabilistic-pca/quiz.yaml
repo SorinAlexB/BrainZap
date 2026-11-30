@@ -1,0 +1,41 @@
+# Self-check for chapter 7.11. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In probabilistic PCA with z ~ N(0, I) and x = Bz + μ + ε, ε ~ N(0, σ²I), the marginal distribution of x is:"
+    choices: ["N(μ, σ²I)", "N(μ, BBᵀ)", "N(μ, BBᵀ + σ²I)", "N(Bμ, BᵀB + σ²I)"]
+    answer: 2
+    why: "x is linear in the independent Gaussians z and ε, so its covariance is the sum BBᵀ + σ²I. Dropping the noise would make the covariance singular, and dropping B would ignore the latent structure."
+  - q: "The maximum likelihood noise variance of PPCA with M components is:"
+    choices: ["The smallest eigenvalue of the sample covariance", "The mean of the D − M smallest eigenvalues of the sample covariance", "The sum of the discarded eigenvalues", "The mean of all D eigenvalues"]
+    answer: 1
+    why: "The best noise level is the average of the variances in the directions PCA discards. The sum overcounts by a factor D − M, and the smallest eigenvalue alone ignores the others."
+  - q: "Why is the PPCA loading matrix B_ML not unique?"
+    choices: ["The eigenvalues may be repeated", "B and BR with R orthogonal give the same covariance BBᵀ + σ²I", "The likelihood is not concave in B", "σ² and B trade off exactly"]
+    answer: 1
+    why: "The likelihood depends on B only through BBᵀ, which is unchanged by right-multiplication with an orthogonal matrix. Only the column space and the scales within it are identified."
+  - q: "The posterior p(z | x) in PPCA has covariance:"
+    choices: ["I", "σ²(BᵀB + σ²I)⁻¹", "BBᵀ + σ²I", "σ²I"]
+    answer: 1
+    why: "With M = BᵀB + σ²I the posterior is N(M⁻¹Bᵀ(x − μ), σ²M⁻¹). It does not depend on x, and it shrinks as σ² → 0, which is the PCA limit."
+  - q: "As σ² → 0, B times the posterior mean of z for a point x tends to:"
+    choices: ["The point x itself", "The orthogonal projection of x − μ onto the span of B", "The origin", "The first principal component only"]
+    answer: 1
+    why: "B M⁻¹Bᵀ(x − μ) tends to B(BᵀB)⁻¹Bᵀ(x − μ), the projection onto the column space, which is PCA's reconstruction. Without noise the code is not the point itself unless it lies on the subspace."
+  - q: "What does factor analysis change relative to probabilistic PCA?"
+    choices: ["The latent prior is not Gaussian", "The loadings must be orthogonal", "The latent dimension must equal D", "The noise covariance is diagonal with a separate variance per feature"]
+    answer: 3
+    why: "Factor analysis uses Ψ = diag(ψ₁, …, ψ_D) in place of σ²I, which makes the model invariant to feature rescaling. The latent prior is still N(0, I) and M < D."
+  - q: "Why can EM for PPCA be preferable to eigendecomposing the sample covariance when D is large?"
+    choices: ["It always finds a better optimum", "It never needs a starting value", "Each sweep costs O(NDM) without forming the D × D covariance, and it extends to missing entries", "It yields the exact principal components in one step"]
+    answer: 2
+    why: "EM works with M × M matrices and the data, and the E-step can use only the observed coordinates of a row. It converges to the same likelihood as the closed form, so it is not better, and it needs an initialization."
+cards:
+  - front: "PPCA generative model"
+    back: "z ~ N(0, I_M), x = Bz + μ + ε, ε ~ N(0, σ²I_D); marginal N(μ, BBᵀ + σ²I)."
+  - front: "PPCA posterior of the code"
+    back: "N(M⁻¹Bᵀ(x − μ), σ²M⁻¹) with M = BᵀB + σ²I."
+  - front: "PPCA maximum likelihood"
+    back: "B = U_M(Λ_M − σ²I)^{1/2}R, σ² = mean of the discarded D − M eigenvalues of the sample covariance."
+  - front: "PPCA and PCA in scikit-learn"
+    back: "PCA.score_samples evaluates the PPCA log-likelihood (unbiased covariance); noise_variance_ is the PPCA σ²."
+  - front: "Factor analysis versus PPCA"
+    back: "Diagonal noise Ψ instead of σ²I: invariant to feature rescaling, no closed-form ML, fitted by EM."

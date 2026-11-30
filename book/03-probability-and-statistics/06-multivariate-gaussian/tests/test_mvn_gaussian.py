@@ -127,3 +127,59 @@ def test_exercise_6_whiten():
     assert np.allclose(np.cov(W, rowvar=False), np.eye(4))
     S = np.cov(X, rowvar=False)
     assert np.allclose((W ** 2).sum(axis=1), mahalanobis(X, X.mean(axis=0), S) ** 2)
+
+
+def test_product_of_gaussians_identity_pointwise_and_normalization():
+    from scipy import stats as st
+    from mvn_gaussian import gaussian_product
+    r = np.random.default_rng(0)
+    for d in (1, 2, 3):
+        a, b = r.normal(size=d), r.normal(size=d)
+        M1, M2 = r.normal(size=(d, d)), r.normal(size=(d, d))
+        A, B = M1 @ M1.T + np.eye(d), M2 @ M2.T + np.eye(d)
+        c, C = gaussian_product(a, A, b, B)
+        pts = r.normal(size=(10, d)) * 2
+        lhs = st.multivariate_normal(a, A).pdf(pts) * st.multivariate_normal(b, B).pdf(pts)
+        rhs = st.multivariate_normal(b, A + B).pdf(a) * st.multivariate_normal(c, C).pdf(pts)
+        assert np.allclose(lhs, rhs)
+        assert np.allclose(np.linalg.inv(C), np.linalg.inv(A) + np.linalg.inv(B))
+
+
+def test_product_of_gaussians_monte_carlo_normalization_and_fusion_shrinks_variance():
+    from scipy import stats as st
+    from mvn_gaussian import gaussian_product
+    r = np.random.default_rng(1)
+    x = r.normal(1.0, 2.0, size=1_000_000)                  # draws from N(1, 4)
+    est = np.mean(st.norm(3.0, 1.0).pdf(x))                  # E_{N(1,4)}[N(x | 3, 1)] = N(1 | 3, 5)
+    assert est == pytest.approx(st.norm(3.0, np.sqrt(5.0)).pdf(1.0), rel=0.01)
+    c, C = gaussian_product([1.0], [[4.0]], [3.0], [[1.0]])
+    assert c[0] == pytest.approx(2.6) and C[0, 0] == pytest.approx(0.8) and C[0, 0] < 1.0
+
+
+def test_mixture_moments_match_sampling_and_mixture_is_not_gaussian():
+    from scipy import stats as st
+    from mvn_gaussian import mixture_moments, mixture_pdf
+    w, m, v = [0.4, 0.6], [-2.0, 2.0], [1.0, 0.5]
+    mean, var = mixture_moments(w, m, v)
+    assert mean == pytest.approx(0.4) and var == pytest.approx(0.4 * 1 + 0.6 * 0.5 + 0.4 * 4 + 0.6 * 4 - 0.16)
+    r = np.random.default_rng(2)
+    z = r.random(800_000) < w[0]
+    x = np.where(z, r.normal(m[0], 1.0, z.size), r.normal(m[1], np.sqrt(0.5), z.size))
+    assert x.mean() == pytest.approx(mean, abs=0.01) and x.var() == pytest.approx(var, rel=0.01)
+    assert st.kurtosis(x) < -0.5
+    grid = np.linspace(-10, 10, 20001)
+    assert np.trapezoid(mixture_pdf(grid, w, m, v), grid) == pytest.approx(1.0, abs=1e-6)
+    assert mixture_pdf(mean, w, m, v) < mixture_pdf(-2.0, w, m, v)
+    assert var > w[0] * v[0] + w[1] * v[1]
+
+
+def test_inverting_a_tall_linear_map_gives_sigma_squared_AtA_inverse():
+    from mvn_gaussian import invert_linear_map_gaussian
+    r = np.random.default_rng(3)
+    A = r.normal(size=(9, 3))
+    x = r.normal(size=3)
+    m, S = invert_linear_map_gaussian(A, A @ x, 0.3**2 * np.eye(9))
+    assert np.allclose(m, x) and np.allclose(S, 0.09 * np.linalg.inv(A.T @ A))
+    ys = A @ x + 0.3 * r.normal(size=(200_000, 9))
+    est = ys @ np.linalg.pinv(A).T
+    assert np.allclose(np.cov(est.T), S, atol=2e-3)

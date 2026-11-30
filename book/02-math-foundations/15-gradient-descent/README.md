@@ -76,6 +76,27 @@ For a general (non-quadratic) loss the same rule holds with L the largest curvat
 
 For linear regression with mean squared error, the Hessian is (2/n)XᵀX. If one feature is measured in metres and another in millimetres, the columns of X differ in scale by 1,000, XᵀX has eigenvalues that differ by about 10⁶, and gradient descent crawls. Standardizing each feature (subtract the mean, divide by the standard deviation) makes κ close to 1 when features are not strongly correlated. This is the mathematical reason behind the advice "always scale your features before gradient descent".
 
+### Adapting the step size: the bold driver
+
+A fixed learning rate has to be small enough for the steepest direction, which wastes steps in the flat ones, and the right value is rarely known in advance. The simplest adaptive rule, called the **bold driver** heuristic, lets the loss decide. After every trial step x − η∇f(x):
+
+- if the loss did not go up, **accept** the step and be bolder: η ← 1.1η (any factor a little above 1);
+- if the loss went up, **reject** the step (go back to x) and be careful: η ← 0.5η, then try again.
+
+The accepted values of f can never increase, because a step is kept only when it does not. The rule needs one extra function evaluation per step and no knowledge of the curvature: too large an initial η is cut down within a few rejections, and too small an η grows geometrically until it meets the stability limit 2/L. Near the limit the rule keeps probing slightly above and below it, so the learning rate hovers around a good value rather than converging to one. This is the same idea as backtracking line search ([Boyd and Vandenberghe 2004, §9.2](#references)), in a cruder form.
+
+### Preconditioning
+
+The speed of gradient descent on a quadratic is set by the condition number κ(A) = λ_max/λ_min of the Hessian. If we cannot change the problem, we can change the *coordinates*. Multiply the gradient by a fixed positive definite matrix P⁻¹, the **preconditioner**:
+
+```text
+x_{k+1} = x_k − η P⁻¹ ∇f(x_k) = x_k − η P⁻¹ (A x_k − b).
+```
+
+The fixed point is the same (A**x** = **b**), but the iteration now behaves according to the eigenvalues of P⁻¹A instead of A. The ideal choice P = A makes P⁻¹A = I (Newton's method in one step), but computing it costs a full solve. The cheap choice is the **diagonal (Jacobi) preconditioner** P = diag(A), the diagonal of the Hessian: it rescales each coordinate by its own curvature. The eigenvalues of P⁻¹A are those of the symmetric matrix P^{−1/2}AP^{−1/2}, which for P = diag(A) has ones on the diagonal.
+
+Two links to things you have met. For least squares the Hessian is proportional to XᵀX, and dividing each coordinate by √(diag XᵀX) is the same as scaling every column of X to unit length, which is what *standardizing features* does (see "Why feature scaling matters" above): feature scaling is diagonal preconditioning applied to the data instead of to the optimizer. And optimizers like Adam ([8.8](../../08-deep-learning-core/08-optimizers/README.md)) divide each coordinate of the gradient by the square root of a running average of its squares, an estimate of a per-coordinate scale, which makes them adaptive diagonal preconditioners.
+
 ### Momentum
 
 The heavy-ball method keeps a velocity v, a running sum of past steps:
@@ -234,6 +255,73 @@ momentum, lr=0.01, beta=0.9                   steps to 1e-6: 278
 
 Theory predicted about a 10-fold saving from tuned momentum, (√κ − 1)/(√κ + 1) = 0.82 against (κ − 1)/(κ + 1) = 0.98 per step; we measured 7.5-fold. The gap is expected: at the tuned values the heavy-ball error behaves like k·ρᵏ rather than ρᵏ, which costs some extra steps. Even the untuned β = 0.9 beats the best plain gradient descent by almost 3 times.
 
+### Step 5: the bold driver and a diagonal preconditioner
+
+First the bold driver on the κ = 100 quadratic, started from a learning rate that makes plain gradient descent diverge (the stable limit is 2/L = 0.02):
+
+```python
+from gd_scratch import gd_adaptive, preconditioned_gd, preconditioned_spectrum
+
+f100 = lambda x: 0.5 * x @ A100 @ x - b @ x
+path_a, vals_a, lrs_a, rej = gd_adaptive(f100, grad100, x0, lr0=1.0, steps=800)
+fixed_bad = gradient_descent(grad100, x0, 1.0, 40)
+print("fixed lr = 1.0 diverges:", not np.isfinite(fixed_bad[-1]).all() or np.abs(fixed_bad[-1]).max() > 1e6)
+print("accepted losses never increase:", bool((np.diff(vals_a) <= 0).all()), " rejected trials:", rej)
+print("distance to the minimizer after 800 steps below 1e-6:", np.linalg.norm(path_a[-1] - x_star100) < 1e-6,
+      " steps to 1e-6:", steps_to_tolerance(path_a, x_star100, 1e-6))
+print(f"median learning rate accepted after step 200: {np.median(lrs_a[200:]):.4f} (stable limit 0.02)")
+```
+
+Expected output:
+
+```text
+fixed lr = 1.0 diverges: True
+accepted losses never increase: True  rejected trials: 143
+distance to the minimizer after 800 steps below 1e-6: True  steps to 1e-6: 647
+median learning rate accepted after step 200: 0.0186 (stable limit 0.02)
+```
+
+Now a quadratic whose coordinates have very different scales, with a correlation of 0.5 between them:
+
+```python
+S = np.diag([1.0, 100.0])
+Rc = np.array([[1.0, 0.5], [0.5, 1.0]])
+A_bad = S @ Rc @ S                                  # Hessian with diagonal 1 and 10,000
+b_bad = np.array([1.0, 50.0])
+x_bad = np.linalg.solve(A_bad, b_bad)
+
+kappa = lambda M: np.linalg.cond(M)
+P_diag = np.diag(A_bad)                             # Jacobi preconditioner: the diagonal of the Hessian
+print(f"kappa(A) = {kappa(A_bad):.0f}   kappa(P^-1 A) = {preconditioned_spectrum(A_bad, P_diag).max() / preconditioned_spectrum(A_bad, P_diag).min():.2f}")
+
+lr_plain = best_fixed_lr(A_bad)
+ev = preconditioned_spectrum(A_bad, P_diag)
+lr_pre = 2 / (ev.min() + ev.max())
+plain = preconditioned_gd(A_bad, b_bad, np.ones(2), lr_plain, 150000)
+pre = preconditioned_gd(A_bad, b_bad, 1 / P_diag, lr_pre, 150000)
+print("steps to 1e-6, plain GD at its best fixed rate :", steps_to_tolerance(plain, x_bad, 1e-6))
+print("steps to 1e-6, diagonally preconditioned GD     :", steps_to_tolerance(pre, x_bad, 1e-6))
+
+# feature scaling is the same thing: columns of very different scale
+rs = np.random.default_rng(0)
+Xf = rs.normal(size=(200, 2)) * np.array([1.0, 100.0])
+H = Xf.T @ Xf / 200
+Xs = Xf / np.sqrt((Xf**2).mean(axis=0))
+print(f"kappa of the Hessian: raw features {kappa(H):.0f}, standardized features {kappa(Xs.T @ Xs / 200):.2f}, "
+      f"diagonally preconditioned raw {preconditioned_spectrum(H, np.diag(H)).max() / preconditioned_spectrum(H, np.diag(H)).min():.2f}")
+```
+
+Expected output:
+
+```text
+kappa(A) = 13334   kappa(P^-1 A) = 3.00
+steps to 1e-6, plain GD at its best fixed rate : 92109
+steps to 1e-6, diagonally preconditioned GD     : 15
+kappa of the Hessian: raw features 10500, standardized features 1.11, diagonally preconditioned raw 1.11
+```
+
+The preconditioner turned a condition number of about 13,000 into 3, and the step count fell from about 92,000 to 15. Standardizing the features and preconditioning the optimizer give the same condition number, because the two are the same operation.
+
 ## Use it
 
 PyTorch's `torch.optim.SGD` implements the same two methods. Its momentum form keeps a buffer b: b ← βb + g, x ← x − ηb. With v = −ηb this is exactly the heavy-ball update above, so the iterates are identical. The equivalence holds while η is constant; with a learning-rate schedule the two forms differ, because PyTorch applies the current η to the whole accumulated buffer.
@@ -293,6 +381,7 @@ BFGS: 3 iterations, distance to x* = 2.2e-12
 - Converges iff 0 < η < 2/L (L the largest curvature); the best fixed rate is 2/(μ + L) with per-step factor (κ − 1)/(κ + 1).
 - The condition number κ = L/μ measures how narrow the valley is; badly scaled features make κ large, standardizing fixes it.
 - Heavy-ball momentum v ← βv − η∇f, x ← x + v damps zig-zags; tuned, it improves the factor to about (√κ − 1)/(√κ + 1).
+- The bold driver multiplies η by about 1.1 after an accepted step and halves it after a rejected one, so the loss never increases and no curvature knowledge is needed. A diagonal preconditioner P⁻¹ = diag(A)⁻¹ changes the iteration's condition number from κ(A) to κ(P⁻¹A); feature standardization and Adam's per-coordinate scaling are the same idea.
 - `torch.optim.SGD(momentum=β)` runs exactly this update; SGD replaces the full gradient with a mini-batch estimate.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -302,6 +391,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Cauchy, A.-L. (1847). Méthode générale pour la résolution des systèmes d'équations simultanées. *Comptes Rendus de l'Académie des Sciences*, 25, 536–538.
 - Polyak, B. T. (1964). Some methods of speeding up the convergence of iteration methods. *USSR Computational Mathematics and Mathematical Physics*, 4(5), 1–17. https://doi.org/10.1016/0041-5553(64)90137-5
 - Robbins, H., Monro, S. (1951). A stochastic approximation method. *Annals of Mathematical Statistics*, 22(3), 400–407. https://doi.org/10.1214/aoms/1177729586
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §7.1 (gradient descent, step size, momentum, stochastic gradient descent). https://mml-book.com
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. §7.1 (gradient descent, step size and adaptive rules in 7.1.1, momentum, stochastic gradient descent). https://mml-book.com
+- Boyd, S., Vandenberghe, L. (2004). *Convex Optimization*. Cambridge University Press. Section 9.2 (backtracking line search) and Section 9.4 (Newton's method as a preconditioned gradient step). https://web.stanford.edu/~boyd/cvxbook/
 - Goh, G. (2017). Why momentum really works. *Distill*. https://doi.org/10.23915/distill.00006
 - Nocedal, J., Wright, S. J. (2006). *Numerical Optimization*, 2nd ed. Springer. Chapter 3 (line search methods and the convergence rate of steepest descent). https://doi.org/10.1007/978-0-387-40065-5

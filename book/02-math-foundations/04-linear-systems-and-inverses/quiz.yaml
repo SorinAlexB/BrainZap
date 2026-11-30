@@ -28,6 +28,18 @@ quiz:
     choices: ["They have a unique solution with both weights equal", "The solution is w = 0", "XᵀX is singular, so there are infinitely many solutions", "Nothing changes"]
     answer: 2
     why: "Dependent columns make XᵀX singular; any split of the weight between the two copies fits equally well."
+  - q: "The iteration x_{k+1} = C x_k + d converges to the solution from every start exactly when:"
+    choices: ["every entry of C is smaller than 1", "the spectral radius of C is below 1", "det C is below 1", "C is symmetric"]
+    answer: 1
+    why: "The error obeys e_k = C^k e_0, which tends to zero for every e_0 iff all eigenvalues of C lie strictly inside the unit circle. Small entries or a small determinant do not control the largest eigenvalue."
+  - q: "What is the difference between a Jacobi sweep and a Gauss-Seidel sweep?"
+    choices: ["Gauss-Seidel uses entries already updated in the same sweep, Jacobi uses only the old vector", "Jacobi uses the lower triangle of A and Gauss-Seidel the diagonal", "Gauss-Seidel solves the system exactly in one sweep", "Jacobi needs A to be symmetric and Gauss-Seidel does not"]
+    answer: 0
+    why: "Jacobi splits off the diagonal, so every update reads the old vector. Gauss-Seidel splits off the lower triangle, so each update reads the new values computed earlier in the sweep. Neither is exact after one sweep."
+  - q: "When are iterative solvers preferred over LU factorization?"
+    choices: ["For small dense systems", "For huge sparse systems where products A x are cheap", "Whenever there are many right-hand sides sharing one A", "Whenever A is singular"]
+    answer: 1
+    why: "Iterative methods only need products with A and keep sparsity, while LU costs O(n^3) and fills in zeros. Many right-hand sides favor reusing one factorization, and a singular A has no unique solution for either method."
 cards:
   - front: "Three row operations that keep the solutions of Ax = b"
     back: "Swap two rows; multiply a row by a nonzero number; add a multiple of one row to another."
@@ -43,3 +55,7 @@ cards:
     back: "(−1)^(row swaps) × product of the pivots."
   - front: "(AB)⁻¹"
     back: "B⁻¹A⁻¹"
+  - front: "Convergence of x_{k+1} = Cx_k + d"
+    back: "Converges from every start iff the spectral radius ρ(C) < 1; the error satisfies e_{k+1} = C e_k."
+  - front: "Jacobi vs Gauss-Seidel splitting"
+    back: "Jacobi: M = diagonal of A (updates use the old vector). Gauss-Seidel: M = lower triangle of A (updates use new values immediately). Strict diagonal dominance guarantees convergence of both."

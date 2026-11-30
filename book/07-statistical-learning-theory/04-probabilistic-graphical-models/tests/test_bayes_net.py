@@ -126,3 +126,17 @@ def test_exercise_ising_3x3_and_naive_bayes_parameters():
     for i in range(20):
         nb.add(f"X{i}", 2, ["Class"], [[0.8, 0.2], [0.3, 0.7]])
     assert n_parameters(nb) == 41
+
+
+def test_unrolled_plate_is_exchangeable_not_independent():
+    th = np.array([0.2, 0.5, 0.8])
+    net = BayesNet().add("theta", 3, [], [0.3, 0.4, 0.3])
+    for n in range(1, 5):
+        net.add(f"x{n}", 2, ["theta"], np.column_stack([1 - th, th]))
+    assert not net.d_separated({"x1"}, {"x2"}, set())
+    assert net.d_separated({"x1"}, {"x2"}, {"theta"})
+    p12 = net.query_enumeration(["x1", "x2"], {})[1, 1]
+    assert p12 == pytest.approx(0.3 * 0.04 + 0.4 * 0.25 + 0.3 * 0.64)
+    assert p12 > net.query_enumeration(["x1"], {})[1] ** 2
+    cond = net.query_enumeration(["x2"], {"theta": 2})[1]
+    assert cond == pytest.approx(0.8)

@@ -59,9 +59,35 @@ which is an eigendecomposition: the **columns of V are the principal directions*
 Σ_i ‖x_i - x̂_i‖² = Σ_{j>k} s_j²  =  (n - 1) Σ_{j>k} λ_j
 ```
 
+### The projection view: maximum variance and minimum reconstruction error coincide
+
+The derivation above maximized variance. PCA can be derived from the opposite end: find the M-dimensional subspace into which projecting loses the least. Let b₁, …, b_d be an orthonormal basis of ℝᵈ, with the first M vectors spanning the candidate subspace and B_M = [b₁ … b_M]. Approximate each centered point by x̃ = B_M z with M-dimensional code z, and measure the loss J = (1/(n − 1)) Σᵢ ‖xᵢ − x̃ᵢ‖² with xᵢ now centered.
+
+**Step 1: the best codes are the projection.** For a fixed basis, J is a sum of squared distances from xᵢ to B_Mzᵢ, minimized over zᵢ by the least-squares solution: the gradient of ‖x − B_Mz‖² is −2B_Mᵀ(x − B_Mz), which is zero when zᵢ = B_Mᵀxᵢ because B_MᵀB_M = I. The code is the orthogonal projection coefficient, and x̃ = B_MB_Mᵀx. The displacement x − x̃ then lies in the **orthogonal complement** of the subspace, spanned by b_{M+1}, …, b_d.
+
+**Step 2: the loss is the variance in the discarded directions.** Expand x in the full basis, x = Σⱼ (bⱼᵀx)bⱼ. Then x − x̃ = Σ_{j>M}(bⱼᵀx)bⱼ and, by orthonormality,
+
+```text
+J = (1/(n − 1)) Σᵢ Σ_{j>M} (bⱼᵀxᵢ)² = Σ_{j>M} bⱼᵀ Σ bⱼ,
+```
+
+where Σ is the sample covariance. So J is the total variance (tr Σ) minus the variance captured in the kept directions.
+
+**Step 3: minimize.** Minimizing J over the discarded directions is the same as maximizing the variance kept, Σ_{j≤M} bⱼᵀΣbⱼ, which is what the earlier derivation did. The minimum is attained when the kept directions are the top M eigenvectors, and then J = Σ_{j>M} λⱼ, the sum of the discarded eigenvalues. Maximum variance and minimum reconstruction error are two descriptions of one optimum, because the total variance is fixed.
+
 **Sign ambiguity.** If v is an eigenvector, so is −v. The SVD therefore fixes each component only up to sign, and two correct implementations (or two versions of one library) can return v and −v. Nothing changes except the sign of the matching scores. scikit-learn applies a convention: flip each component so that its entry with the largest absolute value is positive. Our code uses the same rule; when comparing with any other source, align signs first.
 
 **Scaling.** PCA maximizes variance, so it is not scale invariant. A length in millimetres is 10 times its value in centimetres, so its variance is 10² = 100 times larger, and merely changing units can make it the first principal component. Standardize columns (PCA on the correlation matrix) when features have different units.
+
+### PCA when there are more features than samples
+
+With n samples in d dimensions and n ≪ d (images, genomes, text counts), the d × d covariance matrix is huge and eigendecomposing it costs O(d³). But the centered data matrix X (n × d) has rank at most n − 1, so at most n − 1 eigenvalues are nonzero, and they can be found from the small n × n **Gram matrix** XXᵀ. If XXᵀc = λc, multiply both sides by Xᵀ:
+
+```text
+(XᵀX)(Xᵀc) = Xᵀ(XXᵀ)c = λ (Xᵀc),
+```
+
+so Xᵀc is an eigenvector of XᵀX with the same eigenvalue λ, and ‖Xᵀc‖² = cᵀXXᵀc = λ (for unit c), so dividing by √λ gives a unit vector. The covariance eigenvalues are λ/(n − 1). The cost is O(n²d) to form the Gram matrix plus O(n³) for its eigendecomposition, against O(d³) (plus O(nd²) to form the covariance) for the direct route. The thin SVD of X gives the same thing in one step and is the numerically safer way; the Gram route shows why the shortcut works and is the form that carries over to kernel PCA.
 
 ## Build it
 
@@ -199,6 +225,82 @@ standardized: PC1 explains 0.362, top loadings ['flavanoids', 'total_phenols', '
 
 On raw data PC1 "explains 99.8%" only because proline's variance dwarfs everything else: PC1 is essentially the proline axis. After standardizing, PC1 is a mix of chemically related measurements and the variance is spread over several components.
 
+### Step 5: the reconstruction view, checked
+
+On the standardized wine data (13 features), take M = 3 and compare the PCA basis with random orthonormal bases.
+
+```python
+from sklearn.datasets import load_wine
+from pca_scratch import best_codes, random_orthonormal_basis, reconstruction_loss
+
+Xw = load_wine().data
+Xw = (Xw - Xw.mean(axis=0)) / Xw.std(axis=0)
+M = 3
+pw = PCAScratch(M).fit(Xw)
+B = pw.components_.T
+lam = np.sort(np.linalg.eigvalsh(np.cov(Xw, rowvar=False)))[::-1]
+print("J at the PCA basis        :", round(reconstruction_loss(Xw, B), 4))
+print("sum of discarded eigenvalues:", round(float(lam[M:].sum()), 4))
+
+rng = np.random.default_rng(0)
+Js = [reconstruction_loss(Xw, random_orthonormal_basis(13, M, rng)) for _ in range(2000)]
+print("2000 random orthonormal bases: smallest J =", round(min(Js), 4), " mean J =", round(float(np.mean(Js)), 4))
+print("no random basis beats PCA:", min(Js) >= reconstruction_loss(Xw, B))
+
+Z_ls = best_codes(Xw, B)
+Xc = Xw - Xw.mean(axis=0)
+print("least-squares codes equal B^T x:", np.allclose(Z_ls, Xc @ B))
+resid = Xc - Z_ls @ B.T
+print("residual orthogonal to the principal subspace (max |B^T r|):", float(np.abs(resid @ B).max()) < 1e-10)
+Bq = random_orthonormal_basis(13, M, rng)
+print("for a random basis too, projection codes are optimal:", np.isclose(reconstruction_loss(Xw, Bq), reconstruction_loss(Xw, Bq, best_codes(Xw, Bq))))
+```
+
+Expected output:
+
+```text
+J at the PCA basis        : 4.3757
+sum of discarded eigenvalues: 4.3757
+2000 random orthonormal bases: smallest J = 7.0461  mean J = 10.0388
+no random basis beats PCA: True
+least-squares codes equal B^T x: True
+residual orthogonal to the principal subspace (max |B^T r|): True
+for a random basis too, projection codes are optimal: True
+```
+
+The residual of every point is perpendicular to the principal subspace, the loss at the PCA basis equals the sum of the discarded eigenvalues, and no random basis does better.
+
+### Step 6: more features than samples
+
+Fifty samples with 5,000 features. Compare the Gram route with the direct covariance eigendecomposition.
+
+```python
+import time
+from pca_scratch import pca_by_eigh, pca_gram
+
+rs = np.random.default_rng(1)
+Xh = rs.normal(size=(50, 5000)) @ np.diag(np.linspace(3, 0.2, 5000)) + rs.normal(size=(1, 5000))
+t0 = time.perf_counter(); vals_g, comps_g = pca_gram(Xh, 5); t_gram = time.perf_counter() - t0
+t0 = time.perf_counter(); vals_c, comps_c = pca_by_eigh(Xh, 5); t_cov = time.perf_counter() - t0
+print("top-5 eigenvalues agree:", np.allclose(vals_g, vals_c))
+print("directions agree (after the sign convention):", np.allclose(comps_g, comps_c, atol=1e-8))
+print("matrix sizes: Gram 50 x 50, covariance 5000 x 5000; Gram route faster by more than 10x:", t_cov / t_gram > 10)
+print("rank of the centered data:", np.linalg.matrix_rank(Xh - Xh.mean(axis=0)), "= n - 1, so at most 49 nonzero eigenvalues")
+print("PCAScratch (thin SVD) agrees too:", np.allclose(PCAScratch(5).fit(Xh).components_, comps_g, atol=1e-8))
+```
+
+Expected output:
+
+```text
+top-5 eigenvalues agree: True
+directions agree (after the sign convention): True
+matrix sizes: Gram 50 x 50, covariance 5000 x 5000; Gram route faster by more than 10x: True
+rank of the centered data: 49 = n - 1, so at most 49 nonzero eigenvalues
+PCAScratch (thin SVD) agrees too: True
+```
+
+The covariance matrix has 25 million entries and the Gram matrix 2,500, yet they share the same nonzero eigenvalues.
+
 ## Use it
 
 ```python
@@ -279,6 +381,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Hotelling, H. (1933). Analysis of a complex of statistical variables into principal components. *Journal of Educational Psychology*, 24(6), 417–441. https://doi.org/10.1037/h0071325
 - Eckart, C., Young, G. (1936). The approximation of one matrix by another of lower rank. *Psychometrika*, 1(3), 211–218. https://doi.org/10.1007/BF02288367
 - Halko, N., Martinsson, P.-G., Tropp, J. A. (2011). Finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions. *SIAM Review*, 53(2), 217–288. https://doi.org/10.1137/090771806
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Chapter 10, "Dimensionality Reduction with Principal Component Analysis".
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Chapter 10, "Dimensionality Reduction with Principal Component Analysis", including Section 10.3 (projection perspective) and Section 10.5 (PCA in high dimensions).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 12.2, "Principal Components Analysis".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 7, "Dimensionality Reduction".

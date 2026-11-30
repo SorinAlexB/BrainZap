@@ -63,13 +63,7 @@ For a noisy *observation* y* at a test point add sn2 to the diagonal of cov. Thr
 
 ### The weight-space view
 
-Take Bayesian linear regression f(x) = φ(x)ᵀw with features φ(x) ∈ ℝ^p and prior w ~ N(0, Σ_p). Then f(x) is a linear function of a Gaussian vector, so any finite set of values is jointly Gaussian with
-
-```text
-E[f(x)] = 0,      Cov[f(x), f(x')] = φ(x)ᵀ Σ_p φ(x')
-```
-
-That is a GP with kernel k(x, x') = φ(x)ᵀ Σ_p φ(x'). Its GP posterior equals the Bayesian linear regression posterior exactly ([Rasmussen and Williams 2006](#references), section 2.1). The function-space view needs an n × n solve, the weight-space view a p × p one. The SE kernel corresponds to infinitely many features (7.3, Step 2), where only the function-space view is computable.
+Bayesian linear regression f(x) = φ(x)ᵀw with prior w ~ N(0, Σ_p) is a GP with kernel k(x, x') = φ(x)ᵀ Σ_p φ(x'), and its posterior is the GP posterior exactly ([Rasmussen and Williams 2006](#references), section 2.1). The derivation of that posterior, its predictive distribution and its evidence are in [7.10](../10-bayesian-linear-regression/README.md). The function-space view needs an n × n solve, the weight-space view a p × p one. The SE kernel corresponds to infinitely many features (7.3, Step 2), where only the function-space view is computable.
 
 ### Computing it: Cholesky, never an inverse
 

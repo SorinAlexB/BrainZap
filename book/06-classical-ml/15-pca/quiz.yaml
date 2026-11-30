@@ -24,6 +24,22 @@ quiz:
     choices: ["PCA is too slow on the full dataset", "It leaks validation-fold information into the components", "PCA needs the labels to find directions", "Pipelines change the explained variance"]
     answer: 1
     why: "Fitting on all rows makes the validation score optimistic. Any step that learns from data (scaler, PCA, imputer) is part of the model and must be fit on training folds only."
+  - q: "For a fixed orthonormal basis B of the kept subspace, which codes minimize the squared reconstruction error?"
+    choices: ["The first M coordinates of x", "z = BᵀB x", "z = Bᵀ(x − mean), the orthogonal projection coefficients", "z = x / ‖x‖"]
+    answer: 2
+    why: "Setting the gradient of ‖x − Bz‖² to zero and using BᵀB = I gives z = Bᵀx for centered x. The first coordinates of x are not related to the basis."
+  - q: "For the reconstruction loss with M components, J equals:"
+    choices: ["The sum of the discarded eigenvalues", "The largest discarded eigenvalue", "The sum of the kept eigenvalues", "M times the smallest eigenvalue"]
+    answer: 0
+    why: "J is the variance remaining in the directions that were dropped, which is the sum of their eigenvalues when the kept directions are the top ones. The kept eigenvalues give the explained variance instead."
+  - q: "Why do maximum variance and minimum reconstruction error yield the same subspace?"
+    choices: ["Both ignore the mean", "Total variance is fixed, so keeping more variance leaves less in the discarded directions", "They only agree for Gaussian data", "Both are minimized by the first M coordinate axes"]
+    answer: 1
+    why: "Variance kept plus variance discarded equals tr Σ, a constant, so maximizing one minimizes the other. No Gaussian assumption is needed."
+  - q: "You have n = 100 samples with d = 20,000 features. If XXᵀc = λc, then Xᵀc is:"
+    choices: ["An eigenvector of XXᵀ", "Zero", "An eigenvector of XᵀX with eigenvalue λ, with norm √λ for unit c", "An eigenvector of XᵀX with eigenvalue λ², with norm 1"]
+    answer: 2
+    why: "Multiplying XXᵀc = λc by Xᵀ gives (XᵀX)(Xᵀc) = λ(Xᵀc), and ‖Xᵀc‖² = cᵀXXᵀc = λ, so divide by √λ to normalize."
 cards:
   - front: "PCA as an optimization problem"
     back: "Maximize w^T Sigma w subject to ||w|| = 1; the solution is the top eigenvector of the covariance Sigma, with variance equal to its eigenvalue."
@@ -37,3 +53,9 @@ cards:
     back: "Each component is flipped so its entry with the largest absolute value is positive. Components are otherwise defined only up to sign."
   - front: "When to standardize before PCA"
     back: "When features have different units or scales; otherwise the largest-variance column dominates the first components."
+  - front: "PCA as projection"
+    back: "For fixed ONB B the best codes are z = Bᵀ(x − mean); the residual x − x̃ is orthogonal to the subspace, and J = Σ_{j>M} bⱼᵀΣbⱼ."
+  - front: "Reconstruction loss at the PCA optimum"
+    back: "J = sum of the discarded eigenvalues, so min reconstruction error and max variance give the same subspace."
+  - front: "PCA with n ≪ d"
+    back: "Eigendecompose the n × n Gram matrix XXᵀ; Xᵀc / √λ is the matching unit eigenvector of XᵀX. Cost O(n²d + n³) instead of O(d³)."

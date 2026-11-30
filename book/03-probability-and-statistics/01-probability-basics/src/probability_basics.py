@@ -121,3 +121,35 @@ def counts_to_probs(counts: Iterable[int]) -> list[float]:
     if total <= 0:
         raise ValueError("counts must have a positive sum")
     return [c / total for c in counts]
+
+
+def sigma_algebra_from_partition(partition: Sequence[Iterable]) -> set[frozenset]:
+    """The smallest event space containing every block of a partition of a finite set Omega:
+    all unions of blocks (2**k events for k blocks, including the empty event and Omega)."""
+    blocks = [frozenset(b) for b in partition]
+    events = set()
+    for mask in range(2 ** len(blocks)):
+        union: frozenset = frozenset()
+        for i, b in enumerate(blocks):
+            if mask >> i & 1:
+                union |= b
+        events.add(union)
+    return events
+
+
+def is_sigma_algebra(events: set[frozenset], omega: Iterable) -> bool:
+    """Check the event-space rules on a finite set: contains Omega, closed under complement and union."""
+    omega = frozenset(omega)
+    if omega not in events:
+        return False
+    if any(omega - a not in events for a in events):
+        return False
+    return all(a | b in events for a in events for b in events)
+
+
+def pushforward(prob: dict, X: Callable[[object], object]) -> dict:
+    """Law of a random variable on a finite space: P_X(t) = P(X^-1({t})) for each value t."""
+    law: dict = {}
+    for w, p in prob.items():
+        law[X(w)] = law.get(X(w), 0) + p
+    return law

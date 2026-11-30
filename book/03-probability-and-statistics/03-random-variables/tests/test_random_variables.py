@@ -129,3 +129,61 @@ def test_exercise_6_dkw_coverage():
     expected = 1 - stats.kstwo.sf(dkw_epsilon(200), 200)   # about 0.953
     assert abs(cov - expected) < 4 * math.sqrt(expected * (1 - expected) / 2_000)
     assert cov <= 1.0
+
+
+def test_monotone_transform_density_increasing_and_decreasing():
+    from scipy import stats as st
+    from random_variables import density_of_monotone_transform
+    f = density_of_monotone_transform(st.norm.pdf, np.log, lambda y: 1 / y)
+    y = np.array([0.2, 1.0, 3.0])
+    assert np.allclose(f(y), st.lognorm(1).pdf(y))
+    g = density_of_monotone_transform(lambda t: ((t >= 1) & (t <= 2)) * 1.0, lambda y: 1 / y, lambda y: -1 / y**2)
+    assert np.allclose(g(np.array([0.6, 0.9])), [1 / 0.36, 1 / 0.81])
+    ys = np.linspace(0.5, 1, 100001)
+    assert np.trapezoid(g(ys), ys) == pytest.approx(1.0, abs=1e-6)
+
+
+def test_transformed_density_integrates_to_one_and_matches_histogram():
+    from scipy import stats as st
+    from random_variables import density_of_monotone_transform, ks_distance
+    f = density_of_monotone_transform(st.norm.pdf, np.log, lambda y: 1 / y)
+    ys = np.linspace(1e-6, 60, 600001)
+    assert np.trapezoid(f(ys), ys) == pytest.approx(1.0, abs=1e-4)
+    sample = np.exp(np.random.default_rng(0).normal(size=50_000))
+    assert ks_distance(sample, st.lognorm(1).cdf) < 0.01
+
+
+def test_probability_integral_transform_is_uniform_and_makes_null_pvalues_uniform():
+    from scipy import stats as st
+    from random_variables import ks_distance, probability_integral_transform
+    r = np.random.default_rng(1)
+    x = r.standard_t(5, size=50_000)
+    u = probability_integral_transform(x, st.t(5).cdf)
+    assert ks_distance(u, lambda t: np.clip(t, 0, 1)) < 0.01
+    z = np.sqrt(30) * r.normal(size=(20_000, 30)).mean(axis=1)
+    p = 2 * (1 - st.norm.cdf(np.abs(z)))
+    assert ks_distance(p, lambda t: np.clip(t, 0, 1)) < 0.012
+    assert abs((p < 0.05).mean() - 0.05) < 0.005
+
+
+def test_linear_gaussian_change_of_variables_matches_scipy():
+    from scipy import stats as st
+    from random_variables import density_after_affine_map
+    r = np.random.default_rng(2)
+    mu = r.normal(size=3)
+    M = r.normal(size=(3, 3))
+    Sigma = M @ M.T + np.eye(3)
+    A, b = r.normal(size=(3, 3)), r.normal(size=3)
+    f_y = density_after_affine_map(lambda t: st.multivariate_normal(mu, Sigma).pdf(t), A, b)
+    pts = r.normal(size=(20, 3))
+    assert np.allclose(f_y(pts), st.multivariate_normal(A @ mu + b, A @ Sigma @ A.T).pdf(pts))
+
+
+def test_polar_coordinates_give_rayleigh_radius_and_uniform_angle():
+    from random_variables import ks_distance
+    r = np.random.default_rng(3)
+    xy = r.normal(size=(100_000, 2))
+    radius = np.hypot(xy[:, 0], xy[:, 1])
+    angle = np.mod(np.arctan2(xy[:, 1], xy[:, 0]), 2 * np.pi)
+    assert ks_distance(radius, lambda t: 1 - np.exp(-t**2 / 2)) < 0.006
+    assert ks_distance(angle, lambda t: np.clip(t / (2 * np.pi), 0, 1)) < 0.006

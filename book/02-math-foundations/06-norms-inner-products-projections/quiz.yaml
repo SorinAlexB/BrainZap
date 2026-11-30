@@ -32,6 +32,30 @@ quiz:
     choices: ["Nothing", "Modified Gram–Schmidt keeps the columns of Q much closer to orthogonal when A's columns are nearly dependent", "Classical is more accurate", "Modified produces a lower-triangular R"]
     answer: 1
     why: "Modified computes each coefficient from the partly reduced vector, removing errors as it goes; classical can return q's far from orthogonal, as the 1e-8 example showed."
+  - q: "A is the matrix of Gram entries ⟨bᵢ, bⱼ⟩ of a basis under some inner product. Which property must A have?"
+    choices: ["Symmetric and positive definite", "Symmetric with possibly zero eigenvalues", "Orthogonal", "Diagonal"]
+    answer: 0
+    why: "A is symmetric because the inner product is, and ψᵀAψ = ⟨x, x⟩ > 0 for every nonzero coordinate vector. It is diagonal only if the basis is orthogonal, and orthogonal only in special cases."
+  - q: "Why is no inner product behind the ℓ₁ norm?"
+    choices: ["ℓ₁ fails the triangle inequality", "ℓ₁ fails the parallelogram law", "ℓ₁ is not symmetric", "ℓ₁ is not positive for nonzero vectors"]
+    answer: 1
+    why: "Norms induced by an inner product satisfy ‖x+y‖² + ‖x−y‖² = 2‖x‖² + 2‖y‖². For x = (1, 0), y = (0, 1) the ℓ₁ norm gives 8 on the left and 4 on the right. ℓ₁ is a perfectly good norm, so the other choices are false."
+  - q: "U is a 2-dimensional subspace of ℝ⁵. What is dim U⊥, and how many parts does the decomposition x = u + w have?"
+    choices: ["2, and two parts", "3, and two parts that are unique", "3, and infinitely many splits", "5, and a single part"]
+    answer: 1
+    why: "dim U + dim U⊥ = 5, so dim U⊥ = 3. Because U ∩ U⊥ = {0}, the splitting of every x into a part in U and a part in U⊥ is unique."
+  - q: "A has a null space N(A) in ℝⁿ. Which subspace is orthogonal to it?"
+    choices: ["The column space of A", "The null space of Aᵀ", "The row space of A", "Nothing: it is never orthogonal to anything"]
+    answer: 2
+    why: "Ax = 0 says every row of A has zero inner product with x, so the row space and the null space are orthogonal complements in ℝⁿ. The column space lives in ℝᵐ."
+  - q: "What is the distance from a point x to the hyperplane {z : wᵀz + b = 0}?"
+    choices: ["|wᵀx + b|", "|wᵀx + b| / ‖w‖", "‖w‖ / |wᵀx + b|", "(wᵀx + b)²"]
+    answer: 1
+    why: "The residual of the projection is the component of x along w, whose length is |wᵀx + b|/‖w‖. The raw value wᵀx + b is a distance only if ‖w‖ = 1."
+  - q: "On [−π, π], with ⟨u, v⟩ = ∫ u(x) v(x) dx, what is ⟨sin 2x, sin 3x⟩?"
+    choices: ["π", "0", "2π", "1"]
+    answer: 1
+    why: "Different members of {1, sin kx, cos kx} are orthogonal. Only the squared norm of sin kx is π, and that of the constant function 1 is 2π."
 cards:
   - front: "Three axioms of a norm"
     back: "‖x‖ ≥ 0 with equality only at 0; ‖cx‖ = |c|‖x‖; ‖x + y‖ ≤ ‖x‖ + ‖y‖."
@@ -47,3 +71,15 @@ cards:
     back: "QᵀQ = I, so Q⁻¹ = Qᵀ; it preserves lengths and angles."
   - front: "Least squares with QR"
     back: "A = QR, then solve R x̂ = Qᵀb by back substitution."
+  - front: "Gram matrix of a basis"
+    back: "Aᵢⱼ = ⟨bᵢ, bⱼ⟩. It is symmetric positive definite, and ⟨x, y⟩ = x̂ᵀAŷ in coordinates."
+  - front: "Parallelogram law"
+    back: "‖x+y‖² + ‖x−y‖² = 2‖x‖² + 2‖y‖²; holds exactly for norms induced by an inner product (ℓ₁ fails it)."
+  - front: "Orthogonal complement U⊥"
+    back: "All vectors orthogonal to every vector of U; dim U + dim U⊥ = D, and N(A) = row space of A's complement."
+  - front: "Inner product of functions"
+    back: "⟨u, v⟩ = ∫ u(x) v(x) dx on [a, b]; sines and cosines of different frequencies are orthogonal on [−π, π]."
+  - front: "Projection onto an affine subspace x₀ + U"
+    back: "π(x) = x₀ + π_U(x − x₀)."
+  - front: "Distance from x to {wᵀz + b = 0}"
+    back: "|wᵀx + b| / ‖w‖."

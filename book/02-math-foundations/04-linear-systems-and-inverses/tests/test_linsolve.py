@@ -124,3 +124,56 @@ def test_sherman_morrison():
         perm, L, U = lu_decompose(A.tolist())
         x = sherman_morrison_solve(perm, L, U, b.tolist(), u.tolist(), v.tolist())
         assert np.allclose(x, np.linalg.solve(A + np.outer(u, v), b))
+
+
+def _dominant(n, seed):
+    r = np.random.default_rng(seed)
+    A = r.normal(size=(n, n))
+    A += np.diag(np.abs(A).sum(axis=1) + 1.0)
+    return A, r.normal(size=n)
+
+
+@pytest.mark.parametrize("n,seed", [(3, 0), (6, 1), (12, 2)])
+def test_jacobi_and_gauss_seidel_match_solve_on_dominant_matrices(n, seed):
+    from linsolve_scratch import gauss_seidel, jacobi
+    A, b = _dominant(n, seed)
+    x = np.linalg.solve(A, b)
+    assert np.allclose(jacobi(A, b, 200)[0], x, atol=1e-8)
+    assert np.allclose(gauss_seidel(A, b, 200)[0], x, atol=1e-8)
+
+
+def test_diagonal_dominance_gives_small_spectral_radius():
+    from linsolve_scratch import iteration_matrix, spectral_radius
+    A, _ = _dominant(8, 3)
+    for method in ("jacobi", "gs"):
+        C = iteration_matrix(A, method)
+        assert spectral_radius(C) <= np.linalg.norm(C, np.inf) + 1e-12 < 1.0
+
+
+def test_jacobi_diverges_when_spectral_radius_exceeds_one():
+    from linsolve_scratch import iteration_matrix, jacobi, spectral_radius
+    A, b = np.array([[1.0, 2.0], [3.0, 1.0]]), np.array([3.0, 4.0])
+    assert spectral_radius(iteration_matrix(A, "jacobi")) == pytest.approx(np.sqrt(6))
+    _, hist = jacobi(A, b, 12)
+    assert hist[-1] > 1000 * hist[0]
+
+
+def test_error_follows_the_iteration_matrix():
+    from linsolve_scratch import iteration_matrix, jacobi
+    A, b = _dominant(5, 4)
+    x_star = np.linalg.solve(A, b)
+    x0 = np.zeros(5)
+    C = iteration_matrix(A, "jacobi")
+    x3, _ = jacobi(A, b, 3, x0)
+    assert np.allclose(x3 - x_star, np.linalg.matrix_power(C, 3) @ (x0 - x_star))
+
+
+def test_gauss_seidel_loop_equals_matrix_form():
+    from linsolve_scratch import gauss_seidel, iteration_matrix, split_matrices
+    A, b = _dominant(6, 5)
+    M, _ = split_matrices(A, "gs")
+    C, d = iteration_matrix(A, "gs"), np.linalg.solve(M, b)
+    x = np.zeros(6)
+    for _ in range(4):
+        x = C @ x + d
+    assert np.allclose(gauss_seidel(A, b, 4)[0], x)

@@ -84,3 +84,30 @@ def polygon_area(points: Sequence[Sequence[float]]) -> float:
     for (x1, y1), (x2, y2) in zip(points, list(points[1:]) + [points[0]]):
         s += x1 * y2 - x2 * y1
     return s / 2
+
+
+def rotation_3d(axis: str, theta: float) -> Matrix:
+    """Rotation of space by theta radians about the x, y or z axis (right-hand rule)."""
+    c, s = math.cos(theta), math.sin(theta)
+    if axis == "x":
+        return [[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]]
+    if axis == "y":
+        return [[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]]
+    if axis == "z":
+        return [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]
+    raise ValueError("axis must be 'x', 'y' or 'z'")
+
+
+def givens(n: int, i: int, j: int, theta: float) -> Matrix:
+    """n x n identity, except that coordinates i and j are rotated by theta."""
+    G = [[1.0 if r == c else 0.0 for c in range(n)] for r in range(n)]
+    c, s = math.cos(theta), math.sin(theta)
+    G[i][i], G[i][j], G[j][i], G[j][j] = c, -s, s, c
+    return G
+
+
+def zero_with_givens(A: Matrix, i: int, j: int, col: int) -> tuple[Matrix, Matrix]:
+    """Return (G, G A) where the Givens rotation G in the (i, j) plane zeroes A[j][col]."""
+    a, b = A[i][col], A[j][col]
+    G = givens(len(A), i, j, math.atan2(-b, a))
+    return G, matmul(G, A)

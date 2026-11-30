@@ -114,3 +114,53 @@ def test_exercise5_sgd_decay_helps():
     decay = sgd_linear_regression(X, y, 0.05, 10, 30, seed=0, decay=True)
     assert np.linalg.norm(const - w_star) < 0.2
     assert np.linalg.norm(decay - w_star) < np.linalg.norm(const - w_star)
+
+
+def test_bold_driver_never_increases_the_loss_and_recovers_from_a_huge_step():
+    from gd_scratch import gd_adaptive
+    A = quadratic([1.0, 100.0], angle=np.pi / 5)
+    b = np.array([1.0, 2.0])
+    f = lambda x: 0.5 * x @ A @ x - b @ x
+    grad = lambda x: A @ x - b
+    path, vals, lrs, rejected = gd_adaptive(f, grad, np.array([5.0, -3.0]), lr0=1.0, steps=800)
+    assert np.all(np.diff(vals) <= 0)
+    assert rejected > 0 and lrs[0] == 1.0
+    assert np.allclose(path[-1], np.linalg.solve(A, b), atol=1e-6)
+    fixed = gradient_descent(grad, np.array([5.0, -3.0]), 1.0, 40)
+    assert np.abs(fixed[-1]).max() > 1e6 or not np.isfinite(fixed[-1]).all()
+
+
+def test_bold_driver_grows_a_too_small_step():
+    from gd_scratch import gd_adaptive
+    f = lambda x: 0.5 * x @ x
+    _, vals, lrs, rejected = gd_adaptive(f, lambda x: x, np.array([4.0, 4.0]), lr0=1e-4, steps=60)
+    assert rejected == 0 and lrs[-1] > 100 * lrs[0]
+    assert np.all(np.diff(vals) <= 0)
+
+
+def test_diagonal_preconditioner_reduces_the_condition_number_and_the_step_count():
+    from gd_scratch import preconditioned_gd, preconditioned_spectrum
+    S = np.diag([1.0, 100.0])
+    A = S @ np.array([[1.0, 0.5], [0.5, 1.0]]) @ S
+    b = np.array([1.0, 50.0])
+    x_star = np.linalg.solve(A, b)
+    P = np.diag(A)
+    ev = preconditioned_spectrum(A, P)
+    assert ev.max() / ev.min() == pytest.approx(3.0)
+    assert ev.max() / ev.min() < np.linalg.cond(A) / 1000
+    # same eigenvalues as P^-1 A computed directly
+    assert np.allclose(np.sort(np.linalg.eigvals(np.diag(1 / P) @ A).real), ev)
+    pre = preconditioned_gd(A, b, 1 / P, 2 / (ev.min() + ev.max()), 200)
+    assert steps_to_tolerance(pre, x_star, 1e-6) < 30
+    plain = preconditioned_gd(A, b, np.ones(2), best_fixed_lr(A), 200)
+    assert steps_to_tolerance(plain, x_star, 1e-6) is None
+
+
+def test_feature_standardization_equals_diagonal_preconditioning():
+    from gd_scratch import preconditioned_spectrum
+    r = np.random.default_rng(0)
+    X = r.normal(size=(300, 3)) * np.array([1.0, 50.0, 0.1])
+    H = X.T @ X / 300
+    Xs = X / np.sqrt((X**2).mean(axis=0))
+    ev = preconditioned_spectrum(H, np.diag(H))
+    assert ev.max() / ev.min() == pytest.approx(np.linalg.cond(Xs.T @ Xs / 300))

@@ -89,3 +89,37 @@ def stationary_distribution(P: np.ndarray, max_iter: int = 10_000, tol: float = 
             return new
         pi = new
     return pi
+
+
+def parallelepiped_volume_mc(A: np.ndarray, n_points: int, rng: np.random.Generator) -> float:
+    """Monte Carlo volume of {A c : c in [0, 1]^n}: sample the bounding box, keep points whose
+    coordinates c = A^-1 x all lie in [0, 1]."""
+    n = A.shape[0]
+    corners = np.array([A @ np.array(bits, dtype=float) for bits in np.ndindex(*([2] * n))])
+    lo, hi = corners.min(axis=0), corners.max(axis=0)
+    pts = rng.uniform(lo, hi, size=(n_points, n))
+    c = np.linalg.solve(A, pts.T).T
+    inside = np.all((c >= 0) & (c <= 1), axis=1)
+    return float(inside.mean() * np.prod(hi - lo))
+
+
+def multiplicities(A) -> dict:
+    """{eigenvalue: (algebraic multiplicity, geometric multiplicity)} computed exactly with SymPy."""
+    import sympy as sp
+    M = sp.Matrix(A)
+    n = M.shape[0]
+    out = {}
+    for lam, alg in M.eigenvals().items():
+        geo = n - (M - lam * sp.eye(n)).rank()
+        out[lam] = (int(alg), int(geo))
+    return out
+
+
+def qr_algorithm(A: np.ndarray, iters: int = 200) -> np.ndarray:
+    """Unshifted QR iteration: A_{k+1} = R_k Q_k = Q_k^T A_k Q_k. Returns the final matrix;
+    for a symmetric matrix with distinct |eigenvalues| it approaches a diagonal matrix."""
+    Ak = np.array(A, dtype=float)
+    for _ in range(iters):
+        Q, R = np.linalg.qr(Ak)
+        Ak = R @ Q
+    return Ak

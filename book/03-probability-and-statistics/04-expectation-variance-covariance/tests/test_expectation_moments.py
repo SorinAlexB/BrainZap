@@ -136,3 +136,54 @@ def test_exercise_5_merge():
 def test_exercise_6_rank():
     assert covariance_rank(3, 5) == 2
     assert covariance_rank(50, 5) == 5
+
+
+def test_pairwise_variance_equals_np_var():
+    from expectation_moments import pairwise_variance
+    r = np.random.default_rng(0)
+    for n in (2, 7, 100):
+        x = r.normal(size=n) * 3 + 5
+        assert pairwise_variance(x) == pytest.approx(np.var(x))
+    assert pairwise_variance([4.0, 4.0, 4.0]) == 0.0
+
+
+def test_correlation_is_the_cosine_of_centred_vectors_and_cov_is_an_inner_product():
+    from expectation_moments import cov_inner
+    r = np.random.default_rng(1)
+    x = r.normal(size=300)
+    y = 0.5 * x + r.normal(size=300)
+    xc, yc = x - x.mean(), y - y.mean()
+    assert np.corrcoef(x, y)[0, 1] == pytest.approx(xc @ yc / (np.linalg.norm(xc) * np.linalg.norm(yc)))
+    assert cov_inner(x, y) == pytest.approx(np.cov(x, y)[0, 1])
+    assert cov_inner(x, x) == pytest.approx(np.var(x, ddof=1))
+    # law of cosines, and Pythagoras for orthogonal (uncorrelated) centred vectors
+    assert np.var(x + y, ddof=1) == pytest.approx(np.var(x, ddof=1) + np.var(y, ddof=1) + 2 * cov_inner(x, y))
+    z = yc - (xc @ yc) / (xc @ xc) * xc                    # make z orthogonal to x
+    assert cov_inner(xc, z) == pytest.approx(0, abs=1e-10)
+    assert np.var(xc + z, ddof=1) == pytest.approx(np.var(xc, ddof=1) + np.var(z, ddof=1))
+
+
+def test_cross_covariance_is_sigma_A_transpose():
+    r = np.random.default_rng(2)
+    M = r.normal(size=(3, 3))
+    Sigma = M @ M.T + np.eye(3)
+    A, b = r.normal(size=(2, 3)), r.normal(size=2)
+    x = r.multivariate_normal(np.zeros(3), Sigma, size=500_000)
+    y = x @ A.T + b
+    cross = (x - x.mean(0)).T @ (y - y.mean(0)) / len(x)
+    assert np.allclose(cross, Sigma @ A.T, atol=0.05)
+
+
+def test_total_variance_decomposition_matches_simulation_and_is_additive():
+    from expectation_moments import total_variance_decomposition
+    w, m, v = [0.2, 0.5, 0.3], [-1.0, 0.0, 4.0], [1.0, 0.25, 2.0]
+    within, between, total = total_variance_decomposition(w, m, v)
+    assert total == pytest.approx(within + between)
+    r = np.random.default_rng(3)
+    z = r.choice(3, size=600_000, p=w)
+    x = r.normal(np.array(m)[z], np.sqrt(np.array(v))[z])
+    assert x.var() == pytest.approx(total, rel=0.01)
+    # within-group variance alone underestimates the total when the means differ
+    assert within < total
+    # identical means: the between term vanishes
+    assert total_variance_decomposition(w, [2.0, 2.0, 2.0], v)[1] == pytest.approx(0)

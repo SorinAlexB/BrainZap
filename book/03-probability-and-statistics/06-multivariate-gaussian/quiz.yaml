@@ -28,6 +28,22 @@ quiz:
     choices: ["18 and 2", "6 and 2", "3 and 1", "81 and 1"]
     answer: 1
     why: "Half-lengths are c * sqrt(lambda_i) = 2 * 3 and 2 * 1."
+  - q: "Two independent measurements N(a, A) and N(b, B) of the same quantity are fused by multiplying their densities. What is the fused precision?"
+    choices: ["A⁻¹ + B⁻¹", "(A + B)⁻¹", "A⁻¹ B⁻¹", "The average of the two precisions"]
+    answer: 0
+    why: "Adding the exponents adds the precision matrices, so the fused covariance is (A⁻¹ + B⁻¹)⁻¹, smaller than either input. Averaging would lose the information gained by combining."
+  - q: "In the fused mean c = C(A⁻¹a + B⁻¹b), which measurement gets more weight?"
+    choices: ["The one with the larger variance", "The one with the larger precision (smaller variance)", "Both get equal weight", "The one measured first"]
+    answer: 1
+    why: "Each mean is weighted by its precision, so the more certain measurement pulls the result toward itself. Equal weights occur only when the precisions are equal."
+  - q: "p(x) = 0.5 N(−2, 1) + 0.5 N(2, 1). Which is true?"
+    choices: ["p is Gaussian with mean 0 and variance 1", "p is Gaussian with mean 0 and variance 5", "p is not Gaussian: it has two peaks, mean 0 and variance 5", "p is not a density"]
+    answer: 2
+    why: "The mean is 0 and the variance is within (1) plus between (4) = 5, but a mixture with well-separated components is bimodal. A Gaussian is fully determined by its mean and variance; this p is not."
+  - q: "A is tall with full column rank and y = Ax + noise with noise covariance σ²I. What is the covariance of A⁺y?"
+    choices: ["σ² I", "σ² (AᵀA)⁻¹", "σ² AAᵀ", "σ² (AAᵀ)⁻¹"]
+    answer: 1
+    why: "A⁺ = (AᵀA)⁻¹Aᵀ, so A⁺(σ²I)(A⁺)ᵀ = σ²(AᵀA)⁻¹AᵀA(AᵀA)⁻¹ = σ²(AᵀA)⁻¹, the sampling covariance of least-squares coefficients."
 cards:
   - front: "Multivariate normal density"
     back: "(2 pi)^(-d/2) det(Sigma)^(-1/2) exp(-1/2 (x - mu)^T Sigma^{-1} (x - mu))."
@@ -45,3 +61,9 @@ cards:
     back: "A x + b ~ N(A mu + b, A Sigma A^T)."
   - front: "log det Sigma from the Cholesky factor"
     back: "2 * sum_i log L_ii."
+  - front: "Product of two Gaussian densities in x"
+    back: "N(x|a,A)·N(x|b,B) = N(a|b,A+B)·N(x|c,C), with C = (A⁻¹+B⁻¹)⁻¹ and c = C(A⁻¹a + B⁻¹b): precision-weighted fusion."
+  - front: "Mean and variance of a two-component Gaussian mixture"
+    back: "Mean αμ₁+(1−α)μ₂; variance = average within-component variance + variance of the component means. The mixture is not Gaussian."
+  - front: "Covariance of A⁺y when y has covariance σ²I"
+    back: "σ²(AᵀA)⁻¹ for tall full-column-rank A."

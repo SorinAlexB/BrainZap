@@ -126,3 +126,37 @@ def test_exercise_5_triple_birthday():
     p = prob_triple_birthday(88)
     sim = simulate_triple_birthday(88, 20_000, seed=5)
     assert abs(sim - p) < 4 * math.sqrt(p * (1 - p) / 20_000)
+
+
+def test_sigma_algebra_from_a_partition_has_two_to_the_k_events_and_is_closed():
+    from probability_basics import is_sigma_algebra, sigma_algebra_from_partition
+    parts = [{1, 2}, {3}, {4, 5, 6}]
+    events = sigma_algebra_from_partition(parts)
+    assert len(events) == 8
+    assert is_sigma_algebra(events, range(1, 7))
+    assert frozenset({1, 2, 3}) in events and frozenset({2, 3}) not in events
+    assert frozenset() in events and frozenset(range(1, 7)) in events
+
+
+def test_is_sigma_algebra_rejects_missing_complements_and_unions():
+    from probability_basics import is_sigma_algebra
+    omega = {1, 2, 3, 4}
+    assert not is_sigma_algebra({frozenset(), frozenset(omega), frozenset({1})}, omega)
+    full = {frozenset(), frozenset(omega), frozenset({1}), frozenset({2, 3, 4}), frozenset({2}), frozenset({1, 3, 4})}
+    assert not is_sigma_algebra(full, omega)                     # {1} | {2} is missing
+    assert not is_sigma_algebra({frozenset(), frozenset({1})}, omega)
+
+
+def test_pushforward_of_two_dice_total_is_the_triangle_law():
+    from probability_basics import dice_space, pushforward
+    law = pushforward({w: Fraction(1, 36) for w in dice_space(2)}, sum)
+    assert law[7] == Fraction(1, 6) and law[2] == Fraction(1, 36) and law[12] == Fraction(1, 36)
+    assert sum(law.values()) == 1 and set(law) == set(range(2, 13))
+
+
+def test_pushforward_probability_equals_probability_of_the_preimage():
+    from probability_basics import dice_space, prob_event, pushforward
+    space = dice_space(2)
+    law = pushforward({w: Fraction(1, 36) for w in space}, lambda w: w[0] * w[1] % 4)
+    for t, p in law.items():
+        assert p == prob_event(space, lambda w, t=t: w[0] * w[1] % 4 == t)

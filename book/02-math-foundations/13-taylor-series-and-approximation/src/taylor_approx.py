@@ -74,3 +74,30 @@ def newton_1d(fprime: Callable[[float], float], fsecond: Callable[[float], float
         x = xs[-1]
         xs.append(x - fprime(x) / fsecond(x))
     return xs
+
+
+def derivative_tensors(f, x0, order: int) -> list[np.ndarray]:
+    """[f(x0), gradient, Hessian, third-derivative tensor, ...] up to `order`, by nested autograd.
+
+    `f` must map a 1-D torch tensor to a scalar tensor. The k-th entry has shape (n,) * k.
+    """
+    import torch
+    funcs = [f]
+    for _ in range(order):
+        prev = funcs[-1]
+        funcs.append(lambda x, prev=prev: torch.autograd.functional.jacobian(prev, x, create_graph=True))
+    x = torch.tensor(np.asarray(x0, dtype=float), dtype=torch.float64)
+    return [g(x).detach().numpy() for g in funcs]
+
+
+def taylor_nd(derivs, delta, order: int) -> float:
+    """sum_{k <= order} D^k f(x0)[delta, ..., delta] / k!  (each tensor contracted with delta k times)."""
+    from math import factorial
+    delta = np.asarray(delta, dtype=float)
+    total = float(derivs[0])
+    for k in range(1, order + 1):
+        T = np.asarray(derivs[k])
+        for _ in range(k):
+            T = np.tensordot(T, delta, axes=([-1], [0]))
+        total += float(T) / factorial(k)
+    return total

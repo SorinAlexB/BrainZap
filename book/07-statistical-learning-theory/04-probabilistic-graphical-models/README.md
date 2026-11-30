@@ -54,6 +54,28 @@ Proof for the collider: p(a, b, c) = p(a) p(c) p(b | a, c). Summing over b gives
 
 An equivalent test that is easier to code ([Lauritzen et al. 1990](#references)): keep only X, Y, Z and their ancestors; "marry" every pair of parents that share a child by adding an undirected edge; drop all directions (this is the *moral graph*); delete Z. X and Y are d-separated by Z exactly when no path connects them in what remains.
 
+### Plate notation
+
+Models for data sets repeat the same small structure N times, once per data point. Drawing N copies of every node is unreadable, so graphical models draw one copy inside a rectangle called a **plate**, labelled with the repeat count: whatever is inside the plate is replicated N times, with a separate copy of each variable, while nodes outside are shared by all copies. By convention a **shaded** node is observed and a **clear** node is latent (or a parameter being inferred); fixed hyperparameters are written as plain symbols with no circle.
+
+```mermaid
+flowchart LR
+    H["hyperparameters (a, b)"] --> T(("θ"))
+    T --> X
+    subgraph plate["n = 1, ..., N"]
+        X(("x_n"))
+    end
+    classDef obs fill:#bbb,stroke:#333;
+    class X obs;
+```
+
+This is the model for i.i.d. data: a parameter θ (latent, outside the plate, drawn once) generates N observations xₙ (shaded). Unrolled, it is the network with edges θ → x₁, …, θ → x_N. The factorization it encodes is p(θ) ∏ₙ p(xₙ | θ), and d-separation reads off the key fact: the observations are independent **given θ**, but not marginally, because the path x₁ ← θ → x₂ is a fork that is only blocked when θ is observed. This is why data from the same source are exchangeable but not independent, and why learning from x₁ changes what we expect from x₂.
+
+Other models of this book in plate form (the models themselves are developed in their own chapters):
+
+- **Bayesian linear regression** ([7.10](../10-bayesian-linear-regression/README.md)): w outside the plate, with inputs and noise variance as fixed parameters; inside the plate xₙ (fixed) and yₙ (shaded) with w → yₙ.
+- **Gaussian mixture** ([7.5](../05-em-and-gaussian-mixtures/README.md)): mixing weights π and the component parameters (μₖ, Σₖ) outside the plate; inside it, the latent assignment zₙ (clear) with π → zₙ, and the shaded observation xₙ with zₙ → xₙ and (μₖ, Σₖ) → xₙ.
+
 ### Inference
 
 The basic task is a posterior p(Q | E = e) for query variables Q given observed evidence E = e. Every other variable H is hidden and must be summed out:
@@ -292,6 +314,42 @@ evidence W=0, R=1, S=1 keeps only 367 of 200,000 samples
 ```
 
 Rejection sampling works when the evidence is common and collapses when it is rare. MCMC ([7.8](../08-mcmc/README.md)) samples the posterior directly instead.
+
+### Step 6: unroll a plate and check the independence it claims
+
+A latent coin bias θ takes the values 0.2, 0.5, 0.8 with probabilities 0.3, 0.4, 0.3, and four flips x₁, …, x₄ are conditionally independent given θ (a plate of size 4).
+
+```python
+from bayes_net import BayesNet
+
+theta_vals = np.array([0.2, 0.5, 0.8])
+plated = BayesNet().add("theta", 3, [], [0.3, 0.4, 0.3])
+for n in range(1, 5):
+    plated.add(f"x{n}", 2, ["theta"], np.column_stack([1 - theta_vals, theta_vals]))
+
+print("x1 and x2 d-separated given {}      :", plated.d_separated({"x1"}, {"x2"}, set()))
+print("x1 and x2 d-separated given {theta} :", plated.d_separated({"x1"}, {"x2"}, {"theta"}))
+p1 = plated.query_enumeration(["x1"], {})[1]
+p12 = plated.query_enumeration(["x1", "x2"], {})[1, 1]
+print(f"P(x1 = 1) = {p1:.3f}, P(x1 = 1, x2 = 1) = {p12:.3f}, product of marginals = {p1 * p1:.3f}")
+post = plated.query_enumeration(["x4"], {"x1": 1, "x2": 1, "x3": 1})
+print("P(x4 = 1 | x1 = x2 = x3 = 1) =", round(float(post[1]), 3), " versus the marginal", round(float(p1), 3))
+s4 = plated.sample(300_000, np.random.default_rng(0))
+both = (s4["x1"] == 1) & (s4["x2"] == 1)
+print("ancestral sampling, P(x1 = x2 = 1):", round(float(both.mean()), 3))
+```
+
+Expected output:
+
+```text
+x1 and x2 d-separated given {}      : False
+x1 and x2 d-separated given {theta} : True
+P(x1 = 1) = 0.500, P(x1 = 1, x2 = 1) = 0.304, product of marginals = 0.250
+P(x4 = 1 | x1 = x2 = x3 = 1) = 0.72  versus the marginal 0.5
+ancestral sampling, P(x1 = x2 = 1): 0.304
+```
+
+The observations are dependent when θ is hidden (0.304 against 0.250 if they were independent) and independent once it is observed. Seeing three heads raises the chance of a fourth, which is learning about θ through the plate.
 
 ## Use it
 

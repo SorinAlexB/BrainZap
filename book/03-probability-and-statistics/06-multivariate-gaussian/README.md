@@ -69,6 +69,28 @@ x = [x_a]     μ = [μ_a]     Σ = [[Σ_aa, Σ_ab],
 
 - **Uncorrelated means independent, for jointly Gaussian vectors only.** If Σ_ab = 0 the density factorises, so x_a and x_b are independent. This is special to the Gaussian; in general uncorrelated variables can be dependent ([3.4](../04-expectation-variance-covariance/README.md)).
 
+**Products of Gaussian densities.** Two measurements of the same quantity, each Gaussian, are combined by multiplying their densities. The product of two Gaussian densities in x is a Gaussian density in x, up to a constant:
+
+```text
+N(x | a, A) · N(x | b, B) = N(a | b, A + B) · N(x | c, C),
+C = (A⁻¹ + B⁻¹)⁻¹,       c = C (A⁻¹a + B⁻¹b).
+```
+
+To derive it, add the two exponents and complete the square in x. With the precisions A⁻¹ and B⁻¹, the exponent is −½[(x − a)ᵀA⁻¹(x − a) + (x − b)ᵀB⁻¹(x − b)] = −½[xᵀ(A⁻¹ + B⁻¹)x − 2xᵀ(A⁻¹a + B⁻¹b) + const] = −½[(x − c)ᵀC⁻¹(x − c)] + const′ with C and c as above. The leftover constant does not depend on x; the matrix identity (a − b)ᵀ(A + B)⁻¹(a − b) = aᵀA⁻¹a + bᵀB⁻¹b − cᵀC⁻¹c identifies it, and |C| = |A||B|/|A + B| matches the normalizing constants, which gives the factor N(a | b, A + B) in front. That factor is itself useful: it is the probability density of seeing the two means a and b given that both measure the same thing.
+
+Read it as **precision-weighted fusion**. The combined precision is the sum of the two precisions, C⁻¹ = A⁻¹ + B⁻¹, so the fused estimate is more certain than either input, and the combined mean c is the average of a and b weighted by their precisions. In one dimension with variances σₐ² and σ_b², c = (a/σₐ² + b/σ_b²)/(1/σₐ² + 1/σ_b²). This is the same arithmetic as the MAP estimate with a Gaussian prior in [3.9](../09-mle-and-map/README.md) (prior and data are the two measurements) and it is exactly the measurement-update step of a Kalman filter: the prediction N(a, A) and the measurement N(b, B) fuse into N(c, C).
+
+**Mixtures are not Gaussian.** A weighted sum of densities, p(x) = α N(x | μ₁, σ₁²) + (1 − α) N(x | μ₂, σ₂²) with 0 < α < 1, is a valid density (a **mixture**), but it is not Gaussian: it can have two peaks, and its mean and variance do not determine its shape. The moments follow from linearity and the law of total variance ([3.4](../04-expectation-variance-covariance/README.md)) with Z the component:
+
+```text
+E[X]   = α μ₁ + (1 − α) μ₂
+Var[X] = [α σ₁² + (1 − α) σ₂²]  +  [α μ₁² + (1 − α) μ₂² − (E[X])²]        (within + between)
+```
+
+The mixture's variance exceeds the average of the component variances whenever the means differ. Gaussian mixture models fit exactly such densities ([7.5](../../07-statistical-learning-theory/05-em-and-gaussian-mixtures/README.md)).
+
+**Inverting a linear map with noise.** Suppose y = Ax with A a tall matrix (more equations than unknowns) of full column rank. Then AᵀA is invertible and x = A⁺y, with A⁺ = (AᵀA)⁻¹Aᵀ the pseudo-inverse ([2.8](../../02-math-foundations/08-singular-value-decomposition/README.md)). If the measured y is Gaussian, y ~ N(m, S), then A⁺y is a linear function of y, so it is Gaussian too: A⁺y ~ N(A⁺m, A⁺S(A⁺)ᵀ). For independent noise of variance σ² (S = σ²I) the covariance simplifies to σ²(AᵀA)⁻¹, which is the sampling distribution of the least-squares coefficients ([3.12](../12-regression-inference/README.md)).
+
 ## Build it
 
 The functions live in [`src/mvn_gaussian.py`](src/mvn_gaussian.py).
@@ -260,6 +282,63 @@ simulated mean -15.01, variance 97.07
 KS distance to N(mean, var): 0.0022
 ```
 
+### Step 7: products, mixtures and noisy inversion
+
+```python
+from mvn_gaussian import gaussian_product, invert_linear_map_gaussian, mixture_moments, mixture_pdf
+
+rs = np.random.default_rng(3)
+a, b = np.array([1.0, 0.0]), np.array([2.0, 1.0])
+M1, M2 = rs.normal(size=(2, 2)), rs.normal(size=(2, 2))
+A_c, B_c = M1 @ M1.T + np.eye(2), M2 @ M2.T + np.eye(2)
+c, C = gaussian_product(a, A_c, b, B_c)
+
+pts = rs.normal(size=(6, 2)) * 1.5
+lhs = stats.multivariate_normal(a, A_c).pdf(pts) * stats.multivariate_normal(b, B_c).pdf(pts)
+rhs = stats.multivariate_normal(b, A_c + B_c).pdf(a) * stats.multivariate_normal(c, C).pdf(pts)
+print("product identity holds pointwise:", np.allclose(lhs, rhs))
+print("fused precision = sum of precisions:", np.allclose(np.linalg.inv(C), np.linalg.inv(A_c) + np.linalg.inv(B_c)))
+
+# the same on a grid in 1-D: the product, rescaled, integrates to N(a | b, A + B)
+xg = np.linspace(-12, 12, 200_001)
+prod1d = stats.norm(1.0, 2.0).pdf(xg) * stats.norm(3.0, 1.0).pdf(xg)
+print("integral of the 1-D product:", round(np.trapezoid(prod1d, xg), 6), "  N(a | b, A + B) =", round(stats.norm(3.0, np.sqrt(5.0)).pdf(1.0), 6))
+c1, C1 = gaussian_product([1.0], [[4.0]], [3.0], [[1.0]])
+print("1-D fusion of N(1, 4) and N(3, 1): mean", np.round(c1, 4), " variance", np.round(C1, 4), "(smaller than both)")
+
+# a mixture of two Gaussians: moments and non-Gaussianity
+w, mus, vs = [0.4, 0.6], [-2.0, 2.0], [1.0, 0.5]
+mean_m, var_m = mixture_moments(w, mus, vs)
+comp = rs.random(1_000_000) < w[0]
+xm = np.where(comp, rs.normal(mus[0], np.sqrt(vs[0]), 1_000_000), rs.normal(mus[1], np.sqrt(vs[1]), 1_000_000))
+print(f"mixture mean {mean_m:.3f}, variance {var_m:.3f};  sampled {xm.mean():.3f}, {xm.var():.3f}")
+print("density at the mean is lower than at a mode (two peaks):", mixture_pdf(mean_m, w, mus, vs) < mixture_pdf(-2.0, w, mus, vs),
+      "  excess kurtosis:", round(float(stats.kurtosis(xm)), 2), "(0 for a Gaussian)")
+
+# inverting y = A x with a tall matrix: the estimate A^+ y is Gaussian with covariance sigma^2 (A^T A)^-1
+A_t = rs.normal(size=(8, 3))
+sigma = 0.5
+x_true = np.array([1.0, -1.0, 2.0])
+ys = A_t @ x_true + sigma * rs.normal(size=(100_000, 8))
+est = ys @ np.linalg.pinv(A_t).T
+m_hat, S_hat = invert_linear_map_gaussian(A_t, A_t @ x_true, sigma**2 * np.eye(8))
+print("mean of A^+ y is x:", np.allclose(m_hat, x_true), " covariance equals sigma^2 (A^T A)^-1:", np.allclose(S_hat, sigma**2 * np.linalg.inv(A_t.T @ A_t)))
+print("empirical covariance of the estimates matches:", np.allclose(np.cov(est.T), S_hat, atol=0.005))
+```
+
+Expected output:
+
+```text
+product identity holds pointwise: True
+fused precision = sum of precisions: True
+integral of the 1-D product: 0.119593   N(a | b, A + B) = 0.119593
+1-D fusion of N(1, 4) and N(3, 1): mean [2.6]  variance [[0.8]] (smaller than both)
+mixture mean 0.400, variance 4.540;  sampled 0.398, 4.542
+density at the mean is lower than at a mode (two peaks): True   excess kurtosis: -1.19 (0 for a Gaussian)
+mean of A^+ y is x: True  covariance equals sigma^2 (A^T A)^-1: True
+empirical covariance of the estimates matches: True
+```
+
 ## Use it
 
 SciPy and NumPy provide everything above. Compare.
@@ -305,6 +384,7 @@ NumPy's `multivariate_normal` uses an SVD of Σ by default (`method="svd"`), whi
 - Cholesky Σ = LLᵀ: sample with μ + Lz (z ~ N(0, I)), evaluate with triangular solves and log det Σ = 2 Σ log Lii.
 - Contours are ellipsoids along the eigenvectors of Σ with half-lengths ∝ √λi; Δ² ~ χ²_d, so the 1σ ellipse holds only 39% in 2-D.
 - Marginal: take the sub-block. Conditional: μ_a + Σ_ab Σ_bb⁻¹(x_b − μ_b) and Σ_aa − Σ_ab Σ_bb⁻¹ Σ_ba, a covariance that does not depend on x_b.
+- The product of two Gaussian densities is a rescaled Gaussian with C = (A⁻¹ + B⁻¹)⁻¹ and c = C(A⁻¹a + B⁻¹b): precision-weighted fusion of two measurements. A mixture of Gaussians is not Gaussian; its mean and variance follow from total variance. A⁺y of a Gaussian y is Gaussian with covariance A⁺S(A⁺)ᵀ.
 - Ax + b ~ N(Aμ + b, AΣAᵀ); for jointly Gaussian vectors, uncorrelated blocks are independent.
 
 Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exercises](exercises.md).
@@ -312,7 +392,7 @@ Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exer
 ## References
 
 - Benoît, Commandant (1924). Note sur une méthode de résolution des équations normales provenant de l'application de la méthode des moindres carrés à un système d'équations linéaires en nombre inférieur à celui des inconnues (Procédé du Commandant Cholesky). *Bulletin Géodésique*, 2, 67–77.
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Section 6.5, "Gaussian Distribution", including 6.5.4 on sampling via the Cholesky factor. https://mml-book.com
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Section 6.5, "Gaussian Distribution", including 6.5.2 (products of Gaussian densities), 6.5.3 (sums, mixtures and linear transformations) and 6.5.4 (sampling via the Cholesky factor). https://mml-book.com
 - Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer. Section 2.3, "The Gaussian Distribution".
 - Golub, G. H., Van Loan, C. F. (2013). *Matrix Computations*, 4th ed. Johns Hopkins University Press. Section 4.2, "Positive Definite Systems" (the Cholesky factorisation).
 - SciPy documentation: `scipy.stats.multivariate_normal`. https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.multivariate_normal.html

@@ -32,6 +32,18 @@ quiz:
     choices: ["Yes, it keeps lines straight", "Yes, it is a shear", "No, it moves the origin, and a linear map must send 0 to 0", "Only in 2D"]
     answer: 2
     why: "Translations are affine, not linear; they cannot be written as a matrix times x."
+  - q: "Which statement about rotations is true?"
+    choices: ["Rotations commute in every dimension", "Rotations in 3-D commute and rotations in 2-D do not", "Rotations in 2-D commute and rotations in 3-D do not", "Rotations never commute in any dimension"]
+    answer: 2
+    why: "In the plane every rotation turns about the same point, so the order cannot matter. In 3-D, a quarter turn about x then y differs from y then x, which rules out commuting in every dimension."
+  - q: "A matrix R has RᵀR = I. What extra condition makes it a rotation rather than a reflection-containing map?"
+    choices: ["det R = −1", "det R = +1", "R is symmetric", "All entries are positive"]
+    answer: 1
+    why: "Orthogonality alone gives det = ±1. The ones with det +1 form SO(n) and keep orientation; det −1 means a mirror flip is included. A symmetric orthogonal matrix such as a reflection is not a rotation in general."
+  - q: "What does a Givens rotation R_ij(θ) do to a vector in ℝⁿ?"
+    choices: ["Rotates every coordinate pair at once", "Swaps coordinates i and j", "Scales coordinates i and j by cos θ", "Rotates the (i, j) coordinate plane and leaves other coordinates unchanged"]
+    answer: 3
+    why: "It is the identity except for a 2×2 rotation block in rows and columns i and j, so the other n − 2 coordinates are untouched."
 cards:
   - front: "Columns of a matrix A (as a linear map)"
     back: "Column j is A·eⱼ, the image of the j-th basis vector."
@@ -47,3 +59,7 @@ cards:
     back: "ad − bc: the signed factor by which the map scales area; 0 means the plane is squashed."
   - front: "2D rotation by θ"
     back: "[[cos θ, −sin θ], [sin θ, cos θ]]"
+  - front: "Special orthogonal group SO(n)"
+    back: "The n×n matrices with RᵀR = I and det R = +1: the rotations of ℝⁿ."
+  - front: "Givens rotation R_ij(θ)"
+    back: "Identity except a 2×2 rotation by θ in rows and columns i, j; it rotates one coordinate plane and is used to zero matrix entries."

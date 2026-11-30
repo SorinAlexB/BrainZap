@@ -127,3 +127,50 @@ def test_exercise5_gaussian_covariance():
     D = X - mu
     assert np.allclose(S_hat, D.T @ D / len(X))
     assert gaussian_loglik(S_hat, X, mu) > gaussian_loglik(Sigma, X, mu)
+
+
+def test_jacobian_of_Ax_wrt_A_matches_autograd_and_kron():
+    from matrix_calculus import jacobian_Ax_wrt_A
+    r = np.random.default_rng(1)
+    A, x = r.normal(size=(3, 4)), r.normal(size=4)
+    T = jacobian_Ax_wrt_A(x, 3)
+    auto = torch.autograd.functional.jacobian(lambda M: M @ torch.tensor(x), torch.tensor(A)).numpy()
+    assert T.shape == (3, 3, 4) and np.allclose(T, auto)
+    assert np.allclose(T.reshape(3, 12), np.kron(np.eye(3), x[None, :]))
+
+
+def test_jacobian_of_gram_matrix_matches_autograd_and_finite_differences():
+    from matrix_calculus import jacobian_gram_wrt_R
+    r = np.random.default_rng(2)
+    R = r.normal(size=(5, 3))
+    T = jacobian_gram_wrt_R(R)
+    auto = torch.autograd.functional.jacobian(lambda M: M.T @ M, torch.tensor(R)).numpy()
+    assert T.shape == (3, 3, 5, 3) and np.allclose(T, auto)
+    h = 1e-6
+    E = np.zeros_like(R)
+    E[2, 1] = h
+    fd = ((R + E).T @ (R + E) - (R - E).T @ (R - E)) / (2 * h)
+    assert np.allclose(T[:, :, 2, 1], fd, atol=1e-6)
+
+
+def test_contracting_the_tensor_equals_the_scalar_gradient():
+    from matrix_calculus import contract_with_upstream, jacobian_gram_wrt_R
+    r = np.random.default_rng(3)
+    R, G = r.normal(size=(6, 4)), r.normal(size=(4, 4))
+    grad = contract_with_upstream(G, jacobian_gram_wrt_R(R))
+    assert np.allclose(grad, R @ (G + G.T))
+    assert np.allclose(grad, numerical_grad(lambda M: np.sum(G * (M.T @ M)), R), atol=1e-5)
+
+
+def test_weighted_residual_and_determinant_gradients():
+    from matrix_calculus import det_grad, weighted_residual_grad
+    r = np.random.default_rng(4)
+    M = r.normal(size=(5, 5))
+    W = M @ M.T + np.eye(5)
+    A, x, s = r.normal(size=(5, 3)), r.normal(size=5), r.normal(size=3)
+    f = lambda v: (x - A @ v) @ W @ (x - A @ v)
+    assert np.allclose(weighted_residual_grad(x, A, W, s), numerical_grad(f, s), atol=1e-5)
+    X = r.normal(size=(4, 4))
+    assert np.allclose(det_grad(X), numerical_grad(np.linalg.det, X), atol=1e-6)
+    # d log|det X| = X^-T, as in the table
+    assert np.allclose(det_grad(X) / np.linalg.det(X), np.linalg.inv(X).T)

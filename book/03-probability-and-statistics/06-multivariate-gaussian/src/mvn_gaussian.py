@@ -113,3 +113,32 @@ def ellipse_axes(Sigma: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Principal axes of the density contours: (half-lengths sqrt(eigenvalues), unit eigenvectors as columns)."""
     vals, vecs = np.linalg.eigh(np.asarray(Sigma, dtype=float))
     return np.sqrt(vals), vecs
+
+
+def gaussian_product(a, A, b, B) -> tuple[np.ndarray, np.ndarray]:
+    """N(x|a, A) N(x|b, B) = N(a|b, A+B) N(x|c, C): returns (c, C) with C = (A^-1 + B^-1)^-1 and
+    c = C (A^-1 a + B^-1 b) (precision-weighted average)."""
+    a, b, A, B = (np.asarray(v, dtype=float) for v in (a, b, A, B))
+    C = np.linalg.inv(np.linalg.inv(A) + np.linalg.inv(B))
+    c = C @ (np.linalg.solve(A, a) + np.linalg.solve(B, b))
+    return c, C
+
+
+def mixture_moments(weights, means, variances) -> tuple[float, float]:
+    """Mean and variance of sum_k w_k N(mu_k, var_k) (scalar components), via the law of total variance."""
+    w, m, v = (np.asarray(t, dtype=float) for t in (weights, means, variances))
+    mean = float(w @ m)
+    return mean, float(w @ v + w @ (m - mean) ** 2)
+
+
+def mixture_pdf(x, weights, means, variances) -> np.ndarray:
+    x = np.asarray(x, dtype=float)
+    return sum(w * np.exp(-0.5 * (x - m) ** 2 / v) / np.sqrt(2 * np.pi * v)
+               for w, m, v in zip(weights, means, variances))
+
+
+def invert_linear_map_gaussian(A, mean_y, cov_y) -> tuple[np.ndarray, np.ndarray]:
+    """For a tall full-column-rank A, x_hat = A^+ y with y ~ N(mean_y, cov_y) is Gaussian:
+    returns (A^+ mean_y, A^+ cov_y A^+T)."""
+    Ap = np.linalg.pinv(np.asarray(A, dtype=float))
+    return Ap @ mean_y, Ap @ cov_y @ Ap.T

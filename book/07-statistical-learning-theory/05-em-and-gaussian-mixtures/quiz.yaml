@@ -28,6 +28,18 @@ quiz:
     choices: ["k-means is EM with full covariances and unequal weights", "EM is k-means run for more iterations", "k-means is the limit of EM with shared covariance sigma^2 I as sigma -> 0", "The two optimize unrelated objectives and share no steps"]
     answer: 2
     why: "With covariance sigma^2 I the responsibilities are a softmax of -distance^2 / (2 sigma^2); as sigma -> 0 they become one-hot, and the mean update becomes the k-means centroid update."
+  - q: "In the derivative of log p(x) = log Σⱼ πⱼ N(x | μⱼ, Σⱼ) with respect to μₖ, why does the responsibility r_nk appear?"
+    choices: ["It is added to make the sum converge", "The derivative of the log of a sum equals the weight πₖ N_k(x)/p(x) times the derivative of log N_k", "It is the Lagrange multiplier of the weight constraint", "It normalizes the Gaussian"]
+    answer: 1
+    why: "Only the k-th term depends on μₖ, and ∂N_k = N_k ∂log N_k, so the factor πₖN_k(x)/p(x), which is r_nk, multiplies the single-Gaussian gradient. The multiplier belongs to the weight update."
+  - q: "Setting the derivative of the log-likelihood with respect to Σₖ to zero gives, after multiplying by Σₖ on both sides:"
+    choices: ["Σₖ = (1/N) Σ_n (x_n − μₖ)(x_n − μₖ)ᵀ", "Σₖ = (1/N_k) Σ_n r_nk (x_n − μₖ)(x_n − μₖ)ᵀ", "Σₖ = Σ_n r_nk (x_n − μₖ)", "Σₖ = N_k⁻¹ Σ_n r_nk x_n x_nᵀ"]
+    answer: 1
+    why: "The condition is −½N_kΣₖ⁻¹ + ½Σₖ⁻¹(Σ_n r_nk d_n d_nᵀ)Σₖ⁻¹ = 0 with d_n = x_n − μₖ, and the result is the responsibility-weighted covariance around the mean. Dropping the weights or the centering would fit a different quantity."
+  - q: "In the Lagrangian for Σₖ πₖ = 1, the multiplier turns out to be λ = −N because:"
+    choices: ["Each point contributes −1 and responsibilities sum to one over the components", "The weights are all equal at the optimum", "The multiplier is fixed by the covariance update", "The log-likelihood equals −N at the optimum"]
+    answer: 0
+    why: "Multiplying the stationarity condition by πₖ gives N_k + λπₖ = 0, and summing over k uses Σₖ N_k = N and Σₖ πₖ = 1, so λ = −N and πₖ = N_k/N."
 cards:
   - front: "Gaussian mixture density"
     back: "p(x) = sum_k pi_k N(x | mu_k, Sigma_k), with pi_k >= 0 and sum_k pi_k = 1."
@@ -43,3 +55,7 @@ cards:
     back: "-2 log L + p ln N, lower is better; for a full-covariance GMM p = (K - 1) + K D + K D (D + 1) / 2."
   - front: "Why work with log-densities in EM"
     back: "Densities underflow to 0 in high dimension; log-sum-exp keeps responsibilities finite and accurate."
+  - front: "Gradient of the GMM log-likelihood"
+    back: "∂ log p(x)/∂θₖ = r_nk ∂ log N_k(x)/∂θₖ: the responsibility weights each point's single-Gaussian gradient."
+  - front: "Derivation of the GMM covariance update"
+    back: "Use ∂log det Σ = Σ⁻¹ and ∂(aᵀΣ⁻¹a) = −Σ⁻¹aaᵀΣ⁻¹; setting Σ_n r_nk(−Σ⁻¹ + Σ⁻¹ddᵀΣ⁻¹) = 0 gives Σₖ = (1/N_k) Σ r_nk ddᵀ."

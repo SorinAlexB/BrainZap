@@ -1,6 +1,6 @@
 # Checkpoint for Part 7. Take it from memory after the part. `answer` is the 0-based index.
 # Fast track: 7 of the 8 Core questions (7.5, the first eight) is a pass; then go on to Part 8.
-# Full track: also at least 6 of the 8 "(Deep track)" questions (the last eight, one per Deep chapter).
+# Full track: also at least 8 of the 10 "(Deep track)" questions (the last ten, one per Deep chapter).
 # Otherwise reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "A two-component 1-D Gaussian mixture has weights (0.5, 0.5), means (0, 2) and variances (1, 1). What is the responsibility of component 1 for x = 0?"
@@ -67,3 +67,11 @@ quiz:
     choices: ["1.0, since mean-field recovers the marginals", "0.19, which is 1 - rho^2", "0.9, the correlation", "0.81, which is rho^2"]
     answer: 1
     why: "The mean-field optimum has variance 1/Lambda_ii, where Lambda is the precision matrix; here Lambda_ii = 1/(1 - rho^2), so the variance is 1 - rho^2 = 0.19, well below the true 1. Chapter 7.9."
+  - q: "(Deep track) In Bayesian linear regression with Gaussian prior and noise variance sigma^2, how does the predictive variance for a noisy observation at a new input behave as you add more and more training data?"
+    choices: ["It tends to 0, since the model becomes certain", "It tends to sigma^2 plus the prior variance", "It grows, because there are more weights to estimate", "It tends to sigma^2, because the parameter uncertainty shrinks but the noise stays"]
+    answer: 3
+    why: "The predictive variance is phi^T S_N phi + sigma^2. The posterior covariance S_N shrinks as data arrive, while the observation noise sigma^2 is irreducible. Chapter 7.10."
+  - q: "(Deep track) Probabilistic PCA with M components is fitted by maximum likelihood to data whose sample covariance has eigenvalues 5, 2, 0.4 and 0.2, with M = 2. What is the estimated noise variance?"
+    choices: ["0.2, the smallest eigenvalue", "0.3, the mean of the discarded eigenvalues", "0.6, their sum", "1.9, the mean of all four eigenvalues"]
+    answer: 1
+    why: "The ML noise variance is the average of the D - M discarded eigenvalues, (0.4 + 0.2)/2 = 0.3. The sum overcounts and the smallest eigenvalue alone ignores one direction. Chapter 7.11."

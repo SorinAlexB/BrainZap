@@ -118,3 +118,40 @@ def bic(X: np.ndarray, result: GMMResult) -> float:
     n, D = X.shape
     ll = log_likelihood(X, result.weights, result.means, result.covs)
     return -2 * ll + n_free_parameters(len(result.weights), D) * np.log(n)
+
+
+# ---------------------------------------------------------------------------
+# Gradients of the log-likelihood: the quantities the M-step sets to zero
+# ---------------------------------------------------------------------------
+
+def grad_means(X: np.ndarray, weights, means, covs) -> np.ndarray:
+    """d log p(X) / d mu_k = sum_n r_nk Sigma_k^-1 (x_n - mu_k); shape (K, D)."""
+    resp, _ = e_step(X, weights, means, covs)
+    out = np.empty_like(np.asarray(means, dtype=float))
+    for k in range(len(weights)):
+        out[k] = np.linalg.solve(covs[k], (resp[:, k, None] * (X - means[k])).sum(axis=0))
+    return out
+
+
+def grad_covs(X: np.ndarray, weights, means, covs) -> np.ndarray:
+    """d log p(X) / d Sigma_k = (1/2) sum_n r_nk (Sigma^-1 d d^T Sigma^-1 - Sigma^-1), d = x_n - mu_k.
+
+    Uses d log det S = S^-1 dS and d (a^T S^-1 a) = -a^T S^-1 dS S^-1 a (chapter 2.12). Shape (K, D, D); the
+    result is symmetric, and is the gradient along symmetric perturbations of Sigma_k.
+    """
+    resp, _ = e_step(X, weights, means, covs)
+    K, D = len(weights), X.shape[1]
+    out = np.empty((K, D, D))
+    for k in range(K):
+        Si = np.linalg.inv(covs[k])
+        diff = X - means[k]
+        Nk = resp[:, k].sum()
+        scatter = (resp[:, k, None] * diff).T @ diff
+        out[k] = 0.5 * (Si @ scatter @ Si - Nk * Si)
+    return out
+
+
+def grad_weight_logits(X: np.ndarray, weights, means, covs) -> np.ndarray:
+    """d log p(X) / d a_k for pi = softmax(a): sum_n (r_nk - pi_k) = N_k - N pi_k."""
+    resp, _ = e_step(X, weights, means, covs)
+    return resp.sum(axis=0) - len(X) * np.asarray(weights, dtype=float)

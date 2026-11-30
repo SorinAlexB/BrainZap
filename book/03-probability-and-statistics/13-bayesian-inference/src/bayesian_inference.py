@@ -70,3 +70,56 @@ def prob_b_beats_a(a_post: tuple[float, float], b_post: tuple[float, float],
 def posterior_predictive_next(a: float, b: float) -> float:
     """P(next trial is a success) under a Beta(a, b) posterior: its mean, a / (a + b)."""
     return a / (a + b)
+
+
+def log_evidence_beta(a: float, b: float, k: int, n: int) -> float:
+    """log p(sequence with k successes in n | Beta(a, b) prior): log B(a + k, b + n - k) - log B(a, b)."""
+    from scipy.special import betaln
+    return float(betaln(a + k, b + n - k) - betaln(a, b))
+
+
+def log_evidence_fair(k: int, n: int) -> float:
+    """log p(sequence | p = 1/2) = n log(1/2); the count k does not matter for a fixed sequence."""
+    return float(n * np.log(0.5))
+
+
+def bayes_factor(log_ev_1: float, log_ev_0: float) -> float:
+    """BF_10 = p(D | M1) / p(D | M0)."""
+    return float(np.exp(log_ev_1 - log_ev_0))
+
+
+def posterior_model_probs(log_evidences, prior_probs=None) -> np.ndarray:
+    """p(M_k | D) proportional to p(D | M_k) p(M_k), computed in log space."""
+    from scipy.special import logsumexp
+    le = np.asarray(log_evidences, dtype=float)
+    lp = np.log(np.full(len(le), 1 / len(le)) if prior_probs is None else np.asarray(prior_probs, dtype=float))
+    s = le + lp
+    return np.exp(s - logsumexp(s))
+
+
+def log_evidence_window(k: int, n: int, width: float, num: int = 200001) -> float:
+    """Evidence when p ~ Uniform(1/2 - width, 1/2 + width), by numerical integration on a grid."""
+    from scipy.special import logsumexp
+    lo, hi = max(1e-9, 0.5 - width), min(1 - 1e-9, 0.5 + width)
+    g = np.linspace(lo, hi, num)
+    ll = k * np.log(g) + (n - k) * np.log1p(-g)
+    dx = g[1] - g[0]
+    return float(logsumexp(ll) + np.log(dx) - np.log(hi - lo))
+
+
+def bic_log_evidence(k: int, n: int) -> float:
+    """-BIC / 2 for a Bernoulli model with one free parameter: log L_hat - (1/2) log n."""
+    p = min(max(k / n, 1e-12), 1 - 1e-12)
+    return float(k * np.log(p) + (n - k) * np.log1p(-p) - 0.5 * np.log(n))
+
+
+def laplace_log_evidence_bernoulli(k: int, n: int) -> float:
+    """Laplace approximation to the log-evidence under a flat Beta(1, 1) prior on p.
+
+    log p(D) is approximately log p(D | p_hat) + log prior(p_hat) + (1/2) log(2 pi) - (1/2) log H,
+    with H = n / (p_hat (1 - p_hat)) the curvature of -log posterior at the mode p_hat = k / n.
+    """
+    p = k / n
+    ll = k * np.log(p) + (n - k) * np.log1p(-p)
+    H = n / (p * (1 - p))
+    return float(ll + 0.5 * np.log(2 * np.pi) - 0.5 * np.log(H))

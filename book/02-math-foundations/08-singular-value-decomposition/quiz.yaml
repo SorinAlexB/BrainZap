@@ -32,6 +32,22 @@ quiz:
     choices: ["Square roots are inaccurate in floating point", "Eigenvalue routines cannot find small eigenvalues of any matrix", "σ² = 1e-18 is far below the rounding error, about 1e-16, made when forming AᵀA", "It does not fail; the two methods are equivalent"]
     answer: 2
     why: "AᵀA has entries near 1 stored with relative error about 1e-16, which swamps 1e-18. A library SVD works on A directly and gets absolute error near 1e-16 in σ, enough to see 1e-9."
+  - q: "A is a shear [[1, 1], [0, 1]]. Which factorizations exist?"
+    choices: ["SVD only; the eigendecomposition fails because A is defective", "Both the SVD and the eigendecomposition", "Neither, because A is not symmetric", "The eigendecomposition only"]
+    answer: 0
+    why: "Every matrix has an SVD. The shear has only one eigen-direction, so it has no basis of eigenvectors and no eigendecomposition. Symmetry is not required for the SVD."
+  - q: "A is symmetric with eigenvalues 5 and −3. What are its singular values?"
+    choices: ["5 and −3", "5 and 3", "25 and 9", "8 and 2"]
+    answer: 1
+    why: "For symmetric matrices σᵢ = |λᵢ|, because the sign of a negative eigenvalue is absorbed into a singular vector. Singular values are never negative, and the squares 25 and 9 are the eigenvalues of AᵀA."
+  - q: "Which statement about a plane rotation matrix R is true?"
+    choices: ["It is symmetric, so its eigenvalues are real", "It is normal but not symmetric, with complex eigenvalues and singular values all 1", "It is defective", "It has no SVD"]
+    answer: 1
+    why: "RᵀR = RRᵀ = I, so R is normal. Rotations by an angle other than 0 or 180 degrees are not symmetric and have eigenvalues e^{±iθ}; being orthogonal, all their singular values are 1."
+  - q: "In an SVD of a users × movies ratings matrix, what does a right singular vector vₖ describe?"
+    choices: ["A pattern over movies; the matching uₖ says how strongly each user follows it", "A single user's average rating", "The noise left after the rank-k fit", "A pattern over users; the matching uₖ describes movies"]
+    answer: 0
+    why: "A = Σ σₖ uₖ vₖᵀ, so the columns of V live in movie space and the columns of U in user space. Each term is a rank-1 'taste' with strength σₖ."
 cards:
   - front: "Singular value decomposition"
     back: "A = UΣVᵀ with U and V orthogonal and Σ diagonal with σ₁ ≥ σ₂ ≥ ... ≥ 0. Every real matrix has one."
@@ -49,3 +65,9 @@ cards:
     back: "A⁺ = VΣ⁺Uᵀ, inverting the nonzero singular values. A⁺b is the minimum-norm least-squares solution."
   - front: "Condition number from the SVD"
     back: "κ(A) = σₘₐₓ / σₘᵢₙ; κ(AᵀA) = κ(A)²."
+  - front: "EVD vs SVD in one line"
+    back: "EVD: square non-defective matrices, one basis, any-sign eigenvalues. SVD: every matrix, two orthogonal bases, nonnegative singular values."
+  - front: "Normal matrix"
+    back: "AᵀA = AAᵀ; exactly the matrices with an orthonormal eigenbasis over ℂ. Symmetric and orthogonal matrices are normal."
+  - front: "Singular values of a symmetric matrix"
+    back: "The absolute values of its eigenvalues; for SPD matrices the SVD and eigendecomposition coincide."

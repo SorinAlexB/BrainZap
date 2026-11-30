@@ -28,6 +28,22 @@ quiz:
     choices: ["mean(x**2) - mean(x)**2", "Either; float64 has 16 digits", "Centre first (two-pass) or use Welford's update", "Divide by n - 1 instead of n"]
     answer: 2
     why: "The shortcut subtracts two nearly equal numbers around 3e18 and loses the small difference to rounding. Working with deviations from the mean avoids the cancellation; the divisor is a separate issue."
+  - q: "Which formula gives the variance (1/N version) without using the mean?"
+    choices: ["(1/N²) Σᵢⱼ |xᵢ − xⱼ|", "(1/(2N²)) Σᵢⱼ (xᵢ − xⱼ)²", "(1/N) Σᵢ xᵢ²", "(1/(2N)) Σᵢⱼ (xᵢ − xⱼ)²"]
+    answer: 1
+    why: "The double sum of squared pairwise differences equals 2NΣxᵢ² − 2(Σxᵢ)². Dividing by 2N² gives E[X²] − E[X]². Dividing by 2N would overcount by a factor N."
+  - q: "Seen as an inner product on centred random variables, what does zero covariance mean?"
+    choices: ["The variables are independent", "The variables are orthogonal", "The variables are equal", "One variable is constant"]
+    answer: 1
+    why: "⟨X, Y⟩ = Cov[X, Y], so zero covariance is orthogonality. Orthogonality (uncorrelatedness) is weaker than independence."
+  - q: "For y = Ax + b with Cov[x] = Σ, what is Cov[x, y]?"
+    choices: ["AΣ", "ΣAᵀ", "AΣAᵀ", "Σ + A"]
+    answer: 1
+    why: "Cov[x, y] = E[(x − μ)(A(x − μ))ᵀ] = ΣAᵀ. The expression AΣAᵀ is Cov[y], the covariance of y with itself."
+  - q: "X is a mixture: pick a group Z, then draw X from that group. Which is the law of total variance?"
+    choices: ["Var[X] = E[Var[X|Z]] + Var[E[X|Z]]", "Var[X] = E[Var[X|Z]]", "Var[X] = Var[E[X|Z]] − E[Var[X|Z]]", "Var[X] = E[Var[X|Z]] · Var[E[X|Z]]"]
+    answer: 0
+    why: "Total variance is the average within-group variance plus the variance of the group means. Using only the first term ignores that the groups sit at different centres."
 cards:
   - front: "Linearity of expectation"
     back: "E[aX + bY] = a E[X] + b E[Y] for any random variables, independent or not."
@@ -45,3 +61,11 @@ cards:
     back: "Divide the sum of squared deviations from the sample mean by n - 1 to get an unbiased variance estimate; dividing by n has expectation (n-1)/n sigma^2."
   - front: "Independent vs uncorrelated"
     back: "Independent implies uncorrelated (Cov = 0); uncorrelated does not imply independent."
+  - front: "Variance from pairwise differences"
+    back: "Var = (1/(2N²)) Σᵢⱼ (xᵢ − xⱼ)²: half the mean squared distance between two draws."
+  - front: "Covariance as an inner product"
+    back: "⟨X, Y⟩ = Cov[X, Y] on centred variables: sd = length, corr = cos θ, uncorrelated = orthogonal."
+  - front: "Cov[x, Ax + b]"
+    back: "ΣAᵀ, where Σ = Cov[x]."
+  - front: "Law of total variance"
+    back: "Var[X] = E[Var[X|Z]] + Var[E[X|Z]]: within-group plus between-group variance."

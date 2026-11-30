@@ -84,3 +84,50 @@ def lstsq_qr(A: np.ndarray, b: np.ndarray) -> np.ndarray:
     for i in range(n - 1, -1, -1):
         x[i] = (c[i] - R[i, i + 1:] @ x[i + 1:]) / R[i, i]
     return x
+
+
+def gram_matrix(basis: np.ndarray, M: np.ndarray | None = None) -> np.ndarray:
+    """A_ij = <b_i, b_j> for the columns b_i of `basis`, under x^T M y (M = I by default)."""
+    M = np.eye(basis.shape[0]) if M is None else M
+    return basis.T @ M @ basis
+
+
+def parallelogram_gap(x: np.ndarray, y: np.ndarray, p: float = 2) -> float:
+    """||x+y||^2 + ||x-y||^2 - 2||x||^2 - 2||y||^2 in the p-norm; zero for every pair iff p = 2."""
+    n = lambda v: lp_norm(list(v), p)
+    return n(x + y) ** 2 + n(x - y) ** 2 - 2 * n(x) ** 2 - 2 * n(y) ** 2
+
+
+def orthogonal_complement(B: np.ndarray, tol: float = 1e-10) -> np.ndarray:
+    """Orthonormal basis (as columns) of the orthogonal complement of the column space of B."""
+    U, s, _ = np.linalg.svd(B, full_matrices=True)
+    r = int(np.sum(s > tol * max(s.max(), 1.0)))
+    return U[:, r:]
+
+
+def function_inner(u, v, a: float, b: float, n: int = 20001) -> float:
+    """<u, v> = integral of u(x) v(x) over [a, b], by the trapezoid rule on n points."""
+    x = np.linspace(a, b, n)
+    y = u(x) * v(x)
+    return float(np.sum((y[1:] + y[:-1]) / 2) * (b - a) / (n - 1))
+
+
+def fourier_projection(f, K: int, a: float = -np.pi, b: float = np.pi):
+    """Least-squares fit of f on [-pi, pi] by 1, sin(kx), cos(kx), k <= K: coefficients and a callable."""
+    funcs = [lambda x: np.ones_like(x)]
+    for k in range(1, K + 1):
+        funcs += [lambda x, k=k: np.sin(k * x), lambda x, k=k: np.cos(k * x)]
+    coef = np.array([function_inner(f, g, a, b) / function_inner(g, g, a, b) for g in funcs])
+    return coef, lambda x: sum(c * g(x) for c, g in zip(coef, funcs))
+
+
+def project_affine(x: np.ndarray, x0: np.ndarray, U: np.ndarray) -> np.ndarray:
+    """Closest point of L = x0 + span(columns of U) to x: x0 + P_U (x - x0)."""
+    Q, _ = np.linalg.qr(U)
+    d = x - x0
+    return x0 + Q @ (Q.T @ d)
+
+
+def hyperplane_distance(w: np.ndarray, b: float, x: np.ndarray) -> float:
+    """Distance from x to the hyperplane {z : w.z + b = 0}: |w.x + b| / ||w||."""
+    return float(abs(w @ x + b) / np.linalg.norm(w))

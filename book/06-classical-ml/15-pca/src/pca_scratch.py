@@ -97,3 +97,47 @@ def reconstruction_mse(X: np.ndarray, pca: PCAScratch) -> float:
     X = np.asarray(X, dtype=float)
     Xhat = pca.inverse_transform(pca.transform(X))
     return float(np.mean(np.sum((X - Xhat) ** 2, axis=1)))
+
+
+def reconstruction_loss(X: np.ndarray, B: np.ndarray, Z: np.ndarray | None = None) -> float:
+    """J = (1 / (n - 1)) sum_i ||x_i - x_tilde_i||^2 with x_tilde_i = mean + B z_i.
+
+    B is (d, k) with orthonormal columns. With Z = None the codes are the orthogonal projection
+    z_i = B^T (x_i - mean), which is the best choice of codes for a given B.
+    """
+    X = np.asarray(X, dtype=float)
+    mu = X.mean(axis=0)
+    Xc = X - mu
+    if Z is None:
+        Z = Xc @ B
+    return float(np.sum((Xc - Z @ B.T) ** 2) / (len(X) - 1))
+
+
+def best_codes(X: np.ndarray, B: np.ndarray) -> np.ndarray:
+    """Codes minimizing the reconstruction error for a fixed basis, by least squares (no projection formula assumed)."""
+    Xc = np.asarray(X, dtype=float) - np.asarray(X, dtype=float).mean(axis=0)
+    return np.linalg.lstsq(B, Xc.T, rcond=None)[0].T
+
+
+def random_orthonormal_basis(d: int, k: int, rng: np.random.Generator) -> np.ndarray:
+    """A random (d, k) matrix with orthonormal columns (QR of a Gaussian matrix)."""
+    return np.linalg.qr(rng.normal(size=(d, k)))[0]
+
+
+def pca_gram(X: np.ndarray, k: int):
+    """Top-k PCA for N << D through the N x N Gram matrix.
+
+    If (Xc Xc^T) c = lam c then Xc^T c is an eigenvector of Xc^T Xc with the same eigenvalue lam; its norm is
+    sqrt(lam), so dividing by it gives a unit vector. Returns (eigenvalues of the covariance with the n - 1
+    divisor, components as rows with the same sign convention as PCAScratch).
+    """
+    X = np.asarray(X, dtype=float)
+    n = len(X)
+    Xc = X - X.mean(axis=0)
+    G = Xc @ Xc.T                                 # n x n
+    vals, C = np.linalg.eigh(G)
+    order = np.argsort(vals)[::-1][:k]
+    vals, C = vals[order], C[:, order]
+    V = Xc.T @ C                                  # d x k, columns are unnormalized directions
+    V /= np.linalg.norm(V, axis=0)
+    return vals / (n - 1), flip_signs(V.T)

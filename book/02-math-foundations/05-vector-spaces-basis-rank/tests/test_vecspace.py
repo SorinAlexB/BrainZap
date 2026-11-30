@@ -122,3 +122,58 @@ def test_shifted_basis():
     d = to_shifted_basis([3, 2, -5, 1], 2)
     taylor = [sp.diff(p, t, k).subs(t, 2) / sp.factorial(k) for k in range(4)]
     assert np.allclose(d, [float(v) for v in taylor])
+
+
+def test_minus_one_trick_gives_a_null_space_basis():
+    from vecspace_scratch import null_space_minus_one
+    for seed in range(5):
+        r = np.random.default_rng(seed)
+        A = r.integers(-2, 3, size=(4, 6)).astype(float)
+        A[3] = A[0] + A[1]                       # force a dependent row
+        R, pivots = rref(A.tolist())
+        basis = np.array(null_space_minus_one(R, pivots))
+        assert len(basis) == 6 - rank(A.tolist())
+        assert np.allclose(A @ basis.T, 0)
+        reference = sp_null_space(A)
+        assert reference.shape[1] == len(basis)
+        assert np.linalg.matrix_rank(np.hstack([reference, basis.T])) == len(basis)
+
+
+def test_affine_parametrize_points_solve_the_system():
+    from vecspace_scratch import affine_parametrize
+    A = np.array([[1.0, 2, 0, 1], [2, 4, 1, 3], [3, 6, 1, 4]])
+    b = A @ np.array([1.0, 1, 1, 1])
+    x_p, basis = affine_parametrize(A.tolist(), b.tolist())
+    assert np.allclose(A @ x_p, b)
+    r = np.random.default_rng(0)
+    for _ in range(10):
+        c = r.normal(size=len(basis))
+        assert np.allclose(A @ (x_p + c @ np.array(basis)), b)
+
+
+def test_affine_parametrize_rejects_inconsistent_systems():
+    from vecspace_scratch import affine_parametrize
+    with pytest.raises(ValueError):
+        affine_parametrize([[1.0, 1.0], [2.0, 2.0]], [1.0, 3.0])
+
+
+def test_group_axioms_on_modular_arithmetic():
+    from vecspace_scratch import group_axioms
+    add = group_axioms(list(range(5)), lambda a, b: (a + b) % 5)
+    assert all(add.values())
+    mul = group_axioms(list(range(5)), lambda a, b: (a * b) % 5)
+    assert mul["closure"] and not mul["inverses"]
+    assert all(group_axioms([1, 2, 3, 4], lambda a, b: (a * b) % 5).values())
+
+
+def test_gl2_over_gf2_is_a_non_abelian_group():
+    import itertools
+    from vecspace_scratch import group_axioms
+
+    def mul(P, Q):
+        return tuple(tuple(sum(P[i][k] * Q[k][j] for k in range(2)) % 2 for j in range(2)) for i in range(2))
+
+    mats = [((a, b), (c, d)) for a, b, c, d in itertools.product([0, 1], repeat=4) if (a * d - b * c) % 2 == 1]
+    res = group_axioms(mats, mul)
+    assert len(mats) == 6
+    assert res["closure"] and res["associative"] and res["inverses"] and not res["abelian"]

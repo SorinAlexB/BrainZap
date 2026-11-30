@@ -18,6 +18,21 @@ A matrix with columns **u**, **v**, **w** has **rank** 2. It maps all of ℝ³ o
 
 ## The idea, precisely
 
+### Groups, briefly
+
+Before vector spaces there is a simpler structure. A **group** is a set G with one operation ∘ that combines two elements into one, such that:
+
+```text
+closure:        a ∘ b ∈ G for all a, b ∈ G
+associativity:  (a ∘ b) ∘ c = a ∘ (b ∘ c)
+neutral e:      e ∘ a = a ∘ e = a for every a
+inverses:       every a has an a⁻¹ with a ∘ a⁻¹ = a⁻¹ ∘ a = e
+```
+
+If also a ∘ b = b ∘ a for all a, b, the group is **Abelian** (commutative). The integers under addition (ℤ, +) form an Abelian group (neutral element 0, inverse −a); so do (ℝⁿ, +) and the nonzero reals under multiplication (ℝ∖{0}, ·). The natural numbers (ℕ, +) are not a group: 3 has no inverse. The invertible n×n matrices under multiplication form the **general linear group** GL(n, ℝ). It is a group because a product of invertible matrices is invertible ((AB)⁻¹ = B⁻¹A⁻¹, from [2.4](../04-linear-systems-and-inverses/README.md)), and it is *not* Abelian for n ≥ 2, since AB ≠ BA in general ([2.3](../03-matrices-and-linear-maps/README.md)).
+
+Groups matter here for two reasons. A vector space is, first of all, an Abelian group (V, +): the rules below that involve only addition (closure, commutativity, associativity, a zero, negatives) are exactly the group axioms plus commutativity. What a vector space adds is a scalar multiplication that interacts with that addition. And the orthogonal matrices of [2.3](../03-matrices-and-linear-maps/README.md) (rotations and reflections) form a group too, the one that physics and many ML symmetry arguments (equivariance) are built on.
+
 ### Vector spaces and subspaces
 
 A **vector space** is a set V with an addition and a scalar multiplication such that, for all **x**, **y**, **z** ∈ V and scalars a, b:
@@ -72,6 +87,17 @@ Read off:
 - **Pivot columns** are 1 and 3. Those columns *of the original A*, (1, 2, 3) and (0, 1, 1), are a basis of C(A). So rank A = 2.
 - **Free columns** are 2 and 4. The equations R**x** = **0** say x₁ = −2x₂ − x₄ and x₃ = −x₄. Setting one free variable to 1 and the other to 0 gives the null-space basis (−2, 1, 0, 0) and (−1, 0, −1, 1). Nullity = 2.
 
+A shortcut for the null-space basis is the **minus-1 trick**. Pad R with extra rows to make it n×n: put each pivot row of R in the row whose number equals its pivot column, so every pivot sits on the diagonal, and for every free column j add a row of zeros with −1 at position j. Every column of the padded matrix that has a −1 on its diagonal is a null-space vector. In the example, the padded matrix is
+
+```text
+[1  2  0  1]
+[0 −1  0  0]       columns 2 and 4 (the free ones) hold the −1s:
+[0  0  1  1]       (2, −1, 0, 0) = −(−2, 1, 0, 0)  and  (1, 0, 1, −1) = −(−1, 0, −1, 1).
+[0  0  0 −1]
+```
+
+Why it works: for a free column j, the vector with x_j = −1, all other free entries 0, and x at each pivot position equal to R's entry in column j satisfies every row equation, and it is the negative of the "set one free variable to 1" vector.
+
 ### Rank–nullity
 
 Every column of an RREF is either a pivot column or a free column, and each free column contributes one null-space basis vector, so
@@ -88,6 +114,16 @@ Two more facts, used constantly:
 2. **rank(XᵀX) = rank(X).** They have the same null space: if X**v** = **0** then XᵀX**v** = **0**; conversely if XᵀX**v** = **0** then 0 = **v**ᵀXᵀX**v** = ‖X**v**‖², so X**v** = **0**. Both have n columns, so by rank–nullity the ranks agree. Consequence: the normal equations XᵀX**w** = Xᵀ**y** have a unique solution exactly when the columns of X are independent.
 
 For a square n×n matrix, rank n is one more item on the list of equivalent conditions for invertibility from [2.4](../04-linear-systems-and-inverses/README.md): full rank ⇔ N(A) = {**0**} ⇔ det A ≠ 0.
+
+### Affine subspaces
+
+The solutions of A**x** = **b** with **b** ≠ **0** are not a subspace, but they are the next best thing. If **x**ₚ is one solution, then **x** solves the system exactly when A(**x** − **x**ₚ) = **0**, that is, when **x** − **x**ₚ ∈ N(A). So
+
+```text
+{x : Ax = b} = xₚ + N(A) = { xₚ + c₁n₁ + … + c_k n_k },     n₁, …, n_k a basis of N(A).
+```
+
+An **affine subspace** of V is a set L = **x**₀ + U, a subspace U (the **direction space**) shifted by a **support point** **x**₀. Its dimension is dim U. In ℝⁿ, a line is an affine subspace of dimension 1, a plane of dimension 2, and a **hyperplane** of dimension n − 1; the last is the solution set of a single equation **w**ᵀ**x** = c with **w** ≠ **0**, whose direction space is the set of all **x** with **w**ᵀ**x** = 0. The coefficients c₁, …, c_k are the **parametric form**: a point of L is given by k numbers. An affine subspace is a subspace exactly when it contains **0** (take **x**₀ = **0**). Affine subspaces are what the decision boundary of a linear classifier is, and their distance and projection formulas appear in [2.6](../06-norms-inner-products-projections/README.md) and [6.13](../../06-classical-ml/13-support-vector-machines/README.md).
 
 ### Numerical rank
 
@@ -212,6 +248,66 @@ rank of X^T X: 4  (same as rank of X)
 
 The null-space vector says it exactly: −1·(intercept) + 1·(red) + 1·(green) + 1·(blue) = **0**. Any weight vector can be shifted along that direction without changing a single prediction. Dropping one level (scikit-learn's `OneHotEncoder(drop="first")`), or dropping the intercept, restores full column rank.
 
+### Step 5: the minus-1 trick and affine solution sets
+
+```python
+from vecspace_scratch import affine_parametrize, null_space_minus_one
+
+R, pivots = rref(A)
+print("minus-1 trick:", show(null_space_minus_one(R, pivots)))
+print("same span as before:", rank(null_space_minus_one(R, pivots) + null_space(A)) == 2)
+
+b = [1, 3, 4]                      # b = column 1 + column 3 of A, so A x = b is solvable
+x_p, basis = affine_parametrize(A, b)
+print("support point x_p:", show([x_p])[0], "  direction basis:", show(basis))
+combos = [[xp + c1 * n1 + c2 * n2 for xp, n1, n2 in zip(x_p, basis[0], basis[1])] for c1, c2 in [(0, 0), (1, -2), (3.5, 0.25)]]
+print("all solve Ax = b:", all(max(abs(sum(a * v for a, v in zip(row, x)) - bi) for row, bi in zip(A, b)) < 1e-9 for x in combos))
+try:
+    affine_parametrize(A, [1, 2, 4])
+except ValueError as e:
+    print("inconsistent b:", e)
+```
+
+Expected output:
+
+```text
+minus-1 trick: [[2.0, -1.0, 0.0, 0.0], [1.0, 0.0, 1.0, -1.0]]
+same span as before: True
+support point x_p: [1.0, 0.0, 1.0, 0.0]   direction basis: [[-2.0, 1.0, 0.0, 0.0], [-1.0, 0.0, -1.0, 1.0]]
+all solve Ax = b: True
+inconsistent b: A x = b has no solution
+```
+
+### Step 6: check the group axioms by brute force
+
+```python
+from vecspace_scratch import group_axioms
+
+Z5 = list(range(5))
+print("Z5 under + mod 5      :", group_axioms(Z5, lambda a, b: (a + b) % 5))
+print("0..4 under * mod 5    :", group_axioms(Z5, lambda a, b: (a * b) % 5))      # 0 has no inverse
+print("1..4 under * mod 5    :", group_axioms([1, 2, 3, 4], lambda a, b: (a * b) % 5))
+
+import itertools
+
+def mul2(P, Q):                                                    # 2x2 matrices over {0, 1}, arithmetic mod 2
+    return tuple(tuple(sum(P[i][k] * Q[k][j] for k in range(2)) % 2 for j in range(2)) for i in range(2))
+
+mats = [((a, b), (c, d)) for a, b, c, d in itertools.product([0, 1], repeat=4) if (a * d - b * c) % 2 == 1]
+print("invertible 2x2 over GF(2):", len(mats), "matrices;", group_axioms(mats, mul2))
+```
+
+Expected output:
+
+```text
+Z5 under + mod 5      : {'closure': True, 'associative': True, 'neutral element': True, 'inverses': True, 'abelian': True}
+0..4 under * mod 5    : {'closure': True, 'associative': True, 'neutral element': True, 'inverses': False, 'abelian': True}
+1..4 under * mod 5    : {'closure': True, 'associative': True, 'neutral element': True, 'inverses': True, 'abelian': True}
+invertible 2x2 over GF(2): 6 matrices; {'closure': True, 'associative': True, 'neutral element': True, 'inverses': True, 'abelian': False}
+```
+
+The set {0, 1, 2, 3, 4} under multiplication mod 5 fails because 0 has no inverse; removing it leaves a group. The six invertible 2×2 matrices over the two-element field are a small non-Abelian group.
+
 ## Use it
 
 ```python
@@ -276,6 +372,7 @@ The default tolerance treats the noise as real signal and reports full rank. Whe
 - Independent vectors cannot be combined to **0** except trivially; a basis is an independent spanning list, and every vector has unique coordinates in it. All bases have the same size, the dimension.
 - Rank = number of pivots = dim of the column space = dim of the row space; nullity = number of free columns; rank + nullity = number of columns.
 - Every solution of A**x** = **b** is one particular solution plus a null-space vector; a nonzero null space means the data cannot pin down a unique answer.
+- A group is a set with an associative operation, a neutral element and inverses; a vector space is an Abelian group under + with a compatible scalar multiplication. An affine subspace is x₀ + U, and the solution set of A**x** = **b** is x_p + N(A). The minus-1 trick reads a null-space basis off the RREF padded to a square matrix.
 - rank(XᵀX) = rank(X), so least squares has a unique solution exactly when X has independent columns; numerically, rank needs a tolerance.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -283,6 +380,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 ## References
 
 - Peano, G. (1888). *Calcolo geometrico secondo l'Ausdehnungslehre di H. Grassmann, preceduto dalle operazioni della logica deduttiva*. Fratelli Bocca, Turin.
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 2.3.3 (RREF), 2.4–2.6 (vector spaces, independence, basis and rank), 2.7.3 (rank–nullity).
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 2.3.3 (RREF and the minus-1 trick), 2.4 (groups and vector spaces), 2.4–2.6 (independence, basis and rank), 2.7.3 (rank–nullity) and 2.8.1 (affine subspaces).
 - Strang, G. (2016). *Introduction to Linear Algebra*, 5th ed. Wellesley-Cambridge Press. Chapter 3, "The four fundamental subspaces".
 - Axler, S. (2024). *Linear Algebra Done Right*, 4th ed. Springer (open access). https://linear.axler.net. Chapters 1–3.

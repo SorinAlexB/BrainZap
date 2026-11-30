@@ -28,6 +28,26 @@ quiz:
     choices: ["Rate 0.5, mean 2", "Rate 2, mean 0.5", "Mean 2 and variance 2", "Rate 2, mean 2"]
     answer: 0
     why: "SciPy parameterises the exponential by scale = 1/rate = mean. Its variance is scale^2 = 4."
+  - q: "X has a continuous CDF F. What is the distribution of F(X)?"
+    choices: ["The same as X", "Uniform on (0, 1)", "Standard normal", "It depends on F"]
+    answer: 1
+    why: "P(F(X) ≤ u) = P(X ≤ F⁻¹(u)) = F(F⁻¹(u)) = u for every continuous F, which is the CDF of the uniform distribution. This is also why null p-values of continuous statistics are uniform."
+  - q: "Y = g(X) with g strictly decreasing. What is f_Y(y)?"
+    choices: ["f_X(g⁻¹(y)) · dg⁻¹/dy, which can be negative", "f_X(g⁻¹(y)) · |dg⁻¹/dy|", "f_X(g(y)) · |dg/dy|", "1 − f_X(g⁻¹(y))"]
+    answer: 1
+    why: "F_Y(y) = 1 − F_X(g⁻¹(y)) and the derivative of g⁻¹ is negative, so the sign is absorbed by the absolute value. Using g rather than its inverse is a typical mix-up: the density is evaluated at the preimage."
+  - q: "In n dimensions, which factor multiplies f_X(g⁻¹(y)) in the density of Y = g(X)?"
+    choices: ["The Jacobian determinant of g, without the absolute value", "|det J| of the inverse map g⁻¹ evaluated at y", "The trace of the Jacobian of g", "The Hessian of g⁻¹"]
+    answer: 1
+    why: "The absolute determinant of the inverse map's Jacobian measures how a small volume around y maps back, and probability mass is conserved. Equivalently, divide by |det J_g| at the preimage."
+  - q: "X ~ N(μ, Σ) and Y = AX + b with A invertible. What is the distribution of Y?"
+    choices: ["N(Aμ + b, AΣ)", "N(Aμ + b, AΣAᵀ)", "N(Aμ, Σ + b)", "N(μ + b, AΣAᵀ)"]
+    answer: 1
+    why: "Change of variables gives exactly this density. The covariance transforms with A on both sides, and b shifts only the mean."
+  - q: "Two independent standard normals are written in polar coordinates. What are the laws of the radius R and angle Θ?"
+    choices: ["R is standard normal and Θ is uniform", "R has density r·exp(−r²/2) (Rayleigh) and Θ is uniform on [0, 2π), independent", "R is exponential and Θ is normal", "Both are uniform"]
+    answer: 1
+    why: "The Jacobian determinant of the polar map is r, so the joint density (1/2π) e^(−r²/2) r factorizes into an angle part and a radius part."
 cards:
   - front: "Random variable"
     back: "A function from the sample space to the real numbers."
@@ -45,3 +65,11 @@ cards:
     back: "P(sup |F_n - F| > eps) <= 2 exp(-2 n eps^2); 95% band half-width sqrt(ln 40 / (2n))."
   - front: "Independence of two random variables"
     back: "p(x, y) = p(x) p(y) for every pair of values (densities for continuous variables)."
+  - front: "Probability integral transform"
+    back: "If X has continuous CDF F, then F(X) ~ Uniform(0, 1)."
+  - front: "Density of Y = g(X), g monotone"
+    back: "f_Y(y) = f_X(g⁻¹(y)) |d g⁻¹/dy|."
+  - front: "Multivariate change of variables"
+    back: "f_Y(y) = f_X(g⁻¹(y)) |det J_{g⁻¹}(y)|."
+  - front: "Linear map of a Gaussian"
+    back: "X ~ N(μ, Σ), Y = AX + b ⇒ Y ~ N(Aμ + b, AΣAᵀ)."

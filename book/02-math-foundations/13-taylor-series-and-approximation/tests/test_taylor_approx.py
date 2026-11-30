@@ -112,3 +112,53 @@ def test_exercise5_newton():
     assert abs(good[-1]) < 1e-12
     bad = newton_logcosh(1.5, 5)
     assert abs(bad[2]) > 100 or math.isinf(bad[-1])
+
+
+def _cubic(v):
+    x, y = v[0], v[1]
+    return x**3 + 2 * x**2 * y - x * y**2 + 3 * y + 1
+
+
+def test_derivative_tensor_shapes_and_values_for_a_cubic():
+    import torch  # noqa: F401
+    from taylor_approx import derivative_tensors
+    D = derivative_tensors(_cubic, np.array([1.0, 2.0]), 4)
+    assert [t.shape for t in D] == [(), (2,), (2, 2), (2, 2, 2), (2, 2, 2, 2)]
+    assert np.allclose(D[1], [7.0, 1.0])
+    assert np.allclose(D[2], [[14.0, 0.0], [0.0, -2.0]])
+    assert np.allclose(D[3][0, 0, 0], 6.0)
+    assert np.allclose(D[3], np.transpose(D[3], (1, 0, 2)))       # mixed partials commute
+    assert np.allclose(D[4], 0)
+
+
+def test_order_three_taylor_reproduces_a_cubic_exactly():
+    import torch
+    from taylor_approx import derivative_tensors, taylor_nd
+    x0 = np.array([1.0, 2.0])
+    D = derivative_tensors(_cubic, x0, 3)
+    for delta in (np.array([0.7, -1.1]), np.array([-2.0, 3.0]), np.array([0.01, 0.0])):
+        exact = float(_cubic(torch.tensor(x0 + delta)))
+        assert taylor_nd(D, delta, 3) == pytest.approx(exact, abs=1e-10)
+    assert abs(taylor_nd(D, np.array([0.7, -1.1]), 2) - float(_cubic(torch.tensor(x0 + np.array([0.7, -1.1]))))) > 0.1
+
+
+def test_taylor_nd_matches_the_quadratic_model_at_order_two():
+    import torch
+    from taylor_approx import derivative_tensors, quadratic_model, taylor_nd
+    f = lambda v: torch.exp(v[0]) * torch.sin(v[1]) + v[0] ** 2 * v[1]
+    x0 = np.array([0.3, 1.2])
+    D = derivative_tensors(f, x0, 2)
+    h = np.array([0.1, -0.05])
+    assert taylor_nd(D, h, 2) == pytest.approx(quadratic_model(float(D[0]), D[1], D[2], h))
+
+
+def test_truncation_error_scales_like_norm_to_the_k_plus_one():
+    import torch
+    from taylor_approx import derivative_tensors, taylor_nd
+    f = lambda v: torch.exp(v[0]) * torch.sin(v[1])
+    x0 = np.array([0.3, 1.2])
+    D = derivative_tensors(f, x0, 3)
+    d = np.array([0.6, -0.8])
+    err = lambda K, r: abs(taylor_nd(D, r * d, K) - float(f(torch.tensor(x0 + r * d))))
+    assert 6.5 < err(2, 0.1) / err(2, 0.05) < 9.5
+    assert 13 < err(3, 0.1) / err(3, 0.05) < 19

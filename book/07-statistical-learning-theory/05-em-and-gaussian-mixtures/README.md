@@ -55,7 +55,37 @@ The sum inside the log prevents the log from simplifying the Gaussians. Set the 
 mu_k = sum_n r_nk x_n / sum_n r_nk,      where   r_nk = pi_k N(x_n | mu_k, Sigma_k) / sum_j pi_j N(x_n | mu_j, Sigma_j).
 ```
 
-That looks like a weighted average, but the weights r_nk depend on μₖ themselves, so it is an equation, not a solution. There is no closed form. The quantity r_nk is the **responsibility** of component k for point n; by Bayes' rule it is exactly the posterior p(z_n = k | x_n, θ). The same calculation for Σₖ and πₖ (using a Lagrange multiplier for Σπₖ = 1) gives the other two update formulas below ([Deisenroth, Faisal and Ong 2020](#references), section 11.2).
+That looks like a weighted average, but the weights r_nk depend on μₖ themselves, so it is an equation, not a solution. There is no closed form. The quantity r_nk is the **responsibility** of component k for point n; by Bayes' rule it is exactly the posterior p(z_n = k | x_n, θ). The same calculation for Σₖ and πₖ gives the other two update formulas below; the next section derives all three ([Deisenroth, Faisal and Ong 2020](#references), section 11.2).
+
+### Deriving the three updates
+
+**A shared first step.** Let p(x) = Σⱼ πⱼ N(x | μⱼ, Σⱼ) and let θₖ stand for μₖ or Σₖ. Only the k-th term of the sum depends on θₖ, and ∂N_k = N_k ∂log N_k, so
+
+```text
+∂ log p(x_n) / ∂θₖ = πₖ ∂N_k(x_n) / p(x_n) = [πₖ N_k(x_n) / p(x_n)] ∂ log N_k(x_n) / ∂θₖ = r_nk ∂ log N_k(x_n) / ∂θₖ.
+```
+
+The responsibility appears automatically as the weight on each point's gradient of a single-Gaussian log-density.
+
+**The means.** Since ∂/∂μ log N(x | μ, Σ) = Σ⁻¹(x − μ), the stationarity condition is Σ_n r_nk Σₖ⁻¹(x_n − μₖ) = 0. Multiply by Σₖ and solve: μₖ = Σ_n r_nk x_n / N_k, with N_k = Σ_n r_nk.
+
+**The covariances.** Write log N(x | μ, Σ) = −½ log det Σ − ½ (x − μ)ᵀΣ⁻¹(x − μ) + const. Two identities from [2.12](../../02-math-foundations/12-matrix-calculus/README.md) give the derivative with respect to Σ (treating the symmetric matrix's entries as free, which is valid because the result is symmetric): ∂ log det Σ = Σ⁻¹ and ∂ (aᵀΣ⁻¹a) = −Σ⁻¹aaᵀΣ⁻¹. With d_n = x_n − μₖ,
+
+```text
+∂ log N_k(x_n) / ∂Σₖ = −½ Σₖ⁻¹ + ½ Σₖ⁻¹ d_n d_nᵀ Σₖ⁻¹.
+```
+
+Summing with the weights r_nk and setting to zero gives −½N_kΣₖ⁻¹ + ½Σₖ⁻¹(Σ_n r_nk d_n d_nᵀ)Σₖ⁻¹ = 0. Multiply on the left and right by Σₖ: N_kΣₖ = Σ_n r_nk d_n d_nᵀ, so Σₖ = (1/N_k) Σ_n r_nk (x_n − μₖ)(x_n − μₖ)ᵀ, the weighted sample covariance around the new mean.
+
+**The weights.** The constraint Σₖ πₖ = 1 needs a Lagrange multiplier λ: maximize log p(X) + λ(Σₖ πₖ − 1). Setting the derivative with respect to πₖ to zero,
+
+```text
+Σ_n N_k(x_n) / p(x_n) + λ = 0.
+```
+
+Multiply by πₖ: Σ_n πₖ N_k(x_n)/p(x_n) = Σ_n r_nk = N_k, so N_k + λπₖ = 0. Sum over k: N + λ = 0, hence λ = −N and πₖ = N_k / N.
+
+All three updates are fixed points of these gradient conditions evaluated at the *current* responsibilities, which is the M-step. They also say that at an EM fixed point (where the responsibilities computed from the parameters reproduce the parameters) the gradient of the log-likelihood is zero: EM converges to a stationary point of the likelihood. Step 7 checks this numerically.
 
 ### The EM algorithm for a GMM
 
@@ -339,6 +369,49 @@ Expected output:
 ```
 
 BIC is lowest at K = 4, the true number of clusters. Beyond it the likelihood still improves slightly, but not by enough to pay for 6 extra parameters per component.
+
+### Step 7: the gradients vanish at the EM fixed point
+
+Use the closed-form gradients of the derivation (`grad_means`, `grad_covs`, `grad_weight_logits` with π = softmax of unconstrained logits) on the four-cluster data. First check them against finite differences at a starting point, then evaluate them at the converged EM solution.
+
+```python
+from gmm_em import grad_covs, grad_means, grad_weight_logits, init_params, log_likelihood
+
+w0, m0, c0 = init_params(X2, 4, 0)
+rs = np.random.default_rng(0)
+G = grad_covs(X2, w0, m0, c0)
+eps = 1e-6
+for k in range(2):
+    S = rs.normal(size=(2, 2)); S = S + S.T                       # a symmetric direction
+    cp, cm = c0.copy(), c0.copy()
+    cp[k] += eps * S; cm[k] -= eps * S
+    num = (log_likelihood(X2, w0, m0, cp) - log_likelihood(X2, w0, m0, cm)) / (2 * eps)
+    print(f"component {k}: finite-difference directional derivative = {num:9.4f}, closed form <G, S> = {np.sum(G[k] * S):9.4f}")
+a = np.log(w0)
+softmax = lambda v: np.exp(v) / np.exp(v).sum()
+ga = grad_weight_logits(X2, w0, m0, c0)
+num_a = [(log_likelihood(X2, softmax(a + eps * np.eye(4)[k]), m0, c0) - log_likelihood(X2, softmax(a - eps * np.eye(4)[k]), m0, c0)) / (2 * eps) for k in range(4)]
+print("weight-logit gradient: closed form", np.round(ga, 3), " finite differences", np.round(num_a, 3))
+
+fit = fit_gmm_src(X2, 4, seed=0, tol=1e-13, max_iter=20000)
+g_mu = np.abs(grad_means(X2, fit.weights, fit.means, fit.covs)).max()
+g_cov = np.abs(grad_covs(X2, fit.weights, fit.means, fit.covs)).max()
+g_w = np.abs(grad_weight_logits(X2, fit.weights, fit.means, fit.covs)).max()
+print("largest gradient at the starting point:", round(float(np.abs(grad_means(X2, w0, m0, c0)).max()), 1), round(float(np.abs(G).max()), 1), round(float(np.abs(ga).max()), 1))
+print("gradients at the EM solution are all below 1e-3:", bool(max(g_mu, g_cov, g_w) < 1e-3))
+```
+
+Expected output:
+
+```text
+component 0: finite-difference directional derivative =    1.8578, closed form <G, S> =    1.8578
+component 1: finite-difference directional derivative =  -13.7160, closed form <G, S> =  -13.7160
+weight-logit gradient: closed form [ 23.338 -30.771 -16.294  23.727]  finite differences [ 23.338 -30.771 -16.294  23.727]
+largest gradient at the starting point: 39.1 8.4 30.8
+gradients at the EM solution are all below 1e-3: True
+```
+
+The closed-form gradients agree with finite differences, and at the converged parameters the gradient with respect to the means, the covariances and the weight logits is zero to numerical precision. Since the three conditions are exactly what the M-step solves, a fixed point of EM is a stationary point of the log-likelihood.
 
 ## Use it
 

@@ -116,3 +116,41 @@ def test_exercise_bernoulli_mixture_monotone():
     assert np.all(np.diff(hist) >= -1e-9)
     assert np.allclose(np.sort(theta[:, 0]), [0.1, 0.9], atol=0.06)
     assert w.sum() == pytest.approx(1.0)
+
+
+def test_gradients_match_finite_differences_and_vanish_at_fixed_point():
+    from gmm_em import grad_covs, grad_means, grad_weight_logits, init_params, log_likelihood
+    rng = np.random.default_rng(7)
+    X = np.vstack([rng.multivariate_normal([0, 0], [[1, 0.4], [0.4, 0.8]], 150),
+                   rng.multivariate_normal([4, 3], [[0.7, -0.2], [-0.2, 1.2]], 120)])
+    w, m, c = init_params(X, 2, 0)
+    eps = 1e-6
+    # means
+    gm = grad_means(X, w, m, c)
+    for k in range(2):
+        for j in range(2):
+            mp, mm = m.copy(), m.copy()
+            mp[k, j] += eps; mm[k, j] -= eps
+            num = (log_likelihood(X, w, mp, c) - log_likelihood(X, w, mm, c)) / (2 * eps)
+            assert num == pytest.approx(gm[k, j], rel=1e-5, abs=1e-5)
+    # covariances along a symmetric direction
+    G = grad_covs(X, w, m, c)
+    S = np.array([[1.0, 0.3], [0.3, -0.5]])
+    for k in range(2):
+        cp, cm = c.copy(), c.copy()
+        cp[k] += eps * S; cm[k] -= eps * S
+        num = (log_likelihood(X, w, m, cp) - log_likelihood(X, w, m, cm)) / (2 * eps)
+        assert num == pytest.approx(np.sum(G[k] * S), rel=1e-5, abs=1e-5)
+    # weight logits
+    a = np.log(w)
+    sm = lambda v: np.exp(v) / np.exp(v).sum()
+    ga = grad_weight_logits(X, w, m, c)
+    for k in range(2):
+        e = np.zeros(2); e[k] = eps
+        num = (log_likelihood(X, sm(a + e), m, c) - log_likelihood(X, sm(a - e), m, c)) / (2 * eps)
+        assert num == pytest.approx(ga[k], rel=1e-5, abs=1e-5)
+    # at the EM fixed point all three gradients vanish
+    fit = fit_gmm(X, 2, seed=0, tol=1e-14, max_iter=20000)
+    assert np.abs(grad_means(X, fit.weights, fit.means, fit.covs)).max() < 1e-4
+    assert np.abs(grad_covs(X, fit.weights, fit.means, fit.covs)).max() < 1e-4
+    assert np.abs(grad_weight_logits(X, fit.weights, fit.means, fit.covs)).max() < 1e-4

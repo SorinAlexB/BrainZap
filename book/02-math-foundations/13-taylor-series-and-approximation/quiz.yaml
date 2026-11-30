@@ -28,6 +28,18 @@ quiz:
     choices: ["|h|", "|h|²", "It does not shrink", "|h|³"]
     answer: 3
     why: "Degree 2 leaves an error of order |h|³ (for f with three continuous derivatives). The linear model leaves |h|²."
+  - q: "For f: ℝⁿ → ℝ, how many indices does the third-derivative array D³f(x) have, and how many entries?"
+    choices: ["3 indices and n³ entries", "1 index and 3n entries", "3 indices and 3n entries", "2 indices and n² entries"]
+    answer: 0
+    why: "Each differentiation adds one index running over the n coordinates, so D³f has n·n·n entries (fewer distinct ones, since mixed partials commute)."
+  - q: "What is the multivariate Taylor series of a smooth f around x₀?"
+    choices: ["Σₖ D^k f(x₀)[δᵏ] / k!", "Σₖ D^k f(x₀)[δᵏ]", "Σₖ D^k f(x₀)[δᵏ] / kᵏ", "Σₖ k! D^k f(x₀)[δᵏ]"]
+    answer: 0
+    why: "Applying the one-variable series to g(t) = f(x₀ + tδ), whose k-th derivative at 0 is D^k f(x₀)[δᵏ], gives the 1/k! weights. Without the factorial the terms would be too large."
+  - q: "f is a polynomial of degree 3 in two variables. What does the order-3 Taylor expansion around any point give?"
+    choices: ["An approximation with error of order ‖δ‖⁴", "f exactly, since all higher derivatives vanish", "Only the tangent plane", "f exactly only if the point is the origin"]
+    answer: 1
+    why: "Derivatives of order 4 and above are zero for a cubic, so the series ends at k = 3 at every expansion point, not just at the origin."
 cards:
   - front: "Taylor polynomial of degree n around a"
     back: "Tₙ(x) = sumₖ₌₀ⁿ f^(k)(a) (x − a)ᵏ / k!"
@@ -43,3 +55,7 @@ cards:
     back: "h = -H⁻¹ grad f, the minimizer of the quadratic Taylor model."
   - front: "Series of log(1 + x) and where it converges"
     back: "x − x²/2 + x³/3 - ...; converges for -1 < x ≤ 1."
+  - front: "k-th derivative tensor D^k f(x)"
+    back: "An array with k indices (n^k entries) of partial derivatives ∂ᵏf/∂xᵢ₁…∂xᵢₖ; D¹ is the gradient, D² the Hessian."
+  - front: "Multivariate Taylor series"
+    back: "f(x₀ + δ) = Σₖ D^k f(x₀)[δᵏ]/k!, where [δᵏ] means contracting the tensor with δ in every index."

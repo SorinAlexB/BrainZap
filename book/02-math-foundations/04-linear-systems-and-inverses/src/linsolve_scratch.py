@@ -136,3 +136,51 @@ def inverse(A: Sequence[Sequence[float]], tol: float = 1e-12) -> Matrix:
                 factor = aug[i][k]
                 aug[i] = [vi - factor * vk for vi, vk in zip(aug[i], aug[k])]
     return [row[n:] for row in aug]
+
+
+def split_matrices(A, method: str):
+    """Return (M, N) with A = M - N for the Jacobi ('jacobi') or Gauss-Seidel ('gs') splitting."""
+    import numpy as np
+    A = np.asarray(A, dtype=float)
+    M = np.diag(np.diag(A)) if method == "jacobi" else np.tril(A)
+    return M, M - A
+
+
+def iteration_matrix(A, method: str):
+    """C = M^-1 N, so that x_{k+1} = C x_k + M^-1 b."""
+    import numpy as np
+    M, N = split_matrices(A, method)
+    return np.linalg.solve(M, N)
+
+
+def spectral_radius(C) -> float:
+    """Largest |eigenvalue| of a square matrix."""
+    import numpy as np
+    return float(np.max(np.abs(np.linalg.eigvals(C))))
+
+
+def jacobi(A, b, iters: int, x0=None):
+    """Jacobi iterations: every new entry uses only the old vector. Returns (x, residual norms)."""
+    import numpy as np
+    A, b = np.asarray(A, dtype=float), np.asarray(b, dtype=float)
+    x = np.zeros(len(b)) if x0 is None else np.array(x0, dtype=float)
+    d = np.diag(A)
+    hist = [float(np.linalg.norm(b - A @ x))]
+    for _ in range(iters):
+        x = (b - (A @ x - d * x)) / d
+        hist.append(float(np.linalg.norm(b - A @ x)))
+    return x, hist
+
+
+def gauss_seidel(A, b, iters: int, x0=None):
+    """Gauss-Seidel sweeps: each new entry immediately uses the entries already updated."""
+    import numpy as np
+    A, b = np.asarray(A, dtype=float), np.asarray(b, dtype=float)
+    x = np.zeros(len(b)) if x0 is None else np.array(x0, dtype=float)
+    n = len(b)
+    hist = [float(np.linalg.norm(b - A @ x))]
+    for _ in range(iters):
+        for i in range(n):
+            x[i] = (b[i] - A[i, :i] @ x[:i] - A[i, i + 1:] @ x[i + 1:]) / A[i, i]
+        hist.append(float(np.linalg.norm(b - A @ x)))
+    return x, hist

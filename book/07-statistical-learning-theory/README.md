@@ -1,6 +1,6 @@
 # Part 7: Statistical learning theory and probabilistic models
 
-This part explains why learning from finite data can work and builds the probabilistic models behind much of modern ML. Deep chapters cover PAC learning, VC dimension and generalization bounds, kernels and RKHS, probabilistic graphical models, hidden Markov models, Gaussian processes, MCMC and variational inference. The one Core chapter is EM and Gaussian mixtures, which introduces latent-variable models and is the stepping stone to the variational autoencoder in Part 9.
+This part explains why learning from finite data can work and builds the probabilistic models behind much of modern ML. Deep chapters cover PAC learning, VC dimension and generalization bounds, kernels and RKHS, probabilistic graphical models, hidden Markov models, Gaussian processes, MCMC, variational inference, Bayesian linear regression, and probabilistic PCA with factor analysis. The one Core chapter is EM and Gaussian mixtures, which introduces latent-variable models and is the stepping stone to the variational autoencoder in Part 9.
 
 ## What you will be able to do
 
@@ -8,6 +8,7 @@ This part explains why learning from finite data can work and builds the probabi
 - State what PAC learning and the VC dimension promise, and what they do not (Deep).
 - Use kernels to get non-linear models from linear ones (Deep).
 - Do inference in graphical models, HMMs and Gaussian processes, and sample with MCMC or approximate with variational inference (Deep).
+- Derive the posterior, predictive distribution and evidence of Bayesian linear regression, and fit probabilistic PCA and factor analysis with the closed form or EM (Deep).
 
 ## Chapters
 
@@ -22,8 +23,10 @@ This part explains why learning from finite data can work and builds the probabi
 | 7.7 | [Gaussian processes](07-gaussian-processes/README.md) | Deep | ~85 min |
 | 7.8 | [Markov chain Monte Carlo](08-mcmc/README.md) | Deep | ~90 min |
 | 7.9 | [Variational inference](09-variational-inference/README.md) | Deep | ~80 min |
+| 7.10 | [Bayesian linear regression](10-bayesian-linear-regression/README.md) | Deep | ~80 min |
+| 7.11 | [Probabilistic PCA and factor analysis](11-probabilistic-pca/README.md) | Deep | ~85 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (7.1, 7.2, 7.3, 7.4, 7.6, 7.7, 7.8, 7.9); nothing in a Core chapter depends on them.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (7.1, 7.2, 7.3, 7.4, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11); nothing in a Core chapter depends on them. Chapters 7.10 and 7.11 were appended after 7.9 so existing numbers and links are unchanged.
 
 ## Placement check
 
@@ -34,10 +37,10 @@ This part assumes Part 2 (linear algebra, calculus), Part 3 (probability, MLE, B
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (16 questions, 8 on the Core chapter 7.5 and 8 marked "(Deep track)", one per Deep chapter) from memory.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (18 questions, 8 on the Core chapter 7.5 and 10 marked "(Deep track)", one per Deep chapter) from memory.
 
 - **Fast track:** 7 of the 8 Core questions is a pass; go on to [Part 8: Deep learning core](../08-deep-learning-core/01-perceptron/README.md).
-- **Full track:** pass the Core questions and also get at least 6 of the 8 Deep-track questions.
+- **Full track:** pass the Core questions and also get at least 8 of the 10 Deep-track questions.
 
 Otherwise, reread the chapters named in the `why` of the questions you missed.
 

@@ -127,3 +127,45 @@ def test_eig_route_errors():
     assert eig_err[true <= 1e-10].min() > 0.5           # no correct digit left
     assert lib_err.max() < 1e-4
     assert lib_err[-1] < eig_err[-1] * 1e-3
+
+
+def test_symmetric_singular_values_are_absolute_eigenvalues():
+    from svd_scratch import evd_svd_relations
+    r = np.random.default_rng(31)
+    for n in (2, 4, 6):
+        M = r.normal(size=(n, n))
+        assert evd_svd_relations(M + M.T)["sigma == |lambda|"]
+
+
+def test_spd_matrix_has_identical_evd_and_svd():
+    from svd_scratch import evd_svd_relations
+    r = np.random.default_rng(32)
+    M = r.normal(size=(5, 5))
+    P = M @ M.T + np.eye(5)
+    rel = evd_svd_relations(P)
+    assert rel["sigma == |lambda|"] and rel["U == V up to signs"]
+    U, s, Vt = np.linalg.svd(P)
+    w, Q = np.linalg.eigh(P)
+    assert np.allclose(s, w[::-1]) and np.allclose(np.abs(U.T @ Q[:, ::-1]), np.eye(5), atol=1e-8)
+
+
+def test_rotation_is_normal_but_not_symmetric_and_shear_is_not_normal():
+    from svd_scratch import is_normal
+    th = 0.7
+    rot = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+    assert is_normal(rot) and not np.allclose(rot, rot.T)
+    assert np.allclose(np.linalg.svd(rot)[1], 1.0)
+    assert np.allclose(np.sort(np.abs(np.linalg.eigvals(rot))), 1.0)
+    assert not is_normal(np.array([[1.0, 1.0], [0.0, 1.0]]))
+    r = np.random.default_rng(3)
+    M = r.normal(size=(4, 4))
+    assert is_normal(M + M.T) and not is_normal(M)
+
+
+def test_ratings_matrix_second_pattern_separates_genres():
+    R = np.array([[5, 5, 4, 1, 1], [4, 5, 5, 1, 2], [5, 4, 5, 2, 1], [1, 2, 1, 5, 5], [1, 1, 2, 4, 5], [3, 3, 3, 3, 3]], dtype=float)
+    U, s, Vt = np.linalg.svd(R, full_matrices=False)
+    assert (s[:2] ** 2).sum() / (s**2).sum() > 0.98
+    assert np.all(np.sign(Vt[0]) == np.sign(Vt[0, 0]))
+    v2 = Vt[1] * np.sign(Vt[1, 0])
+    assert np.all(v2[:3] > 0) and np.all(v2[3:] < 0)

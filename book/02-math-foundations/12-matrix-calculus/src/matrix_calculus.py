@@ -106,3 +106,33 @@ def least_squares_normal_equations(X, y, lam: float = 0.0) -> np.ndarray:
     """Minimizer of ||X w - y||^2 + lam ||w||^2: solve (X^T X + lam I) w = X^T y."""
     X = np.asarray(X, dtype=float)
     return np.linalg.solve(X.T @ X + lam * np.eye(X.shape[1]), X.T @ np.asarray(y, dtype=float))
+
+
+def jacobian_Ax_wrt_A(x, m: int) -> np.ndarray:
+    """d(Ax)_i / dA_jk = delta_ij x_k, as a tensor of shape (m, m, n) = (output) + (input shape of A)."""
+    x = np.asarray(x, dtype=float)
+    return np.einsum("ij,k->ijk", np.eye(m), x)
+
+
+def jacobian_gram_wrt_R(R) -> np.ndarray:
+    """d(R^T R)_pq / dR_ij = delta_pj R_iq + R_ip delta_qj, as a tensor of shape (n, n, m, n)."""
+    R = np.asarray(R, dtype=float)
+    m, n = R.shape
+    I = np.eye(n)
+    return np.einsum("pj,iq->pqij", I, R) + np.einsum("ip,qj->pqij", R, I)
+
+
+def contract_with_upstream(G, T) -> np.ndarray:
+    """dL/dX_kl = sum_ij G_ij dF_ij/dX_kl: contract the upstream gradient G with the Jacobian tensor T."""
+    G = np.asarray(G, dtype=float)
+    return np.tensordot(G, T, axes=G.ndim)
+
+
+def weighted_residual_grad(x, A, W, s) -> np.ndarray:
+    """Gradient (same shape as s) of (x - A s)^T W (x - A s) for symmetric W: -2 A^T W (x - A s)."""
+    return -2 * A.T @ W @ (x - A @ s)
+
+
+def det_grad(X) -> np.ndarray:
+    """Gradient of det X: det(X) * X^{-T}, from d det X = det(X) tr(X^{-1} dX)."""
+    return np.linalg.det(X) * np.linalg.inv(X).T

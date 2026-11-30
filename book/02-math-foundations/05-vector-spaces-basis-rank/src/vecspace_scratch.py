@@ -79,3 +79,46 @@ def coordinates(basis: Sequence[Sequence[float]], x: Sequence[float], tol: float
     aug = [[basis[j][i] for j in range(n)] + [x[i]] for i in range(n)]
     R, _ = rref(aug, tol)
     return [R[i][n] for i in range(n)]
+
+
+def null_space_minus_one(R: Sequence[Sequence[float]], pivots: Sequence[int]) -> Matrix:
+    """Null-space basis from an RREF with the "minus-1 trick".
+
+    Pad R to an n x n matrix by putting the pivot row of pivot column j in row j and a row
+    with -1 on the diagonal for every free column j. The columns that hold a -1 are a basis.
+    """
+    n = len(R[0])
+    P = [[0.0] * n for _ in range(n)]
+    for row, pc in enumerate(pivots):
+        P[pc] = [float(v) for v in R[row]]
+    free = [j for j in range(n) if j not in pivots]
+    for j in free:
+        P[j][j] = -1.0
+    return [[P[i][j] + 0.0 for i in range(n)] for j in free]
+
+
+def affine_parametrize(A: Sequence[Sequence[float]], b: Sequence[float],
+                       tol: float = 1e-10) -> tuple[list[float], Matrix]:
+    """All solutions of A x = b are x_p + (any combination of the returned null-space basis)."""
+    aug = [list(row) + [bi] for row, bi in zip(A, b)]
+    R, pivots = rref(aug, tol)
+    n = len(A[0])
+    if n in pivots:
+        raise ValueError("A x = b has no solution")
+    x_p = [0.0] * n
+    for row, pc in enumerate(pivots):
+        x_p[pc] = R[row][n] + 0.0
+    return x_p, null_space(A, tol)
+
+
+def group_axioms(elements: Sequence, op) -> dict[str, bool]:
+    """Brute-force check of the group axioms for a finite set and a binary operation."""
+    closure = all(op(a, b) in elements for a in elements for b in elements)
+    assoc = all(op(op(a, b), c) == op(a, op(b, c)) for a in elements for b in elements for c in elements)
+    neutral = [e for e in elements if all(op(e, a) == a and op(a, e) == a for a in elements)]
+    identity = len(neutral) == 1
+    inverses = identity and all(any(op(a, b) == neutral[0] and op(b, a) == neutral[0] for b in elements)
+                                for a in elements)
+    abelian = all(op(a, b) == op(b, a) for a in elements for b in elements)
+    return {"closure": closure, "associative": assoc, "neutral element": identity,
+            "inverses": inverses, "abelian": abelian}

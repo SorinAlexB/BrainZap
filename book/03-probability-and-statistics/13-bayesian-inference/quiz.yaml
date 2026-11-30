@@ -28,6 +28,22 @@ quiz:
     choices: ["That B is more likely better than worse", "How large the improvement probably is", "Whether B is better than A, given this model and prior", "That the posterior used the data"]
     answer: 1
     why: "P(B > A) ignores magnitude: a 0.01-point lift and a 5-point lift can give the same probability. Report the posterior of the lift too."
+  - q: "How does a Bayes factor BF₁₀ = 4 act on prior odds of 1 to 2 for M₁ against M₀?"
+    choices: ["Posterior odds of 2 to 1 for M₁", "Posterior odds of 1 to 8 for M₁", "M₁ has posterior probability 0.25", "Posterior odds of 6 to 1 for M₁"]
+    answer: 0
+    why: "Posterior odds are the Bayes factor times the prior odds, 4 × (1/2) = 2. Adding the numbers or reading the factor as a probability confuses odds with probabilities."
+  - q: "Why does the evidence penalize an over-flexible model without any explicit penalty term?"
+    choices: ["It spreads its prior probability over many datasets, so each one gets a small share", "It always has more parameters to estimate", "Its likelihood at the best parameter is always lower", "Its posterior is always wider"]
+    answer: 0
+    why: "Probabilities sum to one, so a model that can produce many datasets gives each a small probability. A flexible model can fit just as well at its best parameter; it loses on the average."
+  - q: "In the Jeffreys–Lindley paradox, widening the alternative's prior while the data stay fixed makes the Bayes factor move toward:"
+    choices: ["The alternative, because more values are allowed", "No change, because the data are fixed", "The null, because the alternative wastes prior mass on values the data rule out", "A value of exactly 1"]
+    answer: 2
+    why: "The alternative's evidence is an average of the likelihood over its prior, and more mass far from the data lowers that average. The p-value does not use the prior at all, so it stays fixed."
+  - q: "BIC = −2 log L̂ + d log N approximates:"
+    choices: ["The out-of-sample prediction error", "The log posterior of the best parameter", "The number of parameters needed", "−2 times the log evidence, up to terms that stop growing with N"]
+    answer: 3
+    why: "It keeps the terms of the Laplace approximation that grow with N. The AIC is the one aimed at predictive loss, and the dropped terms do not vanish, they merely stop growing."
 cards:
   - front: "Bayes' rule for a parameter"
     back: "p(theta | D) = p(D | theta) p(theta) / p(D); posterior proportional to likelihood times prior."
@@ -45,3 +61,9 @@ cards:
     back: "Evaluate log prior + log likelihood on a grid, subtract the max, exponentiate, divide by the sum. Marginalize by summing over an axis."
   - front: "Gamma-Poisson conjugacy"
     back: "Gamma(alpha, beta) prior on a Poisson rate + counts x_1..x_n -> Gamma(alpha + sum x, beta + n)."
+  - front: "Bayes factor"
+    back: "BF₁₀ = p(D | M₁) / p(D | M₀); posterior odds = BF₁₀ times prior odds. Report the number, not only a verbal label."
+  - front: "Evidence as Occam's razor"
+    back: "A flexible model spreads its probability over many datasets, so it gives each a small share; no explicit penalty is needed."
+  - front: "Laplace approximation"
+    back: "Expand the log of prior times likelihood to second order at the mode: a Gaussian with covariance H⁻¹, giving log p(D) ≈ log p(D | θ̂) + log p(θ̂) + (d/2) log 2π − ½ log |H|."

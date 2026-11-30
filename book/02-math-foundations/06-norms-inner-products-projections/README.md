@@ -49,6 +49,20 @@ positive definite:   ⟨x, x⟩ > 0 for every x ≠ 0
 
 For any symmetric matrix M with **x**ᵀM**x** > 0 for all **x** ≠ **0** (a **positive definite** matrix), ⟨**x**, **y**⟩_M = **x**ᵀM**y** is an inner product. Different inner products measure length and angle differently; the Mahalanobis distance in statistics is one with M the inverse covariance matrix. Every inner product gives a norm ‖**x**‖ = √⟨**x**, **x**⟩.
 
+### Which matrices are inner products, and what is a distance
+
+The weighted inner product above is not a special case. **Every** inner product on an n-dimensional space has the form ⟨x, y⟩ = x̂ᵀAŷ for some symmetric positive definite A, once vectors are written by their coordinates x̂, ŷ in a basis. To see it, take a basis b₁, …, bₙ and write x = Σψᵢbᵢ, y = Σφⱼbⱼ. By linearity in each slot,
+
+```text
+⟨x, y⟩ = Σᵢ Σⱼ ψᵢ φⱼ ⟨bᵢ, bⱼ⟩ = ψᵀ A φ,       with   Aᵢⱼ := ⟨bᵢ, bⱼ⟩   (the Gram matrix).
+```
+
+A is symmetric because ⟨bᵢ, bⱼ⟩ = ⟨bⱼ, bᵢ⟩, and ψᵀAψ = ⟨x, x⟩ > 0 for every nonzero coordinate vector ψ, so A is positive definite. Conversely every symmetric positive definite A defines an inner product by the same formula. Two consequences: A is invertible (if Aψ = 0 then ψᵀAψ = 0, which forces ψ = 0, so the null space is {0}), and every diagonal entry is positive, aᵢᵢ = ⟨bᵢ, bᵢ⟩ = ‖bᵢ‖² > 0. Choosing an inner product is choosing an SPD matrix; the Mahalanobis distance uses the inverse covariance, and the Gram matrices of the kernels in [7.3](../../07-statistical-learning-theory/03-kernels-and-rkhs/README.md) are exactly this object.
+
+An inner product gives a norm, and a norm gives a **distance** d(x, y) = ‖x − y‖. A distance function ("metric") has three properties: d(x, y) ≥ 0 with d(x, y) = 0 only for x = y, symmetry d(x, y) = d(y, x), and the triangle inequality d(x, z) ≤ d(x, y) + d(y, z) (apply the norm's triangle inequality to x − z = (x − y) + (y − z)).
+
+Not every norm comes from an inner product. Norms that do satisfy the **parallelogram law** ‖x + y‖² + ‖x − y‖² = 2‖x‖² + 2‖y‖², which expands to an identity once you write each squared norm as an inner product. The ℓ₁ norm breaks it: for x = (1, 0), y = (0, 1) the left side is 2² + 2² = 8 and the right side is 4. So no inner product produces ℓ₁ distances, and the geometry of "angle" is simply not available there.
+
 ### The Cauchy–Schwarz inequality, proved
 
 ```text
@@ -108,6 +122,44 @@ This is **least squares**: x̂ minimizes the sum of squared errors ‖**b** − 
 - the residual **y** − ŷ is orthogonal to every feature column: Xᵀ(**y** − ŷ) = **0**;
 - if X has a column of ones (an intercept), the residuals sum to zero;
 - adding a column can only enlarge the subspace, so the training error can only go down or stay the same.
+
+### The orthogonal complement
+
+Given a subspace U of ℝᴰ, its **orthogonal complement** is the set of everything perpendicular to all of U:
+
+```text
+U⊥ = { v : ⟨v, u⟩ = 0 for every u ∈ U }.
+```
+
+It is a subspace, U ∩ U⊥ = {0} (a vector orthogonal to itself has ⟨v, v⟩ = 0), and dim U + dim U⊥ = D: take an orthonormal basis of U, extend it to an orthonormal basis of ℝᴰ by Gram–Schmidt (below), and the added vectors span U⊥. Every x then splits **uniquely** as x = π_U(x) + π_{U⊥}(x) with π_{U⊥}(x) = x − π_U(x), the error vector of the projection above. (If u + w = u′ + w′ with u, u′ ∈ U and w, w′ ∈ U⊥, then u − u′ = w′ − w lies in both, so it is 0.)
+
+Two uses. First, a hyperplane in ℝᴰ is a subspace U of dimension D − 1, so U⊥ is a single line spanned by a **normal vector** **w**, and U = {x : **w**ᵀx = 0}; this is how the decision boundary of a linear classifier is described. Second, the fundamental split of a matrix ([2.5](../05-vector-spaces-basis-rank/README.md)): x is in the null space of A exactly when every row of A is orthogonal to it, so N(A) = (row space of A)⊥ and ℝⁿ = row(A) ⊕ N(A). The same argument gives N(Aᵀ) = C(A)⊥, which is why the least-squares residual lies in N(Aᵀ).
+
+### Inner products of functions
+
+Vectors in ℝⁿ are lists, but a function can be treated as a vector with a continuum of entries, and the sum over entries becomes an integral. On the interval [a, b], the inner product of two functions u and v is
+
+```text
+⟨u, v⟩ = ∫ₐᵇ u(x) v(x) dx,        ‖u‖ = √⟨u, u⟩.
+```
+
+It is symmetric, linear and positive for nonzero (continuous) u, so everything above applies: orthogonality, Cauchy–Schwarz, projection. The classic orthogonal family on [−π, π] is {1, sin x, cos x, sin 2x, cos 2x, …}: any two different members have inner product 0 (for instance ∫ sin(kx) sin(lx) dx = 0 for k ≠ l, by the product-to-sum identities), while ⟨sin kx, sin kx⟩ = ⟨cos kx, cos kx⟩ = π and ⟨1, 1⟩ = 2π. Projecting a function f onto the span of the first 2K + 1 of them, with the formula c = ⟨f, g⟩/⟨g, g⟩ per orthogonal direction g, gives the best approximation in the mean-squared sense, the truncated **Fourier series**. This idea, "functions are vectors and kernels are inner products", is what lies behind kernels and RKHS ([7.3](../../07-statistical-learning-theory/03-kernels-and-rkhs/README.md)) and Gaussian processes ([7.7](../../07-statistical-learning-theory/07-gaussian-processes/README.md)).
+
+### Projection onto an affine subspace; distance to a hyperplane
+
+Projection onto a line or subspace assumed it passes through the origin. For an affine subspace L = x₀ + U ([2.5](../05-vector-spaces-basis-rank/README.md)), shift to the origin, project, and shift back:
+
+```text
+π_L(x) = x₀ + π_U(x − x₀),       distance d(x, L) = ‖x − π_L(x)‖.
+```
+
+For a hyperplane L = {z : **w**ᵀz + b = 0}, the direction space is U = **w**⊥, so the part of x − x₀ outside U is its component along **w**: (**w**ᵀ(x − x₀)/‖**w**‖²)**w**. Since **w**ᵀx₀ = −b, that coefficient is (**w**ᵀx + b)/‖**w**‖². Therefore
+
+```text
+π_L(x) = x − ((wᵀx + b)/‖w‖²) w,        d(x, L) = |wᵀx + b| / ‖w‖.
+```
+
+The signed version (wᵀx + b)/‖**w**‖ is positive on the side **w** points to. This is the formula behind the margin of a support vector machine ([6.13](../../06-classical-ml/13-support-vector-machines/README.md)): the number f(x) = **w**ᵀx + b is a distance only after dividing by ‖**w**‖.
 
 ### Gram–Schmidt and QR
 
@@ -314,6 +366,102 @@ P y == y_hat: True  P^2 == P: True
 
 These are the same weights as the normal-equations fit in [2.4](../04-linear-systems-and-inverses/README.md). The residual is orthogonal to both columns of X, so in particular (column of ones) it sums to zero.
 
+### Step 6: Gram matrices, the parallelogram law, and the orthogonal complement
+
+```python
+from projections_scratch import (fourier_projection, function_inner, gram_matrix, hyperplane_distance, projection_matrix,
+                                 orthogonal_complement, parallelogram_gap, project_affine)
+
+B = rng.normal(size=(4, 3))                       # three basis vectors of a subspace of R^4, as columns
+W = np.diag([1.0, 2.0, 3.0, 4.0])                 # a weighted inner product x^T W y
+G = gram_matrix(B, W)
+print("Gram matrix symmetric:", np.allclose(G, G.T), " smallest eigenvalue > 0:", np.linalg.eigvalsh(G).min() > 0,
+      " diagonal positive:", bool((np.diag(G) > 0).all()))
+
+x, y = np.array([1.0, 0.0, 2.0]), np.array([0.0, 1.0, -1.0])
+print("parallelogram gap, p = 2:", round(parallelogram_gap(x, y, 2), 12) + 0.0, " p = 1:", parallelogram_gap(x, y, 1))
+print("p = 1 with e1, e2:", parallelogram_gap(np.array([1.0, 0.0]), np.array([0.0, 1.0]), 1))
+
+Bperp = orthogonal_complement(B)                  # columns span the complement of col(B) in R^4
+print("dims:", B.shape[1], "+", Bperp.shape[1], "=", B.shape[1] + Bperp.shape[1], "  B^T Bperp = 0:", np.allclose(B.T @ Bperp, 0))
+v = rng.normal(size=4)
+P = projection_matrix(B)
+print("v = projection + complement part:", np.allclose(v, P @ v + (np.eye(4) - P) @ v),
+      " complement part orthogonal to B:", np.allclose(B.T @ (np.eye(4) - P) @ v, 0))
+```
+
+Expected output:
+
+```text
+Gram matrix symmetric: True  smallest eigenvalue > 0: True  diagonal positive: True
+parallelogram gap, p = 2: 0.0  p = 1: 8.0
+p = 1 with e1, e2: 4.0
+dims: 3 + 1 = 4   B^T Bperp = 0: True
+v = projection + complement part: True  complement part orthogonal to B: True
+```
+
+### Step 7: functions as vectors, and a Fourier fit by projection
+
+```python
+print("<1, sin x>        =", round(function_inner(lambda t: np.ones_like(t), np.sin, -np.pi, np.pi), 8) + 0.0)
+print("<sin 2x, sin 3x>  =", round(function_inner(lambda t: np.sin(2 * t), lambda t: np.sin(3 * t), -np.pi, np.pi), 8) + 0.0)
+print("<sin 2x, cos 2x>  =", round(function_inner(lambda t: np.sin(2 * t), lambda t: np.cos(2 * t), -np.pi, np.pi), 8) + 0.0)
+print("<sin 2x, sin 2x>  =", round(function_inner(lambda t: np.sin(2 * t), lambda t: np.sin(2 * t), -np.pi, np.pi), 6), " (pi = %.6f)" % np.pi)
+
+f = lambda t: t                                    # approximate f(x) = x on [-pi, pi]
+grid = np.linspace(-np.pi, np.pi, 4001)
+for K in (1, 3, 10):
+    coef, fit = fourier_projection(f, K)
+    err = np.sqrt(function_inner(lambda t: (f(t) - fit(t)) ** 2, lambda t: np.ones_like(t), -np.pi, np.pi))
+    print(f"K = {K:2d}: L2 error = {err:.3f}   first sin coefficients = {np.round(coef[1::2][:3], 3)}")
+coef, fit = fourier_projection(f, 3)
+print("residual orthogonal to sin 2x:", abs(function_inner(lambda t: f(t) - fit(t), lambda t: np.sin(2 * t), -np.pi, np.pi)) < 1e-6)
+```
+
+Expected output:
+
+```text
+<1, sin x>        = 0.0
+<sin 2x, sin 3x>  = 0.0
+<sin 2x, cos 2x>  = 0.0
+<sin 2x, sin 2x>  = 3.141593  (pi = 3.141593)
+K =  1: L2 error = 2.847   first sin coefficients = [2.]
+K =  3: L2 error = 1.889   first sin coefficients = [ 2.    -1.     0.667]
+K = 10: L2 error = 1.094   first sin coefficients = [ 2.    -1.     0.667]
+residual orthogonal to sin 2x: True
+```
+
+For f(x) = x the exact sine coefficients are 2, −1, 2/3, …, that is 2(−1)^(k+1)/k, which the projection reproduces; the error shrinks as K grows but slowly, because x jumps when extended periodically.
+
+### Step 8: affine projection and the distance to a hyperplane
+
+```python
+from scipy.optimize import minimize
+
+w, b0 = np.array([2.0, -1.0, 2.0]), 3.0            # hyperplane 2x - y + 2z + 3 = 0
+x = np.array([1.0, 4.0, -2.0])
+d = hyperplane_distance(w, b0, x)
+
+x0 = np.array([0.0, 3.0, 0.0])                     # a point on it: -3 + 3 = 0
+U = np.column_stack([[1.0, 2.0, 0.0], [0.0, 2.0, 1.0]])   # two directions orthogonal to w
+print("directions orthogonal to w:", np.allclose(U.T @ w, 0), " x0 on the plane:", np.isclose(w @ x0 + b0, 0))
+p_aff = project_affine(x, x0, U)
+print("projection lies on the plane:", np.isclose(w @ p_aff + b0, 0), " residual orthogonal to U:", np.allclose(U.T @ (x - p_aff), 0))
+print("distance from the formula:", round(d, 6), " from the projection:", round(float(np.linalg.norm(x - p_aff)), 6))
+
+brute = minimize(lambda s: np.linalg.norm(x - (x0 + U @ s)), np.zeros(2)).fun
+print("brute-force minimum over the plane:", round(float(brute), 6))
+```
+
+Expected output:
+
+```text
+directions orthogonal to w: True  x0 on the plane: True
+projection lies on the plane: True  residual orthogonal to U: True
+distance from the formula: 1.0  from the projection: 1.0
+brute-force minimum over the plane: 1.0
+```
+
 ## Use it
 
 ```python
@@ -365,13 +513,15 @@ The numbers in the last three lines may differ slightly on another machine, but 
 - An inner product is symmetric, linear and positive definite; Cauchy–Schwarz |⟨**x**, **y**⟩| ≤ ‖**x**‖‖**y**‖ follows from ‖**x** − t**y**‖² ≥ 0 for all t.
 - Projection onto a line: p = (**a**ᵀ**x**/**a**ᵀ**a**)**a**; onto the column space of A: solve AᵀA**x̂** = Aᵀ**b**. The error is orthogonal to the subspace, and that makes p the closest point.
 - Linear regression is the projection of **y** onto the column space of X; residuals are orthogonal to every feature.
+- Every inner product is x̂ᵀAŷ with A symmetric positive definite (the Gram matrix); a norm comes from an inner product exactly when it obeys the parallelogram law, which ℓ₁ fails. U⊥ has dimension D − dim U and splits every vector uniquely; N(A) = row(A)⊥.
+- Functions can be vectors: ⟨u, v⟩ = ∫uv, sines and cosines are orthogonal on [−π, π], and projecting onto them is the Fourier fit. Projection onto x₀ + U is x₀ + π_U(x − x₀), and the distance from x to {wᵀz + b = 0} is |wᵀx + b|/‖w‖.
 - Gram–Schmidt gives A = QR; least squares becomes R**x̂** = Qᵀ**b**. Modified Gram–Schmidt is far more stable than classical; library Householder QR is best.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## References
 
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Chapter 3 (norms, inner products, orthogonal projections, Gram–Schmidt) and Section 9.4 (least squares as projection).
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Chapter 3 (norms, inner products, metrics and the parallelogram law in 3.1-3.3, orthogonal complements in 3.6, inner products of functions in 3.7, orthogonal projections including affine subspaces in 3.8, Gram–Schmidt in 3.8.3) and Section 9.4 (least squares as projection).
 - Stigler, S. M. (1981). Gauss and the invention of least squares. *The Annals of Statistics*, 9(3), 465–474. https://doi.org/10.1214/aos/1176345451
 - Leon, S. J., Björck, Å., Gander, W. (2013). Gram–Schmidt orthogonalization: 100 years and more. *Numerical Linear Algebra with Applications*, 20(3), 492–532. https://doi.org/10.1002/nla.1839
 - Björck, Å. (1967). Solving linear least squares problems by Gram–Schmidt orthogonalization. *BIT Numerical Mathematics*, 7, 1–21. https://doi.org/10.1007/BF01934122

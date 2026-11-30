@@ -69,6 +69,22 @@ The rotation row comes from trigonometry: **e**₁ is a unit arrow at angle 0, r
 
 Translation, x ↦ x + **b**, is *not* linear (it moves the origin). Maps of the form A**x** + **b** are called **affine**, like a neural-network layer.
 
+### Rotations in 3-D and n-D
+
+In the plane, a rotation needs one number, the angle. In ℝ³ you must also say *around what*. A rotation about a coordinate axis leaves that axis fixed and rotates the other two coordinates as in the plane. With the right-hand convention (point your right thumb along the axis, the fingers curl in the positive direction), the three basic rotations are
+
+```text
+Rx(θ) = [1  0   0 ]    Ry(θ) = [ cos θ  0  sin θ]    Rz(θ) = [cos θ  −sin θ  0]
+        [0 cos −sin]            [  0    1   0   ]            [sin θ   cos θ  0]
+        [0 sin  cos]            [−sin θ 0  cos θ]            [  0       0    1]
+```
+
+Note the sign pattern of Ry: it is the rotation of the (z, x) pair, in that cyclic order, which is why its −sin sits in the bottom-left. Each matrix has orthonormal columns, so it keeps lengths and angles, and its determinant is +1, so it does not mirror space. Products of such matrices have the same two properties.
+
+**Rotations in higher dimensions.** A **Givens rotation** R_ij(θ) is the identity matrix except in rows and columns i and j, where it holds the 2×2 rotation: entries (i, i) and (j, j) are cos θ, entry (i, j) is −sin θ and entry (j, i) is sin θ. It rotates the plane spanned by coordinates i and j and leaves the other n − 2 coordinates alone. Any rotation of ℝⁿ is a product of Givens rotations. The set of all n×n matrices R with RᵀR = I and det R = +1 is called the **special orthogonal group** SO(n); it is what "rotation" means in every dimension. (Orthogonal matrices with det −1 include a reflection.)
+
+**Composition.** The product of two rotations is a rotation, but in 3-D the order matters: rotating 90° about x and then 90° about y is a different map from y first and then x. In 2-D there is only one axis of rotation (out of the page), so all rotations commute. Step 6 shows both facts in numbers, and uses a Givens rotation to zero out one entry of a matrix, which is the building block of the QR decomposition in [2.6](../06-norms-inner-products-projections/README.md).
+
 ### Matrix multiplication is composition
 
 Apply B first, then A. The combined map **x** ↦ A(B**x**) is linear, so it has a matrix, and we *define* AB to be that matrix. Its j-th column is where **e**ⱼ lands: A(B**e**ⱼ) = A·(column j of B). Reading off entry i of that column with the row view:
@@ -300,6 +316,49 @@ project    det = +0.000   signed area of image = +0.000
 
 Rotations keep area and orientation (det = cos²θ + sin²θ = 1). The reflection keeps area but reverses the order of the corners, so the signed area turns negative. The projection flattens the square to a segment of zero area.
 
+### Step 6: rotations in 3-D, and Givens rotations
+
+```python
+from matrices_scratch import givens, identity, rotation_3d, transpose, zero_with_givens   # the same code lives in src/
+
+def rounded(M, k=3):
+    return [[round(v, k) + 0.0 for v in row] for row in M]
+
+
+Rx, Ry = rotation_3d("x", math.pi / 2), rotation_3d("y", math.pi / 2)
+print("Rx Ry =", rounded(matmul(Rx, Ry)))
+print("Ry Rx =", rounded(matmul(Ry, Rx)))
+print("3-D rotations commute:", rounded(matmul(Rx, Ry)) == rounded(matmul(Ry, Rx)))
+a, b = rotation(0.4), rotation(1.1)
+print("2-D rotations commute:", rounded(matmul(a, b)) == rounded(matmul(b, a)))
+
+# Orthogonal with determinant +1: RᵀR = I and length is preserved.
+R = matmul(rotation_3d("z", 0.7), matmul(rotation_3d("y", -1.2), rotation_3d("x", 0.3)))
+print("R^T R = I:", rounded(matmul(transpose(R), R)) == rounded(identity(3)))
+v = [1.0, 2.0, 3.0]
+w = matvec_rows(R, v)
+print("lengths:", round(math.sqrt(sum(t * t for t in v)), 6), round(math.sqrt(sum(t * t for t in w)), 6))
+
+# A Givens rotation in the (0, 2) plane of R^4 zeroes one entry.
+A = [[3.0, 1.0, 0.0, 2.0], [1.0, 4.0, 1.0, 0.0], [4.0, 2.0, 5.0, 1.0], [0.0, 1.0, 2.0, 6.0]]
+G, GA = zero_with_givens(A, 0, 2, 0)
+print("A[2][0] before:", A[2][0], " after:", round(GA[2][0], 12) + 0.0, " A[0][0] became:", round(GA[0][0], 6))
+```
+
+Expected output:
+
+```text
+Rx Ry = [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
+Ry Rx = [[0.0, 1.0, 0.0], [0.0, 0.0, -1.0], [-1.0, 0.0, 0.0]]
+3-D rotations commute: False
+2-D rotations commute: True
+R^T R = I: True
+lengths: 3.741657 3.741657
+A[2][0] before: 4.0  after: 0.0  A[0][0] became: 5.0
+```
+
+The two 3-D products are different matrices (Rx Ry sends e₁ to e₂, Ry Rx sends e₁ to −e₃), so the order of rotations matters, while the two 2-D rotations commute. The Givens step changed only rows 0 and 2 and made the (2, 0) entry zero. Repeating it for every entry below the diagonal turns A into an upper-triangular matrix, which is one standard way to compute a QR factorization.
+
 ## Use it
 
 NumPy's `@` operator does the same products in optimized compiled code (a BLAS library). Compare against the scratch version, then time both. Timings vary by machine.
@@ -372,12 +431,13 @@ error: mat1 and mat2 shapes cannot be multiplied (32x784 and 10x784)
 - (AB)ᵀ = BᵀAᵀ; XᵀX is always symmetric.
 - det [a b; c d] = ad − bc is the signed factor by which the map scales area; det = 0 means the map squashes the plane and cannot be undone.
 - A dense layer is **y** = W**x** + **b** with W of shape (out, in); a batch is X Wᵀ + **b**.
+- Rotations of ℝⁿ are the orthogonal matrices with det +1 (SO(n)); in 3-D they are built from Rx, Ry, Rz and do not commute, and a Givens rotation rotates one coordinate plane.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## References
 
 - Cayley, A. (1858). A memoir on the theory of matrices. *Philosophical Transactions of the Royal Society of London*, 148, 17–37. https://doi.org/10.1098/rstl.1858.0002
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 2.2 (matrices) and 2.7 (linear mappings), 4.1 (determinant).
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. https://mml-book.com. Sections 2.2 (matrices), 2.7 (linear mappings), 3.9 (rotations; Givens rotations in 3.9.4) and 4.1 (determinant).
 - Strang, G. (2016). *Introduction to Linear Algebra*, 5th ed. Wellesley-Cambridge Press. Chapters 2 and 8.
 - PyTorch documentation. `torch.nn.Linear`. https://pytorch.org/docs/stable/generated/torch.nn.Linear.html

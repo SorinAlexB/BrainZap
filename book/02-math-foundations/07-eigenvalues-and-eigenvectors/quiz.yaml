@@ -32,6 +32,26 @@ quiz:
     choices: ["The first column", "The last column", "The first row", "They are unordered"]
     answer: 1
     why: "eigh sorts eigenvalues in ascending order and the i-th column matches the i-th eigenvalue, so 4.0 is in the last column."
+  - q: "A is 3×3 with det A = 5. What is det(2A)?"
+    choices: ["10", "20", "40", "80"]
+    answer: 2
+    why: "Scaling every one of the 3 rows by 2 multiplies the determinant by 2³ = 8, so det(2A) = 8 · 5 = 40. The factor 2 is not applied once but to each row."
+  - q: "A has eigenvalues 2, 3 and −1. What are tr A and det A?"
+    choices: ["tr A = 4, det A = −6", "tr A = 4, det A = 6", "tr A = −6, det A = 4", "tr A = 5, det A = −6"]
+    answer: 0
+    why: "The trace is the sum 2 + 3 − 1 = 4 and the determinant is the product 2 · 3 · (−1) = −6."
+  - q: "The shear [[1, 1], [0, 1]] has eigenvalue 1 with algebraic multiplicity 2. What is its geometric multiplicity?"
+    choices: ["2, because the matrix is 2×2", "0", "1, because A − I has a one-dimensional null space", "It depends on the basis"]
+    answer: 2
+    why: "A − I = [[0, 1], [0, 0]] has rank 1, so its null space has dimension 1. Since 1 < 2, the shear is not diagonalizable. The multiplicities do not depend on the basis."
+  - q: "When is an n×n matrix diagonalizable?"
+    choices: ["Exactly when it is symmetric", "Exactly when geometric equals algebraic multiplicity for every eigenvalue", "Exactly when its determinant is nonzero", "Exactly when all eigenvalues are real"]
+    answer: 1
+    why: "Then the eigenspace dimensions sum to n and give a basis of eigenvectors. Symmetric matrices are one sufficient family, but non-symmetric ones qualify too, and invertibility or real eigenvalues say nothing about missing eigenvectors."
+  - q: "Why is there no general closed-form algorithm for the eigenvalues of every 5×5 matrix?"
+    choices: ["Eigenvalues of large matrices do not exist", "Matrices of size 5 or more are never diagonalizable", "It would require roots of arbitrary degree-5 polynomials, which have no formula in radicals (Abel–Ruffini)", "Determinants cannot be computed beyond 4×4"]
+    answer: 2
+    why: "The characteristic polynomial has degree 5, and general quintics are not solvable by radicals, so numerical iterations such as the QR algorithm are used."
 cards:
   - front: "Eigenvector and eigenvalue"
     back: "Av = λv with v ≠ 0: A only stretches (or flips) v, by the factor λ."
@@ -49,3 +69,13 @@ cards:
     back: "xᵀAx/xᵀx; for symmetric A it lies in [λ_min, λ_max] and equals λ at an eigenvector."
   - front: "Positive semidefinite"
     back: "Symmetric with xᵀAx ≥ 0 for all x, equivalently all eigenvalues ≥ 0."
+  - front: "det and trace in terms of eigenvalues"
+    back: "det A = product of the eigenvalues, tr A = their sum, in any dimension."
+  - front: "det(cA) for an n×n matrix"
+    back: "cⁿ det A."
+  - front: "Eigenspace E_λ"
+    back: "N(A − λI): the zero vector plus all eigenvectors of λ."
+  - front: "Algebraic vs geometric multiplicity"
+    back: "Root multiplicity in the characteristic polynomial vs dim E_λ; 1 ≤ geometric ≤ algebraic, and A is diagonalizable iff they agree for every λ."
+  - front: "QR algorithm"
+    back: "Iterate A_k = Q_k R_k, A_{k+1} = R_k Q_k: each iterate is similar to A and the sequence tends to a triangular matrix with the eigenvalues on its diagonal."

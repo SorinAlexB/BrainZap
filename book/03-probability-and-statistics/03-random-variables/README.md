@@ -66,6 +66,46 @@ P( sup_x |F_n(x) − F(x)| > ε ) ≤ 2 exp(−2nε²)
 
 Setting the right side to α = 0.05 gives a 95% band of half-width ε = sqrt(ln(2/α) / (2n)) around F_n that contains the whole true CDF. The largest gap D_n = sup_x |F_n(x) − F(x)| is the Kolmogorov–Smirnov statistic.
 
+### Change of variables
+
+Inverse transform sampling turns a uniform U into X = F⁻¹(U). The reverse direction is just as useful.
+
+**The probability integral transform.** If X has a continuous CDF F, then F(X) is uniform on (0, 1). For 0 < u < 1, using the generalised inverse and continuity of F,
+
+```text
+P(F(X) ≤ u) = P(X ≤ F⁻¹(u)) = F(F⁻¹(u)) = u.
+```
+
+So whatever the shape of X, pushing it through its own CDF gives the flat distribution. This is why p-values of a continuous test statistic under the null hypothesis are uniform ([3.11](../11-hypothesis-testing/README.md)), and why a histogram of F(data) that is not flat tells you F is the wrong model.
+
+**One variable, monotone g.** Let Y = g(X) with g strictly monotone and differentiable. If g is increasing, {g(X) ≤ y} = {X ≤ g⁻¹(y)}, so F_Y(y) = F_X(g⁻¹(y)); if g is decreasing, the inequality flips and F_Y(y) = 1 − F_X(g⁻¹(y)). Differentiating by the chain rule,
+
+```text
+increasing:  f_Y(y) =  f_X(g⁻¹(y)) · d g⁻¹/dy
+decreasing:  f_Y(y) = −f_X(g⁻¹(y)) · d g⁻¹/dy        (the derivative is negative, so f_Y ≥ 0)
+both:        f_Y(y) =  f_X(g⁻¹(y)) · |d g⁻¹/dy|.
+```
+
+The factor |dg⁻¹/dy| says how much the map stretches or squeezes the axis: probability mass in a small interval is conserved, so where g⁻¹ is steep the density must be thinner.
+
+**Several variables.** For Y = g(X) with g: ℝⁿ → ℝⁿ one-to-one and differentiable, the stretching factor of one variable becomes the absolute determinant of the Jacobian ([2.11](../../02-math-foundations/11-chain-rule-and-jacobians/README.md)) of the inverse map, which scales volumes ([2.7](../../02-math-foundations/07-eigenvalues-and-eigenvectors/README.md)):
+
+```text
+f_Y(y) = f_X(g⁻¹(y)) · |det J_{g⁻¹}(y)|,       J_{g⁻¹}(y) = ∂g⁻¹(y)/∂y.
+```
+
+This is the formula behind normalizing flows: stack invertible maps whose Jacobian determinants are cheap, and the density of the output follows.
+
+*Worked example 1: a linear map of a Gaussian.* Let X ~ N(μ, Σ) in ℝⁿ and Y = AX + b with A invertible. Then g⁻¹(y) = A⁻¹(y − b), the Jacobian is A⁻¹ with |det A⁻¹| = 1/|det A|, and
+
+```text
+f_Y(y) = (2π)^(−n/2) |Σ|^(−1/2) exp(−½ (A⁻¹(y − b) − μ)ᵀ Σ⁻¹ (A⁻¹(y − b) − μ)) / |det A|.
+```
+
+Write A⁻¹(y − b) − μ = A⁻¹(y − (Aμ + b)). The quadratic form becomes (y − m)ᵀ(AΣAᵀ)⁻¹(y − m) with m = Aμ + b, because (A⁻¹)ᵀΣ⁻¹A⁻¹ = (AΣAᵀ)⁻¹; and |det A|·|Σ|^(1/2) = |AΣAᵀ|^(1/2) since det(AΣAᵀ) = (det A)² det Σ. So Y ~ N(Aμ + b, AΣAᵀ), with no moment calculation.
+
+*Worked example 2: polar coordinates.* For a point (X₁, X₂) with independent standard normal entries, write X₁ = R cos Θ, X₂ = R sin Θ. The map (r, θ) ↦ (r cos θ, r sin θ) has Jacobian determinant r, so f(r, θ) = (1/2π) e^(−r²/2) · r for r > 0 and 0 ≤ θ < 2π. The density factorizes: Θ is uniform on [0, 2π), and R has density r e^(−r²/2) (the Rayleigh distribution), with CDF 1 − e^(−r²/2). This is the idea behind the Box–Muller method for generating normal samples from uniform ones.
+
 ## Build it
 
 The functions live in [`src/random_variables.py`](src/random_variables.py).
@@ -284,6 +324,64 @@ P(Y <= 0.25) sampled = 0.4970, theory = sqrt(0.25) = 0.5
 
 The wrong model is off by about 0.25, which is the largest gap between the true CDF √y and the guess y (reached at y = 1/4). That is far outside the 95% DKW band of 0.0061 for n = 50,000.
 
+### Step 7: change of variables, checked by simulation
+
+```python
+from scipy import stats as st
+from random_variables import (density_after_affine_map, density_of_monotone_transform,
+                              probability_integral_transform)
+
+rs = np.random.default_rng(7)
+n = 100_000
+
+# increasing g: Y = exp(X), X ~ N(0, 1)  (lognormal);  g^-1(y) = ln y, d g^-1/dy = 1/y
+x = rs.normal(size=n)
+f_log = density_of_monotone_transform(st.norm.pdf, np.log, lambda y: 1 / y)
+grid = np.array([0.3, 1.0, 2.5])
+print("lognormal density, formula vs scipy:", np.round(f_log(grid), 5), np.allclose(f_log(grid), st.lognorm(1).pdf(grid)))
+print(f"KS distance of exp(X) to the lognormal CDF: {ks_distance(np.exp(x), st.lognorm(1).cdf):.4f}")
+
+# decreasing g: Y = 1/X, X ~ Uniform(1, 2);  g^-1(y) = 1/y, |d g^-1/dy| = 1/y^2, density 1/y^2 on [1/2, 1]
+u12 = rs.uniform(1, 2, size=n)
+f_inv = density_of_monotone_transform(lambda t: ((t >= 1) & (t <= 2)) * 1.0, lambda y: 1 / y, lambda y: -1 / y**2)
+print("1/X density at 0.6, 0.9:", np.round(f_inv(np.array([0.6, 0.9])), 4), " 1/0.6^2 =", round(1 / 0.36, 4))
+print(f"KS distance of 1/X to its CDF 2 - 1/y: {ks_distance(1 / u12, lambda y: np.clip(2 - 1 / y, 0, 1)):.4f}")
+
+# the probability integral transform: F(X) is uniform
+print(f"KS distance of F(X) to Uniform(0,1): {ks_distance(probability_integral_transform(x, st.norm.cdf), lambda t: np.clip(t, 0, 1)):.4f}")
+z = np.sqrt(30) * rs.normal(size=(20_000, 30)).mean(axis=1)             # z-statistics under the null
+pvals = 2 * (1 - st.norm.cdf(np.abs(z)))
+print(f"p-values under the null: KS distance to Uniform(0,1) = {ks_distance(pvals, lambda t: np.clip(t, 0, 1)):.4f}, share below 0.05 = {(pvals < 0.05).mean():.4f}")
+
+# a linear map of a Gaussian: Y = A X + b is N(A mu + b, A Sigma A^T)
+mu, Sigma = np.array([1.0, -1.0]), np.array([[2.0, 0.5], [0.5, 1.0]])
+A, b = np.array([[1.0, 2.0], [-1.0, 0.5]]), np.array([0.5, 3.0])
+f_x = lambda t: st.multivariate_normal(mu, Sigma).pdf(t)
+f_y = density_after_affine_map(f_x, A, b)
+pts = rs.normal(size=(5, 2)) * 2
+ref = st.multivariate_normal(A @ mu + b, A @ Sigma @ A.T).pdf(pts)
+print("density from the formula equals N(A mu + b, A Sigma A^T):", np.allclose(f_y(pts), ref))
+
+# polar coordinates: R = sqrt(X1^2 + X2^2) is Rayleigh
+r = np.sqrt((rs.normal(size=(n, 2)) ** 2).sum(axis=1))
+print(f"KS distance of R to the Rayleigh CDF 1 - exp(-r^2/2): {ks_distance(r, lambda t: 1 - np.exp(-t**2 / 2)):.4f}")
+```
+
+Expected output:
+
+```text
+lognormal density, formula vs scipy: [0.6442  0.39894 0.10487] True
+KS distance of exp(X) to the lognormal CDF: 0.0019
+1/X density at 0.6, 0.9: [2.7778 1.2346]  1/0.6^2 = 2.7778
+KS distance of 1/X to its CDF 2 - 1/y: 0.0029
+KS distance of F(X) to Uniform(0,1): 0.0019
+p-values under the null: KS distance to Uniform(0,1) = 0.0044, share below 0.05 = 0.0486
+density from the formula equals N(A mu + b, A Sigma A^T): True
+KS distance of R to the Rayleigh CDF 1 - exp(-r^2/2): 0.0021
+```
+
+Every KS distance lies inside the 95% DKW band for its sample size (0.0043 for n = 100,000, 0.0096 for the 20,000 tests), so the formulas and the simulations agree.
+
 ## Use it
 
 SciPy represents every distribution as an object with `.pdf`, `.cdf`, `.ppf` (the quantile function, "percent point function") and `.rvs`. Compare with the from-scratch versions.
@@ -335,6 +433,7 @@ rng.choice frequencies: [0.09987 0.09968 0.10073 0.10111 0.09911 0.4995 ]
 - Probabilities are sums of the PMF or areas under the PDF; a density can exceed 1. F′ = f and P(a < X ≤ b) = F(b) − F(a).
 - Marginal: sum (or integrate) the joint over the other variable; conditional: joint divided by marginal; independence: the joint factorises everywhere.
 - Inverse transform: if U ~ Uniform(0, 1) then F⁻¹(U) has CDF F. Exponential: −ln(1 − U)/λ. Discrete: search the cumulative probabilities.
+- Change of variables: for monotone g, f_Y(y) = f_X(g⁻¹(y))·|dg⁻¹/dy|; in n dimensions multiply by |det J_{g⁻¹}(y)|. The probability integral transform F(X) is uniform (it makes null p-values uniform), and Y = AX + b with X ~ N(μ, Σ) is N(Aμ + b, AΣAᵀ).
 - The empirical CDF F_n converges uniformly to F; sup |F_n − F| is the KS statistic, of order 1/√n, with the DKW 95% band sqrt(ln 40 / (2n)).
 
 Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exercises](exercises.md).
@@ -345,6 +444,6 @@ Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exer
 - Glivenko, V. (1933). Sulla determinazione empirica delle leggi di probabilità. *Giornale dell'Istituto Italiano degli Attuari*, 4, 92–99. Cantelli, F. P. (1933). Sulla determinazione empirica delle leggi di probabilità. *Giornale dell'Istituto Italiano degli Attuari*, 4, 421–424.
 - Dvoretzky, A., Kiefer, J., Wolfowitz, J. (1956). Asymptotic minimax character of the sample distribution function and of the classical multinomial estimator. *Annals of Mathematical Statistics*, 27(3), 642–669. https://doi.org/10.1214/aoms/1177728174
 - Massart, P. (1990). The tight constant in the Dvoretzky–Kiefer–Wolfowitz inequality. *Annals of Probability*, 18(3), 1269–1283. https://doi.org/10.1214/aop/1176990746
-- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Sections 6.2 "Discrete and Continuous Probabilities" and 6.7 "Change of Variables/Inverse Transform". https://mml-book.com
+- Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Sections 6.2 "Discrete and Continuous Probabilities" and 6.7 "Change of Variables/Inverse Transform" (6.7.1 distribution function technique, 6.7.2 change of variables). https://mml-book.com
 - Devroye, L. (1986). *Non-Uniform Random Variate Generation*. Springer. Chapter II, Section 2 (the inversion method). http://luc.devroye.org/rnbookindex.html
 - SciPy documentation: `scipy.stats.ecdf`, `scipy.stats.kstest`. https://docs.scipy.org/doc/scipy/reference/stats.html

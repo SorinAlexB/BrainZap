@@ -28,6 +28,30 @@ quiz:
     choices: ["Inside the margin or misclassified", "Only exactly on the margin", "Only outside the margin on the correct side", "Anywhere, since alpha says nothing about position"]
     answer: 0
     why: "That means y*f(x) <= 1. alpha = C means the slack may be positive: the point is on or inside the margin, possibly on the wrong side. Points exactly on the margin usually have 0 < alpha < C."
+  - q: "Why can the margin constraint be fixed to yᵢ(w·xᵢ + b) ≥ 1 without losing generality?"
+    choices: ["Every data set has margin exactly 1", "The dual only exists for margin 1", "Rescaling w and b by the same positive factor leaves the hyperplane unchanged, so the scale can be chosen to make the closest point's value 1", "A margin above 1 is never feasible"]
+    answer: 2
+    why: "The decision boundary and the signs of f depend only on the direction of (w, b). Fixing the closest point to value 1 spends the scale freedom, and the margin then equals 1/‖w‖. The actual margin of a data set is not 1."
+  - q: "The unit-norm form of the margin problem (maximize r subject to yᵢ(w·xᵢ + b) ≥ r and ‖w‖ = 1) becomes minimize ½‖w′‖² after rescaling by:"
+    choices: ["w′ = r·w", "w′ = w/r, with ‖w′‖ = 1/r", "w′ = w/‖w‖²", "w′ = w − r"]
+    answer: 1
+    why: "Dividing by r turns the constraints into yᵢ(w′·xᵢ + b′) ≥ 1 and the norm into 1/r, so maximizing r minimizes ‖w′‖. Multiplying by r would make the constraint scale worse."
+  - q: "How is the hinge loss related to the zero-one loss?"
+    choices: ["It is a convex lower bound", "They are equal for correctly classified points", "It is a smooth approximation that is never above it", "It is a convex upper bound"]
+    answer: 3
+    why: "max(0, 1 − m) is at least 1 whenever m ≤ 0, so it dominates the zero-one loss everywhere, and it is convex, which the zero-one loss is not. That is why minimizing it is tractable."
+  - q: "In the convex-hull view of the hard-margin SVM, the maximum-margin hyperplane is:"
+    choices: ["The perpendicular bisector of the segment between the closest points of the two hulls", "The line through the two class means", "The line through the farthest points of the hulls", "Any line that separates the hulls"]
+    answer: 0
+    why: "The dual finds the closest pair of points p₊, p₋ in the two hulls, and w is proportional to p₊ − p₋ with margin half their distance. The class means are not the closest points."
+  - q: "What do the box constraints αᵢ ≤ C of the soft-margin dual correspond to in the convex-hull picture?"
+    choices: ["Using the hulls of only the support vectors", "Reduced convex hulls, with each point's weight capped", "Moving the hulls closer together", "Replacing the hulls by balls"]
+    answer: 1
+    why: "Capping the weights at U = C/s stops any single point from dominating a hull's extreme corner, which shrinks the hulls so they can be disjoint even for overlapping classes."
+  - q: "For a linear kernel with 50 features and 2,000,000 training points, which solve is the natural fit?"
+    choices: ["A dual QP with a 2,000,000 × 2,000,000 Gram matrix", "SMO on an RBF kernel", "An explicit eigendecomposition of the Gram matrix", "A primal method in the 51 variables, such as LinearSVC"]
+    answer: 3
+    why: "The dual needs the n × n Gram matrix, which is far too large here, while the primal cost scales with the number of features. The dual is the right choice when kernels or d ≫ n are involved."
 cards:
   - front: "Soft-margin SVM primal (hinge form)"
     back: "minimize 0.5*||w||^2 + C * sum_i max(0, 1 - y_i (w.x_i + b))"
@@ -43,3 +67,11 @@ cards:
     back: "2 / ||w|| between the hyperplanes f = -1 and f = +1."
   - front: "Valid kernel (positive semidefinite kernel)"
     back: "A symmetric K whose kernel matrix on any finite set of points is positive semidefinite; then K(x, z) = phi(x).phi(z) for some feature map phi."
+  - front: "Distance to a hyperplane"
+    back: "r = f(x)/‖w‖: x = x′ + r·w/‖w‖ with x′ on the hyperplane, and f(x′) = 0; w is orthogonal to the hyperplane."
+  - front: "Why the SVM margin is 1/‖w‖"
+    back: "The scale of (w, b) is free, so fix yᵢ f(xᵢ) = 1 for the closest points; maximizing r = 1/‖w‖ is minimizing ½‖w‖²."
+  - front: "SVM dual as closest points"
+    back: "Hard margin: closest pair between the two class convex hulls; w ∝ p₊ − p₋, margin = half the distance. Soft margin: reduced hulls (weights ≤ C/s)."
+  - front: "SVM as a standard-form QP"
+    back: "Primal in z = (w, b, ξ) with Q = blockdiag(I, 0, 0); dual in α with Q = (yyᵀ)∘K, 0 ≤ α ≤ C, yᵀα = 0. Primal for d ≪ n linear, dual for kernels."
