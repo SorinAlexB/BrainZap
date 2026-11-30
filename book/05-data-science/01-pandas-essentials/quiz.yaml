@@ -28,6 +28,14 @@ quiz:
     choices: ["pandas caches the result of every expression", "iterrows sorts the rows before looping over them", "pandas parallelizes column arithmetic across cores", "It runs in compiled NumPy code, not one Python step per row"]
     answer: 3
     why: "Vectorized operations do the per-element work in compiled code. iterrows pays Python interpreter and object-creation cost for every row."
+  - q: "You want to predict next week's sales from a table of weekly sales. Which feature is built correctly for the row of week t?"
+    choices: ["The mean of sales over weeks t-3 to t-1", "The mean of sales over weeks t-1 to t+1", "The mean of sales over all weeks in the table", "The sales of week t itself, as a lag-0 feature"]
+    answer: 0
+    why: "A feature for week t may use only information available before t. Windows that include t or later weeks, or the whole table, leak the future or the target into the row."
+  - q: "A road network is stored as one row per road segment with columns from_node, to_node and length. What kind of data is this, and how would you give a tabular model a feature for each intersection?"
+    choices: ["A raster; sample the grid at each intersection", "An edge table of a graph; compute node features such as degree or total length of the adjacent segments", "A time series; compute lags", "Rectangular data with nothing to flatten"]
+    answer: 1
+    why: "Rows are edges of a graph. Per-node features such as degree or the sum of incident lengths come from grouping the edge table by node."
 cards:
   - front: "Series vs. DataFrame"
     back: "Series: one column of values of one dtype plus an index of labels. DataFrame: several named Series sharing one row index."
@@ -45,3 +53,7 @@ cards:
     back: "validate='many_to_one' (or 'one_to_one') raises on unexpected duplicate keys; indicator=True adds a _merge column showing which rows matched."
   - front: "melt vs. pivot_table"
     back: "melt: wide to long (columns become rows). pivot_table: long to wide, aggregating duplicates."
+  - front: "Two views of spatial data"
+    back: "Object view: each thing is a row with coordinates or a shape. Field view: a quantity on a grid (raster). Flatten by derived distances or by sampling the grid at locations."
+  - front: "Storing a graph in tables"
+    back: "An edge table (source, target, weight) plus a node table; model with node features such as degree or PageRank."

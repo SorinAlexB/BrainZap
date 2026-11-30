@@ -1,6 +1,6 @@
 # Checkpoint for Part 5. Take it from memory after the part. `answer` is the 0-based index.
-# Questions 1-9 cover the Core chapters (5.1-5.6); questions 10-12 cover one Deep chapter each (5.7-5.9).
-# Fast track (Core only): 7 or more of questions 1-9. Whole part: 10 or more of 12. Otherwise reread the chapters named in each `why`.
+# Questions 1-9 cover the Core chapters (5.1-5.6); questions 10-13 cover one Deep chapter each (5.7-5.10).
+# Fast track (Core only): 7 or more of questions 1-9. Whole part: 11 or more of 13. Otherwise reread the chapters named in each `why`.
 quiz:
   - q: "Left table has keys [1, 2, 2, 3] and right has keys [2, 3, 3, 4]. How many rows does a left merge on the key return?"
     choices: ["7", "3", "4", "5"]
@@ -50,3 +50,7 @@ quiz:
     choices: ["With one class dominant, chance agreement is already high", "Kappa is always lower than raw agreement by a fixed amount", "Disagreements count double in kappa", "Kappa ignores the dominant class"]
     answer: 0
     why: "Kappa = (p_o - p_e) / (1 - p_e) measures agreement beyond chance; when most items are in one class, p_e is large. 5.9."
+  - q: "(Deep track) A KDE of two well-separated humps shows five small bumps. What is the most likely problem and fix?"
+    choices: ["The bandwidth is too small; increase it", "The sample is too large; subsample", "The kernel is wrong; use a histogram", "The data are skewed; take logs"]
+    answer: 0
+    why: "A narrow bandwidth follows individual points and creates spurious modes. Increase h (or use a rule such as Silverman's) until only the real modes survive. 5.10."

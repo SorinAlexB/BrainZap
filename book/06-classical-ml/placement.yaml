@@ -1,5 +1,5 @@
 # Placement check for Part 6. Take it before reading the part; the questions test this part's own content (the last one a prerequisite). `answer` is the 0-based index.
-# 8 or more right: take checkpoint.yaml. Fewer: read the part, starting with the chapters named in the `why` of the questions you missed.
+# 9 or more right: take checkpoint.yaml. Fewer: read the part, starting with the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "Model A has 1% training error and 14% validation error. Model B has 18% training error and 19% validation error. What is the most likely diagnosis?"
     choices: ["A underfits; B overfits", "A overfits; B underfits", "Both overfit", "Both are well fit"]
@@ -37,6 +37,14 @@ quiz:
     choices: ["50%", "80%", "25%", "400%"]
     answer: 1
     why: "4 / (4 + 1) = 0.8: the explained variance ratio is an eigenvalue divided by the sum of eigenvalues. Chapter 6.15."
+  - q: "A curve rises, flattens and then falls with x. Which model captures this while staying local, so a change in one region does not distort the others?"
+    choices: ["A straight-line regression", "A cubic spline with knots chosen by cross-validation", "A degree-20 polynomial", "A model that ignores x"]
+    answer: 1
+    why: "A spline fits a low-degree polynomial on each piece with smooth joins, so each region listens mainly to nearby data; a high-degree polynomial is global and oscillates. Chapter 6.22."
+  - q: "Two classes are Gaussian clouds with the same covariance matrix. How does the Bayes-optimal boundary look, and which classifier estimates it by modeling each class?"
+    choices: ["Curved; QDA", "A staircase; a decision tree", "Linear; a nearest-neighbor rule", "Linear; linear discriminant analysis"]
+    answer: 3
+    why: "With a shared covariance the quadratic terms cancel, so the log-odds are linear in x; LDA estimates the class means and pooled covariance and uses Bayes' rule. Chapter 6.23."
   - q: "A disease has prevalence 2%. The test has 95% sensitivity and a 5% false-positive rate. Which is closest to P(disease | positive)?"
     choices: ["28%", "95%", "50%", "2%"]
     answer: 0

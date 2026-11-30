@@ -28,6 +28,14 @@ quiz:
     choices: ["Nothing, because the unit of analysis does not matter", "The test becomes conservative and misses real effects", "The standard error is underestimated", "SRM becomes guaranteed in every such test"]
     answer: 2
     why: "Views from the same user are correlated, but the z-test assumes independent units, so the naive standard error is too small and results look more significant than they are."
+  - q: "A site launches a new checkout to everyone on 1 November and compares November's conversion with October's. Why is this weak evidence?"
+    choices: ["Month lengths differ, so the rates cannot be compared", "Conversion rates can only be compared within a day", "Anything that changed between months, such as seasonality, is mixed into the estimate", "The sample is too large for a before/after test"]
+    answer: 2
+    why: "Without a concurrent control, every time-varying factor (season, marketing, holidays, competitors) is attributed to the feature. A randomized group running at the same time faces the same conditions."
+  - q: "You want to use time on page as a stand-in for revenue in your tests. What should you do first?"
+    choices: ["Nothing, since a larger sample makes any proxy valid", "Check how well the proxy tracks revenue in a subset where both are measured", "Use whichever metric shows the largest effect", "Report only the proxy so that readers are not confused"]
+    answer: 1
+    why: "A proxy is useful only to the extent that it moves with the outcome you care about. The subset check measures that link (correlation and slope) before you rely on it."
 cards:
   - front: "Sample size per group for two proportions"
     back: "n = (z_{1-alpha/2} + z_{1-beta})^2 * (p1(1-p1) + p2(1-p2)) / (p2 - p1)^2."
@@ -45,3 +53,9 @@ cards:
     back: "y_adj = y - theta (x - mean x), theta = cov(x, y) / var(x), x measured before the experiment; variance shrinks by 1 - rho^2."
   - front: "Sample ratio mismatch"
     back: "A chi-square test of the observed group sizes against the planned split; a tiny p-value means the experiment is broken."
+  - front: "Why a concurrent control beats before/after"
+    back: "It faces the same season, marketing and novelty as the treatment group, so the difference isolates the feature."
+  - front: "Single-blind vs double-blind"
+    back: "Single: participants do not know their arm. Double: neither participants nor the people delivering or evaluating the treatment know."
+  - front: "Proxy metric validation"
+    back: "Check the proxy against the true outcome on a subset where both are observed (correlation and slope) before relying on it."

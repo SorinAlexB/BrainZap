@@ -366,6 +366,52 @@ P(at least one of 100 trials in the best 5%) = 0.994
 
 Random search does not need you to guess where on the α axis the good region is, and adding trials refines every axis at once. Grids are fine for one or two knobs you understand; for more, sample.
 
+
+
+### Step 8: the vast search effect and target shuffling
+
+Step 6 showed the winner's curse for 50 candidates. The general name is the **vast search effect** (also called data snooping or selection bias): whenever you try many models, features, subgroups or hyperparameters on one data set and report the best, the best score is biased upward, and the bias grows with the number of things tried. Nothing is wrong with any single score; the fault is in the selection. The remedy has two parts: keep a **sealed holdout** that is touched once, after all choices are made, and use **target shuffling** to learn what a search of this size produces by luck alone.
+
+Target shuffling is a permutation test ([3.11](../../03-probability-and-statistics/11-hypothesis-testing/README.md)) for the whole pipeline. Permute y so that any relation to X is destroyed, rerun the *entire* search (every candidate, every fold, the pick of the best), and record the best score. Repeat. The result is the distribution of "best of this search on pure noise". Your real best score is believable only if it sits far in the upper tail of that distribution. The p-value is (1 + number of shuffled scores at least as large) / (1 + number of shuffles). Shuffling only the final model would miss the search and understate the null.
+
+```python
+from sklearn.model_selection import permutation_test_score
+from target_shuffle import best_of, cv_accuracy, empirical_p, fold_ids, random_subsets, shuffle_null
+
+rng_s = np.random.default_rng(0)
+X_s, y_s = rng_s.normal(size=(100, 40)), rng_s.integers(0, 2, 100)      # pure noise
+folds_s = fold_ids(100, 5, 0)
+subs_s = random_subsets(40, 3, 200, seed=0)
+
+best_s, cols_s, scores_s = best_of(X_s, y_s, subs_s, folds_s)
+print(f"one pre-chosen model: CV accuracy {cv_accuracy(X_s, y_s, (0, 1, 2), folds_s):.3f}")
+print(f"typical (mean) of 200 models: {scores_s.mean():.3f}   best of 200: {best_s:.3f} (columns {cols_s})")
+
+null_s = shuffle_null(X_s, y_s, subs_s, folds_s, n_shuffles=100, seed=1)
+print(f"best-of-200 on shuffled labels: mean {null_s.mean():.3f}, 95th percentile {np.quantile(null_s, 0.95):.3f}")
+print(f"target-shuffling p-value for the best model: {empirical_p(best_s, null_s):.3f}")
+
+# the same idea for one fixed model with scikit-learn
+rng_r = np.random.default_rng(1)
+X_r = rng_r.normal(size=(150, 5))
+for label, y_r in [("noise labels ", rng_r.integers(0, 2, 150)), ("real signal  ", (X_r[:, 0] > 0).astype(int))]:
+    sc, _, pv = permutation_test_score(LogisticRegression(), X_r, y_r, cv=5, n_permutations=100, random_state=0)
+    print(f"permutation_test_score, {label}: accuracy {sc:.3f}, p = {pv:.3f}")
+```
+
+Expected output:
+
+```text
+one pre-chosen model: CV accuracy 0.570
+typical (mean) of 200 models: 0.494   best of 200: 0.620 (columns (2, 3, 33))
+best-of-200 on shuffled labels: mean 0.639, 95th percentile 0.670
+target-shuffling p-value for the best model: 0.861
+permutation_test_score, noise labels : accuracy 0.533, p = 0.337
+permutation_test_score, real signal  : accuracy 0.967, p = 0.010
+```
+
+The single model chosen in advance scores around chance, as an honest score should. The best of 200 looks like a finding, yet it is within the range that shuffled labels produce, so its p-value is not small; the reported number would have convinced nobody who knew how many models were tried. For one fixed model, `permutation_test_score` does the same job: it refits on shuffled labels and tells you whether the real accuracy is out of reach of luck. Report how many things you tried, hold out data you never used for any choice, and prefer nested CV (Step 6) when the search is part of the pipeline.
+
 ## Use it
 
 scikit-learn's splitters and search classes do all of the above. Because our folds are plain index arrays, we can hand them to scikit-learn and get the same numbers.
@@ -454,6 +500,7 @@ train [0 1 2 3 4 5 6 7 8] test [ 9 10 11]
 - For least squares, LOOCV = mean(((yᵢ − ŷᵢ)/(1 − hᵢ))²) from a single fit.
 - Every data-dependent step belongs inside the CV loop; leakage can turn coin flips into a perfect score.
 - Tune by grid search for one or two knobs and random search for more; prefer the simplest setting within one SE of the best; report a held-out test or nested CV score, never the best CV score.
+- The vast search effect: the best of many tried models is optimistically biased even though each model's score is honest. Use a sealed holdout and target shuffling (rerun the whole search on permuted labels, compare the real best score with that null) or `permutation_test_score` for one fixed model.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -470,3 +517,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 5.1, "Cross-Validation"; section 6.1.3, "Choosing the Optimal Model".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 2, "End-to-End Machine Learning Project" (cross-validation, grid and randomized search).
 - scikit-learn user guide: Cross-validation: evaluating estimator performance; Tuning the hyper-parameters of an estimator. https://scikit-learn.org/stable/modules/cross_validation.html
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 2, section "Selection Bias" (vast search effect, data snooping, and target shuffling).
+- Ojala, M., Garriga, G. C. (2010). Permutation tests for studying classifier performance. *Journal of Machine Learning Research*, 11, 1833–1863.

@@ -188,6 +188,145 @@ Dec-Jan distance 0.518, Jun-Jul 0.518, Jan-Jul 2.000
 
 399 agents (one of the 400 ids was never drawn) in 64 buckets must collide, and the formula says nearly every agent shares its bucket. That is fine for a column with no signal and a disaster for an important one: choose B much larger than the number of levels you care about. On the circle, December and January are exactly as close as June and July, and January and July are at opposite ends.
 
+### Step 5: coding factor variables
+
+Step 2 used one-hot columns, which is the idea behind every coding. A regression with a factor (a categorical column) and an intercept cannot use all k indicator columns, since they add up to the intercept column; it uses k − 1 columns, and *which* k − 1, with which values, is the **coding**. The fitted values never depend on the coding, but the coefficients, and what they mean, do.
+
+- **Reference (treatment) coding** keeps an indicator for every level except a chosen *baseline*. The intercept is the baseline's mean and each coefficient is the difference between that level and the baseline. Changing the baseline changes the coefficients and their p-values, not the predictions.
+- **Deviation (sum) coding** compares each level with the *average of the level means*. A level's column is +1 for that level, −1 for the last level and 0 otherwise; the intercept is the average of the level means, each coefficient is a level's deviation from it, and the last level's deviation is minus the sum of the others.
+- **Polynomial contrasts** are for *ordered* levels: columns for a linear, quadratic, cubic ... trend across the levels, orthonormal to each other. They answer "is there a trend, and how curved?" and again give the same fitted values as dummies.
+
+In formulas, statsmodels (through patsy) spells them `C(x, Treatment("b"))`, `C(x, Sum)` and `C(x, Poly)`; a pandas categorical column is treatment-coded with its first category as the baseline.
+
+```python
+import statsmodels.formula.api as smf
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import KFold
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
+
+from factor_coding import consolidate_levels, poly_coding, poly_contrasts, sum_coding, treatment_coding
+
+rng_f = np.random.default_rng(0)
+plan = rng_f.choice(["basic", "plus", "pro", "team"], 400, p=[0.4, 0.3, 0.2, 0.1])
+usage = np.array([{"basic": 10.0, "plus": 12.0, "pro": 15.0, "team": 9.0}[p_] for p_ in plan]) + rng_f.normal(0, 1, 400)
+level_means = pd.Series(usage).groupby(plan).mean()
+fmt = lambda keys, vals: {k: round(float(v), 3) for k, v in zip(keys, vals)}
+print("group means:", level_means.round(3).to_dict())
+
+Xt, others = treatment_coding(plan, baseline="basic")
+bt = np.linalg.lstsq(Xt, usage, rcond=None)[0]
+print("treatment (baseline basic): intercept", round(bt[0], 3), fmt(others, bt[1:]))
+print("   level mean minus basic mean:", (level_means[others] - level_means["basic"]).round(3).to_dict())
+Xt2, others2 = treatment_coding(plan, baseline="pro")
+bt2 = np.linalg.lstsq(Xt2, usage, rcond=None)[0]
+print("treatment (baseline pro)  : intercept", round(bt2[0], 3), fmt(others2, bt2[1:]))
+Xs, lev_s = sum_coding(plan)
+bs = np.linalg.lstsq(Xs, usage, rcond=None)[0]
+print("sum coding: intercept", round(bs[0], 3), "(mean of the level means:", round(level_means.mean(), 3), ")", fmt(lev_s, bs[1:]))
+same = np.allclose(Xt @ bt, Xt2 @ bt2) and np.allclose(Xt @ bt, Xs @ bs)
+print("fitted values identical under all three codings:", same)
+
+plan_cat = pd.Categorical(plan, categories=["basic", "plus", "pro", "team"])    # the first category is the baseline
+ref = smf.ols("usage ~ plan", pd.DataFrame({"usage": usage, "plan": plan_cat})).fit()
+print("statsmodels treatment coefficients:", ref.params.round(3).values.tolist())
+
+print("polynomial contrasts for 4 ordered levels (columns: linear, quadratic, cubic):")
+print(np.round(poly_contrasts(4), 3))
+```
+
+Expected output:
+
+```text
+group means: {'basic': 10.018, 'plus': 11.973, 'pro': 14.965, 'team': 9.049}
+treatment (baseline basic): intercept 10.018 {'plus': 1.955, 'pro': 4.947, 'team': -0.969}
+   level mean minus basic mean: {'plus': 1.955, 'pro': 4.947, 'team': -0.969}
+treatment (baseline pro)  : intercept 14.965 {'basic': -4.947, 'plus': -2.992, 'team': -5.916}
+sum coding: intercept 11.501 (mean of the level means: 11.501 ) {'basic': -1.483, 'plus': 0.472, 'pro': 3.464}
+fitted values identical under all three codings: True
+statsmodels treatment coefficients: [10.018, 1.955, 4.947, -0.969]
+polynomial contrasts for 4 ordered levels (columns: linear, quadratic, cubic):
+[[-0.671  0.5   -0.224]
+ [-0.224 -0.5    0.671]
+ [ 0.224 -0.5   -0.671]
+ [ 0.671  0.5    0.224]]
+```
+
+The sum-coding intercept is the average of the four level means (11.501 here), not the overall mean of the 400 rows, because the rows are unevenly spread over the plans.
+
+**Ordered factors.** For levels with a natural order (low < medium < high) you have two simple choices. *Ordinal encoding* replaces the level by its rank (`OrdinalEncoder(categories=[order])`, so the codes follow the order you give rather than the alphabet), which assumes equal steps and costs one column. *Dummies* cost k − 1 columns and allow any shape. When the effect is roughly monotone and you have few rows, the single numeric column estimates its slope with much less noise than k − 1 separate level effects. When the pattern is not monotone, dummies or polynomial contrasts win.
+
+```python
+levels5 = ["very low", "low", "medium", "high", "very high"]
+rank5 = rng_f.integers(0, 5, 40)                              # only 40 rows
+y_ord = 3.0 + 0.8 * rank5 + rng_f.normal(0, 1.5, 40)          # a monotone, roughly linear effect
+codes = OrdinalEncoder(categories=[levels5]).fit_transform(np.array(levels5)[rank5].reshape(-1, 1)).ravel()
+print("ordinal codes of the first rows:", codes[:6].astype(int).tolist(), "<-", np.array(levels5)[rank5][:6].tolist())
+
+X_num = np.column_stack([np.ones(40), codes])
+X_dum = treatment_coding(codes.astype(int))[0]
+folds = KFold(10, shuffle=True, random_state=0)
+def loo_rmse(X):
+    pred = np.empty(40)
+    for tr, te in folds.split(X):
+        pred[te] = X[te] @ np.linalg.lstsq(X[tr], y_ord[tr], rcond=None)[0]
+    return float(np.sqrt(np.mean((y_ord - pred) ** 2)))
+print(f"10-fold CV RMSE with one numeric column: {loo_rmse(X_num):.3f};  with 4 dummy columns: {loo_rmse(X_dum):.3f}")
+```
+
+Expected output:
+
+```text
+ordinal codes of the first rows: [4, 4, 0, 0, 4, 1] <- ['very high', 'very high', 'very low', 'very low', 'very high', 'low']
+10-fold CV RMSE with one numeric column: 1.201;  with 4 dummy columns: 1.314
+```
+
+**Factors with many levels.** A column such as a postcode may have hundreds of levels with few rows each; dummies overfit, and dropping it loses real signal. One practical consolidation: fit a model *without* the factor, take its residuals, compute the median residual of each level, rank the levels by it and cut the ranking into a handful of groups (here five). Use the group as the factor. It must be done *inside each cross-validation training fold*, because the residuals use the outcome ([5.5 Step 3](#step-3-target-encoding-and-why-cross-fitting-matters) explains the same leakage for target encoding).
+
+```python
+rng_z = np.random.default_rng(0)
+n_z, n_levels = 1500, 60
+zipc = rng_z.integers(0, n_levels, n_z)
+effect = rng_z.normal(0, 1.0, n_levels)                          # a real effect per postcode
+zx1, zx2 = rng_z.normal(size=n_z), rng_z.normal(size=n_z)
+zy = 2 + 1.0 * zx1 - 0.5 * zx2 + effect[zipc] + rng_z.normal(0, 1, n_z)
+zdf = pd.DataFrame({"x1": zx1, "x2": zx2, "zip": zipc, "y": zy})
+
+def cv_rmse(kind):
+    sq = []
+    for tr, te in KFold(5, shuffle=True, random_state=0).split(zdf):
+        a, b = zdf.iloc[tr], zdf.iloc[te]
+        base = LinearRegression().fit(a[["x1", "x2"]], a["y"])
+        if kind == "drop the factor":
+            pred = base.predict(b[["x1", "x2"]])
+        else:
+            if kind == "5 groups by median residual":
+                grp = consolidate_levels(a["zip"], a["y"] - base.predict(a[["x1", "x2"]]), 5)
+                map_ = lambda d: d["zip"].map(grp).fillna(2).astype(int).to_frame()
+            else:
+                map_ = lambda d: d[["zip"]]
+            enc = OneHotEncoder(handle_unknown="ignore").fit(map_(a))
+            M = lambda d: np.hstack([d[["x1", "x2"]].to_numpy(), enc.transform(map_(d)).toarray()])
+            pred = LinearRegression().fit(M(a), a["y"]).predict(M(b))
+        sq.append(np.mean((b["y"] - pred) ** 2))
+    return float(np.sqrt(np.mean(sq)))
+
+for kind in ["drop the factor", "5 groups by median residual", "all 60 levels as dummies"]:
+    print(f"{kind:<30} CV RMSE {cv_rmse(kind):.3f}")
+grp_all = consolidate_levels(zdf["zip"], zdf["y"] - LinearRegression().fit(zdf[["x1", "x2"]], zdf["y"]).predict(zdf[["x1", "x2"]]), 5)
+print("levels per group:", np.bincount(list(grp_all.values())).tolist())
+```
+
+Expected output:
+
+```text
+drop the factor                CV RMSE 1.448
+5 groups by median residual    CV RMSE 1.088
+all 60 levels as dummies       CV RMSE 1.029
+levels per group: [12, 12, 12, 12, 12]
+```
+
+Five groups recover most of the gain of the 60 dummies at a twelfth of the columns. Compare with target encoding (Step 3), which also compresses a factor into one number: grouping keeps a categorical output a linear model can use as separate effects, while target encoding keeps a single numeric column and needs cross-fitting.
+
 ## Use it
 
 ### scikit-learn's transformers give the same numbers
@@ -278,6 +417,8 @@ Feature engineering is the step where the most leakage happens in practice, and 
 - One-hot for low-cardinality categories, target encoding (m-estimate, cross-fitted) for high cardinality, hashing when the vocabulary is unbounded.
 - Cyclical values go on the unit circle as (sin, cos); crosses let linear models represent interactions.
 - Measure each feature step with cross-validation instead of assuming it helps.
+- A factor in a regression needs k − 1 columns; the coding changes the meaning of the coefficients, not the predictions: treatment coding gives differences from a baseline, sum coding differences from the average of the level means, polynomial contrasts the linear, quadratic, ... trend of ordered levels.
+- Use ordinal encoding (with the order stated) when the effect is monotone and rows are few; consolidate factors with many levels by grouping median residuals into a handful of groups, inside each training fold.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -288,3 +429,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 2, "Data Representation Design Patterns" (Hashed Feature, Feature Cross), and chapter 6, "Transform".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 2, "End-to-End Machine Learning Project" (feature scaling, custom transformers, pipelines).
 - scikit-learn developers. Preprocessing data; Target Encoder. https://scikit-learn.org/stable/modules/preprocessing.html
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 4, sections "Factor Variables in Regression" (dummy variables representation, factor variables with many levels, ordered factor variables).

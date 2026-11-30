@@ -280,6 +280,95 @@ percentile interval: (0.9114, 0.9888)   true value 1.0
 
 The bootstrap distribution of the maximum is a spike: about 64% of resamples contain the largest point, and no resample can exceed it. The true sampling distribution of the maximum of 50 uniforms is continuous, with P(max ≤ t) = t⁵⁰, and its typical gap below 1 is about 1/50. The bootstrap needs statistics that are smooth functions of the data; extremes are not.
 
+
+
+### Step 7: sampling designs, stratification, and bias against size
+
+Everything above assumed a simple random sample. In practice the first question is who could have been sampled at all. The **sampling frame** is the list you actually draw from (the customer table, the log of today's requests); the **accessible population** is whoever is on it. A frame that omits people, such as customers who churned last month, or a stream that you only sample on weekdays, silently redefines the population. Decide what "a customer" means, and when, before sampling.
+
+A **simple random sample** gives every unit the same chance. A **stratified sample** first splits the population into groups (strata) that differ in the quantity of interest, say light and heavy users, and samples inside each. With population shares W_h = N_h/N, stratum means x̄_h, sizes n_h and variances s_h², the estimator and its variance are
+
+```text
+x̄_st = Σ_h W_h x̄_h              Var(x̄_st) = Σ_h W_h² s_h² / n_h
+```
+
+*Proportional allocation* sets n_h = n W_h, and then the variance equals the within-stratum part of the variance only: the between-strata spread no longer adds noise. *Disproportionate allocation* deliberately over-samples a small stratum, for example to measure heavy users precisely. The sample is then no longer representative, so a plain mean is biased toward the over-sampled group; weighting each stratum by W_h (equivalently, each row by the design weight N_h/n_h) removes the bias. scikit-learn's `train_test_split(stratify=...)` applies the same idea to keep class shares equal in both parts ([6.7](../../06-classical-ml/07-cross-validation-and-tuning/README.md)).
+
+```python
+import pandas as pd
+
+from sampling_design import (simple_random_sample, stratified_mean, stratified_sample,
+                             stratified_variance, stratum_shares)
+
+rng_d = np.random.default_rng(7)
+users = pd.concat([pd.DataFrame({"stratum": "light", "y": rng_d.normal(10, 8, 9000)}),
+                   pd.DataFrame({"stratum": "heavy", "y": rng_d.normal(60, 8, 1000)})]).reset_index(drop=True)
+shares = stratum_shares(users, "stratum")
+truth = users["y"].mean()
+
+def repeat(fn, reps=400):
+    return np.array([fn(i) for i in range(reps)])
+
+srs_est = repeat(lambda i: simple_random_sample(users, 50, seed=i)["y"].mean())
+prop_est = repeat(lambda i: stratified_mean(stratified_sample(users, "stratum", {"light": 45, "heavy": 5}, seed=i), shares))
+over_plain = repeat(lambda i: stratified_sample(users, "stratum", {"light": 25, "heavy": 25}, seed=i)["y"].mean())
+over_weighted = repeat(lambda i: stratified_mean(stratified_sample(users, "stratum", {"light": 25, "heavy": 25}, seed=i), shares))
+
+print(f"population mean {truth:.2f}; shares {shares}")
+print(f"simple random, n=50:           mean of estimates {srs_est.mean():6.2f}, SE {srs_est.std():.2f}")
+print(f"stratified proportional, n=50: mean of estimates {prop_est.mean():6.2f}, SE {prop_est.std():.2f}")
+print(f"25+25 over-sample, plain mean: mean of estimates {over_plain.mean():6.2f}  (biased)")
+print(f"25+25 over-sample, weighted:   mean of estimates {over_weighted.mean():6.2f}, SE {over_weighted.std():.2f}")
+one = stratified_sample(users, "stratum", {"light": 45, "heavy": 5}, seed=0)
+print(f"variance formula on one sample: SE {stratified_variance(one, shares) ** 0.5:.2f}")
+```
+
+Expected output:
+
+```text
+population mean 14.90; shares {'heavy': 0.1, 'light': 0.9}
+simple random, n=50:           mean of estimates  15.12, SE 2.46
+stratified proportional, n=50: mean of estimates  14.93, SE 1.11
+25+25 over-sample, plain mean: mean of estimates  35.05  (biased)
+25+25 over-sample, weighted:   mean of estimates  14.89, SE 1.38
+variance formula on one sample: SE 1.12
+```
+
+Here the strata differ a lot (means 10 and 60), so stratifying cuts the standard error to under half of the simple random sample's. The weighted over-sample is unbiased again but noisier than proportional allocation, the price paid for a larger look at the heavy users.
+
+Two more design facts matter.
+
+**Self-selection.** People who write reviews, answer surveys or click "rate this" are not a random sample: they feel strongly. The average review score of a product is therefore a poor estimate of the average customer experience. Comparing two similar products whose reviewers are selected in the same way can still be informative, since the bias is shared and cancels in the difference, but only to the extent that the two selections really are alike.
+
+**Size versus quality.** A huge sample does not repair a biased one: its standard error shrinks, so it becomes confidently wrong. Where size does matter is the long tail. If you need many separate small groups, or events that are individually rare (rare search queries, rare diseases), a modest sample sees most of them zero or one time.
+
+```python
+rng_q = np.random.default_rng(11)
+true_mean = 5.0
+convenience = rng_q.normal(true_mean + 1.0, 2.0, 1_000_000)      # a big sample from a biased channel
+careful = rng_q.normal(true_mean, 2.0, 400)                       # a small random sample
+print(f"1,000,000 biased: {convenience.mean():.3f} +/- {convenience.std() / np.sqrt(convenience.size):.3f}")
+print(f"      400 random: {careful.mean():.3f} +/- {careful.std(ddof=1) / np.sqrt(careful.size):.3f}   (truth {true_mean})")
+
+queries = rng_q.zipf(1.3, 2_000_000)           # a long-tailed query log: a few very common, many rare
+for n_q in (10_000, 100_000, 1_000_000):
+    seen = queries[:n_q]
+    values, counts = np.unique(seen, return_counts=True)
+    print(f"sample of {n_q:>9,}: {values.size:>6,} distinct queries seen, {np.mean(counts == 1):.0%} of them only once")
+```
+
+Expected output:
+
+```text
+1,000,000 biased: 6.000 +/- 0.002
+      400 random: 5.076 +/- 0.103   (truth 5.0)
+sample of    10,000:  1,665 distinct queries seen, 78% of them only once
+sample of   100,000:  9,739 distinct queries seen, 77% of them only once
+sample of 1,000,000: 56,700 distinct queries seen, 77% of them only once
+```
+
+The million-row sample is precise and wrong; the 400-row one is noisy and right. For the query log the opposite holds: distinct queries keep appearing as n grows, so a few thousand rows cannot describe the tail. Ask what the estimate needs: a clean, representative, modest sample for a population mean; a very large one for the long tail.
+
 ## Use it
 
 `scipy.stats.bootstrap` does all of this. It draws its resamples with one call `rng.integers(0, n, (n_resamples, n))`, the same as our function, so with the same seed the results agree to the last digit.
@@ -338,6 +427,7 @@ For paired data, such as two columns of the same rows or a model's predictions a
 - Bootstrap: resample n points with replacement B times, recompute the statistic; the spread of the results estimates the SE of any statistic. Each resample holds about 63.2% of the distinct points.
 - Intervals: normal (θ̂ ± 1.96·SE), percentile (middle quantiles), basic (reflected), BCa (bias- and skew-corrected, SciPy's default). Check coverage when n is small or the data are skewed.
 - The bootstrap fails for extremes such as the maximum, needs resampling of independent units, and matches `scipy.stats.bootstrap` exactly when the resampling is the same.
+- Define the frame and the accessible population first. Stratified sampling estimates x̄_st = Σ W_h x̄_h with variance Σ W_h² s_h²/n_h; if you over-sample a stratum, weight by W_h. Self-selected samples are biased; more rows do not fix bias, but long-tail problems do need very large samples.
 
 Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exercises](exercises.md).
 
@@ -349,3 +439,5 @@ Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exer
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists*. O'Reilly. Chapter 2, "Data and Sampling Distributions": random sampling and sample bias, sampling distribution of a statistic, standard error, the bootstrap, confidence intervals.
 - Squire, P. (1988). Why the 1936 Literary Digest poll failed. *Public Opinion Quarterly*, 52(1), 125–133. https://doi.org/10.1086/269085
 - SciPy documentation: `scipy.stats.bootstrap`. https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 2, sections "Random Sampling and Sample Bias", "Selection Bias" and "Size versus Quality: When Does Size Matter?".
+- Lohr, S. L. (2021). *Sampling: Design and Analysis* (3rd ed.). CRC Press. (Stratified sampling, allocation and weighting.)

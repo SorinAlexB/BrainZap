@@ -65,6 +65,8 @@ parts:
       - [14-information-theory, "Information theory: entropy, cross-entropy, KL", C]
       - [15-causal-inference, "Causal inference", D]
       - [16-exponential-family-and-conjugacy, "The exponential family, sufficient statistics, and conjugate priors", D]
+      - [17-anova-and-count-tests, "Comparing many groups: ANOVA, chi-square by simulation, and Fisher's exact test", D]
+      - [18-regression-diagnostics, "Regression diagnostics: outliers, leverage, influence, and residual plots", D]
   - id: "04-roots-of-ai"
     title: "Roots of AI"
     chapters:
@@ -89,6 +91,7 @@ parts:
       - [07-file-formats-and-pipelines, "File formats and data pipelines", D]
       - [08-big-data-tools, "Big data tools: DuckDB and Spark", D]
       - [09-data-quality-and-labeling, "Data quality and labeling", D]
+      - [10-density-and-multivariable-plots, "Densities and plots for many points and many variables", D]
   - id: "06-classical-ml"
     title: "Classical machine learning"
     chapters:
@@ -113,6 +116,8 @@ parts:
       - [19-time-series-forecasting, "Time series forecasting", D]
       - [20-interpretability, "Interpretability: feature importance and SHAP", C]
       - [21-capstone-tabular-project, "Capstone: an end-to-end tabular ML project", C]
+      - [22-splines-and-gams, "Polynomial regression, splines, and generalized additive models", D]
+      - [23-discriminant-analysis, "Linear and quadratic discriminant analysis", D]
   - id: "07-statistical-learning-theory"
     title: "Statistical learning theory and probabilistic models"
     chapters:

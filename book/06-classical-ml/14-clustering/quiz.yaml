@@ -28,6 +28,14 @@ quiz:
     choices: ["It is well clustered", "It is noise", "It is nearer another cluster than its own", "The clustering has too many clusters"]
     answer: 2
     why: "s = (b - a)/max(a, b) is negative exactly when a > b: the mean distance to its own cluster exceeds the mean distance to the nearest other cluster."
+  - q: "k-means ran on standardized features. How do you report the cluster centres to a business reader?"
+    choices: ["Apply the scaler's inverse transform to the centres, so they are in original units", "Report the standardized centres directly, since they are exact", "Divide each centre by the cluster size", "Re-run k-means on the raw data and hope the clusters match"]
+    answer: 0
+    why: "The centres live in standard-deviation units; mapping them back through the scaler gives values in dollars, years and so on, and for k-means they equal the raw per-cluster means."
+  - q: "Why can k-means not be run directly on a Gower distance matrix?"
+    choices: ["Gower distances can be negative", "It needs coordinates to average into centres, and a distance matrix has none", "Gower distance only works with two clusters", "k-means requires categorical features only"]
+    answer: 1
+    why: "k-means recomputes each centre as the mean of its members' coordinates; a precomputed matrix gives only pairwise distances, so use hierarchical clustering, DBSCAN or k-medoids instead."
 cards:
   - front: "k-means objective (inertia)"
     back: "J = sum_i ||x_i - mu_c(i)||^2, the within-cluster sum of squared distances."
@@ -43,3 +51,7 @@ cards:
     back: "Merge the pair of clusters whose union least increases the total within-cluster sum of squares; gives compact, k-means-like clusters."
   - front: "Adjusted Rand index"
     back: "Agreement between two partitions, invariant to label names: 1 = identical, about 0 = random."
+  - front: "Gower's distance"
+    back: "Mean over features of |xi - xj| / range (numeric) or 0/1 mismatch (categorical), optionally weighted; values in [0, 1]. Works with any distance-matrix clusterer."
+  - front: "Tiny cluster warning"
+    back: "A cluster with 1-2% of the rows is often outliers that took a whole k-means centre; check sizes before naming clusters."

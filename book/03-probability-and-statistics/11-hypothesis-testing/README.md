@@ -267,6 +267,58 @@ d=0.5, n=150: formula power 0.991, simulated 0.990
 
 The normal formula slightly overstates power at small n because it ignores the t distribution's heavier tails. With 20 users per group, a medium effect is detected only about one time in three.
 
+
+
+### Step 8: exhaustive and bootstrap permutation tests
+
+Random shuffling estimates a p-value by Monte Carlo. When the groups are small, you can skip the randomness and list every relabeling. Split 10 pooled values into a group of 5 and a group of 5: there are C(10, 5) = 252 ways. Compute the difference in means for each; the **exact permutation p-value** is the share of those 252 differences at least as extreme as the observed one. It has no Monte Carlo error, and it keeps the false-positive rate at or below α for any data, because under H₀ every relabeling is equally likely. (Since the p-value takes only the discrete values k/252, the achievable level is a little under α, never over.) The number of relabelings explodes (C(40, 20) is about 1.4 × 10¹¹), which is why larger groups use random shuffles, a random sample of that same list; as B grows they converge to the exact answer.
+
+The **bootstrap variant** differs in what it imagines. Shuffling re-deals the same 10 values and so models only the *random assignment* of subjects to groups. The pooled bootstrap draws both groups *with replacement* from the pooled values, which also models sampling subjects from a population in which the groups do not differ. It is not restricted to the 10 observed splits and can repeat a value, so its p-value is close to the shuffle p-value but not equal to it.
+
+```python
+from scipy import stats
+
+from exact_permutation import (bootstrap_permutation_test, exact_permutation_null,
+                               exact_permutation_test, n_relabelings)
+from hypothesis_tests import permutation_test as shuffle_test
+
+tiny_a = np.array([8.1, 9.4, 7.7, 10.2, 9.9])
+tiny_b = np.array([6.9, 7.5, 8.0, 6.1, 7.2])
+diff_obs, p_exact = exact_permutation_test(tiny_a, tiny_b)
+null_diffs = exact_permutation_null(tiny_a, tiny_b)
+print(f"relabelings: {n_relabelings(5, 5)} (enumerated {null_diffs.size}); observed difference {diff_obs:.2f}")
+print(f"relabelings at least as extreme: {int(np.sum(np.abs(null_diffs) >= abs(diff_obs) - 1e-12))};  exact p = {p_exact:.4f}")
+for n_shuf in (100, 1000, 20_000):
+    print(f"random shuffles B = {n_shuf:>6}: p = {shuffle_test(tiny_a, tiny_b, n_perm=n_shuf)[1]:.4f}")
+print(f"pooled bootstrap, B = 20000: p = {bootstrap_permutation_test(tiny_a, tiny_b, 20_000, seed=1)[1]:.4f}")
+
+ref = stats.permutation_test((tiny_a, tiny_b), lambda u, v: u.mean() - v.mean(), permutation_type="independent",
+                             n_resamples=np.inf, alternative="two-sided")
+print(f"scipy permutation_test(n_resamples=inf): p = {ref.pvalue:.4f}")
+
+rng_x = np.random.default_rng(0)
+null_p = np.array([exact_permutation_test(rng_x.normal(size=5), rng_x.normal(size=5))[1] for _ in range(1000)])
+attained = np.sum(np.arange(1, 253) / 252 <= 0.05) / 252
+print(f"largest attainable level <= 0.05: {int(np.floor(0.05 * 252))}/252 = {attained:.4f}")
+print(f"under H0, simulated share of exact p <= 0.05: {np.mean(null_p <= 0.05):.3f} (SE about 0.007)")
+```
+
+Expected output:
+
+```text
+relabelings: 252 (enumerated 252); observed difference 1.92
+relabelings at least as extreme: 4;  exact p = 0.0159
+random shuffles B =    100: p = 0.0297
+random shuffles B =   1000: p = 0.0150
+random shuffles B =  20000: p = 0.0154
+pooled bootstrap, B = 20000: p = 0.0164
+scipy permutation_test(n_resamples=inf): p = 0.0159
+largest attainable level <= 0.05: 12/252 = 0.0476
+under H0, simulated share of exact p <= 0.05: 0.054 (SE about 0.007)
+```
+
+The exact p of 0.0159 is 4 of 252 splits. The shuffle p wobbles at B = 100 and settles near it by B = 20,000, and `scipy.stats.permutation_test` with `n_resamples=np.inf` reproduces the exact value. The last two lines show the level control: at most 12 of the 252 relabelings can be called significant at α = 0.05, an attained level of 4.76%, and the simulated rejection rate agrees within its simulation error.
+
 ## Use it
 
 SciPy and statsmodels implement all of this. Our numbers should match.
@@ -325,6 +377,7 @@ SciPy's permutation p (0.050) is a little higher than ours (0.048) for two reaso
 - t-tests: one-sample, paired (one-sample on differences), Welch (default for two groups). Chi-square: Σ(O − E)²/E with df (r − 1)(c − 1). Permutation: shuffle labels, p = (b + 1)/(B + 1).
 - Many tests: Bonferroni (p ≤ α/m) controls the chance of any false positive; Benjamini–Hochberg controls the expected share of false discoveries and keeps far more power.
 - Power depends on effect size, n, α; n per group ≈ 2(z₁₋α/₂ + z_power)²/d², about 64 for d = 0.5 at 80% power.
+- For small groups enumerate all C(n, k) relabelings for an exact p-value (never above α, no Monte Carlo error); random shuffles approximate it. The pooled-bootstrap variant resamples both groups with replacement, so it also models the sampling of subjects.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -338,3 +391,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Welch, B. L. (1947). The generalization of "Student's" problem when several different population variances are involved. *Biometrika*, 34(1–2), 28–35. https://doi.org/10.1093/biomet/34.1-2.28
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists*, 1st ed. O'Reilly. Chapter 3, "Statistical Experiments and Significance Testing" (permutation tests, t-tests, multiple testing, chi-square test, power and sample size).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 13, "Multiple Testing". https://www.statlearning.com
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 3, section "Exhaustive and Bootstrap Permutation Test".

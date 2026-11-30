@@ -28,6 +28,18 @@ quiz:
     choices: ["Standardizing a and b", "Target encoding a and b separately", "Collecting much more data", "A feature cross: one-hot of the pair (a, b)"]
     answer: 3
     why: "XOR is not linearly separable in a and b. The cross creates one column per (a, b) pair, which makes it trivially separable."
+  - q: "You refit a regression with a different baseline level for a factor. What changes?"
+    choices: ["The fitted values and the R-squared", "Nothing at all", "The coefficients and their p-values, but not the fitted values", "Only the intercept"]
+    answer: 2
+    why: "The columns span the same space whatever the baseline, so predictions and R-squared are identical. Each coefficient now measures the difference from the new baseline, so the coefficients, their standard errors and p-values all change."
+  - q: "With sum (deviation) coding, what does the intercept estimate when the group sizes are unequal?"
+    choices: ["The mean of the baseline level", "The unweighted average of the level means", "The overall mean of all rows", "Zero, by construction"]
+    answer: 1
+    why: "Each coefficient is a deviation of a level mean from the average of the level means, and the deviations sum to zero, so the intercept is that unweighted average. It equals the overall row mean only for balanced groups."
+  - q: "A postcode column has 500 levels and about 4 rows each. Which approach respects cross-validation?"
+    choices: ["Group postcodes by median residual using all the data, then cross-validate the grouped model", "Group postcodes by median residual using only each training fold, then apply the map to the test fold", "One-hot encode all 500 levels, since more columns never hurt a linear model", "Drop postcodes that appear fewer than 5 times and keep the rest"]
+    answer: 1
+    why: "The grouping uses the outcome, so computing it on all rows lets test-fold information leak into the features and flatters the score. Doing it per training fold keeps the test fold unseen."
 cards:
   - front: "The fit/transform contract"
     back: "fit learns parameters from training rows only; transform applies them unchanged to any rows. Breaking it leaks test information."
@@ -43,3 +55,9 @@ cards:
     back: "t -> (sin(2 pi t / P), cos(2 pi t / P)): places periodic values on the unit circle so the ends of the cycle are neighbors."
   - front: "Dummy variable trap"
     back: "k one-hot columns sum to 1, duplicating the intercept of an unregularized linear model; drop one column or regularize."
+  - front: "Treatment (reference) coding"
+    back: "Indicator per non-baseline level; intercept = baseline mean, coefficients = level mean minus baseline mean. Changing the baseline changes coefficients, not predictions."
+  - front: "Sum (deviation) coding"
+    back: "Columns +1 for the level, -1 for the last level; coefficients are deviations from the average of the level means (the intercept)."
+  - front: "Consolidating a factor with many levels"
+    back: "Fit without the factor, take the median residual per level, cut the levels into about 5 quantile groups by it, refit with the group as the factor (inside each training fold)."

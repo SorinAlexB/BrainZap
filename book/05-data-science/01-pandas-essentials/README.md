@@ -66,6 +66,16 @@ This book pins pandas 3.1. Two defaults changed in pandas 3.0 and both matter fo
 2. **Text columns get the `str` dtype**, not `object`. It is a dedicated string type (`StringDtype`, stored with PyArrow when PyArrow is installed) that only holds strings and uses `NaN` for missing values. Code that tests `dtype == object` to find text columns no longer finds them; use `pd.api.types.is_string_dtype`.
 
 A smaller change you will see below: `read_csv(..., parse_dates=...)` and `pd.to_datetime` on strings now produce `datetime64[us]` (microsecond resolution) instead of always `datetime64[ns]`.
+### Beyond rectangular data
+
+A DataFrame is a rectangle: one row per thing, one column per attribute. Not all data arrives that way. Three common shapes, and how each is usually flattened into a table before modelling:
+
+- **Time series** are values indexed by time, where order matters and neighbours are related. The natural container is a Series or DataFrame with a `DatetimeIndex`, so slicing by date, resampling (hourly to daily) and shifting all work on labels. To feed a model, each row becomes one time step with columns built from the past: lagged values, rolling means, calendar fields ([6.19](../../06-classical-ml/19-time-series-forecasting/README.md)).
+- **Graphs** are nodes connected by edges (a social network, a road map, a table of who bought what). Store them as an *edge table* with one row per edge (`source`, `target`, optionally a weight) plus a *node table* with one row per node. Tabular models then use node-level features such as degree, a PageRank score or an average of the neighbours' attributes ([1.4](../../01-cs-foundations/04-graphs-and-search/README.md); graph neural networks learn those features instead, [9.12](../../09-architectures/12-graph-neural-networks/README.md)).
+- **Spatial data** has two views. In the *object* view each thing (a store, a road, a city boundary) is a row with coordinates or a shape. In the *field* view a quantity is defined everywhere, stored as a grid of values (a raster: satellite pixels, elevation, rainfall). Flatten objects into columns of coordinates and derived distances (to the nearest competitor, to the city centre); flatten fields by sampling the grid at each object's location, or by treating each cell as a row with its row, column and neighbouring values.
+
+The common move is to decide what one row means, then compute from the structured data whatever the model needs as columns. Doing it with care also avoids leakage: for a time series, every feature must use only information from before the row's own time.
+
 
 ## Build it
 
@@ -384,6 +394,7 @@ str False True
 - `groupby(...).agg(...)` is split-apply-combine; `merge` is an SQL join implemented with a hash table, and its row count multiplies on duplicate keys.
 - `melt` makes tables long, `pivot_table` makes them wide; long (tidy) is what most tools expect.
 - pandas 3: copy-on-write is always on (assign with one `.loc` call), and text columns have the `str` dtype.
+- Time series, graphs and spatial data are not rectangles. Decide what one row is, then flatten: lags and rolling windows for time, edge and node tables with degree-style features for graphs, coordinates and distances (object view) or sampled grid values (field view) for space.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -395,3 +406,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Wickham, H. (2014). Tidy data. *Journal of Statistical Software*, 59(10), 1–23. https://doi.org/10.18637/jss.v059.i10
 - pandas development team. Copy-on-Write (CoW) and Migration guide for the new string data type, pandas 3 documentation. https://pandas.pydata.org/docs/user_guide/copy_on_write.html and https://pandas.pydata.org/docs/user_guide/migration-3-strings.html
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 2, "End-to-End Machine Learning Project" (loading and inspecting data with pandas).
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 1, section "Nonrectangular Data Structures".

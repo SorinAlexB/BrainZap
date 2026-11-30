@@ -28,6 +28,22 @@ quiz:
     choices: ["Exploring a smaller split is faster", "Choices made after seeing test data leak into the model", "The test split usually has no labels", "pandas cannot read two splits at once"]
     answer: 1
     why: "Every decision informed by the test set (feature choice, outlier removal) fits the test set a little, so it no longer measures performance on unseen data."
+  - q: "A pandas column of ratings low/medium/high is sorted without a categorical dtype. What order do you get?"
+    choices: ["low, medium, high, as in the data", "Alphabetical: high, low, medium", "Reverse alphabetical: medium, low, high", "By frequency, most common first"]
+    answer: 1
+    why: "Plain text columns sort alphabetically. An ordered CategoricalDtype with categories [low, medium, high] makes sorting, min, max and comparisons follow the intended order."
+  - q: "Three regions have murder rates 4.1, 5.0 and 6.2 per 100,000, with populations 8 million, 1 million and 0.5 million. How is the national rate computed?"
+    choices: ["The plain mean of the three rates, 5.1", "The median of the three rates, 5.0", "The mean of the rates weighted by population, about 4.4", "The rate of the largest region, 4.1"]
+    answer: 2
+    why: "The national rate is total events over total population, which equals the population-weighted average of the regional rates. The plain mean treats a tiny region like a huge one."
+  - q: "For normally distributed data, the median absolute deviation (MAD) is about what multiple of the standard deviation, and how is it rescaled to estimate sigma?"
+    choices: ["0.674; multiply by 1.4826", "1.000; no rescaling is needed", "0.798; multiply by 1.2533", "2.000; divide by 2"]
+    answer: 0
+    why: "The median of |Z| for a standard normal is 0.6745, so MAD = 0.6745 sigma and 1/0.6745 = 1.4826 rescales it. The mean absolute deviation is the one that is 0.798 sigma."
+  - q: "You compute 200 pairwise correlations among unrelated columns with n = 30 rows each. Roughly how many will exceed 0.36 in absolute size by chance?"
+    choices: ["None, since the columns are unrelated", "About 1", "About 10", "About 100"]
+    answer: 2
+    why: "At n = 30 the 95th percentile of |r| for independent data is about 0.36, so 5% of 200 is about 10. Scanning many pairs finds spurious correlations."
 cards:
   - front: "Robust statistics of location and spread"
     back: "Median and trimmed mean (location); IQR and MAD (spread). A few extreme values barely move them."
@@ -43,3 +59,13 @@ cards:
     back: "A comparison that holds in every subgroup reverses when subgroups are pooled, because a third variable drives both group membership and outcome."
   - front: "Anscombe's quartet"
     back: "Four datasets (Anscombe 1973) with the same means, variances, correlation and regression line but completely different scatter plots."
+  - front: "Normal data: ratios of spread measures to sigma"
+    back: "Standard deviation 1, mean absolute deviation 0.798 (sqrt(2/pi)), MAD 0.674; 1.4826 x MAD estimates sigma."
+  - front: "Weighted median"
+    back: "The value with half the total weight on each side; equals the ordinary median of the data with each row repeated by its weight."
+  - front: "Kendall's tau (no ties)"
+    back: "(concordant pairs - discordant pairs) / C(n, 2)."
+  - front: "pd.cut versus pd.qcut"
+    back: "cut: bins of equal width; qcut: bins of equal count with edges at quantiles. Keep empty bins in a frequency table."
+  - front: "Ordered pandas categorical"
+    back: "CategoricalDtype(categories, ordered=True): sort, min/max and comparisons follow the order; .cat.codes are positions; unseen values become NaN."

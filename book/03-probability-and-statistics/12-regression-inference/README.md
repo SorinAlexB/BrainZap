@@ -229,6 +229,233 @@ fitted progression 152.1
 
 The model pins down the *average* progression of average patients to within about ±5, yet it cannot predict an individual better than ±107. Both are honest; they answer different questions.
 
+
+
+### Step 6: choosing columns with AIC, BIC and Cp
+
+R² and the residual sum of squares can only improve when a column is added, even a column of noise, so they cannot choose between models of different size. **Occam's razor** says to prefer the simpler model unless the extra terms earn their keep. An *information criterion* turns that into arithmetic: a fit term plus a penalty per parameter. For a Gaussian linear model with n rows and p parameters (the intercept counts), RSS the residual sum of squares, and σ̂²_full the error variance of the model with every candidate column:
+
+```text
+AIC  = n ln(RSS/n) + 2p                        (Akaike)
+AICc = AIC + 2p(p + 1)/(n − p − 1)             (small-sample correction)
+BIC  = n ln(RSS/n) + p ln n                    (Schwarz)
+Cp   = RSS/σ̂²_full − n + 2p                    (Mallows)
+```
+
+Lower is better. These are the Gaussian log-likelihood versions with constants removed: statsmodels reports the full −2 log L + 2p, which is ours plus the constant n(ln 2π + 1), identical for every model on the same data, so rankings agree. BIC charges ln n per parameter, which exceeds AIC's 2 once n ≥ 8, so BIC picks smaller models. Cp has the same job as AIC: for a model without bias Cp is about p, and ranking by Cp matches ranking by AIC when σ² is known. AICc matters when p is not small relative to n.
+
+With p candidate columns there are 2ᵖ models. **All-subsets** search tries them all, which is feasible only for a dozen columns or so. **Stepwise** search is greedy: *forward* starts empty and adds the column that most improves the criterion, *backward* starts full and drops the least useful, and *both-way* allows either move. It is fast but can miss the best subset.
+
+```python
+from itertools import combinations
+
+import statsmodels.api as sm
+
+from model_selection_ols import (aic_ols, aicc_ols, all_subsets, backward_stepwise, bic_ols, cp_ols,
+                                 forward_stepwise)
+
+rng_ms = np.random.default_rng(1)
+X_ms = rng_ms.normal(size=(200, 10))
+y_ms = 1.0 + 3.0 * X_ms[:, 0] - 2.0 * X_ms[:, 3] + 1.5 * X_ms[:, 7] + rng_ms.normal(0, 1, 200)   # 3 real columns, 7 noise
+n_ms = len(y_ms)
+full_fit = sm.OLS(y_ms, sm.add_constant(X_ms)).fit()
+sigma2_full = full_fit.ssr / full_fit.df_resid
+
+print(f"{'size':>4} {'best columns':<26} {'R^2':>6} {'AIC':>8} {'AICc':>8} {'BIC':>8} {'Cp':>7}")
+for size in range(0, 7):
+    best_cols, best_rss = (), np.sum((y_ms - y_ms.mean()) ** 2)
+    for cols in combinations(range(10), size):
+        A = sm.add_constant(X_ms[:, list(cols)]) if cols else np.ones((n_ms, 1))
+        rss = sm.OLS(y_ms, A).fit().ssr
+        if rss < best_rss - 1e-12 or not cols:
+            best_cols, best_rss = cols, rss
+    p_ms = size + 1
+    r2 = 1 - best_rss / np.sum((y_ms - y_ms.mean()) ** 2)
+    print(f"{size:>4} {str(list(best_cols)):<26} {r2:6.4f} {aic_ols(best_rss, n_ms, p_ms):8.2f} {aicc_ols(best_rss, n_ms, p_ms):8.2f} "
+          f"{bic_ols(best_rss, n_ms, p_ms):8.2f} {cp_ols(best_rss, n_ms, p_ms, sigma2_full):7.2f}")
+
+sm3 = sm.OLS(y_ms, sm.add_constant(X_ms[:, [0, 3, 7]])).fit()
+const_ms = n_ms * np.log(2 * np.pi) + n_ms
+print("statsmodels AIC minus ours:", round(sm3.aic - aic_ols(sm3.ssr, n_ms, 4), 6), "  n(ln 2pi + 1) =", round(const_ms, 6))
+
+print("forward by BIC :", sorted(forward_stepwise(X_ms, y_ms, "bic")[0]))
+print("backward by BIC:", backward_stepwise(X_ms, y_ms, "bic"))
+best_sub, best_score, tried = all_subsets(X_ms, y_ms, "bic")
+print(f"all subsets by BIC: {best_sub}  ({tried} models tried)")
+print("forward by AIC :", sorted(forward_stepwise(X_ms, y_ms, "aic")[0]), "  (AIC penalises less)")
+```
+
+Expected output:
+
+```text
+size best columns                  R^2      AIC     AICc      BIC      Cp
+   0 []                         0.0000   582.64   582.66   585.94 3514.93
+   1 [0]                        0.5680   416.75   416.82   423.35 1407.86
+   2 [0, 3]                     0.8256   237.38   237.50   247.27  453.61
+   3 [0, 3, 7]                  0.9474    -0.36    -0.16    12.83    3.31
+   4 [0, 1, 3, 7]               0.9479    -0.16     0.15    16.33    3.56
+   5 [0, 2, 3, 4, 7]            0.9483     0.25     0.69    20.04    4.03
+   6 [0, 1, 2, 3, 4, 7]         0.9487     0.79     1.38    23.88    4.64
+statsmodels AIC minus ours: 567.575413   n(ln 2pi + 1) = 567.575413
+forward by BIC : [0, 3, 7]
+backward by BIC: [0, 3, 7]
+all subsets by BIC: [0, 3, 7]  (1024 models tried)
+forward by AIC : [0, 3, 7]   (AIC penalises less)
+```
+
+R² rises with every column (the R² column keeps growing after size 3), while AIC, AICc and BIC bottom out at the three real columns. The pasted difference equals n(ln 2π + 1), as promised. The greedy search and the exhaustive search agree here because the signal is clean.
+
+Stepwise methods hide a trap: the final model's p-values and intervals are computed as if you had chosen the columns before seeing the data, which makes them too optimistic. A demonstration on pure noise:
+
+```python
+rng_noise = np.random.default_rng(3)
+X_noise = rng_noise.normal(size=(100, 20))
+y_noise = rng_noise.normal(size=100)                       # y has nothing to do with X
+picked = forward_stepwise(X_noise, y_noise, "aic")[0]
+noise_fit = sm.OLS(y_noise, sm.add_constant(X_noise[:, picked])).fit()
+print("columns kept by forward AIC on pure noise:", sorted(picked))
+print("their p-values:", np.round(noise_fit.pvalues[1:], 3), " F-test p =", round(float(noise_fit.f_pvalue), 4))
+```
+
+Expected output:
+
+```text
+columns kept by forward AIC on pure noise: [4, 6, 9, 10, 16, 17]
+their p-values: [0.002 0.105 0.133 0.069 0.093 0.131]  F-test p = 0.0018
+```
+
+One column looks highly significant and the overall F-test rejects at 0.2%, although nothing is there. The p-values do not account for the 20 columns that were searched. Safer routes: judge candidate sets by out-of-sample error with cross-validation ([6.7](../../06-classical-ml/07-cross-validation-and-tuning/README.md)), shrink instead of select with the lasso ([6.4](../../06-classical-ml/04-regularization/README.md)), or hold out data for inference after selection.
+
+### Step 7: interactions and main effects
+
+A **main effect** is the relation of one predictor to the response averaged over the others. An **interaction** says the effect of one predictor depends on the value of another. With two numeric predictors:
+
+```text
+y = β₀ + β₁x₁ + β₂x₂ + β₁₂ x₁x₂ + ε
+```
+
+The slope of x₁ is β₁ + β₁₂x₂, a different value at every x₂. So β₁ alone is the slope of x₁ *when x₂ = 0*, which may be a value that never occurs in the data. **Centering** the predictors (subtracting their means) moves the "zero" to the typical case: β₁ becomes the slope of x₁ at average x₂, and β₁ and β₂ change while the interaction coefficient β₁₂ does not. With a factor g (say, a plan type), `x * C(g)` gives each level its own slope: the slope of x is a baseline slope plus an interaction term for each non-baseline level. The **hierarchy principle** says to keep both main effects whenever their interaction is in the model: dropping a main effect forces its slope to be exactly zero where the other predictor is zero, an arbitrary constraint that changes under centering.
+
+```python
+import statsmodels.formula.api as smf
+import pandas as pd
+
+from interaction_ols import factor_by_numeric_design, group_slopes, interaction_design
+
+rng_i = np.random.default_rng(0)
+a1, a2 = rng_i.normal(2, 1, 4000), rng_i.normal(-1, 1, 4000)
+b_i = 1 + 2 * a1 + 3 * a2 + 1.5 * a1 * a2 + rng_i.normal(0, 1, 4000)
+raw_i = ols(interaction_design(a1, a2), b_i).coef
+cen_i = ols(interaction_design(a1, a2, center=True), b_i).coef
+print("raw      [b0, b1, b2, b12]:", np.round(raw_i, 3))
+print("centered [b0, b1, b2, b12]:", np.round(cen_i, 3))
+print(f"b1 centred = b1 + b12 * mean(x2) = {raw_i[1] + raw_i[3] * a2.mean():.3f}")
+
+g_i = rng_i.choice(["basic", "plus", "pro"], 900)
+x_i = rng_i.normal(size=900)
+true_slope = {"basic": 1.0, "plus": 2.5, "pro": -0.5}
+y_i = np.array([true_slope[k] for k in g_i]) * x_i + rng_i.normal(0, 0.5, 900)
+D_i, names_i = factor_by_numeric_design(x_i, g_i)
+slopes_i = group_slopes(ols(D_i, y_i).coef, names_i)
+print("slopes from the interaction model:", {k: round(v, 4) for k, v in slopes_i.items()})
+print("slopes from separate fits:        ", {k: round(float(np.polyfit(x_i[g_i == k], y_i[g_i == k], 1)[0]), 4) for k in ["basic", "plus", "pro"]})
+print(smf.ols("y ~ x * C(g)", pd.DataFrame({"x": x_i, "g": g_i, "y": y_i})).fit().params.round(3).to_dict())
+```
+
+Expected output:
+
+```text
+raw      [b0, b1, b2, b12]: [1.03  1.995 2.988 1.509]
+centered [b0, b1, b2, b12]: [-0.896  0.511  5.984  1.509]
+b1 centred = b1 + b12 * mean(x2) = 0.511
+slopes from the interaction model: {'baseline': 1.0013, 'plus': 2.5203, 'pro': -0.5248}
+slopes from separate fits:         {'basic': 1.0013, 'plus': 2.5203, 'pro': -0.5248}
+{'Intercept': 0.007, 'C(g)[T.plus]': 0.014, 'C(g)[T.pro]': 0.006, 'x': 1.001, 'x:C(g)[T.plus]': 1.519, 'x:C(g)[T.pro]': -1.526}
+```
+
+The interaction coefficient is the same, 1.5-ish, in both fits; only β₁ and β₂ move, as predicted. The baseline level here is the alphabetically first, "basic" (treatment coding, [5.5](../../05-data-science/05-feature-engineering/README.md)), so the baseline slope is its own and each other level's slope is baseline plus the interaction term. The per-group slopes equal separate regressions exactly, but the joint model shares one noise variance across groups and lets you test whether the slopes differ.
+
+### Step 8: bootstrap intervals, and the danger of extrapolation
+
+The t-intervals of Step 1 and Step 5 lean on normal errors with constant variance. The **case-resampling bootstrap** ([3.8](../08-sampling-and-bootstrap/README.md)) needs neither: draw rows with replacement, refit, and read the interval from the percentiles of the refitted coefficients. A **bootstrap prediction interval** needs two sources of uncertainty. In each round, resample the rows and refit (that captures uncertainty in the coefficients), predict at the new point, then add one residual drawn at random from the original fit (that captures the noise in a single new observation). The percentiles of those simulated outcomes are the interval. When the noise level changes with x, drawing the residual only from observations near the new point (the `local` variant) respects that.
+
+```python
+from regression_bootstrap import (bootstrap_coef_ci, bootstrap_prediction_interval,
+                                  bootstrap_prediction_interval_local)
+from regression_inference import mean_and_prediction_interval
+
+def line_data(seed, n=100, hetero=False):
+    r = np.random.default_rng(seed)
+    xx = r.uniform(1, 10, n)
+    sd = 0.3 * xx if hetero else np.full(n, 1.5)
+    return xx, 2 + 1.5 * xx + r.normal(0, 1, n) * sd
+
+xb, yb = line_data(1, n=150)
+Xb = add_intercept(xb)
+res_b = ols(Xb, yb)
+_, lo_b, hi_b = bootstrap_coef_ci(Xb, yb, n_boot=2000, seed=0)
+print(f"slope: t-interval [{res_b.ci_low[1]:.3f}, {res_b.ci_high[1]:.3f}]   bootstrap [{lo_b[1]:.3f}, {hi_b[1]:.3f}]")
+x_at = np.array([1.0, 5.0])
+print("prediction interval at x=5, analytic :", np.round(mean_and_prediction_interval(res_b, x_at)[2], 2))
+print("prediction interval at x=5, bootstrap:", np.round(bootstrap_prediction_interval(Xb, yb, x_at, n_boot=3000, seed=0), 2))
+
+# coverage at x = 9 when the noise grows with x (sd = 0.3 x): true outcomes are simulated
+hits = {"analytic": 0, "bootstrap, pooled residuals": 0, "bootstrap, local residuals": 0}
+reps_c = 150
+for r_c in range(reps_c):
+    xh, yh = line_data(r_c, hetero=True)
+    Xh = add_intercept(xh)
+    x9 = np.array([1.0, 9.0])
+    y_new = 2 + 1.5 * 9.0 + np.random.default_rng(10_000 + r_c).normal() * 0.3 * 9.0
+    lo, hi = mean_and_prediction_interval(ols(Xh, yh), x9)[2]
+    hits["analytic"] += lo <= y_new <= hi
+    lo, hi = bootstrap_prediction_interval(Xh, yh, x9, n_boot=200, seed=r_c)
+    hits["bootstrap, pooled residuals"] += lo <= y_new <= hi
+    lo, hi = bootstrap_prediction_interval_local(Xh, yh, x9, k=20, n_boot=200, seed=r_c)
+    hits["bootstrap, local residuals"] += lo <= y_new <= hi
+for name, h in hits.items():
+    print(f"coverage of the nominal 95% interval at x=9 ({name}): {h / reps_c:.2f}")
+```
+
+Expected output:
+
+```text
+slope: t-interval [1.405, 1.594]   bootstrap [1.409, 1.581]
+prediction interval at x=5, analytic : [ 6.41 12.2 ]
+prediction interval at x=5, bootstrap: [ 6.42 12.41]
+coverage of the nominal 95% interval at x=9 (analytic): 0.83
+coverage of the nominal 95% interval at x=9 (bootstrap, pooled residuals): 0.84
+coverage of the nominal 95% interval at x=9 (bootstrap, local residuals): 0.92
+```
+
+With constant noise the analytic and bootstrap intervals agree closely. With noise that grows with x, any interval that uses one pooled noise level, whether analytic or bootstrap, is too narrow where the data are noisy and too wide where they are quiet; averaged over all x it still looks fine, which is why the check has to be done at a particular x. Local residuals bring the coverage much closer to 95%. (Coverage has a simulation error of about 0.02 at 150 repetitions.)
+
+**Extrapolation.** Every interval above assumes the fitted relation continues to hold, and it only speaks for x values like those in the data. Fit a line to data with x between 1 and 5 whose real curve is quadratic:
+
+```python
+rng_e = np.random.default_rng(0)
+xe = rng_e.uniform(1, 5, 40)
+ye = xe ** 2 + rng_e.normal(0, 1, 40)               # the truth is x squared
+res_e = ols(add_intercept(xe), ye)
+for x_new, truth in [(3.0, 9.0), (0.0, 0.0), (20.0, 400.0)]:
+    fit_e, _, pi_e = mean_and_prediction_interval(res_e, np.array([1.0, x_new]))
+    print(f"x = {x_new:>4}: prediction {fit_e:8.2f}, 95% PI [{pi_e[0]:8.2f}, {pi_e[1]:8.2f}], truth {truth:6.1f}")
+```
+
+Expected output:
+
+```text
+x =  3.0: prediction    10.77, 95% PI [    7.00,    14.54], truth    9.0
+x =  0.0: prediction    -7.27, 95% PI [  -11.34,    -3.19], truth    0.0
+x = 20.0: prediction   112.98, 95% PI [  103.91,   122.05], truth  400.0
+```
+
+Inside the data the interval covers the truth. At x = 0 the model says the value is negative, an impossible number for a squared quantity, and at x = 20 it is off by a factor of more than three. The interval at x = 20 is only about 18 units wide: its growth with distance from the data is far smaller than the model's real error, because the interval cannot know the line is wrong. Report predictions only inside the range of the training data, and say so when you cannot.
+
+### Aside: prediction versus explanation
+
+The same regression serves two goals that need different habits. In **explanatory** modelling the coefficient is the product: you want an unbiased estimate of one variable's effect, which depends on including the right confounders and on causal assumptions ([3.15](../15-causal-inference/README.md)), and you accept some prediction error to get it. In **predictive** modelling the output is a new y, and the only test is out-of-sample error ([6.7](../../06-classical-ml/07-cross-validation-and-tuning/README.md)): collinear or proxy columns that wreck the interpretation of any single coefficient (Step 4) can still improve the predictions. Pick the goal first, because it decides how to select variables, whether to trust a coefficient, and which metric to report ([Shmueli 2010](#references)).
+
 ## Use it
 
 statsmodels produces the same numbers, plus a printed summary table.
@@ -284,6 +511,10 @@ For a formula interface with named columns, `statsmodels.formula.api.ols("target
 - R² = 1 − RSS/TSS; the F-test checks all slopes at once; with one predictor F = t².
 - Heteroscedasticity breaks classical standard errors; sandwich (HC) standard errors fix them. Collinearity inflates variances by VIF = 1/(1 − Rⱼ²).
 - A prediction interval for one new y adds σ² to the mean's variance and never shrinks below the noise.
+- AIC = n ln(RSS/n) + 2p, BIC = n ln(RSS/n) + p ln n, Cp = RSS/σ̂²_full − n + 2p choose among models of different size where R² cannot; all-subsets tries 2ᵖ models, forward/backward stepwise are greedy, and p-values after stepwise are too optimistic.
+- An interaction β₁₂x₁x₂ makes the slope of x₁ depend on x₂; β₁ is the slope at x₂ = 0, centering changes the main effects but not β₁₂, and main effects stay when the interaction is in the model.
+- Bootstrap intervals (resample rows and refit; add a random residual for prediction) need no normality; do not extrapolate beyond the x range of the data, since the intervals do not warn you.
+- Explanation wants unbiased interpretable coefficients; prediction wants low out-of-sample error.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -295,3 +526,8 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 3.1–3.3 (standard errors, t-statistics, F-statistic, collinearity and VIF) and the statsmodels lab in Section 3.6. https://www.statlearning.com
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists*, 1st ed. O'Reilly. Chapter 4, "Regression and Prediction" (confidence and prediction intervals, multicollinearity, heteroskedasticity).
 - Seabold, S., Perktold, J. (2010). Statsmodels: econometric and statistical modeling with Python. *Proceedings of the 9th Python in Science Conference*, 92–96. https://doi.org/10.25080/Majora-92bf1922-011
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 4, sections "Model Selection and Stepwise Regression", "Interactions and Main Effects", "Confidence and Prediction Intervals", "The Dangers of Extrapolation" and "Prediction versus Explanation".
+- Akaike, H. (1974). A new look at the statistical model identification. *IEEE Transactions on Automatic Control*, 19(6), 716–723. https://doi.org/10.1109/TAC.1974.1100705
+- Schwarz, G. (1978). Estimating the dimension of a model. *Annals of Statistics*, 6(2), 461–464. https://doi.org/10.1214/aos/1176344136
+- Mallows, C. L. (1973). Some comments on Cp. *Technometrics*, 15(4), 661–675. https://doi.org/10.1080/00401706.1973.10489103
+- Shmueli, G. (2010). To explain or to predict? *Statistical Science*, 25(3), 289–310. https://doi.org/10.1214/10-STS330

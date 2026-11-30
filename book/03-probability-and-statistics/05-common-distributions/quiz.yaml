@@ -28,6 +28,18 @@ quiz:
     choices: ["Normal", "Beta", "Poisson", "Exponential"]
     answer: 1
     why: "The Beta family lives on (0, 1) and is flexible in shape; it is the conjugate prior for the Bernoulli and binomial (chapter 3.13)."
+  - q: "A fitted Weibull lifetime model has shape beta = 0.7. What does that say about the hazard rate as units age?"
+    choices: ["It rises with age, so parts wear out", "It stays constant, as for an exponential", "It falls with age: early failures dominate", "It rises, then falls, once past the scale eta"]
+    answer: 2
+    why: "The hazard is (beta/eta)(t/eta)^(beta-1), so the exponent beta - 1 is negative for beta < 1 and the hazard decreases (infant mortality). Beta > 1 is wear-out, beta = 1 is the memoryless exponential. The hazard never turns around for a Weibull."
+  - q: "On a normal QQ plot of standardised data, the points bend up on the right and down on the left, but are straight in the middle. What does this suggest?"
+    choices: ["The data are skewed to the right", "The tails are heavier than a normal's", "The data are already standard normal", "The variance is larger than 1"]
+    answer: 1
+    why: "An S-shape around a straight middle is the signature of long tails, such as a Student t. Skew gives a one-sided bow. A different variance changes the slope of the line, which standardising removes. Standardising never makes data normal."
+  - q: "A part has run 30 hours with no failure. Which statement gives the exact 95% upper bound on its failure rate, assuming a Poisson process?"
+    choices: ["About 3/30 = 0.1 per hour, from solving exp(-30 lambda) = 0.05", "Exactly 0 per hour, because nothing has failed yet", "1/30 per hour, the reciprocal of the exposure time", "About 1.96/30, from a normal approximation"]
+    answer: 0
+    why: "Rates above -ln(0.05)/T = 2.996/30 would make zero failures less than 5% likely, so they are rejected. Zero events give no evidence the rate is zero. A normal approximation is poor when the count is zero."
 cards:
   - front: "Binomial(n, p): mean and variance"
     back: "Mean np, variance np(1 - p)."
@@ -45,3 +57,11 @@ cards:
     back: "Z1 = sqrt(-2 ln U1) cos(2 pi U2), Z2 = sqrt(-2 ln U1) sin(2 pi U2): two independent N(0, 1)."
   - front: "Uniform(a, b): mean and variance"
     back: "Mean (a + b)/2, variance (b - a)^2 / 12."
+  - front: "Weibull(beta, eta): hazard rate"
+    back: "h(t) = (beta/eta)(t/eta)^(beta-1): rising for beta > 1, constant for beta = 1 (exponential), falling for beta < 1. 63.2% have failed by t = eta."
+  - front: "Sampling a Weibull by inverse CDF"
+    back: "T = eta * (-ln U)^(1/beta) with U uniform on (0, 1)."
+  - front: "Normal QQ plot"
+    back: "Sorted z-scores against normal quantiles at (i - 0.5)/n. A straight line means normal-like; an S-shape means heavy tails; a bow means skew."
+  - front: "Upper 95% bound on a Poisson rate after k events in exposure T"
+    back: "chi-square quantile(0.95; 2k + 2) / (2T). For k = 0 it is -ln(0.05)/T, about 3/T."

@@ -44,6 +44,10 @@ quiz:
     choices: ["σ² I", "σ² (AᵀA)⁻¹", "σ² AAᵀ", "σ² (AAᵀ)⁻¹"]
     answer: 1
     why: "A⁺ = (AᵀA)⁻¹Aᵀ, so A⁺(σ²I)(A⁺)ᵀ = σ²(AᵀA)⁻¹AᵀA(AᵀA)⁻¹ = σ²(AᵀA)⁻¹, the sampling covariance of least-squares coefficients."
+  - q: "A hospital runs a new checklist only on the 10 wards with the worst infection rates last year. Next year those wards improve. What is the cleanest conclusion?"
+    choices: ["The checklist works, since the improvement is large", "Part of the improvement is regression to the mean, so a control is needed", "The checklist harmed other wards", "Last year's rates were measured wrongly"]
+    answer: 1
+    why: "Wards chosen for extreme rates were chosen partly for bad luck, which does not repeat. Without comparable wards left untreated at random, the checklist effect cannot be separated from that fall-back."
 cards:
   - front: "Multivariate normal density"
     back: "(2 pi)^(-d/2) det(Sigma)^(-1/2) exp(-1/2 (x - mu)^T Sigma^{-1} (x - mu))."
@@ -67,3 +71,5 @@ cards:
     back: "Mean αμ₁+(1−α)μ₂; variance = average within-component variance + variance of the component means. The mixture is not Gaussian."
   - front: "Covariance of A⁺y when y has covariance σ²I"
     back: "σ²(AᵀA)⁻¹ for tall full-column-rank A."
+  - front: "Regression to the mean (skill plus luck)"
+    back: "A group selected for an extreme score is expected to move toward the population mean next time, by the factor rho = var(skill)/(var(skill) + var(luck)) of the way out."

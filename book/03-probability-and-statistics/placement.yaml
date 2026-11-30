@@ -1,5 +1,5 @@
 # Placement check for Part 3. Take it before reading the part. `answer` is the 0-based index.
-# 10 or more right: read the Summaries behind your misses, then take checkpoint.yaml. Fewer: read the part.
+# 12 or more right of 14: read the Summaries behind your misses, then take checkpoint.yaml. Fewer: read the part.
 quiz:
   - q: "A coin has an unknown P(heads) = p with a Beta(2, 8) prior. You flip it 20 times and see 7 heads. What is the posterior mean of p?"
     choices: ["0.35", "0.30", "0.20", "0.29"]
@@ -49,3 +49,11 @@ quiz:
     choices: ["0.05", "1", "5", "0"]
     answer: 2
     why: "Each true null is rejected with probability alpha = 0.05, so the expected count is 100 * 0.05 = 5. A valid test does not mean zero false positives. Chapter 3.11."
+  - q: "Three groups with 10 observations each are compared by one-way ANOVA. SS_between = 60 and SS_within = 270. What is F?"
+    choices: ["0.22", "2.00", "3.00", "6.00"]
+    answer: 2
+    why: "MS_between = 60/(3 - 1) = 30 and MS_within = 270/(30 - 3) = 10, so F = 3.0. Using the raw sums of squares (60/270) or forgetting the degrees of freedom gives the wrong values. Chapter 3.17."
+  - q: "In a linear regression with p = 3 parameters and n = 60 rows, the leverages h_ii add up to:"
+    choices: ["1", "n = 60", "p = 3", "p/n = 0.05"]
+    answer: 2
+    why: "H is a projection matrix, whose trace equals its rank p; the average leverage is p/n = 0.05. Chapter 3.18."

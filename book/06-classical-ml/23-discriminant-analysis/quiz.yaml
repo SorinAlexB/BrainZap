@@ -1,0 +1,43 @@
+# Self-check for chapter 6.23. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Two classes are Gaussian with the same covariance matrix. What shape is the Bayes-optimal decision boundary?"
+    choices: ["A circle or ellipse", "A hyperplane (a straight line in two dimensions)", "A parabola", "A set of axis-parallel steps"]
+    answer: 1
+    why: "With a shared covariance, the quadratic terms in the log posterior ratio cancel, leaving a function that is linear in x; the boundary is where it equals zero."
+  - q: "For the same two Gaussian classes, which direction do you project onto to maximize between-class over within-class variance?"
+    choices: ["The direction of largest total variance", "The difference of the class means with no transformation", "Any direction orthogonal to the first principal component", "The difference of the class means, transformed by the inverse within-class scatter"]
+    answer: 3
+    why: "Fisher's solution is w proportional to S_W^-1 (mu_1 - mu_0). It differs from the raw mean difference unless the within-class scatter is round, and it ignores total variance, unlike principal components."
+  - q: "How many discriminant directions can LDA produce for 5 classes and 20 features?"
+    choices: ["4", "20", "5", "19"]
+    answer: 0
+    why: "The between-class scatter matrix is built from K class means around the overall mean, so its rank is at most K - 1 = 4; only four directions carry class information."
+  - q: "Class 0 is a tight ball and class 1 a wide, elongated cloud around the same centre region. Which classifier suits it best?"
+    choices: ["LDA, which pools the covariances", "A model that uses only the class priors", "QDA, which can use a covariance for each class", "Gaussian naive Bayes with a shared variance"]
+    answer: 2
+    why: "The classes differ in shape, not just position, so the Bayes boundary is curved. LDA's pooled covariance cannot represent that; QDA's per-class covariances can."
+  - q: "With 15 features and 20 rows in each class, why is plain QDA a risky choice?"
+    choices: ["QDA cannot handle more than two classes", "QDA ignores the class priors", "QDA requires the features to be integers", "Each class covariance has 120 free numbers and is singular with 20 rows, so it needs shrinkage or fewer parameters"]
+    answer: 3
+    why: "A 15 x 15 covariance has 120 distinct entries and a sample covariance from 20 points has rank at most 19, so its inverse is unstable or does not exist; LDA pools the classes, and shrinkage or reg_param stabilizes the estimate."
+  - q: "How is Gaussian naive Bayes related to QDA?"
+    choices: ["It is QDA with identity covariance for all classes", "It is QDA with diagonal covariance matrices", "It is LDA with the priors removed", "It is QDA with the means fixed at zero"]
+    answer: 1
+    why: "Naive Bayes treats features as independent given the class, so each class covariance is diagonal; QDA allows full matrices, which capture correlation between features."
+  - q: "LDA and logistic regression are fitted on Gaussian classes with a shared covariance, with plenty of data. What do you expect?"
+    choices: ["LDA predicts a curved boundary and logistic regression a straight one", "Logistic regression's boundary is axis-parallel", "Nearly identical decision boundaries, since both give a linear log-odds", "Their predictions disagree on about half of the points"]
+    answer: 2
+    why: "Gaussian classes with equal covariance give log-odds linear in x, which is exactly the logistic model's form, so both estimate nearly the same hyperplane; they differ in how they estimate it."
+cards:
+  - front: "LDA discriminant score"
+    back: "delta_k(x) = x' S^-1 mu_k - 0.5 mu_k' S^-1 mu_k + log pi_k; posteriors are the softmax of the scores; the boundary between two classes is a hyperplane with normal S^-1 (mu_1 - mu_0)."
+  - front: "QDA discriminant score"
+    back: "delta_k(x) = -0.5 log|S_k| - 0.5 (x - mu_k)' S_k^-1 (x - mu_k) + log pi_k: quadratic in x, one covariance per class."
+  - front: "Fisher's criterion"
+    back: "Maximize w' S_B w / w' S_W w; the solution is w proportional to S_W^-1 (mu_1 - mu_0) for two classes, and the top K - 1 generalized eigenvectors of S_B v = lambda S_W v for K classes."
+  - front: "LDA versus QDA parameters"
+    back: "LDA: K p means + p(p+1)/2 covariance numbers. QDA: K p means + K p(p+1)/2. LDA is biased if covariances differ; QDA has high variance if data are scarce."
+  - front: "Gaussian naive Bayes versus QDA"
+    back: "Naive Bayes with Gaussian features is QDA with diagonal covariances: fewer parameters, biased if features are correlated."
+  - front: "LDA versus logistic regression"
+    back: "Same linear log-odds form when classes are Gaussian with a shared covariance; LDA is more efficient if the Gaussian assumption holds, logistic regression makes no assumption about x."

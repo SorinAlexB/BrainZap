@@ -245,6 +245,74 @@ Just below the limit the iterates overshoot back and forth across the valley but
 
 `LinearRegressionScratch(method="gd")` packages this: it standardizes, runs gradient descent, and converts the weights back to the original units (wⱼ = vⱼ / sⱼ for each feature's standard deviation sⱼ, and w₀ = v₀ − Σ wⱼ mⱼ for its mean mⱼ).
 
+
+
+### Step 6: weighted least squares
+
+Ordinary least squares treats every row as equally trustworthy and equally important. Two common situations break that. In the first, the noise is larger for some rows than for others (**heteroscedasticity**: expensive houses vary more in price than cheap ones). In the second, a row stands for many identical observations (a table of counts, or an aggregated log). **Weighted least squares** gives row i a weight wᵢ and minimises
+
+```text
+Σ wᵢ (yᵢ − xᵢᵀβ)²      which has the solution      β = (XᵀWX)⁻¹ XᵀW y,   W = diag(w)
+```
+
+The derivation is Step 3 with one change: the gradient is −2 XᵀW(y − Xβ), and setting it to zero gives the weighted normal equations. Two choices of weight matter in practice:
+
+- **Inverse-variance weights**, wᵢ = 1/σᵢ². A noisy row counts for less. By the Gauss-Markov argument this is the best linear unbiased estimator when the σᵢ are known, so its coefficients vary less from sample to sample than OLS.
+- **Frequency weights**, wᵢ = the number of times row i occurred. The fit is then *identical* to ordinary least squares on the expanded data, with every row repeated that many times.
+
+Multiplying every weight by the same constant changes nothing, because the constant cancels in β. Scaling each row by √wᵢ turns the problem back into ordinary least squares, which is how a numerically careful solver does it.
+
+```python
+from sklearn.linear_model import LinearRegression
+from wls_scratch import expand_by_frequency, fit_wls, fit_wls_rowscale
+import statsmodels.api as sm
+
+rng_w = np.random.default_rng(0)
+n_w = 60
+x_w = rng_w.uniform(1, 10, n_w)
+Xw = np.column_stack([np.ones(n_w), x_w])
+sd_w = 0.3 * x_w ** 1.5                    # the noise grows with x
+yw = 1 + 2 * x_w + rng_w.normal(0, 1, n_w) * sd_w
+ww = 1 / sd_w ** 2
+
+b_ols = np.linalg.lstsq(Xw, yw, rcond=None)[0]
+b_wls = fit_wls(Xw, yw, ww)
+sk_w = LinearRegression().fit(Xw[:, 1:], yw, sample_weight=ww)
+print("OLS    :", b_ols.round(3))
+print("WLS    :", b_wls.round(3))
+print("sklearn sample_weight matches:", np.allclose(b_wls, np.r_[sk_w.intercept_, sk_w.coef_]))
+print("statsmodels WLS matches      :", np.allclose(b_wls, sm.WLS(yw, Xw, weights=ww).fit().params))
+print("row-scaling matches          :", np.allclose(b_wls, fit_wls_rowscale(Xw, yw, ww)))
+
+# frequency weights = repeated rows
+cnt = rng_w.integers(1, 6, n_w)
+Xd, yd = expand_by_frequency(Xw, yw, cnt)
+print("frequency weights equal duplicated rows:",
+      np.allclose(fit_wls(Xw, yw, cnt), np.linalg.lstsq(Xd, yd, rcond=None)[0]), f"({len(yd)} rows)")
+
+# how much better is the slope, over many fresh samples?
+slopes_ols, slopes_wls = [], []
+for _ in range(2000):
+    y_new = 1 + 2 * x_w + rng_w.normal(0, 1, n_w) * sd_w
+    slopes_ols.append(np.linalg.lstsq(Xw, y_new, rcond=None)[0][1])
+    slopes_wls.append(fit_wls(Xw, y_new, ww)[1])
+print(f"slope std over 2000 samples: OLS {np.std(slopes_ols):.4f}, WLS {np.std(slopes_wls):.4f}")
+```
+
+Expected output:
+
+```text
+OLS    : [1.963 1.872]
+WLS    : [0.939 2.069]
+sklearn sample_weight matches: True
+statsmodels WLS matches      : True
+row-scaling matches          : True
+frequency weights equal duplicated rows: True (186 rows)
+slope std over 2000 samples: OLS 0.2660, WLS 0.1359
+```
+
+Both estimators are unbiased (the true slope is 2), but the weighted one has about half the spread. The catch is that real weights are unknown: you estimate the variance pattern (for example by regressing the squared residuals on x) and plug it in, or you keep OLS and report heteroscedasticity-robust standard errors, which [3.12](../../03-probability-and-statistics/12-regression-inference/README.md) and [3.18](../../03-probability-and-statistics/18-regression-diagnostics/README.md) cover. In scikit-learn the weights go in as `fit(X, y, sample_weight=w)`; in statsmodels, `sm.WLS(y, X, weights=w)`. Note the two libraries mean the same thing by "weight" here, a multiplier on the squared error.
+
 ## Use it
 
 scikit-learn's `LinearRegression` solves the same least-squares problem (it centres the data and calls an SVD-based solver from SciPy).
@@ -297,6 +365,7 @@ For very large data, `sklearn.linear_model.SGDRegressor` runs stochastic gradien
 - Solve with QR or the SVD, not with (XᵀX)⁻¹: forming XᵀX squares the condition number and can cost half the significant digits.
 - Gradient descent converges for 0 < η < 2/λ_max of the Hessian (2/n)XᵀX, at a speed set by its condition number; standardizing features is what makes it fast.
 - R² = 1 − SS_res/SS_tot measures fit against the mean; only held-out R² measures generalization.
+- Weighted least squares minimises Σ wᵢ(yᵢ − xᵢᵀβ)² and has the closed form β = (XᵀWX)⁻¹XᵀWy. Use inverse-variance weights when the noise differs by row (lower variance than OLS); integer frequency weights are the same as repeating the rows.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -309,3 +378,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Efron, B., Hastie, T., Johnstone, I., Tibshirani, R. (2004). Least angle regression. *The Annals of Statistics*, 32(2), 407–499. https://doi.org/10.1214/009053604000000067 (source of the diabetes data set).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Chapter 3, "Linear Regression".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 4, "Training Models".
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 4, section "Weighted Regression".

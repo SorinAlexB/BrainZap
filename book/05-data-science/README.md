@@ -9,6 +9,7 @@ This part is about working with real data before any model sees it. You learn pa
 - Explore a dataset systematically and draw charts that do not exaggerate or hide.
 - Create and encode features (scaling, categorical, hashed, cyclic) inside a leakage-safe pipeline.
 - Design and analyze an A/B test, including sample size, significance and the cost of peeking.
+- Estimate densities, plot very large samples, and show many variables with violins, facets and heat maps (Deep).
 
 ## Chapters
 
@@ -23,8 +24,9 @@ This part is about working with real data before any model sees it. You learn pa
 | 5.7 | [File formats and data pipelines](07-file-formats-and-pipelines/README.md) | Deep | ~75 min |
 | 5.8 | [Big data tools: DuckDB and Spark](08-big-data-tools/README.md) | Deep | ~90 min |
 | 5.9 | [Data quality and labeling](09-data-quality-and-labeling/README.md) | Deep | ~90 min |
+| 5.10 | [Densities and plots for many points and many variables](10-density-and-multivariable-plots/README.md) | Deep | ~80 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (5.7, 5.8, 5.9); nothing in a Core chapter depends on them.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (5.7, 5.8, 5.9, 5.10); nothing in a Core chapter depends on them.
 
 ## Placement check
 
@@ -35,7 +37,7 @@ This part assumes Part 1 (data structures, SQL), Part 3 (basic statistics) and P
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions) from memory. Questions 1-9 cover the Core chapters and questions 10-12 cover one Deep chapter each, marked "(Deep track)". On the Fast track, 7 or more of questions 1-9 is a pass. If you read the whole part, 10 or more of 12 is a pass. Then go on to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (13 questions) from memory. Questions 1-9 cover the Core chapters and questions 10-13 cover one Deep chapter each, marked "(Deep track)". On the Fast track, 7 or more of questions 1-9 is a pass. If you read the whole part, 11 or more of 13 is a pass. Then go on to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

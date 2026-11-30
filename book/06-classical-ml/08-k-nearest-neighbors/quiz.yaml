@@ -28,6 +28,14 @@ quiz:
     choices: ["Neighbours are barely nearer than random points", "kNN becomes much more accurate", "You should simply use k = 1", "Nothing; only the relative order matters"]
     answer: 0
     why: "The neighbours then carry little information about the query. When distances concentrate, which points are 'nearest' is decided by small fluctuations in many irrelevant coordinates. Feature selection, dimension reduction or a learned embedding is needed first."
+  - q: "You fit kNN on the training set, then add its predict_proba on those same training rows as a feature for a logistic model. What goes wrong?"
+    choices: ["Each row is its own neighbour, so the feature contains its label and the model over-trusts it", "kNN cannot output probabilities", "The feature is perfectly collinear with the labels at test time", "The logistic model cannot use a feature between 0 and 1"]
+    answer: 0
+    why: "At fit time every training row votes for itself, so the column carries the answer; at prediction time the new rows get honest votes, and the learned reliance on the feature no longer holds."
+  - q: "What does out-of-fold prediction guarantee for the kNN feature of a training row?"
+    choices: ["It is always more accurate than the in-fold version on the training rows", "It uses every other row as a neighbour", "It was computed from a kNN that never saw that row's label", "It does not depend on k"]
+    answer: 2
+    why: "Each row is scored by a model fitted on the other folds, so its own label cannot leak into its feature; the cost is slightly less data per vote, not extra accuracy."
 cards:
   - front: "kNN classification rule"
     back: "Find the k training points closest to x; predict the majority class, with p-hat(c|x) = share of class c among them."
@@ -43,3 +51,5 @@ cards:
     back: "r^(1/d): 0.63 for 1% of the data in 10 dimensions, 0.955 in 100."
   - front: "Distance-weighted kNN"
     back: "Each neighbor votes with weight 1/distance; a query equal to a training point gets that point's label. Training accuracy is then always 100%."
+  - front: "kNN as a feature (stacking)"
+    back: "Use out-of-fold kNN class probabilities as an extra column for another model; in-fold values leak each row's own label. sklearn: StackingClassifier(cv=5, passthrough=True)."

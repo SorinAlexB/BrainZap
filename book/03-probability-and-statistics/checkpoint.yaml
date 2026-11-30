@@ -1,6 +1,6 @@
 # Checkpoint for Part 3. Take it after the part, from memory. `answer` is the 0-based index.
-# 16 questions, one per chapter; the three marked (Deep track) test the Deep chapters 3.12, 3.15 and 3.16.
-# Full path: 13 or more right of 16. Fast track: 10 or more right of the 13 unmarked questions. Fewer: reread the chapters named in the `why` of your misses.
+# 18 questions, one per chapter; the five marked (Deep track) test the Deep chapters 3.12, 3.15, 3.16, 3.17 and 3.18.
+# Full path: 15 or more right of 18. Fast track: 10 or more right of the 13 unmarked questions. Fewer: reread the chapters named in the `why` of your misses.
 quiz:
   - q: "You simulate an event 40,000 times and it happens in half of the runs. What is the standard error of your estimate of its probability?"
     choices: ["0.0025", "0.025", "0.000125", "0.5"]
@@ -66,3 +66,11 @@ quiz:
     choices: ["The expected sufficient statistic equals the sample average, so the fitted rate is the sample mean", "The variance of the data equals the rate", "The log-partition function is zero", "The fitted rate is the median of the sample"]
     answer: 0
     why: "For p(x | θ) = h(x) exp(θ x − e^θ), the gradient of the log-partition function is E[x] = e^θ, and setting the log-likelihood gradient to zero gives E[x] = x̄. The variance equals the mean for the model, not as a fitting condition. Chapter 3.16 (Deep)."
+  - q: "(Deep track) Four web pages are compared on time on page. Why start with a one-way ANOVA rather than six t-tests?"
+    choices: ["The t-test cannot be used on time data", "ANOVA does not need independent observations", "Six tests at 5% give about a 26% chance of a false alarm; ANOVA asks one question", "ANOVA says which pages differ and by how much"]
+    answer: 2
+    why: "With C(4, 2) = 6 pairs, 1 - 0.95^6 is about 0.26 when nothing differs. The omnibus F-test controls that; a follow-up such as Tukey's HSD then identifies the pairs. A significant F alone does not say which pages differ. Chapter 3.17 (Deep)."
+  - q: "(Deep track) A regression has one case with a large studentized residual and low leverage, and another with a modest residual and very high leverage on the trend. Which statement is right?"
+    choices: ["Neither is truly influential: the first is an outlier, the second a leverage point", "Both are influential, since either flag implies influence", "The second is an outlier, since high leverage means a large residual", "Only influence matters, so neither can be called outlier or leverage"]
+    answer: 0
+    why: "Influence needs both a large residual and high leverage; Cook's distance is r^2 h/(p(1 - h)). A case with only one of the two ingredients changes the fit little. Chapter 3.18 (Deep)."

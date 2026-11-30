@@ -339,6 +339,47 @@ mean of A^+ y is x: True  covariance equals sigma^2 (A^T A)^-1: True
 empirical covariance of the estimates matches: True
 ```
 
+
+
+### Step 8: regression to the mean as skill plus luck
+
+Step 5 showed the effect for height and weight. The same arithmetic explains a trap that fools careful analysts. Suppose a performance score in each season is **skill + luck**: each unit (a salesperson, a hospital, a model checkpoint) has a fixed skill, and each season adds fresh luck that is independent of the skill and of the other season's luck. With var(skill) = σ_s² and var(luck) = σ_l², the two seasons are jointly Gaussian with correlation
+
+```text
+ρ = σ_s² / (σ_s² + σ_l²)
+```
+
+so ρ is the fraction of the variance in a season that is skill. By the conditional-mean formula of this chapter, E[season 2 | season 1 = x] = μ + ρ(x − μ). Whoever stands out in season 1 was selected partly for skill and partly for good luck. The skill carries over, the luck does not, so on average the group falls back toward the population mean μ, by the factor ρ of the way out. That is the same ρ·σ shrinkage as above, now applied to a group chosen by its extreme value. Galton saw it in 1886 when tall parents had children closer to average height; the "sophomore slump" in sport is the same effect.
+
+```python
+from regression_mean import reliability, select_top, shrinkage_prediction, skill_luck_seasons
+
+base, sd_skill, sd_luck = 50.0, 4.0, 6.0
+year1, year2 = skill_luck_seasons(200_000, sd_skill, sd_luck, mean=base, seed=0)
+rel = reliability(sd_skill, sd_luck)
+top_y1, top_y2 = select_top(year1, year2, frac=0.05)
+pred = shrinkage_prediction(top_y1.mean(), base, rel)
+se_top = top_y2.std(ddof=1) / np.sqrt(len(top_y2))
+print(f"rho = {rel:.3f}  (corr of the two seasons: {np.corrcoef(year1, year2)[0, 1]:.3f})")
+print(f"top 5% in season 1: mean {top_y1.mean():.2f}; same units in season 2: {top_y2.mean():.2f} (+/- {se_top:.2f})")
+print(f"prediction mu + rho (mean1 - mu) = {pred:.2f}")
+
+# no treatment is given to anyone, yet the worst 5% "improve"
+bottom = year1 <= np.quantile(year1, 0.05)
+print(f"worst 5% change with no treatment at all: {np.mean(year2[bottom] - year1[bottom]):+.2f}")
+```
+
+Expected output:
+
+```text
+rho = 0.308  (corr of the two seasons: 0.305)
+top 5% in season 1: mean 64.90; same units in season 2: 54.63 (+/- 0.07)
+prediction mu + rho (mean1 - mu) = 54.58
+worst 5% change with no treatment at all: +10.41
+```
+
+The prediction lands within the simulation error. The last line is the danger: if you give a program, a coaching session or a retraining run to the units that did worst last period and then compare with last period, the units improve whether or not the intervention works. A before/after study without a concurrent control credits the intervention with the regression ([5.6](../../05-data-science/06-experiments-and-ab-testing/README.md) builds the fix; [3.15](../15-causal-inference/README.md) explains why random assignment is the clean one). Do not confuse this with *regression the model*: here, "regression" is the historical word for falling back toward the mean, and nothing is being fitted.
+
 ## Use it
 
 SciPy and NumPy provide everything above. Compare.
@@ -386,6 +427,7 @@ NumPy's `multivariate_normal` uses an SVD of Σ by default (`method="svd"`), whi
 - Marginal: take the sub-block. Conditional: μ_a + Σ_ab Σ_bb⁻¹(x_b − μ_b) and Σ_aa − Σ_ab Σ_bb⁻¹ Σ_ba, a covariance that does not depend on x_b.
 - The product of two Gaussian densities is a rescaled Gaussian with C = (A⁻¹ + B⁻¹)⁻¹ and c = C(A⁻¹a + B⁻¹b): precision-weighted fusion of two measurements. A mixture of Gaussians is not Gaussian; its mean and variance follow from total variance. A⁺y of a Gaussian y is Gaussian with covariance A⁺S(A⁺)ᵀ.
 - Ax + b ~ N(Aμ + b, AΣAᵀ); for jointly Gaussian vectors, uncorrelated blocks are independent.
+- Selecting the extreme of a noisy score selects luck as well as skill; in the next period the group falls back by the factor ρ = var(skill)/(var(skill) + var(luck)), the same ρ-shrinkage as the conditional Gaussian. A before/after study with no control credits an intervention for it.
 
 Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exercises](exercises.md).
 
@@ -396,3 +438,5 @@ Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exer
 - Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer. Section 2.3, "The Gaussian Distribution".
 - Golub, G. H., Van Loan, C. F. (2013). *Matrix Computations*, 4th ed. Johns Hopkins University Press. Section 4.2, "Positive Definite Systems" (the Cholesky factorisation).
 - SciPy documentation: `scipy.stats.multivariate_normal`. https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.multivariate_normal.html
+- Galton, F. (1886). Regression towards mediocrity in hereditary stature. *Journal of the Anthropological Institute*, 15, 246–263.
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 4, section "Regression to the Mean".

@@ -1,0 +1,45 @@
+# Self-check for chapter 3.18. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A case has high leverage but sits exactly on the trend of the other cases. What happens to the fitted line when you delete it?"
+    choices: ["It barely moves, because influence needs a large residual too", "It moves a lot, since high leverage alone is influence", "It becomes flat, since leverage affects slopes only", "It changes only the intercept, never the slope"]
+    answer: 0
+    why: "Cook's distance is the squared standardized residual times h/(p(1-h)). With a near-zero residual the product is small however large h is. Leverage is only the potential to influence."
+  - q: "Why use studentized residuals instead of raw residuals to look for outliers?"
+    choices: ["Raw residuals are biased toward zero for all cases", "Raw residuals have unequal variance, smaller at high-leverage cases", "Studentized residuals always lie between -1 and 1", "Raw residuals cannot be computed with an intercept"]
+    answer: 1
+    why: "Var(e_i) = sigma^2 (1 - h_ii), so a high-leverage case has a small raw residual because the line was pulled toward it. Dividing by sigma-hat times sqrt(1 - h_ii) puts all cases on one scale."
+  - q: "In a model with p = 4 parameters fitted to n = 100 rows, which leverage would you flag by the 2p/n rule?"
+    choices: ["0.02", "0.04", "0.06", "0.10"]
+    answer: 3
+    why: "2p/n = 8/100 = 0.08. The average leverage is p/n = 0.04, so 0.02 and 0.04 are below average and 0.06 is below the cutoff."
+  - q: "A residual-versus-fitted plot shows a funnel opening to the right. What is wrong, and what is not?"
+    choices: ["The coefficients are biased, but the standard errors are fine", "The mean model is wrong, so add a quadratic term", "The standard errors are unreliable, but the coefficients remain unbiased", "The residuals must be normal, so the QQ plot will show it"]
+    answer: 2
+    why: "A funnel is heteroskedasticity: the error variance changes with the fit. The OLS coefficients stay unbiased, but the classical standard errors assume constant variance; use robust (sandwich) errors. A curve, not a funnel, would suggest a missing nonlinear term."
+  - q: "Durbin-Watson computed on residuals ordered in time is d = 0.6. What does this suggest?"
+    choices: ["Strong positive autocorrelation: about rho = 0.7", "Uncorrelated errors, since d is below 2", "Negative autocorrelation, since d is below 1", "A funnel shape in the residuals"]
+    answer: 0
+    why: "d is about 2(1 - rho), so d = 0.6 gives rho of about 0.7. Uncorrelated errors give d near 2; negative autocorrelation gives d above 2."
+  - q: "The partial residual plot for x1 is bowl-shaped around the fitted line, while the overall R-squared is 0.8. What do you conclude?"
+    choices: ["The model is fine, since R-squared is high", "x1 should be removed from the model", "The errors are correlated over time", "x1 acts nonlinearly and needs a more flexible term"]
+    answer: 3
+    why: "The partial residuals e + b1 x1 against x1 show the shape of the effect the linear term misses. A high overall R-squared can coexist with a clearly curved effect, which is why the plot is needed."
+  - q: "You find a case with Cook's distance far above 4/(n - p - 1). What is the best first step?"
+    choices: ["Delete it, since it will distort every later test", "Investigate: check for a data error, then report the fit with and without it", "Replace its response with the fitted value", "Increase the sample size until it no longer matters"]
+    answer: 1
+    why: "A flag is a prompt, not a verdict. It may be a typo (fix it), a real but different case (consider modelling it separately) or a genuine part of the population (keep it). Deleting cases until the fit looks good invalidates later inference."
+cards:
+  - front: "Hat matrix and leverage"
+    back: "H = X (X'X)^-1 X', y-hat = H y. Leverage h_ii = H_ii lies in [1/n, 1], sums to p; flag h_ii > 2p/n."
+  - front: "Standardized and studentized residual"
+    back: "r_i = e_i / (sigma-hat sqrt(1 - h_ii)); externally studentized t_i = r_i sqrt((n-p-1)/(n-p-r_i^2)) ~ t(n-p-1). Flag |t| > 2.5."
+  - front: "Cook's distance"
+    back: "D_i = r_i^2 h_ii / (p (1 - h_ii)) = scaled change in all fitted values when case i is deleted. Rule of thumb: D_i > 4/(n-p-1)."
+  - front: "Outlier vs leverage vs influence"
+    back: "Outlier: large residual. Leverage: unusual x. Influence needs both: it changes the fit when deleted."
+  - front: "Durbin-Watson statistic"
+    back: "d = sum (e_t - e_{t-1})^2 / sum e_t^2, about 2(1 - rho_1): near 2 for uncorrelated errors, near 0 for strong positive autocorrelation."
+  - front: "Partial residual for x_j"
+    back: "e_i + b_j x_ij plotted against x_ij; curvature around the line b_j x_j reveals a nonlinear effect."
+  - front: "What a funnel in the residual-vs-fitted plot means"
+    back: "Heteroskedasticity: coefficients stay unbiased, classical standard errors are wrong; use robust (sandwich) standard errors."

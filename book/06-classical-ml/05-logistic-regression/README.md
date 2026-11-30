@@ -212,6 +212,66 @@ C = 1: w = [1.749 2.06 ]
 
 Without a penalty the weights keep growing and the loss keeps shrinking toward 0; the direction converges (toward the maximum-margin separator, a fact connected to support vector machines in [6.13](../13-support-vector-machines/README.md)) but the length never does ([Soudry et al. 2018](#references)). Our `fit_newton` with C = ∞ fails outright on these data with a "singular matrix" error: after a few large steps every pᵢ(1 − pᵢ) underflows toward 0 and so does the Hessian. With C = 1 the solution is finite and unique.
 
+
+
+### Step 6: odds ratios, deviance and the likelihood-ratio test
+
+The weights of a logistic model have a plain reading on the odds scale. Since log(p/(1 − p)) = b + wᵀx, raising feature j by one unit multiplies the odds by e^{wⱼ}, the **odds ratio** (OR). OR = 1 means no effect, OR = 2 means the odds double, OR = 0.5 means they halve. A 95% confidence interval for the OR is the exponential of the interval wⱼ ± 1.96·SE(wⱼ), where the standard errors come from the inverse Hessian at the unpenalized optimum (Step 2 already built that Hessian, XᵀSX).
+
+For comparing models, the quantity to use is the **deviance**, D = −2 log L. With 0/1 outcomes the saturated model fits every point perfectly with log L = 0, so D is simply twice the summed log-loss. The **null deviance** is D for the intercept-only model, and the **residual deviance** is D for the fitted one. The drop in deviance between a smaller model and a larger one that adds k parameters is, if the extra parameters are truly zero, approximately chi-square with k degrees of freedom. That is the **likelihood-ratio test** (LRT), usually more trustworthy than a Wald p-value in small samples. Two summaries follow from D: AIC = D + 2p (p counts fitted parameters, intercept included) and **McFadden's pseudo-R²** = 1 − D/D_null.
+
+Finally, Newton's method has a regression reading. Define the working response z = Xθ + (y − p)/s with weights s = p(1 − p). One Newton step lands exactly on the weighted-least-squares fit of z on X, which is why the algorithm is called **iteratively reweighted least squares** (IRLS) and why it is how classic GLM software fits the model.
+
+```python
+import statsmodels.api as sm
+from logit_inference import (aic, deviance, irls_step, likelihood_ratio_test, mcfadden_r2,
+                             null_deviance, odds_ratio_table)
+from logreg_scratch import fit_newton, gradient, hessian
+
+cols = [0, 1, 4]                                  # mean radius, mean texture, mean smoothness
+Xs = X_tr[:, cols]                                # already standardized: one unit = one SD
+th_full, _ = fit_newton(Xs, y_tr, C=np.inf)
+tab = odds_ratio_table(Xs, y_tr, th_full)
+for name, (orr, lo, hi) in zip(["intercept"] + [str(data.feature_names[c]) for c in cols], tab):
+    print(f"{name:>16}: OR = {orr:7.3f}  95% CI [{lo:7.3f}, {hi:7.3f}]")
+
+d_null, d_full = null_deviance(y_tr), deviance(Xs, y_tr, th_full)
+print(f"null deviance {d_null:.1f}, residual deviance {d_full:.1f}, "
+      f"AIC {aic(d_full, 4):.1f}, McFadden R2 {mcfadden_r2(d_full, d_null):.3f}")
+
+# does smoothness add anything once radius and texture are in?
+th_small, _ = fit_newton(Xs[:, :2], y_tr, C=np.inf)
+stat, pval = likelihood_ratio_test(deviance(Xs[:, :2], y_tr, th_small), d_full, df=1)
+print(f"LRT for smoothness: chi2 = {stat:.2f}, p = {pval:.3f}")
+
+# the same numbers from statsmodels
+fit = sm.Logit(y_tr, sm.add_constant(Xs)).fit(disp=0)
+print("llf, llnull, AIC agree:", np.isclose(-d_full / 2, fit.llf), np.isclose(-d_null / 2, fit.llnull),
+      np.isclose(aic(d_full, 4), fit.aic))
+print("OR interval agrees    :", np.allclose(np.log(tab[:, 1:]), fit.conf_int(), atol=1e-6))
+
+# one IRLS step is one Newton step
+t0 = np.array([0.1, 0.5, -0.2, 0.3])
+newton = t0 - np.linalg.solve(hessian(t0, Xs, y_tr, np.inf), gradient(t0, Xs, y_tr, np.inf))
+print("IRLS step equals Newton step:", np.allclose(irls_step(Xs, y_tr, t0), newton))
+```
+
+Expected output:
+
+```text
+       intercept: OR =   2.727  95% CI [  1.681,   4.423]
+     mean radius: OR =   0.005  95% CI [  0.001,   0.020]
+    mean texture: OR =   0.189  95% CI [  0.106,   0.337]
+ mean smoothness: OR =   0.131  95% CI [  0.070,   0.246]
+null deviance 562.9, residual deviance 128.9, AIC 136.9, McFadden R2 0.771
+LRT for smoothness: chi2 = 77.58, p = 0.000
+llf, llnull, AIC agree: True True True
+OR interval agrees    : True
+IRLS step equals Newton step: True
+```
+
+Read the odds ratios per standard deviation of the feature, since the inputs were standardized; an OR is only comparable across features when they share a scale. A confidence interval that straddles 1 means the data cannot rule out "no effect". Keep in mind that this data set codes y = 1 as benign, so an OR below 1 means *more likely malignant*. These inference tools apply to the unpenalized fit (C = ∞): with an L2 penalty the weights are deliberately biased and the inverse-Hessian standard errors no longer describe their sampling variability.
+
 ## Use it
 
 `LogisticRegression` minimizes the same J. Its default solver, L-BFGS, is a quasi-Newton method that stops at `tol=1e-4`; the `newton-cholesky` solver is our Newton method, so with a tight tolerance the two agree to rounding error.
@@ -277,6 +337,7 @@ Notice the coefficients: +24.6 for radius, −16.2 for perimeter, −16.5 for ar
 - Newton's method (IRLS) converges in about ten steps on moderate problems; gradient descent is cheaper per step but slow on ill-conditioned data.
 - On separable data the unpenalized weights diverge; L2 regularization gives a unique finite solution.
 - scikit-learn minimizes ½‖w‖² + C·Σℓᵢ with an unpenalized intercept; C is the inverse strength, and C = ∞ means no penalty.
+- exp(wⱼ) is the odds ratio for a one-unit increase in feature j. Deviance D = −2 log L compares models: the drop in D when k parameters are added is about chi-square with k degrees of freedom (the likelihood-ratio test), AIC = D + 2p, and McFadden R² = 1 − D/D_null. One Newton step equals one weighted-least-squares fit (IRLS).
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -290,3 +351,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Street, W. N., Wolberg, W. H., Mangasarian, O. L. (1993). Nuclear feature extraction for breast tumor diagnosis. *Proc. SPIE 1905, Biomedical Image Processing and Biomedical Visualization*, 861–870. https://doi.org/10.1117/12.148698 (source of the breast cancer data set).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 4.3, "Logistic Regression".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 4, section on logistic regression.
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 5, sections "Logistic Regression" and "Interpreting the Coefficients and Odds Ratios".

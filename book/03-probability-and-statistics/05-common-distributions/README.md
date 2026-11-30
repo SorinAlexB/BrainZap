@@ -41,6 +41,7 @@ The reference table. "Support" is the set of possible values.
 | Normal(μ, σ²) | ℝ | exp(−(x − μ)²/(2σ²)) / (σ√(2π)) | μ | σ² | noise, weights, errors |
 | Gamma(k, λ) | (0, ∞) | λᵏ xᵏ⁻¹ e^(−λx) / Γ(k) | k/λ | k/λ² | positive skewed quantities, priors on rates |
 | Beta(a, b) | (0, 1) | xᵃ⁻¹ (1 − x)ᵇ⁻¹ / B(a, b) | a/(a + b) | ab / ((a + b)²(a + b + 1)) | priors on probabilities |
+| Weibull(β, η) | [0, ∞) | (β/η)(t/η)ᵝ⁻¹ e^(−(t/η)ᵝ) | η Γ(1 + 1/β) | η²[Γ(1 + 2/β) − Γ(1 + 1/β)²] | lifetimes, time to failure |
 
 Γ is the gamma function (Γ(k) = (k − 1)! for whole numbers k) and B(a, b) = Γ(a)Γ(b)/Γ(a + b). The *categorical* distribution, one draw from K classes with probabilities p1..pK, generalises the Bernoulli; it is what a softmax layer outputs. Student's t distribution, a normal with heavier tails, appears in chapter [3.10](../10-confidence-intervals/README.md).
 
@@ -216,6 +217,151 @@ corr(Z1, Z2) = +0.0020
 
 The pairs (R cos Θ, R sin Θ) are uncorrelated as promised, and the 68–95–99.7 rule holds.
 
+
+
+### Step 6: the Weibull distribution and the hazard rate
+
+The exponential has a constant chance of failing in the next instant, whatever the age. Real parts wear out, and newborn units often die early. The **hazard rate** h(t) = f(t) / S(t) is the density of failing at age t among units that have survived to t (S(t) = P(T > t) is the survival function). The **Weibull** distribution with shape β and scale η has S(t) = exp(−(t/η)^β), so
+
+```text
+f(t) = (β/η) (t/η)^(β−1) exp(−(t/η)^β),    h(t) = (β/η) (t/η)^(β−1),    E[T] = η Γ(1 + 1/β)
+```
+
+The hazard is a power law in age. For β > 1 it rises (wear-out), for β = 1 it is the constant 1/η (the exponential of this chapter), and for β < 1 it falls (infant mortality: the early failures remove the weak units). Setting t = η gives S(η) = e^(−1) whatever β is, so η, the "characteristic life", is the age by which 63.2% of the units have failed.
+
+To sample, invert the CDF F(t) = 1 − exp(−(t/η)^β). With U uniform on (0, 1), T = η (−ln U)^(1/β) is Weibull (U and 1 − U have the same distribution, so we may use either). Chapter [3.3](../03-random-variables/README.md) explains the inverse-transform trick.
+
+```python
+import numpy as np
+from scipy import stats
+
+from tail_models import weibull_cdf, weibull_hazard, weibull_mean, weibull_sample
+
+ages = np.array([5.0, 20.0, 40.0, 80.0])
+for beta in (0.6, 1.0, 2.5):
+    print(f"beta={beta}: hazard at ages {ages.tolist()} ->", np.round(weibull_hazard(ages, beta, 40.0), 4))
+print("fraction failed by eta (beta=0.6, 1, 2.5):", [round(float(weibull_cdf(40.0, b, 40.0)), 4) for b in (0.6, 1.0, 2.5)])
+
+lifetimes = weibull_sample(5000, 1.8, 40.0, seed=1)
+c_hat, loc_hat, eta_hat = stats.weibull_min.fit(lifetimes, floc=0)
+print(f"fit: beta = {c_hat:.3f} (true 1.8), eta = {eta_hat:.2f} (true 40)")
+print(f"sample mean {lifetimes.mean():.2f}  vs  eta*Gamma(1+1/beta) = {weibull_mean(1.8, 40.0):.2f}")
+```
+
+Expected output:
+
+```text
+beta=0.6: hazard at ages [5.0, 20.0, 40.0, 80.0] -> [0.0345 0.0198 0.015  0.0114]
+beta=1.0: hazard at ages [5.0, 20.0, 40.0, 80.0] -> [0.025 0.025 0.025 0.025]
+beta=2.5: hazard at ages [5.0, 20.0, 40.0, 80.0] -> [0.0028 0.0221 0.0625 0.1768]
+fraction failed by eta (beta=0.6, 1, 2.5): [0.6321, 0.6321, 0.6321]
+fit: beta = 1.801 (true 1.8), eta = 39.81 (true 40)
+sample mean 35.39  vs  eta*Gamma(1+1/beta) = 35.57
+```
+
+The fit uses SciPy's `weibull_min` with the location pinned at 0 (`floc=0`); without that, the lifetime fit also tries to shift the origin and becomes unstable. SciPy calls the shape `c` and the scale `scale`. Life-data analysts read β off the hazard: a fitted β well above 1 says "schedule replacement", a β below 1 says "burn in the parts".
+
+### Step 7: QQ plots by hand, and heavy tails
+
+A **quantile-quantile (QQ) plot** compares the sorted data with the quantiles a model predicts. For a normal check: standardise the data (subtract the mean, divide by the standard deviation), sort it, and plot the i-th smallest value against Φ⁻¹((i − 0.5)/n), the normal quantile that i-th of n points would sit at. Normal data fall on the line y = x. Standardising rescales the data but does not make it normal: it changes the units of the axes, not the shape of the cloud.
+
+Reading the picture: a **S-shape** (points above the line on the right and below it on the left) means tails heavier than normal; a **bow** (a curve) means skew, as in lognormal data; a straight line with a different slope or offset means a different mean or spread, which standardising would have removed. SciPy's `stats.probplot` uses slightly different plotting positions, called Filliben's, so `plotting_positions(n, "filliben")` reproduces its x-axis exactly while `"hazen"`, the (i − 0.5)/n rule, differs only in the extreme points.
+
+```python
+from scipy import stats
+
+from tail_models import qq_correlation, qq_normal, tail_probability_ratio
+
+rng = np.random.default_rng(0)
+samples = {"normal": rng.normal(size=2000), "student t, 3 df": rng.standard_t(3, size=2000),
+           "lognormal": rng.lognormal(size=2000)}
+print(f"{'sample':<16}{'QQ corr':>9}{'z at 1st':>10}{'z at 50th pct':>15}{'z at max':>10}")
+for name, x in samples.items():
+    th, z = qq_normal(x)
+    print(f"{name:<16}{np.corrcoef(th, z)[0, 1]:9.4f}{z[0]:10.2f}{z[len(z) // 2]:15.2f}{z[-1]:10.2f}")
+
+x = samples["normal"][:50]
+(osm, osr), _ = stats.probplot(x)
+print("max |our Filliben quantiles - probplot|:", float(np.abs(qq_normal(x, "filliben")[0] - osm).max()))
+```
+
+Expected output:
+
+```text
+sample            QQ corr  z at 1st  z at 50th pct  z at max
+normal             0.9995     -3.87          -0.00      3.09
+student t, 3 df    0.9042     -7.39          -0.03     13.87
+lognormal          0.7884     -0.81          -0.30     15.71
+max |our Filliben quantiles - probplot|: 0.0
+```
+
+The t sample (3 degrees of freedom) is "normal in the middle": its centre sits on the line but its extreme z-scores are far larger than a normal sample of 2,000 would produce. The lognormal sample drifts off the line on the whole right side. To draw the plot:
+
+```python
+# no-run
+import matplotlib.pyplot as plt
+th, z = qq_normal(samples["student t, 3 df"])
+plt.scatter(th, z, s=4); plt.axline((0, 0), slope=1, color="k")
+plt.xlabel("normal quantile"); plt.ylabel("sorted z-score"); plt.show()
+```
+
+**Heavy tails.** The normal gives almost no probability to values beyond 4 standard deviations: about 6.3 in 100,000. A t distribution with 3 degrees of freedom has the same shape near the centre but a polynomial tail, so a model that assumes normality will call common extremes "once in a lifetime".
+
+```python
+for df in (3, 5, 30):
+    print(f"t with {df:>2} df: P(|X| > 4 sd) is {tail_probability_ratio(4.0, df):7.1f} times the normal value")
+print("normal P(|Z| > 4):", f"{2 * stats.norm.sf(4):.2e}")
+```
+
+Expected output:
+
+```text
+t with  3 df: P(|X| > 4 sd) is    97.3 times the normal value
+t with  5 df: P(|X| > 4 sd) is    56.4 times the normal value
+t with 30 df: P(|X| > 4 sd) is     4.1 times the normal value
+normal P(|Z| > 4): 6.33e-05
+```
+
+Choose a distribution from how the data arise, not from the best fit on the bulk: counts of independent rare events per interval point to Poisson (this chapter), sums of many small effects to normal, positive multiplicative growth to lognormal, lifetimes to Weibull. A goodness-of-fit test on a few thousand points can hardly tell tails apart, yet tails drive the risk.
+
+### Step 8: how large can a rare rate be?
+
+A component ran for T = 20 hours with no failure. The estimate "0 per hour" is useless, but a *bound* is informative. If failures are a Poisson process with rate λ, the chance of seeing none is e^(−λT). A rate is **rejected** at level α when it would make our data too unlikely, e^(−λT) < α, so every λ above −ln α / T is rejected, and the 1 − α upper confidence bound is
+
+```text
+λ_upper = −ln(α) / T          (k = 0 events; at α = 0.05, −ln 0.05 = 2.996, close to 3 / T)
+```
+
+"Three over T" is the Poisson cousin of the binomial *rule of three* (see [16.5](../../16-safety-ethics-law/05-alignment/README.md)). With k events the same idea reads: keep every λ with P(X ≤ k | λT) ≥ α. The Poisson tail and the chi-square distribution are linked (the waiting time to the (k+1)-th event is Gamma(k + 1), a rescaled chi-square with 2k + 2 degrees of freedom), which gives the closed form λ_upper = χ²(1 − α; 2k + 2) / (2T). The two-sided exact (Garwood) interval uses χ²(α/2; 2k) / (2T) and χ²(1 − α/2; 2k + 2) / (2T).
+
+```python
+from scipy import stats
+
+from tail_models import poisson_rate_interval, poisson_rate_upper, poisson_rates_not_rejected
+
+print("k=0, T=20 h  ->  upper 95% bound:", round(poisson_rate_upper(0, 20.0), 4), "per hour;  3/T =", 3 / 20)
+grid = np.linspace(0.0005, 1.0, 20_000)
+keep = poisson_rates_not_rejected(2, 20.0, grid)
+print(f"k=2, T=20: scan keeps rates up to {keep.max():.4f};  closed form {poisson_rate_upper(2, 20.0):.4f}")
+lo, hi = poisson_rate_interval(2, 20.0)
+print(f"k=2, T=20: two-sided 95% interval ({lo:.4f}, {hi:.4f}) per hour, point estimate {2 / 20}")
+
+rng = np.random.default_rng(0)
+k = rng.poisson(0.5 * 10.0, size=20_000)
+print("coverage of the 95% upper bound (true rate 0.5, T=10):", np.mean(0.5 <= stats.chi2.ppf(0.95, 2 * k + 2) / 20.0))
+```
+
+Expected output:
+
+```text
+k=0, T=20 h  ->  upper 95% bound: 0.1498 per hour;  3/T = 0.15
+k=2, T=20: scan keeps rates up to 0.3148;  closed form 0.3148
+k=2, T=20: two-sided 95% interval (0.0121, 0.3612) per hour, point estimate 0.1
+coverage of the 95% upper bound (true rate 0.5, T=10): 0.9597
+```
+
+Coverage is at least the nominal 95%, as it must be for an exact interval on a discrete count: the interval is conservative, never liberal.
+
 ## Use it
 
 SciPy has every distribution in the table as an object. The most common bug is a parameter convention, so the checks below also serve as a reference card.
@@ -283,6 +429,10 @@ Parameter conventions to remember:
 - The normal is fixed by μ and σ²; z = (x − μ)/σ; 68.3/95.4/99.7% within 1/2/3 σ and 95% within ±1.96σ.
 - Box–Muller: sqrt(−2 ln U1)·(cos 2πU2, sin 2πU2) gives two independent N(0, 1) samples.
 - Beta lives on (0, 1) and is the usual prior for a probability; check SciPy's loc/scale conventions every time.
+- Weibull(β, η) has hazard (β/η)(t/η)^(β−1): rising for β > 1, constant for β = 1 (exponential), falling for β < 1; 63.2% fail by age η.
+- A QQ plot plots sorted z-scores against normal quantiles; an S-shape means heavy tails, a bow means skew. Z-scoring does not make data normal.
+- Beyond 4 standard deviations a t₃ model puts about 100 times the probability of a normal; pick the family from how the data arise.
+- With zero events in exposure T, the 95% upper bound on a Poisson rate is −ln(0.05)/T ≈ 3/T; with k events use χ²(0.95; 2k + 2)/(2T).
 
 Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exercises](exercises.md).
 
@@ -295,3 +445,6 @@ Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exer
 - Deisenroth, M. P., Faisal, A. A., Ong, C. S. (2020). *Mathematics for Machine Learning*. Cambridge University Press. Sections 6.5 "Gaussian Distribution" and 6.6 "Conjugacy and the Exponential Family". https://mml-book.com
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists*. O'Reilly. Chapter 2, sections "Normal Distribution" through "Poisson and Related Distributions".
 - SciPy documentation: continuous and discrete distributions in `scipy.stats`. https://docs.scipy.org/doc/scipy/reference/stats.html
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 2, sections "Standard Normal and QQ-Plots", "Long-Tailed Distributions", "Weibull Distribution" and "Estimating the Failure Rate".
+- Garwood, F. (1936). Fiducial limits for the Poisson distribution. *Biometrika*, 28(3/4), 437–442. https://doi.org/10.2307/2333958
+- Weibull, W. (1951). A statistical distribution function of wide applicability. *Journal of Applied Mechanics*, 18, 293–297.

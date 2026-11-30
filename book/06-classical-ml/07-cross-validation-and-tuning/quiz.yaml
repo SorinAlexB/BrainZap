@@ -32,6 +32,14 @@ quiz:
     choices: ["The first is clearly better", "The second is better because it is more regularized", "The SE is wrong", "They are tied within noise; prefer the simpler one (the one-standard-error rule)"]
     answer: 3
     why: "A difference of 25 is a small fraction of one SE. The one-SE rule picks the simplest model within one SE of the best, trading an invisible loss for stability."
+  - q: "You try 300 feature subsets and report the best CV accuracy of 71%. What does target shuffling check?"
+    choices: ["Whether the best of a search this large often reaches 71% on permuted labels", "Whether the folds were stratified", "Whether any feature has a missing value", "Whether the model needs more regularization"]
+    answer: 0
+    why: "Shuffling the labels and repeating the whole search shows how high the best-of-300 score climbs by luck alone, which is the right yardstick for the reported 71%."
+  - q: "Why must the entire search be repeated on every shuffled copy of y, not just the final model?"
+    choices: ["The selection step is where the optimism comes from, so a null that skips it is too low", "Shuffling is cheaper when the search is included", "The final model cannot be refit on shuffled labels", "Cross-validation does not work on a single model"]
+    answer: 0
+    why: "Taking the maximum over many candidates is what inflates the score; a null built from one pre-chosen model omits that step and would make an ordinary lucky winner look significant."
 cards:
   - front: "k-fold cross-validation"
     back: "Split the rows into k folds; train on k-1, score the held-out fold; repeat k times so every row is scored once; average."
@@ -47,3 +55,5 @@ cards:
     back: "Choose the simplest model whose CV score is within one standard error of the best score."
   - front: "Chance that t random-search trials hit the best fraction q of the space"
     back: "1 - (1 - q)^t; for q = 0.05 and t = 60 it is about 0.95."
+  - front: "Target shuffling"
+    back: "Permute y, rerun the whole search and record the best score; repeat. The real best score must sit far above this null (vast search effect)."

@@ -28,6 +28,14 @@ quiz:
     choices: ["It refits on resampled data", "Each step is a weighted least-squares solve", "It reweights the classes by frequency", "It runs least squares on the labels"]
     answer: 1
     why: "The weights are p(1-p) and the working response is z. Rearranging theta - H^{-1} g gives (X^T S X) theta_new = X^T S z with z = X theta + S^{-1}(y - p)."
+  - q: "A logistic regression weight is 0.69 for a feature measured in years. What is the best reading?"
+    choices: ["Each extra year roughly doubles the odds of the outcome", "Each extra year adds 69 percentage points to the probability", "Each extra year multiplies the probability by 0.69", "The feature explains 69% of the deviance"]
+    answer: 0
+    why: "The weight is a change in log-odds, and e^0.69 is about 2, so the odds double per unit; the probability itself changes by an amount that depends on where you start."
+  - q: "Adding two features lowers the deviance from 410.0 to 402.0. How is this judged?"
+    choices: ["Compare 8.0 with a chi-square distribution on 2 degrees of freedom", "Compare 8.0 with a chi-square distribution on 402 degrees of freedom", "Divide 8.0 by 410.0 and call it accuracy", "Any drop at all proves the new features matter"]
+    answer: 0
+    why: "Under the null that both new weights are zero, the deviance drop is approximately chi-square with as many degrees of freedom as parameters added; adding features always lowers D a little, so the drop must be compared with that reference."
 cards:
   - front: "Logistic regression model"
     back: "P(y=1 | x) = sigmoid(w^T x + b); the log-odds are linear in x."
@@ -43,3 +51,5 @@ cards:
     back: "The MLE does not exist: weights diverge while the loss approaches 0."
   - front: "Softmax regression gradient for class k"
     back: "sum_i (p_ik - [y_i = k]) x_i: predicted probability minus one-hot truth."
+  - front: "Odds ratio and deviance in logistic regression"
+    back: "exp(w_j) multiplies the odds per one-unit rise in feature j. Deviance D = -2 log L; a drop in D after adding k parameters is about chi-square with k df (likelihood-ratio test)."

@@ -216,6 +216,188 @@ small      0.25  0.77
 
 A wins for small stones (93% against 87%) and for large stones (73% against 69%), yet B wins overall (83% against 78%). The last table shows why: 75% of A's patients had large stones, which are harder to treat, against 23% of B's. Stone size affected both which treatment a patient got and how likely success was. Pooling mixed a treatment comparison with a difficulty comparison. Which table is "right" depends on the causal question ([3.15 Causal inference](../../03-probability-and-statistics/15-causal-inference/README.md)); here, comparing within size is the fair comparison.
 
+
+
+### Step 6: the five kinds of column, and pandas categoricals
+
+What you can compute and plot depends on the kind of column. Five kinds cover almost everything:
+
+| Kind | Example | Summaries and plots | Typical model input |
+| --- | --- | --- | --- |
+| Continuous | height, price, temperature | histogram, box plot, scatter plot, mean and quantiles | the number itself, perhaps scaled or log-transformed |
+| Discrete | visits per day, items in a basket | bar chart or histogram of counts, mean and variance | the number; Poisson-type models for the target |
+| Categorical | country, device type | frequency table, bar chart, mode | one-hot or target encoding ([5.5](../05-feature-engineering/README.md)) |
+| Binary | clicked yes/no, churned | proportion of ones | 0/1 column; logistic models for the target |
+| Ordinal | rating low/medium/high, education level | ordered bar chart, median and quantiles | integer codes in the right order, or an ordinal model |
+
+Ordinal columns are the ones most often mishandled: sorted as text, "high" comes before "low" and "medium". In pandas a **categorical dtype** fixes the allowed values, and with `ordered=True` also their order, so sorting, `min`/`max` and comparisons follow it. The integer **codes** (`.cat.codes`) are positions in that order. A value that is not in the list of categories is not silently added: when you convert, it becomes NaN, and assigning one later raises an error. Our `to_ordered` helper does the conversion and reports the unseen values, so a typo ("urgent") is noticed rather than lost.
+
+```python
+import pandas as pd
+from pandas.api.types import CategoricalDtype
+
+from eda_extras import to_ordered
+
+tickets = pd.Series(["medium", "high", "low", "low", "urgent", "medium"])
+level, unseen = to_ordered(tickets, ["low", "medium", "high"])
+print("as text, sorted      :", sorted(tickets.dropna().unique()))
+print("ordered categorical  :", level.sort_values().dropna().tolist())
+print("codes (-1 = missing) :", level.cat.codes.tolist())
+print("values not in the list:", unseen, " -> missing in the result:", int(level.isna().sum()))
+print("is level 'medium' above 'low'? ", (level > "low").tolist())
+print("max of the column:", level.max())
+try:
+    level.iloc[0] = "urgent"
+except TypeError as err:
+    print("assigning a new level raises TypeError:", str(err)[:48] + "...")
+```
+
+Expected output:
+
+```text
+as text, sorted      : ['high', 'low', 'medium', 'urgent']
+ordered categorical  : ['low', 'low', 'medium', 'medium', 'high']
+codes (-1 = missing) : [1, 2, 0, 0, -1, 1]
+values not in the list: ['urgent']  -> missing in the result: 1
+is level 'medium' above 'low'?  [True, True, False, False, False, True]
+max of the column: high
+assigning a new level raises TypeError: Cannot setitem on a Categorical with a new categ...
+```
+
+The same applies to unordered categoricals (`dtype="category"`): they store each distinct value once and save memory, and `value_counts` lists unused categories with a count of 0.
+
+### Step 7: weighted location, and more measures of spread
+
+Step 1 computed the mean and median as if every row counted once. Two common situations give rows unequal weights. **Precision weights**: some measurements are more reliable than others, so they get more weight. **Representation weights**: a group is under-represented in the sample (a survey that reached too few older people), so each of its rows stands for more people. Also, a national rate is the population-weighted average of regional rates, not their plain average.
+
+```text
+weighted mean = Σ wᵢ xᵢ / Σ wᵢ
+```
+
+The **weighted median** is the value at which half the total weight lies on each side. Sort the values, accumulate the weights, and take the first value whose cumulative weight reaches half the total (averaging with the next value if it hits half exactly). It equals the ordinary median of the data with every row repeated wᵢ times. A weighted quantile is the same idea at any level.
+
+Spread has more measures than the standard deviation and the MAD of Step 1. The **mean absolute deviation** is (1/n) Σ |xᵢ − x̄|. For normal data the three measures are in fixed ratios to the standard deviation σ: the standard deviation is 1σ, the mean absolute deviation is √(2/π) σ ≈ 0.798σ, and the median absolute deviation (MAD) is about 0.674σ. That is why the **scaled MAD** 1.4826 × MAD estimates σ for normal data while ignoring outliers ([6.17](../../06-classical-ml/17-anomaly-detection/README.md) uses it for robust z-scores). The **trimmed standard deviation** drops a share of the largest and smallest values first, which also tames outliers.
+
+```python
+import numpy as np
+
+from eda_extras import mean_abs_dev, median_abs_dev, trimmed_std, weighted_mean, weighted_median, weighted_quantile
+
+rates = np.array([4.1, 5.0, 6.2])                     # murders per 100,000 in three regions
+pops = np.array([8_000_000, 1_000_000, 500_000])
+print(f"plain mean of the rates {rates.mean():.3f};  population-weighted national rate {weighted_mean(rates, pops):.3f}"
+      f"  (np.average: {np.average(rates, weights=pops):.3f})")
+
+vals = np.array([3.0, 7.0, 8.0, 12.0, 30.0])
+wts = np.array([1, 1, 1, 1, 6])
+print("median", np.median(vals), "| weighted median with the last value counted 6 times:", weighted_median(vals, wts),
+      "| same as repeating rows:", float(np.median(np.repeat(vals, wts))))
+print("weighted 25th / 75th percentile:", weighted_quantile(vals, wts, 0.25), weighted_quantile(vals, wts, 0.75))
+
+draws = np.random.default_rng(0).normal(size=1_000_000)
+sigma = draws.std()
+print(f"normal draws: std 1.000 | mean abs dev {mean_abs_dev(draws) / sigma:.3f} | MAD {median_abs_dev(draws) / sigma:.3f} | scaled MAD {median_abs_dev(draws, scaled=True) / sigma:.3f}")
+
+dirty = np.append(draws[:2000], [80.0, -60.0, 120.0])
+print(f"with 3 wild values: std {dirty.std(ddof=1):.2f}, scaled MAD {median_abs_dev(dirty, scaled=True):.2f}, 5%-trimmed std {trimmed_std(dirty, 0.05):.2f}")
+```
+
+Expected output:
+
+```text
+plain mean of the rates 5.100;  population-weighted national rate 4.305  (np.average: 4.305)
+median 8.0 | weighted median with the last value counted 6 times: 30.0 | same as repeating rows: 30.0
+weighted 25th / 75th percentile: 8.0 30.0
+normal draws: std 1.000 | mean abs dev 0.798 | MAD 0.675 | scaled MAD 1.001
+with 3 wild values: std 3.63, scaled MAD 1.01, 5%-trimmed std 0.79
+```
+
+The national rate is pulled toward the big region's 4.1, the plain mean is not. With three wild values among 2,000, the scaled MAD stays near 1 while the standard deviation more than triples. The 5%-trimmed standard deviation also ignores them but reads 0.79, below the true 1: it describes the middle 90% of the data, so it is smaller than σ even for clean normal data.
+
+### Step 8: categories, modes and frequency tables
+
+For a categorical or binary column, the first summary is a frequency table, and the first statistic is the **mode**, the most common value. A column can have several modes when counts tie. `value_counts(normalize=True)` gives proportions, and `Series.mode()` returns every value tied for most common.
+
+For a numeric column, a **frequency table** counts how many values fall in each of a set of bins. `pd.cut` makes bins of equal *width*; `pd.qcut` makes bins with (nearly) equal *counts*, with edges at quantiles. Keep empty bins in the table: a gap in the data is information. Binning a numeric column into ordered categories is also a good early-exploration move, because it lets you read a relationship off a small table.
+
+On the page, a **bar chart** draws separate bars for categories, because the bars are not neighbours on a scale. A **histogram** draws touching bars for numeric bins, because the bins tile the number line.
+
+```python
+from eda_extras import frequency_table, modes
+
+bmi_col = df["bmi"]
+print("bins of equal width:")
+print(frequency_table(bmi_col, [10, 18.5, 25, 30, 35, 50, 70]).to_string(index=False))
+print("bins of equal count (deciles):", frequency_table(bmi_col, 10, kind="count")["count"].tolist())
+
+bands = pd.cut(bmi_col, [0, 18.5, 25, 30, 100], labels=["under", "normal", "over", "obese"])
+print("proportions:", bands.value_counts(normalize=True, sort=False).round(3).to_dict())
+print("mean disease-progression target by band:", df.groupby(bands, observed=True)["target"].mean().round(1).to_dict())
+print("mode of a tied list [3, 1, 1, 2, 2, 5]:", modes([3, 1, 1, 2, 2, 5]), "| Series.mode:", pd.Series([3, 1, 1, 2, 2, 5]).mode().tolist())
+```
+
+Expected output:
+
+```text
+bins of equal width:
+         bin  count
+(10.0, 18.5]      3
+(18.5, 25.0]    187
+(25.0, 30.0]    157
+(30.0, 35.0]     79
+(35.0, 50.0]     16
+(50.0, 70.0]      0
+bins of equal count (deciles): [48, 41, 47, 45, 42, 42, 44, 45, 43, 45]
+proportions: {'under': 0.007, 'normal': 0.423, 'over': 0.355, 'obese': 0.215}
+mean disease-progression target by band: {'under': 96.0, 'normal': 109.5, 'over': 167.0, 'obese': 213.3}
+mode of a tied list [3, 1, 1, 2, 2, 5]: [1, 2] | Series.mode: [1, 2]
+```
+
+The counts add up to 442 and the table keeps the empty bin (nobody is above 50). The bands show the target rising steadily with BMI, a shape that a single mean or correlation would not reveal.
+
+### Step 9: more on correlation
+
+Pearson's r measures linear association and Spearman's ρ monotone association (Step 3). **Kendall's τ** is a third, based on pairs. For every pair of rows (i, j) call the pair *concordant* if x and y move the same way (xᵢ − xⱼ and yᵢ − yⱼ have the same sign) and *discordant* if they move in opposite ways. Without ties,
+
+```text
+τ = (concordant − discordant) / C(n, 2)
+```
+
+It runs from −1 to 1 and reads as "the probability of a concordant pair minus the probability of a discordant pair". It is a bit slower (every pair, O(n²)) but easy to interpret.
+
+Correlations also appear by chance. Draw n = 30 pairs from two *independent* variables, compute r, and repeat many times: the spread of r around 0 is the **null distribution**, and its 95th percentile of |r| says how large a correlation must be to be unusual. And one wild point can swing r, while ranks resist.
+
+```python
+from scipy import stats
+from eda_extras import kendall_tau, permutation_null_of_r
+
+rng_k = np.random.default_rng(0)
+xk = rng_k.normal(size=40)
+yk = 0.6 * xk + rng_k.normal(size=40)
+print(f"Kendall tau, ours {kendall_tau(xk, yk):.4f}, scipy {stats.kendalltau(xk, yk).statistic:.4f}")
+
+null_r = permutation_null_of_r(30, n_perm=20_000, seed=1)
+print(f"independent data, n = 30: 95th percentile of |r| = {np.quantile(np.abs(null_r), 0.95):.3f}"
+      f"  (t-based critical value 0.361); share with |r| > 0.3: {np.mean(np.abs(null_r) > 0.3):.3f}")
+
+clean_x = np.arange(1, 31, dtype=float)
+clean_y = clean_x + rng_k.normal(0, 3, 30)
+bad_x, bad_y = np.append(clean_x, 31.0), np.append(clean_y, -200.0)
+for label, a, b in [("clean", clean_x, clean_y), ("with one wild point", bad_x, bad_y)]:
+    print(f"{label:<20} Pearson {np.corrcoef(a, b)[0, 1]:+.3f}  Spearman {stats.spearmanr(a, b).statistic:+.3f}  Kendall {kendall_tau(a, b):+.3f}")
+```
+
+Expected output:
+
+```text
+Kendall tau, ours 0.1333, scipy 0.1333
+independent data, n = 30: 95th percentile of |r| = 0.361  (t-based critical value 0.361); share with |r| > 0.3: 0.105
+clean                Pearson +0.944  Spearman +0.931  Kendall +0.779
+with one wild point  Pearson -0.100  Spearman +0.750  Kendall +0.665
+```
+
+About one correlation in twenty, among unrelated variables measured on 30 cases, exceeds 0.36 in size, and about one in ten exceeds 0.3: scan a hundred columns for correlations and some will look strong by chance alone. One wild point drags Pearson from +0.94 to −0.10, while Spearman and Kendall fall only to +0.75 and +0.67.
+
 ## Use it
 
 ### pandas summaries
@@ -315,6 +497,9 @@ The box plot shows the median (line), the quartiles (box), whiskers reaching to 
 - Pearson's r measures linear fit; Spearman's ρ measures monotone fit on ranks; neither detects every dependence, and neither implies cause.
 - Anscombe's quartet: identical summary statistics, completely different data. Plot.
 - Simpson's paradox: a comparison can reverse when groups are pooled if a third variable drives both group and outcome.
+- Five column kinds (continuous, discrete, categorical, binary, ordinal) decide the plots and encodings; an ordered pandas categorical sorts and compares by the stated order, and a value outside the categories becomes missing.
+- Weighted mean Σwx/Σw, weighted median (half the weight on each side), and weighted quantiles handle precision and representation weights; on normal data SD : mean absolute deviation : MAD is 1 : 0.798 : 0.674, and 1.4826 × MAD estimates σ robustly.
+- Frequency tables from `pd.cut` (equal width) or `pd.qcut` (equal count) keep empty bins; bar charts separate categories, histograms touch. Kendall's τ is (concordant − discordant)/C(n, 2); unrelated variables show |r| > 0.36 about 5% of the time at n = 30.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -327,3 +512,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Efron, B., Hastie, T., Johnstone, I., Tibshirani, R. (2004). Least angle regression. *The Annals of Statistics*, 32(2), 407–499. https://doi.org/10.1214/009053604000000067
 - Hyndman, R. J., Fan, Y. (1996). Sample quantiles in statistical packages. *The American Statistician*, 50(4), 361–365. https://doi.org/10.1080/00031305.1996.10473566
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists*. O'Reilly. Chapter 1, "Exploratory Data Analysis".
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 1, sections "Elements of Structured Data", "Mean", "Median and Robust Estimates", "Standard Deviation and Related Estimates", "Exploring Binary and Categorical Data", "Mode", "Frequency Table and Histograms" and "Correlation".
+- Kendall, M. G. (1938). A new measure of rank correlation. *Biometrika*, 30(1/2), 81–93. https://doi.org/10.2307/2332226

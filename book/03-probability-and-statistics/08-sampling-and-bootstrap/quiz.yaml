@@ -28,6 +28,14 @@ quiz:
     choices: ["A bias correction z0 and an acceleration a estimated by the jackknife", "The sample size and the confidence level", "The mean and the median", "The number of resamples and the seed"]
     answer: 0
     why: "z0 measures how far the bootstrap distribution is centred off theta-hat; a measures skewness. With z0 = a = 0 BCa equals the percentile interval."
+  - q: "You over-sample a small stratum (10% of the population) to half of a survey. How do you estimate the population mean?"
+    choices: ["Average all rows; the large n corrects any imbalance", "Drop rows from the over-sampled stratum until it is 10%", "Weight each stratum mean by its population share W_h", "Use the median of the whole sample instead of the mean"]
+    answer: 2
+    why: "The plain mean over-represents the small stratum and is biased. Weighting by W_h (or each row by N_h/n_h) restores the population mix without throwing data away. The median is also pulled by the over-sampled stratum."
+  - q: "A site collects 2 million voluntary product ratings and a researcher draws 300 customers at random. Which statement is right?"
+    choices: ["The 2 million ratings, because the standard error is tiny", "Both are equally reliable, since the CLT applies to each", "Neither can estimate the mean, as bias cannot be measured", "The random 300 is unbiased for the customer mean; the ratings are precise but self-selected"]
+    answer: 3
+    why: "A small standard error measures only random variation. If the units that rate differ systematically from those that do not, the estimate is centred in the wrong place however large the sample."
 cards:
   - front: "Sampling distribution"
     back: "The distribution of a statistic over repeated random samples from the population."
@@ -45,3 +53,9 @@ cards:
     back: "1 - (1 - 1/n)^n, about 1 - 1/e = 63.2%."
   - front: "When to use a block bootstrap"
     back: "For dependent data such as time series: resample contiguous blocks so the dependence is kept."
+  - front: "Stratified estimator and its variance"
+    back: "x_st = sum_h W_h x_h; Var = sum_h W_h^2 s_h^2 / n_h, where W_h = N_h/N."
+  - front: "Fixing a disproportionate (over-sampled) stratified sample"
+    back: "Weight each stratum by its population share W_h, or each row by the design weight N_h/n_h."
+  - front: "Sampling frame"
+    back: "The list or stream units are actually drawn from; the accessible population may differ from the population you care about."

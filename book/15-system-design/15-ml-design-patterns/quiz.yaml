@@ -32,6 +32,14 @@ quiz:
     choices: ["The join is slow", "Features become too old", "Labels are lost", "Feature values written after the event leak the future into training"]
     answer: 3
     why: "A point-in-time join takes the newest value at or before the event time. The latest value may include information the model will not have at prediction time."
+  - q: "A SMOTE pipeline oversamples the minority class of the whole data set to a 1:1 ratio, then runs 5-fold cross-validation. What goes wrong?"
+    choices: ["Test folds hold synthetic points built from training rows, so the score is inflated", "The folds no longer contain any majority rows", "SMOTE cannot be combined with cross-validation", "The minority class is shrunk by the interpolation"]
+    answer: 0
+    why: "Synthetic points are interpolations of real rows and their neighbours. If some land in a test fold while their parents are in training, the model is tested on near copies of what it has seen, and the test mix is no longer the real one."
+  - q: "To create one synthetic point, SMOTE with scalar u draws a minority row x and a neighbour x'. Where does the new point lie?"
+    choices: ["Anywhere in the whole feature space", "On the segment between x and x'", "At the mean of all minority rows", "On the line through the majority class centre"]
+    answer: 1
+    why: "The point is x + u (x' - x) with u between 0 and 1, so it lies on the segment joining the two parents; with a separate u for every feature it lies in the box they span."
 cards:
   - front: "Hashed Feature pattern"
     back: "Bucket a deterministic, portable hash of the category's string: no vocabulary, unseen values handled, at the price of collisions."
@@ -51,3 +59,5 @@ cards:
     back: "Join each event with the feature value that was latest at or before the event time, so training never sees the future."
   - front: "Model Versioning pattern"
     back: "Serve a changed model as a new version beside the old one, split traffic between them, and let clients pin a version."
+  - front: "SMOTE"
+    back: "Synthetic minority oversampling: new point = x + u (x' - x), x a minority row, x' one of its k nearest minority neighbours, u in [0, 1) (scalar per point, or per feature). Resample inside training folds only."

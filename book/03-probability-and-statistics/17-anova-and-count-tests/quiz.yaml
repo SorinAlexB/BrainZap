@@ -1,0 +1,47 @@
+# Self-check for chapter 3.17. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "One-way ANOVA on k = 5 groups of 10 observations each. What are the degrees of freedom of the F statistic?"
+    choices: ["(4, 45)", "(5, 50)", "(4, 49)", "(5, 45)"]
+    answer: 0
+    why: "Between groups: k - 1 = 4. Within groups: n - k = 50 - 5 = 45. Using n - 1 = 49 would be the total degrees of freedom, which is the sum 4 + 45."
+  - q: "Why run one ANOVA instead of all pairwise t-tests on 6 groups?"
+    choices: ["The t-test cannot compare more than two groups", "ANOVA has more power for every pair", "Pairwise tests need a larger sample than ANOVA", "15 separate tests at 5% make a false alarm likely, ANOVA asks one question"]
+    answer: 3
+    why: "With C(6, 2) = 15 pairs, the chance of at least one false positive when nothing differs is about 1 - 0.95^15 = 54%. A t-test works for any pair; the problem is the multiplicity, which the omnibus F-test and Tukey's procedure control."
+  - q: "In a two-way ANOVA the interaction is significant and the lines in the interaction plot cross. How should the main effect of factor A be reported?"
+    choices: ["As a single average effect, since main effects are always valid", "By dropping factor A from the model and refitting", "Separately at each level of B, since the effect of A depends on B", "By ignoring it, because only the interaction matters"]
+    answer: 2
+    why: "When the effect of A has a different size or sign at each level of B, its average over B describes no real case. Report the effects within each level (simple effects); dropping a factor whose interaction is in the model also breaks the hierarchy principle."
+  - q: "A chi-square test on a 3 x 2 table gives Pearson residuals of +2.3, -1.7 and small values elsewhere. What do the residuals tell you?"
+    choices: ["The test is invalid, since residuals must all be zero", "Those two cells drive most of the chi-square statistic", "The sample size is too small to analyse", "Rows and columns are independent in those cells"]
+    answer: 1
+    why: "The squared residuals add up to chi-square, so a residual of 2.3 contributes about 5.3 of it. Sign shows direction: more than expected where positive, fewer where negative."
+  - q: "A 2 x 2 table has expected counts 3.5, 6.5, 3.5, 6.5. Which p-value should you trust most?"
+    choices: ["The chi-square asymptotic p-value, as it is always accurate", "The p-value from Fisher's exact test", "Neither, as no test works with fewer than 30 observations", "The p-value from the t-test on the counts"]
+    answer: 1
+    why: "Expected counts below 5 make the chi-square approximation unreliable (it tends to give a p-value that is too small). Fisher's exact test, or a resampled chi-square, is valid whatever the counts."
+  - q: "In Fisher's exact test, what probability model is used for the count a in the top-left cell, given the margins?"
+    choices: ["Binomial with success probability 0.5", "Poisson with mean equal to the expected count", "Normal with mean E and variance E", "Hypergeometric: draws without replacement from a fixed population"]
+    answer: 3
+    why: "With row and column totals fixed and independence assumed, a is the number of column-1 items among the r1 items in row 1, which is hypergeometric: C(r1, a) C(r2, c) / C(n, c1)."
+  - q: "For two groups, how is the one-way ANOVA F related to the pooled-variance t statistic?"
+    choices: ["F = t", "F = t squared", "F = 2t", "F = sqrt(t)"]
+    answer: 1
+    why: "An F with one numerator degree of freedom is a squared t with the same denominator degrees of freedom, so the two tests give identical p-values."
+cards:
+  - front: "ANOVA decomposition"
+    back: "SS_total = SS_between + SS_within; F = [SS_between/(k-1)] / [SS_within/(n-k)], F(k-1, n-k) under normal errors with equal variances."
+  - front: "Why does SS_total split into SS_between + SS_within?"
+    back: "The cross term vanishes: deviations of observations from their own group mean sum to zero within every group."
+  - front: "ANOVA as regression"
+    back: "Regress y on k-1 group dummies; fitted values are group means, residual SS is SS_within, and the regression F is the ANOVA F. For k = 2, F = t^2."
+  - front: "Permutation ANOVA"
+    back: "Pool all values, reshuffle into groups of the original sizes, recompute SS_between; the p-value is the share of shuffles at least as extreme."
+  - front: "Two-way ANOVA balanced decomposition"
+    back: "SS_total = SS_A + SS_B + SS_AB + SS_E; the interaction SS_AB measures cell means not explained by the row and column effects."
+  - front: "Pearson residual"
+    back: "(O - E)/sqrt(E) per cell; the squares sum to the chi-square statistic and show which cells drive it."
+  - front: "Fisher's exact test: table probability"
+    back: "P = C(r1, a) C(r2, c) / C(n, c1) with fixed margins; the p-value sums P over tables no more likely than the observed one."
+  - front: "When is the chi-square approximation unreliable?"
+    back: "When several expected counts are below about 5. Use Fisher's exact test or a resampled chi-square."

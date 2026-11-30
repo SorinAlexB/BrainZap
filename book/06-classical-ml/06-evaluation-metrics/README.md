@@ -258,6 +258,85 @@ accuracy: 0.6
 
 Micro averages equal accuracy, as promised. Macro is lower than weighted because the small class 1 (two examples, one right) is the weakest and macro gives it a full third of the vote.
 
+
+
+### Step 7: gains, lift and a contact budget
+
+Marketing and risk teams rarely ask for a threshold; they ask "if we can only contact (or review) the top 10%, how much do we catch?" The **cumulative gains curve** answers that. Sort the examples by score, best first; at each cut-off plot the fraction of the population contacted (x) against the fraction of all positives captured (y). A random ranking is the diagonal; a perfect one rises steeply and then flattens. The curve always starts at (0, 0) and ends at (1, 1).
+
+**Lift** is the same information as a ratio: the positive rate in a slice divided by the overall positive rate. A top-decile lift of 4 means the best 10% of scores holds four times as many positives as a random 10%. There is a ceiling: the top decile cannot hold more than all the positives nor more than 100% positives, so a perfect ranking has top-decile lift min(10, 1/base rate). When the base rate is 5%, even a perfect model has lift 10 there, not infinity; when it is 30%, the cap is 3.3.
+
+A **budget cut-off** turns a score into an action: pick the threshold that contacts exactly the number of people you can afford. Unlike a fixed 0.5 threshold, it adapts when the score distribution shifts.
+
+```python
+from lift_gains import cutoff_for_budget, gains_curve, lift_table, uplift_by_bin
+
+lt = lift_table(y_te, p, n_bins=10)
+print("decile  n  positives  rate   lift  cum.gain")
+for i in range(10):
+    print(f"{lt['bin'][i]:>5} {lt['n'][i]:>4} {lt['positives'][i]:>6.0f} {lt['rate'][i]:>8.3f} {lt['lift'][i]:>6.2f} {lt['cum_gain'][i]:>8.3f}")
+
+gx, gy = gains_curve(y_te, p)
+at20 = gy[np.searchsorted(gx, 0.20)]
+print(f"contact the top 20%: capture {at20:.1%} of all positives")
+print(f"ceiling on top-decile lift here: {min(10, 1 / y_te.mean()):.2f}")
+
+budget = 150
+cut = cutoff_for_budget(p, budget)
+sel = p >= cut
+print(f"budget {budget}: threshold {cut:.3f}, contacted {sel.sum()}, precision {y_te[sel].mean():.3f}, recall {y_te[sel].sum() / y_te.sum():.3f}")
+
+rng_u = np.random.default_rng(0)
+random_lift = lift_table(y_te, rng_u.uniform(size=len(y_te)))["lift"]
+print(f"random scores: top-decile lift {random_lift[0]:.2f} (about 1)")
+```
+
+Expected output:
+
+```text
+decile  n  positives  rate   lift  cum.gain
+    1  300     94    0.313   5.73    0.573
+    2  300     26    0.087   1.59    0.732
+    3  300     12    0.040   0.73    0.805
+    4  300      9    0.030   0.55    0.860
+    5  300      9    0.030   0.55    0.915
+    6  300      2    0.007   0.12    0.927
+    7  300      1    0.003   0.06    0.933
+    8  300      7    0.023   0.43    0.976
+    9  300      1    0.003   0.06    0.982
+   10  300      3    0.010   0.18    1.000
+contact the top 20%: capture 73.2% of all positives
+ceiling on top-decile lift here: 10.00
+budget 150: threshold 0.217, contacted 150, precision 0.460, recall 0.421
+random scores: top-decile lift 0.85 (about 1)
+```
+
+**Sidebar: uplift.** Lift ranks people by who is likely to *buy*, but a campaign wants those whose purchase *changes because of* the contact. That is the treatment effect from [3.15](../../03-probability-and-statistics/15-causal-inference/README.md). With a randomised treatment you can estimate it per score bin as the treated outcome rate minus the control rate. The high-scoring customers may buy anyway (nothing to gain), and some may even react badly. A plain response model cannot see that, since it never observes the outcome without the contact.
+
+```python
+n_u = 40_000
+x_u = rng_u.normal(size=n_u)                       # a propensity-like score
+treated = rng_u.uniform(size=n_u) < 0.5            # randomised contact
+effect = np.where(x_u > 0, 0.15, -0.05)            # helps the top half, mildly hurts the rest
+bought = (rng_u.uniform(size=n_u) < 0.3 + treated * effect).astype(int)
+up = uplift_by_bin(x_u, treated, bought, n_bins=4)
+print("bin  uplift (treated rate - control rate)")
+for b, u in zip(up["bin"], up["uplift"]):
+    print(f"{b:>3}  {u:+.3f}")
+```
+
+Expected output:
+
+```text
+bin  uplift (treated rate - control rate)
+  1  +0.160
+  2  +0.156
+  3  -0.042
+  4  -0.049
+```
+
+The two top bins show the planted +0.15 gain and the bottom two the planted −0.05 harm, with sampling noise. Contacting everyone would waste money on the bottom half and cost sales there. This needs randomised treatment data; applying lift to observational data answers a different question.
+
 ## Use it
 
 Every metric above is one call in `sklearn.metrics`. We check them all against our versions on the same predictions.
@@ -330,6 +409,7 @@ True
 - ROC-AUC = probability a random positive outscores a random negative; it measures ranking, ignores the base rate, and equals the Mann–Whitney statistic.
 - Average precision summarizes the precision-recall curve, depends on the base rate (random ≈ prevalence), and focuses on the top of the ranking.
 - Log-loss and the Brier score are proper scoring rules for probabilities; a reliability table and ECE show miscalibration, which ranking metrics cannot see.
+- The cumulative gains curve plots the share of positives captured against the share of the population contacted; lift is a slice's positive rate over the overall rate, capped at min(10, 1/base rate) in the top decile. A budget turns a score into a cut-off. Uplift (treated minus control rate by score bin, from randomised data) asks who is changed by the contact, which lift cannot.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -343,3 +423,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Gneiting, T., Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102(477), 359–378. https://doi.org/10.1198/016214506000001437
 - Niculescu-Mizil, A., Caruana, R. (2005). Predicting good probabilities with supervised learning. *Proceedings of the 22nd International Conference on Machine Learning (ICML)*, 625–632. https://doi.org/10.1145/1102351.1102430
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 3, "Classification" (performance measures).
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 5, section "Evaluating Classification Models" (lift and uplift).

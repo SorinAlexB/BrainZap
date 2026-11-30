@@ -28,6 +28,10 @@ quiz:
     choices: ["64 and 128", "64 and about 250", "32 and 64", "100 and 200"]
     answer: 1
     why: "n is about 2(1.96 + 0.84)^2 / d^2, so it scales as 1/d^2. Halving d multiplies n by 4: about 63-64 becomes about 250."
+  - q: "You compare two groups of 6 and 6 with a permutation test. How many distinct relabelings does an exhaustive test examine?"
+    choices: ["12! = 479,001,600, all orderings of the pooled values", "6! x 6! = 518,400, the orderings inside each group", "924, which is C(12, 6)", "2^12 = 4,096, the assignments to two labels"]
+    answer: 2
+    why: "Only which values land in the first group matters, not their order: C(12, 6) = 924. Counting assignments to two labels (4,096) would allow groups of unequal sizes, which the design does not."
 cards:
   - front: "p-value (definition)"
     back: "The probability, computed assuming H0 and the model's assumptions, of a test statistic at least as extreme as the one observed."
@@ -47,3 +51,7 @@ cards:
     back: "n about 2 (z_(1-alpha/2) + z_power)^2 / d^2, d = effect / sd. About 64 for d = 0.5, 80% power, alpha 0.05."
   - front: "ASA statement on p-values (2016): two key points"
     back: "A p-value is not the probability that the hypothesis is true, and it does not measure the size or importance of an effect."
+  - front: "Exact permutation test"
+    back: "Enumerate all C(n1 + n2, n1) relabelings; p = share with a statistic at least as extreme as observed. No Monte Carlo error; level never above alpha."
+  - front: "Pooled bootstrap permutation test"
+    back: "Draw both groups with replacement from the pooled data; it also models sampling of subjects, not only random assignment."

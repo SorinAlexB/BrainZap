@@ -283,6 +283,78 @@ train log-loss after 1, 10, 100 trees: 0.5818, 0.2411, 0.0095
 test accuracy 0.9371, test AUC 0.9871
 ```
 
+
+
+### Step 5: AdaBoost, the original boosting algorithm
+
+Before gradient boosting there was **AdaBoost** (adaptive boosting, [Freund and Schapire 1997](#references)). It also adds weak learners one at a time, but it steers each new learner by *re-weighting the rows* instead of by fitting residuals. With labels coded −1 and +1:
+
+1. Start with equal weights, wᵢ = 1/n.
+2. Fit a weak learner hₘ (here a stump) that minimises the weighted error, and compute that error ε = Σ wᵢ·[hₘ(xᵢ) ≠ yᵢ].
+3. Give the learner the vote αₘ = ½ ln((1 − ε)/ε). A learner no better than a coin flip (ε = ½) gets α = 0; the better it is, the louder its vote.
+4. Multiply each weight by exp(−αₘ yᵢ hₘ(xᵢ)): rows the learner got wrong grow, rows it got right shrink. Renormalise to sum 1.
+5. After M rounds, predict sign(Σ αₘ hₘ(x)).
+
+After the update the rows the stump got wrong carry exactly half of the total weight, so the next stump cannot reuse the previous one; it is pushed to fix what is left.
+
+Why that particular α? Because AdaBoost is **forward stagewise additive modelling with the exponential loss** L(y, F) = exp(−yF) ([Friedman, Hastie and Tibshirani 2000](#references)). At round m, with F fixed from earlier rounds, the rows' current losses are wᵢ ∝ exp(−yᵢ F(xᵢ)); adding αh changes the total to Σ wᵢ exp(−α yᵢ h(xᵢ)) = (1 − ε)e^{−α} + ε e^{α}, and setting its derivative in α to zero gives exactly α = ½ ln((1 − ε)/ε). The weights are the exponential loss's gradient information, so this is gradient boosting for that loss with an exact line search; Steps 2-4 used squared loss and log-loss with the same loop. Substituting back, the training exponential loss after M rounds equals the product of the per-round factors 2√(ε(1 − ε)), each below 1 whenever ε < ½, and the exponential loss bounds the 0-1 training error from above, so the training error falls geometrically as long as every stump beats a coin flip.
+
+```python
+from scipy.optimize import minimize_scalar
+from sklearn.ensemble import AdaBoostClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.datasets import make_classification
+from adaboost_scratch import AdaBoostScratch, exp_loss_of_alpha, fit_stump, stump_predict
+
+Xa, ya = make_classification(n_samples=400, n_features=6, n_informative=3, n_redundant=0,
+                             class_sep=0.8, random_state=1)
+ada = AdaBoostScratch(n_rounds=50).fit(Xa, ya)
+ysign = 2 * ya - 1
+
+print("round  stump error  alpha   weight on its mistakes: before -> after")
+for m in range(4):
+    wrong = stump_predict(Xa, *ada.stumps_[m]) != ysign
+    print(f"{m + 1:>5}  {ada.errors_[m]:>10.3f}  {ada.alphas_[m]:>5.3f}   "
+          f"{ada.weights_[m][wrong].sum():.3f} -> {ada.weights_[m + 1][wrong].sum():.3f}")
+
+for r in (1, 5, 20, 50):
+    print(f"training error after {r:>2} rounds: {np.mean(ada.predict(Xa, r) != ya):.3f}")
+
+# the exponential loss is the product of the per-round factors 2 sqrt(eps (1 - eps))
+margin = ysign * ada.decision_function(Xa)
+bound = np.prod([2 * np.sqrt(e * (1 - e)) for e in ada.errors_])
+print(f"mean exp loss {np.mean(np.exp(-margin)):.4f} = product of factors {bound:.4f}")
+
+# alpha is the exact minimiser of the exponential loss along the stump direction
+w0 = np.full(len(ya), 1 / len(ya))
+j, t, s, eps = fit_stump(Xa, ysign, w0)
+numeric = minimize_scalar(lambda a: exp_loss_of_alpha(a, ysign, stump_predict(Xa, j, t, s), w0),
+                          bounds=(-5, 5), method="bounded").x
+print(f"alpha closed form {0.5 * np.log((1 - eps) / eps):.4f}, numerical minimiser {numeric:.4f}")
+
+sk = AdaBoostClassifier(DecisionTreeClassifier(max_depth=1), n_estimators=50, random_state=0).fit(Xa, ya)
+print(f"training accuracy: ours {np.mean(ada.predict(Xa) == ya):.3f}, scikit-learn AdaBoostClassifier {sk.score(Xa, ya):.3f}")
+```
+
+Expected output:
+
+```text
+round  stump error  alpha   weight on its mistakes: before -> after
+    1       0.140  0.908   0.140 -> 0.500
+    2       0.316  0.386   0.316 -> 0.500
+    3       0.318  0.382   0.318 -> 0.500
+    4       0.383  0.239   0.383 -> 0.500
+training error after  1 rounds: 0.140
+training error after  5 rounds: 0.140
+training error after 20 rounds: 0.107
+training error after 50 rounds: 0.100
+mean exp loss 0.3715 = product of factors 0.3715
+alpha closed form 0.9076, numerical minimiser 0.9076
+training accuracy: ours 0.900, scikit-learn AdaBoostClassifier 0.910
+```
+
+The first stump has the largest vote because it faces the original equal weights; later stumps work on a hard residue and earn smaller α. The product of factors matches the measured exponential loss, and the numerical minimiser matches the closed-form α. scikit-learn's `AdaBoostClassifier` uses the same SAMME update (its newer versions no longer offer the older real-valued variant); its stump picks splits by Gini impurity rather than by weighted error, so its model differs slightly from ours. AdaBoost is sensitive to label noise, since mislabelled rows keep gaining weight; the log-loss and shrinkage of gradient boosting treat them more gently, one reason gradient boosting replaced it in practice.
+
 ## Use it
 
 ### scikit-learn's GradientBoostingRegressor and GradientBoostingClassifier
@@ -391,6 +463,7 @@ All three expose the same ideas you built: a loss, a learning rate, a number of 
 - Log-loss with F = log-odds: F_0 = log(ȳ/(1 − ȳ)), rᵢ = yᵢ − pᵢ, leaf value = Σ(y − p) / Σ p(1 − p), one Newton step.
 - Learning rate and number of trees trade off; use a small ν and choose M by early stopping on validation data. Keep trees shallow.
 - Histogram-based boosting (scikit-learn's HistGradientBoosting, LightGBM, XGBoost's `hist`) bins features for speed and handles missing values natively.
+- AdaBoost re-weights rows: fit a stump on the weighted data, give it the vote α = ½ ln((1 − ε)/ε), multiply each weight by exp(−α y h), renormalise, and predict the sign of the weighted vote. It is forward stagewise modelling with exponential loss, so it is a special case of the gradient boosting loop with an exact line search.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -405,3 +478,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 8.2.3, "Boosting".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 6, "Ensemble Learning and Random Forests".
 - scikit-learn developers. Gradient-boosted trees, user guide. https://scikit-learn.org/stable/modules/ensemble.html
+- Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. *Journal of Computer and System Sciences*, 55(1), 119–139.
+- Friedman, J., Hastie, T., Tibshirani, R. (2000). Additive logistic regression: a statistical view of boosting. *Annals of Statistics*, 28(2), 337–407.
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 6, section "Boosting" (the boosting algorithm).

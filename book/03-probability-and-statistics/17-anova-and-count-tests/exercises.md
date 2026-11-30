@@ -1,0 +1,10 @@
+# Exercises: 3.17 Comparing many groups
+
+Solutions are in [`solutions/anova_counts_solutions.py`](solutions/anova_counts_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: the decomposition.** Prove SS_total = SS_between + SS_within for a one-way layout, and say exactly which step uses the fact that deviations from a group's own mean sum to zero. (Written answer, in the solutions file's docstring.)
+2. **Easy: how many false alarms.** Write `family_wise_error(k_groups)`, the chance of at least one false positive when every one of the C(k, 2) pairwise tests is run at 5% on groups with no real differences (treat the tests as independent). Evaluate it for k = 2, 4, 8. Why is the real family-wise rate a little lower than your formula?
+3. **Medium: Tukey by hand.** Write `tukey_pairs(groups)` returning the Tukey honest-significant-difference p-value for every pair, using the studentized range distribution with the pooled MSE from the ANOVA. Check it against `scipy.stats.tukey_hsd`.
+4. **Medium: Fisher from four numbers.** Write `fisher_from_counts(a, b, c, d)` on top of the hypergeometric probability, and check it on the tables in the chapter. Then find a 2 × 2 table with all four cells at least 5 where the chi-square and Fisher p-values still differ by a factor of about two.
+5. **Hard: power of the F-test.** Write `anova_power(means, sd, n_per_group, ...)` that simulates data from the given true group means and returns the rejection rate. Show that with equal means the rate is about the significance level, and find, for means (0, 0.5, 1.0) and sd = 1, how many observations per group give 80% power.
+6. **Hard: a last-digit screen.** Write `last_digit_pvalue(values)`, the chi-square uniformity p-value for the last digits of integers. Apply it to a list of honest invoice totals and to a list in which every total was rounded to a multiple of 5, and explain why the last digit is a worse screen than interior digits for numbers that people round on purpose.

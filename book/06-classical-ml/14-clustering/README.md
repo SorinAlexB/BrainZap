@@ -250,6 +250,115 @@ k-means (k=2) ARI on the same points: 0.221
 
 DBSCAN finds the two moons exactly, without being told how many clusters there are, and labels 15 of the 20 scattered points as noise (the other 5 happen to land close to a moon and join it as border or core points). k-means splits the plane with a straight line.
 
+
+
+### Step 6: interpreting clusters
+
+A clustering is only useful when you can say what each cluster is. The routine is: count the members, look at the centre of each cluster *in the original units*, and only then give names (naming is a domain decision; the algorithm only returns numbers). k-means run on standardized data reports its centres in standard-deviation units, which nobody can read, so map them back with the scaler's `inverse_transform`. For k-means the centre is the mean of its members, so the mapped-back centres must equal the per-cluster means of the raw data, which makes a good check.
+
+Watch for **tiny clusters**. A cluster with 1-2% of the rows is often a handful of outliers that k-means (which minimises squared distance) spends a whole centre on, not a customer segment. Check the sizes before interpreting.
+
+```python
+from sklearn.datasets import load_wine
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from cluster_interpretation import profile_clusters, tiny_clusters
+
+wine = load_wine(as_frame=True)
+cols = ["alcohol", "malic_acid", "color_intensity", "proline"]
+Xw_raw = wine.data[cols].to_numpy()
+sc_w = StandardScaler().fit(Xw_raw)
+km_w = KMeans(3, n_init=10, random_state=0).fit(sc_w.transform(Xw_raw))
+prof = profile_clusters(Xw_raw, km_w.labels_, km_w.cluster_centers_, sc_w)
+
+print("cluster  size  share  " + "  ".join(f"{c:>15}" for c in cols))
+for k in prof["labels"]:
+    print(f"{k:>7} {prof['sizes'][k]:>5} {prof['share'][k]:>6.1%}  " + "  ".join(f"{v:>15.2f}" for v in prof["centers"][k]))
+print("centres in SD units (first cluster):", km_w.cluster_centers_[0].round(2))
+print("inverse-transformed centres equal the raw per-cluster means:", np.allclose(prof["centers"], prof["raw_means"]))
+
+# five extreme rows can capture a whole centre
+rng_c = np.random.default_rng(0)
+X_out = np.vstack([Xw_raw, rng_c.normal(Xw_raw.mean(0) + 12 * Xw_raw.std(0), 0.1 * Xw_raw.std(0), (5, 4))])
+sc_o = StandardScaler().fit(X_out)
+km_o = KMeans(4, n_init=10, random_state=0).fit(sc_o.transform(X_out))
+sizes_o = np.bincount(km_o.labels_)
+print("k = 4 with 5 extreme rows added, cluster sizes:", sizes_o, "-> tiny:", tiny_clusters(sizes_o, 0.05))
+```
+
+Expected output:
+
+```text
+cluster  size  share          alcohol       malic_acid  color_intensity          proline
+      0    75  42.1%            12.29             1.87             3.27           525.67
+      1    51  28.7%            13.26             3.59             7.11           655.78
+      2    52  29.2%            13.77             1.79             5.64          1155.33
+centres in SD units (first cluster): [-0.88 -0.42 -0.78 -0.7 ]
+inverse-transformed centres equal the raw per-cluster means: True
+k = 4 with 5 extreme rows added, cluster sizes: [ 5 51 75 52] -> tiny: [0]
+```
+
+Each row of the profile table reads as a description to be named by someone who knows the wines: for example, a cluster with high proline and high alcohol and a cluster with low colour intensity. The last lines show the warning case: the five planted extreme rows end up alone in a cluster of size 5, which should be investigated or removed before the segments are named.
+
+
+
+### Step 7: mixed data and Gower's distance
+
+Real tables mix numbers and categories. Euclidean distance needs numbers, so the usual workaround is one-hot encoding followed by standardizing. That has two side effects: a category with L levels becomes L columns and so gets L times the weight of a numeric column, and several columns that record the same fact all pull in the same direction. **Gower's distance** avoids both by working one *feature* at a time. For rows i and j, each feature contributes a dissimilarity in [0, 1]: |xᵢ − xⱼ| / range for a numeric feature, and 0 if equal or 1 if different for a categorical one. The Gower distance is the (optionally weighted) average over features. It is symmetric, zero on the diagonal, and between 0 and 1.
+
+The result is a distance *matrix*, so it feeds any method that accepts one: hierarchical clustering (`scipy.cluster.hierarchy.linkage` takes the condensed form, `AgglomerativeClustering(metric="precomputed", linkage="average")` the square one), DBSCAN, k-medoids. k-means cannot use it, because k-means needs coordinates to average. (A related algorithm, **k-prototypes**, mixes the k-means mean with a mode for categorical columns; it lives in the separate `kmodes` package.)
+
+```python
+from scipy.cluster.hierarchy import fcluster, linkage as sp_linkage
+from scipy.spatial.distance import squareform
+from sklearn.cluster import AgglomerativeClustering
+from sklearn.preprocessing import OneHotEncoder
+from cluster_interpretation import gower_matrix, make_mixed_groups
+
+# hand-checkable: one numeric feature (range 4) and two categorical features
+num_h = np.array([[1.0], [3.0], [5.0]])
+cat_h = np.array([["a", "x"], ["a", "y"], ["b", "y"]])
+print(gower_matrix(num_h, cat_h).round(3))
+print("pair (0, 1) by hand: (|1-3|/4 + 0 + 1) / 3 =", round((0.5 + 0 + 1) / 3, 3))
+
+num_m, cat_m, group, hidden = make_mixed_groups(300, seed=0)
+n_copies = cat_m.shape[1] - 1
+D_u = gower_matrix(num_m, cat_m)
+w = np.r_[np.ones(3), np.full(n_copies, 1 / n_copies)]       # the copies count as ONE fact
+D_w = gower_matrix(num_m, cat_m, w)
+print("symmetric:", np.allclose(D_u, D_u.T), "| zero diagonal:", np.allclose(np.diag(D_u), 0),
+      f"| range [{D_u.min():.2f}, {D_u.max():.2f}]")
+
+lab_u = fcluster(sp_linkage(squareform(D_u, checks=False), "average"), 3, "maxclust")
+lab_w = fcluster(sp_linkage(squareform(D_w, checks=False), "average"), 3, "maxclust")
+lab_sk = AgglomerativeClustering(3, metric="precomputed", linkage="average").fit_predict(D_w)
+Z_m = StandardScaler().fit_transform(np.column_stack([num_m, OneHotEncoder(sparse_output=False).fit_transform(cat_m)]))
+lab_km = KMeans(3, n_init=10, random_state=0).fit_predict(Z_m)
+
+print("adjusted Rand index against the planted groups:")
+print(f"  k-means on standardized one-hot : {adjusted_rand_score(group, lab_km):.3f}   (against the hidden bit: {adjusted_rand_score(hidden, lab_km):.3f})")
+print(f"  Gower, equal weights, average   : {adjusted_rand_score(group, lab_u):.3f}")
+print(f"  Gower, copies share one weight  : {adjusted_rand_score(group, lab_w):.3f}")
+print("scipy and sklearn agree on the weighted tree:", adjusted_rand_score(lab_w, lab_sk) == 1.0)
+```
+
+Expected output:
+
+```text
+[[0.  0.5 1. ]
+ [0.5 0.  0.5]
+ [1.  0.5 0. ]]
+pair (0, 1) by hand: (|1-3|/4 + 0 + 1) / 3 = 0.5
+symmetric: True | zero diagonal: True | range [0.00, 0.87]
+adjusted Rand index against the planted groups:
+  k-means on standardized one-hot : 0.130   (against the hidden bit: 0.722)
+  Gower, equal weights, average   : -0.004
+  Gower, copies share one weight  : 0.644
+scipy and sklearn agree on the weighted tree: True
+```
+
+The planted data has three groups, visible in the two numeric columns and one category, and a nuisance bit recorded in three binary columns. Standardized one-hot k-means follows the nuisance: its clusters line up with the hidden bit (ARI 0.7) and not with the groups (0.1), because the three copies add up to one dominant direction. With equal weights, Gower is not rescued either, since the copies still vote three times. What helps is a choice that Gower makes explicit and one-hot hides: *how much each feature counts*. Letting the three copies share one vote recovers most of the group structure (ARI 0.64). The lesson is not that Gower always wins (on data without such a dominant fact k-means on scaled one-hot is a strong baseline, and average linkage is the more fragile algorithm), but that mixed-type clustering needs a deliberate decision about feature weights, and Gower puts it in plain sight.
+
 ## Use it
 
 scikit-learn's `KMeans` runs the same Lloyd iteration. Give it our k-means++ starting centers and `n_init=1` and it must land on the same solution. `AgglomerativeClustering`, SciPy's `linkage` (which returns the full merge tree), `DBSCAN` and `silhouette_score` are the library versions of the other pieces.
@@ -330,6 +439,8 @@ The silhouette prefers k = 2, because two of the three species (versicolor and v
 - Agglomerative clustering merges the closest pair of clusters n − 1 times; single, complete, average and Ward linkage define "closest" and give very different shapes.
 - DBSCAN grows clusters from core points (≥ `min_samples` neighbours within ε), finds arbitrary shapes and labels low-density points as noise, but struggles with clusters of different densities.
 - Silhouette s = (b − a)/max(a, b) scores separation without labels; ARI compares with known labels.
+- Interpret clusters by size and by centres mapped back to original units (inverse-transform the scaler; for k-means these equal the raw per-cluster means). A tiny cluster is often outliers, and naming clusters is a domain step.
+- Gower's distance averages per-feature dissimilarities (range-scaled for numbers, 0/1 for categories) and feeds any distance-matrix method. One-hot plus k-means gives categories many votes; Gower makes the per-feature weights explicit.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -344,3 +455,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Hubert, L., Arabie, P. (1985). Comparing partitions. *Journal of Classification*, 2(1), 193–218. https://doi.org/10.1007/BF01908075
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Section 12.4, "Clustering Methods".
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 8, "Unsupervised Learning Techniques".
+- Gower, J. C. (1971). A general coefficient of similarity and some of its properties. *Biometrics*, 27(4), 857–871.
+- Huang, Z. (1998). Extensions to the k-means algorithm for clustering large data sets with categorical values. *Data Mining and Knowledge Discovery*, 2, 283–304 (k-prototypes).
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 7, sections "Interpreting the Clusters", "Categorical Data and Gower's Distance" and "Problems with Clustering Mixed Data".

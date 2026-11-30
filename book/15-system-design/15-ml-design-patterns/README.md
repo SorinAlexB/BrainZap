@@ -214,6 +214,73 @@ downsampled model: mean prob 0.1668, after prior correction 0.0191
 
 Two lessons. First, all three remedies mostly move the decision boundary rather than the model's ability to rank: the ranking barely changes (average precision 0.592 to 0.594) while recall jumps from 0.40 to 0.91 and precision falls from 0.77 to 0.15. Rebalancing is a choice of operating point, so pick the threshold by the cost of each error, and compare against a [heuristic benchmark](#pattern-28-heuristic-benchmark-in-one-line). Second, the rebalanced models' probabilities are inflated by a factor you can compute: the mean predicted probability 0.167 is far above the true rate 0.019, and the prior correction of the derivation above brings it back to 0.019. Downsampling throws data away (here, 98% of the majority class); upsampling and weights keep it but make training slower or noisier.
 
+### Pattern 10, continued: SMOTE, synthetic minority examples
+
+Upsampling repeats minority rows, so the model sees exact copies and can memorize them. **SMOTE** (Synthetic Minority Over-sampling Technique, [Chawla et al. 2002](#references)) instead *creates* new minority points. For each point to make: pick a minority row x at random, pick one of its k nearest *minority* neighbours x′ (k = 5 is usual), and return x + u·(x′ − x), where u is drawn from [0, 1). The original paper draws one scalar u per point, which places the new point on the line segment between the two parents. Drawing a separate u for every feature (an element-wise product) places it anywhere in the box spanned by the parents; both variants are in use, and the code below has both. The number of points to create is fixed by the **target ratio** r = (minority count) / (majority count): r = 1 balances the classes, r = 0.5 stops at one minority row for every two majority rows.
+
+One rule is easy to break: **resample inside the training folds only.** The test (or validation) rows must stay untouched and keep the real class mix. If you oversample the whole data set first and then split, synthetic points built from a row that ends up in the test fold sit in the training data, and the model is tested on rearrangements of what it has seen.
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.model_selection import StratifiedKFold
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from mlpat_smote import (cv_scores_resample_first, cv_scores_with_resampling, resample_to_ratio, smote_points)
+
+# 1. Geometry of a synthetic point
+X_min = X[y == 1]
+pts_box, a, b = smote_points(X_min, 1000, k=5, per_feature=True, seed=0)
+inside = np.all((pts_box >= np.minimum(X_min[a], X_min[b])) & (pts_box <= np.maximum(X_min[a], X_min[b])))
+pts_seg, a2, b2 = smote_points(X_min, 1000, k=5, per_feature=False, seed=0)
+t = (pts_seg - X_min[a2]) / np.where(X_min[b2] - X_min[a2] == 0, 1, X_min[b2] - X_min[a2])
+print("per-feature u: every new point inside the box of its parents:", bool(inside))
+print("scalar u: one u per point:", bool(np.allclose(t, t[:, [0]])), f"| u range [{t[:, 0].min():.3f}, {t[:, 0].max():.3f}]")
+
+# 2. The target ratio sets how many points are created
+for r in (0.25, 0.5, 1.0):
+    Xr, yr, _ = resample_to_ratio(X, y, target_ratio=r)
+    print(f"target ratio {r:<4}: {len(y)} rows -> {len(yr)} rows, minority/majority = {yr.sum() / (yr == 0).sum():.3f}")
+
+# 3. The same test set and remedies as above
+for name, kwargs in [("random oversample", dict(method="random")), ("SMOTE, scalar u", dict(per_feature=False)),
+                     ("SMOTE, per-feature u", dict(per_feature=True))]:
+    Xr, yr, _ = resample_to_ratio(X, y, 1.0, **kwargs)
+    report(name, LogisticRegression().fit(Xr, yr))
+report("class weights", LogisticRegression(class_weight=w).fit(X, y))
+
+# 4. Where to resample: inside the folds, or before the split
+Xc, yc = make_classification(1500, 8, n_informative=3, n_redundant=0, weights=[0.95], class_sep=0.8,
+                             flip_y=0.02, random_state=0)
+folds = list(StratifiedKFold(5, shuffle=True, random_state=0).split(Xc, yc))
+smote = lambda a, b, s: resample_to_ratio(a, b, 1.0, seed=s)
+for model_name, make in [("decision tree", lambda: DecisionTreeClassifier(random_state=0)),
+                    ("5-nearest neighbours", lambda: KNeighborsClassifier(5))]:
+    honest, used = cv_scores_with_resampling(make, Xc, yc, folds, smote, average_precision_score)
+    leaky = cv_scores_resample_first(make, Xc, yc, 5, smote, average_precision_score)
+    print(f"{model_name:>20}: average precision, SMOTE inside folds {np.mean(honest):.3f}, SMOTE before splitting {np.mean(leaky):.3f}")
+print("fold 0: synthetic points built from", len(used[0]), "training rows;",
+      "any from the test fold:", bool(set(used[0]) & set(folds[0][1])))
+```
+
+Expected output:
+
+```text
+per-feature u: every new point inside the box of its parents: True
+scalar u: one u per point: True | u range [0.002, 0.998]
+target ratio 0.25: 20000 rows -> 24515 rows, minority/majority = 0.250
+target ratio 0.5 : 20000 rows -> 29418 rows, minority/majority = 0.500
+target ratio 1.0 : 20000 rows -> 39224 rows, minority/majority = 1.000
+random oversample recall 0.910  precision 0.149  AP 0.594  mean prob 0.1608
+SMOTE, scalar u  recall 0.910  precision 0.151  AP 0.594  mean prob 0.1582
+SMOTE, per-feature u recall 0.910  precision 0.151  AP 0.594  mean prob 0.1582
+class weights    recall 0.910  precision 0.150  AP 0.593  mean prob 0.1598
+       decision tree: average precision, SMOTE inside folds 0.141, SMOTE before splitting 0.787
+5-nearest neighbours: average precision, SMOTE inside folds 0.183, SMOTE before splitting 0.949
+fold 0: synthetic points built from 70 training rows; any from the test fold: False
+```
+
+The geometry checks match the description. The third group of lines repeats the lesson of the previous section: on this easy two-blob problem SMOTE, random oversampling and class weights give essentially the same recall, precision and average precision, because all of them mostly move the operating point; SMOTE does not add information the minority sample lacks, it interpolates inside it. Its extra value shows when the model is flexible enough to memorize repeated rows, or when the minority class has real structure that interpolation can fill. The last block is the point to remember: with SMOTE applied before splitting, cross-validated average precision looks far better than it is (0.79 against 0.14 for a decision tree), because test folds contain synthetic points whose parents and neighbours were in training. Inside the folds the estimate is honest.
+
 ### Pattern 12: Checkpoints
 
 A logistic-regression trainer with momentum and random mini-batches. A checkpoint must hold *everything* the next step depends on: the weights, the momentum buffer, the step counter and the state of the random generator that picks batches.
@@ -414,6 +481,7 @@ x*y feature gives accuracy 1.0
 - Rebalancing mostly changes the operating point (the ranking barely changes), and distorts probabilities by a known constant odds factor.
 - Checkpoints must store weights, optimizer state, step and RNG state to resume exactly. Transform ships the training-time statistics with the model.
 - Repeatable Splitting hashes a key; Feature Stores join by point in time; Model Versioning routes traffic by version and lets clients pin one.
+- SMOTE creates synthetic minority points x + u·(x′ − x) between a minority row and one of its k nearest minority neighbours (one scalar u per point on a segment, or u per feature inside the parents' box), up to a target class ratio. Resample inside the training folds only; resampling before the split leaks parents and neighbours into the test folds.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -423,3 +491,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Gamma, E., Helm, R., Johnson, R., Vlissides, J. (1994). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley.
 - Weinberger, K., Dasgupta, A., Langford, J., Smola, A., Attenberg, J. (2009). Feature hashing for large scale multitask learning. *ICML 2009*. https://arxiv.org/abs/0902.2206
 - Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly Media.
+- Chawla, N. V., Bowyer, K. W., Hall, L. O., Kegelmeyer, W. P. (2002). SMOTE: synthetic minority over-sampling technique. *Journal of Artificial Intelligence Research*, 16, 321–357. https://doi.org/10.1613/jair.953
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 5, section "Strategies for Imbalanced Data" (data generation).

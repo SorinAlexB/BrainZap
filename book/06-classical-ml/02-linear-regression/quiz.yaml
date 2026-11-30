@@ -28,6 +28,14 @@ quiz:
     choices: ["y = w0 + w1 x + w2 x^2", "y = w0 + exp(w1 x)", "y = w0 + w1 log(x)", "y = w0 + w1 x1 x2"]
     answer: 1
     why: "Linear means linear in the weights. The polynomial, log and product models are linear in w on transformed columns; exp(w1 x) is not."
+  - q: "Row i of a table records 7 identical customers. What does fitting with sample_weight=7 for that row give?"
+    choices: ["The same fit as repeating that row seven times", "A fit that ignores the row's target value", "A fit with seven times the intercept", "A fit whose slope is divided by seven"]
+    answer: 0
+    why: "A frequency weight multiplies that row's squared error, which is exactly what seven copies of the row would contribute to the sum, so both problems have the same minimiser."
+  - q: "Noise in y grows with x. Which weights give the lowest-variance linear unbiased slope?"
+    choices: ["Weights proportional to x", "Weights equal to 1 for every row", "Weights equal to 1 divided by each row's noise variance", "Weights equal to each row's noise variance"]
+    answer: 2
+    why: "Down-weighting the noisy rows by the inverse of their variance is the Gauss-Markov optimal choice; giving the noisy rows more say, or equal say, leaves more variance in the estimate."
 cards:
   - front: "Normal equations"
     back: "X^T X w = X^T y; their solution minimizes ||y - X w||^2."
@@ -41,3 +49,5 @@ cards:
     back: "1 - SS_res / SS_tot: the fraction of the variance of y around its mean explained by the model (on training data, with an intercept)."
   - front: "Geometric meaning of least squares"
     back: "The fitted vector X w is the orthogonal projection of y onto the column space of X."
+  - front: "Weighted least squares solution"
+    back: "beta = (X'WX)^-1 X'W y with W = diag(w); inverse-variance weights w = 1/sigma^2 are the best linear unbiased choice when the variances are known."

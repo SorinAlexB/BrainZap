@@ -24,6 +24,26 @@ quiz:
     choices: ["The prediction interval for a new observation, because it adds the noise variance sigma^2", "The confidence interval for the mean response, because it uses more data", "They are always equal", "It depends on R^2 only"]
     answer: 0
     why: "Var(new y - y_hat) = sigma^2 (1 + x0'(X'X)^-1 x0), versus sigma^2 x0'(X'X)^-1 x0 for the mean. The extra sigma^2 never goes away as n grows."
+  - q: "Which statement about adding columns to a linear regression is correct?"
+    choices: ["Adjusted criteria such as BIC can rise when a useless column is added, but R-squared never falls", "R-squared falls when a column is irrelevant", "AIC and BIC always choose the same model", "Cp is smallest for the model with the most columns"]
+    answer: 0
+    why: "R-squared (and RSS) can only improve with extra columns, so they cannot detect useless ones. BIC and AIC add a penalty per parameter. BIC penalises more once n is at least 8, so the two can disagree."
+  - q: "In y = b0 + b1 x1 + b2 x2 + b12 x1 x2, what does b1 mean?"
+    choices: ["The average slope of x1 over all values of x2", "The effect of x1 after removing x2 from the model", "The slope of x1 when x2 equals zero", "The change in b12 per unit of x1"]
+    answer: 2
+    why: "The slope of x1 is b1 + b12 x2, so b1 alone is its value at x2 = 0. Centering x2 makes that the slope at the average x2 and changes b1 but not b12."
+  - q: "You fit a regression on houses of 80 to 200 square metres and predict a 600 square metre house. The 95% prediction interval is only slightly wider than inside the data. What should you conclude?"
+    choices: ["The prediction is reliable, as the interval is narrow", "The interval ignores that the linear relation may fail out there, so the prediction is unsupported", "The bootstrap would give a much wider interval, so use it instead", "A larger sample inside the range fixes the extrapolation"]
+    answer: 1
+    why: "Intervals assume the model form holds. Neither the analytic nor the bootstrap interval can see a curve outside the data, so only the x range of the data is supported."
+  - q: "Why are p-values from a stepwise-selected model too optimistic?"
+    choices: ["Stepwise fits use too few degrees of freedom to estimate the noise", "The selected columns are always the largest effects, so the coefficients are biased upward by definition", "Stepwise search always keeps correlated columns together", "They ignore the search: the columns that survived were picked because they looked good on this data"]
+    answer: 3
+    why: "Choosing the best-looking columns from many candidates and then testing them as if they were chosen in advance overstates significance, which pure-noise data shows: some noise columns still look significant."
+  - q: "A team wants to know whether raising a price changes sales (explanation) and another wants next week's sales (prediction). Which habit is correct?"
+    choices: ["Both should select columns by R-squared on the training set", "The predictive team may keep proxy columns that confuse any single coefficient; the explanatory team must think about confounding", "The explanatory team should drop collinear columns only if they hurt test error", "Both should interpret every coefficient as a causal effect"]
+    answer: 1
+    why: "Prediction is judged on out-of-sample error, so proxies and collinear columns are fine if they help. Explanation needs an unbiased coefficient, which depends on causal assumptions and confounders."
 cards:
   - front: "Least-squares estimator and its covariance"
     back: "beta_hat = (X'X)^-1 X' y; Cov(beta_hat) = sigma^2 (X'X)^-1 under homoscedastic independent errors."
@@ -39,3 +59,15 @@ cards:
     back: "(X'X)^-1 X' diag(e_i^2) X (X'X)^-1; valid under heteroscedasticity (White 1980). HC1 multiplies by n/(n - p)."
   - front: "Variance inflation factor"
     back: "VIF_j = 1 / (1 - R_j^2), R_j^2 from regressing feature j on the other features. Above 5-10 signals collinearity."
+  - front: "AIC, BIC for a Gaussian linear model"
+    back: "AIC = n ln(RSS/n) + 2p; BIC = n ln(RSS/n) + p ln n; lower is better. AICc adds 2p(p+1)/(n-p-1)."
+  - front: "Mallows' Cp"
+    back: "Cp = RSS/sigma2_full - n + 2p; about p for a model with no bias."
+  - front: "Why stepwise p-values mislead"
+    back: "The columns were chosen because they looked good on this data, so tests treat them as pre-specified and overstate significance."
+  - front: "Meaning of b1 in y = b0 + b1 x1 + b2 x2 + b12 x1 x2"
+    back: "The slope of x1 when x2 = 0. The slope at x2 is b1 + b12 x2; centering changes b1 and b2 but not b12."
+  - front: "Bootstrap prediction interval for regression"
+    back: "Resample cases, refit, predict at the new x, add a residual drawn at random; take percentiles of the results."
+  - front: "Danger of extrapolation"
+    back: "Predictions and intervals assume the fitted relation holds; outside the training x range they can be nonsense (even negative) while intervals stay narrow."

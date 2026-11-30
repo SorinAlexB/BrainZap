@@ -1,6 +1,6 @@
-# Checkpoint for Part 6: 21 questions, one per chapter, taken from memory after the part. `answer` is the 0-based index.
-# Questions 1-15 cover the Core chapters; questions 16-21 (marked "(Deep track)") cover the six Deep chapters 6.9, 6.13, 6.16, 6.17, 6.18 and 6.19.
-# Fast track: 12 or more of questions 1-15 is a pass. Whole part: 17 or more of 21 is a pass. Otherwise reread the chapters named in the `why` of the questions you missed.
+# Checkpoint for Part 6: 23 questions, one per chapter, taken from memory after the part. `answer` is the 0-based index.
+# Questions 1-15 cover the Core chapters; questions 16-23 (marked "(Deep track)") cover the eight Deep chapters 6.9, 6.13, 6.16, 6.17, 6.18, 6.19, 6.22 and 6.23.
+# Fast track: 12 or more of questions 1-15 is a pass. Whole part: 19 or more of 23 is a pass. Otherwise reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "Why is a model's training error an optimistic estimate of its error on new data?"
     choices: ["Training uses a smaller loss than testing", "Training rows are always noisier", "The parameters were chosen to fit those very rows", "New data always follow another distribution"]
@@ -86,3 +86,11 @@ quiz:
     choices: ["Training rows come after some test rows", "Shuffling changes the mean of the series", "The folds are too small to tune on", "Time series cannot be cross-validated"]
     answer: 0
     why: "Production forecasts the future from the past. Use time-ordered folds such as a rolling-origin backtest. Chapter 6.19."
+  - q: "(Deep track) A cubic spline has 4 interior knots, fitted by least squares with an intercept. How many coefficients does the truncated power basis use, and what is continuous at each knot?"
+    choices: ["8 coefficients; the value only", "8 coefficients; the value, slope and curvature", "5 coefficients; the value and slope", "12 coefficients; the value and slope"]
+    answer: 1
+    why: "The basis has the intercept, x, x^2, x^3 and one truncated cubic per knot: 1 + 3 + 4 = 8. Each truncated cubic has zero value, slope and curvature at its knot, so only the third derivative jumps. Chapter 6.22."
+  - q: "(Deep track) Class 0 is a tight ball and class 1 a wide cloud centred nearby. LDA does poorly and QDA well. What explains it?"
+    choices: ["LDA ignores the class means", "QDA uses more features than LDA", "LDA's single pooled covariance cannot describe different shapes", "QDA needs no estimate of the priors"]
+    answer: 2
+    why: "LDA assumes one covariance for all classes, which makes the boundary linear; when the class shapes differ, the Bayes boundary is curved, which QDA's per-class covariances can represent. Chapter 6.23."

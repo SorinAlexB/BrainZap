@@ -288,6 +288,59 @@ d=30: same neighbours as brute force: True, distances computed: 20000 of 20000
 
 In 3 dimensions the tree computes about a hundred distances instead of 20,000. In 30 dimensions it still returns the exact answer but has to check every point: the splitting planes are almost never farther away than the 5th-nearest neighbour, the curse of dimensionality again.
 
+
+
+### Step 7: kNN as a feature engine
+
+kNN is rarely the final model, but its output makes a good *input* to another one. A logistic regression draws one straight boundary; kNN knows about local pockets of one class. Give the logistic model a new column, "the share of class 1 among this row's k nearest neighbours", and it can combine a global linear trend with local evidence. This is a small case of **stacking**: one model's predictions become features of the next.
+
+The column adds something the raw features cannot express, namely a nonlinear, locally estimated class probability, so it is new information rather than a duplicate of a column the model already has. The one rule that makes or breaks it: **the feature for a training row must not be computed with that row's own label.** If you fit kNN on all the training rows and then score those same rows, each row is its own nearest neighbour and votes for itself; the feature then leaks the answer, the downstream model learns to trust it far too much, and it fails on new data. The fix is **out-of-fold** prediction: split the training rows into folds and score each fold with a kNN fitted on the other folds. New rows at prediction time are scored by a kNN fitted on all the training rows, which matches how the out-of-fold values were made.
+
+```python
+from sklearn.datasets import make_moons
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import StackingClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.model_selection import cross_val_score
+from knn_features import in_fold_knn_feature, oof_knn_feature, stacked_cv_auc, training_auc
+
+Xk, yk = make_moons(n_samples=1000, noise=0.3, random_state=1)
+f_oof = oof_knn_feature(Xk, yk, k=5)
+f_in = in_fold_knn_feature(Xk, yk, k=5)
+
+# the label of row 0 changes the in-fold feature of row 0, but not its out-of-fold feature
+y_flip = yk.copy()
+y_flip[0] = 1 - y_flip[0]
+print("row 0 feature, in-fold  : ", round(f_in[0], 3), "->", round(in_fold_knn_feature(Xk, y_flip, 5)[0], 3))
+print("row 0 feature, out-of-fold:", round(f_oof[0], 3), "->", round(oof_knn_feature(Xk, y_flip, 5)[0], 3))
+
+print(f"training AUC with the feature: in-fold {training_auc(Xk, yk, f_in):.3f}, out-of-fold {training_auc(Xk, yk, f_oof):.3f}")
+print(f"with k = 1 the in-fold feature is the label itself: {training_auc(Xk, yk, in_fold_knn_feature(Xk, yk, 1)):.3f}")
+
+base, honest = stacked_cv_auc(Xk, yk, k=5)
+_, leaky = stacked_cv_auc(Xk, yk, k=5, leaky=True)
+print(f"held-out AUC: logistic alone {base:.3f}, + out-of-fold kNN feature {honest:.3f}, + in-fold feature {leaky:.3f}")
+
+# scikit-learn builds the same thing for you
+stack = StackingClassifier([("knn", KNeighborsClassifier(5))], final_estimator=LogisticRegression(),
+                           passthrough=True, cv=5, stack_method="predict_proba")
+auc = cross_val_score(stack, Xk, yk, cv=5, scoring="roc_auc").mean()
+print(f"StackingClassifier (kNN probabilities + raw features -> logistic): CV AUC {auc:.3f}")
+```
+
+Expected output:
+
+```text
+row 0 feature, in-fold  :  1.0 -> 0.8
+row 0 feature, out-of-fold: 1.0 -> 1.0
+training AUC with the feature: in-fold 0.977, out-of-fold 0.947
+with k = 1 the in-fold feature is the label itself: 1.000
+held-out AUC: logistic alone 0.926, + out-of-fold kNN feature 0.947, + in-fold feature 0.945
+StackingClassifier (kNN probabilities + raw features -> logistic): CV AUC 0.946
+```
+
+The out-of-fold feature lifts the held-out AUC of the logistic model by about 0.02, because the moons are curved and a line cannot follow them. The in-fold feature inflates the *training* AUC (and at k = 1 it simply copies the label, giving 1.000), so any score or tuning decision made on the training rows is misleading. On held-out rows the damage is small here because the final model is a plain logistic regression with one extra column; a flexible final model such as boosted trees would latch onto the leaked column and generalise worse. Use the out-of-fold version always, so the question never arises. `StackingClassifier` applies the same recipe: `cv=5` produces the out-of-fold predictions for the training set, the final estimator is fitted on them, and `passthrough=True` keeps the raw features alongside. The chapter on ensembles ([6.12](../12-gradient-boosting/README.md)) returns to stacking; the same feature works as an extra column for a boosted tree model.
+
 ## Use it
 
 scikit-learn's `KNeighborsClassifier` and `KNeighborsRegressor` implement the same rule, with brute force, k-d tree or ball tree search chosen by `algorithm` ("auto" picks one from the data's shape). Put the scaler and the model in one `Pipeline`, so cross-validation refits the scaler inside each fold.
@@ -348,6 +401,7 @@ When to reach for kNN in practice:
 - k sets the bias-variance trade-off: k = 1 memorizes (effective parameters n/k = n), large k oversmooths. Choose it by cross-validation.
 - With infinite data, 1-NN's error is at most twice the Bayes error (Cover and Hart 1967); in high dimensions neighbourhoods stop being local and distances concentrate.
 - k-d trees and ball trees speed up exact search in low dimensions; large-scale vector search uses approximate indexes.
+- kNN's neighbour vote can be a feature for another model (stacking). Build it out-of-fold, so no training row's feature uses its own label; the in-fold version leaks, inflates training AUC and generalises worse. `StackingClassifier(cv=5, passthrough=True)` does this for you.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -361,3 +415,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning*, 2nd ed. Springer. Sections 2.3.2 (nearest-neighbor methods) and 2.5 (local methods in high dimensions). https://hastie.su.domains/ElemStatLearn/
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 2.2.3 (the Bayes classifier and KNN) and 3.5 (KNN regression versus linear regression).
 - scikit-learn developers. Nearest neighbors, user guide. https://scikit-learn.org/stable/modules/neighbors.html
+- Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 6, section "KNN as a Feature Engine".
+- Wolpert, D. H. (1992). Stacked generalization. *Neural Networks*, 5(2), 241–259.
