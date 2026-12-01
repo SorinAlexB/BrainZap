@@ -209,6 +209,8 @@ parts:
       - [18-inference-optimization, "Inference: KV cache, quantization, speculative decoding", C]
       - [19-evaluating-llms, "Evaluating LLMs", C]
       - [20-capstone-fine-tune-a-small-llm, "Capstone: pretrain and fine-tune a small LLM", C]
+      - [21-token-classification-and-ner, "Token classification and named-entity recognition", D]
+      - [22-embeddings-with-little-labelled-data, "Embedding models with little or no labelled data", D]
   - id: "13-llm-and-agent-engineering"
     title: "LLM and agent engineering"
     chapters:

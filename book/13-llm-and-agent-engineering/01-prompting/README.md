@@ -22,6 +22,11 @@ A chat model takes a list of messages and continues it. An instruction-tuned mod
 | Output format | What the reply must look like, so code can parse it | "Reply with only the label." |
 | Examples (few-shot) | Show the mapping on solved cases | 4 earlier user/assistant pairs |
 | Delimited input | Separate the data from the instructions | `<ticket>...</ticket>` |
+| Persona | Who is speaking, which sets vocabulary and sign-off | "You are a support agent for Acme." |
+| Context | Facts the model cannot know and must not invent | "Context: item=kettle, eta=two days." |
+| Audience | Who will read the reply, which sets word choice | "Write for a beginner." |
+| Tone | Register of the reply | "Use a formal tone." |
+| Length | A limit that code or a screen needs | "Use at most 45 words in the body." |
 
 Then treat the prompt like a model you are tuning. Change one thing, score it on a dev set, keep it if it helps. Score the final prompt once on a test set you did not look at.
 
@@ -264,6 +269,105 @@ spread: 0.500 to 0.550
 
 Meaning-preserving rewrites move test accuracy by 5 points. On a real model the spread can be much larger ([Sclar et al. 2024](#references)). Report a prompt's accuracy as one sample from this spread, and treat a gain smaller than the spread with suspicion.
 
+### Step 8: which prompt component does what
+
+The first six rows of the table matter for classification; the last five matter for writing. [`src/prompt_chains.py`](src/prompt_chains.py) has a `FakeWriter` that responds to each of the five writing components in its own way (a persona gets a signature, a context supplies the expected time, an audience of beginners gets plain words, a tone gets a greeting and a sign-off, a length limit shortens the body), and `check_reply` that measures one property per component. The ablation removes one component at a time from the full prompt.
+
+```python
+from prompt_chains import COMPONENTS, FakeWriter, build_prompt, check_reply
+
+writer = FakeWriter()
+full = list(COMPONENTS)
+print(writer(build_prompt(full)))
+print()
+print(f"{'prompt':22s}" + "".join(f"{c:>10s}" for c in full))
+for drop in [None] + full:
+    props = check_reply(writer(build_prompt([c for c in full if c != drop])))
+    print(f"{('full' if drop is None else 'without ' + drop):22s}" + "".join(f"{'yes' if props[c] else 'NO':>10s}" for c in full))
+```
+
+Expected output:
+
+```text
+Dear customer,
+We are sorry about the trouble with your order. Our team found the problem and is working on the fix. The expected time for the fix is two days. We will send one more message when it is done.
+Kind regards
+- Acme Support
+
+prompt                   persona   context  audience      tone    length
+full                         yes       yes       yes       yes       yes
+without persona               NO       yes       yes       yes       yes
+without context              yes        NO       yes       yes       yes
+without audience             yes       yes        NO       yes       yes
+without tone                 yes       yes       yes        NO       yes
+without length               yes       yes       yes       yes        NO
+```
+
+Each component controls exactly one measurable property, and dropping it breaks that property alone. The length limit is the clearest case: without it the writer produces all six sentences. Context matters because a model without the facts cannot state the expected time; a real model would invent one, which is worse than saying `soon`. The practical rule is to include a component only when you will check the property it controls, and to write the check first.
+
+### Step 9: chain the prompts
+
+A long prompt that asks for several things at once lets the model drop some. The fake model of `prompt_chains` imitates that weakness: given three numbered tasks it carries out the first two. It also mis-copies about one order number in five unless told "copy the digits exactly". We compare one prompt with three tasks against a chain of calls, where each link has one task and its own settings (`max_tokens` and `temperature`), later links read earlier outputs, and every output is kept. After the extraction link, classification and urgency need only the note and the extraction, so they can run in parallel and be merged by the drafting link. A validation link checks that the extracted order number literally occurs in the note and retries once if not.
+
+```python
+from prompt_chains import (FakeChainModel, Link, make_notes, run_chain, run_parallel_then_merge, validated_extract)
+
+notes = make_notes(60, seed=0)
+model = FakeChainModel(error_rate=0.2)
+long_prompt = lambda note: ("1. Extract the order number and item.\n2. Classify the problem as damaged, late or wrong_item.\n"
+                            "3. Write a short reply to the customer.\n<note>" + note + "</note>")
+extract = Link("extract", lambda s: f"1. Extract the order number and item.\n<note>{s['note']}</note>", max_tokens=40)
+classify = Link("classify", lambda s: f"1. Classify the problem as damaged, late or wrong_item.\n<note>{s['note']}</note>", max_tokens=20)
+urgency = Link("urgency", lambda s: f"1. Is this urgent?\n<note>{s['note']}</note>", max_tokens=20)
+draft = Link("draft", lambda s: f"1. Write a short reply.\nfacts: {s['extract']} {s['classify']} {s['urgency']}", max_tokens=60, temperature=0.7)
+
+one = dict(order=0, kind=0, reply=0)
+chain = dict(order=0, kind=0, reply=0)
+checked = dict(order=0, kind=0, reply=0, retries=0)
+model.log.clear()
+for text, truth in notes:
+    out = model([{"role": "user", "content": long_prompt(text)}])
+    one["order"] += f"order={truth['order']}" in out
+    one["kind"] += f"kind={truth['kind']}" in out
+    one["reply"] += "Reply:" in out
+
+    state = {"note": text}
+    state["extract"] = model([{"role": "user", "content": extract.build(state)}], extract.max_tokens, extract.temperature)
+    state = run_parallel_then_merge(model, [classify, urgency], draft, state)
+    chain["order"] += f"order={truth['order']}" in state["extract"]
+    chain["kind"] += f"kind={truth['kind']}" in state["classify"]
+    chain["reply"] += truth["order"] in state["draft"]
+
+    v = validated_extract(model, text)
+    state = run_parallel_then_merge(model, [classify, urgency], draft, {"note": text, "extract": v["extract"]})
+    checked["order"] += f"order={truth['order']}" in v["extract"]
+    checked["kind"] += f"kind={truth['kind']}" in state["classify"]
+    checked["reply"] += truth["order"] in state["draft"]
+    checked["retries"] += int(v["retries"])
+
+n = len(notes)
+print(f"{'':28s} order ok  kind ok  reply names the order")
+for name, d in [("one prompt, 3 tasks", one), ("chain, no validation", chain), ("chain + validation link", checked)]:
+    print(f"{name:28s} {d['order']:3d}/{n}    {d['kind']:3d}/{n}    {d['reply']:3d}/{n}")
+print("retries triggered by the validation link:", checked["retries"])
+print("tasks asked vs done in the long prompt:", model.log[0]["tasks"], model.log[0]["done"])
+print("settings kept per link:", {l.name: (l.max_tokens, l.temperature) for l in [extract, classify, urgency, draft]})
+```
+
+Expected output:
+
+```text
+                             order ok  kind ok  reply names the order
+one prompt, 3 tasks           47/60     60/60      0/60
+chain, no validation          47/60     60/60     47/60
+chain + validation link       60/60     60/60     60/60
+retries triggered by the validation link: 13
+tasks asked vs done in the long prompt: 3 2
+settings kept per link: {'extract': (40, 0.0), 'classify': (20, 0.0), 'urgency': (20, 0.0), 'draft': (60, 0.7)}
+```
+
+The long prompt carried out two of its three tasks: the reply is missing in all 60 cases, and nothing in the output says a task was dropped (the call log shows 3 asked and 2 done). Splitting the work into links fixes that, and each link can have its own settings, such as a tight `max_tokens` and temperature 0 for extraction against a higher temperature for the drafting link. The chain keeps all intermediate outputs, which is what lets you see where a failure started. But a chain is no better than its weakest link: 13 of 60 order numbers were mis-copied at extraction, so the chain's reply named the wrong order in 13 cases (47 of 60). The validation link caught each of those 13 (the extracted number did not occur in the note), retried with a stricter instruction and restored all 60. The costs are real: the chain makes four to five calls per note against one, and each call can fail. Chain when a task has separable stages, when each stage has a check, or when one long prompt is observed to drop instructions; keep one prompt when the task is simple and the single reply scores well on your dev set.
+
 ## Use it
 
 The statistics are standard. statsmodels has both and agrees with our versions:
@@ -349,5 +453,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Sclar, M., Choi, Y., Tsvetkov, Y., Suhr, A. (2024). Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design. *ICLR*. https://arxiv.org/abs/2310.11324
 - Wilson, E. B. (1927). Probable Inference, the Law of Succession, and Statistical Inference. *Journal of the American Statistical Association*, 22(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953
 - McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. *Psychometrika*, 12(2), 153–157. https://doi.org/10.1007/BF02295996
+- Wu, T., Terry, M., Cai, C. J. (2022). AI Chains: transparent and controllable human-AI interaction by chaining large language model prompts. *CHI 2022*. https://arxiv.org/abs/2110.01691
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 5, "Prompt Engineering".
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 6, "Prompt Engineering".

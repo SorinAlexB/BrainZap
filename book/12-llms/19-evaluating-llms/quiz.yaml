@@ -28,6 +28,22 @@ quiz:
     choices: ["The second is better, since 87 > 82 on the same 164 items", "Both are exactly equally good", "The gap is within noise", "The first is better, since fewer problems means fewer errors"]
     answer: 2
     why: "The 95% intervals overlap widely (about 0.42 to 0.58 and 0.45 to 0.61). With 164 items the Wilson interval is about 15 points wide. A paired comparison on the same items is more sensitive, but 5 problems is still a small difference."
+  - q: "A candidate summary is a correct paraphrase of the reference but shares few exact words. Which pair of metrics is most likely to disagree about it?"
+    choices: ["ROUGE-1 and ROUGE-2, which both count words", "BLEU and ROUGE, which both count n-grams", "BERTScore (high) and BLEU (low)", "BLEU and exact match, which both reward copying"]
+    answer: 2
+    why: "BLEU counts exact n-gram matches, so a paraphrase with different words scores low. BERTScore compares contextual embeddings, which place synonyms close, so it scores high. The word-count metrics tend to agree with each other."
+  - q: "In log-likelihood multiple-choice scoring, why can the sum of log-probabilities favour a short wrong answer over a longer correct one?"
+    choices: ["Short answers are always more likely to be correct", "Each extra token multiplies the probability by a number below 1, so the sum falls with length", "The model is trained to prefer short text", "Log-probabilities are positive for short text"]
+    answer: 1
+    why: "Every token adds a negative log-probability to the sum, so a longer choice starts at a disadvantage. Dividing by length (acc_norm) removes it, at the cost of favouring choices made of very predictable tokens."
+  - q: "Why did the Chatbot Arena move from online Elo to a Bradley-Terry fit on all votes?"
+    choices: ["Elo cannot represent more than two models", "Bradley-Terry needs fewer votes than any other method", "Online Elo depends on the order of the votes and on its step size, while the maximum likelihood does not and supports confidence intervals", "Human voters follow Elo's formula exactly"]
+    answer: 2
+    why: "Elo updates after each vote with step K, so the final ratings depend on arrival order and keep fluctuating. A maximum-likelihood fit on all votes is order-free and can be bootstrapped for intervals."
+  - q: "Model A has the highest mean score over four benchmarks and model B the best mean rank. What does this tell you?"
+    choices: ["One of the two aggregations was computed incorrectly", "The benchmarks are contaminated", "Model A must be better in every benchmark", "The aggregations answer different questions: one outlier benchmark can lift a mean without changing the ranks"]
+    answer: 3
+    why: "A mean is sensitive to the size of a score gap on one benchmark, while a mean rank only counts who is ahead. Both can be correct and disagree, so a leaderboard has to state how it aggregates."
 cards:
   - front: "Perplexity"
     back: "exp of the mean negative log-likelihood (nats) per token. A uniform model over V tokens has perplexity V."
@@ -49,3 +65,13 @@ cards:
     back: "(p_o - p_e) / (1 - p_e): agreement beyond what chance gives given each rater's label frequencies."
   - front: "N-gram contamination check trade-off"
     back: "Small n: false alarms on shared phrasing. Large n: misses paraphrases and light edits. GPT-3 used 13-grams."
+  - front: "BLEU"
+    back: "Brevity penalty times the geometric mean of clipped n-gram precisions (n = 1 to 4); precision-oriented, needs references, zero if one order has no match unless smoothed."
+  - front: "ROUGE-L"
+    back: "F score of the longest common subsequence between candidate and reference, which tolerates inserted words."
+  - front: "BERTScore"
+    back: "Greedy cosine matching of contextual token embeddings between candidate and reference; precision, recall and F1."
+  - front: "acc versus acc_norm"
+    back: "acc picks the choice with the highest total log-probability; acc_norm divides by the choice length (characters or bytes) to remove the bias toward short choices."
+  - front: "Bradley-Terry versus online Elo"
+    back: "Both rate models from pairwise votes; Bradley-Terry is a maximum-likelihood fit on all votes (order-free, supports bootstrap intervals), Elo updates one vote at a time with step size K."

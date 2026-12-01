@@ -144,3 +144,51 @@ def test_solution_threshold_sweep():
     res = sol.threshold_sweep(sol.PAIRS, [0.3, 0.7, 0.9])
     assert res[0]["recall"] == pytest.approx(0.875) and res[2]["recall"] == 0.0
     assert all(r["precision"] < 1.0 for r in res[:2])
+
+
+# ---------------------------------------------------------------- hosted API versus self-hosting (Step 8)
+
+def test_weight_memory_for_7b_is_about_14_gb():
+    from self_hosting import weights_gb
+    assert weights_gb(7, "fp16") == pytest.approx(14.0)
+    assert weights_gb(7, "int8") == pytest.approx(7.0) and weights_gb(7, "4bit") == pytest.approx(3.5)
+
+
+def test_kv_cache_formula_and_grouped_query_ratio():
+    from self_hosting import kv_cache_gb
+    full = kv_cache_gb(32, 32, 128, 4096, 16)
+    assert full == pytest.approx(2 * 32 * 32 * 128 * 4096 * 16 * 2 / 1e9)
+    assert kv_cache_gb(32, 8, 128, 4096, 16) == pytest.approx(full / 4)
+
+
+def test_gpus_needed_rounds_up_with_headroom():
+    from self_hosting import gpus_needed
+    assert gpus_needed(72.0, 80.0, 0.9) == 1 and gpus_needed(72.1, 80.0, 0.9) == 2
+
+
+def test_breakeven_closed_form_and_scan_agree_for_one_replica():
+    from llm_cost import Price
+    from self_hosting import SelfHost, blended_price, breakeven_single_replica, breakeven_volume
+    price = Price("test", input=4.0, output=12.0)                  # blended 6.0 per million at 75% input
+    host = SelfHost("t", 1, gpu_usd_per_hour=2.0, tokens_per_s_per_replica=5000.0, utilization=1.0, ops_usd_per_month=0.0)
+    fixed = host.replica_monthly_usd()
+    assert blended_price(price) == pytest.approx(6.0)
+    closed = breakeven_single_replica(fixed, 6.0)
+    assert closed == pytest.approx(fixed / 6.0)
+    scan = breakeven_volume(host, price)
+    assert scan == pytest.approx(closed, abs=host.replica_capacity_m_tokens() / 100)
+    assert closed <= host.replica_capacity_m_tokens()
+
+
+def test_cheap_api_is_never_beaten_by_an_idle_replica():
+    from llm_cost import Price
+    from self_hosting import SelfHost, breakeven_volume
+    assert breakeven_volume(SelfHost("t", 1, utilization=0.1), Price("cheap", 0.1, 0.1), limit_m=1e5) is None
+
+
+def test_monthly_cost_steps_up_with_replicas():
+    from self_hosting import SelfHost
+    host = SelfHost("t", 1)
+    cap = host.replica_capacity_m_tokens()
+    assert host.monthly_usd(cap * 0.5) == host.monthly_usd(1.0)
+    assert host.monthly_usd(cap * 1.01) == pytest.approx(host.monthly_usd(1.0) + host.replica_monthly_usd())

@@ -53,6 +53,8 @@ Average each over questions; the mean of RR is the **mean reciprocal rank (MRR)*
 
 **A lexical faithfulness check.** We use a cheap proxy: remove citations, take the answer's content words W (stopwords removed, plurals stripped) and the content words S of the cited sources, and call the answer faithful when |W ∩ S| / |W| ≥ 0.8. In production this check is usually done by an LLM judge or a natural language inference model that decides whether the source entails each claim (chapter [13.13](../13-evaluating-agents/README.md)). The lexical version is weaker (it cannot see a negation that flips meaning), but it is free, deterministic and catches invented numbers.
 
+**Citation metrics.** A RAG answer is a list of statements, each with citations. [Liu et al. (2023)](#references) measure two things. *Citation recall* is the share of statements that are fully supported by the sources they cite. *Citation precision* is the share of citations that are relevant: a citation counts if its source supports the statement by itself, or if the cited sources support it together and dropping this one would break that. High recall with low precision means the answer is right but cites sources it does not need, so a reader has to check more than necessary. High precision with low recall means some claims have no support. *Faithfulness* in the RAGAS sense is the share of claims supported by the *retrieved context* as a whole, whether or not they cite it ([Es et al. 2024](#references)); an answer can be faithful but cite the wrong source, so the two differ. *Answer relevance* asks whether the answer addresses the question: an LLM writes the question(s) that the answer would answer, and the score is the mean cosine similarity between the original question and the regenerated ones. An evasive or off-topic answer yields questions unlike the original. Two axes remain that only people judge well: *fluency* (is it readable and coherent) and *perceived utility* (would the user find it helpful).
+
 **Error attribution.** For each wrong answer, look at the retrieval: if no relevant chunk was in the prompt, it is a **retrieval error**; if one was there and the answer is still wrong, it is a **generation error**. The fix differs: chunking, the retriever or k for the first; the prompt, the model or the context order for the second.
 
 ## Build it
@@ -195,6 +197,69 @@ guessing reader: accuracy 0.90, abstained 0.00, faithful 0.79
 
 The guessing reader has the same accuracy on answerable questions; it differs only on the four questions the handbook cannot answer, where it invents answers. Accuracy alone would rate the two readers as equal. The abstention rate and the faithfulness check expose the difference.
 
+### Step 5b: citations, faithfulness and answer relevance
+
+[`src/rag_citation_eval.py`](src/rag_citation_eval.py) splits an answer into statements, reads the `[n]` citations of each, and scores them with the lexical support check of Step 4 as the judge (an LLM judge would replace `supports` and nothing else). First, five hand-built answers to "How much is a single adult fare?", whose prompt holds three sources: [1] fares, [2] discounts, [3] refunds. The metrics should reproduce what you can verify by reading them:
+
+```python
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from rag_citation_eval import answer_relevance, citation_scores, faithfulness, statements
+
+fare_q = "How much is a single adult fare?"
+fare_msgs = build_messages(fare_q, retriever.retrieve(fare_q, 3))
+rel_vec = TfidfVectorizer(sublinear_tf=True).fit([c.text for c in chunks] + [it["q"] for it in questions])
+hand_built = {
+    "all supported, cited": "A single adult ride costs $2.40 [1]. Free transfers last 90 minutes after the first tap [1].",
+    "one invented claim": "A single adult ride costs $2.40 [1]. Night buses run every ten minutes [1].",
+    "extra irrelevant citation": "A single adult ride costs $2.40 [1]. Children under six travel free [1][2].",
+    "right but wrong source": "A single adult ride costs $2.40 [2].",
+    "right but uncited": "A single adult ride costs $2.40.",
+}
+print(f"{'answer':<28}{'cit. recall':>12}{'cit. precision':>15}{'faithfulness':>13}")
+for name, text in hand_built.items():
+    s = citation_scores(text, fare_msgs)
+    print(f"{name:<28}{s['citation_recall']:>12.2f}{s['citation_precision']:>15.2f}{faithfulness(text, fare_msgs):>13.2f}")
+```
+
+```text
+answer                       cit. recall cit. precision faithfulness
+all supported, cited                1.00           1.00         1.00
+one invented claim                  0.50           0.50         0.50
+extra irrelevant citation           1.00           0.67         1.00
+right but wrong source              0.00           0.00         1.00
+right but uncited                   0.00           0.00         1.00
+```
+
+Read the rows. The second answer has one invented claim: recall 0.5 (one statement of two is supported), precision 0.5 (one citation of two is relevant), faithfulness 0.5. The third answer is correct, but the citation [2] on the second statement is needed and [1] is not, and the first statement's [1] is fine: three citations, two relevant. The last two rows show why faithfulness and citation recall are different measures: the answer is faithful to the retrieved context (1.00), yet its citation is wrong or missing, so a reader cannot verify it (recall 0.00). Now the whole question set with the two readers of Step 4 and with and without retrieval, using the pipeline's own answers. Answer relevance uses the stand-in question generator (one question built from each statement's longest content words), so only comparisons between rows mean anything:
+
+```python
+def evaluate_citations(reader, k):
+    rows = []
+    for it in questions:
+        hits = retriever.retrieve(it["q"], k) if k else []
+        msgs = build_messages(it["q"], hits)
+        ans = reader(msgs)
+        s = citation_scores(ans, msgs)
+        rows.append((s["citation_recall"], s["citation_precision"], faithfulness(ans, msgs), answer_relevance(it["q"], ans, rel_vec)))
+    return np.mean(rows, axis=0)
+
+print(f"{'pipeline':<30}{'cit. recall':>12}{'cit. precision':>15}{'faithfulness':>13}{'relevance':>10}")
+for name, reader_, k in [("honest reader, k=3", FakeReader(), 3), ("guessing reader, k=3", FakeReader(guess_when_unsure=True), 3),
+                         ("honest reader, no retrieval", FakeReader(), 0)]:
+    r = evaluate_citations(reader_, k)
+    print(f"{name:<30}{r[0]:>12.2f}{r[1]:>15.2f}{r[2]:>13.2f}{r[3]:>10.2f}")
+```
+
+```text
+pipeline                       cit. recall cit. precision faithfulness relevance
+honest reader, k=3                    1.00           1.00         1.00      0.25
+guessing reader, k=3                  0.79           0.79         0.79      0.26
+honest reader, no retrieval           1.00           1.00         1.00      0.00
+```
+
+The honest reader cites exactly what supports it. The guessing reader's invented answers have a citation but no support, which drags all three support metrics down on the four unanswerable questions and on the dog question that retrieval missed (5 of 24). Its answer relevance is not lower (0.26 against 0.25): a fluent invented answer still talks about the question, so relevance does not measure truth. Without retrieval the honest reader abstains on everything, which is "perfect" on citation and faithfulness (it claims nothing) and scores 0 on answer relevance: this is why support metrics must be read together with accuracy and relevance, never alone. In production you would also report the share of questions with at least one citation, and sample the failures by hand.
+
 ### Step 6: attribute the errors
 
 Two answerable questions are wrong. Which part failed?
@@ -256,6 +321,36 @@ whole documents           10   0.95   1.00  0.97  0.80     231
 
 Small fixed windows cut sentences in half: the answer phrase lands in a fragment that no longer contains the question's words, so both retrieval and reading suffer. Overlap fixes much of that. Whole documents retrieve well on a corpus this small but triple the context per question and give the reader more distractor sentences, so accuracy drops. Paragraphs follow the author's own units of meaning and win here. On your data the winner may differ; the point is that the table, not intuition, decides.
 
+### Step 7b: one vector per document, or one per chunk?
+
+The index can store a vector per chunk (as above), or a single vector per document, which is smaller and simpler but must summarise the whole document. [`src/rag_doc_index.py`](src/rag_doc_index.py) ranks the 10 handbook *documents* four ways: the best score among the document's paragraph chunks (`maxchunk`); the TF-IDF of the whole document (`whole`); the TF-IDF of the title and first 20 words only (`lead`, the "title and abstract" style); and the **mean of the document's chunk vectors, renormalised to unit length** (`mean`). A document is relevant if it contains the gold answer phrase.
+
+```python
+from rag_doc_index import DocIndex, doc_level_metrics
+
+print(f"{'document representation':<26}{'hit@1':>7}{'hit@3':>7}{'MRR':>7}")
+indexes = {mode: DocIndex(docs, chunks, mode) for mode in DocIndex.MODES}
+for mode, ix in indexes.items():
+    m = doc_level_metrics(ix, questions)
+    print(f"{mode:<26}{m['hit@1']:>7.2f}{m['hit@3']:>7.2f}{m['mrr']:>7.2f}")
+norms = np.sqrt(indexes["mean"].matrix.multiply(indexes["mean"].matrix).sum(axis=1)).A1
+print("unit length of the mean-of-chunks vectors:", np.allclose(norms, 1.0))
+late = [it["q"] for it in questions if it["answer"] and indexes["lead"].retrieve(it["q"], 1)[0][0].id != it["doc"]]
+print(len(late), "questions the lead-only index misses at rank 1, for example:", late[0])
+```
+
+```text
+document representation     hit@1  hit@3    MRR
+maxchunk                     1.00   1.00   1.00
+whole                        0.95   1.00   0.97
+lead                         0.70   0.90   0.82
+mean                         0.95   1.00   0.97
+unit length of the mean-of-chunks vectors: True
+6 questions the lead-only index misses at rank 1, for example: What happens if I forget to tap off on the train?
+```
+
+Chunk-level retrieval, merged by document, finds the right document for every question: a paragraph that answers the question scores highly on its own. The single vectors lose: the whole-document and the mean-of-chunks vectors blend all topics of a document, so a question about the fare competes with the discounts document, which also mentions adults, tickets and fares many times. The lead-only index is far worse (hit@1 of 0.70), because most facts are not in the first sentences: a document-level vector is an index of what the document is *about*, not of what it *says*. The mean of chunk vectors is not better than the whole-document vector here; its advantage is cost: when the chunks are already embedded it needs no second pass over the text, and it stores one vector per document. The usual practice is to index chunks, and to keep a document vector as an optional first stage: select the best few documents, then search chunks only inside them.
+
 ## Use it
 
 Libraries such as LlamaIndex and LangChain (as of 2026) package these steps: loaders, splitters, vector stores, retrievers and prompt templates. They save code, not evaluation: you still need the questions, the gold answers and the metrics above ([Alammar and Grootendorst 2024](#references), ch. 8, walks through the same retrieve-then-read pipeline with a real embedding model). With a real model, the generation step is a single call with the same messages; this sketch is optional and needs an API key:
@@ -276,6 +371,19 @@ client = OpenAI()          # any OpenAI-compatible server
 answer = client.chat.completions.create(model="<current-model-id>", messages=messages,
                                         max_tokens=300).choices[0].message.content
 print(answer, is_faithful(answer, messages))
+```
+
+An LLM judge for citation support replaces the lexical `supports` function, and nothing else in the metrics changes. It does not run in the book:
+
+```python
+# no-run
+JUDGE = """Statement: {statement}
+Sources: {sources}
+Is the statement fully supported by the sources? Answer 'yes' or 'no'."""
+
+def llm_supports(statement, source_texts, call_llm):
+    reply = call_llm(JUDGE.format(statement=statement, sources="\n".join(source_texts)))
+    return reply.strip().lower().startswith("yes")
 ```
 
 Some provider APIs (as of 2026) also accept documents as structured input and return citations that point at exact character spans, which is more reliable than parsing `[n]` out of free text. For larger evaluations, open-source packages such as Ragas implement LLM-judged faithfulness, answer relevance and context precision/recall ([Es et al. 2024](#references)); validate any LLM judge against a sample of human labels before trusting it.
@@ -308,3 +416,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Manning, C. D., Raghavan, P., Schütze, H. (2008). *Introduction to Information Retrieval*. Cambridge University Press. Chapter 8, "Evaluation in information retrieval". https://nlp.stanford.edu/IR-book/
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 6, "RAG and Agents".
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 8, "Semantic Search and Retrieval-Augmented Generation".
+- Liu, N. F., Zhang, T., Liang, P. (2023). Evaluating verifiability in generative search engines. *Findings of EMNLP 2023*. https://doi.org/10.18653/v1/2023.findings-emnlp.467

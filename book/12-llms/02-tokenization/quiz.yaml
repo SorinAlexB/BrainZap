@@ -28,6 +28,14 @@ quiz:
     choices: ["Special tokens are stripped by the model anyway, so it only saves ids", "Special tokens are not valid UTF-8 and break decoding", "Encoding without them improves the compression ratio", "A user could write the literal special-token string"]
     answer: 3
     why: "Special tokens carry control meaning for the model. If the encoder turns the literal string into the special id, a user can inject document or role boundaries, which is an injection hole."
+  - q: "Why do some LLM tokenizers split every digit into its own token?"
+    choices: ["Digit pieces line up by place value, which helps arithmetic", "Single digits always cost fewer tokens than numbers", "Numbers never appear often enough to earn a merge", "Digits are not valid UTF-8 and cannot be merged"]
+    answer: 0
+    why: "With ordinary merges, '1000' and '1001' can be cut at different places, so the model sees no consistent place value. One token per digit costs more tokens, not fewer, and digits are ordinary ASCII that merges can combine."
+  - q: "What does a code-aware pre-tokenizer change compared with the GPT-2-style split?"
+    choices: ["It removes all whitespace before training the merges", "It lowercases identifiers so that variants share tokens", "It keeps a run of spaces or tabs as one chunk that can become a single token", "It converts tabs to four spaces so indentation is uniform"]
+    answer: 2
+    why: "The baseline glues one space to the following word, so indentation is split into a space run plus a word with a leading space. Keeping the run whole lets 'return' be the same token at any depth. Dropping whitespace or changing case would destroy information that code needs."
 cards:
   - front: "BPE training loop"
     back: "Start from 256 byte tokens; repeat: count adjacent pairs, merge the most frequent into a new id, record the merge."
@@ -41,3 +49,7 @@ cards:
     back: "An extra id (e.g. <|endoftext|>) inserted by code to mark boundaries; never produced by merges."
   - front: "WordPiece vs. BPE"
     back: "WordPiece (BERT) picks merges by a likelihood-based score rather than raw pair frequency and marks word-internal pieces with ##."
+  - front: "Byte fallback versus tokenization-free"
+    back: "Byte fallback keeps a subword vocabulary and drops rare text to bytes (GPT-2). Tokenization-free models (ByT5, CANINE) read bytes or characters directly, with no merges and much longer sequences."
+  - front: "Why split digits into single tokens?"
+    back: "Pieces then align by place value for every number, at the cost of more tokens per number."

@@ -41,6 +41,18 @@ quiz:
     answer: 2
     why: "The training data, labels, language, licence, evaluation and stated limits decide whether the checkpoint suits your domain. A pipeline returns a confident score for any input, so the card is the place to learn where that score is meaningless."
 
+  - q: "Why does SetFit generate pairs from the labelled examples instead of training the classifier head directly?"
+    choices: ["Pairs turn a few labels into many contrastive training signals that reshape the embedding", "Pairs let it train without any labelled examples at all", "Pairs make the logistic regression head unnecessary", "Pairs remove the need to pretrain the encoder first"]
+    answer: 0
+    why: "With n labelled sentences there are about n squared pairs to learn from, so the encoder can be adjusted even from a dozen labels. A head is still fitted afterwards, labels are still required (only the zero-shot variant builds sentences from label names), and the pretrained encoder is the starting point."
+  - q: "A pretrained encoder has never seen the words of a new domain, and only a handful of labelled sentences exist. What helps most?"
+    choices: ["Raising the fine-tuning learning rate so the new words are learned faster", "Freezing the whole encoder and training only the head", "Continuing masked-language-model training on unlabelled domain text first", "Adding more layers to the classification head"]
+    answer: 2
+    why: "Unlabelled text teaches the encoder the new words and what they mean in context. A handful of labels cannot connect a new word to a known synonym, whatever the learning rate, a frozen encoder has random vectors for the new words, and a bigger head adds capacity but not knowledge of the words."
+  - q: "What does whole-word masking change compared with masking individual tokens?"
+    choices: ["It masks a larger share of tokens in every sentence", "It masks every piece of a chosen word together, so the model cannot copy a sibling piece", "It masks only the first piece of each word", "It replaces masked words with random words instead of the mask token"]
+    answer: 1
+    why: "If only one piece of a split word is hidden, the visible piece nearly gives the answer away. Masking all pieces keeps the expected masked share at about 15% and forces the model to use the context."
 cards:
   - front: "Parameters of a classification head (width d, K classes)"
     back: "K*d + K: one weight matrix and a bias vector."
@@ -60,3 +72,7 @@ cards:
     back: "Of order 2e-5 to 5e-5, far smaller than a from-scratch rate."
   - front: "Mean pooling"
     back: "Average the vectors of the non-padding tokens; a stronger frozen feature than an untuned [CLS] vector."
+  - front: "SetFit recipe"
+    back: "Make positive and negative pairs from a few labelled examples, fine-tune a sentence encoder so cosine similarity matches the pair label, then fit logistic regression on the new embeddings."
+  - front: "Domain-adaptive pretraining"
+    back: "Continue masked-language-model training on unlabelled target-domain text before fine-tuning on the small labelled set (Gururangan et al. 2020)."

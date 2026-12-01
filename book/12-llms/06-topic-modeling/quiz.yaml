@@ -32,6 +32,14 @@ quiz:
     choices: ["The topic is the right size for the corpus", "The model has low perplexity on held-out text", "The topic is unique among all the topics found", "Its top words tend to occur in the same documents"]
     answer: 3
     why: "NPMI measures how much more often word pairs co-occur than chance, normalised to [-1, 1]. That usually matches human judgements of readability, but it is only a proxy; it says nothing about size, perplexity or uniqueness, and it does not replace reading the topics."
+  - q: "In maximal marginal relevance with lambda = 1, how are keywords chosen?"
+    choices: ["Only by similarity to the topic, exactly like a plain similarity ranking", "Only by dissimilarity to the words already chosen", "At random among the candidates", "By c-TF-IDF weight, ignoring embeddings"]
+    answer: 0
+    why: "The score is lambda * sim(w, topic) - (1 - lambda) * max sim(w, chosen). With lambda = 1 the redundancy term vanishes and the order is the plain similarity ranking."
+  - q: "Reranking c-TF-IDF candidates by embedding similarity can drop a rare product code that is the most telling word of a topic. Why?"
+    choices: ["c-TF-IDF never scores rare words", "Rare words are removed from the candidate list by the stop-word list", "The embedding model gives an unseen token an uninformative vector far from the topic embedding", "Cosine similarity cannot be computed for short words"]
+    answer: 2
+    why: "The reranking trusts the embedding model. If it has not seen the code, its vector says little about the topic, and the word falls down the list although the counts say it is typical of the topic."
 cards:
   - front: "LDA generative process"
     back: "phi_k ~ Dirichlet(beta) per topic; theta_d ~ Dirichlet(alpha) per document; each token draws z ~ Categorical(theta_d) and then w ~ Categorical(phi_z)."
@@ -51,3 +59,7 @@ cards:
     back: "When documents mix several topics: a single vector per document falls between clusters."
   - front: "Why topic indexes must be matched across runs"
     back: "Topic labels are exchangeable; compare topic-word distributions with the Hungarian algorithm."
+  - front: "KeyBERT-style reranking"
+    back: "Embed the candidate words and the topic (mean of its representative documents) and keep the candidates closest to the topic embedding."
+  - front: "Topic label by LLM"
+    back: "Prompt with the topic's best documents and keywords; one call per topic, not per document."

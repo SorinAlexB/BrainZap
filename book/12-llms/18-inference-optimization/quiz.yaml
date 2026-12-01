@@ -41,6 +41,14 @@ quiz:
     answer: 2
     why: "The scale is set by the largest magnitude, so the other values occupy only a small part of [-1, 1] and map to the few levels around zero. Smaller blocks confine this damage."
 
+  - q: "A file is described as 4-bit, in blocks of 32 weights with one fp16 scale per block. How many bits per weight does it really use?"
+    choices: ["4.0", "4.25", "4.5", "5.0"]
+    answer: 2
+    why: "Each block holds 32 codes of 4 bits (128 bits) and one 16-bit scale: 144 bits for 32 weights, which is 4.5 bits per weight. The scales are the overhead that nominal bit widths leave out."
+  - q: "You have memory for a 4-bit version of a big model or an 8-bit version of a model half its size. What does the chapter's experiment suggest?"
+    choices: ["Always take the smaller 8-bit model", "At 4 bits the big model is better; at 2 bits it collapses below the small one", "Both give identical loss when the bytes match", "Quantization never changes loss, so take the bigger model at any bit width"]
+    answer: 1
+    why: "The big model squeezed to 4 bits kept its loss close to the full-precision one and beat the byte-matched small model. At 2 bits its loss rose sharply and lost to the small one. The break-point depends on the model and method."
 cards:
   - front: "KV cache"
     back: "Stored keys and values of all earlier positions, so each new token computes its own q, k, v once and attends over the cache. Logits are identical to full recomputation."
@@ -58,3 +66,7 @@ cards:
     back: "Accept draft x with probability min(1, p(x)/q(x)); on rejection sample from the residual max(0, p − q) normalised. Output follows p exactly."
   - front: "Expected tokens per target pass"
     back: "(1 − α^(γ+1)) / (1 − α) with acceptance rate α = Σ min(p, q) and γ drafted tokens."
+  - front: "GGUF"
+    back: "llama.cpp's single-file model format: quantized tensors plus metadata (hyper-parameters, tokenizer), so one file is enough to run the model."
+  - front: "Q4_K_M"
+    back: "A 4-bit K-quant mix: 256-weight superblocks with quantized block scales, with some sensitive tensors kept at a higher precision (_M = medium)."

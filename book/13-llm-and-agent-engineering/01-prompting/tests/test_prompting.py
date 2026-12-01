@@ -138,3 +138,59 @@ def test_min_items_and_selection():
                                               "account, or shipping. Write only the label.")}
     out = select_on_dev(cands, FakeTriageModel(), DEV, TEST)
     assert out["dev"] == max(out["all_dev"].values())
+
+
+# ---------------------------------------------------------------- prompt components and chains (Steps 8 and 9)
+
+def test_each_writer_component_controls_its_own_property():
+    from prompt_chains import COMPONENTS, FakeWriter, build_prompt, check_reply
+    w, full = FakeWriter(), list(COMPONENTS)
+    assert all(check_reply(w(build_prompt(full))).values())
+    for drop in full:
+        props = check_reply(w(build_prompt([c for c in full if c != drop])))
+        assert [k for k, v in props.items() if not v] == [drop]
+
+
+def test_length_limit_honoured_and_default_is_longer():
+    from prompt_chains import FakeWriter, build_prompt
+    w = FakeWriter()
+    short = w(build_prompt(["length"]))
+    default = w(build_prompt([]))
+    assert len(short.split()) < len(default.split()) and len(short.split()) <= 45
+
+
+def test_long_prompt_drops_the_third_task_and_a_chain_does_not():
+    from prompt_chains import FakeChainModel, Link, run_chain
+    m = FakeChainModel(error_rate=0.0)
+    note = "Order 1234: the kettle arrived cracked."
+    out = m([{"role": "user", "content": f"1. Extract the order number and item.\n2. Classify the problem.\n3. Write a reply.\n<note>{note}</note>"}])
+    assert "order=1234" in out and "kind=damaged" in out and "Reply:" not in out
+    assert m.log[-1]["tasks"] == 3 and m.log[-1]["done"] == 2
+    links = [Link("extract", lambda s: f"1. Extract the order number and item.\n<note>{s['note']}</note>", 40),
+             Link("draft", lambda s: f"1. Write a short reply.\nfacts: {s['extract']}", 60, 0.7)]
+    state = run_chain(m, links, note)
+    assert set(state) == {"note", "extract", "draft"} and "1234" in state["draft"]       # every intermediate is kept
+    assert (m.log[-1]["max_tokens"], m.log[-1]["temperature"]) == (60, 0.7)
+
+
+def test_validation_link_catches_a_planted_error():
+    from prompt_chains import FakeChainModel, make_notes, validated_extract
+    m = FakeChainModel(error_rate=1.0)                      # every unchecked extraction is wrong
+    for text, truth in make_notes(10, seed=1):
+        plain = m([{"role": "user", "content": f"1. Extract the order number and item.\n<note>{text}</note>"}])
+        assert f"order={truth['order']}" not in plain or truth["order"] == truth["order"][::-1]
+        v = validated_extract(m, text)
+        assert f"order={truth['order']}" in v["extract"]
+        assert v["retries"] in {"0", "1"}
+
+
+def test_parallel_then_merge_reads_all_outputs():
+    from prompt_chains import FakeChainModel, Link, run_parallel_then_merge
+    m = FakeChainModel(error_rate=0.0)
+    note = "Order 5555: the lamp is two weeks late."
+    a = Link("classify", lambda s: f"1. Classify the problem.\n<note>{s['note']}</note>", 20)
+    b = Link("urgency", lambda s: f"1. Is this urgent?\n<note>{s['note']}</note>", 20)
+    merge = Link("draft", lambda s: f"1. Write a reply.\nfacts: {s['extract']} {s['classify']} {s['urgency']}", 60)
+    state = run_parallel_then_merge(m, [a, b], merge, {"note": note, "extract": "order=5555; item=lamp"})
+    assert state["urgency"] == "urgency=high" and "Marked urgent" in state["draft"] and "5555" in state["draft"]
+    assert len(m.log) == 3

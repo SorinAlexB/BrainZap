@@ -28,6 +28,18 @@ quiz:
     choices: ["Yes, because the base weights are frozen", "Yes, but only for rank 1", "It makes forgetting worse than full fine-tuning in every case", "No: every fine-tune raised the Shakespeare loss, and the runs that fit fables best forgot most"]
     answer: 3
     why: "Every fine-tune raised the Shakespeare loss, and higher ranks fit the new domain better and forgot more. r = 16 at a 10 times larger learning rate even forgot more than full fine-tuning, so the comparison is confounded by learning rate. Biderman et al. (2024) found that at matched settings LoRA learns less and forgets less."
+  - q: "A bottleneck adapter has d = 64 and bottleneck r = 8, with biases in both projections. How many parameters does it have?"
+    choices: ["2 * 64 * 8 + 64 + 8 = 1,096", "64 * 8 = 512", "2 * 64 * 8 = 1,024", "64 * 64 = 4,096"]
+    answer: 0
+    why: "The down-projection has d*r weights and r biases, the up-projection r*d weights and d biases: 2dr + d + r. Dropping the biases gives 1,024, and a full d x d layer would be 4,096."
+  - q: "Why can a LoRA update be merged into the weights for free inference, while a bottleneck adapter cannot?"
+    choices: ["The adapter has too many parameters to merge", "LoRA is linear, so W + (alpha/r)BA is one matrix; the adapter has a nonlinearity between its projections", "LoRA is trained at a higher learning rate", "The adapter acts before the layer norm and cannot be moved"]
+    answer: 1
+    why: "A low-rank update is a linear map and adds to W by distributivity. The adapter applies a nonlinearity between down- and up-projection, so no single weight matrix reproduces it, and it adds computation at every step."
+  - q: "What does a paged optimizer do when the GPU runs short of memory during a spike?"
+    choices: ["It lowers the learning rate", "It drops the optimizer state and restarts it", "It moves optimizer state pages to CPU memory and brings them back when needed", "It quantizes the weights to 4 bits"]
+    answer: 2
+    why: "Paged optimizers use memory the driver can swap between GPU and CPU, so a temporary peak does not crash training. They change where the bytes live, not what is learned."
 cards:
   - front: "LoRA forward pass"
     back: "h = W0 x + (alpha / r) B A x, with W0 frozen, A (r x d_in), B (d_out x r)."
@@ -41,3 +53,7 @@ cards:
     back: "About 16: fp16 weight 2 + fp16 gradient 2 + fp32 master weight 4 + Adam moments 8 (ZeRO paper accounting)."
   - front: "QLoRA in one line"
     back: "LoRA adapters trained in 16-bit on top of a frozen base stored in 4-bit NormalFloat (Dettmers et al. 2023)."
+  - front: "Bottleneck adapter"
+    back: "Down-project to r, nonlinearity, up-project (initialised to zero), add to the input: identity at the start, 2dr + d + r parameters, not mergeable."
+  - front: "8-bit optimizer"
+    back: "Stores Adam's two moving averages in 8 bits with block-wise quantization, about a quarter of the memory of float32 states."

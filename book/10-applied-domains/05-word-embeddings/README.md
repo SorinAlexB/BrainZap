@@ -377,6 +377,59 @@ The third neighbour of "king" is "the", which is not a person. GloVe's final vec
 
 On this corpus GloVe and SGNS with V + U both get most analogies right, and plain PPMI + SVD does worse. That ordering is specific to this small, artificial corpus and these settings. On real benchmarks the gap between well-tuned methods is small, and Levy, Goldberg and Dagan ([2015](#references)) found that much of it comes from hyperparameters (window, subsampling, adding context vectors), not from the algorithm.
 
+### Step 8: songs as words (item2vec)
+
+Nothing in skip-gram needs the "words" to be words. Replace sentences by **playlists** (or shopping baskets, or click sessions) and words by songs, and the same training gives every song a vector, so that songs that appear in the same playlists end up close. This is item2vec ([Barkan and Koenigstein 2016](#references)). One change matters: a playlist has no meaningful order, so the window should cover the whole playlist ("these songs were in the same session"), not two words on each side.
+
+We generate 2,000 synthetic playlists from 8 latent genres (500 songs, 16 of them cross-genre hits that any playlist may contain). A playlist takes most songs from one genre and, half of the time, a second genre. The generator is in [`src/item2vec_playlists.py`](src/item2vec_playlists.py). We hold out 300 playlists to test, train on the other 1,700, and evaluate in two ways. **Genre purity** asks what share of a song's ten nearest neighbours has the same genre, compared with picking ten songs at random. **Leave-last-out hit@10** hides the last song of a test playlist, ranks all other songs by the cosine to the mean vector of the visible ones, and counts a hit if the hidden song is in the top ten. We compare with two baselines: global popularity, and an item-based nearest-neighbour recommender in the style of [6.18](../../06-classical-ml/18-recommender-systems/README.md), scoring each song by its summed cosine similarity (over training playlists) to the visible songs.
+
+```python
+from item2vec_playlists import (chance_purity, genre_purity, hit_at_k, make_playlists,
+                                next_song_scores_embedding, next_song_scores_knn, song_index)
+from skipgram_glove import Vocab, train_sgns
+
+playlists, genre, is_hit = make_playlists(n_playlists=2000, seed=0)
+test_lists, train_lists = playlists[:300], playlists[300:]
+pl_vocab = Vocab(train_lists)
+Vp, Up, hist = train_sgns(pl_vocab.encode(train_lists), len(pl_vocab), pl_vocab.counts, dim=32, window=20,
+                          k=10, epochs=4, lr=0.2, t=None, seed=0, batch=256)
+order = np.array([song_index(w) for w in pl_vocab.words])    # row i of Vp is song order[i]
+song_vecs = np.zeros((500, 32)); song_vecs[order] = Vp + Up
+print("mean loss per pair, by epoch:", np.round(hist, 3))
+
+seeds = np.flatnonzero(~is_hit)[::5]                          # every fifth non-hit song as a seed
+print(f"genre purity of the top-10 neighbours: {genre_purity(song_vecs, genre, seeds):.3f}"
+      f"   (random songs: {chance_purity(genre, seeds):.3f})")
+seed_song = int(seeds[0])
+unit = song_vecs / np.linalg.norm(song_vecs, axis=1, keepdims=True)
+near = np.argsort(-(unit @ unit[seed_song]))[1:6]
+print(f"song {seed_song:03d} is genre {genre[seed_song]}; nearest songs: {[(int(j), int(genre[j])) for j in near]}")
+
+playlist_matrix = np.zeros((len(train_lists), 500))
+for i, p in enumerate(train_lists):
+    playlist_matrix[i, [song_index(w) for w in p]] = 1
+tests = [[song_index(w) for w in p] for p in test_lists]
+popularity = playlist_matrix.sum(axis=0)
+print(f"hit@10  popularity {hit_at_k(lambda c: popularity, tests):.3f}"
+      f" | item kNN {hit_at_k(lambda c: next_song_scores_knn(playlist_matrix, c), tests):.3f}"
+      f" | item2vec {hit_at_k(lambda c: next_song_scores_embedding(song_vecs, c), tests):.3f}")
+```
+
+```text
+mean loss per pair, by epoch: [3.092 2.809 2.634 2.51 ]
+genre purity of the top-10 neighbours: 1.000   (random songs: 0.125)
+song 000 is genre 0; nearest songs: [(2, 0), (1, 0), (10, 0), (5, 0), (4, 0)]
+hit@10  popularity 0.037 | item kNN 0.373 | item2vec 0.303
+```
+
+The neighbours of a seed song are all from its genre (random songs would match about one time in eight, the share of the catalogue in a genre), and the hidden song is found far more often than by popularity. On this dense little catalogue the item-kNN recommender, which uses the playlist co-occurrences directly, is still the stronger of the two; item2vec compresses each song into 32 numbers and the mean of the context vectors blurs a playlist that mixes two genres. Its advantages show at scale: a vector per song is cheap to store and to search with an approximate-nearest-neighbour index, and it generalises to songs with few playlists, where a nearest-neighbour table is almost empty.
+
+Three points to keep in mind:
+
+- **Window size is a modelling choice.** For text, two words on each side is "syntax and local meaning". For playlists or baskets, the window should cover everything that was consumed together, so that all pairs in the session are positives.
+- **Cold start.** A song that is in no playlist has no vector. item2vec cannot embed it; content features (audio, text) are needed for that, as in the two-tower models of 6.18.
+- **Two-stage recommenders.** The embeddings are the *candidate generation* stage: retrieve a few hundred nearby songs per user from an index, then rerank them with a richer model (see [6.18](../../06-classical-ml/18-recommender-systems/README.md)).
+
 ## Use it
 
 PyTorch has no word2vec, but it has every part. `nn.Embedding` is a lookup table of rows, the same as indexing `V[centers]`, and autograd produces the gradients. Run one batch through both versions:
@@ -450,6 +503,16 @@ print(model.wv.most_similar("king", topn=3))
 print(model.wv.most_similar(positive=["king", "woman"], negative=["man"], topn=1))
 ```
 
+The same idea with gensim, as optional code that does not run in the book. Note the large window and the many negatives, which are the usual item2vec settings:
+
+```python
+# no-run
+from gensim.models import Word2Vec
+
+songs = Word2Vec(playlists, vector_size=32, window=20, negative=50, min_count=1, sg=1, epochs=5, workers=1, seed=0)
+print(songs.wv.most_similar("song017", topn=5))
+```
+
 Pretrained vectors (the original GoogleNews word2vec vectors, GloVe trained on Wikipedia and Common Crawl, fastText) are large downloads. As of 2026, most applications that need text embeddings use contextual ones from a Transformer instead ([12.5](../../12-llms/05-training-embedding-models/README.md)), but static vectors remain a strong, cheap baseline and the clearest place to see how embeddings work.
 
 ## Common mistakes
@@ -467,6 +530,7 @@ Pretrained vectors (the original GoogleNews word2vec vectors, GloVe trained on W
 - At its optimum u_c · v_w = log [ #(w, c) / (#(w) P_n(c)) ] − log k, a shifted PMI: SGNS implicitly factorizes a count matrix (Levy and Goldberg 2014).
 - GloVe fits w_i · w̃_j + b_i + b̃_j to log X_ij by least squares weighted with f(x) = min(1, (x / 100)^(3/4)); PPMI + SVD is the direct linear-algebra version.
 - Evaluate with cosine neighbours and 3CosAdd analogies, then with the downstream task; watch for bias, polysemy and unseen words.
+- Skip-gram works on any "sentences" of items: playlists, baskets or click sessions with a whole-session window give item2vec, the candidate-generation stage of a recommender.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -485,3 +549,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bolukbasi, T., Chang, K.-W., Zou, J., Saligrama, V., Kalai, A. (2016). Man is to computer programmer as woman is to homemaker? Debiasing word embeddings. *NeurIPS 2016*. https://arxiv.org/abs/1607.06520
 - Bojanowski, P., Grave, E., Joulin, A., Mikolov, T. (2017). Enriching word vectors with subword information. *Transactions of the ACL*, 5, 135–146. https://doi.org/10.1162/tacl_a_00051
 - Jurafsky, D., Martin, J. H. *Speech and Language Processing*, 3rd ed. draft, Chapter 6, "Vector Semantics and Embeddings". https://web.stanford.edu/~jurafsky/slp3/
+- Barkan, O., Koenigstein, N. (2016). Item2vec: neural item embedding for collaborative filtering. *IEEE MLSP 2016*. https://arxiv.org/abs/1603.04259

@@ -28,6 +28,14 @@ quiz:
     choices: ["Small chunks are slower to search", "Fixed windows cut sentences apart", "TF-IDF cannot handle short texts", "There are too few chunks"]
     answer: 1
     why: "The question's words and the answer phrase end up in different fragments, so the fragment with the answer no longer matches the question."
+  - q: "An answer states a correct fact and cites the wrong source from the prompt. Which pair of scores results?"
+    choices: ["High faithfulness to the context, low citation recall", "Low faithfulness to the context, high citation recall", "Low faithfulness and low citation recall, since both ignore the context", "High faithfulness and high citation recall, because the fact is correct"]
+    answer: 0
+    why: "Faithfulness checks the claims against the whole retrieved context, where the fact is present. Citation recall checks each statement against the sources it cites, which do not support it. Correctness alone does not make a citation valid."
+  - q: "A document-level index stores only the first 20 words of each document. What does it fail at?"
+    choices: ["Finding the document when the question is about its general topic", "Finding facts that appear later in the document", "Matching the exact title of a document", "Producing vectors of unit length"]
+    answer: 1
+    why: "A lead-only vector describes what the document starts with, so a fact from the middle or end contributes nothing to it and the document ranks low for questions about that fact. The topic and title are in the lead, and normalisation does not depend on length."
 cards:
   - front: "Retrieval-augmented generation (RAG)"
     back: "Retrieve chunks relevant to the question from an index, paste them into the prompt as numbered sources, and generate a cited answer (name from Lewis et al. 2020)."
@@ -41,3 +49,5 @@ cards:
     back: "Retrieval error: no relevant chunk reached the prompt. Generation error: it did, and the answer is still wrong."
   - front: "Lost in the middle"
     back: "Models use information at the start and end of a long context better than in the middle (Liu et al. 2024). Put the best sources first."
+  - front: "Citation recall and citation precision"
+    back: "Recall: share of statements fully supported by the sources they cite. Precision: share of citations that are relevant (support the statement alone, or are needed together with others)."

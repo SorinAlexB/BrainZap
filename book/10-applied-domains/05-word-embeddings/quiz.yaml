@@ -32,6 +32,10 @@ quiz:
     choices: ["Similar words getting similar vectors in the space", "Representing a word in 100 numbers instead of 100,000", "Learning useful structure from unlabeled text alone", "Giving one word's different senses different vectors"]
     answer: 3
     why: "Think of 'river bank' versus 'savings bank'. Each word gets one vector, a blend of its senses. Contextual embeddings from Transformers give a different vector in each sentence."
+  - q: "In item2vec, what should the context window cover when each training 'sentence' is a playlist?"
+    choices: ["Exactly two songs on each side of the centre song", "The whole playlist, since order carries no meaning", "Only the song immediately before the centre song", "Only songs from the same genre as the centre song"]
+    answer: 1
+    why: "A playlist is a set of items consumed together, so every pair in it is a positive. A small window would make the result depend on an arbitrary order, and genre labels are not given to the model."
 cards:
   - front: "Distributional hypothesis"
     back: "Words that occur in similar contexts tend to have similar meanings (Harris 1954; Firth 1957: 'you shall know a word by the company it keeps')."
@@ -51,3 +55,5 @@ cards:
     back: "max(0, log[P(w,c) / (P(w) P(c))]): PMI with negative and undefined (unseen) values set to 0."
   - front: "3CosAdd analogy rule"
     back: "For a : b :: c : ?, return argmax over d not in {a, b, c} of cos(d, b̂ − â + ĉ)."
+  - front: "item2vec"
+    back: "Skip-gram with negative sampling on sessions of items (playlists, baskets) with a whole-session window; gives one vector per item for candidate generation."

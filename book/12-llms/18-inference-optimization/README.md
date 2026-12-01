@@ -244,6 +244,33 @@ int4 per-tensor  58,872 bytes  val loss 2.264
 
 Int8 is free here: the loss moves in the third decimal. Int4 with per-row scales costs 0.03 nats per character; int4 with one scale per tensor costs 0.17, more than five times as much, for a 8% smaller file. The pattern (8 bits nearly lossless, 4 bits needs fine-grained scales or smarter rounding) is what large models show as well, though the exact numbers differ. The byte counts include the scales and the float32 biases and LayerNorm parameters, so the int8 model is 3.7 times smaller rather than exactly 4.
 
+**From these toy formats to GGUF.** llama.cpp stores quantized models in the GGUF format: one file holding the tensors, the architecture hyper-parameters and the tokenizer, so nothing else is needed to run it. Its names describe block layouts. `Q8_0` is our int8 scheme with a scale per block of 32 weights (stored as fp16) instead of one per row; `Q4_0` is the same at 4 bits; the `K` formats (`Q4_K`, `Q6_K`) group weights into superblocks of 256 whose block scales are themselves stored in 6 or 8 bits, the same idea as the double quantization of Step 7. A suffix `_S`, `_M` or `_L` in a name such as `Q4_K_M` says that a mix of layouts is used, with a few sensitive tensors kept at higher precision. The cost of the scales is easy to compute from the layouts:
+
+```python
+from gguf_sizes import BLOCK_FORMATS, bits_per_weight, file_size_gb, mixed_size_gb
+
+print(f"{'format':6} {'bits/weight':>11} {'7B file, GB':>12}")
+for fmt in BLOCK_FORMATS:
+    print(f"{fmt:6} {bits_per_weight(fmt):11.4f} {file_size_gb(7, fmt):12.2f}")
+print(f"a Q4_K_M-style mix (80% Q4_K, 20% Q6_K): {mixed_size_gb(7, {'Q4_K': 0.8, 'Q6_K': 0.2}):.2f} GB, "
+      f"{(0.8 * bits_per_weight('Q4_K') + 0.2 * bits_per_weight('Q6_K')):.2f} bits per weight")
+```
+
+Expected output:
+
+```text
+format bits/weight  7B file, GB
+F16        16.0000        14.01
+Q8_0        8.5000         7.44
+Q5_0        5.5000         4.82
+Q4_0        4.5000         3.94
+Q4_K        4.5000         3.94
+Q6_K        6.5625         5.75
+a Q4_K_M-style mix (80% Q4_K, 20% Q6_K): 4.30 GB, 4.91 bits per weight
+```
+
+So "4-bit" files are really 4.5 bits per weight or more, and "8-bit" files are 8.5. The mix is illustrative: the exact share of tensors kept at higher precision depends on the model.
+
 ### Step 5: speculative decoding, checked on a toy
 
 Before using a real model, check the claim that the output follows p exactly. Take a 4-token vocabulary, a fixed target p and a draft q that is clearly different, and run 100,000 one-draft rounds.
@@ -382,6 +409,39 @@ NF4 + double quant.     val loss 2.118
 
 On a trained matrix the reconstruction error is again about a quarter lower with NF4 (2.3e-5 against 3.1e-5). The validation loss, however, does not separate the two: both land at 2.118, slightly better than per-row int4 (2.120) because 64-weight blocks are finer than rows of 64 to 256 weights, and only 0.03 above float32. A 0.7e-5 difference in weight error is below what this small model's loss can resolve; the advantage of NF4 is a statement about the weight distribution, and shows up in loss mainly for large models at 4 bits. Note that the numbers are for one trained model and one evaluation set.
 
+### Step 8: the same bytes, which model?
+
+When memory is the limit, you can fit either a big model squeezed to few bits or a small model kept at 8 bits. We settle it on this chapter's models. The big model is the 107,776-parameter GPT of Step 1, quantized with per-row scales to 4, 3 and 2 bits. For each byte budget we train a smaller GPT (narrower, same depth), quantize it to 8 bits and compare validation loss.
+
+```python
+import math
+
+budgets = {bits: quantize_model(model, bits=bits)[1] for bits in (4, 3, 2)}
+small = {}
+for bits, d_model in [(4, 44), (3, 40), (2, 32)]:
+    torch.manual_seed(0)
+    m = CachedGPT(GPTConfig(vocab_size=tok.vocab_size, context_length=64, d_model=d_model, n_heads=4, n_layers=2))
+    train_lm(m, train_data, steps=600, lr=3e-3)
+    q8, nbytes = quantize_model(m, bits=8)
+    small[bits] = (d_model, count_parameters(m), nbytes, eval_loss(q8, val_data))
+print(f"{'budget':>8}  {'big model, int-N':>20}   small model, int8")
+for bits in (4, 3, 2):
+    big_loss = eval_loss(quantize_model(model, bits=bits)[0], val_data)
+    d, p, nb, sl = small[bits]
+    print(f"{budgets[bits]:>7,}B  int{bits}: loss {big_loss:.3f}      d_model {d} ({p:,} params, {nb:,} B): loss {sl:.3f}")
+```
+
+Expected output:
+
+```text
+  budget      big model, int-N   small model, int8
+ 63,928B  int4: loss 2.120      d_model 44 (52,976 params, 59,552 B): loss 2.299
+ 50,632B  int3: loss 2.272      d_model 40 (44,320 params, 50,344 B): loss 2.301
+ 37,336B  int2: loss 3.146      d_model 32 (29,312 params, 34,232 B): loss 2.372
+```
+
+At 4 bits per weight the big model (loss 2.120) is far ahead of the 8-bit small one (2.299), which also uses fewer bytes (59,552 against 63,928; the width of a trained model can only be chosen in steps, so each small model sits at or below its budget). At 3 bits the two are nearly level (2.272 against 2.301, with the small model 300 bytes under budget): the big model is only a hair ahead. At 2 bits the big model collapses to 3.146, a full 0.77 nats worse than the small model at the same budget. So on this model the rule of thumb holds in its weak form, keep at least about 3 to 4 bits per weight and below that prefer a smaller model at higher precision; it does not say 4 bits is a hard limit, and a larger model, a better method (per-block scales as in Q4_K, or NF4) or a calibrated one such as GPTQ or AWQ moves the break-point. These are single runs of one model family and each small model had one training run, so the 0.03 gap at 3 bits is not evidence of an order.
+
 ## Use it
 
 PyTorch's fake-quantization op computes exactly our per-channel quantize-dequantize:
@@ -451,6 +511,23 @@ model4 = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-1.5B", quantization_
 The weights are stored in 4 bits and dequantized block by block to bfloat16 inside each matrix multiplication, so the saving is in memory, not in arithmetic.
 
 Serving engines (vLLM, TensorRT-LLM, SGLang, llama.cpp) add paged KV caches, continuous batching and fused low-bit kernels on top.
+
+The same files are loaded for inference with `llama-cpp-python`, which downloads or reads a GGUF file, so the call does not run in the book:
+
+```python
+# no-run
+from llama_cpp import Llama
+
+llm = Llama(
+    model_path="models/llama-7b.Q4_K_M.gguf",   # the quantization level is part of the file name
+    n_gpu_layers=-1,                            # offload every layer to the GPU if memory allows; 0 keeps all on CPU
+    n_ctx=4096,                                 # context window; the KV cache grows with it
+)
+out = llm("Q: What is a KV cache? A:", max_tokens=64, temperature=0.0)
+print(out["choices"][0]["text"])
+```
+
+Choosing a file is a trade between bytes and quality. Our Step 8 supports a common rule of thumb: keep at least 4 bits per weight; below that, a smaller model at higher precision tends to be better for the same memory. Check it on your own task, since the break-point depends on the model and the quantization method.
 
 ## Common mistakes
 

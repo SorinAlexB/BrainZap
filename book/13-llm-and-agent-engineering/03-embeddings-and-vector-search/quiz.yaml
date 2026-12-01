@@ -28,6 +28,14 @@ quiz:
     choices: ["Nothing, old vectors still match", "Normalise them again", "Re-embed only the new documents", "Re-embed the whole collection"]
     answer: 3
     why: "Different models (or versions) produce vectors in unrelated spaces; comparing a new query vector with old document vectors is meaningless."
+  - q: "A zero-shot classifier built from label embeddings returns almost chance accuracy when the labels are only the class names. What is the most likely cause?"
+    choices: ["Cosine similarity cannot compare a word with a document", "The embedder represents those class names poorly, so the label vectors carry no information", "Zero-shot classification needs at least one labelled example per class", "The documents are too short to be embedded"]
+    answer: 1
+    why: "The prediction is only as good as the label vectors: a name the embedder does not know (or one that is ambiguous) gives a useless vector, which is why descriptions in the model's own vocabulary work better. Cosine works fine between texts of any length, and zero-shot means no labelled examples are needed."
+  - q: "Only 2 percent of the stored vectors match a metadata filter. What happens with post-filtering of the top 10?"
+    choices: ["It returns exactly 10 results, because filtering is exact", "It returns the 10 best matches, because the index orders by metadata first", "It returns about the same results as pre-filtering at lower cost", "It returns far fewer than 10 results, often none"]
+    answer: 3
+    why: "The search picks the 10 nearest vectors regardless of metadata and then discards the non-matching ones, so only about 2 percent of 10 survive. Pre-filtering restricts the candidates before ranking and can return a full k."
 cards:
   - front: "Cosine similarity"
     back: "cos(a, b) = a.b / (||a|| ||b||). For unit vectors it equals the dot product, and ||a - b||^2 = 2 - 2cos(a, b)."
@@ -41,3 +49,5 @@ cards:
     back: "Cluster vectors with k-means into nlist inverted lists; at query time scan only the nprobe lists with the nearest centroids. Cost ≈ nlist + nprobe·N/nlist."
   - front: "HNSW"
     back: "Hierarchical Navigable Small World graph (Malkov and Yashunin): greedy best-first search over neighbour links, with sparse upper layers for long jumps. Parameters: M links per node, ef candidate list size."
+  - front: "Post-filtering versus pre-filtering in a vector index"
+    back: "Post-filtering drops non-matching results after the vector search and can return fewer than k; pre-filtering searches only the matching vectors and returns k when k exist."

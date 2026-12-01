@@ -28,6 +28,14 @@ quiz:
     choices: ["Recency bias from example order", "Overfitting to the training examples", "Label smoothing in the loss", "Catastrophic forgetting of early shots"]
     answer: 0
     why: "Zhao et al. (2021) found GPT-3 favours labels that appear late or often among the examples. Example order is therefore a hyperparameter to evaluate."
+  - q: "One prompt asks a model for three numbered tasks and the reply contains only the first two results, with no error message. What is the most robust fix?"
+    choices: ["Raise the temperature so the model tries harder", "Add the word important to the third task", "Split the work into separate calls, one task each, and check each output", "Switch to a shorter system message"]
+    answer: 2
+    why: "Models can silently skip later instructions in a long prompt. One task per call with a check on each output makes a skipped task visible and keeps every intermediate result. Temperature and emphasis do not make instruction following reliable."
+  - q: "A chain extracts an order number in step 1 and uses it in step 3. A validation link checks that the number occurs in the source text. What does that protect against?"
+    choices: ["A mistake in step 1 spreading silently into later steps", "A reply that is longer than max_tokens", "A model that ignores the persona", "A tone that is too formal"]
+    answer: 0
+    why: "Later links trust earlier outputs, so an early error reaches the final answer. A cheap check at the link where the error can arise catches it before it spreads; it says nothing about length, persona or tone."
 cards:
   - front: "In-context learning"
     back: "Steering a model with instructions and examples placed in its input, with no weight updates (named in the GPT-3 paper, Brown et al. 2020)."
@@ -43,3 +51,7 @@ cards:
     back: "Ask the model to write intermediate reasoning before the answer (Wei et al. 2022). Helps most on multi-step problems; parse the final answer line."
   - front: "Why keep a test set when iterating on prompts"
     back: "Every edit made after reading dev failures fits the prompt to dev; the winner's dev score is optimistic. Score the final prompt once on test."
+  - front: "Prompt chain"
+    back: "A sequence of model calls where each link has one task and its own settings, later links read earlier outputs, and every intermediate output is kept."
+  - front: "Validation link"
+    back: "A step that re-checks an earlier output against the source (for example, that an extracted number occurs in the text) and retries or flags it."

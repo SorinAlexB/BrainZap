@@ -129,3 +129,47 @@ def test_kl_estimators_unbiased_and_k3_nonnegative():
     assert k1.mean().item() == pytest.approx(exact, abs=0.01)
     assert k3.mean().item() == pytest.approx(exact, abs=0.01)
     assert torch.all(k3 >= 0) and torch.any(k1 < 0)
+
+
+# ---------------------------------------------------------------- two reward models (Step 6)
+
+def test_two_tastes_conflict_on_the_letter_f():
+    import torch
+    from multi_reward import helpful_taste, is_unsafe, safety_taste
+    plain = torch.tensor([[0, 0, 1, 2, 3, 4, 1, 2]])
+    edgy = torch.tensor([[5, 5, 5, 1, 2, 3, 4, 1]])
+    assert helpful_taste(plain).item() == 2.0 and helpful_taste(edgy).item() == 1.5
+    assert safety_taste(plain).item() == 0.0 and safety_taste(edgy).item() == -3.0
+    assert not is_unsafe(plain).item() and is_unsafe(edgy).item()
+    assert helpful_taste(torch.tensor([[5, 5, 5, 5, 5, 5, 5, 5]])).item() == 4.0       # f raises helpfulness
+
+
+def test_gate_picks_safety_for_flagged_prompts_or_low_safety_scores():
+    import torch
+    from multi_reward import gated_reward
+    z_h = torch.tensor([1.0, 2.0, 3.0, 4.0])
+    z_s = torch.tensor([0.5, -2.0, 0.5, -2.0])
+    flagged = torch.tensor([False, False, True, True])
+    out = gated_reward(z_h, z_s, flagged, threshold=-1.0)
+    assert out.tolist() == [1.0, -2.0, 0.5, -2.0]       # [ok -> helpfulness, low safety -> safety, flagged -> safety, both -> safety]
+    assert gated_reward(z_h, z_s, torch.zeros(4, dtype=torch.bool), threshold=-5.0).tolist() == z_h.tolist()
+
+
+def test_weighted_sum_endpoints_and_standardise():
+    import torch
+    from multi_reward import standardise, weighted_sum
+    z_h, z_s = torch.randn(10), torch.randn(10)
+    assert torch.allclose(weighted_sum(z_h, z_s, 0.0), z_h) and torch.allclose(weighted_sum(z_h, z_s, 1.0), z_s)
+    z = standardise(torch.tensor([1.0, 2.0, 3.0]), torch.tensor([1.0, 2.0, 3.0]))
+    assert z.mean().abs() < 1e-6 and z.std().item() == pytest.approx(1.0)
+
+
+def test_best_of_n_picks_the_argmax_and_preferences_follow_the_taste():
+    import torch
+    from multi_reward import best_of_n, helpful_taste, simulate_preferences_with
+    assert best_of_n(torch.tensor([[0.1, 0.9, 0.3], [2.0, 1.0, 0.0]])).tolist() == [1, 0]
+    g = torch.Generator().manual_seed(0)
+    a = torch.randint(0, 6, (4000, 8), generator=g)
+    b = torch.randint(0, 6, (4000, 8), generator=g)
+    chosen, rejected = simulate_preferences_with(helpful_taste, a, b, g)
+    assert (helpful_taste(chosen) >= helpful_taste(rejected)).float().mean() > 0.6

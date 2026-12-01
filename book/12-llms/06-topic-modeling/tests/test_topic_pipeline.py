@@ -164,3 +164,55 @@ def test_matched_mae_zero_for_permuted_truth_and_best_tau():
     km = KMeans(4, n_init=2, random_state=0).fit(Z)
     tau, err = best_tau(Z, km.cluster_centers_, th)
     assert tau in (0.01, 0.03, 0.1, 0.3, 1.0) and 0 <= err <= 1
+
+
+# ---------------------------------------------------------------- topic representation models (Steps 9 and 10)
+
+def _unit_rows(n, d, seed):
+    g = np.random.default_rng(seed)
+    x = g.normal(size=(n, d))
+    return x / np.linalg.norm(x, axis=1, keepdims=True)
+
+
+def test_mmr_with_lambda_one_equals_similarity_ranking():
+    from topic_representation import keybert_rank, mmr
+    w, t = _unit_rows(20, 6, 0), _unit_rows(1, 6, 1)[0]
+    assert mmr(w, t, 8, lam=1.0) == keybert_rank(w, t, 8)
+
+
+def test_mmr_with_lower_lambda_avoids_near_duplicates():
+    from topic_representation import cosine_rows, mmr
+    t = np.array([1.0, 0.0, 0.0])
+    base = np.array([[1.0, 0.05, 0.0], [1.0, 0.06, 0.0], [1.0, 0.07, 0.0], [0.8, 0.6, 0.0], [0.8, 0.0, 0.6]])
+    plain = mmr(base, t, 3, lam=1.0)
+    diverse = mmr(base, t, 3, lam=0.4)
+    def worst(idx):
+        s = cosine_rows(base[idx], base[idx]); return max(s[i, j] for i in range(3) for j in range(i + 1, 3))
+    assert worst(plain) > 0.99 and worst(diverse) < 0.9
+
+
+def test_representative_docs_are_the_argmax_of_cosine():
+    from topic_representation import cosine_rows, representative_docs
+    rows = np.array([[1.0, 0.0], [0.9, 0.1], [0.1, 0.9], [0.0, 1.0], [0.5, 0.5]])
+    topics = np.array([[1.0, 0.0], [0.0, 1.0]])
+    labels = np.array([0, 0, 1, 1, 0])
+    reps = representative_docs(rows, topics, labels, n=1)
+    assert reps == [[0], [3]]
+    assert reps[0][0] == int(np.argmax(cosine_rows(rows[labels == 0], topics[:1])[:, 0]))
+
+
+def test_label_prompt_and_rule_labeller_count_calls():
+    from topic_representation import RuleLabeller, label_prompt, synonym_pairs
+    lab = RuleLabeller()
+    prompt = label_prompt(["doc one", "doc two"], ["soup", "bread", "chef"])
+    assert "[DOCUMENTS]" in prompt and "soup, bread, chef" in prompt
+    assert lab(prompt) == "topic: food" and lab.calls == 1
+    assert synonym_pairs(["cake", "pastry", "soup"]) == 1
+
+
+def test_find_topics_and_centroid():
+    from topic_representation import centroid, find_topics
+    c = centroid(np.array([[1.0, 0.0], [0.0, 1.0]]))
+    assert np.linalg.norm(c) == pytest.approx(1.0)
+    best = find_topics(np.array([0.9, 0.1]), np.array([[1.0, 0.0], [0.0, 1.0]]), top=1)[0]
+    assert best[0] == 0

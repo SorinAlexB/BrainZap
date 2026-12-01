@@ -61,6 +61,8 @@ So voting is not "needs more than 50%". It needs the correct answer to be the mo
 
 **Test-time compute.** The total cost of an answer is roughly (number of samples) × (tokens per sample). Snell et al. (2024) compare spending a fixed inference budget on more samples, on search against a verifier, or on a bigger model, and find that the best choice depends on the difficulty of the question ([references](#references)). The shape you should expect: accuracy rises with compute, with diminishing returns, and the ceiling is set by the verifier or by the correct answer being the mode.
 
+**Tree of thought.** A chain of thought commits to one line of reasoning. *Tree of thought* (Yao et al. 2023) treats each intermediate step as a node in a search tree: a *proposer* suggests k next steps for a partial solution, an *evaluator* scores each resulting partial state (for example "sure", "maybe" or "impossible"), and a search procedure such as breadth-first search with a beam keeps only the best-scoring states for the next level. It costs more model calls than a chain, k·beam per level, but lets the system back out of a bad branch instead of finishing it. A one-prompt approximation, in which a single prompt asks the model to imagine several experts who each write a step and drop out when they find an error (Long 2023 and similar), keeps the idea of branching and pruning inside one generation.
+
 ## Build it
 
 The code is in [`src/majority_vote.py`](src/majority_vote.py) (voting and best-of-n, exact and simulated) and [`src/verifiable_rl.py`](src/verifiable_rl.py) (a policy-gradient toy and an answer checker). We use a *simulated noisy solver* instead of a trained model, so every number can be computed exactly and checked.
@@ -225,6 +227,59 @@ Expected output:
 
 The checker reads only the final line, so a rambling completion with no parseable answer gets 0. Format rules like this are how a program turns free text into a reward, and real systems add them deliberately (DeepSeek-R1-Zero had a format reward as well as an accuracy reward).
 
+### Step 8: tree of thought on a number puzzle
+
+[`src/tree_of_thought.py`](src/tree_of_thought.py) implements the 24 game: combine four numbers with + - * / (each used once) to reach 24. A thought is one operation that merges two numbers; there are about 31 legal ones at the start. The scripted `Proposer` suggests k = 4 steps, each drawn from the moves that keep the puzzle solvable with probability `skill` = 0.3 and otherwise from all legal moves, like a model that is right about a third of the time. The `Evaluator` says whether a partial state is still solvable, but with probability `error` its verdict is flipped. Both count their calls. We compare a single chain (always take the first suggestion), the best of n chains with a free final check, and tree-of-thought search with a beam, where n is chosen so that the chains use about as many calls as the tree (a chain takes three proposer calls). One hundred puzzles, one seed.
+
+```python
+import random
+from tree_of_thought import (Evaluator, Proposer, best_of_chains, expected_calls, make_instances, single_chain,
+                             tree_of_thought)
+
+puzzles = make_instances(100, seed=0)
+print("one puzzle:", [int(x) for x in puzzles[0]])
+
+
+def run_tot(beam, error, k=4, skill=0.3, seed=1):
+    rng, wins, calls = random.Random(seed), 0, 0
+    for s in puzzles:
+        prop, ev = Proposer(k, rng, skill), Evaluator(error, rng)
+        wins += tree_of_thought(s, prop, ev, beam, rng)
+        calls += prop.calls + ev.calls
+    return wins / len(puzzles), calls / len(puzzles)
+
+
+rng = random.Random(2)
+chain = sum(single_chain(s, Proposer(1, rng, 0.3)) for s in puzzles) / len(puzzles)
+print(f"single chain of thought: success {chain:.2f}  (3 calls)")
+print(f"{'method':32s} success  calls")
+for beam, error in [(2, 0.0), (2, 0.2), (2, 0.4), (3, 0.2)]:
+    ok, calls = run_tot(beam, error)
+    n = round(calls / 3)
+    rng = random.Random(2)
+    ok_n = sum(best_of_chains(s, Proposer(1, rng, 0.3), n) for s in puzzles) / len(puzzles)
+    print(f"tree, beam {beam}, evaluator error {error:<4}   {ok:7.2f}  {calls:5.1f}")
+    print(f"  best of {n} chains (equal calls)     {ok_n:7.2f}  {3 * n:5d}")
+print("expected calls (proposer, evaluator) for k=4, beam 2, depth 3:", expected_calls(4, 2, 3))
+```
+
+```text
+one puzzle: [9, 8, 7, 5]
+single chain of thought: success 0.06  (3 calls)
+method                           success  calls
+tree, beam 2, evaluator error 0.0       0.79   16.2
+  best of 5 chains (equal calls)        0.29     15
+tree, beam 2, evaluator error 0.2       0.54   16.6
+  best of 6 chains (equal calls)        0.35     18
+tree, beam 2, evaluator error 0.4       0.29   16.9
+  best of 6 chains (equal calls)        0.35     18
+tree, beam 3, evaluator error 0.2       0.70   22.0
+  best of 7 chains (equal calls)        0.36     21
+expected calls (proposer, evaluator) for k=4, beam 2, depth 3: (5, 12)
+```
+
+A single chain succeeds on 6 of 100 puzzles: with a proposer that is right about a third of the time, three right steps in a row are rare. Giving the same number of calls to independent chains (and checking the last number for free) lifts that to 0.29 to 0.36. Spending the calls on a tree is better when the evaluator is good: 0.79 with a perfect one and 0.54 to 0.70 with 20 percent of its verdicts flipped. The tree's advantage comes from pruning, since a state judged hopeless is dropped before more calls are spent on it. It disappears when the evaluator is mostly wrong: at 40 percent error the tree (0.29) falls below the same budget spent on chains (0.35), because pruning then discards good branches. The call counter agrees with the formula within the instances that have fewer legal moves than k (16.2 measured against 17 expected for k = 4, beam 2). These are single runs on 100 puzzles, so the gaps of a few hundredths are not distinguishable; the large ones are. The design lesson is the one from Step 4: a search is only as good as its judge.
+
 ## Use it
 
 You rarely implement voting or GRPO yourself. With a model API you call it n times (temperature above 0) and vote; reasoning models expose a budget instead. The sketch below is optional and needs a network and an API key, so it is not run here:
@@ -258,6 +313,7 @@ For RL training, libraries such as Hugging Face TRL provide GRPO trainers where 
 - A verifier helps only to the extent that its true positive rate exceeds its false positive rate; pass@n is its ceiling.
 - Outcome rewards score the final answer; process rewards score each step and localise mistakes at the price of step labels.
 - RLVR replaces the learned reward model by a program that checks the answer; GRPO uses the group of samples of one prompt as its own baseline.
+- Tree of thought treats steps as nodes: a proposer suggests k continuations, an evaluator scores the partial states and a beam keeps the best. With a good evaluator it beats the same number of independent chains; with a noisy one it can lose to them.
 - Test-time compute trades tokens for accuracy, with diminishing returns.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -274,5 +330,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Williams, R. J. (1992). Simple statistical gradient-following algorithms for connectionist reinforcement learning. Machine Learning 8, 229-256.
 - Shao, Z., Wang, P., Zhu, Q., et al. (2024). DeepSeekMath: pushing the limits of mathematical reasoning in open language models. arXiv:2402.03300 (introduces GRPO).
 - Lambert, N., Morrison, J., Pyatkin, V., et al. (2024). Tülu 3: pushing frontiers in open language model post-training. arXiv:2411.15124.
+- Yao, S., Yu, D., Zhao, J., et al. (2023). Tree of thoughts: deliberate problem solving with large language models. NeurIPS 2023. arXiv:2305.10601.
+- Long, J. (2023). Large language model guided tree-of-thought. arXiv:2305.08291.
 - Snell, C., Lee, J., Xu, K., Kumar, A. (2024). Scaling LLM test-time compute optimally can be more effective than scaling model parameters. arXiv:2408.03314.
 - DeepSeek-AI (2025). DeepSeek-R1: incentivizing reasoning capability in LLMs via reinforcement learning. arXiv:2501.12948.

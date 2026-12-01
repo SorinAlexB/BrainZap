@@ -36,6 +36,10 @@ quiz:
     choices: ["Nothing, since the loss is the same at equal steps", "The short runs end at a high learning rate and look worse", "The long runs diverge once the learning rate is low", "The long runs look worse because they decay the learning rate too early"]
     answer: 1
     why: "Short runs stopped mid-schedule end with the learning rate still high and look worse than an annealed short run would, so the comparison measures the schedule. Hoffmann et al. stress that the schedule length must match the number of training steps of each run."
+  - q: "Two documents are packed into one training row separated by an end-of-text token. What goes wrong with a plain causal mask and continuing positions?"
+    choices: ["The second document trains on its own tokens twice", "The loss at the end-of-text token becomes undefined", "The second document attends to the first and sees a false position offset", "The first document can attend to tokens of the second"]
+    answer: 2
+    why: "A causal mask only hides the future, so the second document still sees the first, and its first token sits at a position greater than 0 even though a real prompt starts at 0. The first document cannot see the second under any causal mask, and the loss stays defined."
 cards:
   - front: "Training compute rule"
     back: "C ~ 6 N D FLOPs: 2N per token forward plus 4N backward, N weights in matrix multiplies, D training tokens."
@@ -55,3 +59,5 @@ cards:
     back: "Deduped, filtered, packed data; AdamW with weight decay on matrices only; linear warmup then cosine decay to 10% sized to the run; gradient-norm clipping at 1.0."
   - front: "Packing"
     back: "Concatenate documents with an end-of-text token and cut into fixed blocks, so no padding is computed."
+  - front: "Packing without cross-contamination"
+    back: "Use a block-diagonal causal mask (same document AND j <= i) and position ids that restart at 0 after each end-of-text token."

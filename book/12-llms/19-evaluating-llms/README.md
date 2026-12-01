@@ -64,6 +64,12 @@ centre = (p̂ + z²/2n) / (1 + z²/n),   half-width = z · sqrt(p̂(1 − p̂)/n
 
 **Contamination.** If test items (or near copies) are in the training set, the score is inflated. The simple detector flags a test item when a large share of its word n-grams also occur in the training data. Too small an n flags innocent items that merely share phrasing; too large an n misses items that were lightly reworded.
 
+### Overlap metrics for generated text, and benchmark families
+
+**BLEU** ([Papineni et al. 2002](#references)) scores a candidate against reference texts by the share of its n-grams found in a reference. For n = 1 to 4, the *clipped precision* p_n counts each candidate n-gram at most as many times as it occurs in the reference (so repeating a matching word cannot raise it). BLEU = BP · exp((1/4) Σ log p_n), where the brevity penalty BP = 1 if the candidate is at least as long as the reference and exp(1 − ref length / candidate length) otherwise (without it, a one-word candidate that matches would score 1). **ROUGE** ([Lin 2004](#references)) is recall-oriented: ROUGE-N is the share of the reference's n-grams found in the candidate, with precision and an F score alongside; ROUGE-L uses the longest common subsequence, which tolerates inserted words. **BERTScore** ([Zhang et al. 2020](#references)) replaces exact match by similarity of contextual embeddings: each candidate token is matched greedily to its most similar reference token (cosine), and the average gives precision; the reverse gives recall. All three need references, and none checks whether the text is true.
+
+**Benchmark families.** MMLU asks about 57 subjects as four-way multiple choice; GLUE is a set of sentence-level understanding tasks scored with accuracy and correlation; TruthfulQA asks questions on which imitation of human text tends to give false answers; GSM8K has grade-school maths word problems with an exact numeric answer; HellaSwag asks for the most plausible continuation of an everyday scene; HumanEval checks generated code against unit tests (pass@k, Step 3). Multiple-choice benchmarks are usually scored without any generation: for each choice the evaluator computes the model's log-probability of the choice text given the question and picks the largest. The *sum* over the choice's tokens favours short choices, because every extra token multiplies the probability by a number below 1, so harnesses also report a length-normalised accuracy (`acc_norm`: log-probability divided by the number of characters or bytes). **Leaderboards** aggregate several benchmarks, by mean score or mean rank, and the two can disagree. Published leaderboards invite optimisation toward the test: models and training sets get tuned until the number rises, which is Goodhart's law ("when a measure becomes a target it ceases to be a good measure"; see [12.14](../14-rlhf/README.md) on over-optimising a proxy) and one more reason for the contamination checks of Step 6.
+
 ## Build it
 
 ### Step 1: perplexity and its unit
@@ -316,6 +322,178 @@ leak with 20% of words replaced: flagged 38 of 40 at n = 5, 0 of 40 at n = 13
 
 Three lessons. Verbatim copies are caught at any n. With n = 5 the detector is useless here: 35 of 40 clean items are flagged because the problems share template phrasing, so a flag at n = 5 says nothing. At n = 13 there are no false alarms, but replacing just 5% of the words of each leaked item (about one word in twenty) lets 21 of the 40 slip through, 10% lets 32 slip through, and at 20% none is caught, although the numbers and the structure are still the leaked problem. This is why GPT-3-style 13-gram filtering is a floor, not a guarantee ([Brown et al. 2020](#references)); the more robust remedies are test sets kept private or written after the training cutoff.
 
+### Step 7: BLEU, ROUGE and BERTScore
+
+[`src/text_overlap_metrics.py`](src/text_overlap_metrics.py) implements the three metrics. First a hand-checkable case, then the toy language of [12.3](../03-encoder-models-bert/README.md): for a reference sentence we score three candidates, a *paraphrase* (every content word replaced by its synonym, so the meaning is the same), a *role swap* (the same words with the first and last noun exchanged, so the meaning is wrong) and a sentence about *another topic*. BERTScore uses a 12.3 encoder pretrained with masked-language modelling (about 15 seconds).
+
+```python
+import random
+import numpy as np
+import torch
+from text_overlap_metrics import (bertscore, bleu, pretrain_encoder, rouge_l, rouge_n, swap_first_last_noun)
+from toy_topics import TOPIC_NAMES, WordVocab, paraphrase, sentence
+
+cand, ref = "the cat sat on the mat".split(), "the cat is on the mat".split()
+print("BLEU", round(bleu(cand, [ref]), 3), "(no 4-gram matches, so 0)  smoothed", round(bleu(cand, [ref], smooth=True), 3))
+print("ROUGE-1", {k: round(v, 3) for k, v in rouge_n(cand, ref, 1).items()}, " ROUGE-L F", round(rouge_l(cand, ref)["f"], 3))
+print("identical strings: BLEU", bleu(ref, [ref]), " ROUGE-L F", rouge_l(ref, ref)["f"])
+
+torch.set_num_threads(1)  # training results then do not depend on the machine's thread count
+vocab = WordVocab()
+encoder = pretrain_encoder(vocab)
+rng = random.Random(0)
+rows = {"paraphrase": [], "role swap": [], "other topic": []}
+examples = {}
+while len(rows["role swap"]) < 200:
+    t = rng.randrange(4)
+    ref_s = sentence(rng, TOPIC_NAMES[t])
+    swapped = swap_first_last_noun(ref_s)
+    if swapped is None or any(w in paraphrase(ref_s) for w in ref_s if w not in ("the", "here", "today")):
+        continue
+    other = sentence(rng, TOPIC_NAMES[(t + 1 + rng.randrange(3)) % 4])
+    for name, c in [("paraphrase", paraphrase(ref_s)), ("role swap", swapped), ("other topic", other)]:
+        rows[name].append([bleu(c, [ref_s], smooth=True), rouge_n(c, ref_s, 1)["f"], rouge_l(c, ref_s)["f"],
+                           bertscore(c, ref_s, encoder, vocab)["f1"]])
+        examples.setdefault(name, (ref_s, c))
+print("reference:", " ".join(examples["paraphrase"][0]))
+for name, (_, c) in examples.items():
+    print(f"  {name:12s}", " ".join(c))
+print(f"\n{'candidate':12s}   BLEU  ROUGE-1  ROUGE-L  BERTScore")
+for name, vals in rows.items():
+    print(f"{name:12s}  {np.mean(vals, axis=0)[0]:5.3f}  {np.mean(vals, axis=0)[1]:7.3f}  {np.mean(vals, axis=0)[2]:7.3f}  {np.mean(vals, axis=0)[3]:9.3f}")
+```
+
+```text
+BLEU 0.0 (no 4-gram matches, so 0)  smoothed 0.42
+ROUGE-1 {'precision': 0.833, 'recall': 0.833, 'f': 0.833}  ROUGE-L F 0.833
+identical strings: BLEU 1.0  ROUGE-L F 1.0
+reference: the chilly sky freezes the forecast
+  paraphrase   the cold heavens chills the prediction
+  role swap    the chilly forecast freezes the sky
+  other topic  the player tosses near the skilled arena here
+
+candidate      BLEU  ROUGE-1  ROUGE-L  BERTScore
+paraphrase    0.226    0.352    0.352      0.993
+role swap     0.366    1.000    0.676      0.998
+other topic   0.200    0.311    0.311      0.511
+```
+
+The hand-checkable case first: the candidate shares five of six unigrams with the reference (ROUGE-1 precision and recall 5/6 = 0.833), but it shares no 4-gram, so unsmoothed BLEU is exactly 0; add-one smoothing of the empty orders gives 0.42. Short sentences are why sentence-level BLEU is usually smoothed or computed over a whole corpus.
+
+The table shows what each metric rewards. The *paraphrase*, which means the same as the reference, scores low on BLEU (0.23) and ROUGE (0.35), because it shares only function words with the reference, yet its BERTScore is 0.993: the encoder gives synonyms nearly identical contextual vectors. The *role swap* is a wrong answer (the subject and the object are exchanged) made of exactly the reference's words: its ROUGE-1 is 1.000, its BLEU 0.37 and its BERTScore 0.998, all higher than the correct paraphrase on the two overlap metrics. ROUGE-L (0.68) sees the order change a little, and BERTScore does not see it at all, since a greedy match of tokens ignores who did what to whom. A sentence about *another topic* is correctly low on all four (BERTScore 0.51), though its BLEU of 0.20 is not far below the paraphrase's. So overlap metrics reward copying and reordering, embedding metrics reward similar vocabulary, and no reference-based score reads meaning: use them as cheap regression checks, and check the things that matter (facts, tests, a judge or people) another way.
+
+### Step 8: multiple choice by log-likelihood, and aggregating benchmarks
+
+[`src/mc_scoring.py`](src/mc_scoring.py) scores multiple-choice items the way harnesses do. The 12.7 GPT is trained on sentences such as `the animal that barks is the dog.` (sixteen facts, answers of 3 to 12 characters). An item gives the prompt and four choices, one of them right; the score of a choice is the sum of the log-probabilities of its characters (full stop included) given the prompt. We train at three budgets to see how the metrics behave while the model is still learning, and add the trivial baseline that always picks the shortest choice.
+
+```python
+import torch
+from mc_scoring import (GPT, CharTokenizer, GPTConfig, continuation_logprob, evaluate_mc, facts_corpus, make_items,
+                        mean_rank, pick, train_gpt)
+
+torch.set_num_threads(1)  # training results then do not depend on the machine's thread count
+corpus_text = facts_corpus()
+tok = CharTokenizer(corpus_text)
+data = torch.tensor(tok.encode(corpus_text))
+items = make_items(100, seed=1)
+shortest = np.mean([min(range(4), key=lambda i: len(ch[i])) == gold for _, ch, gold in items])
+print(f"always the shortest choice: {shortest:.2f}   chance 0.25")
+prompt, choices, gold = items[0]
+print("example:", prompt + "[", " | ".join(choices), "]  gold:", choices[gold])
+
+print(f"{'steps':>6}  {'acc':>5}  {'acc_norm':>8}")
+for steps in (160, 220, 300):
+    torch.manual_seed(0)
+    gpt = GPT(GPTConfig(vocab_size=tok.vocab_size, context_length=64, d_model=64, n_heads=4, n_layers=2))
+    train_gpt(gpt, data, steps=steps)
+    res = evaluate_mc(lambda p, c: continuation_logprob(gpt, tok, p, c), items)
+    print(f"{steps:>6}  {res['acc']:5.2f}  {res['acc_norm']:8.2f}")
+    if steps == 160:
+        early = gpt
+scores = [continuation_logprob(early, tok, prompt, c) for c in choices]
+print("item 0 at 160 steps, sum of log-probs", [round(s, 1) for s in scores], " per character", [round(s / len(c), 2) for s, c in zip(scores, choices)])
+
+# Aggregating benchmarks: invented scores of three models on four benchmarks (illustrative numbers, not measurements).
+scores_table = np.array([[0.60, 0.60, 0.60, 0.20],      # model A: good on three benchmarks, poor on one
+                         [0.55, 0.55, 0.55, 0.50],      # model B: steady
+                         [0.50, 0.50, 0.50, 0.70]])     # model C: weaker on three, strong on one
+print("\nmean score per model:", scores_table.mean(1).round(3).tolist(), " mean rank:", mean_rank(scores_table).round(2).tolist())
+```
+
+```text
+always the shortest choice: 0.33   chance 0.25
+example: the largest land animal is the [ elephant. | tortoise. | kangaroo. | cat. ]  gold: elephant.
+ steps    acc  acc_norm
+   160   0.36      0.52
+   220   0.67      0.84
+   300   1.00      1.00
+item 0 at 160 steps, sum of log-probs [-7.1, -23.0, -18.6, -6.6]  per character [-0.79, -2.56, -2.06, -1.66]
+
+mean score per model: [0.5, 0.538, 0.55]  mean rank: [1.5, 2.0, 2.5]
+```
+
+Training budget changes the picture. The trivial rule "pick the shortest choice" scores 0.33 here. A model trained for 160 steps scores 0.36 by summed log-probability, hardly better than that rule, and 0.52 by length-normalised accuracy: for item 0 the sums put the short wrong choice `cat.` (-6.6) almost level with the right `elephant.` (-7.1), and the per-character values (-1.66 against -0.79) correct that. At 220 steps the gap is still 0.67 against 0.84, and once the model knows every fact (300 steps) both reach 1.00 and the choice of normalisation no longer matters. The lesson is not that one is always better but that the two can disagree, so report which one you used (harnesses report both, and byte-normalised variants), and be suspicious of a benchmark comparison between models of very different training that uses only the sum.
+
+The last lines show aggregation. With these invented scores model C has the highest mean (0.55) because of one strong benchmark and model A the best mean rank (1.5) because it wins three of four. Neither summary is wrong; they answer different questions, which is why leaderboards must say how they aggregate, and why a single rank should not stand in for the benchmarks you actually care about.
+
+### Step 9: arena-style pairwise comparison, Elo and Bradley-Terry
+
+Chatbot Arena-style evaluation shows a person two anonymous answers and asks which is better; a rating system turns the votes into a ranking. [`src/arena_rating.py`](src/arena_rating.py) simulates six models with latent skills 0, 0.3, 0.6, 1.0, 1.5 and 2.0 in Bradley-Terry units (a voter prefers model i over j with probability σ(sᵢ − sⱼ)). Two ways to rate: *online Elo*, which updates ratings vote by vote with step size K, and the *Bradley-Terry maximum likelihood*, fitted on all votes at once with the loss of [12.14](../14-rlhf/README.md) and converted to the Elo scale (one unit is 400/ln 10 = 174 points). Elo's expected score for a rating gap Δ is 1 / (1 + 10^(−Δ/400)), which is σ(Δ ln 10 / 400).
+
+```python
+from arena_rating import (ELO_SCALE, bootstrap_intervals, bradley_terry, expected_score, kendall_tau, online_elo,
+                          simulate_votes)
+
+skills = np.array([0.0, 0.3, 0.6, 1.0, 1.5, 2.0])
+print("expected score at +100 Elo:", round(expected_score(100), 3), "  at +400:", round(expected_score(400), 3))
+print(f"\n{'votes':>6}  Kendall tau with the true order (mean of 20 simulations)")
+print(f"{'':6}  {'Bradley-Terry':>14} {'Elo K=32':>9} {'Elo K=4':>8}")
+for n in (50, 200, 1000, 5000):
+    taus = [[kendall_tau(f(simulate_votes(skills, n, seed=s)), skills) for s in range(20)] for f in
+            (lambda v: bradley_terry(v, 6), lambda v: online_elo(v, 6, 32.0), lambda v: online_elo(v, 6, 4.0))]
+    print(f"{n:>6}  {np.mean(taus[0]):14.3f} {np.mean(taus[1]):9.3f} {np.mean(taus[2]):8.3f}")
+
+votes = simulate_votes(skills, 2000, seed=0)
+rng = np.random.default_rng(0)
+print("\nspread of Elo ratings when the same 2000 votes arrive in a different order (mean std over models):")
+for k in (4, 32, 128):
+    ratings = [online_elo(votes[rng.permutation(len(votes))], 6, k) for _ in range(10)]
+    print(f"  K={k:<3}  {np.std(ratings, axis=0).mean():6.1f} Elo points")
+
+bt = bradley_terry(votes, 6) * ELO_SCALE
+lo, hi = bootstrap_intervals(votes, 6, reps=100)
+true = skills * ELO_SCALE - (skills * ELO_SCALE).mean()
+print("\nmodel  true  BT estimate  95% bootstrap interval")
+for i in range(6):
+    print(f"{i:>5}  {true[i]:5.0f}  {bt[i]:11.0f}  [{lo[i] * ELO_SCALE:5.0f}, {hi[i] * ELO_SCALE:5.0f}]")
+```
+
+```text
+expected score at +100 Elo: 0.64   at +400: 0.909
+
+ votes  Kendall tau with the true order (mean of 20 simulations)
+         Bradley-Terry  Elo K=32  Elo K=4
+    50           0.733     0.713    0.727
+   200           0.900     0.847    0.867
+  1000           1.000     0.893    1.000
+  5000           1.000     0.880    1.000
+
+spread of Elo ratings when the same 2000 votes arrive in a different order (mean std over models):
+  K=4      10.7 Elo points
+  K=32     42.1 Elo points
+  K=128   122.4 Elo points
+
+model  true  BT estimate  95% bootstrap interval
+    0   -156         -141  [ -163,  -117]
+    1   -104          -93  [ -118,   -73]
+    2    -52          -47  [  -70,   -28]
+    3     17            9  [  -14,    29]
+    4    104           81  [   64,   104]
+    5    191          190  [  165,   213]
+```
+
+Bradley-Terry recovers the true ordering as votes accumulate: Kendall tau 0.73 at 50 votes, 0.90 at 200 and 1.00 from 1,000 votes on, where every pair of models is in the right order. Online Elo with K = 32 stops improving at about 0.88 to 0.89: the step size makes every vote move the ratings by a lot, so the final ratings reflect the last few hundred votes and the order of arrival, not just the totals. Shuffling the same 2,000 votes moves each rating by 42 points on average at K = 32 and by 122 at K = 128, against 11 at K = 4. A small K reaches tau 1.00 from 1,000 votes on, like the maximum likelihood, but adapts slowly. This is why the Arena moved from online Elo to a Bradley-Terry fit: it does not depend on the order, and it gives the bootstrap intervals in the last table, which are 40 to 50 Elo points wide at 2,000 votes and contain the true score of every model (model 4's, 104, sits exactly at the upper end of its interval). At 2,000 votes the intervals of neighbouring models barely touch (models 0 and 1) or are apart; intervals shrink in proportion to one over the square root of the number of votes, so with a few hundred votes neighbours would overlap, which a leaderboard that prints only a rank hides. Ratings from simulated voters with a fixed skill say nothing about how human voters behave: real voters have preferences about length and style that are not skill.
+
 ## Use it
 
 Each from-scratch function has a standard counterpart. Perplexity is the exponential of PyTorch's cross-entropy; kappa and the Wilson interval are in scikit-learn and statsmodels; pass@k can be checked against `math.comb`.
@@ -354,6 +532,20 @@ In real projects you would use an evaluation harness instead of hand-written loo
 # The metrics reported there are the ones in this chapter: accuracy, normalised accuracy, perplexity, exact match.
 ```
 
+The overlap metrics are one line each in the standard packages, which download nothing for BLEU and ROUGE but need a model download for BERTScore, so the block below does not run in the book:
+
+```python
+# no-run
+import sacrebleu
+from rouge_score import rouge_scorer
+from bert_score import score as bert_score
+
+print(sacrebleu.sentence_bleu("the cat sat on the mat", ["the cat is on the mat"]).score)   # 0 to 100, with its own smoothing
+scorer = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL"])
+print(scorer.score("the cat is on the mat", "the cat sat on the mat"))                     # (reference, prediction)
+P, R, F1 = bert_score(["the cat sat on the mat"], ["the cat is on the mat"], lang="en")    # downloads a pretrained encoder
+```
+
 ## Common mistakes
 
 - **Comparing perplexities across tokenizers or datasets.** Per-token perplexity depends on how the text is cut. Compare bits per character or byte, on the same held-out text.
@@ -382,5 +574,10 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Brown, T. B., Mann, B., Ryder, N., et al. (2020). Language models are few-shot learners. *NeurIPS 2020*. https://arxiv.org/abs/2005.14165
 - Cohen, J. (1960). A coefficient of agreement for nominal scales. *Educational and Psychological Measurement* 20(1), 37-46.
 - Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association* 22(158), 209-212.
+- Papineni, K., Roukos, S., Ward, T., Zhu, W.-J. (2002). BLEU: a method for automatic evaluation of machine translation. *ACL 2002*. https://aclanthology.org/P02-1040/
+- Lin, C.-Y. (2004). ROUGE: a package for automatic evaluation of summaries. *Text Summarization Branches Out*. https://aclanthology.org/W04-1013/
+- Zhang, T., Kishore, V., Wu, F., Weinberger, K. Q., Artzi, Y. (2020). BERTScore: evaluating text generation with BERT. *ICLR 2020*. https://arxiv.org/abs/1904.09675
+- Hendrycks, D., et al. (2021). Measuring massive multitask language understanding. *ICLR 2021*. https://arxiv.org/abs/2009.03300
+- Chiang, W.-L., et al. (2024). Chatbot Arena: an open platform for evaluating LLMs by human preference. *ICML 2024*. https://arxiv.org/abs/2403.04132
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. (Chapters on evaluation methodology.)
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly.

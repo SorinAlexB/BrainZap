@@ -157,3 +157,27 @@ def test_solution_cv_fusion():
     assert out["equal_weights"] == pytest.approx(evaluate_ranker(
         lambda q: reciprocal_rank_fusion([BM25(chunks).rank(q), CharNgramRetriever(chunks).rank(q)]), chunks, queries)["hit@1"])
     assert 0.0 <= out["cv_hit@1"] <= 1.0
+
+
+def test_average_precision_hand_values_and_sklearn():
+    from sklearn.metrics import average_precision_score
+    from advanced_rag import average_precision, mean_average_precision, precision_at_k
+    assert average_precision([1, 0, 0, 0]) == 1.0
+    assert average_precision([0, 0, 1, 0]) == pytest.approx(1 / 3)
+    assert average_precision([1, 0, 1, 0, 0]) == pytest.approx((1 + 2 / 3) / 2)
+    assert average_precision([0, 0, 0]) == 0.0
+    assert precision_at_k([1, 0, 0, 0], 3) == precision_at_k([0, 0, 1, 0], 3)
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        rel = (rng.random(12) < 0.3).astype(int).tolist()
+        if sum(rel):
+            assert average_precision(rel) == pytest.approx(average_precision_score(rel, list(range(12, 0, -1))))
+    assert mean_average_precision([[1, 0], [0, 1]]) == pytest.approx(0.75)
+
+
+def test_evaluate_ranker_reports_map_equal_to_mrr_for_single_relevant_chunk():
+    chunks = [Chunk("a#0", "a", "A", "alpha text"), Chunk("b#0", "b", "B", "beta text"), Chunk("c#0", "c", "C", "gamma text")]
+    queries = [{"q": "q1", "answer": "alpha"}, {"q": "q2", "answer": "gamma"}]
+    ranks = {"q1": [1, 0, 2], "q2": [0, 1, 2]}          # gold chunk at rank 2 for q1... and at rank 3 for q2
+    m = evaluate_ranker(lambda q: ranks[q], chunks, queries)
+    assert m["map"] == pytest.approx(m["mrr"]) == pytest.approx((1 / 2 + 1 / 3) / 2)

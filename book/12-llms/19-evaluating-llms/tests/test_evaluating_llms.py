@@ -260,3 +260,88 @@ def test_exercise3_tokenizer_comparison():
     b = bits_per_byte(400 * math.log(20), text)
     assert a == pytest.approx(1.3305, abs=1e-3) and b == pytest.approx(1.7288, abs=1e-3)
     assert a < b                                  # A is better although its per-token perplexity is higher
+
+
+# ---------------------------------------------------------------- BLEU, ROUGE, BERTScore, multiple choice, arena (Steps 7 to 9)
+
+def test_bleu_and_rouge_match_hand_computed_values():
+    from text_overlap_metrics import bleu, brevity_penalty, lcs_length, rouge_l, rouge_n
+    cand, ref = "the cat sat on the mat".split(), "the cat is on the mat".split()
+    assert bleu(cand, [ref]) == 0.0                                           # no 4-gram matches
+    expected = math.exp((math.log(5 / 6) + math.log(3 / 5) + math.log(1 / 4) + math.log(1 / 4)) / 4)
+    assert bleu(cand, [ref], smooth=True) == pytest.approx(expected)
+    assert bleu(ref, [ref]) == pytest.approx(1.0)
+    r1 = rouge_n(cand, ref, 1)
+    assert r1["precision"] == pytest.approx(5 / 6) and r1["recall"] == pytest.approx(5 / 6)
+    assert lcs_length(cand, ref) == 5 and rouge_l(cand, ref)["f"] == pytest.approx(5 / 6)
+    assert brevity_penalty(3, 6) == pytest.approx(math.exp(-1)) and brevity_penalty(6, 6) == 1.0
+
+
+def test_bleu_clips_repeated_words_and_penalises_short_candidates():
+    from text_overlap_metrics import bleu, clipped_precision
+    assert clipped_precision(["the"] * 7, [["the", "cat", "is", "on", "the", "mat"]], 1) == (2, 7)
+    ref = "the cat is on the mat today".split()
+    assert bleu(ref[:3], [ref], max_n=1) == pytest.approx(math.exp(1 - 7 / 3))
+
+
+def test_bertscore_of_identical_strings_is_one():
+    from text_overlap_metrics import bertscore, pretrain_encoder, swap_first_last_noun
+    from toy_topics import WordVocab
+    vocab = WordVocab()
+    enc = pretrain_encoder(vocab, steps=30)
+    s = "the loud group composes the album here".split()
+    assert bertscore(s, s, enc, vocab)["f1"] == pytest.approx(1.0, abs=1e-5)
+    assert swap_first_last_noun(s) == "the loud album composes the group here".split()
+    assert swap_first_last_noun(["the", "here"]) is None
+
+
+def test_acc_and_acc_norm_differ_on_unequal_choice_lengths():
+    from mc_scoring import evaluate_mc, pick
+    scores, lengths = [-6.0, -9.0], [3, 12]                  # the long choice is better per character, worse in total
+    assert pick(scores, lengths, normalise=False) == 0 and pick(scores, lengths, normalise=True) == 1
+    items = [("q ", ["aa.", "bbbbbbbbbbbb."], 1)]
+    table = {("q ", "aa."): -6.0, ("q ", "bbbbbbbbbbbb."): -9.0}
+    res = evaluate_mc(lambda p, c: table[(p, c)], items)
+    assert res == {"acc": 0.0, "acc_norm": 1.0}
+
+
+def test_scorer_picks_the_planted_most_likely_choice_with_a_real_model():
+    import torch
+    from mc_scoring import GPT, CharTokenizer, GPTConfig, continuation_logprob, facts_corpus, make_items, train_gpt
+    text = facts_corpus(400)
+    tok = CharTokenizer(text)
+    torch.manual_seed(0)
+    gpt = GPT(GPTConfig(vocab_size=tok.vocab_size, context_length=64, d_model=32, n_heads=2, n_layers=1))
+    train_gpt(gpt, torch.tensor(tok.encode(text)), steps=250)
+    prompt, choices, gold = make_items(5, seed=2)[0]
+    assert all(c.endswith(".") for c in choices)
+    lp = continuation_logprob(gpt, tok, prompt, choices[gold])
+    other = next(c for i, c in enumerate(choices) if i != gold)
+    assert lp < 0 and lp > continuation_logprob(gpt, tok, prompt, other)
+
+
+def test_mean_rank_and_mean_score_can_disagree():
+    from mc_scoring import mean_rank
+    table = np.array([[0.6, 0.6, 0.6, 0.2], [0.55, 0.55, 0.55, 0.5], [0.5, 0.5, 0.5, 0.7]])
+    assert table.mean(1).argmax() == 2 and mean_rank(table).argmin() == 0
+
+
+def test_elo_expected_score_formula_and_update():
+    from arena_rating import expected_score, online_elo
+    for delta in (-300.0, 0.0, 100.0, 400.0):
+        assert expected_score(delta) == pytest.approx(1 / (1 + 10 ** (-delta / 400)))
+    assert expected_score(0) == 0.5
+    r = online_elo(np.array([[0, 1]]), 2, k_factor=32)
+    assert r[0] == pytest.approx(1016) and r[1] == pytest.approx(984)
+
+
+def test_bradley_terry_recovers_the_true_order_on_5000_votes():
+    from arena_rating import bootstrap_intervals, bradley_terry, kendall_tau, simulate_votes
+    skills = np.array([0.0, 0.5, 1.0, 1.5, 2.0])
+    votes = simulate_votes(skills, 5000, seed=3)
+    bt = bradley_terry(votes, 5)
+    assert list(np.argsort(bt)) == [0, 1, 2, 3, 4] and kendall_tau(bt, skills) == 1.0
+    assert bt.mean() == pytest.approx(0.0, abs=1e-6)
+    assert np.allclose(np.diff(bt), np.diff(skills), atol=0.15)
+    lo, hi = bootstrap_intervals(votes, 5, reps=20)
+    assert (lo < bt).all() and (bt < hi).all()

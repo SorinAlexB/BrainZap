@@ -88,6 +88,12 @@ Setting the derivative 1 − nprobe·N/nlist² to zero gives nlist ≈ √(nprob
 
 **Graph indexes (HNSW).** Instead of clusters, link each vector to M of its near neighbours. To search, start at an entry point and repeatedly move to the neighbour closest to the query, keeping a candidate list of size ef. HNSW adds a hierarchy: a few vectors are also linked in sparser upper layers, so the search takes long jumps first and short steps at the bottom. It usually gives higher recall per unit of work than IVF at the cost of more memory for the links. You build a single-layer version in exercise 5.
 
+**Zero-shot classification with label embeddings.** An embedding model puts a document and a description of its class close together, so a classifier needs no labelled examples at all: embed each class *description*, embed the document, and predict the class whose description has the highest cosine. The description is the whole "model", so its wording matters: it must use words the embedding model represents well, and say what the class is about, not only what it is called. A supervised alternative fits a linear classifier on the same embeddings; it needs labels but can learn what the descriptions cannot say. A third route scores each label with a natural-language-inference model: for the hypothesis "This text is about {label}", it computes how strongly the document *entails* it, and picks the label with the largest entailment score (the Hugging Face `zero-shot-classification` pipeline does this). It is slower, because it runs the model once per document and label, but it reads the document and hypothesis together.
+
+**What a vector database adds to an index.** An index such as IVF answers "nearest k vectors". A vector database wraps it with the things an application needs: **upserts and deletes** without rebuilding (a new vector is filed in the list of its nearest centroid; a delete marks a "tombstone" that is skipped and removed later), **metadata filters** ("only documents in French, from 2024"), **persistence** and **replication**. Filtering has a trap. *Post-filtering* runs the vector search and then discards results whose metadata does not match: if only 2% of the vectors match, the top 10 holds about 0.2 matches, so the answer has fewer than k results or none. *Pre-filtering* restricts the search to matching vectors first, and returns k results whenever k exist (if the index probes enough lists to find them). Real systems also use hybrid strategies, and a filter that is very selective is often best served by scanning the matching vectors exactly.
+
+**Domain shift.** An embedding model is only as good as its training distribution. Words and phrases it never saw get no useful vector, and texts from a new domain (medicine, law, code) cluster poorly. You measure it the same way as any retrieval quality: recall on queries from the new domain. The remedy is to adapt the embedding model to the target domain with unlabelled text, covered in [12.22](../../12-llms/22-embeddings-with-little-labelled-data/README.md), or to combine it with a lexical retriever ([13.5](../05-advanced-rag/README.md)).
+
 ## Build it
 
 The code lives in [`src/vector_search.py`](src/vector_search.py).
@@ -225,6 +231,149 @@ nprobe recall@10  scanned
 
 Read the table as a menu. Scanning 12% of the data finds 97% of the true top 10; scanning a quarter finds 98%. Scanning one list is fast and misses about a quarter of the neighbours: the noise is large enough that many of a query's true neighbours are filed under a different centroid than the one nearest the query, and only a higher `nprobe` reaches them. Which row you choose depends on what a missed neighbour costs you, and you can only choose if you measured recall. The "scanned" column is a machine-independent measure of work; timing it on your hardware is exercise 3.
 
+### Step 5: zero-shot classification with label embeddings
+
+We reuse the embedder of Step 2 (`emb`). The test set is 400 documents, each with six topic words, about a quarter of which are swapped for words of another topic, plus two filler words. The code is in [`src/zero_shot_embed.py`](src/zero_shot_embed.py). The same four classes are described in five different ways, and we also fit a supervised classifier on a few labelled documents. The topic names themselves ("cooking", "football") are not words the embedder met in training:
+
+```python
+from sklearn.linear_model import LogisticRegression
+from zero_shot_embed import TOPIC_ORDER, confusion_matrix, make_labelled_docs, zero_shot_predict, zero_shot_predict_loop
+
+test_texts, test_y = make_labelled_docs(400, seed=11, mix=0.25)
+test_vecs = emb.transform(test_texts)
+print("classes:", TOPIC_ORDER, "| chance 0.25")
+wordings = {
+    "topic names": TOPIC_ORDER,
+    "one keyword each": ["space", "recipe", "game", "code"],
+    "one ambiguous keyword": ["space", "season", "season", "code"],      # 'season' is a cooking word and a football word
+    "four-word descriptions": ["planet star space telescope", "kitchen recipe bake cake",
+                               "football match goal team", "python code program function"],
+    "misleading words": ["bug", "goal", "pan", "moon"],
+}
+for name, labels in wordings.items():
+    label_vecs = emb.transform(labels)
+    pred = zero_shot_predict(test_vecs, label_vecs)
+    print(f"{name:24s} accuracy {np.mean(pred == test_y):.3f}   (label vectors with length 0: {int((np.linalg.norm(label_vecs, axis=1) == 0).sum())})")
+```
+
+```text
+classes: ['astronomy', 'cooking', 'football', 'programming'] | chance 0.25
+topic names              accuracy 0.230   (label vectors with length 0: 4)
+one keyword each         accuracy 0.938   (label vectors with length 0: 0)
+one ambiguous keyword    accuracy 0.647   (label vectors with length 0: 0)
+four-word descriptions   accuracy 0.938   (label vectors with length 0: 0)
+misleading words         accuracy 0.022   (label vectors with length 0: 0)
+```
+
+Read the five rows as five different classifiers built from the same embedder. The topic names are unknown words, so their vectors are all zero and every document gets the same prediction: chance. One keyword per class from the embedder's vocabulary is enough for 0.94. The ambiguous keyword splits cooking and football (both labels are the same vector, so the argmax can only ever pick one of the two) and costs about a third of the accuracy. The misleading words are real words, but each sits in the wrong topic, so the classifier is wrong far *below* chance: a confident, systematic error that a label-free evaluation would never reveal. That is the reason to keep a small labelled set even for zero-shot: it measures the wording. Now the supervised comparison and the confusion matrix of the best description:
+
+```python
+descr = emb.transform(wordings["four-word descriptions"])
+pred = zero_shot_predict(test_vecs, descr)
+print("confusion matrix, rows = true class, columns = predicted:")
+print(confusion_matrix(test_y, pred, 4))
+print("vectorised argmax equals the loop on all documents:", bool((pred == zero_shot_predict_loop(test_vecs, descr)).all()))
+for n in [8, 40, 200]:
+    texts, y = make_labelled_docs(n, seed=3, mix=0.25)
+    clf = LogisticRegression(max_iter=1000, C=10.0).fit(emb.transform(texts), y)
+    print(f"linear probe on {n:3d} labelled documents: {clf.score(test_vecs, test_y):.3f}")
+```
+
+```text
+confusion matrix, rows = true class, columns = predicted:
+[[ 87   2   1   2]
+ [  2  89   4   4]
+ [  3   0 111   4]
+ [  2   1   0  88]]
+vectorised argmax equals the loop on all documents: True
+linear probe on   8 labelled documents: 0.912
+linear probe on  40 labelled documents: 0.868
+linear probe on 200 labelled documents: 0.925
+```
+
+The zero-shot classifier with good descriptions is as accurate as a probe trained on 200 labelled documents, and the confusion matrix shows where it errs: documents that mix two topics. The probe needs labels but needs no wording. In practice the two are combined: start zero-shot to get going and to find the hard cases, label those, and fit a probe or fine-tune ([12.4](../../12-llms/04-fine-tuning-encoders/README.md)).
+
+### Step 6: a filtered vector index
+
+[`src/vector_db_filter.py`](src/vector_db_filter.py) wraps the IVF index of Step 4 in a `FilteredIVF` with one metadata value per vector (here a random category from 50, so about 2% of vectors match any one category), an `upsert`, a `delete`, and three searches: post-filter, post-filter with an over-fetch, and pre-filter. We ask for the 10 nearest vectors with category 7, probing 16 lists, and compare with the exact filtered answer:
+
+```python
+from vector_db_filter import FilteredIVF
+
+meta = np.random.default_rng(3).integers(0, 50, size=len(base))
+db = FilteredIVF(ivf, meta)
+print("vectors with category 7:", int((meta == 7).sum()), "of", len(base))
+print(f"{'strategy':<22}{'mean results':>13}{'fewest':>8}{'recall vs exact filtered':>26}")
+for name, overfetch in [("post-filter", 1), ("post-filter, fetch 10x", 10), ("post-filter, fetch 50x", 50), ("pre-filter", None)]:
+    sizes, recalls = [], []
+    for q in queries:
+        truth = db.exact_filtered(q, 10, 7)
+        got = db.search_pre_filter(q, 10, 16, 7)[0] if overfetch is None else db.search_post_filter(q, 10, 16, 7, overfetch)
+        sizes.append(len(got)); recalls.append(len(set(got) & set(truth)) / 10)
+    print(f"{name:<22}{np.mean(sizes):>13.2f}{min(sizes):>8d}{np.mean(recalls):>26.3f}")
+```
+
+```text
+vectors with category 7: 382 of 20000
+strategy               mean results  fewest  recall vs exact filtered
+post-filter                    0.20       0                     0.020
+post-filter, fetch 10x         2.01       0                     0.201
+post-filter, fetch 50x         8.78       4                     0.630
+pre-filter                    10.00      10                     0.631
+```
+
+Plain post-filtering returns about 0.2 results per query, and often none: the top 10 of the whole collection hardly ever contains a category-7 vector. Fetching more helps but must be tuned to how selective the filter is (50 times more still falls short of 10). Pre-filtering returns 10 every time, because it keeps probing more lists until it has 10 matching candidates. Its recall against the exact filtered answer is no better than the best post-filter (0.63 here) because the 382 matching vectors are spread over all lists, so the probed ones hold only some of the true neighbours: a filtered index needs a larger nprobe than an unfiltered one for the same recall. Now an upsert and a delete, with no rebuild:
+
+```python
+rng = np.random.default_rng(5)
+new_vec = l2_normalize(rng.normal(size=(1, base.shape[1])))[0]
+new_id = db.upsert(new_vec, meta=7)
+print("after upsert, nearest category-7 vector to the new vector is the new one:", db.search_pre_filter(new_vec, 1, 16, 7)[0][0] == new_id)
+db.delete(new_id)
+print("after delete, results contain it:", new_id in db.search_pre_filter(new_vec, 10, 128, 7)[0])
+```
+
+```text
+after upsert, nearest category-7 vector to the new vector is the new one: True
+after delete, results contain it: False
+```
+
+A deleted vector stays in its list as a tombstone until the index is compacted; production systems rebuild or compact periodically, and a new vector is filed under the *old* centroids, so heavy insertion eventually needs retraining the clustering.
+
+### Step 7: domain shift
+
+The embedder of Step 2 saw four topics. We evaluate it on documents from a second domain it never saw (medicine, law, finance), and on documents of its own domain. Each query is three words of a document; the score is the share of the query's top 10 documents that have the topic of the query's source document (chance is about one in three, the share of the most common topic). Then we adapt: retrain the embedder on the original text plus unlabelled text from the new domain, with no labels at all.
+
+```python
+from vector_db_filter import DOMAIN2_WORDS, make_docs_and_queries, topic_precision
+from vector_search import TOPIC_WORDS
+
+docs_in, queries_in, topic_in = make_docs_and_queries(TOPIC_WORDS, 200, seed=1)
+docs_new, queries_new, topic_new = make_docs_and_queries(DOMAIN2_WORDS, 200, seed=2)
+rng = np.random.default_rng(9)
+unlabelled = []
+for _ in range(400):
+    words = list(rng.choice(DOMAIN2_WORDS[sorted(DOMAIN2_WORDS)[int(rng.integers(3))]], size=6, replace=False))
+    unlabelled.append(" ".join(words + ["the", "a"]))
+emb_adapted = CooccurrenceEmbedder(dim=16).fit(make_training_corpus(400, seed=0) + unlabelled)
+
+print(f"{'embedder':<26}{'original domain':>17}{'new domain':>12}")
+for name, e in [("trained on the original", emb), ("adapted with new text", emb_adapted)]:
+    print(f"{name:<26}{topic_precision(e.transform, docs_in, queries_in, topic_in):>17.3f}"
+          f"{topic_precision(e.transform, docs_new, queries_new, topic_new):>12.3f}")
+print("share of new-domain query words unknown to the original embedder:",
+      f"{np.mean([w not in emb.vocab for q in queries_new for w in q.split()]):.0%}")
+```
+
+```text
+embedder                    original domain  new domain
+trained on the original               1.000       0.340
+adapted with new text                 1.000       1.000
+share of new-domain query words unknown to the original embedder: 100%
+```
+
+On its own domain the embedder is perfect; on the new domain it is at chance, because every query word is unknown to it, every query vector is zero, and the ranking is arbitrary. A few hundred unlabelled sentences of the new domain are enough for this small model to recover completely. With a real embedding model the shift is gradual rather than total (it has seen some medical text), but the recipe is the same: measure recall on your own queries first, and adapt with unlabelled domain text if it is low ([12.22](../../12-llms/22-embeddings-with-little-labelled-data/README.md) does that for a Transformer encoder).
+
 ## Use it
 
 scikit-learn's `TfidfVectorizer` with default settings computes exactly our TF-IDF, and `NearestNeighbors` does brute-force search:
@@ -275,7 +424,7 @@ _, hnsw_ids = hnsw.search(xq, 10)
 print(recall_at_k(ivf_ids, exact_ids), recall_at_k(hnsw_ids, exact_ids))
 ```
 
-Vector databases (pgvector for PostgreSQL, Qdrant, Milvus, Weaviate, Elasticsearch and others, as of 2026) wrap the same index types with storage, filtering and updates.
+Vector databases (pgvector for PostgreSQL, Qdrant, Milvus, Weaviate, Elasticsearch and others, as of 2026) wrap the same index types with storage, filtering and updates, as in Step 6. The number of vectors per document is a design choice too: one vector per document, one per chunk, or both ([13.4](../04-retrieval-augmented-generation/README.md), Step 7).
 
 For real dense embeddings you call a pretrained model. Both options below are optional and download weights or call a paid API:
 
@@ -291,7 +440,26 @@ resp = client.embeddings.create(model="<current-embedding-model-id>", input=CORP
 doc_vectors = l2_normalize(np.array([item.embedding for item in resp.data]))
 ```
 
+Zero-shot classification with a real embedding model, and with an entailment model. Both download weights, so they do not run in the book:
+
+```python
+# no-run
+from sentence_transformers import SentenceTransformer
+model = SentenceTransformer("<an embedding model from the Hugging Face hub>")
+labels = ["a recipe or cooking text", "an astronomy text", "a football report", "a programming question"]
+label_vecs = model.encode(labels, normalize_embeddings=True)          # describe the classes, do not just name them
+doc_vecs = model.encode(["The striker scored in the final minute."], normalize_embeddings=True)
+print(labels[int((doc_vecs @ label_vecs.T).argmax())])
+
+from transformers import pipeline                                      # NLI-based zero-shot
+nli = pipeline("zero-shot-classification", model="<an NLI model, e.g. an MNLI-trained BART>")
+print(nli("The striker scored in the final minute.", candidate_labels=["cooking", "astronomy", "football", "programming"],
+          hypothesis_template="This text is about {}."))
+```
+
 Embed queries and documents with the same model, and if the model's documentation says to add a prefix such as "query:" to queries, do it.
+
+Which embedding model to put in the index is itself a measured choice: published leaderboards score models per task (retrieval, clustering, classification, similarity), and the best model on one need not be best on another. [12.5, Step 9](../../12-llms/05-training-embedding-models/README.md) builds a miniature of that comparison; for your own corpus, measure recall@k on a few hundred real queries before choosing.
 
 ## Common mistakes
 
@@ -323,3 +491,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Douze, M., et al. (2024). The Faiss library. arXiv:2401.08281. https://arxiv.org/abs/2401.08281
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 6, section "Retrieval Algorithms".
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 8, "Semantic Search and Retrieval-Augmented Generation".
+- Yin, W., Hay, J., Roth, D. (2019). Benchmarking zero-shot text classification: datasets, evaluation and entailment approach. *EMNLP-IJCNLP 2019*. https://doi.org/10.18653/v1/D19-1404

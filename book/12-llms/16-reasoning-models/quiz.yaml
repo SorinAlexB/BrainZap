@@ -28,6 +28,14 @@ quiz:
     choices: ["pass@n", "The same accuracy as a single sample", "Majority-vote accuracy", "Worse than a single sample"]
     answer: 1
     why: "Acceptance is independent of correctness, so the selected sample is just a random sample. The verifier is only useful when its true positive rate exceeds its false positive rate."
+  - q: "In tree-of-thought search, what is the job of the evaluator?"
+    choices: ["It writes the next step of the solution", "It decides how many tokens each step may use", "It replaces the final answer check", "It scores partial states so the search can drop hopeless branches"]
+    answer: 3
+    why: "The proposer suggests next steps and the evaluator judges the resulting partial states. The beam keeps only the best-scored ones, which is where the saving over independent chains comes from."
+  - q: "On a toy puzzle a tree of thought beats the same number of independent chains with a good evaluator, but loses when the evaluator is wrong 40 percent of the time. What explains the loss?"
+    choices: ["Pruning with a mostly wrong judge discards branches that lead to the answer", "Chains benefit from a longer context than trees", "The proposer works worse inside a tree", "Beam search is unable to use more than one state"]
+    answer: 0
+    why: "Search spends its budget where the evaluator points. When the evaluator is unreliable it points away from good states, so independent chains with a free final check can do better."
 cards:
   - front: "Chain-of-thought prompting"
     back: "Prompt the model to write intermediate reasoning steps before the final answer (Wei et al. 2022, with worked examples in the prompt)."
@@ -51,3 +59,5 @@ cards:
     back: "Advantage times (a - sigmoid(theta)): the score d log pi(a) / d theta is a minus the probability of action 1."
   - front: "What does test-time compute scaling mean?"
     back: "Spending more computation per question at inference (longer reasoning, more samples, search with a verifier) to get higher accuracy without changing the weights."
+  - front: "Tree of thought"
+    back: "Search over intermediate steps: a proposer suggests k next steps, an evaluator scores the partial states, and a beam keeps the best for the next level."

@@ -47,6 +47,27 @@ The output is an **ordered list of merges**. Order matters: merge i may use toke
 
 **Special tokens** such as `<|endoftext|>` are extra ids added after the merges. They mark boundaries (between documents, or between the parts of a chat) and are inserted by code, never produced by merging. GPT-2's vocabulary is 256 bytes + 50,000 merges + 1 special token = 50,257 ids.
 
+**Design choices.** A tokenizer is a set of decisions made before any model is trained:
+
+- **Vocabulary size.** Bigger vocabularies give shorter sequences (Step 5) but a larger embedding table and output layer, and rarer tokens that are seen too few times to learn well.
+- **Unit.** *Byte fallback* keeps a subword vocabulary and lets rare text drop to bytes, as above (GPT-2, RoBERTa). *Tokenization-free* models (ByT5, CANINE) read bytes or characters directly with no merges at all, which treats every language alike and removes the vocabulary, at the price of sequences several times longer ([Xue et al. 2022](#references), [Clark et al. 2022](#references)). Subwords sit between: roughly 3 to 4 characters per token for English with a full-size vocabulary (our 2,048-id tokenizer reaches 2.95 on Shakespeare in Step 5), against 1 for characters or bytes.
+- **Case.** Uncased tokenizers lowercase first: a smaller vocabulary, but "US" and "us" collapse. Cased ones keep the distinction.
+- **Pre-tokenizer.** Where merges may not cross. It decides whether indentation, digits and punctuation can be merged (Step 7).
+- **Training data.** The vocabulary reflects the domain it was trained on: a tokenizer trained on prose splits code and numbers badly, and one trained on code merges runs of spaces.
+- **Special tokens.** Each has one job and is inserted by code, never learned by merging:
+
+| Token (typical name) | Job |
+| --- | --- |
+| unknown (`[UNK]`) | stands for text outside a word-level vocabulary; byte-level BPE never needs it |
+| padding (`[PAD]`) | fills short sequences up to a batch length; masked out of attention and the loss |
+| classification (`[CLS]`) and separator (`[SEP]`) | BERT-style models: a summary position at the start, and a boundary between two segments |
+| mask (`[MASK]`) | the slot a masked language model must fill ([12.3](../03-encoder-models-bert/README.md)) |
+| end of text (`<|endoftext|>`, EOS) | marks the end of a document or of a generation |
+| fill-in-the-middle prefix, suffix, middle | code models that complete a gap given the text on both sides |
+| chat role and turn-end tokens | mark who is speaking and where a turn ends ([12.12](../12-instruction-tuning/README.md)) |
+| repository and file-name tokens | code models that see which file a snippet came from |
+| domain tokens | for example markers around citations in science text, or a vocabulary of DNA bases |
+
 **Cost.** Each merge iteration scans all chunk types, so naive training costs O(merges × total chunk length). Real implementations update pair counts incrementally; the result is the same.
 
 ## Build it
@@ -199,6 +220,65 @@ print(tok.token_strings(tok.encode("café")))
 
 Everything round-trips, because unknown text falls back to bytes. But the cost is uneven. German, which shares the Latin alphabet but few frequent words with Shakespeare, needs about two characters per token. The Chinese sentence gets no merges at all: 8 characters cost 24 tokens, one per UTF-8 byte. The "é" in "café" is split into its two bytes, each of which decodes alone to the replacement character U+FFFD, yet decoding the full sequence restores "é". Production tokenizers are trained on multilingual data to soften this, but some languages still pay more tokens per sentence than English.
 
+### Step 7: what tokenizer design changes
+
+We now train the same BPE on the same text under three pre-tokenizers, and compare with a toy uncased, vocabulary-based encoder. The training text is Shakespeare plus a small synthetic Python corpus (4-space and tab indentation, numbers). The variants live in [`src/tokenizer_variants.py`](src/tokenizer_variants.py): (a) the baseline split; (b) a code-aware split in which a run of spaces or tabs is one chunk; (c) a split in which every digit is its own chunk; (d) `LossyWordPiece`, which lowercases, ignores newlines and spacing, and writes `[UNK]` for any character outside its vocabulary.
+
+```python
+from tokenizer_variants import LossyWordPiece, synthetic_code, tokens_per_segment, train_variants
+
+mix = train_text[:100_000] + "\n\n" + synthetic_code(120)
+variants = train_variants(mix, vocab_size=1024, special=["<|endoftext|>"])
+wordpiece = LossyWordPiece(mix)
+everyone = {**variants, "wordpiece-like": wordpiece}
+
+segments = ["Hello World", "🦊", "日本語", "    return x", "\treturn x", "12.0*50=600", "870", "871", "1000", "1001"]
+counts = tokens_per_segment(everyone, segments)
+print(f"{'segment':<14}" + "".join(f"{name:>16}" for name in everyone))
+for i, seg in enumerate(segments):
+    print(f"{seg!r:<14}" + "".join(f"{counts[name][i]:16d}" for name in everyone))
+```
+
+```text
+segment               baseline      code-aware          digits  wordpiece-like
+'Hello World'                7               7               7               4
+'🦊'                          4               4               4               1
+'日本語'                        9               9               9               3
+'    return x'               3               3               3               2
+'\treturn x'                 3               3               3               2
+'12.0*50=600'               10              10              11              10
+'870'                        3               3               3               3
+'871'                        3               3               3               3
+'1000'                       3               3               4               1
+'1001'                       3               3               4               4
+```
+
+Read the table column by column. The baseline and code-aware columns agree on prose and differ on indentation: look at the actual pieces.
+
+```python
+probe = "    return x\n\tif x"
+for name in ["baseline", "code-aware"]:
+    print(f"{name:<11}", variants[name].token_strings(variants[name].encode(probe)))
+digits = "1000 1001 870"
+for name in ["baseline", "digits"]:
+    print(f"{name:<11}", variants[name].token_strings(variants[name].encode(digits)))
+print("wordpiece-like:", wordpiece.tokenize("Hello World! The 🦊 said 日本語.\ndef f(x):"))
+```
+
+```text
+baseline    ['   ', ' return', ' x', '\n', '\t', 'if', ' x']
+code-aware  ['    ', 'return', ' x', '\n', '\t', 'if', ' x']
+baseline    ['1', '00', '0', ' 100', '1', ' 8', '7', '0']
+digits      ['1', '0', '0', '0', ' ', '1', '0', '0', '1', ' ', '8', '7', '0']
+wordpiece-like: ['he', '##ll', '##o', 'world', '!', 'the', '[UNK]', 'said', '[UNK]', '[UNK]', '[UNK]', '.', 'def', 'f', '(', 'x', ')', ':']
+```
+
+What each design gives and what it loses:
+
+- **Baseline.** The pre-tokenizer attaches one space to the next word, so four spaces of indentation become three spaces plus " return": the model sees a different first token for the same keyword at each indentation depth. The code-aware split keeps the whole run as one id, and "return" has the same token wherever it appears.
+- **Digit splitting.** In the baseline, "1000" and " 1001" are cut at different places (the third line above), so place value is not aligned between numbers. With one token per digit, the count is always the number of digits and the pieces line up, at the cost of more tokens (11 against 10 for `12.0*50=600`). Several recent LLM tokenizers split digits for this reason; arithmetic is easier when the pieces line up.
+- **The lossy encoder.** Capitals are gone ("Hello" and "hello" are the same), newlines and indentation are gone, so Python source can no longer be recovered, and the emoji and every CJK character become `[UNK]`: the model cannot tell the fox from any other unknown symbol. The three byte-level variants round-trip every string, because the bytes are always in the vocabulary.
+
 ## Use it
 
 The tokenizers used by real models are trained the same way on far more text. OpenAI's `tiktoken` library ships GPT-2's tokenizer. It is optional and needs a download of the merge files, so this block does not run in the book:
@@ -212,6 +292,22 @@ ids = enc.encode("To be, or not to be: that is the question.")
 print([enc.decode([i]) for i in ids]) # one token per common word, with leading spaces
 assert enc.decode(ids) == "To be, or not to be: that is the question."
 ```
+
+Comparing real tokenizers on one probe string shows the same differences at full scale. This block downloads vocabularies, so it does not run in the book:
+
+```python
+# no-run
+from transformers import AutoTokenizer   # pip install transformers
+
+probe = "Hello World! The 🦊 said 日本語.\ndef f(x):\n\tif x:\n    return 12.0*50=600"
+for name in ["bert-base-uncased", "bert-base-cased", "gpt2", "google/flan-t5-small",
+             "bigcode/starcoder2-3b"]:   # a code model; any code tokenizer works
+    tok = AutoTokenizer.from_pretrained(name)
+    pieces = tok.tokenize(probe)
+    print(name, len(pieces), pieces)
+```
+
+Typical findings, as of 2024: the uncased BERT tokenizer lowercases and drops newlines and indentation; the BERT tokenizers and T5's SentencePiece vocabulary replace emoji, and characters of scripts outside their vocabulary, by an unknown token; GPT-2 never loses information but splits indentation into many pieces; a code tokenizer keeps indentation runs as single tokens and often splits digits.
 
 How the pieces line up:
 
@@ -240,6 +336,7 @@ Other families you will meet: **WordPiece** (used by BERT, [12.3](../03-encoder-
 - Encode by applying learned merges in rank order; decode by concatenating bytes; every string round-trips and nothing is "unknown".
 - More merges mean fewer tokens per text, with diminishing returns; GPT-2 has 50,257 ids.
 - Text unlike the training data (other languages, code, emoji) costs more tokens per character.
+- Design choices (vocabulary size, case, pre-tokenizer, special tokens, training domain) decide what a model can see: indentation, digits, capitals and rare scripts all depend on them.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -251,4 +348,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Kudo, T. (2018). Subword regularization: improving neural network translation models with multiple subword candidates. *ACL 2018*. https://doi.org/10.18653/v1/P18-1007
 - Kudo, T., Richardson, J. (2018). SentencePiece: a simple and language independent subword tokenizer and detokenizer for neural text processing. *EMNLP 2018 (demo)*. https://doi.org/10.18653/v1/D18-2012
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Chapter 2.
-- Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 2 (comparing tokenizers).
+- Xue, L. et al. (2022). ByT5: towards a token-free future with pre-trained byte-to-byte models. *TACL* 10. https://doi.org/10.1162/tacl_a_00461
+- Clark, J. H., Garrette, D., Turc, I., Wieting, J. (2022). CANINE: pre-training an efficient tokenization-free encoder for language representation. *TACL* 10. https://doi.org/10.1162/tacl_a_00448
+- Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 2 (comparing trained tokenizers, tokenizer design choices).

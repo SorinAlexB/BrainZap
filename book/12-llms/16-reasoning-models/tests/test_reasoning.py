@@ -168,3 +168,50 @@ def test_solutions():
     assert weighted_vote(["x", "y", "y"], [1, 1, 1]) == "y"
     with pytest.raises(ValueError):
         weighted_vote([], [])
+
+
+# ---------------------------------------------------------------- tree of thought (Step 8)
+
+def _tot_fixture():
+    import random
+    from fractions import Fraction
+    from tree_of_thought import Evaluator, Proposer, make_instances, tree_of_thought
+    return random, Fraction, Evaluator, Proposer, make_instances, tree_of_thought
+
+
+def test_tree_of_thought_solves_a_known_instance_with_a_perfect_evaluator_and_proposer():
+    random, Fraction, Evaluator, Proposer, make_instances, tree_of_thought = _tot_fixture()
+    state = tuple(Fraction(x) for x in (4, 7, 8, 8))          # (7 - 8/8) * 4 = 24
+    rng = random.Random(0)
+    assert tree_of_thought(state, Proposer(8, rng, skill=1.0), Evaluator(0.0, rng), beam=3, rng=rng)
+
+
+def test_tree_of_thought_call_counter_matches_the_formula():
+    random, Fraction, Evaluator, Proposer, make_instances, tree_of_thought = _tot_fixture()
+    from tree_of_thought import expected_calls, solvable
+    state = tuple(Fraction(x) for x in (1, 1, 2, 3))
+    assert not solvable(state)                                # no early exit: the whole tree is searched
+    rng = random.Random(0)
+    prop, ev = Proposer(4, rng), Evaluator(0.0, rng)
+    assert not tree_of_thought(state, prop, ev, beam=2, rng=rng)
+    assert (prop.calls, ev.calls) == expected_calls(4, 2, 3)
+
+
+def test_legal_moves_and_solvable_basics():
+    from fractions import Fraction
+    from tree_of_thought import apply_move, legal_moves, solvable
+    s = (Fraction(2), Fraction(3))
+    results = sorted(float(m[3]) for m in legal_moves(s))
+    assert results == sorted([5.0, 6.0, -1.0, 1.0, 2 / 3, 3 / 2])
+    assert all(len(apply_move(s, m)) == 1 for m in legal_moves(s))
+    assert solvable((Fraction(4), Fraction(6))) and not solvable((Fraction(1), Fraction(1)))
+    assert [m[2] for m in legal_moves((Fraction(0), Fraction(5))) if m[2] in {"/", "r/"}] == ["/"]    # 5 / 0 is never offered
+
+
+def test_noisy_evaluator_flips_about_error_share():
+    random, Fraction, Evaluator, Proposer, make_instances, tree_of_thought = _tot_fixture()
+    from tree_of_thought import solvable
+    state = (Fraction(4), Fraction(6))
+    ev = Evaluator(0.3, random.Random(0))
+    wrong = sum(ev.score(state) != float(solvable(state)) for _ in range(2000)) / 2000
+    assert wrong == pytest.approx(0.3, abs=0.04) and ev.calls == 2000

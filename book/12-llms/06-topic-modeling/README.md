@@ -70,6 +70,8 @@ A word that every cluster uses a lot (large f_t) has a small multiplier; a word 
 NPMI(a, b) = log( p(a,b) / (p(a) p(b)) ) / -log p(a,b)        between -1 and 1
 ```
 
+**Representation models.** The c-TF-IDF words of a cluster are a first description, but they can be improved by a second pass over a *candidate list* (say the top 30 words), without touching the clustering. (1) *KeyBERT-style reranking*: embed the candidate words, embed the topic (the mean of the embeddings of its most representative documents, those whose c-TF-IDF row has the highest cosine with the topic's row) and keep the candidates closest to the topic embedding. Words are then scored by meaning, not only by counts. (2) *Maximal marginal relevance* (MMR, [Carbonell and Goldstein 1998](#references)) adds diversity: it picks words one at a time, each time maximising λ·sim(w, topic) − (1 − λ)·max over chosen s of sim(w, s). With λ = 1 it is the plain similarity ranking; smaller λ pushes out words close to the ones already chosen, such as synonyms. (3) *Generated labels*: give a language model the topic's best documents and keywords with a prompt that asks for a short label; this takes one call per topic, not per document. BERTopic offers all three, and combinations. Beyond representation, the same fitted model supports *topic search* (`find_topics`: the cosine between a search term's embedding and each topic embedding), *dynamic topics* (c-TF-IDF recomputed per time slice, using the same clusters), *hierarchical topics* (merge topics whose centroids are most similar) and *guided topics* (seed words that pull chosen topics). *Online* variants update clusters as documents arrive.
+
 ## Build it
 
 The code is in [`src/topic_pipeline.py`](src/topic_pipeline.py); the corpus is [`data/topic_docs.json`](data/topic_docs.json) (80 KB), produced by `make_corpus(seed=0)`.
@@ -354,6 +356,126 @@ for alpha in [0.02, 0.1, 0.3, 1.0]:
 
 Neither method wins everywhere. On almost-pure documents both are nearly perfect. At moderate mixing (α = 0.3, as in our bundled corpus) LDA is clearly ahead (0.89 against 0.78): it models each document as a mixture and uses every word, while one vector per document that is half food and half sport goes to a single cluster. At α = 1 the main topic holds only 58% of a document on average, the "dominant topic" reference is itself shaky, and both methods land near 0.6. HDBSCAN, as step 5 showed, suffers most from mixed documents, because they bridge the clusters. If your documents are really about one thing each (a support ticket about one product), embeddings plus clustering are simple and strong. If each document spans several themes (a long report, a conversation), use a mixture model, or split the documents into paragraphs or sentences before clustering, as BERTopic users often do.
 
+### Step 9: better keywords with embeddings and MMR
+
+We take the k-means clusters of Step 5 and the stop-word-free counts of Step 2. For each cluster the 30 highest c-TF-IDF words form the candidate list, and the four most representative documents give the topic embedding. For the word vectors we use the paraphrase embedder of Step 5, because it was trained to treat synonyms as the same, which is the kind of redundancy MMR should remove. We score each list by its topic purity (the share of its words that belong to the most common true topic) and by the number of synonym pairs it contains.
+
+```python
+from contrastive_embed import embed
+from topic_pipeline import WORD_TOPIC
+from topic_representation import (RuleLabeller, centroid, doc_ctfidf, find_topics, keybert_rank, label_prompt, mmr,
+                                  representative_docs, synonym_pairs)
+
+counts = class_counts(X, km)
+W = ctfidf(counts)
+cands = top_words(W, vocab, 30)
+reps = representative_docs(doc_ctfidf(X, W, counts), W, km, 4)
+
+
+def word_vectors(words):
+    return embed(paraphrase_embedder, torch.tensor([vocab_tok.encode([w], 12) for w in words])).numpy()
+
+
+topic_vecs = [centroid(E2[r]) for r in reps]
+methods = {
+    "c-TF-IDF top 8": lambda k: cands[k][:8],
+    "KeyBERT rerank": lambda k: [cands[k][i] for i in keybert_rank(word_vectors(cands[k]), topic_vecs[k], 8)],
+}
+for lam in [0.7, 0.5, 0.3]:
+    methods[f"MMR lambda {lam}"] = lambda k, lam=lam: [cands[k][i] for i in mmr(word_vectors(cands[k]), topic_vecs[k], 8, lam)]
+print(f"{'method':16s} mean purity  mean synonym pairs")
+shown = {}
+for name, f in methods.items():
+    lists = [f(k) for k in range(4)]
+    shown[name] = lists[0]
+    print(f"{name:16s} {np.mean([topic_purity(l) for l in lists]):11.3f}  {np.mean([synonym_pairs(l) for l in lists]):18.2f}")
+for name in ["c-TF-IDF top 8", "KeyBERT rerank", "MMR lambda 0.5"]:
+    print(f"{name:16s}", " ".join(shown[name]))
+```
+
+```text
+method           mean purity  mean synonym pairs
+c-TF-IDF top 8         1.000                1.75
+KeyBERT rerank         0.969                3.25
+MMR lambda 0.7         0.969                2.25
+MMR lambda 0.5         0.938                1.00
+MMR lambda 0.3         0.875                0.00
+c-TF-IDF top 8   chef pan cake meal cook broth bread pot
+KeyBERT rerank   cake pastry delicious tasty cooks prepares cuts loaf
+MMR lambda 0.5   cake delicious bread cooks tasty pastry boils heavens
+```
+
+The result is a trade-off, not a free improvement. The plain c-TF-IDF words are already pure here (purity 1.000) but contain synonym pairs such as `cake` and `pastry` (1.75 pairs per topic on average). Reranking by embedding similarity alone does not help with this: it picked *more* synonym pairs (3.25) and lost a little purity, because a word and its synonym have the same vector and therefore the same similarity to the topic, so they rise or fall together. MMR is the tool that targets redundancy: at λ = 0.7 the pairs fall to 2.25, at 0.5 to 1.0 and at 0.3 to none, but each step down in λ brings in words from other topics (`heavens` in the food list) and purity falls to 0.875. The right λ depends on how much repetition you can stand compared with how much drift; around 0.5 to 0.7 is a typical starting point, and the lists should be read, not trusted.
+
+A known weakness of embedding-based reranking is that it trusts the embedding model. We add a rare in-domain abbreviation, `bpm`, to every document of the music cluster (two short sentences each); it is not in the embedder's vocabulary, so the embedder sees an unknown token.
+
+```python
+music = int(np.argmax([sum(w in WORD_TOPIC and WORD_TOPIC[w] == "music" for w in top_words(W, vocab, 8)[k]) for k in range(4)]))
+docs_b = [d + " the bpm rises. the bpm falls." if km[i] == music else d for i, d in enumerate(docs)]
+cv_b = CountVectorizer(stop_words=STOP_WORDS)
+X_b = cv_b.fit_transform(docs_b)
+vocab_b = np.array(cv_b.get_feature_names_out())
+counts_b = class_counts(X_b, km)
+cand_b = top_words(ctfidf(counts_b), vocab_b, 30)[music]
+kb_rank = [cand_b[i] for i in keybert_rank(word_vectors(cand_b), topic_vecs[music], 30)]
+print("bpm occurs in", int((np.asarray(X_b[:, list(vocab_b).index("bpm")].todense()).ravel() > 0).sum()), "documents")
+print("rank of bpm among the 30 candidates: c-TF-IDF", cand_b.index("bpm") + 1, " KeyBERT", kb_rank.index("bpm") + 1)
+```
+
+```text
+bpm occurs in 52 documents
+rank of bpm among the 30 candidates: c-TF-IDF 1  KeyBERT 19
+```
+
+Counting by c-TF-IDF puts `bpm` first, a rare but informative marker of the music cluster. After the embedding rerank it is 19th of 30, because an unknown word has an uninformative vector far from the topic embedding. So an embedding-based representation can drop the very abbreviations, product codes and names that are the most telling, if the embedding model has never seen them. Real tokenizers split an unknown abbreviation into pieces and give it some vector, which softens but does not remove the problem. A common remedy is to show both views, c-TF-IDF keywords and the reranked ones, as BERTopic does by keeping several representations per topic.
+
+### Step 10: a label for each topic
+
+The last representation is a short name. `label_prompt` fills the [DOCUMENTS] and [KEYWORDS] slots of a prompt with the topic's four most representative documents and its keywords; a language model would return `topic: <label>`. We use `RuleLabeller`, a deterministic stand-in that answers with the true topic name its keywords vote for and counts its calls (as the fake model of [13.1](../../13-llm-and-agent-engineering/01-prompting/README.md) does), so the run is repeatable.
+
+```python
+labeller = RuleLabeller()
+mmr_words = [[cands[k][i] for i in mmr(word_vectors(cands[k]), topic_vecs[k], 8, 0.7)] for k in range(4)]
+prompt = label_prompt([docs[i] for i in reps[0]][:2], mmr_words[0])
+print(prompt)
+print()
+labels = [labeller(label_prompt([docs[i] for i in reps[k]], mmr_words[k])) for k in range(4)]
+for k in range(4):
+    print(f"topic {k}: keywords {' '.join(cands[k][:4])} | MMR {' '.join(mmr_words[k][:4])} | {labels[k]}")
+print(f"language-model calls: {labeller.calls} for {len(docs)} documents")
+
+topic_embs = np.stack([centroid(E[km == k]) for k in range(4)])
+for term in ["soup", "stadium", "gloomy", "singer"]:
+    vec = embed(mlm_embedder, torch.tensor([vocab_tok.encode([term], 12)])).numpy()[0]
+    k, s = find_topics(vec, topic_embs, 1)[0]
+    print(f"find_topics({term!r}) -> topic {k} ({labels[k]}), cosine {s:.3f}")
+```
+
+```text
+I have a topic that contains the following documents:
+[DOCUMENTS]
+- the soup and the pastry eats today. the tasty chef boils the pot. the bread and the meal cuts. the soup slices near the hot loaf. the cook s
+- the tasty pan cuts the pastry. the delicious bread cooks the soup often. the cook and the meal eats again. the pastry cuts near the crisp pa
+The topic is described by the following keywords: [KEYWORDS]
+cake, delicious, pastry, tasty, cooks, cuts, boils, loaf
+Based on the information above, extract a short topic label in the following format:
+topic: <label>
+
+topic 0: keywords chef pan cake meal | MMR cake delicious pastry tasty | topic: food
+topic 1: keywords tune song record singer | MMR tune vocalist noisy chants | topic: music
+topic 2: keywords mist sky storm wind | MMR sky damp coach forecast | topic: weather
+topic 3: keywords squad game arena trophy | MMR stadium match fast arena | topic: sport
+language-model calls: 4 for 240 documents
+find_topics('soup') -> topic 0 (topic: food), cosine 0.810
+find_topics('stadium') -> topic 3 (topic: sport), cosine 0.861
+find_topics('gloomy') -> topic 3 (topic: sport), cosine 0.440
+find_topics('singer') -> topic 1 (topic: music), cosine 0.816
+```
+
+`find_topics` sends each search term to the nearest topic. The first, second and fourth terms land in the right topic with cosines near 0.8 or above; `gloomy` is sent to sport at a cosine of only 0.44, a mistake, and the low score is the warning sign. A single word is also unlike the sentences the embedder was trained on, which is one reason to search with phrases and to check the best score before trusting the topic.
+
+The prompt is the whole interface, so it can be tested, versioned and shown to a reviewer. The cost is one call per topic: four here, whatever the number of documents. A real model also writes labels that are more descriptive than a vote, and may hallucinate, so check them against the keywords and documents shown next to them.
+
 ## Use it
 
 The pieces of the pipeline are standard libraries. Our `ctfidf` is the same formula as the BERTopic paper's; the BERTopic package wires embedding, UMAP, HDBSCAN and c-TF-IDF together (optional, downloads an embedding model and needs `umap-learn` and `bertopic`, so it does not run in the book):
@@ -376,6 +498,27 @@ print(topic_model.get_topic_info().head())        # topic -1 collects the outlie
 ```
 
 Our version replaced the three pieces as follows: the embedder by the encoder we trained, UMAP by PCA, and HDBSCAN by scikit-learn's own `HDBSCAN` or k-means. For a quick check of any pipeline, scikit-learn's `LatentDirichletAllocation` (step 2) is the standard LDA, and our sampler agrees with it (step 7). The two are different algorithms: scikit-learn uses variational Bayes (batch, as here, or the online variant of [Hoffman et al. 2010](#references)), which is fast and deterministic given a seed, while Gibbs sampling is simple to write and converges to the exact posterior in the limit.
+
+The embedding model also decides how good the clusters are. A model trained for retrieval or inference can score well on search and badly on grouping by topic; [12.5, Step 9](../05-training-embedding-models/README.md) shows this on a miniature four-task benchmark, so pick the model by its clustering results, not by its average.
+
+In BERTopic the same three representations are plug-ins, combined by passing a dictionary. The call below downloads models and, for the last entry, needs an API, so it does not run in the book:
+
+```python
+# no-run
+from bertopic.representation import KeyBERTInspired, MaximalMarginalRelevance, TextGeneration
+from transformers import pipeline
+
+generator = pipeline("text2text-generation", model="google/flan-t5-base")
+representation_model = {
+    "Main": KeyBERTInspired(),                        # rerank the c-TF-IDF words by embedding similarity
+    "Diverse": MaximalMarginalRelevance(diversity=0.3),
+    "Label": TextGeneration(generator, prompt="I have a topic described by [KEYWORDS]; documents: [DOCUMENTS]. Label:"),
+}
+topic_model = BERTopic(representation_model=representation_model)
+topics, probs = topic_model.fit_transform(docs, embeddings)
+print(topic_model.get_topic(0, full=True))            # every representation of topic 0
+topic_model.find_topics("soup", top_n=2)              # topic search: the topics closest to a term
+```
 
 ## Common mistakes
 
@@ -406,4 +549,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bouma, G. (2009). Normalized (pointwise) mutual information in collocation extraction. *GSCL 2009*.
 - Grootendorst, M. (2022). BERTopic: neural topic modeling with a class-based TF-IDF procedure. https://arxiv.org/abs/2203.05794
 - Campello, R. J. G. B., Moulavi, D., Sander, J. (2013). Density-based clustering based on hierarchical density estimates. *PAKDD 2013*. https://doi.org/10.1007/978-3-642-37456-2_14
+- Carbonell, J., Goldstein, J. (1998). The use of MMR, diversity-based reranking for reordering documents and producing summaries. *SIGIR 1998*.
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 5.

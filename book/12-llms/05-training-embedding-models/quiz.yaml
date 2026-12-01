@@ -28,6 +28,22 @@ quiz:
     choices: ["Larger batches always lower the loss L", "A loss L over N candidates certifies at most ln N nats", "The batch size does not affect the bound", "The bound holds only when N = 2"]
     answer: 1
     why: "L cannot go below zero, so the right-hand side is at most ln N. With more negatives the same estimator can certify more information, so larger N allows a stronger bound."
+  - q: "You need the most similar pair among 10,000 sentences. Why is a bi-encoder practical where a cross-encoder is not?"
+    choices: ["Each sentence is encoded once and pairs cost only dot products, while the cross-encoder needs a pass per pair", "A bi-encoder is always more accurate on every pair it scores", "The cross-encoder cannot read two sentences at once", "A bi-encoder needs no training data at all"]
+    answer: 0
+    why: "Comparing all pairs with a cross-encoder takes n(n - 1)/2, about 50 million, forward passes. Encoding each sentence once takes n passes, and the comparisons are then vector arithmetic. Accuracy on a single pair usually favours the cross-encoder."
+  - q: "In the SBERT softmax objective the classifier reads [u; v; |u - v|] for sentence embeddings of width d. What is the input width of its linear layer?"
+    choices: ["d", "2d", "4d", "3d"]
+    answer: 3
+    why: "Three vectors of width d are concatenated: the two embeddings and their element-wise absolute difference. The classifier is discarded after training and only the encoder is kept."
+  - q: "A cosine-similarity regression maps entailment to 1 and both neutral and contradiction to 0. What does that choice leave out?"
+    choices: ["Any difference between a contradiction and an unrelated sentence", "The ability to compute a gradient", "The need to normalise the embeddings", "Any signal about which pairs match"]
+    answer: 0
+    why: "Both non-matching labels share the target 0, so the loss cannot ask for a contradiction to be nearer or farther than a neutral sentence. The matching pairs still get a signal, and the loss is differentiable."
+  - q: "On a benchmark such as MTEB, one embedding model is best on retrieval but worst on clustering. How should you choose a model for a topic-grouping application?"
+    choices: ["Take the model with the best retrieval score, since retrieval is the main task", "Use the column for clustering (and similar tasks), then check size and speed", "Average the scores of the model across all tasks and pick the highest", "Pick the largest model, because size decides all tasks"]
+    answer: 1
+    why: "Each task family measures a different use of the vectors, and a training objective can help one while hurting another. The column that matches your use, plus cost columns such as size and speed, is the right guide."
 cards:
   - front: "Multiple-negatives ranking loss (InfoNCE) for B pairs"
     back: "Row-wise cross-entropy of the B x B cosine table divided by temperature T, with the diagonal as the correct class: L = -(1/B) sum_i log( exp(s_ii/T) / sum_j exp(s_ij/T) )."
@@ -49,3 +65,11 @@ cards:
     back: "One network with shared weights applied to both inputs of a pair, trained so that matching pairs end up close."
   - front: "Triplet loss"
     back: "max(0, ||a - p|| - ||a - n|| + margin): one negative per anchor, versus B - 1 for the ranking loss."
+  - front: "SBERT softmax objective"
+    back: "Cross-entropy of a linear layer on [u; v; |u - v|] (width 3d) over the NLI classes; the layer is dropped afterwards."
+  - front: "Spearman correlation"
+    back: "Pearson correlation of the ranks (ties share the mean rank); the standard STS score between cosines and gold similarity."
+  - front: "MarginMSE"
+    back: "Train a bi-encoder so that its score gap between a positive and a negative matches the gap given by a cross-encoder teacher."
+  - front: "MTEB task families"
+    back: "Classification, clustering, pair classification, reranking, retrieval, STS, summarisation and bitext mining, over many datasets and languages; read the column for your task, not only the average."

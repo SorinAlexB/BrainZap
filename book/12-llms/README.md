@@ -1,6 +1,6 @@
 # Part 12: Large language models
 
-This part builds large language models from the ground up: language modeling and perplexity, tokenization with byte-pair encoding, encoder models such as BERT, a GPT written from scratch, pretraining and scaling laws, decoding, and then the stages that turn a base model into an assistant: instruction tuning, LoRA, RLHF, preference optimization and reasoning models. It ends with distillation, fast inference with KV caches and quantization, evaluation, and a capstone in which you pretrain and fine-tune a small model. Thirteen chapters are Core; seven are Deep.
+This part builds large language models from the ground up: language modeling and perplexity, tokenization with byte-pair encoding, encoder models such as BERT, a GPT written from scratch, pretraining and scaling laws, decoding, and then the stages that turn a base model into an assistant: instruction tuning, LoRA, RLHF, preference optimization and reasoning models. It ends with distillation, fast inference with KV caches and quantization, evaluation, and a capstone in which you pretrain and fine-tune a small model. Thirteen chapters are Core; nine are Deep.
 
 ## What you will be able to do
 
@@ -35,8 +35,10 @@ This part builds large language models from the ground up: language modeling and
 | 12.18 | [Inference: KV cache, quantization, speculative decoding](18-inference-optimization/README.md) | Core | ~75 min |
 | 12.19 | [Evaluating LLMs](19-evaluating-llms/README.md) | Core | ~75 min |
 | 12.20 | [Capstone: pretrain and fine-tune a small LLM](20-capstone-fine-tune-a-small-llm/README.md) | Core | ~90 min |
+| 12.21 | [Token classification and named-entity recognition](21-token-classification-and-ner/README.md) | Deep | ~80 min |
+| 12.22 | [Embedding models with little or no labelled data](22-embeddings-with-little-labelled-data/README.md) | Deep | ~90 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (12.4, 12.5, 12.6, 12.9, 12.10, 12.15, 12.17); nothing in a Core chapter depends on them.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (12.4, 12.5, 12.6, 12.9, 12.10, 12.15, 12.17, 12.21, 12.22); nothing in a Core chapter depends on them.
 
 ## Placement check
 
@@ -47,10 +49,10 @@ This part assumes Part 9 (attention and the Transformer) and Part 8 (loss functi
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (21 questions: 14 on the Core chapters and 7 on the Deep chapters, marked "(Deep track)") from memory. There are two pass rules:
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (23 questions: 14 on the Core chapters and 9 on the Deep chapters, marked "(Deep track)") from memory. There are two pass rules:
 
 - **Fast track** (you skipped the Deep chapters): 12 or more right out of the 14 non-Deep questions.
-- **Whole part** (you read every chapter): 18 or more right out of all 21.
+- **Whole part** (you read every chapter): 20 or more right out of all 23.
 
 With either, go on to [Part 13: LLM and agent engineering](../13-llm-and-agent-engineering/01-prompting/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 

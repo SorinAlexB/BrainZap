@@ -276,6 +276,88 @@ attention FLOPs at n = 256, d = 48 per layer: full 12,582,912  window 16: 786,43
 
 The windowed model's loss rises only slightly with position (1.82 at positions 0 to 63, 1.86 at 64 to 127, 1.89 at 128 to 255) because every token only ever sees its 16 nearest predecessors, so a longer text creates no distance the model has not seen: every relative distance in the score is below 16, whatever the position. The price is that it cannot use anything further than the reach, which is why character-level text with a short window is a fair test here but a long-document question is not.
 
+### Step 5b: sparse attention patterns
+
+A window is one way to drop most of the n × n score matrix. The Sparse Transformer ([Child et al. 2019](#references)) showed two others that keep long-range paths while using about n√n pairs. Both are causal, and both use a stride l, usually about √n:
+
+- **Strided:** position i attends to the previous l positions (a local band) and to every l-th position further back (i − l, i − 2l, ...). The strided keys act like a coarse summary of the far past.
+- **Fixed:** the text is cut into blocks of l positions. Position i attends to its own block (up to i) and to the last c positions of every earlier block, the "summary columns" that carry a block's information forward.
+
+In the paper the two parts are usually split between heads or layers; we take their union in a single mask. The masks are in [`src/sparse_attention_masks.py`](src/sparse_attention_masks.py). Counting the attended pairs for the strided mask: query i has min(i + 1, l) local keys and ⌊i / l⌋ strided ones, so the total is Σ_i [min(i + 1, l) + ⌊i / l⌋], about n·l + n²/(2l). With l = √n that is about 1.5 n√n, against n(n + 1)/2 for dense attention.
+
+```python
+import math
+from sparse_attention_masks import (banded_mask, dense_mask, fixed_mask, masked_reference, reach_of_last_token,
+                                    sdpa_with_mask, strided_mask, strided_pairs_formula)
+
+print(strided_mask(8, 3).int())
+print("     n  stride    strided pairs     dense pairs   strided / n^1.5   strided / dense")
+for n in [64, 256, 1024, 4096]:
+    l = int(math.sqrt(n))
+    pairs = strided_pairs_formula(n, l)
+    assert n > 1024 or pairs == int(strided_mask(n, l).sum())      # formula against the mask itself
+    print(f"{n:6d} {l:7d} {pairs:16,d} {n * (n + 1) // 2:15,d} {pairs / n ** 1.5:17.3f} {pairs / (n * (n + 1) // 2):17.3f}")
+```
+
+```text
+tensor([[1, 0, 0, 0, 0, 0, 0, 0],
+        [1, 1, 0, 0, 0, 0, 0, 0],
+        [1, 1, 1, 0, 0, 0, 0, 0],
+        [1, 1, 1, 1, 0, 0, 0, 0],
+        [0, 1, 1, 1, 1, 0, 0, 0],
+        [0, 0, 1, 1, 1, 1, 0, 0],
+        [1, 0, 0, 1, 1, 1, 1, 0],
+        [0, 1, 0, 0, 1, 1, 1, 1]], dtype=torch.int32)
+     n  stride    strided pairs     dense pairs   strided / n^1.5   strided / dense
+    64       8              708           2,080             1.383             0.340
+   256      16            5,896          32,896             1.439             0.179
+  1024      32           48,144         524,800             1.469             0.092
+  4096      64          389,152       8,390,656             1.484             0.046
+```
+
+The pair count divided by n^1.5 settles near 1.5, so the cost grows as n√n: at n = 4,096 the strided mask keeps about 5% of the dense pairs, and the share keeps shrinking as n grows. A sparse mask is only worth it if information can still travel: a token must be able to depend on distant tokens through the stack of layers. Measure the **reach** of the last position, by walking down the layers and asking which positions it can depend on:
+
+```python
+n, l = 256, 16
+stacks = {
+    "1 strided layer": [strided_mask(n, l)],
+    "2 strided layers": [strided_mask(n, l)] * 2,
+    "4 banded layers (window 16)": [banded_mask(n, l)] * 4,
+    "2 fixed layers": [fixed_mask(n, l)] * 2,
+    "banded + dense (alternating, GPT-3 style)": [banded_mask(n, l), dense_mask(n)],
+    "dense + banded": [dense_mask(n), banded_mask(n, l)],
+}
+for name, masks in stacks.items():
+    print(f"{name:44s} last token depends on {reach_of_last_token(masks):3d} of {n} positions")
+```
+
+```text
+1 strided layer                              last token depends on  31 of 256 positions
+2 strided layers                             last token depends on 256 of 256 positions
+4 banded layers (window 16)                  last token depends on  61 of 256 positions
+2 fixed layers                               last token depends on 256 of 256 positions
+banded + dense (alternating, GPT-3 style)    last token depends on 256 of 256 positions
+dense + banded                               last token depends on 256 of 256 positions
+```
+
+One strided layer reaches only 31 positions (the band of 16 plus 15 strided positions), yet two strided layers reach everything: any distance d factors as a·l + b with b < l, so one hop of the stride followed by a short local hop lands on it. Banded layers reach only L(W − 1) + 1 positions after L layers, as derived above. A single dense layer anywhere in the stack gives full reach, because that layer can look at everything and every position can look at itself. GPT-3 ([Brown et al. 2020](#references)) alternates dense layers with locally banded sparse layers for this reason, trading some of the cost saving for full reach. The sparse masks go straight into PyTorch's attention, and agree with an explicit masked softmax:
+
+```python
+torch.manual_seed(0)
+q, k, v = (torch.randn(1, 2, 64, 16) for _ in range(3))
+for name, m in [("strided", strided_mask(64, 8)), ("fixed", fixed_mask(64, 8)), ("banded", banded_mask(64, 8))]:
+    err = (sdpa_with_mask(q, k, v, m) - masked_reference(q, k, v, m)).abs().max().item()
+    print(f"{name:8s} {int(m.sum()):5d} of {64 * 65 // 2} pairs kept; max difference to the reference {err:.1e}")
+```
+
+```text
+strided    708 of 2080 pairs kept; max difference to the reference 4.8e-07
+fixed      512 of 2080 pairs kept; max difference to the reference 2.4e-07
+banded     484 of 2080 pairs kept; max difference to the reference 2.4e-07
+```
+
+Writing the mask as a dense boolean matrix does not save any compute: it only defines the pattern. The savings need a kernel that computes only the kept blocks, as the Sparse Transformer's block-sparse kernels and later libraries do; the mask here is how you define and test the pattern.
+
 ### Step 6: KV-cache arithmetic for real configurations
 
 The configurations are the published ones: Llama 2 7B (32 layers, 32 key-value heads, head dimension 128), Llama 2 70B (80 layers, 8 key-value heads) and Mistral 7B (32 layers, 8 key-value heads), with 16-bit values ([Touvron et al. 2023](#references); [Jiang et al. 2023](#references)).
@@ -466,3 +548,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Liu, N. F., et al. (2024). Lost in the middle: how language models use long contexts. *Transactions of the Association for Computational Linguistics*, 12, 157-173. https://arxiv.org/abs/2307.03172
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly.
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning.
+- Brown, T. B. et al. (2020). Language models are few-shot learners. *NeurIPS 2020*. https://arxiv.org/abs/2005.14165

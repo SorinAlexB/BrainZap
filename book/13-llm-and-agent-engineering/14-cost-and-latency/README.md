@@ -111,6 +111,23 @@ On a server, a batch of B requests costs roughly a fixed time plus a per-request
 
 With small-model cost c_s, large c_l and escalation probability e, a cascade costs c_s + e · c_l per query. It beats "always large" whenever e < 1 − c_s/c_l; with c_s/c_l = 1/16 that is any escalation rate under 94%. Its quality depends entirely on how well the check catches the small model's mistakes ([Chen, Zaharia and Zou 2023](#references); [Ong et al. 2024](#references)).
 
+### Hosted API or self-hosted open weights
+
+The same workload can be served by calling a provider's API or by running an open-weight model on GPUs you rent or own. Neither is better in general; the choice follows from these differences:
+
+| Question | Hosted API | Self-hosted open weights |
+| --- | --- | --- |
+| Quality ceiling | The best closed models | The best open models, usually a step behind at the top end |
+| Price shape | Per token, no fixed cost, zero when idle | Per GPU-hour, fixed whether busy or not, cheap per token only if kept busy |
+| Data residency and privacy | Data leaves your boundary under the provider's terms | Data stays inside your infrastructure |
+| Fine-tuning | Limited to what the provider offers | Full control: LoRA, full fine-tuning, quantization |
+| Versions | The provider can deprecate a model; you migrate on its schedule | You pin the exact weights for as long as you like |
+| Latency control | Shared capacity; tail latency you do not control | You choose batch size, hardware and placement |
+| Operations | None | Serving, monitoring, upgrades and on-call are yours |
+| Licence | Terms of service | A spectrum: OSI-style open source (for example Apache 2.0), open weights with use restrictions (a community licence with limits on use or scale) and closed |
+
+**What it takes to serve a model.** The weights need parameters × bytes per weight: 2 bytes at fp16, 1 at int8, 0.5 at 4-bit ([12.18](../../12-llms/18-inference-optimization/README.md)), so a 7-billion-parameter model is about 14 GB at fp16 and 3.5 GB at 4-bit. On top comes the KV cache, 2 × layers × KV heads × head dimension × context × batch × bytes, which grows with every concurrent request. **Break-even volume.** An API costs p per million tokens and nothing when idle; a replica costs F per month whether used or not and serves at most C million tokens per month. With one replica the cost lines cross at V* = F / p million tokens, and only if V* ≤ C. A cheap API can undercut a rented GPU at any volume unless the GPU is kept busy.
+
 ## Build it
 
 The code is in [`src/llm_cost.py`](src/llm_cost.py). Model behaviour in the routing step comes from stand-in functions, not real models; prices are the illustrative ones above.
@@ -305,6 +322,66 @@ tuned:    $11,647/month (57% saved, 1,275,000 model calls)
 
 A shared 2,500-token prefix (instructions, tool definitions, few-shot examples) that hits the cache 90% of the time is the single biggest engineering lever here, because input dominates. Switching to the small model saves the most money, but it is a quality decision, not an engineering one: make it with an eval, not a calculator.
 
+### Step 8: break-even against an API
+
+[`src/self_hosting.py`](src/self_hosting.py) gives the memory arithmetic and a cost model for one serving setup. All numbers are illustrative: a GPU rents at $2.50 per hour for 80 GB, one replica of a 7B model serves 2,000 tokens per second at its working batch size, ops overhead is $1,500 per month, input is 75% of the traffic. Prices are `SMALL` and `LARGE` from Step 1.
+
+```python
+from llm_cost import LARGE, SMALL
+from self_hosting import (SelfHost, api_monthly_usd, blended_price, breakeven_single_replica, breakeven_volume,
+                          gpus_needed, kv_cache_gb, weights_gb)
+
+for params in [7, 70]:
+    print(f"{params}B weights: " + ", ".join(f"{p} {weights_gb(params, p):.1f} GB" for p in ["fp16", "int8", "4bit"]))
+kv = kv_cache_gb(layers=32, kv_heads=32, head_dim=128, context=4096, batch=16)
+kv_gqa = kv_cache_gb(layers=32, kv_heads=8, head_dim=128, context=4096, batch=16)
+print(f"7B KV cache, 16 requests of 4096 tokens: {kv:.1f} GB with 32 KV heads, {kv_gqa:.1f} GB with 8 (grouped-query)")
+cache70 = kv_cache_gb(80, 8, 128, 4096, 16)
+print(f"GPUs (80 GB) for a 70B model plus its {cache70:.1f} GB cache (80 layers, 8 KV heads): "
+      f"fp16 {gpus_needed(weights_gb(70) + cache70)}, int8 {gpus_needed(weights_gb(70, 'int8') + cache70)}")
+
+host7 = SelfHost("7B on 1 GPU", gpus_per_replica=1)
+print(f"\none replica: ${host7.replica_monthly_usd():,.0f} per month, up to {host7.replica_capacity_m_tokens():,.0f} M tokens at {host7.utilization:.0%} utilization")
+print(f"blended API price: small ${blended_price(SMALL):.2f}, large ${blended_price(LARGE):.2f} per million tokens")
+print("volume (M tokens/month)   API small   self-hosted 7B")
+for v in [100, 1_000, 3_000, 10_000]:
+    print(f"{v:>14,}   {api_monthly_usd(v, SMALL):>13,.0f}   {host7.monthly_usd(v):>10,.0f}")
+print("\nbreak-even versus the small API, by utilization of the replica:")
+for u in [0.2, 0.4, 0.6, 0.9]:
+    h = SelfHost("7B", 1, utilization=u)
+    be = breakeven_volume(h, SMALL)
+    print(f"  utilization {u:.0%}: capacity {h.replica_capacity_m_tokens():>6,.0f} M tokens, break-even " + (f"{be:,.0f} M tokens/month" if be else "never"))
+host70 = SelfHost("70B int8 on 2 GPUs", gpus_per_replica=2, tokens_per_s_per_replica=800)
+print(f"70B at int8 on 2 GPUs against the large API: break-even {breakeven_volume(host70, LARGE):,.0f} M tokens/month "
+      f"(closed form {breakeven_single_replica(host70.replica_monthly_usd() + host70.ops_usd_per_month, blended_price(LARGE)):,.0f})")
+```
+
+Expected output:
+
+```text
+7B weights: fp16 14.0 GB, int8 7.0 GB, 4bit 3.5 GB
+70B weights: fp16 140.0 GB, int8 70.0 GB, 4bit 35.0 GB
+7B KV cache, 16 requests of 4096 tokens: 34.4 GB with 32 KV heads, 8.6 GB with 8 (grouped-query)
+GPUs (80 GB) for a 70B model plus its 21.5 GB cache (80 layers, 8 KV heads): fp16 3, int8 2
+
+one replica: $1,825 per month, up to 2,102 M tokens at 40% utilization
+blended API price: small $0.50, large $8.00 per million tokens
+volume (M tokens/month)   API small   self-hosted 7B
+           100              50        3,325
+         1,000             500        3,325
+         3,000           1,500        5,150
+        10,000           5,000       10,625
+
+break-even versus the small API, by utilization of the replica:
+  utilization 20%: capacity  1,051 M tokens, break-even never
+  utilization 40%: capacity  2,102 M tokens, break-even never
+  utilization 60%: capacity  3,154 M tokens, break-even never
+  utilization 90%: capacity  4,730 M tokens, break-even 13,955 M tokens/month
+70B at int8 on 2 GPUs against the large API: break-even 648 M tokens/month (closed form 644)
+```
+
+Four things stand out. First, memory: a 7B model's weights are 14 GB at fp16 but its KV cache for 16 concurrent 4,096-token requests is 34 GB if every attention head has its own keys and values, and 8.6 GB with grouped-query attention, so the cache can outweigh the weights. A 70B model needs three 80 GB GPUs at fp16 and two at int8 once the cache is counted. Second, the shape of the cost: the API cost is proportional to volume (50 dollars at 100 million tokens), while a replica costs about 3,300 dollars a month including ops whether or not it is used, so below some volume the API wins by a wide margin. Third, utilization decides the rest. Against a cheap API at 0.50 dollars per million tokens, a replica at 20 to 60 percent utilization is never cheaper, because its cost per token at capacity (1,825 dollars over 2,102 million tokens is 0.87 dollars) is higher than the API price; only at 90 percent does it fall below, and then break-even needs about 14,000 million tokens a month. Fourth, against an expensive API at 8 dollars per million tokens, a 70B replica on two GPUs breaks even near 650 million tokens a month, matching the closed form F / p (644; the small gap is the 1 percent step of the scan). So self-hosting pays when the model you would otherwise call is expensive, the volume is high and steady, and you can keep the GPUs busy; or when privacy, fine-tuning or version pinning is a requirement rather than a cost question. All of these numbers are illustrative.
+
 ## Use it
 
 Our LRU cache behaves like Python's `functools.lru_cache`, which counts hits and misses the same way:
@@ -377,6 +454,7 @@ Log these four numbers for every call, per feature and per user. They are the in
 - An agent that resends its history spends n·S + s·n(n+1)/2 + o·n(n−1)/2 input tokens over n steps: quadratic in n. Prompt caching bills the repeated prefix at a fraction of the price.
 - Latency = TTFT (prefill, grows with input) + TPOT × (output − 1) (decode); report percentiles, and size concurrency with Little's law L = λW.
 - Exact caches are safe when keyed correctly; semantic caches trade hit rate against wrong answers and must be evaluated.
+- Self-hosting an open-weight model trades a per-token price for a fixed GPU cost: it needs weights (parameters × bytes) plus a KV cache that grows with concurrency, and it beats an API only at high, steady volume and utilization, or when privacy, fine-tuning or version pinning decide.
 - Batching trades latency for throughput; routing and cascades trade a small risk to quality for large savings, and must be checked on an eval set.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).

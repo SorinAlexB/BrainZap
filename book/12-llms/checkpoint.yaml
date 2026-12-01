@@ -1,7 +1,7 @@
 # Checkpoint for Part 12. Take it from memory after the part. `answer` is the 0-based index.
-# 21 questions: 14 on the Core chapters and 7 on the Deep chapters (marked "(Deep track)").
+# 23 questions: 14 on the Core chapters and 9 on the Deep chapters (marked "(Deep track)").
 # Fast track (you skipped the Deep chapters): 12 or more right out of the 14 non-Deep questions, then go on.
-# Whole part (you read every chapter): 18 or more right out of all 21.
+# Whole part (you read every chapter): 20 or more right out of all 23.
 # Fewer: reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "A language model's held-out cross-entropy is ln 8 (about 2.08 nats) per token. What is its perplexity?"
@@ -88,3 +88,11 @@ quiz:
     choices: ["The optimizer needs the number to set its step size", "It is the baseline that makes a fine-tuning gain readable", "It shows whether the pretraining text was contaminated", "It sets how many fine-tuning steps to run"]
     answer: 1
     why: "A gain can only be read against what the model did before; the base model also tells you whether the task needs the fine-tuning at all. 12.20."
+  - q: "(Deep track) A word is split into three subword pieces and you label only its first piece. What goes on the other two pieces in the training labels?"
+    choices: ["-100, so the loss ignores them", "The word's label repeated on both", "The padding label, which the loss counts", "A second I- tag for each extra piece"]
+    answer: 0
+    why: "The special index -100 is skipped by the cross-entropy loss, so each word is scored once; at prediction time you read the first piece of each word. 12.21."
+  - q: "(Deep track) TSDAE deletes tokens from a sentence and trains a decoder to rebuild the original. What does the decoder see of the corrupted sentence?"
+    choices: ["All the encoder's token states", "Only one pooled sentence vector", "The uncorrupted sentence as well", "The deleted tokens' positions only"]
+    answer: 1
+    why: "Forcing the reconstruction through a single fixed-size vector is what makes the encoder pack the sentence's content into its embedding. 12.22."

@@ -41,6 +41,10 @@ quiz:
     answer: 1
     why: "The prefix sums collapse all earlier keys and values into one d × d matrix, so inference memory per step does not depend on the context length, unlike a KV cache."
 
+  - q: "A stack mixes locally banded sparse layers with one dense causal layer. How far back can the last token depend on?"
+    choices: ["Only as far as the layers' combined window reaches", "To the start of the input, because the dense layer sees everything", "To the middle of the input, since half the layers are sparse", "Exactly as far as in a stack with no dense layer"]
+    answer: 1
+    why: "A dense layer lets each position read every earlier position, and each position can read itself in the banded layers, so information from any earlier token reaches the last one. Banded layers alone reach only about layers times window."
 cards:
   - front: "Attention vs other FLOPs per block"
     back: "Attention ≈ 4n²d, projections and feed-forward ≈ 24nd². Equal at n = 6d."
@@ -60,3 +64,5 @@ cards:
     back: "It computes exact attention without storing the n × n score matrix (memory linear in n); FLOPs stay quadratic."
   - front: "Lost in the middle"
     back: "Liu et al. 2023: for the tested models, accuracy was highest when the evidence was at the start or end of the input, lowest in the middle."
+  - front: "Sparse Transformer strided pattern"
+    back: "Query i attends to the previous l positions and to every l-th position back; with l about sqrt(n) the cost is O(n sqrt(n)), and two layers reach every position."

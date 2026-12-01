@@ -48,7 +48,9 @@ def merge(ids: tuple[int, ...] | list[int], pair: tuple[int, int], new_id: int) 
 class ByteBPE:
     """A byte-level BPE tokenizer with optional special tokens."""
 
-    def __init__(self) -> None:
+    def __init__(self, pretokenizer=None) -> None:
+        # the splitter that decides where merges may not cross (default: GPT-2-like)
+        self.pretokenizer = pretokenizer or pretokenize
         self.merges: dict[tuple[int, int], int] = {}  # pair -> new id; insertion order = rank
         self.vocab: dict[int, bytes] = {i: bytes([i]) for i in range(256)}
         self.special: dict[str, int] = {}
@@ -64,8 +66,8 @@ class ByteBPE:
         n_merges = vocab_size - 256 - len(special_tokens)
         if n_merges < 0:
             raise ValueError("vocab_size must be at least 256 + number of special tokens")
-        self.__init__()
-        chunks = Counter(tuple(c.encode("utf-8")) for c in pretokenize(text))
+        self.__init__(self.pretokenizer)
+        chunks = Counter(tuple(c.encode("utf-8")) for c in self.pretokenizer(text))
         for i in range(n_merges):
             counts = pair_counts(chunks)
             if not counts:
@@ -106,7 +108,7 @@ class ByteBPE:
             if allow_special and part in self.special:
                 out.append(self.special[part])
             else:
-                for chunk in pretokenize(part):
+                for chunk in self.pretokenizer(part):
                     out.extend(self._encode_chunk(chunk))
         return out
 

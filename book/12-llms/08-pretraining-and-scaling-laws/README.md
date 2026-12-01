@@ -154,6 +154,89 @@ print(f"{total_tokens} tokens (with end-of-text) -> blocks of shape {tuple(block
 
 Near-duplicates (a document that differs by one word) escape exact hashing; [exercise 3](exercises.md) writes a comparison on word 3-gram sets and explains why real pipelines use MinHash. Validation data must be removed from the training text *before* packing, or the validation loss measures memory.
 
+### Step 2b: packing without cross-contamination
+
+`pack` fills every row completely, but it creates two problems that the exact numbers above hide. In a row such as `[doc A, EOT, doc B, EOT]`:
+
+1. **Attention leaks.** A plain causal mask lets every token of B attend to A. At best that is noise; at worst the model learns to rely on a context that never exists at inference, where a prompt starts a fresh document.
+2. **Positions continue.** B starts at position 40, not 0. With absolute position embeddings (as here) or rotary embeddings ([12.10](../10-long-context/README.md)), a token at position 40 tells the model "there are 40 tokens of context before me", which is false for the first token of a document. The model sees document starts at every offset in training and always at 0 in use.
+
+The fix, studied by [Krell et al. (2021)](#references) for packed BERT training, is to make the packed row behave like separate documents: a **block-diagonal causal mask** (position i may attend to j if j ≤ i *and* both are in the same document), and **position ids that restart at 0** after every EOT. Document ids are a cumulative count of the EOTs before a position, and the EOT belongs to the document it ends. The functions are in [`src/packing_mask.py`](src/packing_mask.py).
+
+```python
+import torch
+from packing_mask import block_causal_mask, document_ids, reset_positions
+
+row = torch.tensor([[1, 2, 9, 3, 4, 5, 9, 6]])      # token 9 is the end-of-text token
+print("document ids   :", document_ids(row, 9)[0].tolist())
+print("position ids   :", reset_positions(row, 9)[0].tolist())
+print(block_causal_mask(row, 9)[0].int())
+```
+
+```text
+document ids   : [0, 0, 0, 1, 1, 1, 1, 2]
+position ids   : [0, 1, 2, 0, 1, 2, 3, 0]
+tensor([[1, 0, 0, 0, 0, 0, 0, 0],
+        [1, 1, 0, 0, 0, 0, 0, 0],
+        [1, 1, 1, 0, 0, 0, 0, 0],
+        [0, 0, 0, 1, 0, 0, 0, 0],
+        [0, 0, 0, 1, 1, 0, 0, 0],
+        [0, 0, 0, 1, 1, 1, 0, 0],
+        [0, 0, 0, 1, 1, 1, 1, 0],
+        [0, 0, 0, 0, 0, 0, 0, 1]], dtype=torch.int32)
+```
+
+Read each row of the matrix as a query: the token at index 3 (the first of document 1) attends only to itself, not to indices 0 to 2. The leak is easy to measure. Change one token of document 0 and look at the logits of document 1 in a fresh model:
+
+```python
+from packing_mask import packed_forward
+from pretrain_gpt import TinyConfig, TinyGPT
+
+torch.manual_seed(0)
+probe_model = TinyGPT(TinyConfig(10, context=8, d_model=16, n_heads=2, n_layers=2)).eval()
+changed = row.clone(); changed[0, 0] = 7
+with torch.no_grad():
+    for isolate in (False, True):
+        diff = packed_forward(probe_model, row, 9, isolate) - packed_forward(probe_model, changed, 9, isolate)
+        print(f"isolate={isolate!s:5}: largest change in document 1 logits = {diff[0, 3:].abs().max().item():.2e}")
+```
+
+```text
+isolate=False: largest change in document 1 logits = 7.41e-03
+isolate=True : largest change in document 1 logits = 0.00e+00
+```
+
+Now train the same tiny GPT twice on the same batches of Shakespeare, with "documents" being the passages between blank lines (about 150 characters each, so most 64-token windows cross a boundary), once with naive packing and once with the mask and reset positions. We score each on 100 held-out documents fed alone from position 0, the situation of a real prompt. For the naive model we also try putting an EOT in front, which is what it always saw before a document in training. The isolated model ignores any such prefix. The loss at an EOT position (predicting the first token of a different document) is dropped from the isolated model's training loss, since nothing in that document predicts it.
+
+```python
+import numpy as np
+from packing_mask import make_streams, single_document_loss, train_packed
+
+stream, val_docs, V_doc = make_streams(open("../01-language-modeling/data/tinyshakespeare.txt").read())
+val_docs = val_docs[:100]
+rows = {"naive packing": [], "naive, EOT prefix": [], "mask + reset positions": []}
+for seed in range(2):
+    for isolate in (False, True):
+        torch.manual_seed(seed)
+        m = TinyGPT(TinyConfig(V_doc, context=64, d_model=48, n_layers=2))
+        train_packed(m, stream, V_doc - 1, steps=300, isolate=isolate, seed=seed)
+        if isolate:
+            rows["mask + reset positions"].append(single_document_loss(m, val_docs, V_doc - 1, True))
+        else:
+            rows["naive packing"].append(single_document_loss(m, val_docs, V_doc - 1, False))
+            rows["naive, EOT prefix"].append(single_document_loss(m, val_docs, V_doc - 1, False, prefix_eot=True))
+for name, vals in rows.items():
+    print(f"{name:24s} validation loss on single documents: {np.mean(vals):.3f}  (2 seeds: {', '.join(f'{v:.3f}' for v in vals)})")
+```
+
+```text
+naive packing            validation loss on single documents: 2.223  (2 seeds: 2.192, 2.255)
+naive, EOT prefix        validation loss on single documents: 2.184  (2 seeds: 2.157, 2.212)
+mask + reset positions   validation loss on single documents: 1.849  (2 seeds: 1.846, 1.853)
+```
+
+Isolation wins by a clear margin in both seeds, although the training losses of the two runs are alike (both are about 2.1): the naive model is trained on a different task from the one it is tested on. The effect is exaggerated here because our documents are short compared with the 64-token window; with documents of thousands of tokens and a long context, the fraction of tokens that sit near a boundary is small, which is why many large pretraining runs accept naive packing. Frameworks that implement the mask for efficiency (variable-length "varlen" attention kernels) do it without materialising the T × T matrix. A cheaper compromise is to cut documents to the window length and pad, which wastes compute on padding tokens.
+
 ### Step 3: the learning-rate schedule
 
 ```python
@@ -400,3 +483,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Lee, K., Ippolito, D., Nystrom, A., Zhang, C., Eck, D., Callison-Burch, C., Carlini, N. (2022). Deduplicating training data makes language models better. *ACL 2022*. https://arxiv.org/abs/2107.06499
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Chapter 5 (pretraining) and appendix D (training-loop refinements).
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly.
+- Krell, M. M., Kosec, M., Perez, S. P., Fitzgibbon, A. (2021). Efficient sequence packing without cross-contamination: accelerating large language models without impacting performance. https://arxiv.org/abs/2107.02027

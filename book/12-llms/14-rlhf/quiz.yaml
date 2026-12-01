@@ -28,6 +28,14 @@ quiz:
     choices: ["Steadily rising true quality", "Rising reward-model score while true quality stalls or falls (overoptimisation)", "No change at all", "A lower KL"]
     answer: 1
     why: "The reward model is a proxy that is only accurate near its training data. Gao et al. (2023) measured true reward first rising, then falling, as KL grows."
+  - q: "A system uses a helpfulness reward model and a safety reward model. For a prompt flagged as risky it should use the safety score. What does the Llama 2-style rule also use the safety score for?"
+    choices: ["Every prompt, since safety always matters most", "Only prompts that the helpfulness model scores above average", "Prompts with a long answer, to limit length", "Answers whose safety score falls below a chosen threshold, even on unflagged prompts"]
+    answer: 3
+    why: "The rule switches to the safety score when the prompt is flagged or when the answer's safety score is low. For other answers the helpfulness score is used, so helpfulness is left alone until an answer looks unsafe."
+  - q: "Why are the scores of two reward models standardised before they are combined with a weighted sum?"
+    choices: ["A Bradley-Terry score is defined only up to an additive constant and its spread depends on training, so raw scores are not on a common scale", "Standardising makes the scores integers", "The two models must have the same number of parameters", "It makes the loss converge faster"]
+    answer: 0
+    why: "Adding a constant to all scores leaves the Bradley-Terry loss unchanged, and the spread of the scores varies between models. A weight w would otherwise mean different things for the two models."
 cards:
   - front: "Bradley-Terry preference probability"
     back: "P(y_w > y_l) = sigma(r(y_w) - r(y_l))."
@@ -41,3 +49,5 @@ cards:
     back: "A_t = sum_k (gamma lambda)^k delta_{t+k}, delta_t = r_t + gamma V(s_{t+1}) - V(s_t). lambda=1: MC return minus V; lambda=0: TD error."
   - front: "Three stages of InstructGPT"
     back: "SFT on demonstrations, reward model on ranked comparisons, PPO against the reward model with a KL penalty (plus a pretraining mix, PPO-ptx)."
+  - front: "Gated combination of reward models (Llama 2)"
+    back: "Use the safety score when the prompt is flagged as risky or the answer's safety score is below a threshold; otherwise the helpfulness score."

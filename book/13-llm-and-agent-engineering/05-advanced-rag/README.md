@@ -68,6 +68,20 @@ nDCG@k = DCG@k / (DCG@k of the ideal ordering)
 
 It rewards relevant items near the top, discounting by the logarithm of the rank, and it handles several relevant items with different grades. With one relevant item at rank 2, nDCG@3 = (1/log₂3)/1 = 0.631.
 
+**Average precision and MAP.** Precision@k is the share of the top k that is relevant. It ignores the order inside the top k, and it cannot tell a system that finds the relevant item at rank 1 from one that finds it at rank 3 (both have precision@3 = 1/3). *Average precision* (AP) of one query takes the precision at the rank of every relevant item, and averages over the number of relevant items:
+
+```text
+AP = (1 / R) Σ_{i : item i is relevant} precision@i          R = number of relevant items
+```
+
+Relevant items that are never retrieved contribute precision 0 to the sum (R still counts them), so a ranking that leaves some out is penalised. *Mean average precision* (MAP) is the mean of AP over queries. With one relevant item per query, AP equals the reciprocal rank and MAP equals MRR. With several relevant items MAP rewards putting *all* of them early, which MRR (first hit only) does not, and unlike nDCG it uses binary relevance and no log discount: the penalty for a late item is exactly the drop in precision at its rank.
+
+**Multi-step retrieval.** A single query fits a single information need. Three common patterns go beyond it, and all three are decisions about *what to retrieve*, made before the generator sees anything:
+
+- **Multi-query.** A compound question ("what does a monthly pass cost and how long is lost property kept?") has two needs; one query of two topics ranks the chunks of the more wordy topic first and can leave the other out. Split it into sub-queries (an LLM does this, or rules for simple cases), retrieve for each, and fuse the rankings with RRF. A *no-retrieval branch* is also needed: a greeting or "what is 12 × 7?" should be answered without a search that returns noise.
+- **Multi-hop.** Sometimes the second query depends on the *answer* to the first: "how many parking spaces do the stations on the Harbour line have?" first needs the list of stations (hop 1), then one lookup per station (hop 2). No single query can contain what only the first answer reveals. The cost is one retrieval per hop and the risk that a hop-1 error propagates.
+- **Routing.** With several indexes (an HR policy, a customer-orders knowledge base, a code repository) a *router* chooses which to search, by keywords, a classifier or an LLM. Routing cuts the search cost and keeps chunks from the wrong corpus out of the prompt; its failure mode is a wrong route, which loses the answer entirely, whereas a merged index would have found it.
+
 **Evaluate a trained reranker honestly.** The reranker learns from labelled queries, so scoring it on those same queries overstates it. Use k-fold cross-validation over *queries* (chapter 6.7): train on 4/5 of the queries, score the held-out fifth, rotate.
 
 **Noise.** With 30 queries, a hit@1 of 0.8 has a standard error of √(0.8·0.2/30) ≈ 0.07. Differences of one or two queries are not evidence; read the per-query table and compare methods on the same queries (chapter 13.1).
@@ -105,6 +119,35 @@ scores for 'pass': [0.724 0.577 0.   ]
 
 Check chunk b by hand. "pass" occurs in n = 2 of N = 3 chunks: idf = ln(1 + 1.5/2.5) = ln 1.6 = 0.470. Lengths are 4, 2 and 5 terms, so avgdl = 11/3 and the length factor for b is 1 − 0.75 + 0.75·2/(11/3) = 0.659. With f = 1: 0.470 · 2.2 / (1 + 1.2·0.659) = 0.577. Chunk a says "pass" three times, yet scores only 0.724, about 1.25 times chunk b rather than three times: saturation, plus a penalty for being longer than average.
 
+### Step 1b: precision, average precision and MAP
+
+Two toy systems each retrieve one relevant item in their top 3, at rank 1 and at rank 3. Their precision@3 is the same; average precision tells them apart. A second query has two relevant items:
+
+```python
+from sklearn.metrics import average_precision_score
+from advanced_rag import average_precision, mean_average_precision, precision_at_k
+
+early, late = [1, 0, 0, 0, 0], [0, 0, 1, 0, 0]               # one relevant item, ranked 1st or 3rd
+print("precision@3:", round(precision_at_k(early, 3), 3), round(precision_at_k(late, 3), 3))
+print("average precision:", round(average_precision(early), 3), round(average_precision(late), 3), "(= reciprocal ranks 1 and 1/3)")
+
+two = [1, 0, 1, 0, 0]                                         # relevant items at ranks 1 and 3
+print("two relevant at ranks 1 and 3: AP =", round(average_precision(two), 3), "= (1/1 + 2/3) / 2 =", round((1 + 2 / 3) / 2, 3))
+print("MAP over the three one-query systems:", round(mean_average_precision([early, late, two]), 3))
+print("agrees with scikit-learn:", all(abs(average_precision(r) - average_precision_score(r, [5, 4, 3, 2, 1])) < 1e-12
+                                       for r in (early, late, two)))
+```
+
+```text
+precision@3: 0.333 0.333
+average precision: 1.0 0.333 (= reciprocal ranks 1 and 1/3)
+two relevant at ranks 1 and 3: AP = 0.833 = (1/1 + 2/3) / 2 = 0.833
+MAP over the three one-query systems: 0.722
+agrees with scikit-learn: True
+```
+
+The first line is the reason precision@k alone is a poor ranking metric: both systems score 0.333. AP is 1 for the system that ranks the item first and 0.333 for the other. For the two-item query, AP is (1/1 + 2/3) / 2 = 0.833: precision is 1 at rank 1 and 2/3 at rank 3. In our evaluation every chunk is ranked, so every relevant chunk appears in the list; if you evaluate only a top-k list, relevant items outside it must still be counted in R, or AP is overstated. scikit-learn's `average_precision_score` computes the same quantity from scores.
+
 ### Step 2: four retrievers on the hard queries
 
 ```python
@@ -128,13 +171,13 @@ for name, rank_fn in systems.items():
 Expected output:
 
 ```text
-TF-IDF (13.4)  {'hit@1': 0.8, 'hit@3': 0.9, 'mrr': 0.86, 'ndcg@3': 0.856}
-BM25           {'hit@1': 0.633, 'hit@3': 0.967, 'mrr': 0.803, 'ndcg@3': 0.841}
-char n-grams   {'hit@1': 0.9, 'hit@3': 0.967, 'mrr': 0.942, 'ndcg@3': 0.929}
-RRF hybrid     {'hit@1': 0.733, 'hit@3': 0.967, 'mrr': 0.851, 'ndcg@3': 0.863}
+TF-IDF (13.4)  {'hit@1': 0.8, 'hit@3': 0.9, 'mrr': 0.86, 'ndcg@3': 0.856, 'map': 0.854}
+BM25           {'hit@1': 0.633, 'hit@3': 0.967, 'mrr': 0.803, 'ndcg@3': 0.841, 'map': 0.797}
+char n-grams   {'hit@1': 0.9, 'hit@3': 0.967, 'mrr': 0.942, 'ndcg@3': 0.929, 'map': 0.933}
+RRF hybrid     {'hit@1': 0.733, 'hit@3': 0.967, 'mrr': 0.851, 'ndcg@3': 0.863, 'map': 0.843}
 ```
 
-Read this carefully, because it is not the textbook story. BM25 gets the right chunk into the top 3 more often than TF-IDF (0.967 against 0.9) but into first place less often. The character n-gram retriever is best or tied on every metric here. Fusion helps BM25 but does *not* beat the character retriever alone: RRF weights both inputs equally, so when one retriever is clearly stronger on this data, averaging in the weaker one costs top-1 accuracy. With 30 queries, the gap between 0.733 and 0.9 is five queries; look at which ones.
+MAP is a little below MRR for every retriever: when several chunks contain the gold phrase, MRR looks only at the first of them and MAP also penalises the later ones. Read the table carefully, because it is not the textbook story. BM25 gets the right chunk into the top 3 more often than TF-IDF (0.967 against 0.9) but into first place less often. The character n-gram retriever is best or tied on every metric here. Fusion helps BM25 but does *not* beat the character retriever alone: RRF weights both inputs equally, so when one retriever is clearly stronger on this data, averaging in the weaker one costs top-1 accuracy. With 30 queries, the gap between 0.733 and 0.9 is five queries; look at which ones.
 
 ### Step 3: which queries does each retriever miss?
 
@@ -219,9 +262,9 @@ for header in ["none", "title", "context"]:
 Expected output:
 
 ```text
-none     {'hit@1': 0.733, 'hit@3': 0.933, 'mrr': 0.843, 'ndcg@3': 0.842}
-title    {'hit@1': 0.733, 'hit@3': 0.967, 'mrr': 0.851, 'ndcg@3': 0.863}
-context  {'hit@1': 0.767, 'hit@3': 0.967, 'mrr': 0.867, 'ndcg@3': 0.865}
+none     {'hit@1': 0.733, 'hit@3': 0.933, 'mrr': 0.843, 'ndcg@3': 0.842, 'map': 0.834}
+title    {'hit@1': 0.733, 'hit@3': 0.967, 'mrr': 0.851, 'ndcg@3': 0.863, 'map': 0.843}
+context  {'hit@1': 0.767, 'hit@3': 0.967, 'mrr': 0.867, 'ndcg@3': 0.865, 'map': 0.845}
 ```
 
 Small, consistent gains: one query more in the top 3 with titles, one more at the top with the extra context. On a corpus of short, self-contained paragraphs there is little missing context to add. On long documents split into many chunks (contracts, manuals, code), headers matter more.
@@ -260,6 +303,99 @@ hit@1: [0.25  0.625 0.625]
 
 Alone, follow-ups find the right chunk first only a quarter of the time ("And for buses?" ranks it 11th). Adding the previous question raises that to 5 of 8. Our rule-based rewriter (a stand-in for an LLM asked to "rewrite the last question so it stands alone") adds the previous question's content words and does exactly as well as plain concatenation here. One case gets worse with either: "What is the fee?" was fine alone and the extra words about how long property is kept pull in a different paragraph. A real LLM rewriter would write "What is the fee to collect lost property?", keeping the topic and dropping the irrelevant part.
 
+### Step 7: multi-query, multi-hop and routed retrieval
+
+The decomposer, the entity extractor and the router in [`src/rag_multistep.py`](src/rag_multistep.py) are rule-based stand-ins for LLM calls; everything else (BM25, RRF, the metrics) is the real code from above. **Answer recall** is the share of the gold phrases that appear in the retrieved chunks.
+
+**(a) Multi-query.** Eight compound questions about the transit handbook, each needing two facts from different paragraphs. The context budget is two chunks, equal for both strategies: single-shot takes the top 2 of the full question; multi-query decomposes, retrieves per sub-query, fuses with RRF, and keeps 2.
+
+```python
+from advanced_rag import BM25, load_chunks, normalize
+from rag_multistep import (COMPOUND, ROUTE_QUESTIONS, KeywordRouter, answer_recall, decompose, make_station_corpus,
+                           multi_hop_retrieve, multi_query_retrieve, route_chunks, route_needs_retrieval)
+
+hb_chunks = load_chunks(header="title")
+hb = BM25(hb_chunks)
+print(decompose("How much is a weekly pass and a monthly pass?"))
+print(decompose("How often do night buses run on Friday nights and on other nights?"))
+print("needs retrieval?", {q: route_needs_retrieval(q) for q in ["Hello there", "What is 12 * 7?", "How much is a weekly pass?"]})
+for budget in [2, 3, 4]:
+    single = np.mean([answer_recall(hb_chunks, hb.rank(q)[:budget], gold) for q, gold in COMPOUND])
+    multi = np.mean([answer_recall(hb_chunks, multi_query_retrieve(hb, q, budget=budget, per_query=budget), gold) for q, gold in COMPOUND])
+    print(f"context budget {budget} chunks: answer recall single-shot {single:.3f}, multi-query {multi:.3f}")
+```
+
+```text
+['How much is a weekly pass?', 'How much is a monthly pass?']
+['How often do night buses run on Friday nights?', 'How often do night buses run on other nights?']
+needs retrieval? {'Hello there': False, 'What is 12 * 7?': False, 'How much is a weekly pass?': True}
+context budget 2 chunks: answer recall single-shot 0.812, multi-query 0.938
+context budget 3 chunks: answer recall single-shot 0.938, multi-query 0.938
+context budget 4 chunks: answer recall single-shot 1.000, multi-query 1.000
+```
+
+At the tightest budget multi-query finds both facts more often (0.94 against 0.81); with room for four chunks the single query catches up because the chunks of both topics fit. So multi-query buys *context efficiency*, which matters when the generator's context is limited or when distractors hurt it. It also costs an extra LLM call to decompose, and a bad decomposition (splitting "65 and over") is a new failure.
+
+**(b) Multi-hop.** A synthetic transport corpus: each of 6 lines has a document listing its three stations, and each station has its own document with its parking spaces, *without* naming the line. The question names only the line and asks for the parking spaces. Single-shot retrieval (4 chunks) sees the line document and unrelated chunks; multi-hop reads the stations off the line document and queries each one:
+
+```python
+st_chunks, st_questions = make_station_corpus()
+st = BM25(st_chunks)
+q = st_questions[0]
+ids, calls = multi_hop_retrieve(st, st_chunks, q["q"])
+print(q["q"])
+print("hop 1:", st_chunks[ids[0]].text)
+print("hop 2 queries issued:", calls - 1, "->", [st_chunks[i].text.split(" station")[0] for i in ids[1:]])
+single = np.mean([answer_recall(st_chunks, st.rank(x["q"])[:4], x["gold"]) for x in st_questions])
+multi = np.mean([answer_recall(st_chunks, multi_hop_retrieve(st, st_chunks, x["q"])[0], x["gold"]) for x in st_questions])
+print(f"answer recall over {len(st_questions)} questions: single-shot (4 chunks) {single:.2f}, multi-hop ({calls} retrievals, {calls} chunks) {multi:.2f}")
+```
+
+```text
+How many parking spaces do the stations on the Harbour line have?
+hop 1: The Harbour line serves Dockside, Marlow and Quay Street.
+hop 2 queries issued: 3 -> ['Dockside', 'Marlow', 'Quay Street']
+answer recall over 6 questions: single-shot (4 chunks) 0.00, multi-hop (4 retrievals, 4 chunks) 1.00
+```
+
+**(c) Routing.** Two corpora, an HR policy (12 short documents) and a customer-orders knowledge base (13), each with two or three distractor documents that share key words with the other corpus ("expense claim form", "shipping", "leave request form"). 36 questions with a gold phrase; the last eight are *contested*: the other corpus holds a document with the same key words. The router scores each corpus by the idf-like weight of the question's words in it, built from the corpora's own text with no labelled questions. We compare the merged index with routed retrieval on three things: routing accuracy, hit@1, and the *purity* of the top 2 (the share of the two retrieved chunks that come from the right corpus), which is what the generator would read.
+
+```python
+rc, corpus = route_chunks()
+merged_index = BM25(rc)
+router = KeywordRouter(rc, corpus)
+
+def contains(ids, gold):
+    return normalize(gold) in normalize(" ".join(rc[i].text for i in ids))
+
+acc = np.mean([router.route(q) == c for q, c, _ in ROUTE_QUESTIONS])
+print(f"{len(ROUTE_QUESTIONS)} questions; routing accuracy {acc:.3f}")
+rows = {"merged index": lambda q: merged_index.rank(q),
+        "routed": lambda q: [i for i in merged_index.rank(q) if corpus[i] == router.route(q)],
+        "oracle route": None}
+print(f"{'strategy':<14}{'hit@1':>7}{'purity of top 2':>17}{'documents searched':>20}")
+for name, rank in rows.items():
+    if name == "oracle route":
+        hit = np.mean([contains([i for i in merged_index.rank(q) if corpus[i] == c][:1], g) for q, c, g in ROUTE_QUESTIONS])
+        pure = np.mean([np.mean([corpus[i] == c for i in [j for j in merged_index.rank(q) if corpus[j] == c][:2]]) for q, c, g in ROUTE_QUESTIONS])
+        searched = np.mean([sum(x == c for x in corpus) for q, c, g in ROUTE_QUESTIONS])
+    else:
+        hit = np.mean([contains(rank(q)[:1], g) for q, c, g in ROUTE_QUESTIONS])
+        pure = np.mean([np.mean([corpus[i] == c for i in rank(q)[:2]]) for q, c, g in ROUTE_QUESTIONS])
+        searched = len(rc) if name == "merged index" else np.mean([sum(x == router.route(q) for x in corpus) for q, c, g in ROUTE_QUESTIONS])
+    print(f"{name:<14}{hit:>7.3f}{pure:>17.3f}{searched:>20.1f}")
+```
+
+```text
+36 questions; routing accuracy 1.000
+strategy        hit@1  purity of top 2  documents searched
+merged index    1.000            0.806                25.0
+routed          1.000            1.000                12.5
+oracle route    1.000            1.000                12.5
+```
+
+On these questions the merged index already puts the right chunk first (hit@1 is 1.0 for all three), because BM25 is sharp on the specific words. What routing changes is the *rest of the context*: with the merged index a fifth of the top-2 chunks come from the wrong corpus (on contested questions a distractor document that sounds right), and the generator must work out which to trust. Routed retrieval gives a clean context from about half the documents. The cost is router errors: here the keyword router is right every time, but a question like "Where do I submit this?" has no keyword to route on, and a wrong route returns chunks that cannot contain the answer. Measure routing accuracy separately, and fall back to the merged index when the router is unsure.
+
 ## Use it
 
 Search engines such as Elasticsearch and OpenSearch use BM25 as their default text scoring and offer hybrid queries with RRF; several vector databases offer the same (as of 2026). The `rank_bm25` package gives a quick BM25 in Python. Cross-encoder rerankers are available as open models through sentence-transformers and as hosted reranking APIs. These are optional and need downloads or keys:
@@ -277,7 +413,7 @@ scores = reranker.predict([("montly pass price", chunks[i].text) for i in cands]
 reranked = [cands[j] for j in np.argsort(-scores)]
 ```
 
-Other techniques you will meet: **HyDE** ([Gao et al. 2023](#references)) has an LLM write a hypothetical answer and retrieves with that text instead of the question, which helps when questions and documents are phrased very differently. **Multi-query retrieval** asks an LLM for several rephrasings and fuses their rankings with RRF. **Parent-document retrieval** searches small chunks but sends the larger section containing the match to the generator. All of them are evaluated exactly as above: per query, against labels, on held-out data.
+Other techniques you will meet: **HyDE** ([Gao et al. 2023](#references)) has an LLM write a hypothetical answer and retrieves with that text instead of the question, which helps when questions and documents are phrased very differently. **Multi-query retrieval** asks an LLM for several rephrasings (or the parts of a compound question, as in Step 7) and fuses their rankings with RRF. **Parent-document retrieval** searches small chunks but sends the larger section containing the match to the generator. All of them are evaluated exactly as above: per query, against labels, on held-out data.
 
 ## Common mistakes
 

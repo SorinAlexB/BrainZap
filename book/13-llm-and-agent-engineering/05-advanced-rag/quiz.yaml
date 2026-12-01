@@ -28,6 +28,14 @@ quiz:
     choices: ["0.631", "0.5", "0.333", "1"]
     answer: 0
     why: "DCG = 1/log2(2 + 1) = 0.631 and the ideal DCG with the item at rank 1 is 1/log2(2) = 1, so nDCG = 0.631."
+  - q: "Two systems each retrieve the single relevant chunk inside their top 3, one at rank 1 and one at rank 3. What do precision@3 and average precision say?"
+    choices: ["Both are equal for precision@3, and average precision ranks the first system higher", "Both are equal for precision@3 and for average precision", "Precision@3 prefers the first system, average precision treats them alike", "Precision@3 and average precision both prefer the second system"]
+    answer: 0
+    why: "Precision@3 counts relevant items in the top 3 and ignores their order, so both score 1/3. Average precision averages precision at the rank of each relevant item: 1 at rank 1, but 1/3 at rank 3."
+  - q: "A question needs a list of entities from one document and then a fact about each entity from other documents. Which retrieval pattern is required?"
+    choices: ["Routing to the right index", "Query expansion with synonyms", "Multi-hop retrieval", "A larger chunk size"]
+    answer: 2
+    why: "The second set of queries depends on the answer to the first, so no single query can contain it. Routing chooses between indexes, synonyms rephrase a known need, and bigger chunks do not reveal names that appear in another document."
 cards:
   - front: "BM25 score of a term"
     back: "idf · f(k1 + 1) / (f + k1(1 − b + b|d|/avgdl)); k1 sets saturation, b sets length normalisation."
@@ -47,3 +55,5 @@ cards:
     back: "A bare follow-up like 'And on buses?' retrieves poorly; make it standalone before retrieval."
   - front: "HyDE"
     back: "Have an LLM write a hypothetical answer and retrieve with that text (Gao et al. 2023)."
+  - front: "Average precision (AP) and MAP"
+    back: "AP of a query = mean of precision@i at the ranks i of the relevant items, divided by the number of relevant items; MAP is the mean of AP over queries."

@@ -5,7 +5,7 @@
 - `reciprocal_rank_fusion`: combine rankings from several retrievers.
 - `LearnedReranker`: a small STAND-IN for a cross-encoder: logistic regression
   on features of each (query, chunk) pair, trained on labelled pairs.
-- `ndcg_at_k`, `evaluate_ranker`: ranking metrics.
+- `ndcg_at_k`, `average_precision`, `evaluate_ranker`: ranking metrics.
 - `rewrite_followup`: a STAND-IN for an LLM that rewrites a follow-up
   question into a standalone one using the conversation.
 """
@@ -257,10 +257,35 @@ def ndcg_at_k(ranked_rel: list[int], k: int) -> float:
     return dcg / idcg if idcg > 0 else 0.0
 
 
+def precision_at_k(ranked_rel: list[int], k: int) -> float:
+    """Share of the top k that is relevant."""
+    return sum(ranked_rel[:k]) / k
+
+
+def average_precision(ranked_rel: list[int]) -> float:
+    """AP of one query: the mean of precision@i over the ranks i of the relevant items, divided by the number of
+    relevant items (relevant items that are never retrieved count as precision 0). `ranked_rel` lists 0/1 flags
+    for the whole ranking."""
+    n_rel = sum(ranked_rel)
+    if n_rel == 0:
+        return 0.0
+    hits, total = 0, 0.0
+    for i, r in enumerate(ranked_rel, start=1):
+        if r:
+            hits += 1
+            total += hits / i
+    return total / n_rel
+
+
+def mean_average_precision(per_query_ranked_rel: list[list[int]]) -> float:
+    """MAP: the mean of the per-query APs."""
+    return sum(average_precision(r) for r in per_query_ranked_rel) / len(per_query_ranked_rel)
+
+
 def evaluate_ranker(rank_fn: Callable[[str], list[int]], chunks: list[Chunk],
                     queries: list[dict], k: int = 3) -> dict:
-    """hit@1, hit@k, MRR and nDCG@k of a function that maps a query to chunk ids."""
-    h1 = hk = mrr = ndcg = 0.0
+    """hit@1, hit@k, MRR, nDCG@k and MAP of a function that maps a query to chunk ids."""
+    h1 = hk = mrr = ndcg = ap = 0.0
     for q in queries:
         rel = relevance(chunks, q)
         ranked = [rel[i] for i in rank_fn(q["q"])]
@@ -269,8 +294,9 @@ def evaluate_ranker(rank_fn: Callable[[str], list[int]], chunks: list[Chunk],
         hk += 1 in ranked[:k]
         mrr += 1 / first if first else 0.0
         ndcg += ndcg_at_k(ranked, k)
+        ap += average_precision(ranked)
     n = len(queries)
-    return {"hit@1": h1 / n, f"hit@{k}": hk / n, "mrr": mrr / n, f"ndcg@{k}": ndcg / n}
+    return {"hit@1": h1 / n, f"hit@{k}": hk / n, "mrr": mrr / n, f"ndcg@{k}": ndcg / n, "map": ap / n}
 
 
 # ---------------------------------------------------------------- query rewriting

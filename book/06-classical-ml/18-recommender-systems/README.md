@@ -381,6 +381,10 @@ Expected output:
 max |difference| for user 7: True
 ```
 
+### item2vec: embeddings for candidate generation
+
+Item-based kNN stores a similarity table over all item pairs, which does not scale to millions of items. An alternative is to train word2vec on sessions (playlists, baskets, click streams), one vector per item, and retrieve nearest neighbours from an approximate-nearest-neighbour index ([Barkan and Koenigstein 2016](https://arxiv.org/abs/1603.04259)). We build it on synthetic playlists and compare it with item kNN and popularity in [10.5 Word embeddings, Step 8](../../10-applied-domains/05-word-embeddings/README.md). The trade-off is the usual one: the table is more exact on a small catalogue, the embedding is cheaper and generalises better when items have few interactions, and it is the natural candidate-generation stage in front of a reranker.
+
 ### Libraries
 
 Two Python libraries cover most classical needs (not installed here, so the code is optional and not run). Surprise implements the explicit-rating models of this chapter (baselines, kNN variants, biased SVD) with cross-validation tools; `implicit` implements weighted ALS and related models for implicit feedback, with sparse matrices and multithreading.

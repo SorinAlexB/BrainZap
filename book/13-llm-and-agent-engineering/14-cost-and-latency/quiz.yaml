@@ -28,6 +28,14 @@ quiz:
     choices: ["A cache miss; log every request made", "A designed behaviour of semantic caches", "An eviction; check the cache size limit", "A false hit; measure on labelled pairs"]
     answer: 3
     why: "The two questions are close in word space. The threshold trades hit rate against wrong answers, so evaluate the cache on labelled pairs of same and different questions and measure its precision and recall."
+  - q: "A rented GPU replica costs a fixed 2,000 dollars a month and an API costs 0.50 dollars per million tokens. What is the monthly volume at which one always-on replica breaks even, if the replica can serve it?"
+    choices: ["4,000 million tokens", "1,000 million tokens", "250 million tokens", "40 million tokens"]
+    answer: 0
+    why: "Break-even volume is the fixed monthly cost divided by the API price per million tokens: 2,000 / 0.50 = 4,000 million tokens. Below that volume the API is cheaper; above it the replica is, as long as it has the capacity."
+  - q: "An engineer says self-hosting a 7B model is free because the weights are free to download. Which cost is she leaving out?"
+    choices: ["The tokenizer licence", "GPU rental or purchase, plus the work of serving and monitoring the model", "The cost of the model weights in the model card", "Nothing: open weights remove all serving costs"]
+    answer: 1
+    why: "Open weights remove the per-token fee to a provider, not the cost of the hardware that runs them or of the operations around it. Both are fixed costs paid whether or not requests arrive."
 cards:
   - front: "Token cost formula"
     back: "cost = (input · p_in + output · p_out) / 10⁶, plus cache writes and reads at their own multipliers."
@@ -47,3 +55,7 @@ cards:
     back: "False hits: similar-looking but different questions get the stored answer. Evaluate on labelled pairs."
   - front: "Batch API"
     back: "Asynchronous requests, results within hours, about half price at major providers (as of 2025-2026)."
+  - front: "Break-even volume for self-hosting"
+    back: "Fixed monthly cost of the replica divided by the API price per million tokens, valid while the volume fits the replica's capacity."
+  - front: "Memory to serve a model"
+    back: "Weights (parameters x bytes per weight: 2 at fp16, 1 at int8, 0.5 at 4-bit) plus a KV cache that grows with context and concurrent requests."
