@@ -280,6 +280,58 @@ expected calls (proposer, evaluator) for k=4, beam 2, depth 3: (5, 12)
 
 A single chain succeeds on 6 of 100 puzzles: with a proposer that is right about a third of the time, three right steps in a row are rare. Giving the same number of calls to independent chains (and checking the last number for free) lifts that to 0.29 to 0.36. Spending the calls on a tree is better when the evaluator is good: 0.79 with a perfect one and 0.54 to 0.70 with 20 percent of its verdicts flipped. The tree's advantage comes from pruning, since a state judged hopeless is dropped before more calls are spent on it. It disappears when the evaluator is mostly wrong: at 40 percent error the tree (0.29) falls below the same budget spent on chains (0.35), because pruning then discards good branches. The call counter agrees with the formula within the instances that have fewer legal moves than k (16.2 measured against 17 expected for k = 4, beam 2). These are single runs on 100 puzzles, so the gaps of a few hundredths are not distinguishable; the large ones are. The design lesson is the one from Step 4: a search is only as good as its judge.
 
+### Step 9: which sample do you return, and how fast
+
+Steps 2 and 4 picked an answer by vote or by verifier. Production systems have cheaper options, and a latency question besides. All the code is in [`src/sample_selection.py`](src/sample_selection.py).
+
+**Score rules.** If the model's own probability is the only signal, there are two obvious scores for a sampled answer: its *total* log-probability, and its *average* log-probability per token. The total adds a negative number per token, so any longer answer scores lower, whatever its quality: it selects short answers. The average removes that. In the simulation, six candidates have lengths of 5 to 15 tokens that carry no information about correctness, and the correct ones have a slightly higher per-token log-probability (-0.7 against -0.9 on average, spread 0.15). Each rule picks one candidate; we repeat 3,000 times.
+
+```python
+import numpy as np
+from sample_selection import (make_candidates, select_by_mean, select_by_total, select_shortest_valid)
+
+for name, sel in [("total log-prob", select_by_total), ("mean log-prob", select_by_mean), ("shortest valid", select_shortest_valid)]:
+    rng = np.random.default_rng(0)
+    picks = [sel(make_candidates(6, 0.5, rng)) for _ in range(3000)]
+    print(f"{name:<15} accuracy {np.mean([c.correct for c in picks]):.3f}   mean length of the chosen answer {np.mean([c.length for c in picks]):.1f}")
+```
+
+```text
+total log-prob  accuracy 0.688   mean length of the chosen answer 6.7
+mean log-prob   accuracy 0.838   mean length of the chosen answer 9.9
+shortest valid  accuracy 0.498   mean length of the chosen answer 6.1
+```
+
+The total log-probability picks answers of about 6 tokens, below the average length of 10, which is the short-answer bias, and its accuracy (0.69) is well below the 0.84 of the average score, because length noise swamps the real signal. The average per-token score keeps the useful part of the signal and has no length preference. "Shortest valid" ignores probabilities altogether: it is cheap and works when correct answers really are shorter than wrong ones, and here, where length is noise, it returns a random pick (accuracy near 0.5). Choose the heuristic that matches how your task behaves, and measure it on a dev set.
+
+**First valid response.** When n samples run in parallel and any valid one will do, you can return the earliest valid response and discard the rest. Each sample is valid with probability v, independent of its latency, which we model as exponential with mean m (an assumption that keeps the algebra short; [13.14](../../13-llm-and-agent-engineering/14-cost-and-latency/README.md) uses heavier-tailed latencies). Then the probability that no valid response has arrived by time t is (1 - v F(t))^n, with F the latency CDF, and integrating it gives, given that at least one sample is valid,
+
+```text
+E[T | some valid] = m * ( sum_{k=1..n} C(n,k) (1-v)^(n-k) v^k / k ) / (1 - (1-v)^n)
+```
+
+For v = 1 only the k = n term survives and the formula gives m / n, the mean of the minimum of n exponentials. Check it against a simulation of 200,000 trials.
+
+```python
+from sample_selection import expected_first_valid_exponential, simulate_first_valid
+
+print(f"{'n':>3}{'v':>6}{'formula (s)':>13}{'simulated (s)':>15}")
+for n, v in [(1, 0.5), (2, 0.5), (4, 0.5), (8, 0.5), (4, 0.2), (8, 0.9)]:
+    print(f"{n:>3}{v:>6.1f}{expected_first_valid_exponential(n, v, 10.0):>13.2f}{simulate_first_valid(n, v, 10.0, 200_000, seed=n):>15.2f}")
+```
+
+```text
+  n     v  formula (s)  simulated (s)
+  1   0.5        10.00           9.99
+  2   0.5         8.33           8.32
+  4   0.5         5.72           5.73
+  8   0.5         2.95           2.95
+  4   0.2         8.39           8.40
+  8   0.9         1.41           1.41
+```
+
+With a mean latency of 10 seconds, four samples at validity 0.5 return in about 5.7 seconds instead of 10, eight samples in about 3.0, and eight samples at validity 0.9 in about 1.4. The two columns agree to simulation noise. Cost grows linearly in n (you pay for every sample, including the ones you discard), so this is a trade of money for latency, and a low validity rate makes it much less effective: at v = 0.2 four samples barely help, because the first sample to finish is usually invalid.
+
 ## Use it
 
 You rarely implement voting or GRPO yourself. With a model API you call it n times (temperature above 0) and vote; reasoning models expose a budget instead. The sketch below is optional and needs a network and an API key, so it is not run here:
@@ -334,3 +386,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Long, J. (2023). Large language model guided tree-of-thought. arXiv:2305.08291.
 - Snell, C., Lee, J., Xu, K., Kumar, A. (2024). Scaling LLM test-time compute optimally can be more effective than scaling model parameters. arXiv:2408.03314.
 - DeepSeek-AI (2025). DeepSeek-R1: incentivizing reasoning capability in LLMs via reinforcement learning. arXiv:2501.12948.
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 2 (test-time compute: choosing among sampled outputs).

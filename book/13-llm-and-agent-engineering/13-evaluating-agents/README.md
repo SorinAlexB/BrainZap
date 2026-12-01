@@ -315,6 +315,133 @@ pooled plug-in (wrong): pass^3 = 0.166, pass@3 = 0.909
 
 The failed run called a tool that does not exist (`bing_search`) and then called a real tool with bad arguments: two distinct failure modes with distinct fixes (tool descriptions versus argument schemas). The second half separates capability from reliability. "Change address" succeeded in 4 of 5 runs: it is solved by any 3 runs (pass@3 = 1.00, because only one run failed and 3 runs cannot all fail), yet 3 runs are all successes only 4 times in 10 (C(4, 3)/C(5, 3) = 0.40). Averaged over the four tasks, pass@3 = 0.725 while pass^3 = 0.350. The last line shows the mistake of pooling: 11 successes in 20 runs is p = 0.55, which would give pass^3 = 0.55³ = 0.166 and pass@3 = 0.909, both different from the per-task averages because the tasks are very unequal. With only n = 5 runs per task these are noisy estimates.
 
+### Step 8: a judge is an instrument, and instruments have versions
+
+A judge score is a measurement made with a particular instrument: this model, this prompt, this scale. Change any of the three and the numbers change, so a score without the judge's identity is not a result. [`src/judge_instruments.py`](src/judge_instruments.py) has two stand-in judges for the same task. One uses a strict prompt and says pass or fail; the other uses a friendlier prompt and gives one to five stars. Every score is stored together with the judge version, and averaging or comparing scores from different versions is refused.
+
+```python
+from judge_instruments import (FriendlyRatingJudge, JudgeMismatch, PassFailJudge, compare, judge_vs_truth, mean_score, spot_check_plan)
+from llm_evals import extract_final_number
+
+judge_a, judge_b = PassFailJudge(), FriendlyRatingJudge()
+scored = {}
+for name, model in [("v1", v1), ("v2", v2)]:
+    ra = [judge_a.score(ex.question, model(ex.question), ex.references[0]) for ex in golden]
+    rb = [judge_b.score(ex.question, model(ex.question), ex.references[0]) for ex in golden]
+    scored[name] = (ra, rb)
+    print(f"{name}: {mean_score(ra).value:.2f} under [{judge_a.version}]    {mean_score(rb).value:.2f} under [{judge_b.version}]")
+a_diff = compare(mean_score(scored["v1"][0]), mean_score(scored["v2"][0]))
+b_diff = compare(mean_score(scored["v1"][1]), mean_score(scored["v2"][1]))
+print(f"v2 minus v1: {a_diff:+.2f} on the pass/fail judge, {b_diff:+.2f} stars on the rating judge")
+try:
+    mean_score(scored["v1"][0][:100] + scored["v1"][1][:100])
+except JudgeMismatch as e:
+    print("refused:", str(e)[:80], "...")
+```
+
+Expected output:
+
+```text
+v1: 0.81 under [judge-small|strict-v1|pass/fail]    4.56 under [judge-small|friendly-v2|1-5]
+v2: 0.82 under [judge-small|strict-v1|pass/fail]    3.70 under [judge-small|friendly-v2|1-5]
+v2 minus v1: +0.01 on the pass/fail judge, -0.86 stars on the rating judge
+refused: cannot average scores from 2 different judges: ['judge-small|friendly-v2|1-5', ' ...
+```
+
+The two judges rank the models in opposite ways: the strict judge sees the two as equal (0.81 against 0.82), while the friendly one gives the verbose model 4.56 stars and the terse one 3.70, because it rewards a full sentence. Neither number is wrong; they measure different things, and a team that swapped one judge for the other between two releases would have seen a large change that had nothing to do with the models. The record carries the version, so the mismatch is caught at the point of comparison, and a prompt edit gives a new version and a clean break in the series.
+
+**Judging a sample.** Running a judge on every production request costs about as much as the model itself. Judging a random 1 to 5 percent is the usual compromise, and the sample size sets the width of the interval around the pass rate (half-width z√(p(1−p)/n)). With 100,000 requests a day and a judgement costing $0.002:
+
+```python
+print(f"{'sample':>7s} {'judged':>7s} {'cost per day':>13s} {'pass rate 0.80, 95% interval':>30s}")
+for rate in (0.01, 0.02, 0.05):
+    plan = spot_check_plan(100_000, rate, cost_per_judgement=0.002)
+    print(f"{rate:>7.0%} {plan['judged']:>7d} {plan['cost']:>12.2f}$ {'0.80 +/- ' + format(plan['half_width'], '.3f'):>30s}")
+```
+
+Expected output:
+
+```text
+ sample  judged  cost per day   pass rate 0.80, 95% interval
+     1%    1000         2.00$                 0.80 +/- 0.025
+     2%    2000         4.00$                 0.80 +/- 0.018
+     5%    5000        10.00$                 0.80 +/- 0.011
+```
+
+One percent buys a daily interval of about plus or minus 2.5 points for $2; five percent gets it to 1.1 points for $10, and with a stronger judge for $0.02 a call it would be $100. A drop in the pass rate smaller than the interval cannot be told from noise on that day, which is the argument for spot checks that run continuously and are read as a trend ([13.18](../18-ai-application-architecture-and-observability/README.md)).
+
+**Judge strength.** A weaker judge is noisier and more easily swayed. Against the true correctness of 400 answers (both models, all questions), three versions of the pass/fail judge:
+
+```python
+qa = [(ex.question, m(ex.question), ex.references[0]) for ex in golden for m in (v1, v2)]
+truth = [int(extract_final_number(a) == r) for _, a, r in qa]
+print(f"{'judge':22s} {'pass rate':>9s} {'agreement':>10s} {'kappa':>6s}   (true pass rate {np.mean(truth):.2f})")
+for name, err, len_ in [("weak (small model)", 0.20, 0.50), ("default", 0.08, 0.25), ("strong (large model)", 0.03, 0.05)]:
+    r = judge_vs_truth(err, len_, qa, truth)
+    print(f"{name:22s} {r['pass_rate']:>9.2f} {r['agreement']:>10.2f} {r['kappa']:>6.2f}")
+```
+
+Expected output:
+
+```text
+judge                  pass rate  agreement  kappa   (true pass rate 0.89)
+weak (small model)          0.72       0.74   0.20
+default                     0.81       0.89   0.57
+strong (large model)        0.84       0.94   0.77
+```
+
+Raw agreement rises from 0.74 to 0.94, but kappa shows the real spread, from 0.20 to 0.77: the weak judge is little better than guessing the usual verdict. The stronger judge costs more per call, so the choice is the one of the sampling table: more judgements from a weaker judge or fewer from a stronger one. Calibrate on human labels either way, and re-check whenever the judge version changes.
+
+Judges also come in kinds. A **reference-based judge** compares the answer to a known correct one (as `extract_final_number` does here) and is the cheapest and most reliable when a reference exists. A **reward model**, as trained in [12.14](../../12-llms/14-rlhf/README.md), is a pointwise judge that returns a scalar for a (prompt, answer) pair; it is fast and consistent but only as good as the preferences it was trained on, so it needs the same agreement check against humans. A **pairwise preference model** answers "which is better", which is easier to get right than an absolute score, at the price of the position and length biases of Step 4. Pick the kind from the task, not from habit.
+
+### Step 9: why an agent failed, and what it cost
+
+A success rate says how often an agent failed, not how. [`src/agent_failures.py`](src/agent_failures.py) takes runs of the ReAct agent of [13.7](../07-the-agent-loop/README.md), with faults planted on purpose in a little over half of them, and sorts every failure into six types:
+
+| Type | What happened | Typical fix |
+| --- | --- | --- |
+| invalid tool | the agent called a tool that does not exist | better tool names and descriptions; fewer, clearer tools |
+| invalid parameters | right tool, arguments of the wrong shape or type | argument schemas, validation messages the model can read |
+| wrong parameter value | right shape, wrong content (the wrong order id) | more context, examples, a confirmation step |
+| goal failure | a clean-looking run that ended with a wrong answer | better planning, a check against the goal |
+| over budget | a guard stopped the run (step limit, repeated action) | a loop that can recover, lower per-step cost |
+| reflection error | the agent claimed success although a tool had reported an error | check the claim against the trace |
+
+A fault is either transient (the first reply is wrong, and the error message lets the agent recover) or persistent (every reply). Over 120 runs:
+
+```python
+from agent_failures import failure_report, run_suite, TYPES
+from agent_loop import make_tools
+
+runs = run_suite(120, seed=0)
+rep = failure_report(runs, {t.name for t in make_tools()})
+print(f"tasks solved: {rep['success']:.0%}")
+print(f"{'failure type':18s} {'runs with it':>13s}")
+for t in TYPES:
+    print(f"{t:18s} {rep['run_rates'][t]:>13.1%}")
+print("share of tool steps:", {k: round(v, 3) for k, v in sorted(rep["step_rates"].items())})
+print(f"steps per task {rep['mean_steps']:.2f} ({rep['steps_vs_script']:.2f} x the scripted minimum), tokens per task {rep['tokens_per_task']:.0f}")
+print(f"simulated time per task: agent {2 * rep['mean_steps']:.1f} s at 2 s a step; a person following the script {25 * rep['scripted_mean']:.0f} s at 25 s an action")
+```
+
+Expected output:
+
+```text
+tasks solved: 77%
+failure type        runs with it
+invalid_tool               17.5%
+invalid_params              6.7%
+wrong_value                 7.5%
+goal_failure                1.7%
+over_budget                20.8%
+reflection_error            0.8%
+share of tool steps: {'invalid_params': 0.038, 'invalid_tool': 0.094, 'ok': 0.748, 'tool_error': 0.079, 'wrong_value': 0.041}
+steps per task 4.27 (1.02 x the scripted minimum), tokens per task 1156
+simulated time per task: agent 8.5 s at 2 s a step; a person following the script 105 s at 25 s an action
+```
+
+Most failures are recoverable: transient invalid tools and parameters cost a step but the agent reads the error message and goes on, so they show up in the step rates (about 9 percent of tool steps called a tool that does not exist) and barely in the success rate. The persistent faults end in the guard (about a fifth of the runs stopped as repeated actions), and the quiet ones are the dangerous ones: a wrong sum and an agent that says "done" after an error are the runs where nothing in the step log is invalid. This is why a trajectory report has to include the step-level rates, and why final-answer accuracy alone ([Step 7](#step-7-agent-trajectories)) hides how the agent got there. On efficiency, the scripted minimum is the number of lookups, sums and conversions a person would need; the agent matches it on clean runs and spends extra steps only where it had to recover. The time line is a simulated one at two seconds a step for the model and 25 for a person per action, to show how to put the two on one axis: the useful comparison is cost and time per *solved* task, not per attempt.
+
 ## Use it
 
 SciPy implements the bootstrap, including the bias-corrected and accelerated (BCa) interval, and scikit-learn implements Cohen's kappa. Both agree with our versions:
@@ -350,6 +477,8 @@ The percentile interval matches ours to three decimals (different random draws, 
 - **Tuning on the eval set.** If you iterate prompts against the golden set, it stops measuring generalization. Keep a held-out split you look at rarely.
 - **Trusting the judge by default.** Measure swap consistency and agreement (κ) with human labels before using a judge, and re-check when you change judge model or prompt.
 - **Averages only.** A higher mean can hide regressions on important examples or slices. Review the regressed examples and per-tag scores on every change.
+- **Comparing judge scores across judge versions.** A 4.2 from one prompt, model or scale is not comparable with a 4.0 from another. Store the judge version with every score and refuse to mix them.
+- **Reporting only task success for an agent.** Break failures into types (invalid tool, invalid parameters, wrong value, goal failure, budget, a false claim of success) and report step-level rates and cost next to the success rate.
 - **Metric mismatch.** Exact match on chatty answers, F1 on numbers, a judge where a regex would do. Pick the cheapest grader that is right for the output format, and check it by hand on a sample.
 
 ## Summary
@@ -359,6 +488,8 @@ The percentile interval matches ours to three decimals (different random draws, 
 - LLM judges scale but have position, verbosity and self-preference biases: check swap consistency and Cohen's κ against human labels.
 - The bootstrap gives a confidence interval for any score; for a 0/1 metric near 90% on 200 examples it is about ±4 points. Compare versions with a paired bootstrap of per-example differences.
 - A regression gate fails when the paired CI's lower end crosses −tolerance and lists every example that regressed; agents also need trajectory metrics and pass^k for reliability, computed per task as C(c, k) / C(n, k) and then averaged over tasks.
+- A judge is an instrument: record (model, prompt, scale) with every score and refuse to compare across versions; spot-check 1 to 5 percent of traffic and read the interval; a stronger judge raises kappa (0.20, 0.57, 0.77 for three strengths in the toy).
+- Classify agent failures by type and report step-level rates, cost and time against a scripted baseline: most faults are recoverable, and the dangerous ones are the quiet ones.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

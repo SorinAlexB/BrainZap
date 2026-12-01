@@ -44,6 +44,18 @@ quiz:
     choices: ["One of the two aggregations was computed incorrectly", "The benchmarks are contaminated", "Model A must be better in every benchmark", "The aggregations answer different questions: one outlier benchmark can lift a mean without changing the ranks"]
     answer: 3
     why: "A mean is sensitive to the size of a score gap on one benchmark, while a mean rank only counts who is ahead. Both can be correct and disagree, so a leaderboard has to state how it aggregates."
+  - q: "After instruction tuning, a model's perplexity on a held-out raw-text corpus is higher than the base model's. What does that show?"
+    choices: ["The tuned model is worse as an assistant", "The tuning data was contaminated", "Post-training moved the model away from raw-text prediction, which is not its goal", "The tokenizer changed"]
+    answer: 2
+    why: "Perplexity measures fit to raw text. Post-training trades some of that for following instructions, so a rise is expected and says little about assistant quality, which has to be measured with task metrics, judges or people."
+  - q: "Three models beat each other in a cycle, 80% each. What does a Bradley-Terry fit give them?"
+    choices: ["Scores that put the strongest cycle edge first", "Nearly equal scores, predicting about 50% for each pair", "One score per pair, so the cycle is kept", "An error, since the likelihood has no maximum"]
+    answer: 1
+    why: "One number per model cannot encode a cycle. The best fit makes the scores nearly equal, so every pairwise prediction is close to a coin flip although each observed win rate is about 0.8."
+  - q: "A model wins 76% of comparisons against a weak baseline. Which claim does that support?"
+    choices: ["It meets the quality bar for launch", "It is better than the baseline, and nothing about the absolute bar", "It beats every stronger model too", "Its answers are correct 76% of the time"]
+    answer: 1
+    why: "A win rate is relative to the opponent. The simulation has a model that wins 76% of the time while only 16% of its answers meet the bar."
 cards:
   - front: "Perplexity"
     back: "exp of the mean negative log-likelihood (nats) per token. A uniform model over V tokens has perplexity V."
@@ -75,3 +87,11 @@ cards:
     back: "acc picks the choice with the highest total log-probability; acc_norm divides by the choice length (characters or bytes) to remove the bias toward short choices."
   - front: "Bradley-Terry versus online Elo"
     back: "Both rate models from pairwise votes; Bradley-Terry is a maximum-likelihood fit on all votes (order-free, supports bootstrap intervals), Elo updates one vote at a time with step size K."
+  - front: "What per-document perplexity can flag"
+    back: "Very low perplexity: likely memorised or duplicated documents. Very high: gibberish or unlike the training data. Needs the model's probabilities."
+  - front: "Normalised edit similarity"
+    back: "1 - edit distance / length of the longer string. A fuzzy-match metric: forgives typos, but accepts wrong answers that look alike (7,000 vs 70,000)."
+  - front: "Limits of comparative evaluation"
+    back: "n(n-1)/2 pairs to compare all; one score per model cannot represent intransitive cycles; a win rate says nothing about an absolute quality bar."
+  - front: "Benchmark saturation"
+    back: "When top models score near the ceiling, differences shrink below the noise and the benchmark stops separating them; contamination shortens its life further."

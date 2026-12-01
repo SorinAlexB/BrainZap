@@ -250,6 +250,59 @@ for context in ["ROMEO:\nWhat is th", "ROMEO:\nWhat is ", "\n"]:
 
 After "th" the model is fairly sure what comes next (e, a, i, o, ...) and the nucleus is small; after a space or a newline many characters are plausible and the nucleus grows. The exact counts depend on the trained weights; the ordering (smallest after "th") is what to look for. Top-k = 5 would keep 5 in every case.
 
+### Step 7: when to stop
+
+Everything so far decided *which* token comes next. A decoder also needs rules for *when to stop*, and the wrong rule silently breaks downstream code. Three conditions are used, alone or together: the model emits its end-of-sequence token; the text contains a **stop sequence** (a string such as `"\n\n"` or `"Observation:"` that the caller chooses); or the **maximum number of new tokens** is reached. [`src/stopping.py`](src/stopping.py) implements all three. A stop sequence is matched on the decoded text, so it can span several tokens, the earliest match wins, and the stop string and anything after it are cut from the output.
+
+```python
+from stopping import ScriptedModel, generate, json_reply_ok
+
+def run(target, **kw):
+    m = ScriptedModel(target)          # a fake model that writes `target` exactly, then end-of-sequence
+    return generate(m.step, m.token_text, [], eos_id=m.eos_id, **kw)
+
+print(run("Paris is the capital.\nQuestion: next", max_new_tokens=60, stop_sequences=["\nQuestion:"]))
+print(run("Paris is the capital.", max_new_tokens=60))
+print(run("Paris is the capital.", max_new_tokens=8))
+```
+
+```text
+('Paris is the capital.', 'stop_sequence')
+('Paris is the capital.', 'eos')
+('Paris is', 'max_tokens')
+```
+
+The three results have three different reasons. The first stops on the sequence and returns text without it, which is how an application keeps a model from writing the next turn of a dialogue for the user. The second ends on its own. The third was cut after eight tokens (characters here), and nothing in the text says so: only the returned reason does. A truncated sentence is an annoyance (this one is silently shorter than the model meant). A truncated structured reply is a failure:
+
+```python
+reply = '{"name": "Ada", "tags": ["math", "code"], "age": 36}'
+for limit in (30, 100):
+    text, why = run(reply, max_new_tokens=limit)
+    print(f"limit {limit:>3}: reason {why:<10} valid JSON with keys name, age: {json_reply_ok(text, ['name', 'age'])}")
+    print("          ", text)
+```
+
+```text
+limit  30: reason max_tokens valid JSON with keys name, age: False
+           {"name": "Ada", "tags": ["math
+limit 100: reason eos        valid JSON with keys name, age: True
+           {"name": "Ada", "tags": ["math", "code"], "age": 36}
+```
+
+With 30 tokens the object is cut inside the list, `json.loads` raises, and the validator of [13.2 Structured output](../../13-llm-and-agent-engineering/02-structured-output/README.md) would reject it, so a retry loop would burn another call to learn nothing, unless it also reads the stop reason and raises the limit. Set the limit above the longest reply you expect, treat `max_tokens` as a distinct outcome, and log it. The same function works on the character-level GPT of Step 5. With a stop sequence of a newline and a limit of 60 characters, a greedy model that loops without writing a newline ends on the limit, and the stop string never appears in the output either way:
+
+```python
+text, why = generate(gpt_step, lambda i: tok.chars[i], tok.encode("ROMEO:\n"),
+                     max_new_tokens=60, stop_sequences=["\n"])
+print("reason:", why, "| stop string in output:", "\n" in text)
+```
+
+```text
+reason: max_tokens | stop string in output: False
+```
+
+Stop sequences also save money: generation ends the moment the string appears, so you do not pay for the tokens the model would have written next.
+
 ## Use it
 
 Production libraries implement the same rules. Hugging Face `transformers` writes top-p the other way round: sort *ascending*, cumulative-sum, and drop tokens whose cumulative mass is ≤ 1 − p. A token survives exactly when the mass ranked above it is < p, which is our rule. Check on random logits with PyTorch:
@@ -324,3 +377,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Section 5.3, decoding strategies.
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 2, section on sampling.
 - Hugging Face. Text generation strategies (`transformers` documentation). https://huggingface.co/docs/transformers/generation_strategies
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 2 (stopping condition).

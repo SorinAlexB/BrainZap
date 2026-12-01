@@ -32,6 +32,14 @@ quiz:
     choices: ["float16 has a narrower exponent range", "bfloat16 has more mantissa bits", "bfloat16 is computed in float32", "float16 cannot represent negative numbers"]
     answer: 0
     why: "float16's smallest subnormal is about 6e-8 while bfloat16 reaches about 1e-40, so small gradients underflow in float16. bfloat16 has fewer precision bits (8 versus 11), so more precision is the wrong reason."
+  - q: "What is the largest finite value of FP8 E4M3 as used in deep learning, and why is it so much smaller than E5M2's?"
+    choices: ["448: a 4-bit exponent reaches 2^8, and only one fraction pattern of the top binade is NaN", "448: the format reserves its whole top exponent code for infinities", "57,344, the same as E5M2, because both have 8 bits", "65,504, as in float16, because both are floating-point"]
+    answer: 0
+    why: "Largest value (1 + 6/8) * 2^8 = 448: the 4-bit exponent reaches 2^8 and the top binade stays usable. E5M2 has a 5-bit exponent and reaches (2 - 2^-2) * 2^15 = 57,344; the bits are spent on range or on precision, not both."
+  - q: "A 7B model in fp16 generates 100 tokens/s at batch 1 on a device with 2 TB/s of bandwidth. What is its MBU?"
+    choices: ["0.007", "0.7", "7.0", "0.07"]
+    answer: 1
+    why: "Each token reads all weights once: 7e9 * 2 bytes * 100 = 1.4 TB/s, over 2 TB/s gives 0.7. The MFU of the same run is tiny, because decoding at batch 1 does about 1 FLOP per byte."
 cards:
   - front: "Arithmetic intensity"
     back: "FLOP performed divided by bytes moved to and from main memory (FLOP/byte)."
@@ -51,3 +59,7 @@ cards:
     back: "float16: 5 exponent, 10 mantissa bits, max 65504, needs loss scaling. bfloat16: 8 exponent, 7 mantissa bits, float32 range, coarser."
   - front: "Mixed precision recipe"
     back: "Compute in 16 bits, accumulate in fp32, keep fp32 master weights, and (float16) scale the loss dynamically, skipping steps with inf/NaN."
+  - front: "MFU and MBU"
+    back: "MFU = FLOPs the model needs per second / peak FLOP/s (about 2 FLOP per parameter per token, 6 for training). MBU = bytes of weights read per second / peak bandwidth. Training: MFU. Decoding: MBU."
+  - front: "TF32 and FP8"
+    back: "TF32: float32 range, 10 fraction bits, accumulate in float32. FP8 E4M3 (max 448, weights and activations) and E5M2 (max 57,344, gradients) need per-tensor scaling."

@@ -36,6 +36,10 @@ quiz:
     choices: ["It removes all whitespace before training the merges", "It lowercases identifiers so that variants share tokens", "It keeps a run of spaces or tabs as one chunk that can become a single token", "It converts tabs to four spaces so indentation is uniform"]
     answer: 2
     why: "The baseline glues one space to the following word, so indentation is split into a space run plus a word with a leading space. Keeping the run whole lets 'return' be the same token at any depth. Dropping whitespace or changing case would destroy information that code needs."
+  - q: "A tokenizer needs 24 tokens for a sentence that takes 8 tokens in English, and a provider bills per token. What do you expect for the same content?"
+    choices: ["The same bill, because price depends on meaning not length", "Three times the bill and a larger share of the context window", "Three times the bill but the same use of the context window", "A bill that depends only on the number of characters"]
+    answer: 1
+    why: "Price and context limits are both counted in tokens, so a 3x token ratio is a 3x bill and 3x the window used. Latency grows less than 3x because part of it does not depend on the token count."
 cards:
   - front: "BPE training loop"
     back: "Start from 256 byte tokens; repeat: count adjacent pairs, merge the most frequent into a new id, record the merge."
@@ -53,3 +57,5 @@ cards:
     back: "Byte fallback keeps a subword vocabulary and drops rare text to bytes (GPT-2). Tokenization-free models (ByT5, CANINE) read bytes or characters directly, with no merges and much longer sequences."
   - front: "Why split digits into single tokens?"
     back: "Pieces then align by place value for every number, at the cost of more tokens per number."
+  - front: "Why do some languages cost more per request?"
+    back: "Their text is under-represented in tokenizer training, so fewer merges apply and the same content takes more tokens; cost and context use scale with the token ratio."

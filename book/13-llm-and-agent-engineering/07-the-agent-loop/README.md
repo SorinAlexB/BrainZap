@@ -283,6 +283,97 @@ True  final_answer  steps=3  I could not find order 1009 (Error: no order with i
 
 `to_eval_trace` converts a run into the dictionary that [13.13](../13-evaluating-agents/README.md) reads for trajectory metrics: whether the task succeeded, the list of tool steps with a flag for valid arguments, and the cost in tokens. The same traces answer different questions. For debugging, read one trace line by line. For quality, aggregate many traces: success rate, mean steps, how often the arguments were invalid, and what each task cost.
 
+### Step 7: plans as programs
+
+The loop of Step 4 decides one action at a time. The alternative is to ask the model for the whole **plan** first and then run it. A plan that is just a list of sentences cannot be checked; a plan written in a small language can be checked before anything runs. [`src/plan_programs.py`](src/plan_programs.py) defines one: `call` (one tool), `seq`, `parallel`, `if` (on a saved value) and `for_each` (over a literal list), with values passed between steps through named variables. Writing the plan in a structured form is the same idea as structured output ([13.2](../02-structured-output/README.md)): the structure is what you can verify.
+
+Planning has three decisions. *Who plans:* the same model, or a stronger one, or a person. *How fine the plan is:* a coarse plan ("look up the orders, add them, convert") needs a second step that turns each line into real calls, and a fine plan is brittle because one wrong guess early invalidates the rest. *When to re-plan:* after every observation (the loop of Step 4 is the extreme case), only on failure, or never.
+
+First a plan the translator builds from a high-level plan in words, validated and run. The words come from a stand-in planner, and the translation from each line to tool calls is a rule table; with a real model both would be model calls.
+
+```python
+from plan_programs import call, critical_path, high_level_plan, run_plan, translate, validate
+
+task = "What is the total of orders 1001, 1002 and 1003 in EUR?"
+steps = high_level_plan(task)
+print("\n".join(f"{i + 1}. {s}" for i, s in enumerate(steps)))
+plan = translate(steps)
+print("validation errors:", validate(plan, tools))
+run = run_plan(plan, tools)
+print("\n".join(run.log))
+print("answer:", run.env["answer"], "| simulated time:", run.time)
+```
+
+Expected output:
+
+```text
+1. look up the total of each order: 1001, 1002, 1003
+2. add the totals
+3. convert the sum to EUR
+validation errors: []
+lookup_order({'order_id': 1001}) -> Order 1001: total 40.00 USD, status shipped.
+lookup_order({'order_id': 1002}) -> Order 1002: total 25.50 USD, status shipped.
+lookup_order({'order_id': 1003}) -> Order 1003: total 112.80 USD, status shipped.
+calculate({'expression': '40.00 + 25.50 + 112.80'}) -> 178.3
+convert_currency({'amount': 178.3, 'source': 'USD', 'target': 'EUR'}) -> 178.30 USD = 162.09 EUR
+answer: 178.30 USD = 162.09 EUR | simulated time: 5.0
+```
+
+The loop over three orders is one `for_each` node, so the plan stays the same size however many orders there are, and the variable `totals` carries the numbers from one step to the next. Now two plans that must be refused, and the validator's messages for each:
+
+```python
+weather = translate(high_level_plan("check the weather and the total of orders 1001 and 1002 in GBP"))
+broken = {"type": "seq", "steps": [
+    call("lookup_order", {"order_id": "x"}),
+    call("convert_currency", {"amount": {"$num": "nope"}, "source": "USD"}),
+    {"type": "if", "cond": {"const": True}, "then": [], "else": []},
+    {"type": "for_each", "over": list(range(20)), "as": "i", "body": [call("calculate", {"expression": "1"})]}]}
+for name, p in [("hallucinated step", weather), ("several mistakes", broken)]:
+    print(name)
+    for e in validate(p, tools):
+        print("  ", e)
+```
+
+Expected output:
+
+```text
+hallucinated step
+   plan.steps[0]: unknown tool 'weather_lookup'
+several mistakes
+   plan.steps[0]: 'order_id' must be integer, got 'x'
+   plan.steps[1]: missing argument 'target'
+   plan.steps[1]: variable 'nope' is used before it is set
+   plan.steps[2]: the condition is constant, so the 'else' branch is unreachable
+   plan.steps[3]: loop over 20 items exceeds the bound of 10
+   plan makes 22 tool calls, over the budget of 12
+```
+
+Everything above was found without calling a tool. That is the point of the validator: an unknown tool, a wrongly typed or missing argument, a variable used before it is set, a branch that can never run, a loop over too many items and a plan that would exceed the call budget are all cheap to detect, and expensive (or, with side effects, harmful) to discover halfway through a run. The executor also enforces the loop bound itself, so a plan that skipped validation still stops.
+
+The other benefit of a plan is that independent steps can run together. In a `parallel` node each branch starts from the same state and the results are merged in the order the branches are written, so the outcome does not depend on which branch happens to finish first.
+
+```python
+branches = [call("lookup_order", {"order_id": i}, extract=r"total ([\d.]+)", append="totals") for i in (1001, 1002, 1003, 1004)]
+parallel = {"type": "parallel", "steps": branches}
+sequential = {"type": "seq", "steps": branches}
+r_par, r_seq = run_plan(parallel, tools), run_plan(sequential, tools)
+print("totals, parallel:  ", r_par.env["totals"], "time", r_par.time)
+print("totals, sequential:", r_seq.env["totals"], "time", r_seq.time)
+print("critical path of the two plans:", critical_path(parallel), critical_path(sequential))
+```
+
+Expected output:
+
+```text
+totals, parallel:   ['40.00', '25.50', '112.80', '7.25'] time 1.0
+totals, sequential: ['40.00', '25.50', '112.80', '7.25'] time 4.0
+critical path of the two plans: 1.0 4.0
+```
+
+Same results in the same order, a quarter of the time when each call takes one unit. The price is that parallel steps must not depend on each other, which the validator checks (a branch cannot read a variable that only another branch sets).
+
+**Can language models plan?** Planning means searching over sequences of actions, predicting what each will do, and backing up when a path fails. A model that writes a plan in one pass does the first two from what it has absorbed from text, and has no built-in way to backtrack; on benchmarks with formal planning problems, models do much worse than classical planners, and their plans often look plausible and are invalid ([Valmeekam et al. 2023](#references); [Kambhampati et al. 2024](#references)). The practical consequence is the design above: let the model propose, and have something that can check (a validator, a simulator, a tool, a person) decide. Reinforcement-learning planners learn a policy from a reward over many episodes in one environment: reliable where the environment is fixed and cheap to simulate, useless for a task they were not trained on. Foundation-model planners generalise to new tasks from a sentence, and fail unpredictably. Systems that work today usually combine them: a model proposes, a checker filters, and a loop re-plans from the observations.
+
 ## Use it
 
 Production agents use the standard library for logging and a provider SDK for the model. Logging first. One JSON object per step, tied together by a run id, is the minimum that lets you search for "every run that stopped on `repeated_action`" later. Tracing products show the same data as a tree of timed spans; the information is identical.
@@ -351,6 +442,7 @@ Agent frameworks wrap exactly this loop and add their own conventions for state,
 - **Dropping the error text.** A bare "failed" tells the model nothing. "no order with id 1009" lets it stop; "unexpected argument 'id'" lets it fix the call.
 - **Letting observations grow without bound.** One large tool result can fill the context for every later step. Truncate observations (this loop cuts at 300 characters) and tell the model it was truncated, or store the full text outside the prompt ([13.8](../08-memory-and-context-engineering/README.md)).
 - **Treating a stop reason as an answer.** A run that stopped on a budget has `answer=None`. Code that prints `result.answer` without checking the reason shows the user nothing, or worse, a stale value.
+- **Running a plan nobody checked.** A model's plan can name a tool that does not exist, skip an argument or loop without end. Validate the structure before the first call, and keep the bounds in the executor as well.
 - **Judging an agent by its final answer alone.** A right answer reached by ten wasted steps and two invalid calls is a cost problem, and the trace shows it.
 
 ## Summary
@@ -361,6 +453,7 @@ Agent frameworks wrap exactly this loop and add their own conventions for state,
 - Tool errors are observations, never exceptions. Retry only transient errors, with exponential backoff; report permanent errors to the model at once.
 - Input tokens of an n-step run grow like n², because each step resends the transcript; reliability of a run decays like pⁿ. Short runs win.
 - Log one structured record per step. The trace is how you debug one run and measure many.
+- A plan written as a small program (call, seq, parallel, if, for_each) can be validated before any tool runs, executed with its loop bounds enforced, and run in parallel where branches are independent; models propose plans, a checker decides.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -370,3 +463,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Shinn, N., Cassano, F., Berman, E., Gopinath, A., Narasimhan, K., Yao, S. (2023). Reflexion: Language Agents with Verbal Reinforcement Learning. NeurIPS 2023. arXiv:2303.11366. https://arxiv.org/abs/2303.11366
 - Huyen, C. (2025). AI Engineering. O'Reilly. Chapter 6 (agents: planning, reflection and error correction, tool selection, memory).
 - Anthropic (2024). Building effective agents. https://www.anthropic.com/research/building-effective-agents
+- Valmeekam, K., Marquez, M., Olmo, A., Sreedharan, S., Kambhampati, S. (2023). PlanBench: an extensible benchmark for evaluating large language models on planning and reasoning about change. *NeurIPS Datasets and Benchmarks*. https://arxiv.org/abs/2206.10498
+- Kambhampati, S., et al. (2024). LLMs can't plan, but can help planning in LLM-Modulo frameworks. *ICML*. https://arxiv.org/abs/2402.01817

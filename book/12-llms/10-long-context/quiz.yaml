@@ -45,6 +45,14 @@ quiz:
     choices: ["Only as far as the layers' combined window reaches", "To the start of the input, because the dense layer sees everything", "To the middle of the input, since half the layers are sparse", "Exactly as far as in a stack with no dense layer"]
     answer: 1
     why: "A dense layer lets each position read every earlier position, and each position can read itself in the banded layers, so information from any earlier token reaches the last one. Banded layers alone reach only about layers times window."
+  - q: "A needle-in-a-haystack grid shows 100% at every depth up to 4,000 tokens and 0% everywhere at 20,000. What does that suggest?"
+    choices: ["The model ignores the middle of the context", "A length limit, since score margins stop beating the distractors", "The needle was inserted at the wrong position", "The model cannot read the first tokens of the context"]
+    answer: 1
+    why: "A depth effect would show different rows failing at different lengths. Uniform failure beyond a length is a length effect, which matches the ln n growth of the margin needed to pick one key out of n."
+  - q: "In a 60-layer model with one global layer in six and the rest on a 4,096-token window, what happens to the KV cache as context grows from 4,096 to 100,000 tokens?"
+    choices: ["It grows by the same factor in every layer", "It stays constant, since windowed layers never need more", "It grows only in the 10 global layers; the 50 local layers stop at 4,096", "It shrinks because older tokens are evicted from global layers"]
+    answer: 2
+    why: "Windowed layers keep at most w tokens of keys and values, so only the global layers grow with the text. That is why the saving rises with context length."
 cards:
   - front: "Attention vs other FLOPs per block"
     back: "Attention ≈ 4n²d, projections and feed-forward ≈ 24nd². Equal at n = 6d."
@@ -66,3 +74,9 @@ cards:
     back: "Liu et al. 2023: for the tested models, accuracy was highest when the evidence was at the start or end of the input, lowest in the middle."
   - front: "Sparse Transformer strided pattern"
     back: "Query i attends to the previous l positions and to every l-th position back; with l about sqrt(n) the cost is O(n sqrt(n)), and two layers reach every position."
+  - front: "Cross-layer KV sharing"
+    back: "Groups of s consecutive layers reuse one layer's keys and values, so the cache has ceil(L/s) layers instead of L."
+  - front: "Local/global attention interleaving"
+    back: "Most layers attend to a window of w tokens, every g-th layer to the whole context; only global layers' caches grow with length."
+  - front: "Needle in a haystack"
+    back: "Hide a fact at depth d in a context of length L, ask for it, and record success over a grid of (d, L). Shows a floor on retrieval, not general long-context skill."

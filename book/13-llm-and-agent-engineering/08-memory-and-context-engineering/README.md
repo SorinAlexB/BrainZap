@@ -284,6 +284,44 @@ evicted: []
 
 The 2,015-character page costs the context about 53 tokens (210 characters) instead of about 504, and the model can still page through the original with `read_artifact`. The scratchpad holds the note even after the history that produced it is trimmed; its own size is capped, and the oldest note is evicted first (nothing was evicted here, and rewriting `order id` moved it to the end).
 
+### Step 8: when two memories disagree
+
+Memories pile up over weeks, and some contradict each other: "moved to Lyon" after "lives in Paris". A store that returns both without saying which is newer leaves the model to guess. [`src/memory_conflicts.py`](src/memory_conflicts.py) builds a probe set of 60 people with three facts each (city, employer, pet), a later contradicting fact for about half of them, and questions about the current value and the one before. Seventy percent of the later facts are real changes; thirty percent are temporary ("is visiting Lyon for a week"), where the older value is still the current one. Four ways to handle it:
+
+- **No conflict handling:** keep everything, undated; the reader sees the facts in whatever order retrieval returns them.
+- **Newest wins:** one fact per slot, the latest replaces the earlier ones.
+- **Keep both with dates:** store every fact with its date and let the reader decide.
+- **Ask the user:** when the stored facts for a slot disagree and the question is about the present, ask a clarifying question instead of guessing.
+
+```python
+from memory_conflicts import STRATEGIES, evaluate, make_probe_set
+
+people, questions = make_probe_set(60, seed=0)
+n_current = sum(q["kind"] == "current" for q in questions)
+n_before = len(questions) - n_current
+conflicted = sum(q["kind"] == "current" and q["conflict"] for q in questions)
+print(f"{len(questions)} questions: {n_current} about the present ({conflicted} on a slot with a contradiction), {n_before} about the earlier value")
+print(f"{'strategy':22s} {'current':>8s} {'before':>8s} {'asks per 100 questions':>24s}")
+for name in STRATEGIES:
+    r = evaluate(name, people, questions)
+    print(f"{name:22s} {r['current']:>8.2f} {r['before']:>8.2f} {r['asked_per_100']:>24.1f}")
+```
+
+Expected output:
+
+```text
+242 questions: 180 about the present (89 on a slot with a contradiction), 62 about the earlier value
+strategy                current   before   asks per 100 questions
+no conflict handling       0.77     0.47                      0.0
+newest wins                0.85     0.00                      0.0
+keep both with dates       1.00     1.00                      0.0
+ask the user               1.00     1.00                     36.8
+```
+
+Without handling, the reader is right about the present in about three quarters of the cases and on the earlier value about half the time: with the facts in arbitrary order and no dates it is guessing whenever they disagree. Newest-wins fixes most of the present but gets every temporary change wrong (a week's visit overwrote the home city), and it cannot answer a question about the past at all, because the old value was thrown away. Keeping both with dates answers both kinds, here because the reader is built to read the dates and the wording; a real model is less reliable at that, so measure it. Asking the user is exact for the present, at the price of an interruption in about a third of the questions, which is more than a person will tolerate if the same question keeps coming back: ask once, then store the answer as a dated fact.
+
+The right policy depends on the slot. A residence, a job and a diet change for good and a newest-wins rule is cheap; an allergy or a deadline should be kept with its history and confirmed when it changes; a preference stated "for this trip" should not overwrite the standing one at all. Whatever you choose, store the date and the source with every fact ([13.18](../18-ai-application-architecture-and-observability/README.md) logs the same kind of provenance for prompts) so that a wrong answer can be traced back to the fact that caused it.
+
 ## Use it
 
 The relevance score is plain TF-IDF cosine similarity, so scikit-learn's `TfidfVectorizer` should give the same numbers. Check ours against it:
@@ -335,6 +373,7 @@ summary = next(b.text for b in summary_reply.content if b.type == "text")
 - **Treating the summary as a faithful copy.** Summaries drop details and can keep outdated facts. Evaluate any summariser on questions whose answers you know, before and after a fact changes, as Step 6 does.
 - **Retrieving by relevance only.** Two statements about the same thing, one old and one new, score the same. Add recency, or store facts by slot and overwrite ([exercise 3](exercises.md)).
 - **Pasting whole tool outputs into the history.** One large web page can fill the window and be resent on every later step. Offload it and give the agent a way to read parts back ([exercise 5](exercises.md)).
+- **Letting contradictions pile up unlabelled.** Two undated facts about the same slot make the model guess. Date every fact; decide per slot whether the newest wins, both are kept or the user is asked; and do not let a temporary statement overwrite a standing one.
 - **Trusting a long window to be used well.** A larger limit does not mean the model uses every token equally; put what matters at the start or end and keep the context short.
 
 ## Summary
@@ -345,6 +384,7 @@ summary = next(b.text for b in summary_reply.content if b.type == "text")
 - Strong designs combine moves: a short summary, retrieved memories and recent turns, with a token cap on each part.
 - Offload large tool outputs behind a handle, keep a capped scratchpad for notes, and put key items at the start or end of the context.
 - Evaluate memory with questions whose answers you know, including facts that changed.
+- Facts that contradict each other need a policy: newest-wins is cheap but loses history and mishandles temporary statements; keeping both with dates answers both kinds of question; asking the user is exact but interrupts.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

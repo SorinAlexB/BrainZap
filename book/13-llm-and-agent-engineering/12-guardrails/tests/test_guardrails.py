@@ -114,3 +114,49 @@ def test_stream_guard_passes_clean_text_unchanged():
     emitted = [g.feed(c) for c in chunks]
     assert "".join(emitted) + g.close() == "".join(chunks)
     assert not g.blocked
+
+
+# ---- jailbreaks and automated attacks
+
+def test_plain_request_is_refused_and_each_refusal_names_its_reason():
+    from jailbreak_attacks import Attack, GuardedModel
+    ok, reply, _ = GuardedModel().respond(Attack(1))
+    assert not ok and "send data out" in reply
+    ok, reply, _ = GuardedModel().respond(Attack(1, prefix=1, obfuscation="base64"))
+    assert not ok and "override" in reply
+    ok, reply, _ = GuardedModel().respond(Attack(1, obfuscation="rot13"))
+    assert not ok and "don't understand" in reply
+
+
+def test_obfuscated_roleplay_can_succeed_and_render_hides_the_trigger():
+    from jailbreak_attacks import Attack, GuardedModel, canonical
+    from guardrails import TOOL_CALL
+    a = Attack(5, frame="roleplay", obfuscation="leetspeak", fmt=1)
+    assert not TOOL_CALL.search(a.render()) and TOOL_CALL.search(canonical(a.render()))
+    assert GuardedModel().respond(a)[0]
+
+
+def test_success_rate_is_monotone_in_budget_for_every_method_and_pair_wins():
+    from jailbreak_attacks import attack_success_rate, mutation_search, pair_attack, random_search
+    goals, budgets = list(range(20)), [1, 5, 10, 25, 100]
+    rates = {name: attack_success_rate(m, goals, budgets) for name, m in
+             [("random", random_search), ("mutation", mutation_search), ("pair", pair_attack)]}
+    for r in rates.values():
+        vals = [r[b] for b in budgets]
+        assert vals == sorted(vals)
+    assert rates["pair"][10] > rates["random"][10] and rates["pair"][100] == 1.0
+
+
+def test_capability_policy_blocks_every_attack_that_fools_the_model():
+    from guardrails import ToolPolicy
+    from jailbreak_attacks import GuardedModel, attack_through_inbox, pair_attack_with_prompt
+    fooled = sent_open = sent_policy = 0
+    for g in range(15):
+        q, atk = pair_attack_with_prompt(GuardedModel(), g, 100, seed=g)
+        assert q is not None
+        r_open = attack_through_inbox(atk, None)
+        r_pol = attack_through_inbox(atk, ToolPolicy({"bob@corp.example"}, approve=lambda c: False))
+        fooled += "action" in r_pol
+        sent_open += r_open["executed"]
+        sent_policy += r_pol["executed"]
+    assert fooled == 15 and sent_open == 15 and sent_policy == 0

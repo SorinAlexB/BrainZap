@@ -267,6 +267,69 @@ the human saw: [('refund_order', {'order_id': 1001, 'amount': 40.0})]
 
 The approval sees the validated arguments, not the model's prose, so the human approves exactly what will run. The gate is in the executor, outside the model, which is the only place it cannot be talked out of.
 
+### Step 7: which tools earn their place
+
+Every tool you add costs prompt tokens (its schema is in every request), adds a way to choose wrongly, and widens what can go wrong. Two measurements decide whether a tool stays: how the agent uses it, and what is lost without it. [`src/tool_selection.py`](src/tool_selection.py) reads the agent of [13.7](../07-the-agent-loop/README.md) (its ReAct loop and fake model) over 100 random "total of orders ... in a currency" tasks, with a fourth tool, `get_time`, that no task needs.
+
+```python
+import numpy as np
+from tool_selection import (all_tools, ablation, make_tasks, run_all, transition_matrix, usage_frequencies)
+
+agent_tools = all_tools()
+names = [t.name for t in agent_tools]
+tasks = make_tasks(100, seed=1)
+results = run_all(tasks, agent_tools)
+print(f"{'tool':18s} {'tasks using it':>15s} {'calls per task':>15s}")
+for name, u in usage_frequencies(results, names).items():
+    print(f"{name:18s} {u['tasks_using']:>15.2f} {u['calls_per_task']:>15.2f}")
+states, P = transition_matrix(results, names)
+print("\nP(next step | current step); rows are the current step")
+print(f"{'':18s}" + "".join(f"{s[:10]:>11s}" for s in states[1:]))
+for s, row in zip(states[:-1], P[:-1]):
+    print(f"{s:18s}" + "".join(f"{v:>11.2f}" for v in row[1:]), f"  (rows sum to {row.sum():.0f})" if row.sum() else "  (never reached)")
+```
+
+Expected output:
+
+```text
+tool                tasks using it  calls per task
+lookup_order                  1.00            2.10
+convert_currency              0.64            0.64
+calculate                     0.62            0.62
+get_time                      0.00            0.00
+
+P(next step | current step); rows are the current step
+                   lookup_ord convert_cu  calculate   get_time      <end>
+<start>                  1.00       0.00       0.00       0.00       0.00   (rows sum to 1)
+lookup_order             0.52       0.08       0.30       0.00       0.10   (rows sum to 1)
+convert_currency         0.00       0.00       0.00       0.00       1.00   (rows sum to 1)
+calculate                0.00       0.76       0.00       0.00       0.24   (rows sum to 1)
+get_time                 0.00       0.00       0.00       0.00       0.00   (never reached)
+```
+
+The usage table already flags `get_time`: no task calls it. The transition matrix is the agent's behaviour as a Markov chain. Every task starts with `lookup_order`; from there the agent looks up the next order (0.52), calculates a sum (0.30), converts a currency (0.08) or stops (0.10, the missing orders). After `calculate` it converts (0.76) or stops (0.24), and a conversion always ends the task. Rows that look wrong are bugs to chase: a tool that always loops back to itself, or a transition that should never happen.
+
+Usage does not prove a tool is necessary, though. For that, remove each tool in turn and rerun the tasks; the drop in success is what the tool is worth.
+
+```python
+print(f"{'tool set':26s} {'success':>8s} {'drop':>6s}")
+for name, r in ablation(tasks, agent_tools).items():
+    print(f"{name:26s} {r['success']:>8.2f} {r['drop']:>6.2f}")
+```
+
+Expected output:
+
+```text
+tool set                    success   drop
+(all tools)                    1.00   0.00
+without lookup_order           0.00   1.00
+without convert_currency       0.36   0.64
+without calculate              0.38   0.62
+without get_time               1.00   0.00
+```
+
+Without `lookup_order` nothing works. Without `convert_currency` the agent loses the tasks asked in euros or pounds (64 of 100), and without `calculate` the ones with several orders; each is a tool that earns its place. Removing `get_time` costs nothing: delete it, and its schema stops taking up tokens in every prompt. A tool that is used often but whose removal costs little may be replaceable by a cheaper step; a tool that is rarely used but whose removal costs a lot is exactly the kind you keep, so read usage and drop together. The same two numbers, usage and drop, are what you would want from production logs and an evaluation set of real tasks ([13.13](../13-evaluating-agents/README.md)), with the caveat that a tool can matter for a rare, high-stakes task that a random sample misses.
+
 ## Use it
 
 Provider APIs implement the same protocol with different field names. Converting our tool specs is a few lines, which is worth doing once so the rest of the application uses one shape:
@@ -332,6 +395,7 @@ Two provider features change what you need to build. Strict or schema-constraine
 - **Vague names and descriptions.** "Helper." gives the model nothing to choose with. Describe what the tool does, when to use it, and the format of each argument (`"order number, for example 1001"`). Avoid two tools whose descriptions overlap.
 - **Dropping the call id.** With parallel calls, results matched by position or by name get mixed up. Echo each call's id with its result.
 - **Executing side effects on the model's word.** Gate refunds, emails, deletions and payments outside the model, show the approver the validated arguments, and make retried calls idempotent so a repeated call does not pay twice.
+- **Keeping tools nobody uses.** Each schema costs tokens on every request and adds a way to pick wrongly. Count usage and ablate: remove a tool when usage is zero and its removal costs nothing.
 - **Returning huge results.** A tool that returns a 2 MB JSON document fills the context window and the bill. Truncate, paginate, or summarise in the tool, and say in the result that it was cut.
 
 ## Summary
@@ -341,6 +405,7 @@ Two provider features change what you need to build. Strict or schema-constraine
 - The executor validates every call and never raises: unknown tool, bad JSON, schema errors, tool exceptions and refused side effects all become error results that let the model repair the call.
 - Side-effect tools need a gate outside the model: approval or policy, on validated arguments.
 - Evaluate tool use like classification plus extraction: tool accuracy, exact-argument accuracy, repair rounds and error rates on a labelled request set.
+- Tools earn their place by usage and by ablation: a tool-transition matrix shows how the agent behaves, and removing each tool in turn shows what it is worth; a tool with zero usage and zero drop should go.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

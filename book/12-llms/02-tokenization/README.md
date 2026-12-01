@@ -279,6 +279,43 @@ What each design gives and what it loses:
 - **Digit splitting.** In the baseline, "1000" and " 1001" are cut at different places (the third line above), so place value is not aligned between numbers. With one token per digit, the count is always the number of digits and the pieces line up, at the cost of more tokens (11 against 10 for `12.0*50=600`). Several recent LLM tokenizers split digits for this reason; arithmetic is easier when the pieces line up.
 - **The lossy encoder.** Capitals are gone ("Hello" and "hello" are the same), newlines and indentation are gone, so Python source can no longer be recovered, and the emoji and every CJK character become `[UNK]`: the model cannot tell the fox from any other unknown symbol. The three byte-level variants round-trip every string, because the bytes are always in the vocabulary.
 
+### Step 8: what a language costs
+
+Step 6 showed that German and Chinese need more tokens per character than English. Put the same sentence ("The weather is nice today") through the Shakespeare tokenizer in eight languages and count. The helpers are in [`src/tokenizer_multilingual.py`](src/tokenizer_multilingual.py).
+
+```python
+from tokenizer_multilingual import (PARALLEL, cost_multiplier, latency_multiplier,
+                                    tokens_per_char, tokens_per_word)
+
+n_en = len(tok.encode(PARALLEL["English"]))
+print(f"{'language':<9}{'chars':>6}{'tokens':>7}{'tok/char':>10}{'tok/word':>10}{'cost x':>8}{'latency x':>11}")
+for lang, s in PARALLEL.items():
+    n = len(tok.encode(s))
+    w = tokens_per_word(n, s)
+    print(f"{lang:<9}{len(s):6d}{n:7d}{tokens_per_char(n, s):10.2f}{(f'{w:.1f}' if w else '-'):>10}"
+          f"{cost_multiplier(n, n_en):8.2f}{latency_multiplier(n, n_en, prefill_share=0.2):11.2f}")
+```
+
+```text
+language  chars tokens  tok/char  tok/word  cost x  latency x
+English      26      9      0.35       1.8    1.00       1.00
+German       27     15      0.56       3.0    1.67       1.53
+French       25     15      0.60       3.8    1.67       1.53
+Russian      23     43      1.87      14.3    4.78       4.02
+Chinese       7     21      3.00         -    2.33       2.07
+Japanese     11     33      3.00         -    3.67       3.13
+Arabic       17     31      1.82      10.3    3.44       2.96
+Hindi        17     45      2.65      11.2    5.00       4.20
+```
+
+Read it left to right. Tokens per character is the tokenizer's compression for that script: English is near 0.3, scripts the tokenizer never merged sit at one token per UTF-8 byte (about 3 per Chinese character, about 2 per Cyrillic or Arabic letter). Tokens per word is only meaningful for scripts written with spaces. The last two columns turn counts into money and time. A hosted API charges per token ([13.14 Cost and latency](../../13-llm-and-agent-engineering/14-cost-and-latency/README.md)), so the same content costs exactly the token ratio more: `cost_multiplier` is that ratio, with no other factor. Latency grows with the number of generated tokens too, but a fixed part (network, queueing, the first token) does not, so we dilute the ratio with an assumed 20 % fixed share and the multiplier shrinks toward 1. Both multipliers come from a toy tokenizer trained on English plays; production tokenizers are trained on mixed data and the gaps are smaller, but they do not vanish.
+
+Why the gap exists, as an idea rather than a measurement:
+
+- **Training data share.** Web text is dominated by a few languages. The share of the web a language occupies is not its share of speakers, so frequent-pair merging spends its vocabulary on the languages with the most text.
+- **Quality follows data.** A model sees fewer examples of an under-represented language, and benchmark scores in it tend to be lower. Token cost and quality tend to move together, so the speakers who pay more per request often get less from it.
+- **The translate-first workaround.** Translate the query into English, answer in English, translate back. It cuts token cost, but it loses cultural context and idioms, adds latency and cost for two extra calls, and each translation can introduce errors that the round trip compounds.
+
 ## Use it
 
 The tokenizers used by real models are trained the same way on far more text. OpenAI's `tiktoken` library ships GPT-2's tokenizer. It is optional and needs a download of the merge files, so this block does not run in the book:
@@ -350,4 +387,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Chapter 2.
 - Xue, L. et al. (2022). ByT5: towards a token-free future with pre-trained byte-to-byte models. *TACL* 10. https://doi.org/10.1162/tacl_a_00461
 - Clark, J. H., Garrette, D., Turc, I., Wieting, J. (2022). CANINE: pre-training an efficient tokenization-free encoder for language representation. *TACL* 10. https://doi.org/10.1162/tacl_a_00448
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 2 (multilingual models and the tokenization cost gap).
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 2 (comparing trained tokenizers, tokenizer design choices).

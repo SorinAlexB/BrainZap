@@ -494,6 +494,183 @@ model  true  BT estimate  95% bootstrap interval
 
 Bradley-Terry recovers the true ordering as votes accumulate: Kendall tau 0.73 at 50 votes, 0.90 at 200 and 1.00 from 1,000 votes on, where every pair of models is in the right order. Online Elo with K = 32 stops improving at about 0.88 to 0.89: the step size makes every vote move the ratings by a lot, so the final ratings reflect the last few hundred votes and the order of arrival, not just the totals. Shuffling the same 2,000 votes moves each rating by 42 points on average at K = 32 and by 122 at K = 128, against 11 at K = 4. A small K reaches tau 1.00 from 1,000 votes on, like the maximum likelihood, but adapts slowly. This is why the Arena moved from online Elo to a Bradley-Terry fit: it does not depend on the order, and it gives the bootstrap intervals in the last table, which are 40 to 50 Elo points wide at 2,000 votes and contain the true score of every model (model 4's, 104, sits exactly at the upper end of its interval). At 2,000 votes the intervals of neighbouring models barely touch (models 0 and 1) or are apart; intervals shrink in proportion to one over the square root of the number of votes, so with a few hundred votes neighbours would overlap, which a leaderboard that prints only a rank hides. Ratings from simulated voters with a fixed skill say nothing about how human voters behave: real voters have preferences about length and style that are not skill.
 
+### Step 10: what perplexity tells you, and what it does not
+
+Perplexity is the exponential of the average negative log-likelihood, so it measures how well a model predicts *raw text*. [`src/perplexity_uses.py`](src/perplexity_uses.py) trains the 12.7 character GPT on Shakespeare for 500 steps, with three 64-character passages planted 300 times each in the training text, as stand-ins for memorised material. Four things follow.
+
+**It depends on how much context the model sees, and on the unit.** Show the same model one, four, sixteen or sixty-three characters of history before predicting a character, and score the average over held-out text. The unit matters too: the per-character perplexity of Step 1 becomes a per-word perplexity by exponentiating total NLL over the number of words.
+
+```python
+import math, random
+from perplexity_uses import (GPT, CharTokenizer, GPTConfig, doc_perplexity, gibberish, instruction_text,
+                             nll_given_context, plant_documents, split_documents, train_gpt)
+
+secrets = split_documents(train[-20000:])[:3]                     # three passages to be memorised
+planted = plant_documents(train, secrets, copies=300)
+tok_ppl = CharTokenizer(text)
+torch.manual_seed(0)
+base_gpt = GPT(GPTConfig(vocab_size=tok_ppl.vocab_size, context_length=64, d_model=64, n_heads=4, n_layers=2))
+train_gpt(base_gpt, torch.tensor(tok_ppl.encode(planted)), steps=500)
+base_gpt.eval()
+
+val_ids = torch.tensor(tok_ppl.encode(val))
+print("perplexity per character after c characters of context:")
+for c in (1, 4, 16, 63):
+    print(f"  c = {c:>2}: {math.exp(nll_given_context(base_gpt, val_ids, c)):6.2f}")
+n_words = len(val.split())
+print(f"order-4 n-gram on the same text: {perplexity(nlls):.2f} per character, "
+      f"{math.exp(sum(nlls) / n_words):.1f} per word ({n_words:,} words, {len(nlls) / n_words:.1f} characters per word)")
+```
+
+```text
+perplexity per character after c characters of context:
+  c =  1:  12.68
+  c =  4:  10.18
+  c = 16:   9.84
+  c = 63:   7.77
+order-4 n-gram on the same text: 5.22 per character, 10559.5 per word (5,348 words, 5.6 characters per word)
+```
+
+More context gives lower perplexity, as in Step 1 but now for a neural model: it falls from 12.7 with one character of history to 7.8 with sixty-three. The word-level figure is the character-level model's score expressed per word: a number near 5 per character is a number in the thousands per word, so a perplexity is only comparable between models that cut the text into the same units.
+
+**It flags memorised and garbage documents.** A model assigns high probability to text it has seen many times and very low probability to text unlike anything it has seen. Score 64-character documents of four kinds and compare.
+
+```python
+rng = random.Random(0)
+kinds = {"planted (memorised)": secrets,
+         "other training text": split_documents(train)[100:110],
+         "held-out text": split_documents(val)[:20],
+         "random characters": [gibberish(64, tok_ppl.chars and "".join(tok_ppl.chars), rng) for _ in range(5)]}
+for name, docs in kinds.items():
+    p = sorted(doc_perplexity(base_gpt, tok_ppl, d) for d in docs)
+    print(f"{name:<22} perplexity min {p[0]:8.1f}   median {p[len(p) // 2]:8.1f}   max {p[-1]:8.1f}")
+```
+
+```text
+planted (memorised)    perplexity min      2.1   median      2.2   max      2.4
+other training text    perplexity min      5.0   median      7.1   max      9.1
+held-out text          perplexity min      6.3   median     10.2   max     16.0
+random characters      perplexity min   1148.1   median   1477.8   max   2945.8
+```
+
+The ranges separate cleanly. The planted passages sit near 2, far below ordinary training text (about 7) and held-out text (about 10), and random characters are in the thousands, because the model is confident about English and a random string is a sequence of surprises. Per-document perplexity is therefore a cheap filter for two jobs: dropping gibberish from a training set, and flagging documents a model has memorised, which is the basis of the contamination checks of Step 6 and of the extraction tests in [16.3](../../16-safety-ethics-law/03-privacy-and-federated-learning/README.md). Its limit is that it needs the model's probabilities, which most hosted APIs do not return for the prompt.
+
+**It does not measure post-training quality.** Instruction tuning moves a model from "predict raw text" to "answer the question", and perplexity on raw text is the wrong ruler for that move. Fine-tune a copy of the model for 120 steps on instruction-formatted examples (the task, input and output template of [12.12](../12-instruction-tuning/README.md)) and score it on the same held-out text.
+
+```python
+import copy
+sft_gpt = copy.deepcopy(base_gpt)
+train_gpt(sft_gpt, torch.tensor(tok_ppl.encode(instruction_text(600))), steps=120, lr=1e-3, warmup=10)
+sft_gpt.eval()
+held = split_documents(val)[:100]
+for name, m in [("base model", base_gpt), ("after instruction tuning", sft_gpt)]:
+    geo = math.exp(sum(math.log(doc_perplexity(m, tok_ppl, d)) for d in held) / len(held))
+    print(f"{name:<26} held-out raw-text perplexity {geo:7.1f}")
+```
+
+```text
+base model                 held-out raw-text perplexity     9.9
+after instruction tuning   held-out raw-text perplexity   149.0
+```
+
+The tuned model scores far worse on Shakespeare, because 120 steps on a narrow format pulled it away from the text it was pretrained on. A well-tuned chat model is not as extreme, but the direction is general: post-training trades some raw-text fit for following instructions, and a higher perplexity there does not mean it is a worse assistant. Perplexity is a good measure for pretraining and for comparing models of the same family on the same text; it is a poor measure of usefulness after post-training, where task accuracy, judges and human preference take over (Steps 2 to 9).
+
+### Step 11: edit distance, and how lexical metrics relate to quality
+
+Step 7 showed that overlap metrics reward copying. A third family measures *fuzzy equality* by edit distance: the number of insertions, deletions and substitutions needed to turn one string into the other, which the dynamic programme of [1.9](../../01-cs-foundations/09-dynamic-programming/README.md) computes. Dividing by the longer length gives a similarity between 0 and 1. It rescues near-miss answers that exact match rejects ("elefant" for "elephant"), at the price of accepting wrong answers that look alike ("7,000" for "70,000"). [`src/lexical_vs_quality.py`](src/lexical_vs_quality.py) uses that function and builds candidates from the toy language of Step 7 with a *known* meaning quality: each content word of a reference sentence is kept, replaced by its synonym (meaning survives) or replaced by a word from another topic (meaning lost), and quality is the share of content words whose meaning survived. For each reference we make 8 candidates with random edit rates and compute the Spearman rank correlation between each metric and the quality, averaged over 60 references.
+
+```python
+from lexical_vs_quality import edit_similarity, fuzzy_match, rank_correlations
+
+print("elefant vs elephant:", edit_similarity("elefant", "elephant"), " fuzzy match at 0.7:", fuzzy_match("elefant", "elephant", 0.7))
+print("70,000 vs 7,000:    ", round(edit_similarity("70,000", "7,000"), 3), " fuzzy match at 0.8:", fuzzy_match("7,000", "70,000", 0.8))
+print("\nSpearman correlation with meaning quality (mean over 60 references):")
+for name, rho in rank_correlations().items():
+    print(f"  {name:<22}{rho:6.3f}")
+```
+
+```text
+elefant vs elephant: 0.75  fuzzy match at 0.7: True
+70,000 vs 7,000:     0.833  fuzzy match at 0.8: True
+
+Spearman correlation with meaning quality (mean over 60 references):
+  BLEU (smoothed)        0.406
+  ROUGE-1 F              0.396
+  ROUGE-L F              0.396
+  word edit similarity   0.396
+  char edit similarity   0.261
+```
+
+Every lexical metric lands between 0.26 and 0.41, far from 1. They fail for the same reason: a synonym and a wrong word both look like a mismatch, so the metrics cannot tell a paraphrase that keeps the meaning from a replacement that destroys it. ROUGE-1, ROUGE-L and the word-level edit similarity are identical here because the edits never reorder or change the length of the sentence; they would differ on real text. The character-level similarity is lowest, since it also penalises words that merely differ in spelling. The conclusion is the one of Step 7 with a number on it: use lexical metrics as regression tests on tasks with narrow valid outputs, such as extraction and normalisation, and not as a proxy for quality on open-ended text.
+
+A last point about benchmarks themselves. Public benchmarks are retired quickly. When the best models score near the ceiling, differences between them shrink to noise (Step 4 gives the size of the noise), so the benchmark no longer separates models, and harder successors are written. Contamination (Step 6) shortens a benchmark's life further. The practical rule is to expect any public benchmark to saturate within a few years of release, to prefer tests that are refreshed or kept private, and to keep a task-specific set of your own.
+
+### Step 12: the limits of comparative evaluation
+
+Pairwise comparison is attractive because people find "which is better?" easier than "give a score". It has three limits, each visible in a short simulation ([`src/comparative_limits.py`](src/comparative_limits.py)).
+
+**It scales badly.** Comparing every model with every other once needs n(n − 1)/2 pairs: 4,950 for 100 models, each needing many votes. In practice you sample pairs, and the sampling rule matters. With eight models of skills 0 to 2 we count how well the Bradley-Terry ranking matches the truth after a fixed budget of comparisons, with random pairs against pairs chosen among the closest-rated models (after a random warm-up).
+
+```python
+import numpy as np
+from comparative_limits import (acceptance_rate, bt_mm, bt_win_prob, cycle_win_matrix, pairs_needed,
+                                ranking_quality, win_rate_vs_baseline)
+
+print("pairs for 8, 20, 100 models:", [pairs_needed(n) for n in (8, 20, 100)])
+skills8 = np.linspace(0, 2, 8)
+print(f"{'comparisons':>12}  Kendall tau with the true order (mean of 30 runs)")
+print(f"{'':>12}  {'random pairs':>12} {'close pairs':>12}")
+for budget in (50, 100, 200, 400):
+    r = np.mean([ranking_quality(skills8, "random", budget, s) for s in range(30)])
+    c = np.mean([ranking_quality(skills8, "close", budget, s) for s in range(30)])
+    print(f"{budget:>12}  {r:12.3f} {c:12.3f}")
+```
+
+```text
+pairs for 8, 20, 100 models: [28, 190, 4950]
+ comparisons  Kendall tau with the true order (mean of 30 runs)
+              random pairs  close pairs
+          50         0.636        0.652
+         100         0.712        0.760
+         200         0.836        0.857
+         400         0.914        0.921
+```
+
+Close pairs help a little at every budget, because they spend votes on the pairs whose order is still uncertain, but the gain is modest and the number of votes needed still grows quickly with the number of models.
+
+**It cannot represent cycles.** A rating gives each model one number, so "A beats B" and "B beats C" force "A beats C". Real preferences can be intransitive: one model good at brevity, another at detail, a third at tone. Simulate three models in a cycle, each beating the next 80% of the time, and fit Bradley-Terry.
+
+```python
+wins = cycle_win_matrix(0.8, 400)
+scores = bt_mm(wins)
+for (i, j), name in zip([(0, 1), (1, 2), (2, 0)], ["A vs B", "B vs C", "C vs A"]):
+    emp = wins[i, j] / (wins[i, j] + wins[j, i])
+    print(f"{name}: observed win rate {emp:.2f}   Bradley-Terry predicts {bt_win_prob(scores, i, j):.2f}")
+```
+
+```text
+A vs B: observed win rate 0.81   Bradley-Terry predicts 0.51
+B vs C: observed win rate 0.80   Bradley-Terry predicts 0.50
+C vs A: observed win rate 0.78   Bradley-Terry predicts 0.48
+```
+
+The observed rates are around 0.8 and the fitted scores are nearly equal, so the model predicts coin flips for every pair: a single scale cannot say anything true about a cycle, and whichever strict order a leaderboard prints misstates at least one pair.
+
+**It says nothing about absolute quality.** A win rate is relative to the opponent. Model quality here is a score drawn from a normal distribution with standard deviation 1 around a mean, an answer counts as acceptable if its score reaches a bar of 2, and the baseline has mean 0.
+
+```python
+for mu in (1.0, 2.0):
+    print(f"mean quality {mu}: wins {win_rate_vs_baseline(mu, 0.0):.0%} of comparisons against the weak baseline, "
+          f"but only {acceptance_rate(mu, 2.0):.0%} of its answers meet the bar")
+```
+
+```text
+mean quality 1.0: wins 76% of comparisons against the weak baseline, but only 16% of its answers meet the bar
+mean quality 2.0: wins 92% of comparisons against the weak baseline, but only 50% of its answers meet the bar
+```
+
+A model that wins three comparisons out of four against the weak baseline still produces acceptable answers only 16% of the time. Pairwise results answer "which is better", never "is it good enough", so a launch decision needs an absolute check (a rubric, a pass rate on tests or a human audit) alongside the leaderboard. Standardisation is a related problem: different arenas have different voters and prompts, so ratings from different sources are not on one scale.
+
 ## Use it
 
 Each from-scratch function has a standard counterpart. Perplexity is the exponential of PyTorch's cross-entropy; kappa and the Wilson interval are in scikit-learn and statsmodels; pass@k can be checked against `math.comb`.
@@ -581,3 +758,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Chiang, W.-L., et al. (2024). Chatbot Arena: an open platform for evaluating LLMs by human preference. *ICML 2024*. https://arxiv.org/abs/2403.04132
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. (Chapters on evaluation methodology.)
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly.
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 3 (perplexity interpretation and use cases, lexical similarity, limits of comparative evaluation).
+- Carlini, N., Tramer, F., Wallace, E., et al. (2021). Extracting training data from large language models. *USENIX Security 2021*. https://arxiv.org/abs/2012.07805 (low-perplexity documents as memorisation signals).

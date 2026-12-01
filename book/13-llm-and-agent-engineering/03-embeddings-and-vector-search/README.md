@@ -374,6 +374,115 @@ share of new-domain query words unknown to the original embedder: 100%
 
 On its own domain the embedder is perfect; on the new domain it is at chance, because every query word is unknown to it, every query vector is zero, and the ranking is arbitrary. A few hundred unlabelled sentences of the new domain are enough for this small model to recover completely. With a real embedding model the shift is gradual rather than total (it has seen some medical text), but the recipe is the same: measure recall on your own queries first, and adapt with unlabelled domain text if it is low ([12.22](../../12-llms/22-embeddings-with-little-labelled-data/README.md) does that for a Transformer encoder).
 
+### Step 8: three more ways to search less: LSH, a graph and product quantization
+
+IVF is one answer to "do not look at everything". [`src/ann_indexes.py`](src/ann_indexes.py) adds three others, all scored against the same exact ground truth as Step 4.
+
+**Random-hyperplane LSH.** Draw random hyperplanes; a vector's hash is the sign pattern of its projections. Two unit vectors at angle θ fall on the same side of a random hyperplane with probability 1 − θ/π, so near vectors share more bits. Use several hash tables of a few bits each and take the union of the buckets a query lands in. We first check the collision formula by simulation, then sweep the number of bits and tables.
+
+```python
+from ann_indexes import (HyperplaneLSH, ProductQuantizer, SmallWorldIndex, collision_probability)
+
+rng = np.random.default_rng(0)
+a = np.zeros(64); a[0] = 1.0
+for theta in (0.3, 1.0, 2.0):
+    b = np.zeros(64); b[0], b[1] = np.cos(theta), np.sin(theta)
+    planes = rng.normal(size=(100_000, 64))
+    same = np.mean(np.sign(planes @ a) == np.sign(planes @ b))
+    print(f"theta {theta:.1f}: collision probability simulated {same:.3f}, formula {collision_probability(theta):.3f}")
+
+print(f"{'bits':>4} {'tables':>6} {'recall@10':>9} {'scanned':>8}")
+for bits, tables in [(8, 4), (8, 16), (12, 16)]:
+    lsh = HyperplaneLSH(64, bits, tables).build(base)
+    res = [lsh.search(q, 10) for q in queries]
+    print(f"{bits:>4} {tables:>6} {recall_at_k([ids for ids, _ in res], exact):>9.3f} {np.mean([n for _, n in res]) / len(base):>8.1%}")
+```
+
+Expected output:
+
+```text
+theta 0.3: collision probability simulated 0.904, formula 0.905
+theta 1.0: collision probability simulated 0.681, formula 0.682
+theta 2.0: collision probability simulated 0.362, formula 0.363
+bits tables recall@10  scanned
+   8      4     0.147     1.8%
+   8     16     0.479     7.2%
+  12     16     0.109     0.6%
+```
+
+The formula holds. The sweep shows the trade-off in two knobs: more bits make buckets small and precise (fast, low recall), more tables give each neighbour more chances to share a bucket (higher recall, more work). On this noisy clustered data LSH is clearly behind: at 7 percent scanned it finds 0.48 of the neighbours where IVF finds 0.87 at 1.6 percent. That is typical: LSH has strong guarantees in the worst case, while IVF and graphs exploit the clusters in the data.
+
+**A navigable small-world graph.** Link every vector to its 12 nearest neighbours. To search, start at a random node and repeatedly expand the best candidate, keeping the `ef` best nodes found; stop when no candidate can beat the worst one kept. `ef` plays the role of `nprobe`. With a second, sparse layer (5 percent of the nodes, with their own graph) the search first walks that layer to a good entry point, which is the idea of HNSW with two levels. Here the neighbour lists are built exactly with matrix products; real HNSW inserts points one by one to avoid that quadratic step.
+
+```python
+print(f"{'index':<22}{'ef':>4} {'recall@10':>10} {'scanned':>8}")
+for name, frac in [("one layer", 0.0), ("two layers", 0.05)]:
+    sw = SmallWorldIndex(m=12, upper_fraction=frac).build(base)
+    for ef in (10, 20, 40, 80):
+        res = [sw.search(q, 10, ef) for q in queries]
+        print(f"{name:<22}{ef:>4} {recall_at_k([ids for ids, _ in res], exact):>10.3f} {np.mean([n for _, n in res]) / len(base):>8.1%}")
+```
+
+Expected output:
+
+```text
+index                   ef  recall@10  scanned
+one layer               10      0.450     0.8%
+one layer               20      0.602     1.2%
+one layer               40      0.792     1.8%
+one layer               80      0.889     2.7%
+two layers              10      0.475     0.8%
+two layers              20      0.651     1.2%
+two layers              40      0.800     1.7%
+two layers              80      0.883     2.6%
+```
+
+The graph reaches 0.89 recall while scoring under 3 percent of the vectors, close to IVF at 3 percent (0.91 with `nprobe` 4). The second layer helps a little at small `ef` and nothing at large `ef`: with 20,000 vectors, a random start is already near enough. Its value is at hundreds of millions of vectors, where greedy walks from a random node are long. Graphs cost memory (12 neighbour ids per vector) and are harder to update and to filter than IVF, which is why vector databases offer both.
+
+**Product quantization.** Compress each 64-dimensional float vector (256 bytes) into 8 bytes: split it into eight 8-dimensional pieces, learn 256 centroids per piece with k-means, and store for each piece only the index of the nearest centroid. At query time keep the query exact and build one table per piece of its inner products with the 256 centroids; a vector's score is then eight lookups added up (asymmetric distance computation).
+
+```python
+pq = ProductQuantizer(m=8, ks=256).fit(base)
+codes = pq.encode(base)
+q = queries[0]
+adc = pq.scores(q, codes)
+print("bytes per vector:", pq.bytes_per_vector(), "against", base.shape[1] * 4)
+print("lookup score equals inner product with the reconstruction:", np.allclose(adc, pq.decode(codes) @ q))
+err = np.mean(np.sum((pq.decode(codes) - base) ** 2, axis=1))
+print(f"mean squared reconstruction error {err:.3f} (unit vectors have squared norm 1)")
+top = [np.argsort(-pq.scores(q, codes), kind="stable")[:10] for q in queries]
+print("recall@10, codes only:", round(recall_at_k(top, exact), 3))
+rerank = []
+for q in queries:
+    cand = np.argsort(-pq.scores(q, codes), kind="stable")[:100]
+    rerank.append(cand[np.argsort(-(base[cand] @ q), kind="stable")[:10]])
+print("recall@10, re-rank the best 100 with the exact vectors:", round(recall_at_k(rerank, exact), 3))
+```
+
+Expected output:
+
+```text
+bytes per vector: 8 against 256
+lookup score equals inner product with the reconstruction: True
+mean squared reconstruction error 0.298 (unit vectors have squared norm 1)
+recall@10, codes only: 0.349
+recall@10, re-rank the best 100 with the exact vectors: 0.845
+```
+
+Compression by a factor of 32 costs a lot of ranking quality on its own: the codes find a third of the true top 10. Re-ranking the best 100 candidates with the exact vectors (which sit on slower storage, read only for 100 vectors) restores 0.85 recall. That two-stage pattern, cheap scores over everything and exact scores over a short list, is what large vector databases do, often combined with IVF (an IVF-PQ index).
+
+**The menu.**
+
+| index | extra memory per vector | recall@10 | vectors scored per query |
+| --- | --- | --- | --- |
+| brute force | 0 | 1.0 | 100% |
+| IVF, nprobe 4 | 4 bytes (list id) | 0.91 | 3.2% |
+| LSH, 8 bits x 16 tables | 16 bytes (hash keys) | 0.48 | 7.2% |
+| graph, ef 80 | 48 bytes (12 ids) | 0.89 | 2.7% |
+| PQ, 8 bytes, re-rank 100 | none: codes replace the vectors for the first pass | 0.85 | 100% cheap lookups, 100 exact |
+
+Pick by what binds: memory (PQ), update rate and filtering (IVF), latency at high recall (graph). Always measure recall against brute force on your own vectors, as in Step 4.
+
 ## Use it
 
 scikit-learn's `TfidfVectorizer` with default settings computes exactly our TF-IDF, and `NearestNeighbors` does brute-force search:
@@ -467,6 +576,7 @@ Which embedding model to put in the index is itself a measured choice: published
 - **Mixing embedding models.** Vectors from two models (or two versions of one model) live in unrelated spaces. Re-embed the whole collection when you change the model, and store the model name with the index.
 - **Reading rank without score.** The cake query's "top" result had cosine 0. Keep a minimum similarity threshold, or at least log the score.
 - **Measuring an ANN index only by speed.** Every approximate index can be made fast by scanning less. Report recall@k against brute force on held-out queries for each setting.
+- **Comparing indexes at different recall.** A graph at 0.7 recall and IVF at 0.95 are not comparable. Fix the recall you need, then compare the work, the memory and the build time.
 - **Testing with stored vectors as queries.** A stored vector finds itself at similarity 1, which inflates recall. Use separate queries.
 
 ## Summary
@@ -476,6 +586,7 @@ Which embedding model to put in the index is itself a measured choice: published
 - Dense embeddings learn from co-occurrence (PPMI + SVD here, neural contrastive training in practice) and bridge synonyms, but blur exact identifiers.
 - Brute-force search is exact and O(N) per query; it is the ground truth for approximate indexes.
 - IVF clusters the vectors and scans only nprobe lists; cost ≈ nlist + nprobe·N/nlist, and recall@k against brute force tells you what the speed-up costs.
+- LSH hashes by random hyperplanes (collision probability 1 − θ/π per bit), a neighbour graph searches greedily with a beam of `ef` candidates, and product quantization stores 8 bytes instead of 256 and scores by table lookups; each trades recall for scanning less or storing less.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

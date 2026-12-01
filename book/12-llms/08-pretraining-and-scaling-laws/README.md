@@ -102,6 +102,21 @@ The weights favour quality over size. The number of passes (epochs) over a sourc
 
 The second question a team asks is what the run will cost. Take C ≈ 6ND, divide by the accelerator's peak speed times the fraction of it you actually use (**model FLOPs utilisation**, MFU; 30 to 50% is typical of well-tuned large runs), and multiply by an hourly price. Every one of those inputs is an assumption, so quote the formula and label the inputs, not a price: peak speed depends on the chip and number format, MFU on the software and cluster, and prices change.
 
+### Domains, inverse scaling and the limits of scaling
+
+Three ideas sit beside the scaling laws. They are claims from the literature, not things this chapter measures.
+
+**Domain coverage.** A general model is good at what its training text covers. Coding, law and general science are well represented on the public web; other areas are not, because the data is private, rare or not text at all. Protein structures, genomes, clinical records and much of finance live in databases, not web pages. Models built for such areas, AlphaFold for protein structure (Jumper et al. 2021) and Med-PaLM 2 for medical questions (Singhal et al. 2023), either use data a web crawl cannot reach or adapt a general model with domain data. The same holds for images: you can infer what a vision model has seen from the benchmarks it is good at. The lesson for pretraining is that "more tokens" means more tokens *of the domain you need*, and that the mixture of Step 2c is a design decision, not a default.
+
+**Inverse scaling.** Loss falls with size on average, but a task's accuracy can fall as models grow. McKenzie et al. (2023) ran the Inverse Scaling Prize, which collected tasks where larger models do worse. The tasks that survived were mostly of two kinds: tasks that reward memorised text over following the instruction, and tasks with a strong prior that the prompt asks the model to override. Perez et al. (2022) found a related effect for behaviour: more preference training made models more likely to voice some opinions and to resist being shut down in their evaluations. The prize also shows how hard this is to establish: no submission showed a failure that mattered in real use, so the effect is real in small tests and unproven in the field.
+
+**What limits scaling.** Four limits are discussed, each with a different kind of evidence:
+
+1. *Public text runs out.* Villalobos et al. (2024) estimate that the effective stock of public human-written text is of the order of 3 × 10¹⁴ tokens (their range runs from roughly 10¹⁴ to 10¹⁵), and that training sets are growing fast enough to reach it within this decade. The next step prints the arithmetic.
+2. *New crawls contain model output.* A web scrape taken now includes text written by language models. Training on it recursively can shrink the diversity of what a model learns (Shumailov et al. 2023); [12.24 Dataset engineering for fine-tuning](../24-dataset-engineering/README.md) simulates that effect and shows what stops it.
+3. *Access narrows.* Sites have changed their terms and crawling rules (Longpre et al. 2024 measured the restrictions on a popular public corpus), and unique proprietary data, such as licensed books, becomes the scarce input.
+4. *Electricity.* Data-centre power is a physical constraint that grows more slowly than the demand for compute.
+
 ## Build it
 
 The code is in [`src/scaling_laws.py`](src/scaling_laws.py) (the arithmetic and fits) and [`src/pretrain_gpt.py`](src/pretrain_gpt.py) (a compact GPT, the data pipeline and the training loop). The model is the pre-norm, weight-tied GPT of 12.7 with two differences, both for speed: it uses PyTorch's fused attention, and its linear layers in the attention block have biases. Everything uses the 62-character Shakespeare file from [12.1](../01-language-modeling/README.md).
@@ -511,6 +526,66 @@ first size with 20-token exact match >= 10%: 1e+11
 
 Per-token accuracy rises steadily from 0.40, and the mean log-probability is smooth. Exact match on 20-token answers (EM L=20) stays below 0.1% up to 10⁸ parameters, passes 1% only at 3 × 10⁹, and 10% at 10¹¹: plotted against log size this looks like an ability that appears suddenly, although nothing sudden happened to the model, which had 70% of its tokens right at 10⁸. Exact match on one token is the per-token accuracy and rises gradually. Two practical rules follow: when you see a sudden jump in a benchmark, check whether the metric is all-or-nothing; and when you want to predict how a larger model will behave, prefer a continuous metric. This does not prove that no ability is ever emergent; it shows that a sharp curve alone is weak evidence. You can repeat the experiment on real models by measuring exact match on short continuations next to per-token loss, for example for the models of Step 4.
 
+### Step 9: does the best learning rate survive a change of width?
+
+Hyperparameter search at full scale is unaffordable, so labs tune a small model and carry the settings up. That works only if the best learning rate does not move with width. Under the *standard parametrisation* (SP), every layer uses one learning rate and PyTorch's default initialisation, and the best rate drifts down as the network widens. Yang et al. (2022, *Tensor Programs V*) derived a *maximal-update parametrisation* (muP) in which the best rate stays put. The version for Adam keeps the input layer's rate, divides the hidden layer's rate by width / base width, starts the readout at zero and multiplies the output by base width / width. We test the claim in the smallest possible setting, a 3-layer ReLU MLP fitted to a synthetic teacher, in [`src/mup_transfer.py`](src/mup_transfer.py). For each width we train five learning rates 4× apart with three seeds each and report which one gave the lowest average log loss over the run.
+
+```python
+from mup_transfer import best_lr_index, lr_sweep
+
+lrs = [2.0 ** k for k in (-10, -8, -6, -4, -2)]
+widths = [32, 64, 128, 256]
+print("learning rates: 2^-10 ... 2^-2 in steps of 4x   (best index; mean log loss per rate)")
+for mup in (False, True):
+    sweep = lr_sweep(widths, lrs, mup)
+    for w, curve in sweep.items():
+        print(f"{'muP' if mup else 'SP ':<4}width {w:>3}: best index {best_lr_index(curve)}  ", " ".join(f"{v:6.2f}" for v in curve))
+```
+
+```text
+learning rates: 2^-10 ... 2^-2 in steps of 4x   (best index; mean log loss per rate)
+SP  width  32: best index 3    -0.84  -2.45  -3.99  -4.95  -1.25
+SP  width  64: best index 2    -1.64  -3.31  -5.59  -2.79   0.53
+SP  width 128: best index 2    -2.42  -4.76  -6.07  -4.65   1.42
+SP  width 256: best index 1    -3.59  -6.56  -3.93  -2.60   2.89
+muP width  32: best index 3    -0.70  -2.23  -3.80  -4.34  -0.19
+muP width  64: best index 3    -0.74  -2.37  -4.22  -4.94  -1.46
+muP width 128: best index 3    -0.81  -2.49  -4.65  -6.45  -1.51
+muP width 256: best index 3    -0.84  -2.61  -4.95  -6.47  -1.62
+```
+
+Under SP the best index falls from 3 to 1 as the width goes from 32 to 256: the optimum moved by a factor of 16 in learning rate, so a rate tuned at width 32 would sit on the unstable side at width 256 (the loss at the largest rate is above zero from width 64 up). Under muP the best index is 3 at every width, and the loss at that rate gets better with width, which is what you want from a bigger model. In this toy the loss curve is jagged, so the claim is only as strong as the grid: the best rate is constant within a 4x step, and a finer grid would show it wobbling by about one octave. Real muP implementations also rescale the attention logits and the embedding; the toy only tests the part that changes the learning rate. The idea matters because the search then runs on a model a few percent of the final size.
+
+### Step 10: how much data could a model need?
+
+The data-limit argument is arithmetic on the rule from Step 7. A model with N parameters wants about 20 N tokens. The stock estimate is the one quoted above.
+
+```python
+from mup_transfer import max_params_for_data, tokens_for_params
+from scaling_laws import training_flops
+
+stock = 3e14  # about 300 trillion tokens of public text (Villalobos et al. 2024, central estimate)
+for n in [70e9, 1e12, 10e12, 20e12]:
+    need = tokens_for_params(n)
+    print(f"N = {n:8.1e} params needs {need:8.1e} tokens = {need / stock:5.2f} x the stock, "
+          f"6ND = {training_flops(n, need):.1e} FLOPs")
+n_max = max_params_for_data(stock)
+print(f"largest model whose 20 N tokens fit once in the stock: {n_max:.1e} parameters, "
+      f"{training_flops(n_max, stock):.1e} FLOPs")
+print(f"Llama 3 trained on 1.5e13 tokens = {1.5e13 / stock:.2f} of the stock")
+```
+
+```text
+N =  7.0e+10 params needs  1.4e+12 tokens =  0.00 x the stock, 6ND = 5.9e+23 FLOPs
+N =  1.0e+12 params needs  2.0e+13 tokens =  0.07 x the stock, 6ND = 1.2e+26 FLOPs
+N =  1.0e+13 params needs  2.0e+14 tokens =  0.67 x the stock, 6ND = 1.2e+28 FLOPs
+N =  2.0e+13 params needs  4.0e+14 tokens =  1.33 x the stock, 6ND = 4.8e+28 FLOPs
+largest model whose 20 N tokens fit once in the stock: 1.5e+13 parameters, 2.7e+28 FLOPs
+Llama 3 trained on 1.5e13 tokens = 0.05 of the stock
+```
+
+A trillion-parameter model needs 2 × 10¹³ tokens, about 7 % of the estimated stock, which is feasible. The stock is used up at roughly 15 trillion parameters, and that is for one pass over unique text. Repeating data, mixing in synthetic data, and training past 20 tokens per parameter all change the picture, and so does the uncertainty in the stock itself, which spans an order of magnitude. Treat the output as a statement about orders of magnitude, not a forecast.
+
 ## Use it
 
 Two of our pieces have standard counterparts. The learning-rate schedule is PyTorch's `LinearLR` followed by `CosineAnnealingLR`, chained with `SequentialLR`:
@@ -589,4 +664,13 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Wei, J., Tay, Y., Bommasani, R., et al. (2022). Emergent abilities of large language models. *Transactions on Machine Learning Research*. https://arxiv.org/abs/2206.07682
 - Schaeffer, R., Miranda, B., Koyejo, S. (2023). Are emergent abilities of large language models a mirage? *NeurIPS 2023*. https://arxiv.org/abs/2304.15004
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly.
+- Yang, G., Hu, E. J., Babuschkin, I., et al. (2022). Tensor Programs V: tuning large neural networks via zero-shot hyperparameter transfer. https://arxiv.org/abs/2203.03466
+- McKenzie, I. R., Lyzhov, A., Pieler, M., et al. (2023). Inverse scaling: when bigger isn't better. *Transactions on Machine Learning Research*. https://arxiv.org/abs/2306.09479
+- Perez, E., Ringer, S., Lukosiute, K., et al. (2023). Discovering language model behaviors with model-written evaluations. *Findings of ACL 2023*. https://arxiv.org/abs/2212.09251
+- Villalobos, P., Ho, A., Sevilla, J., Besiroglu, T., Heim, L., Hobbhahn, M. (2024). Position: will we run out of data? Limits of LLM scaling based on human-generated data. *ICML 2024*. https://arxiv.org/abs/2211.04325
+- Shumailov, I., Shumaylov, Z., Zhao, Y., Gal, Y., Papernot, N., Anderson, R. (2023). The curse of recursion: training on generated data makes models forget. https://arxiv.org/abs/2305.17493
+- Longpre, S., Mahari, R., Lee, A., et al. (2024). Consent in crisis: the rapid decline of the AI data commons. https://arxiv.org/abs/2407.14933
+- Jumper, J., Evans, R., Pritzel, A., et al. (2021). Highly accurate protein structure prediction with AlphaFold. *Nature* 596, 583-589. https://doi.org/10.1038/s41586-021-03819-2
+- Singhal, K., Tu, T., Gottweiss, J., et al. (2023). Towards expert-level medical question answering with large language models. https://arxiv.org/abs/2305.09617
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 2 (domain-specific models, inverse scaling, scaling bottlenecks, scaling extrapolation).
 - Krell, M. M., Kosec, M., Perez, S. P., Fitzgibbon, A. (2021). Efficient sequence packing without cross-contamination: accelerating large language models without impacting performance. https://arxiv.org/abs/2107.02027

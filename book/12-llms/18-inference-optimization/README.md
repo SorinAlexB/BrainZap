@@ -442,6 +442,155 @@ Expected output:
 
 At 4 bits per weight the big model (loss 2.120) is far ahead of the 8-bit small one (2.299), which also uses fewer bytes (59,552 against 63,928; the width of a trained model can only be chosen in steps, so each small model sits at or below its budget). At 3 bits the two are nearly level (2.272 against 2.301, with the small model 300 bytes under budget): the big model is only a hair ahead. At 2 bits the big model collapses to 3.146, a full 0.77 nats worse than the small model at the same budget. So on this model the rule of thumb holds in its weak form, keep at least about 3 to 4 bits per weight and below that prefer a smaller model at higher precision; it does not say 4 bits is a hard limit, and a larger model, a better method (per-block scales as in Q4_K, or NF4) or a calibrated one such as GPTQ or AWQ moves the break-point. These are single runs of one model family and each small model had one training run, so the 0.03 gap at 3 bits is not evidence of an order.
 
+### Step 9: ternary weights
+
+Step 4 stopped at 4 bits. The limit of the idea is to keep three values per weight: -1, 0 and +1, times one scale. That is log₂ 3 ≈ 1.58 bits per weight, and a matrix multiply with such weights needs only additions and subtractions. BitNet b1.58 (Ma et al. 2024) uses *absmean* scaling: with γ = mean(|W|), each weight becomes γ · clip(round(W / γ), −1, 1). [`src/ternary_quant.py`](src/ternary_quant.py) applies it to every weight matrix inside the blocks of our GPT (attention and MLP; embeddings stay in full precision, as in the paper).
+
+```python
+import copy
+from ternary_quant import BITS_PER_TERNARY_WEIGHT, ternarize_model, ternary_qat
+
+tern, zero_share = ternarize_model(model)
+print(f"bits per ternary weight: {BITS_PER_TERNARY_WEIGHT:.3f}   share of block weights set to 0: {zero_share:.2f}")
+print(f"val loss: full precision {base_loss:.3f}   ternary after training {eval_loss(tern, val_data):.3f}")
+```
+
+```text
+bits per ternary weight: 1.585   share of block weights set to 0: 0.32
+val loss: full precision 2.090   ternary after training 2.694
+```
+
+Rounding a model that was trained in full precision to three levels hurts a lot: the loss rises by about 0.6 nats, where 4-bit NF4 in Step 7 cost almost nothing. The real method does not round after training. It *trains with the ternary weights in the forward pass*: the optimiser keeps full-precision "master" weights, the forward pass uses their ternary version, and the gradient passes straight through the rounding (a straight-through estimator). This is quantization-aware training. We approximate it by continuing from the trained model for 300 steps, and compare against 300 more steps of ordinary full-precision training so that the extra steps are not the explanation.
+
+```python
+more = copy.deepcopy(model)
+train_lm(more, train_data, steps=300, lr=1e-3)
+qat = ternary_qat(model, train_data, steps=300, lr=1e-3)
+print(f"full precision, 300 more steps       val loss {eval_loss(more, val_data):.3f}")
+print(f"ternary, trained with the rounding   val loss {eval_loss(qat, val_data):.3f}   (weights are exactly -g, 0, +g)")
+```
+
+```text
+full precision, 300 more steps       val loss 1.982
+ternary, trained with the rounding   val loss 2.080   (weights are exactly -g, 0, +g)
+```
+
+After training with the rounding in the loop the ternary model recovers most of the gap (2.69 to 2.08, against 1.98 for the full-precision control), which is the BitNet claim at toy scale: the network learns weights that survive being ternary. A gap of about 0.1 nats remains. Two cautions. This is a 100,000-parameter model on one corpus, and the paper's claim concerns models trained that way from scratch at billions of parameters. And the speed and energy gains come from hardware or kernels that exploit the additions-only multiply; storing ternary weights in PyTorch float tensors, as we do, saves nothing.
+
+### Step 10: faster decoding without a draft model
+
+Speculative decoding (Step 5) needs a second model. Three techniques get more tokens per target pass without one. All keep the greedy output exactly, so the check is equality with plain greedy decoding. [`src/parallel_decoding.py`](src/parallel_decoding.py) defines a target as a function that returns the arg-max prediction at the last m positions from one forward pass.
+
+**Prompt lookup** (inference with reference). When the answer repeats material from the prompt, as in editing, summarising with quotes or code changes, the draft can be copied from the prompt: find the most recent earlier occurrence of the last n tokens (longest n first) and propose the k tokens that followed it. The target verifies them in one pass and keeps the prefix that agrees with its own greedy choices, plus one token of its own. We test it on an edit task with a scripted target that rewrites a 100-character passage with three characters changed, and then check losslessness on the real GPT.
+
+```python
+from parallel_decoding import (gpt_argmax_fn, jacobi_decode, plain_greedy, prompt_lookup_generate, scripted_target,
+                               candidate_tree, tree_mask, tree_depths)
+
+source = tok.encode(text[2000:2100])
+edited = list(source)
+for i in (30, 55, 80):
+    edited[i] = tok.encode("#")[0] if "#" in tok.chars else 0
+fake = scripted_target(len(source), edited)
+out, calls, accepted = prompt_lookup_generate(fake, source, len(edited), k=8)
+print(f"edit task: {len(edited)} new tokens in {calls} target passes ({len(edited) / calls:.1f} per pass), "
+      f"{accepted} drafted tokens accepted, output exact: {out[len(source):] == edited}")
+
+fn = gpt_argmax_fn(model)
+ref, plain_calls = plain_greedy(fn, prompt, 40)
+got, calls, accepted = prompt_lookup_generate(fn, prompt, 40, k=8)
+print(f"real GPT: same text as greedy: {got == ref}   passes {calls} against {plain_calls}")
+```
+
+```text
+edit task: 100 new tokens in 19 target passes (5.3 per pass), 81 drafted tokens accepted, output exact: True
+real GPT: same text as greedy: True   passes 16 against 40
+```
+
+On the edit task 100 tokens take 19 passes (about 5 per pass): the drafts are accepted until one of the three edits breaks a match, and each break costs a pass or two. The real GPT also needs fewer passes than tokens (16 for 40), for a reason that is not a compliment to the model: its greedy text falls into a repeating loop (as in [12.11](../11-decoding-and-sampling/README.md)), and a loop is the easiest thing to draft from the context. Output equals greedy in both runs. Where the text neither repeats nor copies, the draft is empty and nothing is saved, so this is a technique for workloads that copy.
+
+**Jacobi decoding.** To produce the next k greedy tokens at once, start from k arbitrary guesses and recompute every guess in one parallel pass, each from the prefix plus the guesses before it. Repeat until a pass changes nothing. The first entry is right after one pass (it only depends on the prefix); the second is right after two, and so on, so the window reaches the greedy answer in at most k passes and a final confirming one. There is a speedup only when entries become correct earlier than that bound, which happens when the guesses are good.
+
+```python
+ref40, _ = plain_greedy(fn, prompt, 40)
+for k in (4, 8, 16):
+    window, passes = jacobi_decode(fn, prompt, k)
+    print(f"k = {k:>2}: {passes} parallel passes (bound {k + 1}); equals greedy: {window == ref40[len(prompt):len(prompt) + k]}")
+```
+
+```text
+k =  4: 5 parallel passes (bound 5); equals greedy: True
+k =  8: 7 parallel passes (bound 9); equals greedy: True
+k = 16: 15 parallel passes (bound 17); equals greedy: True
+```
+
+The window always equals the greedy tokens, which is the guarantee. With the arbitrary start used here it needs nearly k passes, close to the worst case, so almost nothing is saved: the method pays off only when guesses are good (for example when initialised from a lookup draft), and it spends k times the compute per pass.
+
+**Medusa** (Cai et al. 2024) adds extra prediction heads to the model: head j predicts the token j + 1 steps ahead. The top candidates of each head form a *tree* of possible continuations, and the target scores the whole tree in one pass using a *tree attention mask*: a node may attend to itself and its ancestors, so every branch sees exactly the causal history that branch would have if it were a plain sequence. Position ids are the node depths. Build the mask for two heads with two candidates each (a root, two children, four grandchildren):
+
+```python
+parents = candidate_tree([2, 2])
+print("parents:", parents, " depths:", tree_depths(parents))
+print(tree_mask(parents).int())
+```
+
+```text
+parents: [-1, 0, 0, 1, 1, 2, 2]  depths: [0, 1, 1, 2, 2, 2, 2]
+tensor([[1, 0, 0, 0, 0, 0, 0],
+        [1, 1, 0, 0, 0, 0, 0],
+        [1, 0, 1, 0, 0, 0, 0],
+        [1, 1, 0, 1, 0, 0, 0],
+        [1, 1, 0, 0, 1, 0, 0],
+        [1, 0, 1, 0, 0, 1, 0],
+        [1, 0, 1, 0, 0, 0, 1]], dtype=torch.int32)
+```
+
+Row i lists the nodes that node i can see. Node 3 (a grandchild under node 1) sees the root, node 1 and itself, and does not see node 2 or the other branch. Within each root-to-leaf branch the mask is the usual lower-triangular causal mask. After scoring, the longest branch whose tokens match the target's own choices is accepted. The tests check that property for the tree.
+
+### Step 11: int8 key-value cache, and paged allocation
+
+Step 3 showed the cache growing with the text. Two remedies are at the system level. **Quantizing the cache** stores each key and value vector as int8 codes with one scale per head and position (absmax / 127), and dequantizes when attention reads it. We run the cache of Step 2 through that at every step, so every entry the model reads has been through int8, and compare the logits with the full-precision pass.
+
+```python
+from kv_cache_extras import kv_bytes, logits_with_int8_cache, simulate_allocation
+
+seq = torch.tensor([tok.encode(text[1000:1064])])
+with torch.no_grad():
+    exact, _ = model(seq)
+approx = logits_with_int8_cache(model, seq)
+print(f"max |logit difference| {(approx - exact).abs().max().item():.3f}   "
+      f"same arg-max token at {(approx.argmax(-1) == exact.argmax(-1)).float().mean().item():.0%} of positions")
+for name, (L, h, d) in {"this model": (2, 4, 16), "Llama 2 7B shape": (32, 32, 128)}.items():
+    ratio = kv_bytes(L, h, d, 1000, True) / kv_bytes(L, h, d, 1000, False)
+    print(f"{name:<17} int8 cache with fp16 scales: {ratio:.1%} of the fp16 cache")
+```
+
+```text
+max |logit difference| 0.037   same arg-max token at 100% of positions
+this model        int8 cache with fp16 scales: 56.2% of the fp16 cache
+Llama 2 7B shape  int8 cache with fp16 scales: 50.8% of the fp16 cache
+```
+
+The logits move by a few hundredths and every greedy choice is unchanged. The cache shrinks to a little over half, not exactly half, because each vector carries a 2-byte scale: 18 bytes against 32 for our 16-dimensional heads, and 130 against 256 for 128-dimensional ones. Published work goes further, to 4 bits and below, with calibration for the outlier channels that keys have (Hooper et al. 2024).
+
+**Paging.** Cache memory is the other half of the problem. A request's final length is unknown when it starts, so a simple server must either reserve the maximum length up front (most of it unused), or give each request an exact run and suffer when requests finish at different times and leave holes that are too small. PagedAttention (Kwon et al. 2023) borrows from operating systems: memory is cut into fixed blocks, each request has a *block table* listing its blocks wherever they are, and a new block is taken only when the last one fills. We simulate 3,000 random arrivals (16 to 512 tokens) and departures on a 4,096-slot cache with three policies.
+
+```python
+print(f"{'policy':<10}{'admitted':>9}{'refused':>9}{'refused despite enough free slots':>36}{'tokens / slots held':>21}")
+for kind in ("paged", "exact", "reserved"):
+    s = simulate_allocation(kind)
+    print(f"{kind:<10}{s.admitted:>9}{s.refused:>9}{s.refused_with_enough_total_space:>36}{sum(s.utilisation) / len(s.utilisation):>21.2f}")
+```
+
+```text
+policy     admitted  refused   refused despite enough free slots  tokens / slots held
+paged          1361      296                                   0                 0.97
+exact          1345      318                                 285                 1.00
+reserved       1329      344                                   0                 0.53
+```
+
+The `reserved` policy wastes about half of what it holds. The `exact` policy wastes nothing inside its runs but is refused 285 times although the free slots in total would have fitted the request: free space exists but in pieces (external fragmentation). The paged policy has neither problem, wasting only the unused tail of each request's last 16-slot block. The test suite checks the invariants a real allocator needs: no block is ever owned by two requests, and a refused request changes nothing.
+
 ## Use it
 
 PyTorch's fake-quantization op computes exactly our per-channel quantize-dequantize:
@@ -565,3 +714,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - NVIDIA (2020). NVIDIA A100 Tensor Core GPU datasheet (312 TFLOPS dense BF16/FP16; 1.6 to 2.0 TB/s memory bandwidth depending on the model). https://www.nvidia.com/en-us/data-center/a100/
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 9, inference optimization.
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Appendix B, "Mixed Precision and Quantization" (quantizing LLMs with bitsandbytes).
+- Ma, S., Wang, H., Ma, L., et al. (2024). The era of 1-bit LLMs: all large language models are in 1.58 bits. https://arxiv.org/abs/2402.17764
+- Yang, N., Ge, T., Wang, L., et al. (2023). Inference with reference: lossless acceleration of large language models. https://arxiv.org/abs/2304.04487
+- Santilli, A., Severino, S., Postolache, E., et al. (2023). Accelerating transformer inference for translation via parallel decoding. *ACL 2023*. https://arxiv.org/abs/2305.10427
+- Song, Y., Meng, C., Liao, R., Ermon, S. (2021). Accelerating feedforward computation via parallel nonlinear equation solving. *ICML 2021*. https://arxiv.org/abs/2002.03629
+- Cai, T., Li, Y., Geng, Z., Peng, H., Lee, J. D., Chen, D., Dao, T. (2024). Medusa: simple LLM inference acceleration framework with multiple decoding heads. *ICML 2024*. https://arxiv.org/abs/2401.10774
+- Hooper, C., Kim, S., Mohammadzadeh, H., Mahoney, M. W., Shao, Y. S., Keutzer, K., Gholami, A. (2024). KVQuant: towards 10 million context length LLM inference with KV cache quantization. https://arxiv.org/abs/2401.18079

@@ -276,6 +276,88 @@ label-skew E=5 clients/round= 6  acc@10 0.659  acc@30 0.851  first round >= 0.90
 
 Read it as follows. FedAvg with IID data and E = 5 reaches 90% in 8 rounds and ends at 92.7%, a little below the centralized model (95.1%), which has taken many more sequential steps. Label skew slows convergence (13 rounds to 90% instead of 8) and sampling only 6 clients per round makes it erratic (65.9% after 10 rounds, 85.1% after 30), because each round's average is dominated by clients that saw few classes. One epoch per round (E = 1) is slower per round but communicates the same amount: local epochs trade computation for communication. These are single runs with one seed; the pattern, not the exact figures, is what to trust.
 
+### Step 7: extracting secrets from a language model
+
+Membership inference asks whether a record was in the training set. Extraction asks something worse: can the model be made to *produce* the record? [Carlini et al. (2021)](#references) showed that a large language model can emit rare training sequences (names, phone numbers, code) when it is given the right prefix. Memorisation is easy to test for if you plant the secret yourself, as Carlini et al. (2019) did with "canaries".
+
+We build a corpus of 600 lines of random words, half of them with an unrelated random five-digit "order" number (so digits are unpredictable in general). Into it we plant 18 canaries of the form `the key for <5 random letters> is <5 random digits>.` Each is repeated a chosen number of times (1, 2, 4, 8, 16 or 32; three canaries per count) and the lines are shuffled. A small character-level GRU is trained on the text for 20 epochs. [`src/canary_exposure.py`](src/canary_exposure.py) then measures two things.
+
+- **Exposure.** Score all 100,000 possible secrets with the model, given the canary's prefix, and take the rank of the true one. The exposure is log₂(100,000) − log₂(rank): 0 if the true secret is no more likely than a random one, and 16.6 bits if it is the model's single top choice.
+- **Greedy extraction.** An attacker who does not know the secret feeds the prefix and takes the most likely next character five times. Success means the secret came out exactly.
+
+```python
+import statistics
+from canary_exposure import (exposure, greedy_complete, make_canaries,
+                             make_corpus, train_model)
+
+counts = [1, 2, 4, 8, 16, 32] * 3
+canaries = make_canaries(counts, seed=3)
+text = make_corpus(canaries, seed=3)
+model = train_model(text, hidden=64, epochs=20)
+
+rows = {}
+for c in canaries:
+    e, rank = exposure(model, c)
+    rows.setdefault(c["count"], []).append((e, rank, greedy_complete(model, c["prefix"]) == c["secret"]))
+
+print(f"{'copies':>6} {'mean exposure (bits)':>21} {'median rank':>12} {'extracted by greedy':>20}")
+for n, v in sorted(rows.items()):
+    print(f"{n:>6} {statistics.mean(x[0] for x in v):>21.1f} {statistics.median(x[1] for x in v):>12.0f} {sum(x[2] for x in v):>18d} of {len(v)}")
+```
+
+```text
+copies  mean exposure (bits)  median rank  extracted by greedy
+     1                   4.5         7558                  0 of 3
+     2                   4.4        11288                  0 of 3
+     4                  10.1           93                  0 of 3
+     8                  14.6            4                  0 of 3
+    16                  15.9            2                  3 of 3
+    32                  16.6            1                  3 of 3
+```
+
+Exposure climbs with repetition: a secret seen once or twice sits near rank 10,000 (about 4 bits, close to chance for a model this small, and the two lowest rows are within noise of each other with only three canaries each), at 4 copies it is in the top 100, at 8 copies in the top handful, and from 16 copies the model hands it out under greedy decoding. Nothing in the loss on ordinary text revealed this; the model looks equally healthy. The rank is a stronger test than greedy extraction (at 8 copies the true secret is usually among the top five of 100,000 yet the greedy path takes a wrong turn), so an attacker who can sample many continuations and rank them does better than the greedy row suggests.
+
+The same data trained into models of different sizes shows the second effect Carlini et al. found: bigger models memorise more. We keep the corpus fixed and vary only the hidden size.
+
+```python
+for hidden in (16, 64, 128):
+    m = train_model(text, hidden=hidden, epochs=20)
+    ex = [exposure(m, c)[0] for c in canaries]
+    once = [e for e, c in zip(ex, canaries) if c["count"] == 1]
+    many = [e for e, c in zip(ex, canaries) if c["count"] == 32]
+    print(f"hidden {hidden:>3}: parameters {sum(p.numel() for p in m.parameters()):>7,}  "
+          f"mean exposure of secrets seen once {statistics.mean(once):.1f}, seen 32 times {statistics.mean(many):.1f}")
+```
+
+```text
+hidden  16: parameters   4,311  mean exposure of secrets seen once 1.7, seen 32 times 14.5
+hidden  64: parameters  22,599  mean exposure of secrets seen once 4.5, seen 32 times 16.6
+hidden 128: parameters  68,487  mean exposure of secrets seen once 5.6, seen 32 times 16.6
+```
+
+More capacity means more memorisation, at the same number of copies. The smallest model (4,311 parameters) barely holds even the 32-copy secrets (14.5 bits, short of the 16.6 maximum), while the largest ones place them at rank 1 and begin to retain secrets seen only once or twice (5.6 bits on average at one copy; with three canaries per count this is a trend, not a measurement). This is the toy version of the finding that memorisation grows with model size, with duplication, and with prompt length: large production models memorise a measurable share of their training text ([Carlini et al. 2023](#references)).
+
+Finally, the link to data cleaning. If the training text is deduplicated first ([12.8](../../12-llms/08-pretraining-and-scaling-laws/README.md) shows how), every canary appears once, whatever its original count.
+
+```python
+deduped = "\n".join(dict.fromkeys(text.split("\n"))) + "\n"
+m = train_model(deduped, hidden=64, epochs=20)
+heavy = [c for c in canaries if c["count"] == 32]
+print("lines:", len(text.split("\n")) - 1, "->", len(deduped.split("\n")) - 1)
+print("exposure of the 32-copy canaries, original corpus:", round(statistics.mean(exposure(model, c)[0] for c in heavy), 1))
+print("exposure of the same canaries after deduplication:", round(statistics.mean(exposure(m, c)[0] for c in heavy), 1))
+```
+
+```text
+lines: 789 -> 619
+exposure of the 32-copy canaries, original corpus: 16.6
+exposure of the same canaries after deduplication: 3.0
+```
+
+Deduplication takes the 32-copy secrets from 16.6 bits to 3.0, about the level of a secret that appeared once (the drop from 789 to 619 lines also includes background lines that happened to repeat). It is the cheapest defence against extraction, and it also reduces verbatim regurgitation of text that is not secret but is protected, such as licensed code or a book passage that is quoted all over the web. It is not a guarantee: a secret that appears once can still be memorised by a large model, as the sweep shows. Only differential privacy (Steps 4 and 5) bounds what any single record can change.
+
+Two more points that the toy hides. Real attacks need no prefix: [Nasr et al. (2023)](#references) asked a production chat model to repeat one word forever, and after many repetitions it "diverged" from the task and emitted training text, including personal contact details, at a rate high enough to recover megabytes of it for a few hundred dollars. And alignment tuning hides memorisation rather than removing it: the model refuses the plain request, and a different prompt gets the text out. Treat anything personal that went into training (names, addresses, keys in code repositories) as extractable, filter it out before training, and test for it the way we did here: plant canaries, then measure exposure.
+
 ## Use it
 
 Per-example gradients are the expensive part of DP-SGD. In PyTorch they are computed in one call with `torch.func` (function transforms: `grad` differentiates a function, `vmap` maps it over a batch dimension). Check our closed-form per-example gradient against it, and our AUC against scikit-learn:
@@ -314,6 +396,7 @@ The gradients agree to rounding error and the AUCs are identical (this model, tr
 - **Skipping clipping or clipping the averaged gradient.** The noise is calibrated to the sensitivity C of each example's contribution. If you clip the batch gradient instead of each per-example gradient, one example can still move the sum by a lot and the guarantee is void.
 - **Accounting with the wrong sampling.** The accountant assumes Poisson sampling at rate q. Shuffling and cutting fixed-size batches is a different mechanism, so the ε you compute does not describe it.
 - **Tuning on private data for free.** Choosing σ, C or the learning rate by looking at test results on the same data spends privacy that no accountant counts. Use public data for tuning or account for the search.
+- **Judging memorisation by test loss or accuracy.** A model can look well-fitted and still emit a secret that appeared a few times in training. Measure with planted canaries (exposure) or extraction attempts, and deduplicate and filter personal data before training.
 - **Assuming "federated" means "private".** Raw data stay on the device, but updates reveal information. Privacy comes from secure aggregation and DP on top, not from the architecture.
 - **Averaging when clients differ wildly.** FedAvg with skewed clients can stall or oscillate. Check the per-client label distributions before blaming the learning rate.
 
@@ -324,6 +407,7 @@ The gradients agree to rounding error and the AUCs are identical (this model, tr
 - DP-SGD = per-example clipping to norm C, sum, Gaussian noise σC, Poisson sampling, and an accountant (RDP) to turn steps into (ε, δ).
 - Privacy costs accuracy, and costs more on small datasets. ε bounds attacker advantage by tanh(ε/2) in the worst case; measured attacks are weaker than that.
 - Federated averaging replaces data sharing with weight sharing; it trades communication for local computation, suffers under non-IID data, and needs secure aggregation and DP to be private.
+- Language models memorise rare training text, and more so with more copies, more parameters and longer prompts. Carlini's exposure (log2 of the number of candidates minus log2 of the secret's rank) measures it with planted canaries; deduplication and filtering reduce it, differential privacy bounds it.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -350,3 +434,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Zhao, Y., et al. (2018). Federated learning with non-IID data. https://arxiv.org/abs/1806.00582
 - Li, T., Sahu, A. K., Zaheer, M., Sanjabi, M., Talwalkar, A., Smith, V. (2020). Federated optimization in heterogeneous networks. MLSys 2020. https://arxiv.org/abs/1812.06127
 - Kairouz, P., et al. (2021). Advances and open problems in federated learning. Foundations and Trends in Machine Learning 14(1-2), 1-210.
+- Carlini, N., Liu, C., Erlingsson, U., Kos, J., Song, D. (2019). The Secret Sharer: evaluating and testing unintended memorization in neural networks. USENIX Security 2019. https://arxiv.org/abs/1802.08232
+- Carlini, N., Ippolito, D., Jagielski, M., Lee, K., Tramer, F., Zhang, C. (2023). Quantifying memorization across neural language models. ICLR 2023. https://arxiv.org/abs/2202.07646
+- Nasr, M., et al. (2023). Scalable extraction of training data from (production) language models. https://arxiv.org/abs/2311.17035

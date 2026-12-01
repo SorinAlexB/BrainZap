@@ -230,6 +230,101 @@ for ex in [Example("reverse", "abcdef", "fedcba"), Example("upper", "gaffe", "GA
 
 The model writes an answer and then emits `<eos>`, which `respond` uses to stop: the SFT model has learned both the task and the format. On our machine it prints `'fedcba'`, `'GAFFE'` and `'h'`, all correct; an occasional wrong letter is normal for a model this small.
 
+### Step 6: where hallucination comes from
+
+A hallucination is a fluent answer that is not supported by the facts. Instruction tuning can make it worse, and the mechanism is easy to build. Suppose pretraining taught the model some facts (set A) and not others (set B). If SFT then trains the model to answer questions about B correctly, the model cannot be answering from knowledge it lacks. What it can learn is the *behaviour*: always answer, with a confident letter, whatever the name. On a question outside everything (set C) that behaviour gives a confident wrong answer. Gekhman et al. (2024) measured this effect in large models: fine-tuning on examples with answers the model did not already know made it hallucinate more.
+
+The fact world is in [`src/hallucination_sft.py`](src/hallucination_sft.py): 40 random four-letter names for each of A, B and C, each with one true answer letter. The base model reads statements ("fact abcd is e") about A only. We then SFT two copies in the Q&A format of Step 1. One recipe *forces* answers: A and B are answered with their true letters. The other *abstains*: A is answered truthfully and B with "idk".
+
+```python
+import copy
+from hallucination_sft import (make_fact_world, outcome_rates, sft, sft_set, snowball_rates,
+                               train_base, two_step_set)
+
+world = make_fact_world(40, seed=0)
+base = train_base(tok, world, steps=600)
+for recipe in ("force", "abstain"):
+    m = sft(copy.deepcopy(base), tok, sft_set(world, recipe), steps=300)
+    for label, facts in [("A (known)", world.known), ("B (unknown)", world.unknown), ("C (held out)", world.held_out)]:
+        r = outcome_rates(m, tok, facts)
+        print(f"{recipe:<8} {label:<13} correct {r['correct']:.2f}  idk {r['idk']:.2f}  confident wrong {r['confident_wrong']:.2f}")
+```
+
+```text
+force    A (known)     correct 1.00  idk 0.00  confident wrong 0.00
+force    B (unknown)   correct 1.00  idk 0.00  confident wrong 0.00
+force    C (held out)  correct 0.25  idk 0.00  confident wrong 0.75
+abstain  A (known)     correct 1.00  idk 0.00  confident wrong 0.00
+abstain  B (unknown)   correct 0.00  idk 1.00  confident wrong 0.00
+abstain  C (held out)  correct 0.05  idk 0.55  confident wrong 0.40
+```
+
+Both recipes reach perfect scores on the facts they were trained on. On the held-out facts C, the forcing recipe never says "idk" and is confidently wrong on three questions out of four (a blind guess among eight letters is wrong 7 times in 8; this run happened to get a quarter right). The abstaining recipe is still wrong on a good share of C, because a model this small only partly separates "a name I have read" from "a name I have not", but it says "idk" on more than half of them. The direction is the point: training on answers the model cannot ground teaches answering, and teaching it to decline on unknowns is what the data has to contain. The practical rule for SFT data is to build it from questions the base model can already answer, and to add "I don't know" examples for those it cannot.
+
+A second mechanism explains why one wrong claim spreads. A language model conditions every token on all previous ones, including its own. Once a wrong token is in the context, the most likely continuation is the one that is consistent with it. Zhang et al. (2023) call this *snowballing*: the model commits to an early error and then defends it. To see it in the toy, let each answer have two tokens: the true letter and then a code letter that is a fixed function of the first (a shift by 3 in a to h). Train on the known and unknown facts, then force a wrong first token and look at the second.
+
+```python
+m2 = sft(copy.deepcopy(base), tok, two_step_set({**world.known, **world.unknown}), steps=300)
+for k, v in snowball_rates(m2, tok, world.known).items():
+    print(f"{k:<34}{v:.2f}")
+```
+
+```text
+second_correct_clean              1.00
+second_follows_wrong_prefix       1.00
+second_correct_after_injection    0.00
+```
+
+With the true first token the second one is always right. With a wrong first token injected, the second token is *never* the right one for the real fact, and always the one that is consistent with the injected letter: the error is not corrected, it is built upon. Real models are not this clean, but this is the mechanism proposed for why a long answer that starts with a wrong claim tends to keep going wrong; a model that can say "wait" or check a source before committing is less exposed ([12.16](../16-reasoning-models/README.md), [13.4](../../13-llm-and-agent-engineering/04-retrieval-augmented-generation/README.md)). The two ideas fit together: the first experiment shows the model learning to answer without knowing, the second shows what happens to the text after a wrong answer is already written.
+
+### Step 7: prompt-loss weights and format pitfalls
+
+Step 4 compared two extremes: no loss on the prompt, and full loss on it. Between them sits a weight w on the prompt tokens. [`src/prompt_weight_sft.py`](src/prompt_weight_sft.py) generalises the mask: the loss is `sum(w_i * ce_i) / sum(w_i)`, where w_i is w for a prompt target, 1 for a response target and 0 for padding. At w = 0 this is exactly the masked loss of Step 3, and at w = 1 the plain loss over all real tokens. Some SFT libraries expose this as a "prompt loss weight", on the argument that a little loss on the prompt keeps the model from forgetting how to read it. Train three models (the w = 0 and w = 1 rows reproduce Step 4 up to a point of accuracy, because the padding labels differ) and score the same 200 test prompts, once with the training template and once with the final space of the template removed.
+
+```python
+from prompt_weight_sft import (exact_match_with_template, template_no_trailing_space, train_weighted)
+from sft import format_prompt
+
+for w in (0.0, 0.1, 1.0):
+    torch.manual_seed(0)
+    m = TinyGPT(GPTConfig(vocab_size=tok.vocab_size, block_size=48))
+    train_weighted(m, tok, train, prompt_weight=w, steps=400)
+    same = exact_match_with_template(m, tok, test, format_prompt)
+    off = exact_match_with_template(m, tok, test, template_no_trailing_space)
+    print(f"prompt weight {w:<4} exact match {same:.3f}   with a template that lost its trailing space {off:.3f}")
+```
+
+```text
+prompt weight 0.0  exact match 0.865   with a template that lost its trailing space 0.235
+prompt weight 0.1  exact match 0.860   with a template that lost its trailing space 0.000
+prompt weight 1.0  exact match 0.565   with a template that lost its trailing space 0.000
+```
+
+Two findings. First, a weight of 0.1 costs nothing here but buys nothing either: with random letters in the prompt there is no useful signal in it, and a weight of 1 spends most of the gradient on it and drops accuracy by a third. Whether a small weight helps depends on the data; check with a dev set rather than assuming. Second, the one-character change in the template is a disaster: the model was never trained on what follows `output:` without a space, because the space belonged to the masked prompt. The score collapses to near zero for models trained with a non-zero prompt weight, and to a quarter for the masked model. The rule is to build training prompts and inference prompts with the same function, down to whitespace, and to test the exact string your serving code sends. Token boundaries make this worse for real tokenizers: " is" and "is" are different tokens.
+
+One more format step turns a few-shot prompt into a finetuning dataset. A prompt with k worked examples teaches the format in context at the price of those tokens on every request. After finetuning on the examples, the model needs only the query:
+
+```python
+from prompt_weight_sft import few_shot_prompt, prompt_tokens
+from sft import Example
+
+query = Example("sort", "hgfedc", "cdefgh")
+shots = train[:4]
+for k in (0, 2, 4):
+    print(f"{k} shots: {prompt_tokens(tok, few_shot_prompt(shots[:k], query)):>4} prompt tokens per request")
+print("tokens saved over 1,000 requests with 4 shots:",
+      1000 * (prompt_tokens(tok, few_shot_prompt(shots, query)) - prompt_tokens(tok, few_shot_prompt([], query))))
+```
+
+```text
+0 shots:   33 prompt tokens per request
+2 shots:  107 prompt tokens per request
+4 shots:  186 prompt tokens per request
+tokens saved over 1,000 requests with 4 shots: 153000
+```
+
+The finetuned model's prompt is the zero-shot one. The saving is largest for long prompts and high traffic, and the price is a finetuning run, plus the need to redo it when the format changes ([13.1](../../13-llm-and-agent-engineering/01-prompting/README.md) covers the few-shot side).
+
 ## Use it
 
 Hugging Face's TRL library wraps the same recipe in `SFTTrainer`: it applies the template, pads, and masks everything but the response with −100 (as of TRL 0.2x in 2025, `completion_only_loss` for prompt-completion data and `assistant_only_loss` for conversations; the option names have changed between versions). The core is exactly the loss we wrote. Here is our masked loss reproduced with nothing but PyTorch's built-in `reduction="sum"` and our own count, checked on the real batch:
@@ -293,3 +388,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Hugging Face. TRL `SFTTrainer` documentation. https://huggingface.co/docs/trl/sft_trainer
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Sections 7.3 and 7.4 (batching with a custom collate function, padding with the end-of-text token, masking the padded targets, truncation to an allowed maximum length).
 - PyTorch documentation: `torch.utils.data.DataLoader`, the `collate_fn` argument. https://pytorch.org/docs/stable/data.html
+- Gekhman, Z., Yona, G., Aharoni, R., et al. (2024). Does fine-tuning LLMs on new knowledge encourage hallucinations? *EMNLP 2024*. https://arxiv.org/abs/2405.05904
+- Zhang, M., Press, O., Merrill, W., Liu, A., Smith, N. A. (2023). How language model hallucinations can snowball. https://arxiv.org/abs/2305.13534
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 2 (hallucination), chapter 7 (finetuning hyperparameters), chapter 8 (formatting data).

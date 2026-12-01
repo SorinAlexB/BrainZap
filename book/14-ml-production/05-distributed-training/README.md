@@ -441,6 +441,71 @@ no checkpointing: 5,259,264  best k by the model: 32
 
 The model (kept inputs plus one recomputed segment) reproduces the measured peak to the byte. One block saves ten times the memory of its input, so the optimum is near √(64 · 10) ≈ 25 segments, and 32 is the best of the values tried: 426 KB against 5.26 MB without checkpointing, a twelvefold saving. With a single segment checkpointing saves nothing (the whole stack is recomputed at once, and the input is kept as well), and with 64 segments the kept inputs dominate. The saved-tensor counts after the forward pass above (96 against 4) show the same thing from the other side. In real frameworks you wrap each Transformer block (as `torch.utils.checkpoint.checkpoint(block, x, use_reentrant=False)`), which is the k = n choice with a large u, and trade about a third more compute for the memory that lets a larger batch or longer sequence fit.
 
+### Step 8: parallelism for serving, and for sequences too long for one device
+
+Everything so far split *training*. Two more splits matter when you serve a model.
+
+**Replicas.** The simplest way to serve more users is to run more copies of the model behind one queue. A replica needs no communication with the others, so capacity grows linearly with their number. A single request is no faster, though: it is served by one replica, and its latency has a floor at the service time. What more replicas buy is less waiting. [`src/sequence_parallel.py`](src/sequence_parallel.py) simulates 1 to 16 replicas with an average service time of 0.5 s (exponential, so some requests are slow), each fed at 60 percent of its capacity, and puts next to it what tensor parallelism does to one request: the parallel 95 percent of the work shrinks with the degree, the serial part does not, and each extra rank adds 20 ms of communication.
+
+```python
+from sequence_parallel import simulate_replicas, tensor_parallel_latency
+
+print(f"{'replicas':>8} {'capacity req/s':>15} {'throughput':>11} {'median latency':>15} {'p95 latency':>12}")
+for n in (1, 2, 4, 8, 16):
+    r = simulate_replicas(n, rate_per_s=0.6 * n / 0.5, service_s=0.5)
+    print(f"{n:>8} {r['capacity']:>15.1f} {r['throughput']:>11.2f} {r['p50']:>14.2f}s {r['p95']:>11.2f}s")
+print()
+print("one 0.5 s request split over t devices (tensor parallel):")
+print("  " + "   ".join(f"t={t}: {tensor_parallel_latency(0.5, t):.3f} s" for t in (1, 2, 4, 8, 16)))
+```
+
+Expected output:
+
+```text
+replicas  capacity req/s  throughput  median latency  p95 latency
+       1             2.0        1.21           0.90s        3.87s
+       2             4.0        2.42           0.59s        2.25s
+       4             8.0        4.83           0.45s        1.68s
+       8            16.0        9.65           0.38s        1.53s
+      16            32.0       19.24           0.35s        1.50s
+
+one 0.5 s request split over t devices (tensor parallel):
+  t=1: 0.500 s   t=2: 0.283 s   t=4: 0.204 s   t=8: 0.224 s   t=16: 0.355 s
+```
+
+Capacity and throughput scale with the number of replicas. Latency improves from 0.9 s to a floor near 0.35 s, the median of the service time itself, as queueing disappears; more replicas cannot go below it. Splitting a request across devices does lower its latency, from 0.5 s to a best of about 0.20 s at four devices, and then gets worse as communication outgrows the saving: that is Amdahl's law with a communication term. Replicas answer "how many users", tensor parallelism "how fast for one user", and large models need the second just to fit in memory, so real deployments use both: tensor-parallel groups as the replicas.
+
+**Context (sequence) parallelism.** For very long prompts the attention scores for one layer are n × n and the keys and values grow with n, so a single device runs out of memory before it runs out of patience. The sequence itself can be split: each device holds a chunk of the queries and one chunk of the keys and values, and the key-value chunks travel around a ring so that every query chunk meets every key chunk ([Liu et al. 2023](#references), "ring attention"). Nothing needs the whole n × n matrix: each meeting produces a partial result, and the partial results are combined with the online-softmax rule of [12.10](../../12-llms/10-long-context/README.md) (Step 8): keep, for each query row, the running maximum m, the sum l of exp(s − m) and the unnormalised output o, and when two partial results are merged rescale each to the larger maximum. The merge is exact, and it does not matter in which order the chunks arrive.
+
+```python
+import torch
+from sequence_parallel import attention_reference, ring_attention
+
+torch.manual_seed(0)
+q, k, v = (torch.randn(2, 4, 96, 16, dtype=torch.float64) * 3 for _ in range(3))      # large scores on purpose
+print(f"{'devices':>7} {'causal':>7} {'max |ring - full|':>18} {'score piece':>12} {'full matrix':>12} {'KV chunks sent':>15} {'chunk pairs computed':>21}")
+for causal in (False, True):
+    ref = attention_reference(q, k, v, causal)
+    for devices in (2, 3, 4):
+        out, st = ring_attention(q, k, v, devices, causal)
+        print(f"{devices:>7} {causal!s:>7} {(out - ref).abs().max().item():>18.1e} {st['largest_score_piece']:>12,} {st['full_scores']:>12,} "
+              f"{st['kv_chunks_sent_per_device']:>15d} {st['chunk_pairs_computed']:>12d} of {st['chunk_pairs_total']}")
+```
+
+Expected output:
+
+```text
+devices  causal  max |ring - full|  score piece  full matrix  KV chunks sent  chunk pairs computed
+      2   False            1.8e-14        2,304        9,216               1            4 of 4
+      3   False            1.2e-14        1,024        9,216               2            9 of 9
+      4   False            1.2e-14          576        9,216               3           16 of 16
+      2    True            8.0e-15        2,304        9,216               1            3 of 4
+      3    True            7.1e-15        1,024        9,216               2            6 of 9
+      4    True            8.9e-15          576        9,216               3           10 of 16
+```
+
+The result equals full attention to rounding error for every device count and for both masks. Each device holds a score piece 1/D² of the full matrix at a time and sends D − 1 key-value chunks. With a causal mask the chunks from the future are skipped: roughly half of the chunk pairs need no computation, but they still have to be passed along the ring for the devices after them, so the saving is in arithmetic, not in communication. In practice the transfer of the next chunk is overlapped with the computation on the current one, so a fast enough interconnect hides it, and the cost is the one all-reduce-style methods have: it needs the bandwidth.
+
 ## Use it
 
 PyTorch's `torch.distributed` provides the real all-reduce. The gloo backend runs on CPU, so we can launch 4 processes on this machine, have each hold a different vector, call `dist.all_reduce`, and compare with our simulated ring. The helper spawns the processes and takes a few seconds.
@@ -502,6 +567,7 @@ Note the effective batch size: 16 per rank times the world size. Scaling the lea
 
 ## Common mistakes
 
+- **Expecting replicas to lower latency.** Replicas raise capacity and cut queueing; one request still takes the full service time. To make one request faster, split the model (tensor parallelism), accepting the communication.
 - **Averaging gradients of unequal shards without weights.** The last shard is often smaller. Weight by shard size, or drop the remainder.
 - **Expecting the same result as a single GPU with the same per-GPU batch size.** The global batch is K times larger, so the number of updates per epoch falls K-fold; scale the learning rate and warm up, and re-tune.
 - **Using per-shard BatchNorm statistics and assuming equivalence.** Use synchronised BatchNorm or a per-example normalisation.
@@ -518,6 +584,7 @@ Note the effective batch size: 16 per rank times the world size. Scaling the lea
 - Tensor parallelism splits the first MLP matrix by columns and the second by rows, so a block needs a single all-reduce of its output; it needs fast links.
 - Activation checkpointing keeps only segment inputs and recomputes the rest in backward: identical gradients, one extra forward pass (about 4/3 of the compute), and memory k + n/k in units of a layer, smallest at k = √n.
 - Large runs combine all of these (3D parallelism); every technique has a communication cost you can compute before you buy the GPUs.
+- Serving: replicas scale capacity linearly and cut queueing but leave a floor on latency; tensor parallelism lowers one request's latency until communication wins. Long sequences can be split across devices: ring attention merges per-chunk partial results with the online-softmax rule and equals full attention exactly.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -535,3 +602,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Chen, T., Xu, B., Zhang, C., Guestrin, C. (2016). Training deep nets with sublinear memory cost. https://arxiv.org/abs/1604.06174
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 12, "GPU RAM Requirements: Inference Versus Training" and Chapter 17, "Speeding Up Transformers" (overview, activation checkpointing).
 - Huyen, C. (2025). *AI Engineering*, O'Reilly (training and serving at scale).
+- Liu, H., Zaharia, M., Abbeel, P. (2023). Ring Attention with Blockwise Transformers for Near-Infinite Context. https://arxiv.org/abs/2310.01889

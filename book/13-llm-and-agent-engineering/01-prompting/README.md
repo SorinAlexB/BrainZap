@@ -368,6 +368,68 @@ settings kept per link: {'extract': (40, 0.0), 'classify': (20, 0.0), 'urgency':
 
 The long prompt carried out two of its three tasks: the reply is missing in all 60 cases, and nothing in the output says a task was dropped (the call log shows 3 asked and 2 done). Splitting the work into links fixes that, and each link can have its own settings, such as a tight `max_tokens` and temperature 0 for extraction against a higher temperature for the drafting link. The chain keeps all intermediate outputs, which is what lets you see where a failure started. But a chain is no better than its weakest link: 13 of 60 order numbers were mis-copied at extraction, so the chain's reply named the wrong order in 13 cases (47 of 60). The validation link caught each of those 13 (the extracted number did not occur in the note), retried with a stricter instruction and restored all 60. The costs are real: the chain makes four to five calls per note against one, and each call can fail. Chain when a task has separable stages, when each stage has a check, or when one long prompt is observed to drop instructions; keep one prompt when the task is simple and the single reply scores well on your dev set.
 
+### Step 10: let a program search the prompt, and version what you keep
+
+Hand-tuning a prompt is a search, and a search can be automated. [`src/prompt_tools.py`](src/prompt_tools.py) defines a small space (five paraphrases of the instruction, four rotations of the label order, and eight worked examples that can each be in or out) and a greedy hill-climb: score every one-change neighbour on the dev set, move to the best, stop when nothing improves or the budget of model calls runs out. Real prompt-optimisation tools do the same with a language model proposing the edits. The cost to watch is the call count: every candidate is a full pass over the dev set.
+
+```python
+from prompting import FakeTriageModel
+from prompt_tools import EXTRA_EXAMPLES, PromptConfig, build_messages, hill_climb
+
+pool = EXAMPLES + EXTRA_EXAMPLES
+start = PromptConfig(examples=(0, 1, 2, 3))
+search_model = FakeTriageModel()
+res = hill_climb(search_model, DEV, pool, budget_calls=5000, start=start)
+print("dev accuracy along the search:", res.history)
+print(f"model calls used: {res.model_calls}, steps taken: {res.steps}")
+print("chosen prompt:", res.best)
+test_start = evaluate(lambda t: build_messages(start, t, pool), search_model, TEST).accuracy
+test_best = evaluate(lambda t: build_messages(res.best, t, pool), search_model, TEST).accuracy
+print(f"dev: {res.start_dev_accuracy:.2f} -> {res.dev_accuracy:.2f}   test (scored once): {test_start:.3f} -> {test_best:.3f}")
+small = hill_climb(FakeTriageModel(), DEV, pool, budget_calls=300, start=start)
+print(f"with a budget of 300 calls: {small.model_calls} used, dev {small.dev_accuracy:.2f}")
+```
+
+Expected output:
+
+```text
+dev accuracy along the search: [0.6, 0.7, 0.75]
+model calls used: 920, steps taken: 2
+chosen prompt: PromptConfig(paraphrase=0, rotation=2, examples=(0, 1, 2, 3, 4))
+dev: 0.60 -> 0.75   test (scored once): 0.725 -> 0.675
+with a budget of 300 calls: 20 used, dev 0.60
+```
+
+The search buys 15 points on the 20 dev tickets and costs hundreds of model calls, but on the 40 test tickets the chosen prompt is worse than where it started. With 20 items one ticket is 5 points, and a search that tries dozens of variants will find some that fit the dev set by chance: the winner's dev score is an optimistic number, in the same way that the best of many models on a validation set is. The remedies are the ones from earlier steps: more dev items, a separate test set scored once, and a count of how many variants were tried. A tight call budget stops the search early, which is a form of regularisation.
+
+Once a prompt is kept it needs a name and a version. [`PromptTemplate`](src/prompt_tools.py) holds the text, the model it was written for, the output schema and a creation date, and its version is a short hash of the parts that change behaviour, so it cannot drift from the text. A `PromptCatalogue` stores versions and looks them up, which is what makes "which prompt produced this answer" answerable ([13.18](../18-ai-application-architecture-and-observability/README.md) logs the same hash with every request).
+
+```python
+from prompt_tools import PromptCatalogue, PromptTemplate
+
+cat = PromptCatalogue()
+v1 = PromptTemplate("triage", "Classify the ticket: {ticket}. Reply with only the label.", "fake-triage-1", "label", "2026-01-10")
+v2 = PromptTemplate("triage", "Classify the ticket: {ticket}. Reply with only the label, in lower case.", "fake-triage-1", "label", "2026-01-12")
+same_text_new_date = PromptTemplate("triage", v1.text, "fake-triage-1", "label", "2026-02-01")
+print("versions:", cat.register(v1), cat.register(v2), cat.register(same_text_new_date))
+print("catalogue holds:", cat.versions("triage"))
+print("latest:", cat.get("triage").text)
+print("pinned to the first:", cat.get("triage", v1.version).text)
+print(cat.get("triage").render(ticket="I forgot my password."))
+```
+
+Expected output:
+
+```text
+versions: 0aedc399 f6a6edef 0aedc399
+catalogue holds: ['0aedc399', 'f6a6edef']
+latest: Classify the ticket: {ticket}. Reply with only the label, in lower case.
+pinned to the first: Classify the ticket: {ticket}. Reply with only the label.
+Classify the ticket: I forgot my password.. Reply with only the label, in lower case.
+```
+
+Changing the wording gives a new version; changing only the creation date does not, because the date does not affect behaviour. Pin the version in production code and bump it deliberately, so an edit to a prompt is as visible as an edit to code, and tie each evaluation result to the version it measured.
+
 ## Use it
 
 The statistics are standard. statsmodels has both and agrees with our versions:
@@ -431,6 +493,8 @@ The principles from this chapter, as a checklist:
 - **Tuning on the test set.** Each look at failures and each edit fits the prompt to those items. Keep dev and test separate, as for any model.
 - **Counting unparseable replies as missing instead of wrong.** That inflates accuracy. Report parse rate and treat a parse failure as an error.
 - **Reading only the accuracy.** The zero-shot errors were all "billing": a position bias. Always print the confusion between gold and predicted labels.
+- **Trusting the dev score of a searched prompt.** A search that tries many variants on 20 items will fit the noise. Count the variants, hold out a test set, and expect the test number to be lower.
+- **Prompts that live in strings nobody versions.** Without a name, a version and the model they target, you cannot say which prompt produced a result or roll one back.
 - **Changing several things at once.** If you add examples and reword the instructions together and accuracy moves, you do not know which change did it, or whether it was noise from the rewording.
 
 ## Summary
@@ -440,6 +504,7 @@ The principles from this chapter, as a checklist:
 - Accuracy from n items has standard error √(p(1−p)/n); use a Wilson interval for small n.
 - Compare two prompts on the same items with McNemar's test, which uses only the items where they disagree.
 - Wording and example order alone move accuracy. Treat a gain smaller than that spread as noise.
+- A prompt can be searched automatically, but every candidate costs a full dev pass and the winner is fitted to the dev set; version each kept prompt by a hash of its text, model and schema.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

@@ -40,6 +40,14 @@ quiz:
     choices: ["The second document trains on its own tokens twice", "The loss at the end-of-text token becomes undefined", "The second document attends to the first and sees a false position offset", "The first document can attend to tokens of the second"]
     answer: 2
     why: "A causal mask only hides the future, so the second document still sees the first, and its first token sits at a position greater than 0 even though a real prompt starts at 0. The first document cannot see the second under any causal mask, and the loss stays defined."
+  - q: "You tuned the learning rate on a width-32 network, then widen to 256 under standard parametrisation with Adam. What typically happens?"
+    choices: ["The best rate stays the same, because width does not change the loss surface", "The best rate drifts lower, so the old value can become unstable", "The best rate grows with width, because bigger nets need bigger steps", "Learning rate stops mattering once the net is wide enough"]
+    answer: 1
+    why: "Under SP each hidden unit sums more inputs as width grows, so a fixed rate produces larger activation changes. muP rescales the hidden-layer rate and the output so the best rate stays put, which is what lets labs tune small and train large."
+  - q: "Public text is estimated at 3e14 tokens. About how many parameters can a compute-optimal model (20 tokens per parameter) have if each token is seen once?"
+    choices: ["About 1.5e13", "About 6e15", "About 3e14", "About 1.5e11"]
+    answer: 0
+    why: "N = D / 20 = 3e14 / 20 = 1.5e13. The estimate itself is uncertain by an order of magnitude, and repeating data or training past 20 tokens per parameter changes the figure."
 cards:
   - front: "Training compute rule"
     back: "C ~ 6 N D FLOPs: 2N per token forward plus 4N backward, N weights in matrix multiplies, D training tokens."
@@ -61,3 +69,7 @@ cards:
     back: "Concatenate documents with an end-of-text token and cut into fixed blocks, so no padding is computed."
   - front: "Packing without cross-contamination"
     back: "Use a block-diagonal causal mask (same document AND j <= i) and position ids that restart at 0 after each end-of-text token."
+  - front: "Hyperparameter transfer (muP)"
+    back: "A parametrisation (Yang et al. 2022) where the best learning rate does not change with width, so tune a small model and reuse it. For Adam: hidden-layer rate / (width/base), readout zero-init, output times base/width."
+  - front: "Inverse scaling"
+    back: "Tasks where accuracy falls as models grow (McKenzie et al. 2023), mostly tasks that reward memorised text or tasks with a strong prior the prompt asks to override."

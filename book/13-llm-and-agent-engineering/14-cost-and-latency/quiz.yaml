@@ -36,6 +36,14 @@ quiz:
     choices: ["The tokenizer licence", "GPU rental or purchase, plus the work of serving and monitoring the model", "The cost of the model weights in the model card", "Nothing: open weights remove all serving costs"]
     answer: 1
     why: "Open weights remove the per-token fee to a provider, not the cost of the hardware that runs them or of the operations around it. Both are fixed costs paid whether or not requests arrive."
+  - q: "A serving team doubles the batch size and throughput rises 40 percent, but fewer users are happy. Which number would have shown the problem?"
+    choices: ["Goodput: requests per second that meet both the TTFT and TPOT objectives", "Mean latency of the cheapest request", "Tokens per second of the whole server", "The number of GPUs used"]
+    answer: 0
+    why: "Throughput counts all requests served; goodput counts only the ones fast enough to count. A bigger batch slows every decode step, so the TPOT objective can be missed by nearly everyone while throughput still rises."
+  - q: "On a shared server, a request with a 30,000-token prompt arrives while many users are streaming answers. What do the streaming users see?"
+    choices: ["Nothing: prefill and decode never interact", "A pause in their tokens while the prefill runs, which raises their TPOT", "A faster first token, since the GPU is warm", "Their requests are moved to another model"]
+    answer: 1
+    why: "Prefill and decode share the worker, and a long prefill occupies it. Disaggregation puts them on different instances, and chunked prefill splits the long prefill into pieces interleaved with decode steps."
 cards:
   - front: "Token cost formula"
     back: "cost = (input · p_in + output · p_out) / 10⁶, plus cache writes and reads at their own multipliers."
@@ -59,3 +67,7 @@ cards:
     back: "Fixed monthly cost of the replica divided by the API price per million tokens, valid while the volume fits the replica's capacity."
   - front: "Memory to serve a model"
     back: "Weights (parameters x bytes per weight: 2 at fp16, 1 at int8, 0.5 at 4-bit) plus a KV cache that grows with context and concurrent requests."
+  - front: "Goodput"
+    back: "Requests per second that meet both the TTFT and TPOT objectives. Throughput rises with batch size; goodput peaks and then falls."
+  - front: "Prefill/decode disaggregation"
+    back: "Separate instances for prefill (compute-bound) and decode (memory-bound), with a KV-cache transfer between them. Removes the decode stall; the prefill:decode ratio has to be tuned to the workload."

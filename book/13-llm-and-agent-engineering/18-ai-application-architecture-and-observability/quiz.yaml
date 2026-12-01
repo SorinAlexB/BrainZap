@@ -1,0 +1,53 @@
+# Self-check for chapter 13.18. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A provider answers with HTTP 429 on one request. What should a gateway do?"
+    choices: ["Return the error to the caller at once", "Wait for an hour and retry on the same provider", "Raise the quota of the key", "Log it and repeat the request on the next provider, so the caller still gets an answer"]
+    answer: 3
+    why: "A 429 is a rate limit, not a verdict on the request. The gateway's job is to hide it: try the next provider, log both attempts and charge the price of the provider that answered."
+  - q: "Output validation fails 30 percent of the time, and you allow three tries. What is the chance that no valid output is produced, and does it depend on whether the retries are sequential or parallel?"
+    choices: ["0.9, and it depends on the policy", "0.027, and it does not depend on the policy", "0.3, and it does not depend on the policy", "0.027 for sequential and 0.3 for parallel"]
+    answer: 1
+    why: "Three independent failures: 0.3 cubed = 0.027, whichever order the attempts are made in. The policy changes latency (parallel is faster) and the number of calls (parallel always makes all three), not the chance that all fail."
+  - q: "When should the application stop retrying and hand over to a human?"
+    choices: ["Never, retries always succeed eventually", "Only when the provider is down", "After a set number of failed outputs, or as soon as the user complains", "Only when the cost budget is exhausted"]
+    answer: 2
+    why: "Retrying cannot help a user who is already unhappy with the answer, and repeated failures mean the output is not coming. A cap on failures and a complaint detector are the standard triggers."
+  - q: "A trace shows request 3.0 s, containing generate 2.0 s, which itself contains a tool call of 0.7 s. Which span has the largest self time?"
+    choices: ["generate, with 1.3 s of its own", "request, because it is the longest", "the tool call, because it is the innermost", "They are equal"]
+    answer: 0
+    why: "Self time is duration minus the children's durations. Generate: 2.0 - 0.7 = 1.3 s. The request root has 3.0 - 2.0 - other children, which is small, and the tool call only 0.7 s."
+  - q: "Your overall format-failure rate is 8 percent. Why break it down by prompt version?"
+    choices: ["Because averages cannot be computed otherwise", "Because logs must be sorted", "Because one version may fail three times as often as another, which the overall rate hides", "Because prompt versions have different costs per token"]
+    answer: 2
+    why: "In the chapter's log version 2 failed 12.9 percent of requests and version 1 3.9 percent while the overall rate was 8.4. A regression in one slice is diluted in the mean."
+  - q: "You correlate each metric with the north-star metric (session length) and find that token counts have a correlation near zero while the format-failure rate has -0.67. How do you use that?"
+    choices: ["Drop token counts from the dashboard", "Treat format failures as a quality metric to alert on, and token counts as cost metrics to watch separately", "Conclude that format failures cause short sessions", "Conclude that the north-star metric is wrong"]
+    answer: 1
+    why: "The metrics have different jobs: format failures move with user outcomes, tokens drive cost and latency. A correlation does not show cause, but it tells you which alerts deserve a page."
+  - q: "How do you find out that someone edited the system prompt last week?"
+    choices: ["Check whether the output lengths changed", "Ask the model to report it", "Run the KS test on the user inputs", "Log a hash or version of the prompt with every request and look for changes in the sequence"]
+    answer: 3
+    why: "A prompt hash is free to log and answers what changed. A distribution test on outputs tells you that something changed, but not whether it was your prompt or an upstream model."
+  - q: "A KS test on a week of output lengths gives p = 1e-4, but the median moved by 1 percent. What do you do?"
+    choices: ["Page the on-call engineer", "Treat it as noise because p-values are unreliable", "Note it, since with many requests tiny shifts are significant; alert only if the shift is also practically large", "Retrain the model"]
+    answer: 2
+    why: "Significance depends on sample size. Pair the test with a minimum effect size (for instance a 5 percent median shift) so that alerts mean something."
+cards:
+  - front: "Gateway"
+    back: "One interface for all model calls: fallback on errors and 429s, per-key quotas, cost accounting, a log of every call."
+  - front: "Sequential vs parallel retries"
+    back: "Sequential adds latency, parallel adds cost (always k calls). P(no valid output) = (1-p)^k for both."
+  - front: "Human hand-off triggers"
+    back: "A cap on failed outputs, or a detected complaint. Retrying will not help an unhappy user."
+  - front: "Self time of a span"
+    back: "Duration minus the durations of its children. The slowest step is the span with the largest self time."
+  - front: "Monitoring vs observability"
+    back: "Monitoring alerts on known quantities; observability emits enough metrics, logs and traces to answer new questions."
+  - front: "MTTD, MTTR, change failure rate"
+    back: "Mean time to detect, mean time to repair, and the share of releases that cause an incident."
+  - front: "North-star metric"
+    back: "The one number that reflects the product's value; check which other metrics move with it to decide what to alert on."
+  - front: "Three kinds of drift"
+    back: "Your own prompt or template edit, an upstream model update, and a change in what users ask. Log a prompt hash; test output distributions."
+  - front: "When to use an orchestration framework"
+    back: "For many branches, loops, long-running steps or approvals. A fixed sequence of calls is just a function."

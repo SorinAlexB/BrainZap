@@ -24,6 +24,14 @@ quiz:
     choices: ["Yes, because prompt tokens carry no gradient anyway", "Yes, it is a proven rule for all datasets", "No, it always hurts", "No, it is a hyperparameter"]
     answer: 3
     why: "It is a common default, but Shi et al. (2024) found loss on instructions can help, especially with short responses. Treat it as a hyperparameter. In this chapter's toy task masking helps because the prompts contain random letters."
+  - q: "SFT data contains correct answers to many questions the base model never learned. What is the most likely effect on questions it also does not know?"
+    choices: ["It answers correctly, since SFT adds the missing facts", "It refuses more often, since it saw unfamiliar facts", "It answers confidently and wrongly more often, having learned to always answer", "Nothing changes, since SFT only teaches format"]
+    answer: 2
+    why: "The model cannot memorise facts from a few examples in a way that generalises, but it can learn the behaviour of always producing an answer. That behaviour transfers to questions it cannot ground."
+  - q: "A model was finetuned with the prompt template ending in 'output: ' (with a space). The serving code sends 'output:' with no space. What is the likely result?"
+    choices: ["No effect, since whitespace is ignored by the model", "Slightly lower accuracy, since one character is lost", "A failure the loss never saw, since the space was a masked prompt token", "A crash, since the token is missing from the vocabulary"]
+    answer: 2
+    why: "The model was never trained on what follows the colon without a space, because that space was part of the prompt and received no loss. Tokenizers do not ignore whitespace, so the mismatch moves the model off the distribution it was tuned on."
 cards:
   - front: "SFT loss"
     back: "Mean negative log-likelihood of the response tokens given the prompt: -(1/N) sum_t log P(r_t | prompt, r_<t)."
@@ -37,3 +45,9 @@ cards:
     back: "The exact text layout (role markers, special tokens) a chat model was fine-tuned with; prompts must use the same one."
   - front: "What labels do padded positions get in SFT?"
     back: "-100 (ignored), so padding adds nothing to the loss."
+  - front: "Why can SFT on unknown facts cause hallucination?"
+    back: "The model learns to always give a confident answer instead of storing the fact, and applies that behaviour to questions it cannot ground. Build SFT sets from what the base model knows, with 'I don't know' for the rest."
+  - front: "Snowballing"
+    back: "A wrong early token conditions what follows: the model continues consistently with its own error instead of correcting it."
+  - front: "Prompt-loss weight"
+    back: "loss = sum(w_i * ce_i) / sum(w_i) with w on prompt targets, 1 on response targets, 0 on padding. w = 0 is the masked loss, w = 1 the plain loss."

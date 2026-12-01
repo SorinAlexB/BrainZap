@@ -28,6 +28,10 @@ quiz:
     choices: ["Raise an exception and end the run", "Guess the arguments and run the tool anyway", "Call the model again with the same transcript", "Send back a format-error observation and retry"]
     answer: 3
     why: "A format error is information the model can use, so say what is wrong and let it try again, within a limit on format errors. Without a limit a model that cannot follow the format would loop; calling again with the same transcript repeats the same mistake."
+  - q: "A model writes a whole plan before any tool runs. Which problems can a validator catch without running a single tool?"
+    choices: ["Whether the tool results will be correct", "Whether the user will be satisfied", "An unknown tool, a missing or mistyped argument, a variable used before it is set, and a loop over too many items", "Whether the model's reasoning is sound"]
+    answer: 2
+    why: "These are properties of the plan's structure, so they can be checked statically. Whether results are right or the reasoning sound depends on the tools and the world and only shows up when the plan runs."
 cards:
   - front: "ReAct"
     back: "A prompting pattern in which the model alternates Thought, Action and Observation until it writes a Final Answer (Yao et al. 2023)."
@@ -45,3 +49,5 @@ cards:
     back: "An exception ends the run; an error message lets the model fix the call or stop gracefully."
   - front: "What does a stopped run return?"
     back: "No answer (None) and a stop reason; the caller must check the reason before using the result."
+  - front: "Plan as a program"
+    back: "A structured plan (call, seq, parallel, if, for_each) with named variables: validate unknown tools, bad arguments, undefined variables, loop bounds and call budgets before running; parallel branches merge in written order."

@@ -40,6 +40,14 @@ quiz:
     choices: ["It lowers the learning rate", "It drops the optimizer state and restarts it", "It moves optimizer state pages to CPU memory and brings them back when needed", "It quantizes the weights to 4 bits"]
     answer: 2
     why: "Paged optimizers use memory the driver can swap between GPU and CPU, so a temporary peak does not crash training. They change where the bytes live, not what is learned."
+  - q: "IA3 adds one learned vector that multiplies the keys. At initialisation, which values keep the pretrained model unchanged?"
+    choices: ["All zeros, like LoRA's B matrix", "All ones", "Random normal values with a small variance", "Whatever the pretrained key norms are"]
+    answer: 1
+    why: "IA3 is a multiplicative change, so the identity is 1. LoRA is an additive change, so its identity is a zero update. Starting random would perturb the model before any training."
+  - q: "With a fixed parameter budget, which LoRA placement did the Step 7 experiment favour?"
+    choices: ["Higher rank on only the query and value matrices", "A lower rank on every linear layer, attention and MLP", "Rank 1 on the output head only", "The same rank everywhere gives no difference"]
+    answer: 1
+    why: "Coverage beat rank here: the same budget spread across attention and MLP reached a lower loss than a higher rank on two matrices. It is one small run, so use it as a default to test, not as a rule."
 cards:
   - front: "LoRA forward pass"
     back: "h = W0 x + (alpha / r) B A x, with W0 frozen, A (r x d_in), B (d_out x r)."
@@ -57,3 +65,9 @@ cards:
     back: "Down-project to r, nonlinearity, up-project (initialised to zero), add to the input: identity at the start, 2dr + d + r parameters, not mergeable."
   - front: "8-bit optimizer"
     back: "Stores Adam's two moving averages in 8 bits with block-wise quantization, about a quarter of the memory of float32 states."
+  - front: "IA3"
+    back: "Learned element-wise scale vectors on keys, values and the MLP hidden activation, initialised to 1; very few parameters, can be folded into the weights."
+  - front: "BitFit"
+    back: "Fine-tune only the bias terms and freeze all weight matrices."
+  - front: "Prompt tuning"
+    back: "Prepend k trainable embedding vectors to the input and freeze the model; the prompt uses k positions of the context."

@@ -45,6 +45,14 @@ quiz:
     answer: 1
     why: "A normal step is 1 (forward) + 2 (backward) = 3 units; recomputing the forward adds 1, so 4/3 of the original."
 
+  - q: "You serve a model on one GPU and add seven identical replicas behind a shared queue. What happens to a single request that arrives when the system is idle?"
+    choices: ["It is served just as fast as before; replicas mainly cut waiting time and raise capacity", "It is served about eight times faster, since eight GPUs work on it", "It is slower, because the replicas must synchronise first", "It is served faster only if the model is also sharded"]
+    answer: 0
+    why: "A replica handles a whole request alone, so an idle system gives the same service time as before. The gain is capacity and shorter queues under load; speeding up one request needs the model itself to be split."
+  - q: "In ring attention, why can the key-value chunks be processed in any order and still give the exact full-attention result?"
+    choices: ["Each device approximates the softmax, and the errors average out", "Every device first receives the full score matrix from a coordinator", "Partial results carry a running maximum, sum and output, and are merged by rescaling to the larger maximum", "The softmax is replaced by a sum that needs no normalisation"]
+    answer: 2
+    why: "Online softmax keeps enough per-row state, the maximum, the exponential sum and the unnormalised output, to combine two partial results exactly, so the order of arrival does not change the answer."
 cards:
   - front: "Why gradient averaging equals large-batch SGD"
     back: "The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average."
@@ -62,3 +70,7 @@ cards:
     back: "First matrix by columns, second by rows: each rank computes GELU(X A_r) B_r; one all-reduce sums the partial outputs."
   - front: "Why BatchNorm breaks data-parallel equivalence"
     back: "Its statistics are computed on the local shard, so outputs depend on the shard; use SyncBatchNorm or a per-example norm."
+  - front: "Replicas versus tensor parallelism for serving"
+    back: "Replicas: capacity grows linearly, queueing falls, but one request keeps the full service time. Tensor parallelism: one request gets faster until communication outweighs the saving."
+  - front: "Ring attention in one line"
+    back: "Split queries and keys/values across devices, pass KV chunks around a ring, merge partial (max, sum, output) states with online softmax; equals full attention exactly and never builds the n x n matrix on one device."

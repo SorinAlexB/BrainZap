@@ -192,3 +192,49 @@ def test_monthly_cost_steps_up_with_replicas():
     cap = host.replica_capacity_m_tokens()
     assert host.monthly_usd(cap * 0.5) == host.monthly_usd(1.0)
     assert host.monthly_usd(cap * 1.01) == pytest.approx(host.monthly_usd(1.0) + host.replica_monthly_usd())
+
+
+# ---- goodput and disaggregation
+
+def test_goodput_counts_only_requests_that_meet_both_objectives():
+    from goodput_serving import goodput
+    results = [(0.5, 0.03), (1.5, 0.03), (0.5, 0.06), (1.0, 0.045), (2.0, 0.1)]       # (ttft, tpot)
+    assert goodput(results, 2.0, slo_ttft=1.0, slo_tpot=0.045) == pytest.approx(2 / 2.0)
+
+
+def test_throughput_rises_with_batch_and_goodput_peaks_then_falls():
+    from goodput_serving import batch_sweep
+    rows = batch_sweep([4, 16, 64, 128])
+    thr = [r["throughput"] for r in rows]
+    gp = [r["goodput"] for r in rows]
+    assert thr == sorted(thr)
+    assert max(gp) > gp[0] and gp[-1] < 0.5 * max(gp) and gp.index(max(gp)) not in (0, len(gp) - 1)
+    assert all(r["goodput"] <= r["throughput"] + 1e-9 for r in rows)
+
+
+def test_pools_remove_the_decode_stall():
+    import numpy as np
+    from goodput_serving import make_workload, simulate_pools, simulate_shared
+    reqs = make_workload(8.0, 60.0, seed=1)
+    shared = [x for k in range(4) for x in simulate_shared(reqs[k::4])]
+    pools = simulate_pools(reqs, 2, 2)
+    assert np.percentile([b for _, b in pools], 95) < 0.8 * np.percentile([b for _, b in shared], 95)
+    assert len(shared) == len(pools) == len(reqs)
+
+
+def test_a_single_long_prefill_stalls_the_decoding_request_on_a_shared_server():
+    from goodput_serving import PREFILL_TOK_PER_S, Request, decode_step_s, simulate_shared
+    short = Request(0.0, 100, 200)
+    long_prompt = Request(0.5, 40_000, 5)
+    (_, tpot_alone), = simulate_shared([short])
+    both = sorted(simulate_shared([short, long_prompt]))
+    assert max(b for _, b in both) > tpot_alone + 0.5 * (40_000 / PREFILL_TOK_PER_S) / 200
+    assert tpot_alone == pytest.approx(decode_step_s(1), rel=0.05)
+
+
+def test_best_split_is_balanced_for_a_balanced_workload():
+    from goodput_serving import best_pool_split, make_workload
+    reqs = make_workload(8.0, 60.0, seed=2)
+    rows = best_pool_split(reqs, 4, 60.0, 1.0, 0.045)
+    best = max(rows, key=lambda r: r["goodput"])
+    assert best["prefill"] == 2 and len(rows) == 3

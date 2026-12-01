@@ -472,6 +472,69 @@ linear attention, trained on 64     positions 0-63: 2.286   64-127: 2.495   128-
 
 Inside the trained range the linear model is clearly worse (2.29 against 1.85 nats per character): a positive-feature average cannot make the sharp, selective lookups that softmax can (Step 7 is the same pressure seen from the other side). Beyond the trained range its loss grows by only 0.3 nats instead of 1.7. This is one seed and one small model; read it as "cheaper and gentler, but less accurate", which matches why production models keep softmax attention (with FlashAttention-style kernels) and use linear or state-space layers only in part of the stack.
 
+### Step 9: a needle-in-a-haystack harness
+
+Claims about a context length ("supports 128k tokens") are tested with a *needle in a haystack*: hide one fact at a chosen depth in filler text of a chosen length, ask for it, and record whether the model finds it, for every depth and length. The harness is model-agnostic; here the "model" is the one-head retrieval reader of Step 7, in [`src/niah_kv.py`](src/niah_kv.py). The context holds n (key, value) pairs of random unit keys; the query is the needle's key; scores are `beta * cosine` and the reader answers with the value that gets the most attention weight. We run two readers on a grid of 5 depths and 4 lengths, 20 seeded trials per cell: a *neutral* reader, and one with a U-shaped position bonus that favours the two ends, as if the model attended most to the start and the end.
+
+```python
+from niah_kv import niah_grid
+
+lengths, depths = [100, 1000, 5000, 20000], [0.0, 0.25, 0.5, 0.75, 1.0]
+for name, bonus in [("neutral reader", 0.0), ("ends-favouring reader", 2.0)]:
+    grid = niah_grid(lengths, depths, beta=7.0, edge_bonus=bonus, trials=20)
+    print(name, "(rows: depth, columns: context length)")
+    print("depth   " + "".join(f"{L:>8,}" for L in lengths))
+    for d, row in zip(depths, grid):
+        print(f"{d:5.2f}   " + "".join(f"{v:8.2f}" for v in row))
+```
+
+```text
+neutral reader (rows: depth, columns: context length)
+depth        100   1,000   5,000  20,000
+ 0.00       1.00    1.00    1.00    0.00
+ 0.25       1.00    1.00    1.00    0.00
+ 0.50       1.00    1.00    1.00    0.00
+ 0.75       1.00    1.00    1.00    0.00
+ 1.00       1.00    1.00    1.00    0.00
+ends-favouring reader (rows: depth, columns: context length)
+depth        100   1,000   5,000  20,000
+ 0.00       1.00    1.00    1.00    1.00
+ 0.25       1.00    1.00    0.50    0.00
+ 0.50       1.00    0.95    0.00    0.00
+ 0.75       1.00    1.00    0.30    0.00
+ 1.00       1.00    1.00    1.00    1.00
+```
+
+The neutral reader's failure depends only on length: the score margin of 7 beats the distractors up to a few thousand keys and fails at 20,000 at every depth, as Step 7's ln n rule predicts (ln 20,000 is about 9.9). The second grid shows what a depth effect looks like: the first and last rows survive because the position bonus lifts those keys, while the middle rows fail first. The two grids have different shapes, which is the harness's job: a single average over cells would hide the difference. Real harnesses insert a sentence into prose and score the model's answer. Needle tests are easy to pass by design (one fact, an exact match), so a good result shows a floor, not general long-context ability; harder variants hide several needles or require combining them.
+
+### Step 10: designing the KV cache smaller
+
+Step 6 showed that the cache grows with context length and dominates memory at long lengths. Besides fewer key-value heads and a sliding window, two layout choices cut it further, and both are one line of arithmetic. In *cross-layer sharing* (Brandon et al. 2024), every group of `s` consecutive layers reuses one layer's keys and values, so only ceil(L / s) layers store a cache. In *local/global interleaving*, used in some open models and in published serving reports, only every g-th layer attends to the whole context and the rest attend to a window of w tokens, so their cache stops growing after w tokens.
+
+```python
+from long_context import kv_cache_bytes
+from niah_kv import kv_cache_interleaved, kv_cache_shared
+
+GiB = 2 ** 30
+L, kv, hd, seq = 80, 8, 128, 131_072  # the Llama 2 70B shape of Step 6
+print(f"baseline                          {kv_cache_bytes(L, kv, hd, seq) / GiB:6.2f} GiB")
+print(f"share every 2 layers              {kv_cache_shared(L, kv, hd, seq, share_every=2) / GiB:6.2f} GiB")
+print(f"share every 4 layers              {kv_cache_shared(L, kv, hd, seq, share_every=4) / GiB:6.2f} GiB")
+for g in (2, 6):
+    c = kv_cache_interleaved(L, kv, hd, seq, window=4096, global_every=g)
+    print(f"1 global layer per {g}, window 4096 {c / GiB:6.2f} GiB   ({c / kv_cache_bytes(L, kv, hd, seq):.1%} of baseline)")
+```
+
+```text
+baseline                           40.00 GiB
+share every 2 layers               20.00 GiB
+share every 4 layers               10.00 GiB
+1 global layer per 2, window 4096  20.62 GiB   (51.6% of baseline)
+1 global layer per 6, window 4096   7.55 GiB   (18.9% of baseline)
+```
+
+Sharing divides the cache by s. Interleaving saves more as the context grows, because the local layers stop growing: at 131,072 tokens with one global layer in six, the cache is about a fifth of the baseline. What you give up differs. Sharing removes the per-layer freedom to look at different things; local layers cannot see beyond w tokens, so a fact outside the window must travel through a global layer. Both change training, not just serving, so they are choices made when a model is designed, unlike the cache quantization of [12.18](../18-inference-optimization/README.md), which can be applied to a trained model.
+
 ## Use it
 
 Hugging Face `transformers` implements RoPE scaling as a configuration option. The names change between versions (as of 2026, check the documentation of your version), so this is a sketch and does not run here:
@@ -549,3 +612,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly.
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning.
 - Brown, T. B. et al. (2020). Language models are few-shot learners. *NeurIPS 2020*. https://arxiv.org/abs/2005.14165
+- Brandon, W., Mishra, M., Nrusimha, A., Panda, R., Ragan-Kelley, J. (2024). Reducing transformer key-value cache size with cross-layer attention. https://arxiv.org/abs/2405.12981
+- Gemma Team (2024). Gemma 2: improving open language models at a practical size. https://arxiv.org/abs/2408.00118 (alternating local and global attention layers)
+- Kamradt, G. (2023). Needle in a haystack: pressure testing LLMs. https://github.com/gkamradt/LLMTest_NeedleInAHaystack
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 2 (context length and context efficiency, redesigning attention).

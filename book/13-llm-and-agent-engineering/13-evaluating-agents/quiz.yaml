@@ -28,6 +28,18 @@ quiz:
     choices: ["0.8", "0.512", "0.4", "0.6"]
     answer: 2
     why: "pass^k = C(c, k)/C(n, k) = C(4, 3)/C(5, 3) = 4/10 = 0.4: the chance that k runs drawn from the n all succeed. The plug-in 0.8^3 = 0.512 treats the observed rate as the true one and is biased. The benchmark score averages this over tasks."
+  - q: "A team's average judge score rose from 3.9 to 4.3 after a prompt edit to the judge, with the model unchanged. How should they read it?"
+    choices: ["The model improved by 0.4 stars", "Nothing can be concluded: the judge version changed, so the two numbers are on different instruments", "The judge is now stronger, so 4.3 is the true score", "The scores are comparable if rounded"]
+    answer: 1
+    why: "A score depends on the judge's model, prompt and scale. Changing the prompt gives a new instrument; re-score a fixed set with both versions, or start a new series."
+  - q: "You judge 2 percent of 100,000 daily requests and 80 percent pass. About how wide is the 95 percent interval around the pass rate?"
+    choices: ["About plus or minus 18 points", "About plus or minus 1.8 points", "Exactly zero, since 2,000 is large", "About plus or minus 0.18 points"]
+    answer: 1
+    why: "Half-width = 1.96 * sqrt(0.8 * 0.2 / 2000), about 0.018. The width depends on the number judged, not on the share of traffic that number represents."
+  - q: "An agent's task success is 77 percent. Why should the report also list failure types and step-level rates?"
+    choices: ["Because success rates cannot be computed otherwise", "Because most failures are recoverable and the quiet ones, such as a wrong answer or a false claim of success, need different fixes than invalid calls", "Because step counts replace the success rate", "Because failure types are required by law"]
+    answer: 1
+    why: "Invalid tool calls and bad arguments usually cost a step and are recovered from the error text; wrong sums and false claims of success leave no invalid step in the log. Each type has its own remedy."
 cards:
   - front: "Token F1 (SQuAD)"
     back: "On normalized tokens: precision = overlap/|pred|, recall = overlap/|ref|, F1 = 2PR/(P+R), max over references."
@@ -45,3 +57,7 @@ cards:
     back: "pass@k: at least one of k attempts succeeds (capability). pass^k: all k succeed (reliability), p^k for independent runs."
   - front: "Regression gate"
     back: "CI check that fails when the paired CI of (new - old) goes below -tolerance, and lists every example that regressed."
+  - front: "Versioned judge"
+    back: "Store (judge model, prompt, scale) with every score and refuse to mix or compare across versions; spot-check a random 1 to 5 percent and read the interval."
+  - front: "Agent failure types"
+    back: "Invalid tool, invalid parameters, wrong parameter value, goal failure, over budget, reflection error (claims success after an error); report step-level rates and cost versus a scripted baseline."

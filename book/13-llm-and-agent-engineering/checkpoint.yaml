@@ -1,7 +1,7 @@
 # Checkpoint for Part 13. Take it from memory after the part. `answer` is the 0-based index.
-# 17 questions: 13 on the Core chapters and 4 on the Deep chapters (marked "(Deep track)").
-# Fast track (you skipped the Deep chapters): 11 or more right out of the 13 non-Deep questions, then go on.
-# Whole part (you read every chapter): 14 or more right out of all 17.
+# 21 questions: 16 on the Core chapters and 5 on the Deep chapters (marked "(Deep track)").
+# Fast track (you skipped the Deep chapters): 14 or more right out of the 16 non-Deep questions, then go on.
+# Whole part (you read every chapter): 17 or more right out of all 21.
 # Fewer: reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "You compare two prompts on the same 100 items, scored right or wrong. Which test uses the right information?"
@@ -56,6 +56,18 @@ quiz:
     choices: ["The accuracy metric is broken", "The change cannot be the cause", "Retrieval recall is enough to track", "Components can pass while the whole fails"]
     answer: 3
     why: "Document-level recall only checks that the right documents appear; chunks that split the needed facts still break the answer. Evaluate the whole application end to end as well as its parts. 13.15."
+  - q: "A feature suggested edits that users accepted 90% of the time over 2,000 trials, and you must decide whether to give it more autonomy. Which number should drive the decision?"
+    choices: ["The lower bound of a confidence interval for the acceptance rate", "The observed acceptance rate, 90 percent, taken as it stands", "The upper bound of a confidence interval for the acceptance rate", "The raw number of trials, whatever the acceptance rate"]
+    answer: 0
+    why: "Autonomy should be promoted on what the data guarantee, so use the lower end of the interval; the point estimate hides the uncertainty. 13.16."
+  - q: "A model scores 85% on a public benchmark, but you suspect its test items leaked into the training data. Which check is most direct?"
+    choices: ["Compare scores on the benchmark with the leaderboard rank of the model", "Re-score on the subset of items that can be shown not to appear in the training data", "Rerun the benchmark at temperature 0 and see whether the score changes", "Add more benchmarks and average them with equal weights"]
+    answer: 1
+    why: "Contamination inflates scores only on leaked items, so the accuracy on a clean subset is the honest figure; a low clean-subset score exposes it. 13.17."
+  - q: "A request's p95 latency is dominated by occasional slow model calls. Which design lowers the tail the most for a small increase in calls?"
+    choices: ["Raising the timeout so slow calls are allowed to complete", "Retrying one call after another only after the first has failed", "Sending a second identical call after a short wait and using whichever answer returns first", "Caching all answers forever so no call is ever repeated"]
+    answer: 2
+    why: "Extra calls in parallel take the fastest of several draws, which cut p95 from 7.1 s to 3.4 s in our example at the price of 3 calls per request instead of 1.4, while a sequential retry only adds time. 13.18."
   - q: "(Deep track) Reciprocal rank fusion with k = 60 combines two retrievers. A document is ranked 1st by one and 3rd by the other. What is its RRF score?"
     choices: ["About 1.33", "About 0.5", "About 0.032", "About 0.016"]
     answer: 2
@@ -72,3 +84,7 @@ quiz:
     choices: ["$0.003", "$0.018", "$0.009", "$0.006"]
     answer: 3
     why: "Input 1,000 * 3 / 1,000,000 = $0.003 and output 200 * 15 / 1,000,000 = $0.003, so $0.006. Output tokens cost more per token, and the totals multiply fast across agent steps. 13.14."
+  - q: "(Deep track) A chat product compares two candidate answers side by side and always shows the newer model on the left. What goes wrong?"
+    choices: ["Position bias is mixed with quality, so the measured win rate drifts from the true one", "Users see two answers and take longer to decide", "Nothing, since the order is the same for every user", "The newer model is judged on fewer conversations"]
+    answer: 0
+    why: "People favour one side, so a fixed side turned a true 50 percent win rate into about 40; randomise the sides and control for length. 13.19."

@@ -28,6 +28,10 @@ quiz:
     choices: ["1", "3", "4", "6"]
     answer: 2
     why: "Each round of calls is one model reply, and the final text answer is one more: r rounds cost r + 1 requests, each resending the growing conversation."
+  - q: "A tool is called by 0 percent of your evaluation tasks, and removing it leaves success unchanged. What should you do?"
+    choices: ["Keep it, because tools are free", "Remove it, since its schema costs prompt tokens and a chance of wrong choices on every request", "Make it the default first tool", "Rename it so that the model uses it more"]
+    answer: 1
+    why: "Both signals agree it is not earning its place. Check that your task set covers rare but important cases first; if it does, delete the tool."
 cards:
   - front: "The three parts of a tool definition the model sees"
     back: "Name, description, and a JSON Schema (type object) for the arguments."
@@ -43,3 +47,5 @@ cards:
     back: "eval runs arbitrary Python the model writes; parse with ast and allow only numbers and arithmetic operators."
   - front: "Idempotent tool execution"
     back: "Running the same call twice has the effect of running it once, e.g. by storing results by call id; it prevents duplicate refunds on retries."
+  - front: "Tool ablation"
+    back: "Remove each tool in turn, rerun the tasks and record the success lost; combine with usage frequency and the transition matrix P(next tool | tool) to decide which tools stay."

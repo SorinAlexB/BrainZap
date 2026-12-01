@@ -62,6 +62,8 @@ Only A and B are trained. Hu et al. initialise A randomly and B = 0. (Implementa
 | Adapters (Houlsby et al. 2019) | small bottleneck MLPs inserted after sublayers | extra layers at every step |
 | Prefix tuning (Li and Liang 2021) | learned key/value vectors prepended at every layer | longer effective context |
 | Prompt tuning (Lester et al. 2021) | learned embeddings prepended to the input | longer input |
+| IA3 (Liu et al. 2022) | learned scale vectors on keys, values and the MLP hidden activation | element-wise multiplies; can be folded into the weights |
+| BitFit (Ben Zaken et al. 2022) | only the existing bias terms | none: same architecture |
 | LoRA (Hu et al. 2022) | low-rank B A added to chosen weight matrices | zero after merging |
 | QLoRA (Dettmers et al. 2023) | LoRA on a 4-bit quantised frozen base | zero extra after merging (into a 16-bit copy) |
 
@@ -249,6 +251,63 @@ extra multiply-adds per token while an adapter set is active: 7680 (0 for a merg
 
 A fresh adapter changes nothing (the loss difference is exactly 0.0), because its up-projection starts at zero. With the same number of trainable parameters (7,996 against 8,192) the adapter reaches 0.63 on fables against 0.57 for LoRA, and both are far below the pretrained 2.23: at this size the two methods do about the same, and a single run of each cannot separate them. The swap table shows the practical appeal. One frozen base carries two task adapters of 7,996 numbers each, about 7 percent of the base; with `fable` active the model is good at lower-case fables (0.63) and poor at Title Case (2.70), with `title` active the reverse holds (2.62 against 0.67), and with no adapter the base is poor at both (2.23 and 3.14). The cost is at inference: the adapter set adds 7,680 multiply-adds per token on top of the roughly 98,000 that the frozen linear layers in the two blocks need, about 8 percent more, and because the GELU between its two projections makes it nonlinear it cannot be folded into the weights. A merged LoRA adds nothing, but then it is a different model from the base and you cannot switch it off without keeping both weight sets.
 
+### Step 7: soft prompts, IA3 and BitFit, and which matrices get LoRA
+
+The table in "Other parameter-efficient methods" names five more methods. Three of them are short enough to build next to LoRA on the same model and task as Step 4; [`src/peft_methods.py`](src/peft_methods.py) holds the code.
+
+- **Prompt tuning.** Add k new embedding vectors in front of the input and train only those; the GPT is frozen. We start them from the embeddings of k random characters. The prompt occupies k of the 64 positions, so each training window is 64 − k characters long.
+- **IA3.** Multiply the keys, the values and the MLP's hidden activation by learned vectors that start at 1. For d = 64 and two layers that is 2 × (64 + 64 + 256) = 768 numbers. A fresh IA3 model is exactly the original.
+- **BitFit.** Train only the parameters that are already biases (including the LayerNorm shifts) and freeze every weight matrix.
+
+All three get 150 steps on the fable domain. Their learning rate is 0.1, ten times LoRA's, because they change a few numbers that have to do all the work. One run of each, one learning rate: treat the ranking as indicative.
+
+```python
+from peft_methods import SoftPromptGPT, add_ia3, apply_bitfit, apply_matrix_lora, matrix_lora_parameter_count
+
+def peft_row(name, model, lr):
+    train_lm(model, fables, steps=150, lr=lr)
+    n = count_parameters(model, trainable_only=True)
+    print(f"{name:<26}{n:>8,}{100 * n / count_parameters(pretrained):>7.2f}%   fable loss {eval_loss(model, fables_val):.2f}")
+
+print(f"{'method':<26}{'trainable':>8}{'share':>8}")
+peft_row("prompt tuning, k = 8", SoftPromptGPT(copy.deepcopy(pretrained), 8), 0.1)
+peft_row("IA3", add_ia3(copy.deepcopy(pretrained)), 0.1)
+peft_row("BitFit", apply_bitfit(copy.deepcopy(pretrained)), 0.1)
+print("pretrained, untouched:", f"{eval_loss(pretrained, fables_val):.2f}")
+```
+
+```text
+method                    trainable   share
+prompt tuning, k = 8           512   0.46%   fable loss 1.90
+IA3                            768   0.68%   fable loss 1.24
+BitFit                       1,534   1.37%   fable loss 1.46
+pretrained, untouched: 2.23
+```
+
+Each improves on the pretrained 2.23. A plausible reading of the order is how much of the network a method can touch: eight prompt vectors only steer what the attention reads, while IA3 rescales paths inside every layer and does better than BitFit with half as many numbers (the toy does not test that explanation). LoRA at rank 4 (8,192 numbers, Step 4) goes further, so for a domain shift this large the extra capacity pays. Compare against the formulas: `ia3_parameter_count(64, 2)` gives 768 and the prompt has 8 × 64 = 512 numbers.
+
+LoRA itself has a design choice that Step 4 hid: which matrices to adapt. With the budget fixed near 8,192 numbers, rank trades against coverage. The fused `qkv` layer is split so that LoRA can be placed on the query and value thirds only (the choice in the original paper), on all attention matrices, on the MLP only, or on everything.
+
+```python
+budget_rows = [("q and v only", "qv", 16), ("all attention", "attention", 10), ("MLP only", "ffn", 6), ("attention + MLP", "all", 4)]
+print(f"{'LoRA on':<18}{'rank':>5}{'trainable':>11}   fable loss")
+for name, mats, r in budget_rows:
+    m = apply_matrix_lora(copy.deepcopy(pretrained), r, 2 * r, mats)
+    train_lm(m, fables, steps=150, lr=1e-2)
+    assert count_parameters(m, trainable_only=True) == matrix_lora_parameter_count(64, 2, r, mats)
+    print(f"{name:<18}{r:>5}{count_parameters(m, trainable_only=True):>11,}   {eval_loss(m, fables_val):.2f}")
+```
+
+```text
+LoRA on            rank  trainable   fable loss
+q and v only         16      8,192   0.78
+all attention        10      7,680   0.68
+MLP only              6      7,680   0.62
+attention + MLP       4      8,192   0.54
+```
+
+At a similar budget, spreading a low rank across every matrix beats a high rank on two matrices, here by a clear margin, and the MLP (which holds two thirds of each block's weights) carries a lot of the benefit. This matches the finding of the LoRA paper's own ablation that adapting more matrices at lower rank is better than one matrix at higher rank. It is one small model and one run each, so read it as a reason to try "all linear layers" first, not as a law. The frozen-weights test in [`tests/test_peft_methods.py`](tests/test_peft_methods.py) checks that one optimiser step changes only the new numbers (or only the biases for BitFit).
+
 ## Use it
 
 With Hugging Face's `peft` library the same thing is a configuration object (optional, needs a download). `target_modules` names the linear layers, exactly like our `targets`:
@@ -317,3 +376,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Appendix E, parameter-efficient fine-tuning with LoRA.
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 12 (LoRA and QLoRA).
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 7, finetuning (memory math and PEFT).
+- Liu, H., Tam, D., Muqeeth, M., Mohta, J., Huang, T., Bansal, M., Raffel, C. (2022). Few-shot parameter-efficient fine-tuning is better and cheaper than in-context learning (IA3). *NeurIPS 2022*. https://arxiv.org/abs/2205.05638
+- Ben Zaken, E., Goldberg, Y., Ravfogel, S. (2022). BitFit: simple parameter-efficient fine-tuning for transformer-based masked language-models. *ACL 2022*. https://arxiv.org/abs/2106.10199
+- Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 7 (PEFT techniques, LoRA configurations).

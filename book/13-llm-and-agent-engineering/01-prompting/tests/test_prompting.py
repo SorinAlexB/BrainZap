@@ -194,3 +194,37 @@ def test_parallel_then_merge_reads_all_outputs():
     state = run_parallel_then_merge(m, [a, b], merge, {"note": note, "extract": "order=5555; item=lamp"})
     assert state["urgency"] == "urgency=high" and "Marked urgent" in state["draft"] and "5555" in state["draft"]
     assert len(m.log) == 3
+
+
+def test_prompt_version_changes_with_text_and_not_with_date():
+    from prompt_tools import PromptTemplate
+    a = PromptTemplate("t", "Say {x}.", "m", "label", "2026-01-01")
+    assert a.version == PromptTemplate("t", "Say {x}.", "m", "label", "2027-05-05").version
+    assert a.version != PromptTemplate("t", "Say {x}!", "m", "label", "2026-01-01").version
+    assert a.version != PromptTemplate("t", "Say {x}.", "other", "label", "2026-01-01").version
+
+
+def test_catalogue_registers_once_and_pins_versions():
+    from prompt_tools import PromptCatalogue, PromptTemplate
+    cat = PromptCatalogue()
+    a = PromptTemplate("t", "A {x}", "m", "s", "d")
+    b = PromptTemplate("t", "B {x}", "m", "s", "d")
+    cat.register(a); cat.register(b); cat.register(a)
+    assert cat.versions("t") == [a.version, b.version]
+    assert cat.get("t").text == "B {x}" and cat.get("t", a.version).text == "A {x}"
+
+
+def test_prompt_search_respects_the_call_budget_and_never_decreases_dev_accuracy():
+    from prompt_tools import EXTRA_EXAMPLES, PromptConfig, hill_climb
+    model = FakeTriageModel()
+    res = hill_climb(model, DEV, EXAMPLES + EXTRA_EXAMPLES, budget_calls=700, start=PromptConfig(examples=(0, 1, 2, 3)))
+    assert res.model_calls <= 700 and model.calls == res.model_calls
+    assert res.history == sorted(res.history) and res.dev_accuracy >= res.start_dev_accuracy
+
+
+def test_search_neighbours_change_exactly_one_thing():
+    from prompt_tools import PromptConfig
+    cfg = PromptConfig(1, 2, (0, 3))
+    for n in cfg.neighbours(8):
+        diffs = (n.paraphrase != cfg.paraphrase) + (n.rotation != cfg.rotation) + (n.examples != cfg.examples)
+        assert diffs == 1

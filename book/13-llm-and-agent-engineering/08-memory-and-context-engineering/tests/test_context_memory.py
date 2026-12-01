@@ -255,3 +255,37 @@ def test_scratchpad_survives_history_trimming():
     msgs = build_messages(SYSTEM_PROMPT, pad.render(), [], sliding_window(TURNS, 50), "What is my budget?")
     assert "budget: 300 dollars" in msgs[0]["content"]
     assert FakeMemoryReader()(msgs) == "budget: 300 dollars"
+
+
+# ---- conflicting memories
+
+def test_newest_wins_keeps_the_later_fact():
+    from memory_conflicts import Fact, store_newest_wins
+    facts = [Fact("city", "Paris", 3, "lives in Paris"), Fact("city", "Lyon", 30, "moved to Lyon"), Fact("pet", "a cat", 5, "has a cat")]
+    kept = {f.slot: f.value for f in store_newest_wins(facts)}
+    assert kept == {"city": "Lyon", "pet": "a cat"}
+
+
+def test_temporary_statement_fools_newest_wins_but_not_dated_storage():
+    from memory_conflicts import Fact, read, store_keep_both, store_newest_wins
+    facts = [Fact("city", "Paris", 3, "moved to Paris"), Fact("city", "Lyon", 30, "is visiting Lyon for a week", temporary=True)]
+    assert read(store_newest_wins(facts), "city", "current", dated=True) == "Lyon"
+    assert read(store_keep_both(facts), "city", "current", dated=True) == "Paris"
+
+
+def test_dated_storage_answers_before_questions_and_newest_wins_cannot():
+    from memory_conflicts import Fact, read, store_keep_both, store_newest_wins
+    facts = [Fact("city", "Paris", 3, "moved to Paris"), Fact("city", "Lyon", 30, "moved to Lyon")]
+    assert read(store_keep_both(facts), "city", "before", dated=True) == "Paris"
+    assert read(store_newest_wins(facts), "city", "before", dated=True) is None
+
+
+def test_probe_set_is_reproducible_and_strategy_ordering():
+    from memory_conflicts import evaluate, make_probe_set
+    people, qs = make_probe_set(40, seed=3)
+    assert make_probe_set(40, seed=3)[1] == qs
+    none, newest = evaluate("no conflict handling", people, qs), evaluate("newest wins", people, qs)
+    both, ask = evaluate("keep both with dates", people, qs), evaluate("ask the user", people, qs)
+    assert none["current"] < newest["current"] < both["current"] == ask["current"] == 1.0
+    assert newest["before"] == 0.0 and both["before"] == 1.0
+    assert ask["asked_per_100"] > 0 and both["asked_per_100"] == 0

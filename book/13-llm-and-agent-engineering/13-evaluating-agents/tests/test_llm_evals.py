@@ -1,4 +1,5 @@
 import math
+import random
 
 import numpy as np
 import pytest
@@ -177,3 +178,90 @@ def test_pass_at_k_matches_chapter_12_19_values_and_task_average():
     assert mean_over_tasks(pass_hat_k, runs, 3) == pytest.approx((1 + 0.4 + 0 + 0) / 4)
     pooled = 11 / 20
     assert mean_over_tasks(pass_hat_k, runs, 3) != pytest.approx(pooled ** 3, abs=0.05)
+
+
+# ---- judges as instruments, and agent failure types
+
+def test_scores_from_different_judges_cannot_be_mixed_or_compared():
+    from judge_instruments import FriendlyRatingJudge, JudgeMismatch, PassFailJudge, ScoreRecord, compare, mean_score
+    a = PassFailJudge().score("What is 1 + 1?", "2", "2")
+    b = FriendlyRatingJudge().score("What is 1 + 1?", "2", "2")
+    assert a.judge != b.judge and str(a.judge) == "judge-small|strict-v1|pass/fail"
+    with pytest.raises(JudgeMismatch):
+        mean_score([a, b])
+    with pytest.raises(JudgeMismatch):
+        compare(a, b)
+    assert compare(ScoreRecord(0.5, a.judge), ScoreRecord(0.75, a.judge)) == pytest.approx(0.25)
+    assert mean_score([a, a]).judge == a.judge
+
+
+def test_judges_with_different_scales_rank_verbose_vs_terse_differently():
+    from judge_instruments import FriendlyRatingJudge, PassFailJudge, mean_score
+    golden = make_golden_set(n=120, seed=0)
+    v1, v2 = fake_model("v1"), fake_model("v2")
+    pf = [mean_score([PassFailJudge().score(e.question, m(e.question), e.references[0]) for e in golden]).value for m in (v1, v2)]
+    fr = [mean_score([FriendlyRatingJudge().score(e.question, m(e.question), e.references[0]) for e in golden]).value for m in (v1, v2)]
+    assert abs(pf[0] - pf[1]) < 0.08 and fr[0] - fr[1] > 0.5
+
+
+def test_spot_check_interval_matches_the_formula_and_shrinks_with_sample():
+    import math
+    from judge_instruments import spot_check_plan
+    p1, p5 = spot_check_plan(100_000, 0.01, 0.002), spot_check_plan(100_000, 0.05, 0.002)
+    assert p1["judged"] == 1000 and p1["cost"] == pytest.approx(2.0)
+    assert p1["half_width"] == pytest.approx(1.959964 * math.sqrt(0.8 * 0.2 / 1000))
+    assert p5["half_width"] < p1["half_width"] / 2
+
+
+def test_interval_covers_the_true_rate_about_95_percent_of_the_time():
+    import math
+    rng = random.Random(0)
+    n, p, hits = 1000, 0.8, 0
+    for _ in range(400):
+        phat = sum(rng.random() < p for _ in range(n)) / n
+        hits += abs(phat - p) <= 1.959964 * math.sqrt(phat * (1 - phat) / n)
+    assert 0.92 < hits / 400 < 0.98
+
+
+def test_stronger_judge_agrees_more_and_has_higher_kappa():
+    from judge_instruments import judge_vs_truth
+    golden = make_golden_set(n=150, seed=1)
+    qa = [(e.question, m(e.question), e.references[0]) for e in golden for m in (fake_model("v1"), fake_model("v2"))]
+    truth = [int(extract_final_number(a) == r) for _, a, r in qa]
+    weak, strong = judge_vs_truth(0.2, 0.5, qa, truth), judge_vs_truth(0.03, 0.05, qa, truth)
+    assert strong["kappa"] > weak["kappa"] + 0.3 and strong["agreement"] > weak["agreement"]
+
+
+def _fake_result(trace, stop="final_answer", answer="The total is 40.00 USD."):
+    from types import SimpleNamespace
+    return SimpleNamespace(trace=trace, stop_reason=stop, answer=answer, input_tokens=100, output_tokens=20)
+
+
+def test_failure_classifier_on_hand_made_trajectories():
+    from agent_failures import classify_run
+    names = {"lookup_order", "convert_currency", "calculate"}
+    task = "What is the total of order 1001 in USD?"
+    gold = "The total is 40.00 USD."
+    t = lambda tool, args, **kw: {"kind": "tool", "tool": tool, "args": args, **kw}
+    cases = {
+        "invalid_tool": _fake_result([t("find_order", {"order_id": 1001}, is_error=True), t("lookup_order", {"order_id": 1001})]),
+        "invalid_params": _fake_result([t("lookup_order", {"order_id": "1001"}, is_error=True), t("lookup_order", {"order_id": 1001})]),
+        "wrong_value": _fake_result([t("lookup_order", {"order_id": 1002}), t("lookup_order", {"order_id": 1001})]),
+        "goal_failure": _fake_result([t("lookup_order", {"order_id": 1001})], answer="The total is 41.00 USD."),
+        "over_budget": _fake_result([t("lookup_order", {"order_id": 1001})], stop="repeated_action", answer=None),
+        "reflection_error": _fake_result([t("lookup_order", {"order_id": 1001}, is_error=True)], answer="The total is 0.00 USD."),
+    }
+    for label, result in cases.items():
+        assert label in classify_run(result, task, gold, names)["labels"], label
+    clean = classify_run(_fake_result([t("lookup_order", {"order_id": 1001})]), task, gold, names)
+    assert clean["labels"] == set() and clean["steps"] == ["ok"]
+
+
+def test_scripted_minimum_and_failure_report_shape():
+    from agent_failures import TYPES, failure_report, run_suite, scripted_steps
+    from agent_loop import make_tools
+    assert scripted_steps("What is the total of order 1001 in USD?") == 2
+    assert scripted_steps("What is the total of orders 1001 and 1002 in EUR?") == 5
+    assert scripted_steps("What is the total of orders 1001 and 1009 in USD?") == 3
+    rep = failure_report(run_suite(30, seed=1), {t.name for t in make_tools()})
+    assert set(rep["run_rates"]) == set(TYPES) and 0 < rep["success"] <= 1 and rep["tokens_per_task"] > 0

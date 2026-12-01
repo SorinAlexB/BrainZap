@@ -49,6 +49,18 @@ quiz:
     choices: ["Always take the smaller 8-bit model", "At 4 bits the big model is better; at 2 bits it collapses below the small one", "Both give identical loss when the bytes match", "Quantization never changes loss, so take the bigger model at any bit width"]
     answer: 1
     why: "The big model squeezed to 4 bits kept its loss close to the full-precision one and beat the byte-matched small model. At 2 bits its loss rose sharply and lost to the small one. The break-point depends on the model and method."
+  - q: "Prompt-lookup decoding drafts tokens by copying from the prompt. On which task does it help most?"
+    choices: ["Open-ended story writing from a one-line prompt", "Editing a long given passage with a few changes", "Answering a question from memory", "Translating into a language not in the prompt"]
+    answer: 1
+    why: "The draft is useful only when the output repeats long stretches of the context, as in editing. Its output equals greedy decoding in every case, but on tasks with nothing to copy it saves no passes."
+  - q: "In a Medusa-style candidate tree, which nodes may a given node attend to?"
+    choices: ["All nodes at the same depth", "Every node that comes earlier in the list", "Itself and its ancestors only", "Only its direct parent"]
+    answer: 2
+    why: "Each branch must see exactly the causal history that branch would have as a plain sequence, so a node sees itself and its ancestors. Seeing other branches would mix candidate futures that cannot all be true."
+  - q: "A server reserves the maximum sequence length for every request at admission. Which problem does a paged KV cache fix?"
+    choices: ["Attention becoming quadratic in length", "Wasted reserved memory, and free memory split into pieces too small to use", "Keys and values needing more bits than weights", "The model forgetting early tokens"]
+    answer: 1
+    why: "Blocks are allocated as the sequence grows and found through a block table, so almost nothing is reserved unused and any free block can serve any request. It does not change the attention computation."
 cards:
   - front: "KV cache"
     back: "Stored keys and values of all earlier positions, so each new token computes its own q, k, v once and attends over the cache. Logits are identical to full recomputation."
@@ -70,3 +82,13 @@ cards:
     back: "llama.cpp's single-file model format: quantized tensors plus metadata (hyper-parameters, tokenizer), so one file is enough to run the model."
   - front: "Q4_K_M"
     back: "A 4-bit K-quant mix: 256-weight superblocks with quantized block scales, with some sensitive tensors kept at a higher precision (_M = medium)."
+  - front: "Ternary weights (BitNet b1.58)"
+    back: "Each weight becomes -g, 0 or +g with g = mean|W|: log2(3) = 1.58 bits per weight. Trained with the rounding in the forward pass (straight-through gradient); rounding after training hurts."
+  - front: "Prompt-lookup drafting"
+    back: "Draft by copying the tokens that followed the last earlier occurrence of the current suffix in the context; verify in one target pass. Output equals greedy; helps when output copies the prompt."
+  - front: "Jacobi decoding"
+    back: "Guess k tokens, recompute all in parallel from prefix plus guesses, repeat to a fixed point. Entry i is right after i+1 passes, so at most k+1 passes; equals greedy."
+  - front: "Tree attention mask"
+    back: "In a tree of candidate continuations a node attends to itself and its ancestors; each branch is causal; position id = depth."
+  - front: "PagedAttention"
+    back: "KV cache cut into fixed blocks; a per-request block table maps positions to blocks, allocated as the sequence grows. Removes reserved waste and external fragmentation."

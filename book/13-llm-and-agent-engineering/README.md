@@ -1,6 +1,6 @@
 # Part 13: LLM and agent engineering
 
-This part is about building applications on top of language models, and measuring them. You write and score prompts, force structured output, search with embeddings, ground answers with retrieval-augmented generation, give models tools, run the agent loop, manage memory and context, connect to the Model Context Protocol, and defend against prompt injection. Evaluation and cost close the part, and the capstone ties it together in a RAG agent with evals. Eleven chapters are Core; four are Deep.
+This part is about building applications on top of language models, and measuring them. You write and score prompts, force structured output, search with embeddings, ground answers with retrieval-augmented generation, give models tools, run the agent loop, manage memory and context, connect to the Model Context Protocol, and defend against prompt injection. Evaluation and cost close the part, and the capstone ties it together in a RAG agent with evals. Four further chapters cover planning an application, choosing models and criteria, architecture and observability, and user feedback; 13.16 to 13.19 can be read before the capstone. Fourteen chapters are Core; five are Deep.
 
 ## What you will be able to do
 
@@ -30,8 +30,12 @@ This part is about building applications on top of language models, and measurin
 | 13.13 | [Evaluating LLM apps and agents](13-evaluating-agents/README.md) | Core | ~80 min |
 | 13.14 | [Cost and latency](14-cost-and-latency/README.md) | Deep | ~75 min |
 | 13.15 | [Capstone: a RAG agent with evals](15-capstone-rag-agent/README.md) | Core | ~75 min |
+| 13.16 | [Planning an AI application](16-planning-an-ai-application/README.md) | Core | ~60 min |
+| 13.17 | [Evaluation criteria and model selection](17-evaluation-criteria-and-model-selection/README.md) | Core | ~100 min |
+| 13.18 | [AI application architecture and observability](18-ai-application-architecture-and-observability/README.md) | Core | ~80 min |
+| 13.19 | [User feedback for AI applications](19-user-feedback/README.md) | Deep | ~70 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (13.5, 13.10, 13.11, 13.14); no Core chapter in this part depends on them, and the one Core chapter elsewhere that mentions 13.10 (15.16) only points to it as further reading.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (13.5, 13.10, 13.11, 13.14, 13.19); no Core chapter in this part depends on them, and the one Core chapter elsewhere that mentions 13.10 (15.16) only points to it as further reading.
 
 ## Placement check
 
@@ -42,7 +46,7 @@ This part assumes Part 12 (how LLMs work, decoding and fine-tuning) and Part 5 (
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) from memory. It has 17 questions: 13 on the Core chapters and 4 marked "(Deep track)" on 13.5, 13.10, 13.11 and 13.14. On the Fast track (Deep chapters skipped), answer the 13 non-Deep questions and go on with 11 or more right. If you read every chapter, answer all 17 and go on with 14 or more right. Otherwise, reread the chapters named in the `why` of the questions you missed, then go on to [Part 14: ML engineering and production](../14-ml-production/01-reproducibility/README.md).
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) from memory. It has 21 questions: 16 on the Core chapters and 5 marked "(Deep track)" on 13.5, 13.10, 13.11, 13.14 and 13.19. On the Fast track (Deep chapters skipped), answer the 16 non-Deep questions and go on with 14 or more right. If you read every chapter, answer all 21 and go on with 17 or more right. Otherwise, reread the chapters named in the `why` of the questions you missed, then go on to [Part 14: ML engineering and production](../14-ml-production/01-reproducibility/README.md).
 
 ## After this part
 

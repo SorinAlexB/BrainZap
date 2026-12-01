@@ -1,0 +1,9 @@
+# Exercises: 13.17 Evaluation criteria and model selection
+
+Solutions are in [`solutions/criteria_solutions.py`](solutions/criteria_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: AUROC by hand.** A checker gives suspicion scores 0.9, 0.8, 0.4, 0.3 to four claims, of which the first and third are false. List the four (false, true) pairs, count the pairs the checker ranks correctly, and give the AUROC. What AUROC would a checker that gives every claim the same score get?
+2. **Easy: a Pareto front.** Four models have (quality, cost, latency): A (0.80, 5, 2.0), B (0.80, 8, 2.5), C (0.90, 9, 3.0), D (0.70, 2, 1.0). Which are dominated, and which form the front? Which one would you drop from a shortlist whatever weights you prefer?
+3. **Medium: how many independent benchmarks?** Write `effective_benchmarks(corr)` returning the participation ratio (Σλ)² / Σλ² of the eigenvalues of a correlation matrix. What is the value for a matrix of eight identical benchmarks, for eight uncorrelated ones, and for the matrix `corr_matrix(simulate_scores()[0])` of the chapter?
+4. **Medium: weights and the front.** Write `best_by_weights(models, wq, wc, wl)` that min-max normalises the three attributes over the catalogue and returns the model with the highest weighted score `wq*quality - wc*cost - wl*latency`. Show by trying 200 random weight triples that the winner is always on the Pareto front. Why must it be?
+5. **Hard: how many items to see a drift?** Two runs of a model on the same n items differ on a share q of items (the discordant rate), and the change in accuracy is d. The paired difference has standard error about sqrt(q / n). Derive the n for which a two-sided 95 percent test detects d with 80 percent power, n = (1.96 + 0.84)² q / d², and write `items_needed(d, q)`. Check by simulation that this n detects a drop of 0.05 with discordance 0.12 in about 80 percent of trials.

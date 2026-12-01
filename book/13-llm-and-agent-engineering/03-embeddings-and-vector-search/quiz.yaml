@@ -36,6 +36,14 @@ quiz:
     choices: ["It returns exactly 10 results, because filtering is exact", "It returns the 10 best matches, because the index orders by metadata first", "It returns about the same results as pre-filtering at lower cost", "It returns far fewer than 10 results, often none"]
     answer: 3
     why: "The search picks the 10 nearest vectors regardless of metadata and then discards the non-matching ones, so only about 2 percent of 10 survive. Pre-filtering restricts the candidates before ranking and can return a full k."
+  - q: "Product quantization stores 8 bytes per vector instead of 256. Why is a re-ranking pass with exact vectors usually added?"
+    choices: ["The codes alone find only a third of the true neighbours, but a shortlist of 100 holds most", "The codes cannot be compared with a query unless they are decoded to full vectors first", "Re-ranking makes the stored index smaller than the codes alone would be", "Exact vectors are needed to build the codebooks again at every query"]
+    answer: 0
+    why: "In the chapter the codes alone gave a recall@10 of 0.35 and re-ranking the best 100 with the exact vectors gave 0.85. Cheap scores over everything followed by exact scores over a short list is the standard two-stage design."
+  - q: "Two unit vectors are 1.0 radian apart. What is the chance that one random hyperplane puts them on the same side?"
+    choices: ["0.5 for every pair of vectors", "cos(1.0), about 0.54", "1 - 1.0 / pi, about 0.68", "1.0 / pi, about 0.32"]
+    answer: 2
+    why: "The hyperplane separates the pair only when its trace falls between them, with probability theta / pi. They agree with probability 1 - theta / pi, which is what makes the signature a similarity-preserving hash."
 cards:
   - front: "Cosine similarity"
     back: "cos(a, b) = a.b / (||a|| ||b||). For unit vectors it equals the dot product, and ||a - b||^2 = 2 - 2cos(a, b)."
@@ -51,3 +59,9 @@ cards:
     back: "Hierarchical Navigable Small World graph (Malkov and Yashunin): greedy best-first search over neighbour links, with sparse upper layers for long jumps. Parameters: M links per node, ef candidate list size."
   - front: "Post-filtering versus pre-filtering in a vector index"
     back: "Post-filtering drops non-matching results after the vector search and can return fewer than k; pre-filtering searches only the matching vectors and returns k when k exist."
+  - front: "Random-hyperplane LSH"
+    back: "Hash = signs of random projections; agree on one bit with probability 1 - theta/pi. More bits per table make buckets precise, more tables raise recall."
+  - front: "Navigable small-world graph"
+    back: "Link each vector to its nearest neighbours; search greedily with a beam of ef candidates. HNSW adds sparse upper layers to find a good entry point."
+  - front: "Product quantization"
+    back: "Split a vector into m pieces, replace each with the index of its nearest centroid (m bytes), score by summing m table lookups of the exact query; re-rank a shortlist exactly."

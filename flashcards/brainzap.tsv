@@ -1226,6 +1226,7 @@ Zero-shot classification with CLIP	Embed one text prompt per class; predict the 
 Prefix-token VLM (LLaVA)	Vision encoder -> projector -> image tokens placed before the text tokens of a language model; ordinary self-attention fuses them.	brainzap::10-applied-domains::07-multimodal-models
 Gated cross-attention (Flamingo)	Frozen LM layers get extra cross-attention to image tokens, scaled by tanh(g) with g starting at 0 so the LM starts unchanged.	brainzap::10-applied-domains::07-multimodal-models
 Query resampler / Q-Former	K learned query vectors cross-attend to image features and output exactly K tokens, a fixed-size bottleneck for the language model.	brainzap::10-applied-domains::07-multimodal-models
+Multimodal retrieval	Embed text queries and pictures in one space (two-tower, CLIP-style) and search the pictures directly; caption search only finds what captions say. Fuse the two only if both are decent.	brainzap::10-applied-domains::07-multimodal-models
 Exploration versus exploitation	Exploit: take the action that looks best now. Explore: try other actions to learn whether they are better. Every RL agent must balance the two.	brainzap::11-reinforcement-learning::01-bandits
 Pseudo-regret after T steps	R_T = T*mu_star - E[sum mu(A_t)] = sum over arms of gap(a) * E[N_a(T)].	brainzap::11-reinforcement-learning::01-bandits
 Incremental mean update	Q_n = Q_{n-1} + (1/n)(R_n - Q_{n-1}). With a constant step alpha instead of 1/n, it becomes an exponential recency-weighted average.	brainzap::11-reinforcement-learning::01-bandits
@@ -1313,6 +1314,7 @@ Special token	An extra id (e.g. <|endoftext|>) inserted by code to mark boundari
 WordPiece vs. BPE	WordPiece (BERT) picks merges by a likelihood-based score rather than raw pair frequency and marks word-internal pieces with ##.	brainzap::12-llms::02-tokenization
 Byte fallback versus tokenization-free	Byte fallback keeps a subword vocabulary and drops rare text to bytes (GPT-2). Tokenization-free models (ByT5, CANINE) read bytes or characters directly, with no merges and much longer sequences.	brainzap::12-llms::02-tokenization
 Why split digits into single tokens?	Pieces then align by place value for every number, at the cost of more tokens per number.	brainzap::12-llms::02-tokenization
+Why do some languages cost more per request?	Their text is under-represented in tokenizer training, so fewer merges apply and the same content takes more tokens; cost and context use scale with the token ratio.	brainzap::12-llms::02-tokenization
 BERT's masking rule	Choose 15% of ordinary tokens as targets; replace 80% of them with [MASK], 10% with a random token, keep 10%. Loss only on the targets.	brainzap::12-llms::03-encoder-models-bert
 Encoder vs decoder Transformer: the one architectural difference	The encoder has no causal mask: every token attends to every token. (Plus a padding mask in both.)	brainzap::12-llms::03-encoder-models-bert
 BERT input format for a sentence pair	[CLS] A [SEP] B [SEP], with token, position and segment (A/B) embeddings added.	brainzap::12-llms::03-encoder-models-bert
@@ -1372,6 +1374,8 @@ Chinchilla vs Gopher	Same compute budget: Chinchilla 70B parameters on 1.4T toke
 Standard pretraining recipe	Deduped, filtered, packed data; AdamW with weight decay on matrices only; linear warmup then cosine decay to 10% sized to the run; gradient-norm clipping at 1.0.	brainzap::12-llms::08-pretraining-and-scaling-laws
 Packing	Concatenate documents with an end-of-text token and cut into fixed blocks, so no padding is computed.	brainzap::12-llms::08-pretraining-and-scaling-laws
 Packing without cross-contamination	Use a block-diagonal causal mask (same document AND j <= i) and position ids that restart at 0 after each end-of-text token.	brainzap::12-llms::08-pretraining-and-scaling-laws
+Hyperparameter transfer (muP)	A parametrisation (Yang et al. 2022) where the best learning rate does not change with width, so tune a small model and reuse it. For Adam: hidden-layer rate / (width/base), readout zero-init, output times base/width.	brainzap::12-llms::08-pretraining-and-scaling-laws
+Inverse scaling	Tasks where accuracy falls as models grow (McKenzie et al. 2023), mostly tasks that reward memorised text or tasks with a strong prior the prompt asks to override.	brainzap::12-llms::08-pretraining-and-scaling-laws
 Sparse MoE layer	E parallel experts plus a router; each token is processed by the top-k experts and the outputs are summed with gate weights.	brainzap::12-llms::09-mixture-of-experts
 Total versus active parameters of an MoE layer	Total = E * expert + router (memory). Active = k * expert + router (FLOPs per token).	brainzap::12-llms::09-mixture-of-experts
 Gate rules: Shazeer / Mixtral versus Switch	Softmax over the k chosen logits (gates sum to 1) versus the full-softmax probability of the chosen expert (used for k = 1 so the router gets a gradient).	brainzap::12-llms::09-mixture-of-experts
@@ -1392,6 +1396,9 @@ Grouped-query attention and the cache	Several query heads share one key-value he
 What FlashAttention changes	It computes exact attention without storing the n × n score matrix (memory linear in n); FLOPs stay quadratic.	brainzap::12-llms::10-long-context
 Lost in the middle	Liu et al. 2023: for the tested models, accuracy was highest when the evidence was at the start or end of the input, lowest in the middle.	brainzap::12-llms::10-long-context
 Sparse Transformer strided pattern	Query i attends to the previous l positions and to every l-th position back; with l about sqrt(n) the cost is O(n sqrt(n)), and two layers reach every position.	brainzap::12-llms::10-long-context
+Cross-layer KV sharing	Groups of s consecutive layers reuse one layer's keys and values, so the cache has ceil(L/s) layers instead of L.	brainzap::12-llms::10-long-context
+Local/global attention interleaving	Most layers attend to a window of w tokens, every g-th layer to the whole context; only global layers' caches grow with length.	brainzap::12-llms::10-long-context
+Needle in a haystack	Hide a fact at depth d in a context of length L, ask for it, and record success over a grid of (d, L). Shows a floor on retrieval, not general long-context skill.	brainzap::12-llms::10-long-context
 Softmax with temperature T	P_T(i) = exp(z_i / T) / sum_j exp(z_j / T). T -> 0 gives greedy (arg-max), T -> infinity gives uniform.	brainzap::12-llms::11-decoding-and-sampling
 Top-p (nucleus) sampling rule	Keep the smallest set of most likely tokens whose total probability is >= p, renormalise, sample. Token kept iff mass ranked above it < p.	brainzap::12-llms::11-decoding-and-sampling
 Min-p sampling rule	Keep tokens with probability >= p_base times the largest probability, renormalise, sample.	brainzap::12-llms::11-decoding-and-sampling
@@ -1399,12 +1406,16 @@ Frequency and presence penalties (OpenAI API)	z_j -= frequency * count_j + prese
 Who introduced nucleus (top-p) sampling, and when?	Holtzman, Buys, Du, Forbes, Choi, 'The Curious Case of Neural Text Degeneration', ICLR 2020.	brainzap::12-llms::11-decoding-and-sampling
 Beam search with width 1	Greedy decoding.	brainzap::12-llms::11-decoding-and-sampling
 How to test that a sampler is correct	Draw many samples with a fixed seed and compare frequencies to the formula's probabilities (for example with a chi-square test).	brainzap::12-llms::11-decoding-and-sampling
+Three ways decoding stops	The model emits end-of-sequence; the text contains a caller-chosen stop sequence (excluded from the output); or max_new_tokens is reached. Log which one fired.	brainzap::12-llms::11-decoding-and-sampling
 SFT loss	Mean negative log-likelihood of the response tokens given the prompt: -(1/N) sum_t log P(r_t | prompt, r_<t).	brainzap::12-llms::12-instruction-tuning
 PyTorch default ignore_index for cross_entropy	-100. Positions with this label are excluded from the loss and its average.	brainzap::12-llms::12-instruction-tuning
 Number of masked labels for a prompt of m tokens	m - 1, because labels are inputs shifted by one.	brainzap::12-llms::12-instruction-tuning
 Who named instruction tuning?	Wei et al., 'Finetuned Language Models Are Zero-Shot Learners' (FLAN), ICLR 2022.	brainzap::12-llms::12-instruction-tuning
 Chat template	The exact text layout (role markers, special tokens) a chat model was fine-tuned with; prompts must use the same one.	brainzap::12-llms::12-instruction-tuning
 What labels do padded positions get in SFT?	-100 (ignored), so padding adds nothing to the loss.	brainzap::12-llms::12-instruction-tuning
+Why can SFT on unknown facts cause hallucination?	The model learns to always give a confident answer instead of storing the fact, and applies that behaviour to questions it cannot ground. Build SFT sets from what the base model knows, with 'I don't know' for the rest.	brainzap::12-llms::12-instruction-tuning
+Snowballing	A wrong early token conditions what follows: the model continues consistently with its own error instead of correcting it.	brainzap::12-llms::12-instruction-tuning
+Prompt-loss weight	loss = sum(w_i * ce_i) / sum(w_i) with w on prompt targets, 1 on response targets, 0 on padding. w = 0 is the masked loss, w = 1 the plain loss.	brainzap::12-llms::12-instruction-tuning
 LoRA forward pass	h = W0 x + (alpha / r) B A x, with W0 frozen, A (r x d_in), B (d_out x r).	brainzap::12-llms::13-lora-and-peft
 LoRA initialisation (Hu et al. 2022)	A random, B = 0, so the update B A starts at zero.	brainzap::12-llms::13-lora-and-peft
 LoRA trainable parameters for a d_out x d_in matrix	r (d_in + d_out); 2r/d of the weights for a square d x d matrix.	brainzap::12-llms::13-lora-and-peft
@@ -1413,6 +1424,9 @@ Bytes per parameter for full fine-tuning with Adam in mixed precision	About 16: 
 QLoRA in one line	LoRA adapters trained in 16-bit on top of a frozen base stored in 4-bit NormalFloat (Dettmers et al. 2023).	brainzap::12-llms::13-lora-and-peft
 Bottleneck adapter	Down-project to r, nonlinearity, up-project (initialised to zero), add to the input: identity at the start, 2dr + d + r parameters, not mergeable.	brainzap::12-llms::13-lora-and-peft
 8-bit optimizer	Stores Adam's two moving averages in 8 bits with block-wise quantization, about a quarter of the memory of float32 states.	brainzap::12-llms::13-lora-and-peft
+IA3	Learned element-wise scale vectors on keys, values and the MLP hidden activation, initialised to 1; very few parameters, can be folded into the weights.	brainzap::12-llms::13-lora-and-peft
+BitFit	Fine-tune only the bias terms and freeze all weight matrices.	brainzap::12-llms::13-lora-and-peft
+Prompt tuning	Prepend k trainable embedding vectors to the input and freeze the model; the prompt uses k positions of the context.	brainzap::12-llms::13-lora-and-peft
 Bradley-Terry preference probability	P(y_w > y_l) = sigma(r(y_w) - r(y_l)).	brainzap::12-llms::14-rlhf
 Reward model loss	-log sigma(r(chosen) - r(rejected)), averaged over pairs.	brainzap::12-llms::14-rlhf
 Optimal policy of the KL-regularised RLHF objective	pi*(y) = pi_ref(y) exp(r(y)/beta) / Z.	brainzap::12-llms::14-rlhf
@@ -1441,6 +1455,7 @@ GRPO advantage	For G samples of one prompt: (r_i - mean(r)) / std(r). The group 
 REINFORCE gradient for a Bernoulli policy with logit theta	Advantage times (a - sigmoid(theta)): the score d log pi(a) / d theta is a minus the probability of action 1.	brainzap::12-llms::16-reasoning-models
 What does test-time compute scaling mean?	Spending more computation per question at inference (longer reasoning, more samples, search with a verifier) to get higher accuracy without changing the weights.	brainzap::12-llms::16-reasoning-models
 Tree of thought	Search over intermediate steps: a proposer suggests k next steps, an evaluator scores the partial states, and a beam keeps the best for the next level.	brainzap::12-llms::16-reasoning-models
+First valid response among n parallel samples	Return the earliest valid answer and drop the rest. With exponential latency of mean m and validity v, E[T | some valid] = m * sum_k C(n,k)(1-v)^(n-k) v^k / k / (1-(1-v)^n). It trades cost for latency.	brainzap::12-llms::16-reasoning-models
 Hinton distillation loss	α·T²·KL(softmax(v/T) ‖ softmax(z/T)) + (1 − α)·CE(y, softmax(z)); v teacher logits, z student logits.	brainzap::12-llms::17-distillation
 Gradient of the soft term	∂KL/∂z_i = (q_i − p_i)/T; at high T about (z_i − v_i)/(K·T²), i.e. logit matching.	brainzap::12-llms::17-distillation
 Why T²?	It cancels the 1/T² shrinkage of the soft gradient so T can change without rebalancing against the hard loss.	brainzap::12-llms::17-distillation
@@ -1460,6 +1475,11 @@ Speculative decoding acceptance rule	Accept draft x with probability min(1, p(x)
 Expected tokens per target pass	(1 − α^(γ+1)) / (1 − α) with acceptance rate α = Σ min(p, q) and γ drafted tokens.	brainzap::12-llms::18-inference-optimization
 GGUF	llama.cpp's single-file model format: quantized tensors plus metadata (hyper-parameters, tokenizer), so one file is enough to run the model.	brainzap::12-llms::18-inference-optimization
 Q4_K_M	A 4-bit K-quant mix: 256-weight superblocks with quantized block scales, with some sensitive tensors kept at a higher precision (_M = medium).	brainzap::12-llms::18-inference-optimization
+Ternary weights (BitNet b1.58)	Each weight becomes -g, 0 or +g with g = mean|W|: log2(3) = 1.58 bits per weight. Trained with the rounding in the forward pass (straight-through gradient); rounding after training hurts.	brainzap::12-llms::18-inference-optimization
+Prompt-lookup drafting	Draft by copying the tokens that followed the last earlier occurrence of the current suffix in the context; verify in one target pass. Output equals greedy; helps when output copies the prompt.	brainzap::12-llms::18-inference-optimization
+Jacobi decoding	Guess k tokens, recompute all in parallel from prefix plus guesses, repeat to a fixed point. Entry i is right after i+1 passes, so at most k+1 passes; equals greedy.	brainzap::12-llms::18-inference-optimization
+Tree attention mask	In a tree of candidate continuations a node attends to itself and its ancestors; each branch is causal; position id = depth.	brainzap::12-llms::18-inference-optimization
+PagedAttention	KV cache cut into fixed blocks; a per-request block table maps positions to blocks, allocated as the sequence grows. Removes reserved waste and external fragmentation.	brainzap::12-llms::18-inference-optimization
 Perplexity	exp of the mean negative log-likelihood (nats) per token. A uniform model over V tokens has perplexity V.	brainzap::12-llms::19-evaluating-llms
 Why per-token perplexity is not comparable across tokenizers	The same total NLL is spread over a different number of tokens. Use bits per character or per byte.	brainzap::12-llms::19-evaluating-llms
 Token F1	Harmonic mean of precision and recall of the bags of tokens of prediction and gold, after normalisation.	brainzap::12-llms::19-evaluating-llms
@@ -1475,6 +1495,10 @@ ROUGE-L	F score of the longest common subsequence between candidate and referenc
 BERTScore	Greedy cosine matching of contextual token embeddings between candidate and reference; precision, recall and F1.	brainzap::12-llms::19-evaluating-llms
 acc versus acc_norm	acc picks the choice with the highest total log-probability; acc_norm divides by the choice length (characters or bytes) to remove the bias toward short choices.	brainzap::12-llms::19-evaluating-llms
 Bradley-Terry versus online Elo	Both rate models from pairwise votes; Bradley-Terry is a maximum-likelihood fit on all votes (order-free, supports bootstrap intervals), Elo updates one vote at a time with step size K.	brainzap::12-llms::19-evaluating-llms
+What per-document perplexity can flag	Very low perplexity: likely memorised or duplicated documents. Very high: gibberish or unlike the training data. Needs the model's probabilities.	brainzap::12-llms::19-evaluating-llms
+Normalised edit similarity	1 - edit distance / length of the longer string. A fuzzy-match metric: forgives typos, but accepts wrong answers that look alike (7,000 vs 70,000).	brainzap::12-llms::19-evaluating-llms
+Limits of comparative evaluation	n(n-1)/2 pairs to compare all; one score per model cannot represent intransitive cycles; a win rate says nothing about an absolute quality bar.	brainzap::12-llms::19-evaluating-llms
+Benchmark saturation	When top models score near the ceiling, differences shrink below the noise and the benchmark stops separating them; contamination shortens its life further.	brainzap::12-llms::19-evaluating-llms
 Capstone pipeline	Pretrain on raw text, measure, fine-tune, measure again, with baselines (before SFT, full fine-tuning, from scratch).	brainzap::12-llms::20-capstone-fine-tune-a-small-llm
 Decontamination	Keep test items out of the instruction data and the pretraining text, and check it in code.	brainzap::12-llms::20-capstone-fine-tune-a-small-llm
 Why measure before fine-tuning?	It is the baseline that makes a gain interpretable.	brainzap::12-llms::20-capstone-fine-tune-a-small-llm
@@ -1495,6 +1519,25 @@ TSDAE	Delete about 60 percent of the tokens, pool the corrupted sentence into on
 SimCSE (unsupervised)	Encode each sentence twice with dropout on; the two views are the positive pair and the rest of the batch are negatives.	brainzap::12-llms::22-embeddings-with-little-labelled-data
 Adaptive pretraining	Continue an unsupervised objective (MLM or TSDAE) on target-domain text before supervised fine-tuning.	brainzap::12-llms::22-embeddings-with-little-labelled-data
 GPL (generative pseudo labelling)	Generate queries for target passages, label (query, passage) pairs with a cross-encoder, train the retriever on the margin of the labels.	brainzap::12-llms::22-embeddings-with-little-labelled-data
+Task vector	tau = theta_finetuned - theta_base. Adding lambda times it moves a model toward the skill; subtracting moves away.	brainzap::12-llms::23-model-merging
+Model soup	The weight average of fine-tunes of one pretrained model. Costs one forward pass, unlike an ensemble.	brainzap::12-llms::23-model-merging
+Why merging needs a shared starting point	Independent networks have permuted units and a loss barrier on the line between them; fine-tunes of one base do not.	brainzap::12-llms::23-model-merging
+SLERP	Interpolate along the arc: [sin((1-t)w) a + sin(t w) b] / sin w. Keeps the norm; fall back to linear when nearly parallel.	brainzap::12-llms::23-model-merging
+TIES	Trim each task vector to its top entries, elect the sign with more mass per entry, average only agreeing values.	brainzap::12-llms::23-model-merging
+DARE	Drop entries with probability p and rescale the rest by 1/(1-p), keeping each entry's expected value. Variance is p v^2/(1-p).	brainzap::12-llms::23-model-merging
+Depth up-scaling	Copy a model, remove the last m blocks from one copy and the first m from the other, and join them: 2(n-m) blocks, then train briefly.	brainzap::12-llms::23-model-merging
+Sparse upcycling	Copy a dense feed-forward block into E experts plus a new router; the output equals the dense one at the start.	brainzap::12-llms::23-model-merging
+LoRA concatenation	[s1 B1, s2 B2] [A1; A2] equals the sum of both updates, at rank r1 + r2. Do not average the factors.	brainzap::12-llms::23-model-merging
+Data-centric view	Hold the model and training code fixed and improve the data. Cheap to start, and often more effective than another model.	brainzap::12-llms::24-dataset-engineering
+Qualities of good fine-tuning data	Relevant, aligned with the desired behaviour, consistent, well formatted, unique, compliant (licensed, no personal data).	brainzap::12-llms::24-dataset-engineering
+MinHash	For a random hash, P(two sets have the same minimum) = Jaccard. A signature of n minima estimates it with std sqrt(J(1-J)/n).	brainzap::12-llms::24-dataset-engineering
+LSH banding	n = b x r signature values. A pair is a candidate with probability 1 - (1 - s^r)^b; threshold about (1/b)^(1/r).	brainzap::12-llms::24-dataset-engineering
+Three kinds of duplication	Whole-document (exact hash), cross-document near-duplicates (MinHash), intra-document repeats (repeated n-grams).	brainzap::12-llms::24-dataset-engineering
+Self-Instruct	A teacher proposes instructions from a few seeds; a similarity filter (ROUGE-L) rejects near-copies; then answers are generated and verified.	brainzap::12-llms::24-dataset-engineering
+Instruction back-translation	Start from good outputs, generate candidate instructions, score them, and keep only the confident ones.	brainzap::12-llms::24-dataset-engineering
+Model collapse	Refitting on a model's own samples loses rare events and shrinks the spread over generations. Fresh real data in every round prevents it.	brainzap::12-llms::24-dataset-engineering
+Superficial imitation	A model trained on a stronger model's answers can copy the style without the knowledge. Evaluate on facts and tasks.	brainzap::12-llms::24-dataset-engineering
+Logs as data	Thumbs-up becomes an SFT example; a user edit becomes an SFT example and a preference pair; thumbs-down without edit goes to review. Mask personal data first.	brainzap::12-llms::24-dataset-engineering
 In-context learning	Steering a model with instructions and examples placed in its input, with no weight updates (named in the GPT-3 paper, Brown et al. 2020).	brainzap::13-llm-and-agent-engineering::01-prompting
 Parts of a classification prompt	Role/system rules, task description, allowed outputs, output format, a few examples, and the input inside delimiters.	brainzap::13-llm-and-agent-engineering::01-prompting
 Standard error of accuracy on n items	About sqrt(p(1-p)/n). At p = 0.7, n = 40 it is 0.072, so a 95% interval is roughly +-14 points.	brainzap::13-llm-and-agent-engineering::01-prompting
@@ -1504,6 +1547,7 @@ Chain-of-thought prompting	Ask the model to write intermediate reasoning before 
 Why keep a test set when iterating on prompts	Every edit made after reading dev failures fits the prompt to dev; the winner's dev score is optimistic. Score the final prompt once on test.	brainzap::13-llm-and-agent-engineering::01-prompting
 Prompt chain	A sequence of model calls where each link has one task and its own settings, later links read earlier outputs, and every intermediate output is kept.	brainzap::13-llm-and-agent-engineering::01-prompting
 Validation link	A step that re-checks an earlier output against the source (for example, that an extracted number occurs in the text) and retries or flags it.	brainzap::13-llm-and-agent-engineering::01-prompting
+Prompt version	A short hash of the text, the target model and the output schema (not the date), kept in a catalogue so a result can be tied to the exact prompt that produced it.	brainzap::13-llm-and-agent-engineering::01-prompting
 JSON Schema	A JSON vocabulary of keywords (type, properties, required, enum, items, pattern, minimum, ...) describing which JSON documents are valid. Current draft: 2020-12.	brainzap::13-llm-and-agent-engineering::02-structured-output
 Repair loop for structured output	Call the model, extract and validate; on failure append the reply and a user turn listing the exact errors, retry up to a cap, then fail cleanly.	brainzap::13-llm-and-agent-engineering::02-structured-output
 Constrained decoding	At each step, mask (score -inf) every token that would leave the set of valid prefixes defined by a regex, grammar or schema, then choose among the rest.	brainzap::13-llm-and-agent-engineering::02-structured-output
@@ -1517,6 +1561,9 @@ recall@k of an ANN index	Mean over queries of |approx top-k ∩ exact top-k| / k
 IVF index	Cluster vectors with k-means into nlist inverted lists; at query time scan only the nprobe lists with the nearest centroids. Cost ≈ nlist + nprobe·N/nlist.	brainzap::13-llm-and-agent-engineering::03-embeddings-and-vector-search
 HNSW	Hierarchical Navigable Small World graph (Malkov and Yashunin): greedy best-first search over neighbour links, with sparse upper layers for long jumps. Parameters: M links per node, ef candidate list size.	brainzap::13-llm-and-agent-engineering::03-embeddings-and-vector-search
 Post-filtering versus pre-filtering in a vector index	Post-filtering drops non-matching results after the vector search and can return fewer than k; pre-filtering searches only the matching vectors and returns k when k exist.	brainzap::13-llm-and-agent-engineering::03-embeddings-and-vector-search
+Random-hyperplane LSH	Hash = signs of random projections; agree on one bit with probability 1 - theta/pi. More bits per table make buckets precise, more tables raise recall.	brainzap::13-llm-and-agent-engineering::03-embeddings-and-vector-search
+Navigable small-world graph	Link each vector to its nearest neighbours; search greedily with a beam of ef candidates. HNSW adds sparse upper layers to find a good entry point.	brainzap::13-llm-and-agent-engineering::03-embeddings-and-vector-search
+Product quantization	Split a vector into m pieces, replace each with the index of its nearest centroid (m bytes), score by summing m table lookups of the exact query; re-rank a shortlist exactly.	brainzap::13-llm-and-agent-engineering::03-embeddings-and-vector-search
 Retrieval-augmented generation (RAG)	Retrieve chunks relevant to the question from an index, paste them into the prompt as numbered sources, and generate a cited answer (name from Lewis et al. 2020).	brainzap::13-llm-and-agent-engineering::04-retrieval-augmented-generation
 hit@k vs recall@k	hit@k: at least one relevant chunk in the top k. recall@k: share of all relevant chunks in the top k. With duplicate chunks they differ.	brainzap::13-llm-and-agent-engineering::04-retrieval-augmented-generation
 Mean reciprocal rank	Average over queries of 1 / rank of the first relevant result (0 if none).	brainzap::13-llm-and-agent-engineering::04-retrieval-augmented-generation
@@ -1534,6 +1581,8 @@ Contextual chunk headers	Prefix each chunk with its title or document context so
 Why rewrite follow-up questions	A bare follow-up like 'And on buses?' retrieves poorly; make it standalone before retrieval.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
 HyDE	Have an LLM write a hypothetical answer and retrieve with that text (Gao et al. 2023).	brainzap::13-llm-and-agent-engineering::05-advanced-rag
 Average precision (AP) and MAP	AP of a query = mean of precision@i at the ranks i of the relevant items, divided by the number of relevant items; MAP is the mean of AP over queries.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+Inverted index	For each term, a postings list of (chunk, term frequency); a query reads only the lists of its terms, so BM25 touches only chunks that contain one.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
+Text-to-SQL pipeline	Select relevant tables by retrieving their descriptions, have the model write SQL, run it under a read-only guard with limits, answer from the rows, score by execution accuracy.	brainzap::13-llm-and-agent-engineering::05-advanced-rag
 The three parts of a tool definition the model sees	Name, description, and a JSON Schema (type object) for the arguments.	brainzap::13-llm-and-agent-engineering::06-tool-use
 What a tool call in a model reply contains	An id, a tool name, and the arguments as JSON (a string or an already parsed object, depending on the API).	brainzap::13-llm-and-agent-engineering::06-tool-use
 The executor's contract	Never raise: unknown tool, bad JSON, schema errors, tool exceptions and unapproved side effects all become error results the model can read.	brainzap::13-llm-and-agent-engineering::06-tool-use
@@ -1541,6 +1590,7 @@ Parallel tool calls	Several independent calls in one reply; run each (in any ord
 Tool choice settings	auto (model decides), none (no calls), required/any (at least one call), or one named tool.	brainzap::13-llm-and-agent-engineering::06-tool-use
 Why never implement a calculator tool with eval	eval runs arbitrary Python the model writes; parse with ast and allow only numbers and arithmetic operators.	brainzap::13-llm-and-agent-engineering::06-tool-use
 Idempotent tool execution	Running the same call twice has the effect of running it once, e.g. by storing results by call id; it prevents duplicate refunds on retries.	brainzap::13-llm-and-agent-engineering::06-tool-use
+Tool ablation	Remove each tool in turn, rerun the tasks and record the success lost; combine with usage frequency and the transition matrix P(next tool | tool) to decide which tools stay.	brainzap::13-llm-and-agent-engineering::06-tool-use
 ReAct	A prompting pattern in which the model alternates Thought, Action and Observation until it writes a Final Answer (Yao et al. 2023).	brainzap::13-llm-and-agent-engineering::07-the-agent-loop
 Why is an agent model 'stateless'?	It remembers nothing between calls; the application resends the whole transcript every step, so the transcript is the agent's only memory.	brainzap::13-llm-and-agent-engineering::07-the-agent-loop
 Five ways a loop can stop	Final answer, step budget, token budget, repeated action, too many format errors (real systems add a wall-clock deadline and a dollar budget).	brainzap::13-llm-and-agent-engineering::07-the-agent-loop
@@ -1549,6 +1599,7 @@ Exponential backoff	Wait b, 2b, 4b, ... seconds between retries, usually with ra
 Input tokens of an n-step run with constant a tokens added per step	n·P + a·n(n - 1)/2, where P is the first prompt: grows like n².	brainzap::13-llm-and-agent-engineering::07-the-agent-loop
 Why return tool errors as observations instead of raising?	An exception ends the run; an error message lets the model fix the call or stop gracefully.	brainzap::13-llm-and-agent-engineering::07-the-agent-loop
 What does a stopped run return?	No answer (None) and a stop reason; the caller must check the reason before using the result.	brainzap::13-llm-and-agent-engineering::07-the-agent-loop
+Plan as a program	A structured plan (call, seq, parallel, if, for_each) with named variables: validate unknown tools, bad arguments, undefined variables, loop bounds and call budgets before running; parallel branches merge in written order.	brainzap::13-llm-and-agent-engineering::07-the-agent-loop
 Space available for conversation in a context window	window - reserve_output - fixed, where fixed is the system prompt plus tool definitions, resent on every call.	brainzap::13-llm-and-agent-engineering::08-memory-and-context-engineering
 Sliding-window truncation: what does it forget?	The oldest content first, including a goal or fact stated once at the start.	brainzap::13-llm-and-agent-engineering::08-memory-and-context-engineering
 Rolling summary memory	Keep recent turns verbatim; fold the oldest into a running summary. Lossy, costs a model call per fold, and can keep stale facts.	brainzap::13-llm-and-agent-engineering::08-memory-and-context-engineering
@@ -1558,6 +1609,7 @@ Why combine recency with relevance in retrieval?	An old fact and its replacement
 Offloading a large tool result	Store it outside the context, show a preview and a handle, and give the agent a tool to read more on demand.	brainzap::13-llm-and-agent-engineering::08-memory-and-context-engineering
 Scratchpad	Short notes the agent writes for itself, kept outside the history and re-inserted into every prompt, with a size cap.	brainzap::13-llm-and-agent-engineering::08-memory-and-context-engineering
 Lost in the middle (Liu et al. 2024)	Models tend to use information at the start and end of a long context better than in the middle.	brainzap::13-llm-and-agent-engineering::08-memory-and-context-engineering
+Conflicting memories	Facts that contradict across time. Policies: newest wins (cheap, loses history, fooled by temporary statements), keep both with dates, or ask the user (exact, interrupts). Store date and source with every fact.	brainzap::13-llm-and-agent-engineering::08-memory-and-context-engineering
 MCP: the three roles	Host (the app with the LLM and user consent), client (one connection inside the host), server (exposes tools, resources, prompts).	brainzap::13-llm-and-agent-engineering::09-model-context-protocol
 JSON-RPC 2.0: request vs. notification	A request has an id and gets exactly one response (result or error). A notification has no id and gets no response.	brainzap::13-llm-and-agent-engineering::09-model-context-protocol
 JSON-RPC 2.0 reserved error codes	-32700 parse error, -32600 invalid request, -32601 method not found, -32602 invalid params, -32603 internal error.	brainzap::13-llm-and-agent-engineering::09-model-context-protocol
@@ -1588,6 +1640,7 @@ Luhn checksum	From the right, double every second digit, subtract 9 if over 9, s
 Spotlighting (Hines et al. 2024)	Mark untrusted text (delimiters, datamarking with a marker between words, or base64 encoding) and tell the model marked text is data.	brainzap::13-llm-and-agent-engineering::12-guardrails
 The lethal trifecta (Willison 2025)	Private data + untrusted content + external communication. Remove any one to block data theft by injection.	brainzap::13-llm-and-agent-engineering::12-guardrails
 Instruction hierarchy (Wallace et al. 2024)	Train the model to give priority to system over user over tool-output instructions.	brainzap::13-llm-and-agent-engineering::12-guardrails
+Jailbreak families	Obfuscation (leetspeak, base64, other languages), format and framing (JSON, hypothetical, claimed authority), role-play (a persona without limits). Automated: GCG-style suffix search, PAIR-style attacker reading refusals.	brainzap::13-llm-and-agent-engineering::12-guardrails
 Token F1 (SQuAD)	On normalized tokens: precision = overlap/|pred|, recall = overlap/|ref|, F1 = 2PR/(P+R), max over references.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 SQuAD answer normalization	Lowercase, remove punctuation, remove articles a/an/the, collapse whitespace.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 Percentile bootstrap CI for a mean score	Resample n examples with replacement many times, compute each mean, take the 2.5th and 97.5th percentiles.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
@@ -1596,6 +1649,8 @@ Three biases of LLM judges	Position bias, verbosity bias, self-preference (Zheng
 Cohen's kappa	(p_o - p_e) / (1 - p_e): agreement beyond what chance predicts from each rater's label frequencies.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 pass@k vs pass^k	pass@k: at least one of k attempts succeeds (capability). pass^k: all k succeed (reliability), p^k for independent runs.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 Regression gate	CI check that fails when the paired CI of (new - old) goes below -tolerance, and lists every example that regressed.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
+Versioned judge	Store (judge model, prompt, scale) with every score and refuse to mix or compare across versions; spot-check a random 1 to 5 percent and read the interval.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
+Agent failure types	Invalid tool, invalid parameters, wrong parameter value, goal failure, over budget, reflection error (claims success after an error); report step-level rates and cost versus a scripted baseline.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 Token cost formula	cost = (input · p_in + output · p_out) / 10⁶, plus cache writes and reads at their own multipliers.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
 Agent loop input tokens over n steps	n·S + s·n(n + 1)/2 + o·n(n − 1)/2: quadratic in n.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
 TTFT and TPOT	Time to first token (prefill, grows with input length) and time per output token (decode).	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
@@ -1607,6 +1662,8 @@ Semantic cache risk	False hits: similar-looking but different questions get the 
 Batch API	Asynchronous requests, results within hours, about half price at major providers (as of 2025-2026).	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
 Break-even volume for self-hosting	Fixed monthly cost of the replica divided by the API price per million tokens, valid while the volume fits the replica's capacity.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
 Memory to serve a model	Weights (parameters x bytes per weight: 2 at fp16, 1 at int8, 0.5 at 4-bit) plus a KV cache that grows with context and concurrent requests.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Goodput	Requests per second that meet both the TTFT and TPOT objectives. Throughput rises with batch size; goodput peaks and then falls.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
+Prefill/decode disaggregation	Separate instances for prefill (compute-bound) and decode (memory-bound), with a KV-cache transfer between them. Removes the decode stall; the prefill:decode ratio has to be tuned to the workload.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
 Document-level recall@k	|gold documents found in the top-k chunks| / |gold documents|, averaged over answerable questions.	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
 Why report accuracy per question kind	An average hides which kind broke; kinds (fact, calc, unanswerable) can move in opposite directions.	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
 Abstention rate	On unanswerable questions, the share where the system declined instead of answering.	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
@@ -1615,6 +1672,41 @@ Paired bootstrap of a difference	Resample questions, compute mean(new - old) eac
 Regression gate	Block a change when the lower end of its interval is below zero, or when too many previously passing questions now fail.	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
 Failure tags for error analysis	Retrieval (a needed document is missing), reading (documents present, answer wrong), tool (bad call or result), policy (too eager or too strict abstention).	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
 Why a stand-in model keeps tests reproducible but limits conclusions	It gives the same numbers each run, but its accuracy says nothing about a real LLM; only the harness carries over.	brainzap::13-llm-and-agent-engineering::15-capstone-rag-agent
+AI engineering vs ML engineering	Starts from a strong existing model rather than from data; larger models; open-ended outputs that are harder to evaluate.	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Three layers of the AI stack	Application (prompts, interface, evaluation), model development (fine-tuning, data, optimisation), infrastructure (serving, compute, monitoring).	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Role of AI in a product	Critical or complementary; reactive or proactive; dynamic (personalised) or static. Critical, proactive and dynamic uses need the most evaluation.	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Crawl, walk, run	AI suggests and a human decides; AI acts on low-risk cases under review; AI acts alone. Promote on the lower bound of an interval.	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Last mile	If each round fixes a fraction f of remaining errors, e_k = e0 (1-f)^k: each halving of the error costs the same rounds, so each point costs more.	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Information vs behaviour failure	Missing or changing facts: retrieval. Wrong format, tone or procedure: examples or fine-tuning. Diagnose before choosing.	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Prompt, RAG or fine-tune order	Prompt, then examples, then retrieval for information, then fine-tuning for behaviour. Fine-tune last: it adds data work and a model to maintain.	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Progression vs distillation path	Progression: strongest model first, then go smaller while quality holds. Distillation: a strong model writes verified data for a small one.	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Defensibility of an AI product	Technology is easy to copy; data that compounds with use, distribution and system design last longer.	brainzap::13-llm-and-agent-engineering::16-planning-an-ai-application
+Evaluation-driven development	Write the criteria and how each is measured before building; a criterion nobody can measure is a hope.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Redundancy, saturation, contamination	Correlated benchmarks overweight one ability; near-ceiling benchmarks cannot separate top models; seen test items inflate scores.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Local vs global factual consistency	Local: agreement with a given context. Global: agreement with world knowledge, which needs a source.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+SelfCheckGPT idea	Sample several answers; claims that change between samples are likely guesses. Misses consistent false beliefs.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Search-augmented check (SAFE idea)	Split into claims, retrieve evidence for each, and judge against it. Limited by the coverage of the index.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Violation vs false refusal	Harm let through versus harmless requests blocked. Report both.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Hard vs soft attributes	Hard (licence, context, deployment) remove models; soft (quality, cost, latency) are traded off on the Pareto front.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Pareto front	Models no other model beats on all attributes at once. Every weighted optimum lies on it.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Why log-probabilities	They let you set a threshold for a precision or recall target and measure confidence; a label is one fixed operating point.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Silent API drift	A model behind a stable name can change. Keep a fixed eval set, store a baseline, compare with a paired test.	brainzap::13-llm-and-agent-engineering::17-evaluation-criteria-and-model-selection
+Gateway	One interface for all model calls: fallback on errors and 429s, per-key quotas, cost accounting, a log of every call.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+Sequential vs parallel retries	Sequential adds latency, parallel adds cost (always k calls). P(no valid output) = (1-p)^k for both.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+Human hand-off triggers	A cap on failed outputs, or a detected complaint. Retrying will not help an unhappy user.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+Self time of a span	Duration minus the durations of its children. The slowest step is the span with the largest self time.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+Monitoring vs observability	Monitoring alerts on known quantities; observability emits enough metrics, logs and traces to answer new questions.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+MTTD, MTTR, change failure rate	Mean time to detect, mean time to repair, and the share of releases that cause an incident.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+North-star metric	The one number that reflects the product's value; check which other metrics move with it to decide what to alert on.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+Three kinds of drift	Your own prompt or template edit, an upstream model update, and a change in what users ask. Log a prompt hash; test output distributions.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+When to use an orchestration framework	For many branches, loops, long-running steps or approvals. A fixed sequence of calls is just a function.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+Explicit vs implicit feedback	Explicit: what users say when asked (thumbs, stars, comments, votes); clean but rare and self-selected. Implicit: what they do (corrections, regenerations, early exit); plentiful but ambiguous.	brainzap::13-llm-and-agent-engineering::19-user-feedback
+Conversational feedback signals	Corrections, complaints (repetition, wrong, too long, tone), thanks, rephrasing, regeneration, edits, leaving after one exchange.	brainzap::13-llm-and-agent-engineering::19-user-feedback
+AUROC of a signal	The probability that a random good conversation scores above a random bad one; 0.5 is chance. Flip signals whose sign is reversed.	brainzap::13-llm-and-agent-engineering::19-user-feedback
+Preference pairs from behaviour	Prompt, chosen (the kept answer), rejected (the earlier one), as DPO expects. Free to collect, but from worse conversations and with user biases.	brainzap::13-llm-and-agent-engineering::19-user-feedback
+When to ask for feedback	After a detected failure or at low model confidence, not from everyone at the start; keep a random sample to calibrate.	brainzap::13-llm-and-agent-engineering::19-user-feedback
+Leniency, position and length bias	Raters score high, favour one slot, and like longer answers. Defences: compare like with like, randomise sides, control for length.	brainzap::13-llm-and-agent-engineering::19-user-feedback
+Privacy of feedback data	Say what is collected, allow opt-out from training, mask personal data, keep retention short, and record which feedback trained which model.	brainzap::13-llm-and-agent-engineering::19-user-feedback
 Repeatable vs reproducible vs replicable (this book's usage)	Repeatable: same code, data, machine, bit-identical. Reproducible: same code and data on another setup, equal up to tiny float differences. Replicable: new implementation or data, same conclusion.	brainzap::14-ml-production::01-reproducibility
 Python, NumPy and PyTorch seeding calls	random.seed(s); np.random.seed(s) or rng = np.random.default_rng(s); torch.manual_seed(s) (seeds CPU and all CUDA devices).	brainzap::14-ml-production::01-reproducibility
 Three PyTorch GPU determinism settings	torch.use_deterministic_algorithms(True); torch.backends.cudnn.benchmark = False; env CUBLAS_WORKSPACE_CONFIG=:4096:8 before CUDA starts.	brainzap::14-ml-production::01-reproducibility
@@ -1645,6 +1737,8 @@ Global-load reduction from tiling with T x T tiles	2n^3 loads become 2n^3 / T, b
 Why fuse kernels	Each unfused stage writes and re-reads its tensor from global memory; fusing s memory-bound stages cuts traffic by up to s.	brainzap::14-ml-production::04-gpu-programming-basics
 float16 vs bfloat16	float16: 5 exponent, 10 mantissa bits, max 65504, needs loss scaling. bfloat16: 8 exponent, 7 mantissa bits, float32 range, coarser.	brainzap::14-ml-production::04-gpu-programming-basics
 Mixed precision recipe	Compute in 16 bits, accumulate in fp32, keep fp32 master weights, and (float16) scale the loss dynamically, skipping steps with inf/NaN.	brainzap::14-ml-production::04-gpu-programming-basics
+MFU and MBU	MFU = FLOPs the model needs per second / peak FLOP/s (about 2 FLOP per parameter per token, 6 for training). MBU = bytes of weights read per second / peak bandwidth. Training: MFU. Decoding: MBU.	brainzap::14-ml-production::04-gpu-programming-basics
+TF32 and FP8	TF32: float32 range, 10 fraction bits, accumulate in float32. FP8 E4M3 (max 448, weights and activations) and E5M2 (max 57,344, gradients) need per-tensor scaling.	brainzap::14-ml-production::04-gpu-programming-basics
 Why gradient averaging equals large-batch SGD	The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average.	brainzap::14-ml-production::05-distributed-training
 Ring all-reduce traffic	Each worker sends 2(P-1)/P * N bytes (reduce-scatter then all-gather), tending to 2N; time = 2(P-1)*latency + 2(P-1)/P * N / bandwidth.	brainzap::14-ml-production::05-distributed-training
 Bytes per parameter in mixed-precision Adam	2 (fp16 weights) + 2 (fp16 gradients) + 12 (fp32 master weights, momentum, variance) = 16.	brainzap::14-ml-production::05-distributed-training
@@ -1653,6 +1747,8 @@ Pipeline bubble fraction	(p - 1) / (m + p - 1) for p stages and m micro-batches 
 1F1B versus GPipe schedule	Same bubble and total time; 1F1B starts backward passes early so it stores at most p micro-batches of activations instead of m.	brainzap::14-ml-production::05-distributed-training
 Tensor-parallel MLP split	First matrix by columns, second by rows: each rank computes GELU(X A_r) B_r; one all-reduce sums the partial outputs.	brainzap::14-ml-production::05-distributed-training
 Why BatchNorm breaks data-parallel equivalence	Its statistics are computed on the local shard, so outputs depend on the shard; use SyncBatchNorm or a per-example norm.	brainzap::14-ml-production::05-distributed-training
+Replicas versus tensor parallelism for serving	Replicas: capacity grows linearly, queueing falls, but one request keeps the full service time. Tensor parallelism: one request gets faster until communication outweighs the saving.	brainzap::14-ml-production::05-distributed-training
+Ring attention in one line	Split queries and keys/values across devices, pass KV chunks around a ring, merge partial (max, sum, output) states with online softmax; equals full attention exactly and never builds the n x n matrix on one device.	brainzap::14-ml-production::05-distributed-training
 Latency vs throughput	Latency is the time for one request; throughput is requests completed per second. A system can have high throughput and terrible latency.	brainzap::14-ml-production::06-model-serving
 Percentile p (interpolated)	Position h = (n − 1)·p/100 in the sorted values, interpolating linearly between the floor and ceiling neighbours; NumPy's default.	brainzap::14-ml-production::06-model-serving
 Tail at fan-out	P(page slow) = 1 − (1 − p)^n for n parallel calls each slow with probability p; 1% slow calls make 63% of 100-way pages slow.	brainzap::14-ml-production::06-model-serving
@@ -1870,6 +1966,8 @@ Loss-threshold membership inference	Guess 'member' when the model's loss on an e
 FederatedAveraging update	Each chosen client runs E local epochs from the global weights; the server sets w = sum_k (n_k / n) w_k.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
 FedSGD equivalence	With E = 1 and one full-batch step per client, n_k-weighted averaging equals one gradient step on the pooled data.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
 Does federated learning guarantee privacy?	No. Updates can leak data; add secure aggregation and differential privacy for actual guarantees.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+Exposure (Carlini et al.)	log2(number of candidate secrets) - log2(rank of the true secret under the model). 0 means no more likely than a random guess; the maximum means the secret is the model's top choice.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
+What drives training-data memorisation	More copies of the sequence, more parameters, and longer prompts. Deduplication helps, filtering personal data helps, and only differential privacy gives a bound.	brainzap::16-safety-ethics-law::03-privacy-and-federated-learning
 Residual stream decomposition	In a transformer, the final residual = embeddings + sum of every head's (and MLP's) output; logits = that sum times W_U.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
 QK vs OV circuit of a head	QK (Wq Wk^T) decides where a head looks; OV (Wv Wo) decides what it writes into the stream.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability
 Logit lens	Apply the final unembedding to an intermediate residual stream to see what the model would predict at that point.	brainzap::16-safety-ethics-law::04-mechanistic-interpretability

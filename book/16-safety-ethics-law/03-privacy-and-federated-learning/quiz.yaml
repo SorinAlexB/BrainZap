@@ -36,6 +36,14 @@ quiz:
     choices: ["Full differential privacy", "Protection from membership inference on the final model", "That the server cannot see any gradient", "No formal guarantee by itself"]
     answer: 3
     why: "Updates can leak information, so secure aggregation and DP are added for guarantees. Updates are functions of local data. Gradient inversion work shows they can reveal examples, and the final model can still be attacked. DP and secure aggregation provide the actual protections."
+  - q: "A canary secret has 100,000 possible values and the model ranks the true one 100th. What is its exposure?"
+    choices: ["About 10 bits, since log2(100,000 / 100) is close to 10", "100 bits, equal to the rank", "About 6.6 bits, the log2 of the rank", "0 bits, because the secret is not first"]
+    answer: 0
+    why: "Exposure is log2 of the number of candidates minus log2 of the rank, here 16.6 minus 6.6. It is 0 for a secret ranked like a random guess and 16.6 when the secret is the single top choice."
+  - q: "Why does deduplicating the training data lower the risk of verbatim extraction?"
+    choices: ["It makes the training loss on ordinary text larger", "Fewer copies of a sequence mean the model fits it less strongly, so its rank among candidates is worse", "It adds noise to every gradient so no record is learned exactly", "It removes the need to filter personal data"]
+    answer: 1
+    why: "Memorisation grows with the number of times a sequence is seen. Deduplication cuts that number, but it gives no formal bound, and a large model can still memorise a single occurrence."
 cards:
   - front: "Differential privacy, definition"
     back: "M is (epsilon, delta)-DP if for all neighbouring D, D' and all output sets S: P[M(D) in S] <= e^epsilon * P[M(D') in S] + delta."
@@ -61,3 +69,7 @@ cards:
     back: "With E = 1 and one full-batch step per client, n_k-weighted averaging equals one gradient step on the pooled data."
   - front: "Does federated learning guarantee privacy?"
     back: "No. Updates can leak data; add secure aggregation and differential privacy for actual guarantees."
+  - front: "Exposure (Carlini et al.)"
+    back: "log2(number of candidate secrets) - log2(rank of the true secret under the model). 0 means no more likely than a random guess; the maximum means the secret is the model's top choice."
+  - front: "What drives training-data memorisation"
+    back: "More copies of the sequence, more parameters, and longer prompts. Deduplication helps, filtering personal data helps, and only differential privacy gives a bound."

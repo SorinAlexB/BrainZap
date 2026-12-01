@@ -32,6 +32,10 @@ quiz:
     choices: ["Put key items at the ends, keep context short", "Never use contexts over 1,000 tokens", "Always put the question first", "Sort items alphabetically"]
     answer: 0
     why: "It is a tendency seen on particular models and tasks, not a law, but it justifies ordering by relevance toward the ends, as `order_for_attention` does."
+  - q: "A memory store holds 'lives in Paris' (day 3) and 'is visiting Lyon for a week' (day 30). The user asks where they live. Which policy gets this wrong?"
+    choices: ["Keeping both facts with dates and reading the wording", "Asking the user which one is current", "Keeping the latest fact only, which replaces Paris with the temporary Lyon", "Keeping the oldest fact only"]
+    answer: 2
+    why: "Newest-wins treats every later statement as a change of state. A temporary statement then overwrites the standing fact, and the older value that was still true is gone for good."
 cards:
   - front: "Space available for conversation in a context window"
     back: "window - reserve_output - fixed, where fixed is the system prompt plus tool definitions, resent on every call."
@@ -51,3 +55,5 @@ cards:
     back: "Short notes the agent writes for itself, kept outside the history and re-inserted into every prompt, with a size cap."
   - front: "Lost in the middle (Liu et al. 2024)"
     back: "Models tend to use information at the start and end of a long context better than in the middle."
+  - front: "Conflicting memories"
+    back: "Facts that contradict across time. Policies: newest wins (cheap, loses history, fooled by temporary statements), keep both with dates, or ask the user (exact, interrupts). Store date and source with every fact."

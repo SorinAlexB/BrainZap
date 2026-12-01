@@ -198,3 +198,69 @@ def test_ex5_batched_calls():
     assert obs.splitlines()[0].startswith("Observation: 1) Order 1001")
     assert "3) Error: no order with id 1009" in obs and "2) Order 1002" in obs      # one failure, rest kept
     assert run_batched(ScriptedModel(["nonsense"] * 3), "q", TOOLS, max_steps=3) == (None, 3)
+
+
+# ---- plans as programs
+
+from plan_programs import (call, count_calls, critical_path, high_level_plan, run_plan, translate, validate)  # noqa: E402
+
+PLAN_TOOLS = make_tools()
+
+
+def _seq(*steps):
+    return {"type": "seq", "steps": list(steps)}
+
+
+def test_validator_rejects_each_planted_error():
+    cases = {
+        "unknown tool": (_seq(call("fly_to_moon", {})), "unknown tool"),
+        "bad type": (_seq(call("lookup_order", {"order_id": "x"})), "must be integer"),
+        "missing arg": (_seq(call("convert_currency", {"amount": 1, "source": "USD"})), "missing argument 'target'"),
+        "extra arg": (_seq(call("lookup_order", {"order_id": 1001, "x": 1})), "unexpected argument 'x'"),
+        "undefined variable": (_seq(call("calculate", {"expression": {"$ref": "nope"}})), "used before it is set"),
+        "constant branch": (_seq({"type": "if", "cond": {"const": False}, "then": [call("calculate", {"expression": "1"})], "else": []}), "unreachable"),
+        "loop bound": (_seq({"type": "for_each", "over": list(range(11)), "as": "i", "body": [call("calculate", {"expression": "1"})]}), "bound"),
+        "step budget": (_seq(*[call("calculate", {"expression": "1"}) for _ in range(13)]), "over the budget"),
+    }
+    for name, (plan, fragment) in cases.items():
+        errors = validate(plan, PLAN_TOOLS)
+        assert any(fragment in e for e in errors), (name, errors)
+
+
+def test_valid_plan_has_no_errors_and_computes_the_answer():
+    plan = translate(high_level_plan("What is the total of orders 1001, 1002 and 1003 in EUR?"))
+    assert validate(plan, PLAN_TOOLS) == []
+    run = run_plan(plan, PLAN_TOOLS)
+    assert run.env["totals"] == ["40.00", "25.50", "112.80"] and run.env["answer"].endswith("162.09 EUR")
+    assert count_calls(plan) == 5 and run.time == 5.0
+
+
+def test_hallucinated_step_is_caught_before_anything_runs():
+    plan = translate(high_level_plan("check the weather and the total of orders 1001 and 1002 in GBP"))
+    assert any("weather_lookup" in e for e in validate(plan, PLAN_TOOLS))
+
+
+def test_parallel_branches_merge_in_written_order_and_take_the_longest_time():
+    plan = {"type": "parallel", "steps": [call("lookup_order", {"order_id": 1001}, save="x", extract=r"total ([\d.]+)", append="all"),
+                                          call("lookup_order", {"order_id": 1002}, save="x", extract=r"total ([\d.]+)", append="all"),
+                                          _seq(call("lookup_order", {"order_id": 1003}, append="all", extract=r"total ([\d.]+)"),
+                                               call("calculate", {"expression": "1+1"}, save="y"))]}
+    run = run_plan(plan, PLAN_TOOLS)
+    assert run.env["all"] == ["40.00", "25.50", "112.80"]      # the order the branches are written in
+    assert run.env["x"] == "25.50" and run.env["y"] == "2"     # a later branch wins a conflict
+    assert run.time == critical_path(plan) == 2.0
+
+
+def test_loops_stop_at_the_bound_even_without_validation():
+    plan = {"type": "for_each", "over": list(range(25)), "as": "i", "body": [call("calculate", {"expression": "1"}, append="out")]}
+    assert len(run_plan(plan, PLAN_TOOLS).env["out"]) == 10
+    assert len(run_plan(plan, PLAN_TOOLS, max_loop=3).env["out"]) == 3
+
+
+def test_if_takes_the_branch_the_condition_selects():
+    def plan(word):
+        return _seq(call("lookup_order", {"order_id": 1001}, save="o"),
+                    {"type": "if", "cond": {"var": "o", "contains": word}, "then": [call("calculate", {"expression": "1+1"}, save="r")],
+                     "else": [call("calculate", {"expression": "2+2"}, save="r")]})
+    assert run_plan(plan("shipped"), PLAN_TOOLS).env["r"] == "2"
+    assert run_plan(plan("refunded"), PLAN_TOOLS).env["r"] == "4"

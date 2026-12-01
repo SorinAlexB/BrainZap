@@ -381,6 +381,53 @@ Perceiver IO with 4096 output queries -> output shape (1, 4096, 3)
 
 The output is 32 × 64 for every N, and the counted multiplications equal the formula to the digit. Going from 1,024 to 4,096 inputs (4×) adds 20.1 M multiplications after 5.0 M for 256 to 1,024: linear in N, as O(N·M) says (the cross-attention products are 2·M·N·D = 16.8 M of the 29.9 M at N = 4,096, the rest being the key and value projections of the inputs, which are also linear in N). Self-attention applied directly to the 4,096 pixels would need 2.2 billion, 74 times more, and its cost would grow fourfold for every doubling of the image side. The latent self-attention blocks cost the same at every N because they never see the inputs. Perceiver IO returns exactly as many outputs as queries (1, 10 or 4,096) from the same 32 latents, so a class label, a few tokens and a full-resolution pixel map are all just different query sets.
 
+### Step 10: retrieval over pictures
+
+Retrieval-augmented generation ([13.4](../../13-llm-and-agent-engineering/04-retrieval-augmented-generation/README.md)) is not limited to text. A gallery of pictures can be searched by a text query if the query and the pictures share an embedding space, which is what the two-tower model of Step 4 learns. [`src/multimodal_rag.py`](src/multimodal_rag.py) builds a gallery of 400 "pictures" (feature vectors made from an object and a colour plus noise) with imperfect captions: about half of them name the colour, about 15 percent say nothing useful ("a photo from the trip"). A query asks for an object and a colour, such as "red boat". We retrieve in three ways: BM25 over the captions, the two-tower model (trained on 2,000 other pictures, with the query as a multi-hot over the 13 words), and the two fused with reciprocal rank fusion. A picture counts as a match only if object and colour both match.
+
+```python
+import multimodal_rag as mr
+
+torch.set_num_threads(1)
+retriever = mr.train_retriever()
+gallery, captions, obj, col = mr.make_gallery(400, seed=5)
+bm = mr.CaptionBM25(captions)
+with torch.no_grad():
+    gallery_emb = retriever.image(gallery)
+print("captions that name the colour:", f"{np.mean([any(c in cap for c in mr.COLOURS) for cap in captions]):.0%}",
+      "| captions that say nothing useful:", f"{np.mean([cap.startswith('a photo') for cap in captions]):.0%}")
+
+rows = {"captions (BM25)": [], "two-tower": [], "both (RRF)": []}
+grounded = {k: [] for k in rows}
+for o in range(len(mr.OBJECTS)):
+    for c in range(len(mr.COLOURS)):
+        ranks = {"captions (BM25)": mr.rank_by_captions(bm, o, c), "two-tower": mr.rank_by_two_tower(retriever, gallery_emb, o, c)}
+        ranks["both (RRF)"] = mr.rrf([ranks["captions (BM25)"], ranks["two-tower"]])
+        for name, r in ranks.items():
+            rows[name].append(mr.precision_and_recall(r, obj, col, o, c))
+            grounded[name].append(mr.grounded_answer(r, captions, obj, col, o, c)[1])
+print(f"{'retriever':18s} {'precision@10':>13s} {'recall@30':>10s} {'grounded answers':>17s}")
+for name in rows:
+    p, r = np.mean(rows[name], axis=0)
+    print(f"{name:18s} {p:>13.3f} {r:>10.3f} {np.mean(grounded[name]):>17.2f}")
+print(mr.grounded_answer(mr.rank_by_two_tower(retriever, gallery_emb, 0, 0), captions, obj, col, 0, 0))
+```
+
+Expected output:
+
+```text
+captions that name the colour: 44% | captions that say nothing useful: 13%
+retriever           precision@10  recall@30  grounded answers
+captions (BM25)            0.488      0.646              0.82
+two-tower                  0.890      1.000              1.00
+both (RRF)                 0.710      0.908              0.93
+('a boat by the water; a red boat by the water; a boat by the water', True)
+```
+
+Searching the captions finds only what the captions say: it ranks the pictures captioned "a red boat" first, and the red boats whose caption omits the colour or says nothing sit far down the list, so less than two thirds of the matching pictures appear in the top 30. The two-tower model searches the pictures themselves and finds all of them. The last line is the toy generator: it answers by quoting the captions of the top three pictures, and the answer is grounded when all three really are red boats. With caption retrieval nearly one answer in five is not (0.82 grounded); and note that a caption-quoting generator is limited by its captions even when retrieval is perfect (the quoted text above may say only "a boat by the water"). A real multimodal generator would be given the retrieved pictures themselves, or captions written for the question at hand.
+
+Fusing the two rankings did not help here: the caption ranking is much worse than the picture ranking, and rank fusion gives it an equal vote. Fusion helps when the retrievers are comparably good and fail on different queries ([13.5](../../13-llm-and-agent-engineering/05-advanced-rag/README.md)); otherwise measure it, as there. Two caveats on the setup: the training pairs contain many repeats of the same object-colour pair (40 combinations in a batch of 64), the duplicate-negative problem from the common mistakes below, which holds the loss above its floor but did not stop retrieval from working; and a real system would use a trained image-text model with a text encoder that reads sentences, not a multi-hot over a 13-word vocabulary.
+
 ## Use it
 
 For real image-text models the standard tool is the Hugging Face `transformers` library; it needs a download, so the snippet is optional, and model names and APIs change (as of 2026).
@@ -417,6 +464,8 @@ Under the hood `logits_per_image` is the matrix s of Step 2 with the learned sca
 - The sigmoid loss turns each pair into an independent binary decision, with the same trained encoders and no batch-wide normalization.
 - Contrastive pretraining on pairs gives retrieval and zero-shot classification with no class labels: new classes are just new text.
 - Vision-language models feed image information to a language model as prefix tokens, through gated cross-attention, or through a learned-query resampler; all start by training a small adapter between pretrained encoders (LLaVA then fine-tunes the language model as well), and keep image tokens separate and position-aware.
+
+- A text query can retrieve pictures through the shared embedding space, which finds pictures whose captions omit what the query asks for; caption search finds only what the captions say. Measure each retriever, and each fusion of them, on its own.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

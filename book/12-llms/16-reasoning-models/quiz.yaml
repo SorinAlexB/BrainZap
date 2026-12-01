@@ -36,6 +36,10 @@ quiz:
     choices: ["Pruning with a mostly wrong judge discards branches that lead to the answer", "Chains benefit from a longer context than trees", "The proposer works worse inside a tree", "Beam search is unable to use more than one state"]
     answer: 0
     why: "Search spends its budget where the evaluator points. When the evaluator is unreliable it points away from good states, so independent chains with a free final check can do better."
+  - q: "You sample several answers and keep the one with the highest total log-probability. What bias should you expect?"
+    choices: ["Toward the most common answer", "Toward longer answers, which carry more evidence", "Toward answers the verifier rejects", "Toward shorter answers, since each token adds a negative term"]
+    answer: 3
+    why: "Log-probabilities are negative, so a longer sequence has a lower total. Dividing by the length (the average per token) removes that preference, which is why length-normalised scores are common."
 cards:
   - front: "Chain-of-thought prompting"
     back: "Prompt the model to write intermediate reasoning steps before the final answer (Wei et al. 2022, with worked examples in the prompt)."
@@ -61,3 +65,5 @@ cards:
     back: "Spending more computation per question at inference (longer reasoning, more samples, search with a verifier) to get higher accuracy without changing the weights."
   - front: "Tree of thought"
     back: "Search over intermediate steps: a proposer suggests k next steps, an evaluator scores the partial states, and a beam keeps the best for the next level."
+  - front: "First valid response among n parallel samples"
+    back: "Return the earliest valid answer and drop the rest. With exponential latency of mean m and validity v, E[T | some valid] = m * sum_k C(n,k)(1-v)^(n-k) v^k / k / (1-(1-v)^n). It trades cost for latency."

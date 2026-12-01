@@ -45,6 +45,10 @@ quiz:
     answer: 1
     why: "ViLBERT keeps separate Transformers for regions and words and exchanges information only in co-attentional layers, in which keys and values come from the other modality. A prefix of image tokens is the LLaVA recipe, and a single stream is VideoBERT's."
 
+  - q: "A gallery's captions name the colour in only half of the pictures. You search it with a text query for 'red boat'. Why can a shared image-text embedding find more matches than BM25 over the captions?"
+    choices: ["BM25 cannot handle two-word queries", "The embedding compares the query with the pictures themselves, so it does not depend on what the caption chose to mention", "Embeddings always return exactly the top ten results", "Captions are never written in the same language as queries"]
+    answer: 1
+    why: "Caption search can only find what the captions say. A pictures-and-text embedding space covers the content of the image, including details the caption left out, which in the chapter raised recall within the top 30 from 0.65 to 1.0."
 cards:
   - front: "Why does a linear model on concatenated features fail at 'do these agree?'"
     back: "It computes w.x + v.y, a sum of a function of x and a function of y, so it cannot represent interactions. Add an outer product, MLP or attention."
@@ -66,3 +70,5 @@ cards:
     back: "Frozen LM layers get extra cross-attention to image tokens, scaled by tanh(g) with g starting at 0 so the LM starts unchanged."
   - front: "Query resampler / Q-Former"
     back: "K learned query vectors cross-attend to image features and output exactly K tokens, a fixed-size bottleneck for the language model."
+  - front: "Multimodal retrieval"
+    back: "Embed text queries and pictures in one space (two-tower, CLIP-style) and search the pictures directly; caption search only finds what captions say. Fuse the two only if both are decent."

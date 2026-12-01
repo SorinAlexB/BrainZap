@@ -28,6 +28,10 @@ quiz:
     choices: ["It ignores the end-of-sequence token, so stories never end", "It maximises probability, which favours bland and repetitive text", "It cannot be combined with a length penalty", "It needs a larger vocabulary than sampling does"]
     answer: 1
     why: "Beam search approximately maximises probability. Holtzman et al. showed human text is not the most probable text under the model, and maximisation leads to degenerate loops."
+  - q: "A structured-output call returns text that fails to parse as JSON, and the API reports it stopped because it hit the token limit. What is the best response?"
+    choices: ["Retry with the same limit, since sampling is random", "Raise the limit or shorten the schema, then retry", "Add a stop sequence so the object ends sooner", "Close the open brackets in code and accept the object"]
+    answer: 1
+    why: "A reply cut at the limit is missing its ending, so identical retries fail the same way. Patching brackets can hide missing fields, and a stop sequence only ends generation earlier, not later."
 cards:
   - front: "Softmax with temperature T"
     back: "P_T(i) = exp(z_i / T) / sum_j exp(z_j / T). T -> 0 gives greedy (arg-max), T -> infinity gives uniform."
@@ -43,3 +47,5 @@ cards:
     back: "Greedy decoding."
   - front: "How to test that a sampler is correct"
     back: "Draw many samples with a fixed seed and compare frequencies to the formula's probabilities (for example with a chi-square test)."
+  - front: "Three ways decoding stops"
+    back: "The model emits end-of-sequence; the text contains a caller-chosen stop sequence (excluded from the output); or max_new_tokens is reached. Log which one fired."

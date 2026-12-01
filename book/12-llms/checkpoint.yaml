@@ -1,7 +1,7 @@
 # Checkpoint for Part 12. Take it from memory after the part. `answer` is the 0-based index.
-# 23 questions: 14 on the Core chapters and 9 on the Deep chapters (marked "(Deep track)").
-# Fast track (you skipped the Deep chapters): 12 or more right out of the 14 non-Deep questions, then go on.
-# Whole part (you read every chapter): 20 or more right out of all 23.
+# 25 questions: 15 on the Core chapters and 10 on the Deep chapters (marked "(Deep track)").
+# Fast track (you skipped the Deep chapters): 13 or more right out of the 15 non-Deep questions, then go on.
+# Whole part (you read every chapter): 22 or more right out of all 25.
 # Fewer: reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "A language model's held-out cross-entropy is ln 8 (about 2.08 nats) per token. What is its perplexity?"
@@ -20,6 +20,10 @@ quiz:
     choices: ["80%", "1.5%", "15%", "12%"]
     answer: 3
     why: "Of the chosen tokens, 80% become [MASK]: 0.15 x 0.8 = 0.12. 10% become a random token and 10% stay unchanged. 12.3."
+  - q: "You must find near-duplicate pairs among 10,000 documents using MinHash signatures, and comparing all pairs is too slow. Which step removes most comparisons?"
+    choices: ["Splitting each signature into bands and comparing only documents that share a bucket in some band", "Sorting the documents alphabetically and comparing only the neighbours in the list", "Lowering the similarity threshold so that fewer pairs count as duplicates", "Doubling the number of hash functions so each signature is more accurate"]
+    answer: 0
+    why: "Locality-sensitive hashing makes a pair a candidate with probability 1 - (1 - s^r)^b, so similar pairs collide often and dissimilar ones almost never, and only candidates are compared. 12.24."
   - q: "(Deep track) A classification head with K = 5 classes sits on an encoder of width d = 768. How many parameters does the head add?"
     choices: ["3,840", "3,845", "589,829", "773"]
     answer: 1
@@ -96,3 +100,7 @@ quiz:
     choices: ["All the encoder's token states", "Only one pooled sentence vector", "The uncorrupted sentence as well", "The deleted tokens' positions only"]
     answer: 1
     why: "Forcing the reconstruction through a single fixed-size vector is what makes the encoder pack the sentence's content into its embedding. 12.22."
+  - q: "(Deep track) You average the weights of two models fine-tuned from the same pretrained model, and the result works on both tasks. Averaging two independently trained networks fails. Why?"
+    choices: ["Independent networks have a different number of parameters", "Averaging only works when both models were trained on the same dataset", "Fine-tunes stay in one flat region around the shared start, but independent networks are separated by a loss barrier", "Fine-tuned weights are small enough that their average is always close to the base"]
+    answer: 2
+    why: "From a shared start the loss along the line between the two models stays low; for independent networks, neurons are permuted differently and the midpoint sits on a barrier. 12.23."

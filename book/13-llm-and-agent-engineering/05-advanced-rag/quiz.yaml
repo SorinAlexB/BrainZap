@@ -36,6 +36,14 @@ quiz:
     choices: ["Routing to the right index", "Query expansion with synonyms", "Multi-hop retrieval", "A larger chunk size"]
     answer: 2
     why: "The second set of queries depends on the answer to the first, so no single query can contain it. Routing chooses between indexes, synonyms rephrase a known need, and bigger chunks do not reveal names that appear in another document."
+  - q: "Why does an inverted index make BM25 search fast on a large collection?"
+    choices: ["A query reads only the postings lists of its own terms, so chunks with none of them are never touched", "It compresses each chunk into a short vector of fixed size", "It removes the need to compute idf at all", "It approximates the scores and so can ignore low-ranked chunks"]
+    answer: 0
+    why: "Chunks that contain no query term have BM25 score zero, so skipping them changes nothing. The scores are exactly those of the dense scorer, only the work is proportional to the lists read."
+  - q: "A text-to-SQL system returns queries that all run without errors. Why is that not enough to call it accurate?"
+    choices: ["Running queries are always slower than reference queries", "A query can run and still return the wrong rows, so compare the returned rows with those of a reference query", "SQL strings must match the reference character by character", "Queries that run are never read-only"]
+    answer: 1
+    why: "In the chapter `paid = 'no'` ran without error and returned the wrong count. Execution accuracy compares result sets, which also accepts a correct query written differently, such as COUNT(1) for COUNT(*)."
 cards:
   - front: "BM25 score of a term"
     back: "idf · f(k1 + 1) / (f + k1(1 − b + b|d|/avgdl)); k1 sets saturation, b sets length normalisation."
@@ -57,3 +65,7 @@ cards:
     back: "Have an LLM write a hypothetical answer and retrieve with that text (Gao et al. 2023)."
   - front: "Average precision (AP) and MAP"
     back: "AP of a query = mean of precision@i at the ranks i of the relevant items, divided by the number of relevant items; MAP is the mean of AP over queries."
+  - front: "Inverted index"
+    back: "For each term, a postings list of (chunk, term frequency); a query reads only the lists of its terms, so BM25 touches only chunks that contain one."
+  - front: "Text-to-SQL pipeline"
+    back: "Select relevant tables by retrieving their descriptions, have the model write SQL, run it under a read-only guard with limits, answer from the rows, score by execution accuracy."
