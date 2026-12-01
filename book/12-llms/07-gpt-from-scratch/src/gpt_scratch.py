@@ -40,6 +40,7 @@ class GPTConfig:
     n_layers: int = 2
     dropout: float = 0.0
     tie_weights: bool = True
+    qkv_bias: bool = False        # GPT-2 has biases on the query, key and value maps
 
 
 class LayerNorm(nn.Module):
@@ -70,14 +71,15 @@ class CausalSelfAttention(nn.Module):
         if cfg.d_model % cfg.n_heads:
             raise ValueError("d_model must be divisible by n_heads")
         self.n_heads, self.d_head = cfg.n_heads, cfg.d_model // cfg.n_heads
-        self.W_q = nn.Linear(cfg.d_model, cfg.d_model, bias=False)
-        self.W_k = nn.Linear(cfg.d_model, cfg.d_model, bias=False)
-        self.W_v = nn.Linear(cfg.d_model, cfg.d_model, bias=False)
+        self.W_q = nn.Linear(cfg.d_model, cfg.d_model, bias=cfg.qkv_bias)
+        self.W_k = nn.Linear(cfg.d_model, cfg.d_model, bias=cfg.qkv_bias)
+        self.W_v = nn.Linear(cfg.d_model, cfg.d_model, bias=cfg.qkv_bias)
         self.out_proj = nn.Linear(cfg.d_model, cfg.d_model)
         self.dropout = nn.Dropout(cfg.dropout)
         mask = torch.triu(torch.ones(cfg.context_length, cfg.context_length, dtype=torch.bool), diagonal=1)
         self.register_buffer("mask", mask, persistent=False)  # True above the diagonal = future
-        self.last_weights: torch.Tensor | None = None
+        self.last_weights: torch.Tensor | None = None         # softmax weights, before dropout
+        self.last_dropped: torch.Tensor | None = None         # the weights actually used (after dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         B, T, D = x.shape
@@ -89,7 +91,9 @@ class CausalSelfAttention(nn.Module):
         scores = scores.masked_fill(self.mask[:T, :T], float("-inf"))
         weights = torch.softmax(scores, dim=-1)
         self.last_weights = weights.detach()
-        out = self.dropout(weights) @ v                                  # (B, h, T, d_head)
+        dropped = self.dropout(weights)
+        self.last_dropped = dropped.detach()
+        out = dropped @ v                                  # (B, h, T, d_head)
         out = out.transpose(1, 2).reshape(B, T, D)                       # concatenate heads
         return self.out_proj(out)
 
@@ -145,8 +149,8 @@ class GPT(nn.Module):
         if isinstance(m, nn.Linear) and m.bias is not None:
             nn.init.zeros_(m.bias)
 
-    def forward(self, idx: torch.Tensor, targets: torch.Tensor | None = None):
-        """idx: (B, T) token ids. Returns logits (B, T, V) and the mean cross-entropy if targets given."""
+    def features(self, idx: torch.Tensor) -> torch.Tensor:
+        """idx: (B, T) token ids. Returns the final-LayerNorm hidden states (B, T, d) that feed the head."""
         B, T = idx.shape
         if T > self.cfg.context_length:
             raise ValueError(f"sequence length {T} exceeds context_length {self.cfg.context_length}")
@@ -154,7 +158,11 @@ class GPT(nn.Module):
         x = self.drop(self.tok_emb(idx) + self.pos_emb(pos))
         for block in self.blocks:
             x = block(x)
-        logits = self.head(self.ln_f(x))
+        return self.ln_f(x)
+
+    def forward(self, idx: torch.Tensor, targets: torch.Tensor | None = None):
+        """idx: (B, T) token ids. Returns logits (B, T, V) and the mean cross-entropy if targets given."""
+        logits = self.head(self.features(idx))
         loss = None
         if targets is not None:
             loss = nn.functional.cross_entropy(logits.flatten(0, 1), targets.flatten())
@@ -180,6 +188,28 @@ class GPT(nn.Module):
             idx = torch.cat([idx, nxt], dim=1)
         self.train(was_training)
         return idx
+
+
+class TokenWindowDataset(torch.utils.data.Dataset):
+    """Sliding windows over a token sequence: item i is (ids[i*stride : i*stride+L], the same shifted by one).
+
+    stride=1 gives the most (heavily overlapping) windows; stride=L gives disjoint windows."""
+
+    def __init__(self, ids, max_length: int, stride: int):
+        if max_length < 1 or stride < 1:
+            raise ValueError("max_length and stride must be positive")
+        self.ids = torch.as_tensor(ids)
+        self.max_length, self.stride = max_length, stride
+        self.n = max(0, (len(self.ids) - max_length - 1) // stride + 1)
+
+    def __len__(self) -> int:
+        return self.n
+
+    def __getitem__(self, i: int) -> tuple[torch.Tensor, torch.Tensor]:
+        if not 0 <= i < self.n:
+            raise IndexError(i)
+        a = i * self.stride
+        return self.ids[a:a + self.max_length], self.ids[a + 1:a + self.max_length + 1]
 
 
 def count_parameters(model: nn.Module) -> int:

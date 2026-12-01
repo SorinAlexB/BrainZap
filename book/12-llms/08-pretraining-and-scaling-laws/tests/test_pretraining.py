@@ -219,3 +219,47 @@ def test_exercise5_isoflop_agrees_with_closed_form():
         n, d = isoflop_numeric(C)
         n_c, d_c = chinchilla_optimal(C)
         assert n == pytest.approx(n_c, rel=1e-3) and d == pytest.approx(d_c, rel=1e-3)
+
+
+def test_epochs_per_source_is_weight_times_total_over_tokens():
+    from scaling_laws import epochs_per_source
+    tok = {"a": 10.0, "b": 40.0}
+    w = {"a": 0.25, "b": 0.75}
+    ep = epochs_per_source(tok, w, 100.0)
+    assert ep["a"] == pytest.approx(2.5) and ep["b"] == pytest.approx(1.875)
+    with pytest.raises(ValueError):
+        epochs_per_source(tok, {"a": 1.0}, 100.0)
+
+
+def test_gpt3_epochs_match_published_pattern():
+    from scaling_laws import epochs_per_source
+    tok = {"cc": 410e9, "wt2": 19e9, "b1": 12e9, "b2": 55e9, "wiki": 3e9}
+    w = {"cc": .60, "wt2": .22, "b1": .08, "b2": .08, "wiki": .03}
+    ep = epochs_per_source(tok, w, 300e9)
+    assert ep["cc"] == pytest.approx(0.44, abs=0.01) and ep["b2"] == pytest.approx(0.43, abs=0.02)
+    assert ep["wiki"] > 2.5 and ep["cc"] < 0.5
+
+
+def test_pretraining_cost_scaling():
+    from scaling_laws import pretraining_cost, training_flops
+    base = pretraining_cost(1e9, 2e10, 1e14, 0.4, 2.0)
+    assert base["flops"] == training_flops(1e9, 2e10)
+    assert pretraining_cost(2e9, 2e10, 1e14, 0.4, 2.0)["dollars"] == pytest.approx(2 * base["dollars"])
+    assert pretraining_cost(1e9, 4e10, 1e14, 0.4, 2.0)["dollars"] == pytest.approx(2 * base["dollars"])
+    assert pretraining_cost(1e9, 2e10, 1e14, 0.2, 2.0)["dollars"] == pytest.approx(2 * base["dollars"])
+    assert base["dollars"] == pytest.approx(base["gpu_hours"] * 2.0)
+    with pytest.raises(ValueError):
+        pretraining_cost(1e9, 1e9, 1e14, 0.0, 1.0)
+
+
+def test_exact_match_is_p_to_the_l_and_emerges_for_long_answers():
+    from scaling_laws import exact_match_from_token_accuracy, first_size_above, token_accuracy_power_law
+    sizes = np.logspace(6, 11, 11)
+    p = token_accuracy_power_law(sizes)
+    assert np.all(np.diff(p) > 0) and np.all(p < 1)
+    for L in (1, 5, 20):
+        assert np.allclose(exact_match_from_token_accuracy(p, L), p ** L)
+    em20 = exact_match_from_token_accuracy(p, 20)
+    # per-token accuracy passes 0.5 two orders of magnitude of size before 20-token exact match passes 1%
+    assert first_size_above(sizes, em20, 0.01) / first_size_above(sizes, p, 0.5) >= 100
+    assert first_size_above(sizes, p, 2.0) is None

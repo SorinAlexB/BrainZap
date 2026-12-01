@@ -1,7 +1,7 @@
 import torch
 import pytest
 
-from sft import (EOS, IGNORE, PAD, Example, SFTTokenizer, build_example, collate, format_prompt,
+from sft import (EOS, IGNORE, PAD, Example, SFTTokenizer, build_example, collate, format_prompt, make_dataset,
                  make_splits, masked_lm_loss, respond, train_sft)
 from sft_gpt import GPTConfig, TinyGPT
 from sft_solutions import build_chat_example, per_example_loss, template_loss
@@ -111,3 +111,65 @@ def test_exercise_one_counts():
     inputs, labels = build_example(TOK, Example("first", "abc", "a"))
     assert len(inputs) + 1 == 33
     assert sum(l == IGNORE for l in labels) == 30 and sum(l != IGNORE for l in labels) == 2
+
+
+def test_collate_defaults_match_original_padding():
+    from sft import EOS, PAD, collate
+    tok = SFTTokenizer()
+    batch = [build_example(tok, Example("first", "abc", "a")), build_example(tok, Example("sort", "hgfedc", "cdefgh"))]
+    X, Y = collate(batch)
+    X2, Y2 = collate(batch, pad_id=PAD, ignore_index=IGNORE, max_length=None)
+    assert torch.equal(X, X2) and torch.equal(Y, Y2)
+    assert (X[0, len(batch[0][0]):] == PAD).all()
+
+
+def test_pad_equals_eos_keeps_exactly_one_eos_label_per_row():
+    from sft import EOS, collate
+    tok = SFTTokenizer()
+    batch = [build_example(tok, e) for e in make_dataset(40, seed=3)]
+    X, Y = collate(batch, pad_id=EOS)
+    assert ((Y == EOS).sum(dim=1) == 1).all()
+    for i, (x, y) in enumerate(batch):                 # labels at padded positions are all ignored
+        assert (Y[i, len(y):] == IGNORE).all() and (X[i, len(x):] == EOS).all()
+    _, Ybad = collate(batch, pad_id=EOS, mask_label_ids=(EOS,))
+    assert (Ybad == EOS).sum() == 0
+
+
+def test_max_length_truncates_and_counts_lost_eos():
+    from sft import collate, count_truncated_eos
+    tok = SFTTokenizer()
+    batch = [build_example(tok, e) for e in make_dataset(60, seed=4)]
+    X, Y = collate(batch, max_length=36)
+    assert X.shape[1] <= 36 and Y.shape == X.shape
+    lost = count_truncated_eos(batch, 36)
+    assert lost == sum(EOS not in y[:36] for _, y in batch)
+    assert count_truncated_eos(batch, 100) == 0 and lost > 0
+
+
+def test_pad_tokens_strategies_ordering_and_dataloader_wiring():
+    import functools
+    from torch.utils.data import DataLoader
+    from sft import EOS, collate, pad_tokens
+    lengths = [5, 9, 5, 9, 7, 6, 8, 5]
+    assert pad_tokens(lengths, 4, "sorted") <= pad_tokens(lengths, 4, "batch") <= pad_tokens(lengths, 4, "global")
+    assert pad_tokens([4, 4, 4], 2, "global") == 0
+    tok = SFTTokenizer()
+    built = [build_example(tok, e) for e in make_dataset(10, seed=5)]
+    loader = DataLoader(built, batch_size=4, collate_fn=functools.partial(collate, pad_id=EOS))
+    X, Y = next(iter(loader))
+    assert X.shape[0] == 4 and X.shape == Y.shape
+
+
+def test_masking_every_eos_label_stops_the_model_learning_to_stop():
+    import functools
+    from sft import EOS, collate, stops_within_budget
+    tok = SFTTokenizer()
+    train, test = make_splits(600, 20, seed=0)
+    rates = {}
+    for name, kw in [("keep", {}), ("mask", {"mask_label_ids": (EOS,)})]:
+        torch.manual_seed(0)
+        m = TinyGPT(GPTConfig(vocab_size=tok.vocab_size, block_size=48))
+        train_sft(m, tok, train, steps=120, batch_size=32, lr=3e-3, seed=0,
+                  collate_fn=functools.partial(collate, pad_id=EOS, **kw))
+        rates[name] = stops_within_budget(m, tok, test)
+    assert rates["keep"] > 0.9 and rates["mask"] < 0.1

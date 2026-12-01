@@ -2,7 +2,7 @@
 
 > Track: **Deep** · Time: ~80 min · Prerequisites: [12.3 Encoder models: BERT](../03-encoder-models-bert/README.md), [8.8 Optimizers](../../08-deep-learning-core/08-optimizers/README.md), [6.6 Metrics](../../06-classical-ml/06-evaluation-metrics/README.md)
 >
-> You will be able to: put a classification head on a pretrained encoder, choose between frozen features, partial unfreezing and full fine-tuning, count what each one trains, and explain with measurements why a large learning rate destroys pretrained knowledge.
+> You will be able to: put a classification head on a pretrained encoder, choose between frozen features, partial unfreezing and full fine-tuning, count what each one trains, explain with measurements why a large learning rate destroys pretrained knowledge, and read a decoder-only GPT as a classifier from the right position.
 
 **Origin.** Transfer learning for text took its modern form when [Howard and Ruder (2018)](#references) fine-tuned a pretrained language model for classification and introduced tricks such as discriminative learning rates and gradual unfreezing. [Devlin et al. (2019)](#references) then made "pretrain once, add a small head, fine-tune everything" the standard recipe for encoders: one extra linear layer on the `[CLS]` vector, a small learning rate, a few epochs. [Peters, Ruder and Smith (2019)](#references) compared the two ways of using a pretrained encoder, frozen features and fine-tuning, directly.
 
@@ -481,6 +481,123 @@ masked fraction of real tokens: 0.147; words with only some pieces masked: 0
 
 The whole-word run reaches a lower loss on the whole-word task at every checkpoint, so for the same number of steps it learns more about what fits a gap. That is partly because it trains on the task it is tested on, and the accuracy stays low for both because a gap can be filled equally well by a word or its synonym, so exact-word accuracy cannot approach 1. The point is the mechanism: with token masking, hiding `##er` leaves `sing` visible and the context is hardly needed.
 
+### Step 11: a GPT as a classifier
+
+An encoder is not the only model you can classify with. A decoder-only GPT ([12.7](../07-gpt-from-scratch/README.md)) pretrained on next-token prediction can be turned into a classifier by swapping its vocabulary head (d × V) for a small head, Linear(d, K). This is the GPT-1 recipe ([Radford et al. 2018](#references)); the reward model of [12.14](../14-rlhf/README.md) is read out the same way. Three things differ from the encoder case.
+
+1. **Which position to read.** Under the causal mask, position t has only seen tokens 0 to t. The only position that has attended to the whole input is the last real token, so the head reads the hidden state there. Position 0 sees only itself, so its state cannot depend on the rest of the sentence.
+2. **Padding.** GPT-2 has no pad token, so batches are padded with some filler id (often end-of-text). With *right* padding the last real token of a row of length ℓ sits at index ℓ − 1, not at −1, so gather at `lengths − 1`. The causal mask already stops real tokens from looking at padding that comes after them, so a padded row gives the same logits at index ℓ − 1 as the row alone. With *left* padding index −1 is always real, but every position shifts by the pad length (an issue for learned position embeddings; see [12.7](../07-gpt-from-scratch/README.md), exercise 3). Inputs longer than the context length must be truncated.
+3. **What to freeze.** Common choices: the head only; the head, the last block and the final LayerNorm (the default in Raschka's classification chapter); or everything. The discriminative learning rates of Howard and Ruder apply as before.
+
+The classifier is in [`src/gpt_classifier.py`](src/gpt_classifier.py). We pretrain a 2-layer GPT (the `GPT` class of 12.7, width 64) on the same unlabelled synthetic sentences as Step 1, as a next-token predictor that ignores padded targets, and then reuse the Step 2 task: 16 labelled sentences with side-a words, tested on unseen side-b synonyms, averaged over 5 seeds.
+
+```python
+from gpt_classifier import (GPT, GPTConfig, GPT_MODES, GPTClassifier, classify, fit_gpt_classifier, gpt_classifier,
+                            lengths_from_padding, pretrain_causal_lm, run_gpt_experiment, set_gpt_trainable)
+
+gcfg = GPTConfig(vocab_size=len(vocab), context_length=MAX_LEN, d_model=64, n_heads=4, n_layers=2)
+torch.manual_seed(0)
+gpt = GPT(gcfg)
+lm_losses = pretrain_causal_lm(gpt, pre_ids, vocab.pad, steps=1200)
+print(f"next-token loss: first 10 steps {sum(lm_losses[:10]) / 10:.2f}, last 50 steps {sum(lm_losses[-50:]) / 50:.2f}")
+
+# right padding does not change the logits at the last real token
+probe = GPTClassifier(gpt, 4, vocab.pad, pool="last").eval()
+sent = pre_ids[:1]
+lengths = lengths_from_padding(pre_ids[:64], vocab.pad)
+print("sentence lengths in the corpus (with [CLS] and [SEP]):", sorted(set(lengths.tolist())), "of", MAX_LEN, "positions")
+alone = sent[:, :int(lengths_from_padding(sent, vocab.pad))]               # the same sentence, no padding at all
+print("max difference, alone vs padded:", f"{(probe(alone) - probe(sent)).abs().max().item():.1e}")
+```
+
+Expected output:
+
+```text
+next-token loss: first 10 steps 4.05, last 50 steps 1.61
+sentence lengths in the corpus (with [CLS] and [SEP]): [8, 9, 10] of 12 positions
+max difference, alone vs padded: 1.3e-07
+```
+
+The loss falls from about ln 119 ≈ 4.8 toward the entropy of the sentence generator. Now compare four ways to read the hidden states, all with the last block, the final LayerNorm and the head trainable (`last` mode). Each model is tested twice on the unseen synonyms: on padded batches, as in training, and one sentence at a time with its padding removed, as a deployed `classify` call would see it.
+
+```python
+def gpt_average(pretrained, pool, mode, seeds=5, **kw):
+    runs = [run_gpt_experiment(pretrained, gcfg, vocab, pool, mode, 16, seed=s, **kw) for s in range(seeds)]
+    return {k: float(np.mean([r[k] for r in runs])) for k in runs[0]}
+
+print(f"{'read from':<28}{'padded batches':>15}{'one at a time':>15}")
+pool_rows = {}
+for label, pool in [("(a) last real token", "last"), ("(b) first token", "first"), ("(c) mean over real tokens", "mean"),
+                    ("(d) index -1 of padded rows", "last_unsafe")]:
+    pool_rows[pool] = gpt_average(gpt, pool, "last")
+    print(f"{label:<28}{pool_rows[pool]['unseen']:>15.2f}{pool_rows[pool]['alone']:>15.2f}")
+```
+
+Expected output:
+
+```text
+read from                    padded batches  one at a time
+(a) last real token                    0.96           0.96
+(b) first token                        0.25           0.25
+(c) mean over real tokens              1.00           1.00
+(d) index -1 of padded rows            0.87           0.35
+```
+
+Read the table in three steps.
+
+1. **(b) is at chance, 0.25.** Position 0 is `[CLS]` and sees only itself, so every sentence gets the same vector, whatever it says.
+2. **(a) and (c) work, and are the same in both columns.** (a) reads the one position that has seen everything; because of the causal mask, padding after it cannot change it, so batching does not matter. (c) averages over real tokens, which lets all positions vote; it is strong on this easy task.
+3. **(d) is the classic bug, and it hides.** Index −1 of a right-padded row is a pad position. In our corpus every row is padded (the longest sentence has 10 tokens in 12 positions), so during training and in padded test batches the head always reads some pad position, which still attends to the whole sentence and works reasonably (0.87). Served alone, a sentence has no padding, index −1 is now a real token, and the head sees a vector it was never trained on: accuracy falls close to chance. Nothing crashes. A test that compares batched and one-at-a-time predictions catches it.
+
+Next the freezing modes (all read the last real token), with the encoder rows of Step 5 for comparison.
+
+```python
+print(f"{'strategy':<24}{'trainable':>10}{'train':>7}{'unseen':>8}")
+rows = [("GPT from scratch, all", gpt_average(None, "last", "all"))]
+rows += [(f"pretrained GPT, {m}", pool_rows["last"] if m == "last" else gpt_average(gpt, "last", m)) for m in GPT_MODES]
+for name, r in rows:
+    print(f"{name:<24}{r['trainable']:>10,.0f}{r['train']:>7.2f}{r['unseen']:>8.2f}")
+```
+
+Expected output:
+
+```text
+strategy                 trainable  train  unseen
+GPT from scratch, all      108,356   1.00    0.27
+pretrained GPT, head           260   0.97    0.84
+pretrained GPT, last        50,180   1.00    0.96
+pretrained GPT, all        108,356   1.00    1.00
+```
+
+The pattern repeats the encoder's: a GPT trained from scratch on 16 sentences is at chance on the unseen words, the pretrained one transfers, and unfreezing more of it helps. Unlike the encoder, the GPT's frozen features are not enough here (head only is clearly behind), because under the causal mask a single position has to carry the whole sentence; opening the last block, or everything, closes the gap. The pretrained GPT's frozen features are weaker than the encoder's (1.00 in Step 5), a reminder that a decoder pretrained for next-token prediction is not optimised to put a summary of the input in one vector. Finally, a `classify` function wraps what a user needs, and `state_dict` saves and restores the fine-tuned model:
+
+```python
+import io
+
+trx, try_, _, _ = make_task(16, 400, vocab, seed=0)
+clf = gpt_classifier(gpt, gcfg, 4, vocab.pad, "last")
+set_gpt_trainable(clf, "last")
+fit_gpt_classifier(clf, trx, try_, epochs=20)
+words = "the tune and the gig composes again".split()
+print("prediction for", repr(" ".join(words)), "->", classify(clf, vocab, words, MAX_LEN, TOPIC_NAMES))
+
+buffer = io.BytesIO()
+torch.save(clf.state_dict(), buffer)
+buffer.seek(0)
+reloaded = gpt_classifier(None, gcfg, 4, vocab.pad, "last")
+reloaded.load_state_dict(torch.load(buffer))
+print("reloaded model predicts the same:", classify(reloaded, vocab, words, MAX_LEN, TOPIC_NAMES) == classify(clf, vocab, words, MAX_LEN, TOPIC_NAMES))
+```
+
+Expected output:
+
+```text
+prediction for 'the tune and the gig composes again' -> music
+reloaded model predicts the same: True
+```
+
+(`classify` encodes the words with `[CLS]` and `[SEP]`, truncates to the context length, pads on the right, gathers the last real token and returns the label name.)
+
 ## Use it
 
 A linear probe is logistic regression on fixed features, and scikit-learn has a tuned solver for exactly that. We extract the mean-pooled features once, fit `LogisticRegression`, and compare with our gradient-trained head:
@@ -611,3 +728,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Sun, Y. et al. (2019). ERNIE: enhanced representation through knowledge integration. https://arxiv.org/abs/1904.09223
 - Cui, Y. et al. (2021). Pre-training with whole word masking for Chinese BERT. *IEEE/ACM TASLP* 29. https://doi.org/10.1109/TASLP.2021.3124365
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapters 4 and 11 (few-shot classification with SetFit, continued pretraining and whole-word masking).
+- Radford, A., Narasimhan, K., Salimans, T., Sutskever, I. (2018). Improving language understanding by generative pre-training. OpenAI technical report. https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf
+- Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Chapter 6 (fine-tuning a GPT for classification: reading the last token, padding, which layers to train) and Appendix E (LoRA on the classifier).

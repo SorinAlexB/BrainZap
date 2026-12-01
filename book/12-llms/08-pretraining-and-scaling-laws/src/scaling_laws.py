@@ -89,3 +89,43 @@ def warmup_cosine(step: int, total: int, peak_lr: float, warmup: int, final_frac
         return peak_lr * (step + 1) / warmup
     progress = min(1.0, (step - warmup) / max(1, total - warmup))
     return peak_lr * (final_frac + (1 - final_frac) * 0.5 * (1 + math.cos(math.pi * progress)))
+
+
+def epochs_per_source(tokens_by_source: dict[str, float], weights: dict[str, float], total_tokens: float) -> dict[str, float]:
+    """Passes over each source when `total_tokens` are drawn with the given mixture weights.
+
+    epochs = weight * total_tokens / tokens_in_source (weights need not sum exactly to 1)."""
+    if set(tokens_by_source) != set(weights):
+        raise ValueError("tokens_by_source and weights must name the same sources")
+    return {k: weights[k] * total_tokens / tokens_by_source[k] for k in tokens_by_source}
+
+
+def pretraining_cost(n_params: float, n_tokens: float, peak_flops: float, mfu: float,
+                     price_per_gpu_hour: float) -> dict[str, float]:
+    """Back-of-envelope cost of a run: C = 6ND, GPU-seconds = C / (peak_flops * mfu), then dollars.
+
+    Every input is an assumption: peak_flops is the accelerator's peak FLOP/s, mfu the fraction of it
+    actually used (model FLOPs utilisation, 0 < mfu <= 1)."""
+    if not 0 < mfu <= 1:
+        raise ValueError("mfu must be in (0, 1]")
+    flops = training_flops(n_params, n_tokens)
+    gpu_hours = flops / (peak_flops * mfu) / 3600.0
+    return {"flops": flops, "gpu_hours": gpu_hours, "dollars": gpu_hours * price_per_gpu_hour}
+
+
+def token_accuracy_power_law(n_params, a: float = 0.6, alpha: float = 0.15, n_ref: float = 1e6):
+    """Illustrative smooth per-token accuracy p(N) = 1 - a (N / n_ref)^(-alpha). Constants are made up."""
+    return 1.0 - a * (np.asarray(n_params, dtype=float) / n_ref) ** (-alpha)
+
+
+def exact_match_from_token_accuracy(p, length: int):
+    """Chance that all `length` tokens of an answer are right, if each is right independently: p ** length."""
+    return np.asarray(p, dtype=float) ** length
+
+
+def first_size_above(sizes, values, threshold: float) -> float | None:
+    """Smallest size whose metric value reaches `threshold` (None if never)."""
+    for n, v in zip(sizes, values):
+        if v >= threshold:
+            return float(n)
+    return None

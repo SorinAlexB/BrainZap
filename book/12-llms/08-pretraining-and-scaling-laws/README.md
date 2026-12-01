@@ -86,6 +86,22 @@ The recipe in `train` below is the standard one at every scale, with the numbers
 - **Global gradient-norm clipping** at 1.0, which turns a rare huge gradient into an ordinary step instead of a loss spike.
 - **Data first.** Exact and near-duplicate removal (repeated text is memorised and wastes tokens; [Lee et al. 2022](#references)), quality filters, tokenization, and **packing**: documents are concatenated with an end-of-text token and cut into fixed blocks, so no padding is ever computed.
 
+### Data mixtures and what a run costs
+
+A pretraining corpus is a **mixture** of sources, sampled with chosen weights, not in proportion to how big each source is. GPT-3 is the standard example ([Brown et al. 2020](#references), Table 2.2): five sources, 499 billion tokens available, 300 billion seen in training.
+
+| source | tokens | weight in the mix |
+| --- | --- | --- |
+| Common Crawl (filtered) | 410 B | 60% |
+| WebText2 | 19 B | 22% |
+| Books1 | 12 B | 8% |
+| Books2 | 55 B | 8% |
+| Wikipedia | 3 B | 3% |
+
+The weights favour quality over size. The number of passes (epochs) over a source is weight × total tokens seen ÷ tokens in the source, so small high-quality sources are repeated several times while the huge web crawl is seen less than once. Open corpora built the same way are The Pile ([Gao et al. 2020](#references)), Dolma ([Soldaini et al. 2024](#references)) and FineWeb. Such corpora can contain copyrighted text and their terms of use vary (see [16.6](../../16-safety-ethics-law/06-ai-regulation/README.md)).
+
+The second question a team asks is what the run will cost. Take C ≈ 6ND, divide by the accelerator's peak speed times the fraction of it you actually use (**model FLOPs utilisation**, MFU; 30 to 50% is typical of well-tuned large runs), and multiply by an hourly price. Every one of those inputs is an assumption, so quote the formula and label the inputs, not a price: peak speed depends on the chip and number format, MFU on the software and cluster, and prices change.
+
 ## Build it
 
 The code is in [`src/scaling_laws.py`](src/scaling_laws.py) (the arithmetic and fits) and [`src/pretrain_gpt.py`](src/pretrain_gpt.py) (a compact GPT, the data pipeline and the training loop). The model is the pre-norm, weight-tied GPT of 12.7 with two differences, both for speed: it uses PyTorch's fused attention, and its linear layers in the attention block have biases. Everything uses the 62-character Shakespeare file from [12.1](../01-language-modeling/README.md).
@@ -96,6 +112,7 @@ PyTorch can count the FLOPs of every operation it runs. We count one forward and
 
 ```python
 import torch
+torch.set_num_threads(1)   # one thread keeps the trained numbers identical across machines
 from pretrain_gpt import (TinyConfig, TinyGPT, count_step_flops, load_char_data, matmul_params,
                           non_embedding_params)
 
@@ -236,6 +253,49 @@ mask + reset positions   validation loss on single documents: 1.849  (2 seeds: 1
 ```
 
 Isolation wins by a clear margin in both seeds, although the training losses of the two runs are alike (both are about 2.1): the naive model is trained on a different task from the one it is tested on. The effect is exaggerated here because our documents are short compared with the 64-token window; with documents of thousands of tokens and a long context, the fraction of tokens that sit near a boundary is small, which is why many large pretraining runs accept naive packing. Frameworks that implement the mask for efficiency (variable-length "varlen" attention kernels) do it without materialising the T × T matrix. A cheaper compromise is to cut documents to the window length and pad, which wastes compute on padding tokens.
+
+### Step 2c: epochs per source, and a cost estimate
+
+`epochs_per_source` and `pretraining_cost` are in [`src/scaling_laws.py`](src/scaling_laws.py). The last two columns compare our computation with the epochs the GPT-3 paper reports.
+
+```python
+from scaling_laws import epochs_per_source, pretraining_cost
+
+sources = {"Common Crawl (filtered)": 410e9, "WebText2": 19e9, "Books1": 12e9, "Books2": 55e9, "Wikipedia": 3e9}
+weights = {"Common Crawl (filtered)": 0.60, "WebText2": 0.22, "Books1": 0.08, "Books2": 0.08, "Wikipedia": 0.03}
+reported = {"Common Crawl (filtered)": 0.44, "WebText2": 2.9, "Books1": 1.9, "Books2": 0.43, "Wikipedia": 3.4}
+total = 300e9
+ep = epochs_per_source(sources, weights, total)
+print(f"available {sum(sources.values()) / 1e9:.0f}B tokens, trained on {total / 1e9:.0f}B")
+print(f"{'source':>24} {'tokens':>7} {'weight':>6} {'epochs (computed)':>18} {'epochs (reported)':>18}")
+for k in sources:
+    print(f"{k:>24} {sources[k] / 1e9:>6.0f}B {weights[k]:>6.0%} {ep[k]:>18.2f} {reported[k]:>18.2f}")
+print("weights sum to", round(sum(weights.values()), 2))
+
+c = pretraining_cost(175e9, 300e9, peak_flops=312e12, mfu=0.40, price_per_gpu_hour=2.0)
+print(f"GPT-3 scale: C = {c['flops']:.3g} FLOPs, {c['gpu_hours']:,.0f} GPU-hours, ${c['dollars']:,.0f} (assumptions: 312 TFLOP/s peak, 40% MFU, $2 per GPU-hour)")
+c2 = pretraining_cost(175e9, 300e9, 312e12, 0.20, 2.0)
+print(f"same run at 20% MFU: ${c2['dollars']:,.0f}")
+print(f"wall-clock on 1,024 GPUs at 40% MFU: {c['gpu_hours'] / 1024 / 24:.1f} days")
+```
+
+Expected output:
+
+```text
+available 499B tokens, trained on 300B
+                  source  tokens weight  epochs (computed)  epochs (reported)
+ Common Crawl (filtered)    410B    60%               0.44               0.44
+                WebText2     19B    22%               3.47               2.90
+                  Books1     12B     8%               2.00               1.90
+                  Books2     55B     8%               0.44               0.43
+               Wikipedia      3B     3%               3.00               3.40
+weights sum to 1.01
+GPT-3 scale: C = 3.15e+23 FLOPs, 701,122 GPU-hours, $1,402,244 (assumptions: 312 TFLOP/s peak, 40% MFU, $2 per GPU-hour)
+same run at 20% MFU: $2,804,487
+wall-clock on 1,024 GPUs at 40% MFU: 28.5 days
+```
+
+The computed epochs match the paper's for the Common Crawl and Books2 rows and differ by up to about 20% elsewhere: the published weights are rounded to whole percentages (they sum to 101%), so the formula cannot reproduce the paper's column exactly. What it shows is the pattern: Wikipedia and WebText2 are seen about three times, the web crawl less than half once. The cost uses a 312 TFLOP/s peak (the dense BF16 rate of an NVIDIA A100), 40% MFU and $2 per GPU-hour, all illustrative. It scales linearly in N and D and inversely in MFU, as the second line shows: a 2x difference in utilisation is a 2x difference in the bill. Real projects add failed runs, experiments before the final run, data work and storage.
 
 ### Step 3: the learning-rate schedule
 
@@ -410,6 +470,47 @@ exponent of C in N_opt: 0.452
 
 The grid search agrees with the closed form, so the algebra is right. But note the D/N column: with these published constants the optimal ratio is not 20 and it grows with C, because the exponents 0.45 and 0.55 differ. At Chinchilla's own budget (about 5.9 × 10²³ FLOPs) this formula suggests a model of roughly 32 billion parameters, not 70 billion (with the rounded constants; the paper's unrounded fit gives about 40 billion, its Table 3 figure, so the answer is sensitive even to rounding). The paper's first two approaches, which give exponents near 0.5, are what support the constant-ratio rule of thumb, and a 2024 replication attempt ([Besiroglu et al. 2024](#references)) reported that the published constants of the third approach are inconsistent with those first two. Treat the exact constants as an illustration of how to derive the optimum, and the "about 20 tokens per parameter" as a rough guide, not a law.
 
+### Step 8: does ability emerge suddenly?
+
+A GPT trained only to predict the next token can, when prompted, translate, answer questions or classify, although it was never trained on those tasks as such (the zero-shot results of GPT-2, [Radford et al. 2019](#references), come back in [13.1](../../13-llm-and-agent-engineering/01-prompting/README.md)). [Wei et al. (2022)](#references) called an ability **emergent** if it is near chance for small models and well above chance for larger ones, and plotted many benchmarks with such sudden jumps.
+
+[Schaeffer, Miranda and Koyejo (2023)](#references) pointed out that many of those jumps come from the metric, not the model. Suppose per-token accuracy p improves smoothly with size. The answer to a task that needs L tokens right in a row is correct with probability about p^L (if the tokens were independent), and p^L stays near 0 for a long time and then shoots up. A metric that gives partial credit (mean log-likelihood per token, or per-token accuracy) shows the same models improving gradually. The sketch below uses a made-up smooth law p(N) = 1 − 0.6 (N / 10⁶)^(−0.15); the constants are illustrative, only the shape matters.
+
+```python
+from scaling_laws import exact_match_from_token_accuracy, first_size_above, token_accuracy_power_law
+
+sizes = np.logspace(6, 11, 11)
+p = token_accuracy_power_law(sizes)
+print(f"{'parameters':>10} {'per-token acc':>13} {'mean log p':>10} {'EM L=1':>7} {'EM L=5':>7} {'EM L=20':>8}")
+for n, pp in zip(sizes, p):
+    print(f"{n:>10.0e} {pp:>13.3f} {np.log(pp):>10.3f} " + " ".join(f"{exact_match_from_token_accuracy(pp, L):>{w}.4f}" for L, w in ((1, 7), (5, 7), (20, 8))))
+print("first size with per-token accuracy >= 0.5:", f"{first_size_above(sizes, p, 0.5):.0e}")
+print("first size with 20-token exact match >= 1%:", f"{first_size_above(sizes, exact_match_from_token_accuracy(p, 20), 0.01):.0e}")
+print("first size with 20-token exact match >= 10%:", f"{first_size_above(sizes, exact_match_from_token_accuracy(p, 20), 0.10):.0e}")
+```
+
+Expected output:
+
+```text
+parameters per-token acc mean log p  EM L=1  EM L=5  EM L=20
+     1e+06         0.400     -0.916  0.4000  0.0102   0.0000
+     3e+06         0.495     -0.703  0.4952  0.0298   0.0000
+     1e+07         0.575     -0.553  0.5752  0.0630   0.0000
+     3e+07         0.643     -0.442  0.6426  0.1096   0.0001
+     1e+08         0.699     -0.358  0.6993  0.1672   0.0008
+     3e+08         0.747     -0.292  0.7470  0.2326   0.0029
+     1e+09         0.787     -0.239  0.7871  0.3021   0.0083
+     3e+09         0.821     -0.197  0.8209  0.3727   0.0193
+     1e+10         0.849     -0.163  0.8493  0.4418   0.0381
+     3e+10         0.873     -0.136  0.8732  0.5076   0.0664
+     1e+11         0.893     -0.113  0.8933  0.5688   0.1047
+first size with per-token accuracy >= 0.5: 1e+07
+first size with 20-token exact match >= 1%: 3e+09
+first size with 20-token exact match >= 10%: 1e+11
+```
+
+Per-token accuracy rises steadily from 0.40, and the mean log-probability is smooth. Exact match on 20-token answers (EM L=20) stays below 0.1% up to 10⁸ parameters, passes 1% only at 3 × 10⁹, and 10% at 10¹¹: plotted against log size this looks like an ability that appears suddenly, although nothing sudden happened to the model, which had 70% of its tokens right at 10⁸. Exact match on one token is the per-token accuracy and rises gradually. Two practical rules follow: when you see a sudden jump in a benchmark, check whether the metric is all-or-nothing; and when you want to predict how a larger model will behave, prefer a continuous metric. This does not prove that no ability is ever emergent; it shows that a sharp curve alone is weak evidence. You can repeat the experiment on real models by measuring exact match on short continuations next to per-token loss, for example for the models of Step 4.
+
 ## Use it
 
 Two of our pieces have standard counterparts. The learning-rate schedule is PyTorch's `LinearLR` followed by `CosineAnnealingLR`, chained with `SequentialLR`:
@@ -481,6 +582,11 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Porian, T., Wortsman, M., Jitsev, J., Schmidt, L., Carmon, Y. (2024). Resolving discrepancies in compute-optimal scaling of language models. *NeurIPS 2024*. https://arxiv.org/abs/2406.19146
 - Loshchilov, I., Hutter, F. (2019). Decoupled weight decay regularization. *ICLR 2019*. https://arxiv.org/abs/1711.05101
 - Lee, K., Ippolito, D., Nystrom, A., Zhang, C., Eck, D., Callison-Burch, C., Carlini, N. (2022). Deduplicating training data makes language models better. *ACL 2022*. https://arxiv.org/abs/2107.06499
-- Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Chapter 5 (pretraining) and appendix D (training-loop refinements).
+- Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Section 1.5 (the datasets behind GPT-3), 1.6 (what a pretrained model can do), chapter 5 (pretraining) and appendix D (training-loop refinements).
+- Gao, L., Biderman, S., Black, S., et al. (2020). The Pile: an 800GB dataset of diverse text for language modeling. https://arxiv.org/abs/2101.00027
+- Soldaini, L., Kinney, R., Bhagia, A., et al. (2024). Dolma: an open corpus of three trillion tokens for language model pretraining research. *ACL 2024*. https://arxiv.org/abs/2402.00159
+- Radford, A., Wu, J., Child, R., Luan, D., Amodei, D., Sutskever, I. (2019). Language models are unsupervised multitask learners. OpenAI technical report.
+- Wei, J., Tay, Y., Bommasani, R., et al. (2022). Emergent abilities of large language models. *Transactions on Machine Learning Research*. https://arxiv.org/abs/2206.07682
+- Schaeffer, R., Miranda, B., Koyejo, S. (2023). Are emergent abilities of large language models a mirage? *NeurIPS 2023*. https://arxiv.org/abs/2304.15004
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly.
 - Krell, M. M., Kosec, M., Perez, S. P., Fitzgibbon, A. (2021). Efficient sequence packing without cross-contamination: accelerating large language models without impacting performance. https://arxiv.org/abs/2107.02027

@@ -106,15 +106,50 @@ def build_example(tok: SFTTokenizer, ex: Example, mask_prompt: bool = True) -> t
     return inputs, labels
 
 
-def collate(batch: list[tuple[list[int], list[int]]]) -> tuple[torch.Tensor, torch.Tensor]:
-    """Right-pad to the longest example: inputs with PAD, labels with IGNORE."""
+def collate(batch: list[tuple[list[int], list[int]]], pad_id: int = PAD, ignore_index: int = IGNORE,
+            max_length: int | None = None, mask_label_ids: tuple[int, ...] = ()) -> tuple[torch.Tensor, torch.Tensor]:
+    """Right-pad to the longest example: inputs with `pad_id`, labels with `ignore_index`.
+
+    max_length: truncate every row (inputs and labels) to this many positions first, which can cut off a
+    response and its <eos>. mask_label_ids: label ids that are always ignored; passing the pad id when it
+    equals <eos> is the classic bug, because the <eos> that ends a response is then ignored as well.
+    Usable as DataLoader(collate_fn=functools.partial(collate, pad_id=EOS)).
+    """
+    if max_length is not None:
+        batch = [(x[:max_length], y[:max_length]) for x, y in batch]
     T = max(len(x) for x, _ in batch)
-    X = torch.full((len(batch), T), PAD, dtype=torch.long)
-    Y = torch.full((len(batch), T), IGNORE, dtype=torch.long)
+    X = torch.full((len(batch), T), pad_id, dtype=torch.long)
+    Y = torch.full((len(batch), T), ignore_index, dtype=torch.long)
     for i, (x, y) in enumerate(batch):
         X[i, :len(x)] = torch.tensor(x)
         Y[i, :len(y)] = torch.tensor(y)
+    for tid in mask_label_ids:
+        Y[Y == tid] = ignore_index
     return X, Y
+
+
+def count_truncated_eos(batch: list[tuple[list[int], list[int]]], max_length: int) -> int:
+    """How many examples lose their end-of-sequence label when cut to max_length positions."""
+    return sum(EOS in y and EOS not in y[:max_length] for _, y in batch)
+
+
+def pad_tokens(lengths: list[int], batch_size: int, strategy: str = "batch") -> int:
+    """Padding tokens computed for a list of example lengths.
+
+    "global": every row padded to the longest example of the whole dataset.
+    "batch": consecutive batches, each padded to its own longest row (dynamic padding).
+    "sorted": like "batch" after sorting by length (bucketing), which minimises the padding."""
+    if strategy == "global":
+        top = max(lengths)
+        return sum(top - n for n in lengths)
+    if strategy not in ("batch", "sorted"):
+        raise ValueError("strategy must be 'global', 'batch' or 'sorted'")
+    ls = sorted(lengths) if strategy == "sorted" else list(lengths)
+    total = 0
+    for i in range(0, len(ls), batch_size):
+        chunk = ls[i:i + batch_size]
+        total += sum(max(chunk) - n for n in chunk)
+    return total
 
 
 def masked_lm_loss(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
@@ -123,14 +158,17 @@ def masked_lm_loss(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
 
 
 def train_sft(model, tok: SFTTokenizer, data: list[Example], steps: int, batch_size: int = 32,
-              lr: float = 3e-3, mask_prompt: bool = True, seed: int = 0) -> list[float]:
-    """SFT with AdamW on random mini-batches. Returns the loss at every step."""
+              lr: float = 3e-3, mask_prompt: bool = True, seed: int = 0, collate_fn=None) -> list[float]:
+    """SFT with AdamW on random mini-batches. Returns the loss at every step.
+
+    collate_fn builds (inputs, labels) from a list of built examples; the default pads with <pad>."""
+    collate_fn = collate_fn or collate
     rng = random.Random(seed)
     opt = torch.optim.AdamW(model.parameters(), lr=lr)
     model.train()
     losses = []
     for _ in range(steps):
-        X, Y = collate([build_example(tok, rng.choice(data), mask_prompt) for _ in range(batch_size)])
+        X, Y = collate_fn([build_example(tok, rng.choice(data), mask_prompt) for _ in range(batch_size)])
         loss = masked_lm_loss(model(X), Y)
         opt.zero_grad()
         loss.backward()
@@ -159,3 +197,18 @@ def exact_match_by_task(model, tok: SFTTokenizer, data: list[Example]) -> dict[s
     for ex in data:
         hits.setdefault(ex.task, []).append(respond(model, tok, ex) == ex.output)
     return {t: sum(v) / len(v) for t, v in sorted(hits.items())}
+
+
+@torch.no_grad()
+def stops_within_budget(model, tok: SFTTokenizer, data: list[Example], max_new: int = 10) -> float:
+    """Fraction of test prompts for which greedy decoding emits <eos> within max_new new tokens."""
+    stopped = 0
+    for ex in data:
+        ids = tok.encode(format_prompt(ex))
+        for _ in range(max_new):
+            nxt = int(model(torch.tensor([ids]))[0, -1].argmax())
+            ids.append(nxt)
+            if nxt == EOS:
+                stopped += 1
+                break
+    return stopped / len(data)

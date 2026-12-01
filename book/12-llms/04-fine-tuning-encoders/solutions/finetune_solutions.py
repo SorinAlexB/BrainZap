@@ -152,3 +152,24 @@ def fit_gradual(model: SequenceClassifier, ids, y, epochs: int, lr_head: float =
             loss.backward()
             opt.step()
     return counts
+
+
+def lora_gpt_classifier(pretrained, cfg, pad_id: int, r: int = 4, alpha: float = 8.0,
+                        targets: tuple[str, ...] = ("W_q", "W_v"), seed: int = 0):
+    """Exercise 6. A GPT classifier whose trunk is frozen and adapted with LoRA (chapter 12.13) on the
+    attention maps named in `targets`; the new classification head stays fully trainable.
+
+    Measured on the README setup (16 labelled sentences, 5 seeds): see the exercise text in exercises.md
+    for how to compare its trainable-parameter count and unseen-synonym accuracy with the `last` mode."""
+    import sys
+    from pathlib import Path
+    lora_src = str(Path(__file__).resolve().parents[2] / "13-lora-and-peft" / "src")
+    if lora_src not in sys.path:
+        sys.path.append(lora_src)
+    from gpt_classifier import gpt_classifier
+    from lora import apply_lora
+    clf = gpt_classifier(pretrained, cfg, 4, pad_id, "last", seed=seed)
+    apply_lora(clf.gpt, r=r, alpha=alpha, targets=targets)      # freezes the trunk, wraps the target layers
+    for p in clf.head.parameters():
+        p.requires_grad = True
+    return clf

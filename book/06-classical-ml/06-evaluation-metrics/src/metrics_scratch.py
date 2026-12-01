@@ -221,3 +221,25 @@ def make_chain_labels(n: int = 2000, seed: int = 0) -> tuple[np.ndarray, np.ndar
     A = (X[:, 0] > 0).astype(int)
     B = ((X[:, 0] > 0) | (X[:, 1] > 0)).astype(int)
     return X, np.column_stack([A, B])
+
+
+def undersample_majority(X, y, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Keep every minority example and an equal-sized random subset of the majority class.
+
+    Returns (X_bal, y_bal) with exactly equal class counts, in shuffled order."""
+    y = np.asarray(y)
+    rng = np.random.default_rng(seed)
+    classes, counts = np.unique(y, return_counts=True)
+    k = counts.min()
+    keep = np.concatenate([rng.choice(np.flatnonzero(y == c), size=k, replace=False) for c in classes])
+    rng.shuffle(keep)
+    return np.asarray(X)[keep], y[keep]
+
+
+def prior_shift_correct(p, sampled_rate: float, true_rate: float, eps: float = 1e-12) -> np.ndarray:
+    """Turn probabilities learned at base rate `sampled_rate` into probabilities at `true_rate`.
+
+    odds_true = odds_model * [true/(1-true)] / [sampled/(1-sampled)]. Monotone in p, so AUC is unchanged."""
+    p = np.clip(np.asarray(p, dtype=float), eps, 1 - eps)
+    odds = p / (1 - p) * (true_rate / (1 - true_rate)) / (sampled_rate / (1 - sampled_rate))
+    return odds / (1 + odds)

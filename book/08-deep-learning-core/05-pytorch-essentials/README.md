@@ -459,6 +459,101 @@ eval_tf = v2.Compose([v2.ToImage(), v2.ToDtype(torch.float32, scale=True), v2.No
 
 Pass `train_tf` to the training dataset and `eval_tf` to the others, as we did with `train=True`. With several `DataLoader` workers, give each its own random seed (PyTorch seeds the workers' `torch` generators for you, but a separate generator object like our `shift` must be seeded per worker).
 
+### Step 12: buffers, state that is not a parameter
+
+Some tensors belong to a module but are not learned: the running mean of a batch-norm layer ([8.9](../09-normalization/README.md)), or the causal mask of a GPT attention layer ([12.7](../../12-llms/07-gpt-from-scratch/README.md)). Storing them as plain attributes (`self.mask = t`) is a bug waiting to happen, because PyTorch does not know the tensor exists. `self.register_buffer(name, t)` tells it: the buffer is absent from `parameters()` (so the optimiser never sees it), it follows `module.to(device or dtype)`, and it is saved in `state_dict()` unless you pass `persistent=False` (use that for tensors you can rebuild, such as a mask, so checkpoints stay small and independent of the context length).
+
+`BufferDemo` in [`src/torch_buffers_devices.py`](src/torch_buffers_devices.py) has one parameter, one persistent buffer, one non-persistent buffer and one plain tensor attribute.
+
+```python
+from torch_buffers_devices import BufferDemo
+
+demo = BufferDemo()
+print("parameters:      ", [n for n, _ in demo.named_parameters()])
+print("buffers:         ", [n for n, _ in demo.named_buffers()])
+print("state_dict keys: ", list(demo.state_dict().keys()))
+demo = demo.to(torch.float64)
+print("after .to(float64):", {"weight": demo.weight.dtype, "running_mean": demo.running_mean.dtype,
+                              "scratch": demo.scratch.dtype, "plain": demo.plain.dtype})
+```
+
+Expected output:
+
+```text
+parameters:       ['weight']
+buffers:          ['running_mean', 'scratch']
+state_dict keys:  ['weight', 'running_mean']
+after .to(float64): {'weight': torch.float64, 'running_mean': torch.float64, 'scratch': torch.float64, 'plain': torch.float32}
+```
+
+Only the registered tensors were converted; the plain attribute stayed float32. The same mechanism leaves a plain mask on the CPU when you move the model to a GPU, and the first forward pass then fails with a device mismatch (next step). The non-persistent `scratch` buffer is missing from the `state_dict`, so loading a checkpoint never overwrites it.
+
+### Step 13: device-agnostic code
+
+PyTorch runs the same code on a CPU, an NVIDIA GPU (`cuda`) or an Apple GPU (`mps`). Pick the device once, then move the model and every batch to it:
+
+- `model.to(device)` moves parameters and buffers **in place** and returns the model.
+- `x.to(device)` **returns a new tensor**; calling it without assigning the result does nothing.
+- Batches must be moved inside the loop, because the `DataLoader` produces CPU tensors.
+- Inputs, weights and targets must all be on one device, or PyTorch raises an error that names the two devices.
+- `.item()`, `.cpu()` and `print(tensor)` force the GPU to finish its queued work (a synchronisation point, see [1.6](../../01-cs-foundations/06-how-computers-work/README.md)); calling `.item()` on every batch can slow a GPU loop noticeably. `DataLoader(pin_memory=True)` together with `.to(device, non_blocking=True)` lets copies overlap with compute.
+- The `mps` backend lacks some operations (they can fall back to the CPU if you set the environment variable `PYTORCH_ENABLE_MPS_FALLBACK=1`), and its results can differ slightly from the CPU's.
+
+`pick_device` and `train_epoch_on` are in the same module. On a machine without an accelerator the code below picks the CPU, and the numbers are the same as on any other CPU. We also reproduce the classic device-mismatch error without a GPU, using the `meta` device (tensors with shapes and dtypes but no storage).
+
+```python
+from torch_buffers_devices import pick_device, train_epoch_on
+
+device = pick_device()
+print("device chosen:", device, "(varies by machine)")
+
+def one_epoch(dev):
+    torch.manual_seed(0)
+    loader, _ = make_loaders(batch_size=64, seed=0)
+    net = MLP([64, 64, 10]).to(dev)
+    opt = torch.optim.SGD(net.parameters(), lr=0.1, momentum=0.9)
+    return train_epoch_on(net, loader, opt, nn.CrossEntropyLoss(), dev)
+
+print(f"epoch loss on the picked device: {one_epoch(device):.4f} (device-dependent in the last digits)")
+print(f"epoch loss on the CPU:           {one_epoch('cpu'):.4f}")
+
+net = MLP([64, 64, 10]).to("meta")          # the model lives on one device ...
+x = torch.randn(4, 64)                      # ... the batch on another
+try:
+    net(x)
+except RuntimeError as err:
+    print("mismatch raises:", type(err).__name__, "-", "meta" in str(err) and "cpu" in str(err))
+x = x.to("meta")                            # the fix: assign the result of .to
+print("after x = x.to(...):", tuple(net(x).shape), net(x).device)
+```
+
+Expected output:
+
+```text
+device chosen: cpu (varies by machine)
+epoch loss on the picked device: 1.9896 (device-dependent in the last digits)
+epoch loss on the CPU:           1.9896
+mismatch raises: RuntimeError - True
+after x = x.to(...): (4, 10) meta
+```
+
+The exact message differs between PyTorch versions, so the block checks that it names both devices rather than printing it.
+
+An optional timing comparison on a machine with an NVIDIA GPU (not run here):
+
+```python
+# no-run  (needs a CUDA GPU)
+import time
+for dev in ["cpu", "cuda"]:
+    start = time.perf_counter()
+    one_epoch(dev)
+    if dev == "cuda":
+        torch.cuda.synchronize()            # GPU work is asynchronous: wait before reading the clock
+    print(dev, f"{time.perf_counter() - start:.2f} s")
+```
+
+For a model as tiny as ours the GPU is not faster (copying and launching kernels dominate); it pays off with large matrices ([1.6](../../01-cs-foundations/06-how-computers-work/README.md)).
+
 ## Use it
 
 Is the `nn.Module` + `DataLoader` + `optim.SGD` stack really doing what our raw loop did? Make the comparison exact: copy the raw loop's initial weights into an `nn.Module`, feed it the same batches in the same order, and use plain SGD with the same learning rate. Then compare the trained weights.
@@ -503,6 +598,8 @@ The two runs agree to float32 rounding (`nn.Linear` and `x @ W + b` sum their pr
 - **Accumulating the graph across steps.** `total_loss += loss` keeps every step's graph alive and grows memory each iteration. Use `loss.item()` for logging.
 - **Wrong dtype or shape for the targets.** `nn.CrossEntropyLoss` wants logits (N, K) float and labels (N,) int64, not one-hot vectors and not softmax probabilities. Regression targets of shape (N,) against predictions (N, 1) broadcast to (N, N).
 - **Modifying a tensor in place that autograd still needs.** `x.relu_()` or `x += 1` on a tensor saved for the backward pass raises "one of the variables needed for gradient computation has been modified by an inplace operation". Use the out-of-place version.
+- **Storing a mask or running statistic as a plain attribute.** It is not in `state_dict`, does not follow `model.to(device)` or `.double()`, and fails later with a device or dtype mismatch. Use `register_buffer`.
+- **Calling `x.to(device)` and discarding the result.** Tensors are not moved in place; assign `x = x.to(device)`. Moving the model, by contrast, needs no assignment.
 
 ## Summary
 
@@ -512,6 +609,7 @@ The two runs agree to float32 rounding (`nn.Linear` and `x @ W + b` sum their pr
 - `Dataset` returns one example; `DataLoader` batches and (with a seeded generator) reproducibly shuffles.
 - The loop: `zero_grad`, forward, loss, `backward`, `step`; evaluate with `model.eval()` under `torch.no_grad()`. It matches a raw-tensor loop to float32 rounding.
 - A model may take several inputs (a wide path and a deep path, each fed its own columns by a Dataset that returns a tuple) and have several heads trained on a weighted sum of losses; an auxiliary task helps the shared layers mainly when its labels are plentiful.
+- `register_buffer` stores non-learned state (masks, running statistics) so it follows `.to()` and, unless `persistent=False`, is saved; `device` code picks the device once, moves the model once and every batch inside the loop, and `x.to(d)` returns a new tensor.
 - Image pipelines are small functions applied per item: scale to floats, normalize with training-split statistics, augment only the training items, split with a seeded `random_split`.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -525,3 +623,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Cheng, H.-T., et al. (2016). Wide & deep learning for recommender systems. *Proceedings of the 1st Workshop on Deep Learning for Recommender Systems*, 7–10. https://doi.org/10.1145/2988450.2988454
 - Caruana, R. (1997). Multitask learning. *Machine Learning*, 28, 41–75. https://doi.org/10.1023/A:1007379606734
 - PyTorch. Data loading and transforms: `torch.utils.data.random_split`; torchvision transforms v2. https://pytorch.org/vision/stable/transforms.html
+- Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Section 3.5.3 (buffers) and Appendices A.1.3 and A.9 (devices and GPU training).
+- PyTorch documentation: `torch.nn.Module.register_buffer`; CUDA semantics; MPS backend notes. https://pytorch.org/docs/stable/

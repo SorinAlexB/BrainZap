@@ -61,6 +61,7 @@ Four tasks on random strings of the letters a to h: `reverse`, `upper`, `sort`, 
 
 ```python
 import torch
+torch.set_num_threads(1)   # one thread keeps the trained numbers identical across machines
 from sft import (IGNORE, Example, SFTTokenizer, build_example, collate, exact_match_by_task,
                  format_prompt, make_splits, masked_lm_loss, respond, train_sft)
 from sft_gpt import GPTConfig, TinyGPT
@@ -124,6 +125,74 @@ cross_entropy 3.975237  manual 3.975237
 ```
 
 The two numbers agree to every printed digit (an untrained model scores near ln 39 ≈ 3.66, the loss of a uniform guess, and a little above it because random weights are not exactly uniform). The shorter row is padded from 32 to 39 tokens and its padding adds nothing.
+
+### Step 3b: a collate function for real tokenizers
+
+Our toy tokenizer has a dedicated `<pad>` token. Many real base tokenizers do not: GPT-2's vocabulary has only the end-of-text token, so batches are padded with that same id. This works because padded labels are ignored anyway, but it creates a trap in the labels.
+
+- **Keep the first EOS.** The `<eos>` that ends a response is a real training target: it is how the model learns to stop. Padding positions come after it and must be ignored. A tempting shortcut, "set every label equal to the pad id to −100", also erases that first `<eos>`, so the model never learns to stop and talks until the length limit.
+- **Truncation.** A maximum length caps memory (the book's `allowed_max_length`), but a row cut inside its response loses the answer's end and its `<eos>` along with it. Count how many rows are affected before choosing the limit.
+- **Padding cost.** Padding every row to the longest example of the dataset wastes compute on pad tokens. Padding each batch to its own longest row (dynamic padding) saves some; sorting or bucketing rows by length before batching saves most.
+
+PyTorch's `DataLoader` accepts a `collate_fn` that turns a list of examples into a batch. Its extra arguments (pad id, ignore index, maximum length) are bound with `functools.partial`. `collate` in `src/sft.py` takes them as keyword arguments; with the defaults it is the function of Step 3.
+
+```python
+import functools
+from torch.utils.data import DataLoader
+from sft import EOS, collate, count_truncated_eos, pad_tokens, stops_within_budget
+
+built = [build_example(tok, e) for e in train]
+loader = DataLoader(built[:8], batch_size=4, shuffle=False, collate_fn=functools.partial(collate, pad_id=EOS))
+Xb, Yb = next(iter(loader))
+print("batch shape:", tuple(Xb.shape))
+for i in (0, 1):
+    print(f"row {i} inputs, last 6:", Xb[i, -6:].tolist(), " labels, last 6:", Yb[i, -6:].tolist())
+
+lengths = [len(x) for x, _ in built]
+print(f"row lengths: {min(lengths)} to {max(lengths)}, real tokens {sum(lengths):,}")
+for strategy in ("global", "batch", "sorted"):
+    print(f"{strategy:>6} padding wastes {pad_tokens(lengths, 32, strategy):>6,} pad tokens")
+for limit in (44, 40, 36):
+    print(f"max_length {limit}: {count_truncated_eos(built, limit):>4} of {len(built)} rows lose their <eos>")
+```
+
+Expected output:
+
+```text
+batch shape: (4, 39)
+row 0 inputs, last 6: [6, 1, 1, 1, 1, 1]  labels, last 6: [1, -100, -100, -100, -100, -100]
+row 1 inputs, last 6: [7, 8, 8, 1, 1, 1]  labels, last 6: [8, 8, 1, -100, -100, -100]
+row lengths: 32 to 42, real tokens 145,513
+global padding wastes 22,487 pad tokens
+ batch padding wastes 21,335 pad tokens
+sorted padding wastes    183 pad tokens
+max_length 44:    0 of 4000 rows lose their <eos>
+max_length 40:  263 of 4000 rows lose their <eos>
+max_length 36: 1757 of 4000 rows lose their <eos>
+```
+
+Row 0 is a one-letter answer: its last real label is `<eos>` (id 1), and everything after it is ignored (−100) although the inputs there are the pad id, which is also 1. A max length of 44 cuts nothing (the longest example has 42 inputs); 40 truncates 263 rows. Dynamic padding barely helps here because rows have similar lengths and batches are random; sorting by length removes almost all padding. Now train two identical models with pad = `<eos>`: (a) keeps the first `<eos>` label, (b) masks every label equal to the pad id. We measure whether greedy decoding stops within 10 new tokens, and exact match.
+
+```python
+stats = {}
+for name, kw in [("(a) first EOS kept", {}), ("(b) every EOS label masked", {"mask_label_ids": (EOS,)})]:
+    torch.manual_seed(0)
+    m = TinyGPT(GPTConfig(vocab_size=tok.vocab_size, block_size=48))
+    train_sft(m, tok, train, steps=400, batch_size=32, lr=3e-3, seed=0, collate_fn=functools.partial(collate, pad_id=EOS, **kw))
+    stats[name] = (stops_within_budget(m, tok, test), sum(respond(m, tok, e) == e.output for e in test) / len(test),
+                   respond(m, tok, Example("reverse", "abcdef", "fedcba")))
+for name, (stop, em, sample) in stats.items():
+    print(f"{name:<28} stops within 10 tokens {stop:.2f}  exact match {em:.2f}  reverse abcdef -> {sample!r}")
+```
+
+Expected output:
+
+```text
+(a) first EOS kept           stops within 10 tokens 1.00  exact match 0.86  reverse abcdef -> 'fedcba'
+(b) every EOS label masked   stops within 10 tokens 0.00  exact match 0.00  reverse abcdef -> 'fabababdef'
+```
+
+With the first `<eos>` kept, every generation stops and the model is as accurate as with a separate pad token (0.86 in Step 4). With all `<eos>` labels masked, the model never produces `<eos>`: no generation stops, and in this run the text after the right letters is garbage (the output shown), so exact match is 0. This is the failure to look for when a fine-tuned model "rambles on": check whether the label for `<eos>` survives the collate function.
 
 ### Step 4: fine-tune, with and without the mask
 
@@ -222,3 +291,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Alammar, J., Grootendorst, M. (2024). *Hands-On Large Language Models*. O'Reilly. Chapter 12, fine-tuning generation models.
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 7, finetuning.
 - Hugging Face. TRL `SFTTrainer` documentation. https://huggingface.co/docs/trl/sft_trainer
+- Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Sections 7.3 and 7.4 (batching with a custom collate function, padding with the end-of-text token, masking the padded targets, truncation to an allowed maximum length).
+- PyTorch documentation: `torch.utils.data.DataLoader`, the `collate_fn` argument. https://pytorch.org/docs/stable/data.html

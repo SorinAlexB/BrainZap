@@ -52,6 +52,10 @@ MultiHead(X) = concat(head_1, ..., head_h) W_o + b_o
 
 Dividing by √d_h keeps the scores' variance near 1 when the entries of q and k have variance 1 (a dot product of d_h such terms has variance d_h), so the softmax does not saturate at initialisation. Several heads let different positions be gathered for different reasons.
 
+**Dropout.** A GPT has three places where dropout (probability p, [8.10](../../08-deep-learning-core/10-regularization-for-deep-nets/README.md)) can go: on the attention weights right after the softmax, on the sum of token and position embeddings, and on the output of each residual branch (attention and feed-forward) before it is added back to the stream. All three use inverted scaling: surviving entries are multiplied by 1/(1−p), so activations keep the same expected size and `model.eval()` can simply switch dropout off. One consequence is that in training mode a row of the dropped attention matrix no longer sums to 1 (it does in expectation); in evaluation mode it does. GPT-2 used p = 0.1. Many recent large models pretrain with p = 0, because a single pass over a corpus far larger than the model rarely overfits; dropout comes back when you fine-tune on small data. Step 2b measures all this.
+
+**The mask is a buffer.** The causal mask is a fixed Boolean matrix, not something to learn. Our attention layer builds it once for the full context length and stores it with `register_buffer(..., persistent=False)` ([8.5, Step 12](../../08-deep-learning-core/05-pytorch-essentials/README.md)): it moves to the GPU with the model, but it is not a parameter (so the count below ignores it) and not saved in checkpoints. `forward` slices it to the current length T.
+
 **Layer normalization** rescales each token vector to mean 0 and variance 1 over its d features, then applies a learned scale γ and shift β: LN(x) = γ ⊙ (x − mean(x)) / √(var(x) + ε) + β, with ε = 10⁻⁵.
 
 **Feed-forward.** FF(x) = W₂ GELU(W₁ x + b₁) + b₂ with W₁ of shape 4d × d. GELU(x) = x·Φ(x), where Φ is the standard normal CDF; GPT-2 uses the approximation 0.5x(1 + tanh(√(2/π)(x + 0.044715x³))).
@@ -79,6 +83,7 @@ All components are in [`src/gpt_scratch.py`](src/gpt_scratch.py). We use charact
 ```python
 import math
 import torch
+torch.set_num_threads(1)   # one thread keeps the trained numbers identical across machines
 from gpt_scratch import (GPT, GPTConfig, CausalSelfAttention, CharTokenizer, LayerNorm, gelu,
                          count_parameters, estimate_loss, get_batch, train_gpt)
 
@@ -101,6 +106,44 @@ vocab 62, train 269,881 tokens, val 29,987 tokens
 ```
 
 The target y is the input shifted by one character: at every position, the label is the next character.
+
+`get_batch` draws random offsets, so there is no notion of an epoch. The alternative is a sliding window over the text: a `Dataset` whose item i is the window starting at i · stride. `TokenWindowDataset` in `src/` does this; with N tokens and window length L it has ⌊(N − L − 1) / stride⌋ + 1 items. On a 19-character string with L = 8:
+
+```python
+from torch.utils.data import DataLoader
+from gpt_scratch import TokenWindowDataset
+
+short = tok.encode("To be, or not to be")
+for stride in (1, 8):
+    ds = TokenWindowDataset(short, max_length=8, stride=stride)
+    print(f"stride {stride}: {len(ds)} windows")
+    for i in range(2):
+        wx, wy = ds[i]
+        print("  x", repr(tok.decode(wx)), " y", repr(tok.decode(wy)))
+
+for stride in (1, 64):
+    print(f"Shakespeare training text, L = 64, stride {stride}: {len(TokenWindowDataset(train_data, 64, stride)):,} windows")
+loader = DataLoader(TokenWindowDataset(train_data, 64, 64), batch_size=24, shuffle=True, drop_last=True,
+                    generator=torch.Generator().manual_seed(0))
+xb, yb = next(iter(loader))
+print("one batch:", tuple(xb.shape), tuple(yb.shape), "batches per epoch:", len(loader))
+```
+
+Expected output:
+
+```text
+stride 1: 11 windows
+  x 'To be, o'  y 'o be, or'
+  x 'o be, or'  y ' be, or '
+stride 8: 2 windows
+  x 'To be, o'  y 'o be, or'
+  x 'r not to'  y ' not to '
+Shakespeare training text, L = 64, stride 1: 269,817 windows
+Shakespeare training text, L = 64, stride 64: 4,216 windows
+one batch: (24, 64) (24, 64) batches per epoch: 175
+```
+
+The stride sets the trade-off. With stride 1 there are the most windows, and each character sits in up to 64 different inputs, so one "epoch" shows the same text 64 times over and, on a small corpus, invites memorisation. With stride = L the windows are disjoint and every character is predicted once per epoch. Strides in between overlap partially. Chapter [12.8](../08-pretraining-and-scaling-laws/README.md) packs documents into fixed-length rows instead, and the training loop below keeps `get_batch` for simplicity.
 
 ### Step 2: causal attention on a tiny input
 
@@ -132,6 +175,49 @@ row sums: [1. 1. 1. 1. 1.]
 ```
 
 Everything above the diagonal is exactly 0: position 0 can only attend to itself, position 4 to all five. Each row sums to 1.
+
+### Step 2b: dropout, in training and in evaluation
+
+Build a small GPT with `dropout=0.1` (untrained: we only look at the mechanics) and run one 32-character sequence through it. The attention layer keeps both the weights from the softmax (`last_weights`) and the weights it actually used after dropout (`last_dropped`).
+
+```python
+torch.manual_seed(0)
+drop_cfg = GPTConfig(vocab_size=tok.vocab_size, context_length=64, d_model=64, n_heads=4, n_layers=2, dropout=0.1)
+drop_model = GPT(drop_cfg)
+xs = data[:32].unsqueeze(0)
+layer = drop_model.blocks[0].attn
+allowed = ~layer.mask[:32, :32]                      # positions a query may attend to
+
+drop_model.train()
+drop_model(xs)
+used = layer.last_dropped[0]                         # (heads, 32, 32)
+print("train mode, last query's row sums, head 0:", used[0].sum(-1)[-4:].numpy().round(3))
+print(f"train mode, share of allowed weights that are exactly 0: {((used == 0) & allowed).sum().item() / (allowed.sum().item() * 4):.3f}")
+print("train mode, two forward passes identical:", torch.equal(drop_model(xs)[0], drop_model(xs)[0]))
+total = 0.0
+for _ in range(500):
+    drop_model(xs)
+    total += layer.last_dropped[0, 0].sum(-1)[-1].item()
+print(f"train mode, mean row sum over 500 passes: {total / 500:.3f}")
+
+drop_model.eval()
+drop_model(xs)
+print("eval mode, row sums, head 0:", layer.last_dropped[0, 0].sum(-1)[-4:].numpy().round(3))
+print("eval mode, two forward passes identical:", torch.equal(drop_model(xs)[0], drop_model(xs)[0]))
+```
+
+Expected output:
+
+```text
+train mode, last query's row sums, head 0: [0.959 1.111 1.038 1.077]
+train mode, share of allowed weights that are exactly 0: 0.093
+train mode, two forward passes identical: False
+train mode, mean row sum over 500 passes: 1.001
+eval mode, row sums, head 0: [1. 1. 1. 1.]
+eval mode, two forward passes identical: True
+```
+
+In training mode about one tenth of the allowed weights are exactly zero (the share varies a little with the random draw), a row sums to a little above or below 1, and two passes over the same input give different logits; averaged over many draws a row sums to about 1, which is the point of the 1/(1−p) scaling. In evaluation mode everything is deterministic and rows sum to exactly 1. Forgetting `model.eval()` before measuring validation loss or sampling is the usual way to get noisy results from a model with dropout.
 
 ### Step 3: layer norm and GELU
 
@@ -174,7 +260,7 @@ initial val loss 4.130, ln V = 4.127
 GPT-2 small by the formula: 124,412,160
 ```
 
-Two checks before spending compute. The count matches the formula, so there is no stray layer. The initial loss is close to ln 62, so the untrained model predicts nearly uniformly, as it should with small random weights.
+Two checks before spending compute. The count matches the formula, so there is no stray layer (the causal mask is a buffer, not a parameter, so it is not counted). The initial loss is close to ln 62, so the untrained model predicts nearly uniformly, as it should with small random weights.
 
 ### Step 5: train
 
@@ -233,6 +319,86 @@ Devery larts to
 
 The model has learned spelling of common words, punctuation, capitalised speaker names followed by a colon and a newline, and the rhythm of verse lines. It has not learned meaning: at 108 thousand parameters and 270 thousand characters, that is all the data supports. GPT-2 small is about 1,000 times larger and trained on more than 100,000 times more text.
 
+### Step 7: load the published GPT-2 weights
+
+Our class and the published GPT-2 compute the same function, but the checkpoint stores its tensors under other names and in other layouts. Loading is therefore a name-and-shape mapping, and each of the following is a bug if missed (see [`src/gpt2_weights.py`](src/gpt2_weights.py)):
+
+| GPT-2 tensor | shape | goes to |
+| --- | --- | --- |
+| `wte`, `wpe` | (V, d), (1024, d) | token and position embeddings (the head is tied to `wte`) |
+| `h.i.ln_1`, `h.i.ln_2`, `ln_f` (weight, bias) | (d,) | our LayerNorm `scale` and `shift` |
+| `h.i.attn.c_attn` weight, bias | (d, 3d), (3d,) | fused: split along the output axis into W_q, W_k, W_v, in that order |
+| `h.i.attn.c_proj` | (d, d) | `out_proj` |
+| `h.i.mlp.c_fc`, `h.i.mlp.c_proj` | (d, 4d), (4d, d) | the two feed-forward layers |
+
+- **Transposes.** GPT-2's `Conv1D` layers store weights as (in, out), while `nn.Linear` stores (out, in). Every matrix must be transposed. For a square matrix (the attention projections) a missed transpose raises no shape error; it just computes a different function.
+- **Fused q, k, v.** One (d, 3d) matrix and one 3d bias hold the three maps side by side.
+- **q, k, v biases.** GPT-2 has them, so the config needs `qkv_bias=True` (this is why the count in Step 4 is 27,648 short for GPT-2 small; exercise 1).
+- **The rest of the recipe.** Context length 1,024, layer-norm ε = 10⁻⁵, the tanh form of GELU and weight tying are what our code already does.
+
+A helper `assign` that raises on a shape mismatch turns many silent mistakes into errors, but not the square-matrix one, so a numerical check is also needed. The published sizes differ only in the config:
+
+```python
+from gpt2_weights import (GPT2_SIZES, assign, export_gpt2_state_dict, gpt2_config, gpt2_param_count,
+                          load_gpt2_state_dict)
+
+print(f"{'size':>7} {'d':>5} {'layers':>6} {'heads':>5} {'parameters':>14}")
+for size, (d_, n_layers_, n_heads_) in GPT2_SIZES.items():
+    print(f"{size:>7} {d_:>5} {n_layers_:>6} {n_heads_:>5} {gpt2_param_count(gpt2_config(size)):>14,}")
+```
+
+Expected output:
+
+```text
+   size     d layers heads     parameters
+  small   768     12    12    124,439,808
+ medium  1024     24    16    354,823,168
+  large  1280     36    20    774,030,080
+     xl  1600     48    25  1,557,611,200
+```
+
+These match the published sizes (about 124 M, 355 M, 774 M and 1.56 B). To test the mapping without downloading a checkpoint, we round-trip: write a randomly initialised model's weights in the GPT-2 layout, load them into a second model with different weights, and require identical logits.
+
+```python
+def random_gpt(seed):
+    torch.manual_seed(seed)
+    m = GPT(GPTConfig(vocab_size=50, context_length=16, d_model=32, n_heads=4, n_layers=2, qkv_bias=True))
+    with torch.no_grad():
+        for prm in m.parameters():
+            prm.normal_(0, 0.3)                    # large random values, so every tensor matters
+    return m.eval()
+
+src_model, dst_model = random_gpt(0), random_gpt(1)
+ids = torch.randint(0, 50, (2, 10))
+print(f"before loading, max logit difference: {(src_model(ids)[0] - dst_model(ids)[0]).abs().max().item():.3f}")
+sd = export_gpt2_state_dict(src_model)
+print("fused c_attn weight:", tuple(sd["transformer.h.0.attn.c_attn.weight"].shape),
+      "| mlp.c_fc weight:", tuple(sd["transformer.h.0.mlp.c_fc.weight"].shape))
+load_gpt2_state_dict(dst_model, sd)
+print(f"after loading, max logit difference:  {(src_model(ids)[0] - dst_model(ids)[0]).abs().max().item():.1e}")
+
+bad = dict(sd)                                     # simulate forgetting the transpose of one square matrix
+bad["transformer.h.0.attn.c_proj.weight"] = sd["transformer.h.0.attn.c_proj.weight"].T.contiguous()
+load_gpt2_state_dict(dst_model, bad)
+print(f"transpose forgotten on attn.c_proj (no error!), difference: {(src_model(ids)[0] - dst_model(ids)[0]).abs().max().item():.3f}")
+try:
+    assign(dst_model.blocks[0].ff.fc1.weight, sd["transformer.h.0.mlp.c_fc.weight"], "mlp.c_fc.weight")
+except ValueError as err:
+    print("a non-square matrix without the transpose is caught:", err)
+```
+
+Expected output:
+
+```text
+before loading, max logit difference: 2.221
+fused c_attn weight: (32, 96) | mlp.c_fc weight: (32, 128)
+after loading, max logit difference:  0.0e+00
+transpose forgotten on attn.c_proj (no error!), difference: 1.345
+a non-square matrix without the transpose is caught: shape mismatch for mlp.c_fc.weight: model (128, 32) vs checkpoint (32, 128)
+```
+
+After the round trip the logits agree exactly. Forgetting one transpose on a square matrix passes every shape check and gives wrong logits, which is why a loading routine is verified by comparing outputs, not shapes.
+
 ## Use it
 
 PyTorch has fused versions of the pieces. Check that ours compute the same thing.
@@ -271,7 +437,22 @@ ids = tok("To be, or not to be", return_tensors="pt").input_ids
 print(tok.decode(model.generate(ids, max_new_tokens=20, do_sample=True)[0]))
 ```
 
-The model inside is the same as ours: token and position embeddings, 12 pre-norm blocks, a tied head. Raschka (2024, chapter 5) loads the original GPT-2 weights into a from-scratch model of this design.
+The model inside is the same as ours: token and position embeddings, 12 pre-norm blocks, a tied head. Raschka (2024, chapter 5) loads the original GPT-2 weights into a from-scratch model of this design. With Step 7 you can do the same from the Hugging Face copy of the weights (same tensors; no TensorFlow needed). This block downloads about 500 MB, so it is optional and does not run here:
+
+```python
+# no-run  (optional: pip install transformers; downloads the GPT-2 small weights)
+from transformers import AutoTokenizer, GPT2LMHeadModel
+from gpt2_weights import gpt2_config, load_gpt2_state_dict
+
+hf = GPT2LMHeadModel.from_pretrained("gpt2").eval()
+mine = GPT(gpt2_config("small")).eval()
+load_gpt2_state_dict(mine, hf.state_dict())
+ids = AutoTokenizer.from_pretrained("gpt2")("To be, or not to be", return_tensors="pt").input_ids
+print((mine(ids)[0] - hf(ids).logits).abs().max())       # expect about 1e-4 or smaller
+out = mine.generate(ids, max_new_tokens=20, temperature=0.8, top_k=40)
+```
+
+GPT-2 medium is the same code with `gpt2_config("medium")`; a supervised fine-tuning run on a real base model ([12.12](../12-instruction-tuning/README.md)) starts exactly like this.
 
 ## Common mistakes
 
@@ -299,5 +480,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Xiong, R., Yang, Y., He, D., Zheng, K., Zheng, S., Xing, C., Zhang, H., Lan, Y., Wang, L., Liu, T.-Y. (2020). On layer normalization in the Transformer architecture. *ICML 2020*. https://arxiv.org/abs/2002.04745
 - Press, O., Wolf, L. (2017). Using the output embedding to improve language models. *EACL 2017*. https://arxiv.org/abs/1608.05859
 - Hendrycks, D., Gimpel, K. (2016). Gaussian error linear units (GELUs). https://arxiv.org/abs/1606.08415
-- Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Chapters 2 to 5.
+- Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Chapters 2 to 5: section 2.6 (sliding windows with a stride), 3.5 and 4.5 (dropout and the causal-mask buffer), 5.5 (loading GPT-2 weights).
+- Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., Salakhutdinov, R. (2014). Dropout: a simple way to prevent neural networks from overfitting. *Journal of Machine Learning Research*, 15, 1929–1958.
+- Hugging Face `transformers`, GPT-2 model documentation (tensor names of the `gpt2` checkpoint). https://huggingface.co/docs/transformers/model_doc/gpt2
 - Karpathy, A. nanoGPT. https://github.com/karpathy/nanoGPT

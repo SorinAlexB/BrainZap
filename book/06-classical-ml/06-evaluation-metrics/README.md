@@ -234,6 +234,49 @@ balanced model, actual fraction positive: [0.01 0.01 0.02 0.04 0.04 0.07 0.1  0.
 
 The balanced model has the best AUC and by far the worst probabilities: it says 0.45 for cases that are positive 4% of the time, and its average prediction is 0.288 for a 5.5% base rate. Log-loss, Brier, and ECE all flag it; AUC cannot, because it only looks at the order. The plain logistic regression is well calibrated (ECE 0.010, mean p 0.051 against 0.055), as maximum likelihood with an intercept tends to be. If you quote probabilities or use the cost rule from Step 2, you need calibration, and class weighting breaks it.
 
+### Step 5b: undersampling, and fixing the probabilities afterwards
+
+The other common remedy for imbalance is **random undersampling**: keep every rare example and a random subset of the common class of the same size, so the training set is 50/50. It is cheap and makes plain accuracy readable on the training data, but it throws data away, and it teaches the model the wrong base rate. A model trained on 50/50 data believes positives are as common as negatives, so it reports probabilities that are far too high for the real population, exactly as `class_weight="balanced"` did.
+
+The distortion has a clean form. Training at a base rate b (here 0.5) instead of the true rate π multiplies the odds p/(1−p) by the same constant for every case, so you can undo it:
+
+```text
+odds_true = odds_model * [π / (1 − π)] / [b / (1 − b)]
+```
+
+(Elkan 2001; Saerens et al. 2002 use the same identity to adapt a classifier to a new class prior.) Because the correction is a monotone function of p, the ranking and therefore AUC do not change; only the probabilities do. The two helpers are `undersample_majority` and `prior_shift_correct` in `src/`.
+
+```python
+from metrics_scratch import prior_shift_correct, undersample_majority
+
+X_bal, y_bal = undersample_majority(X_tr, y_tr, seed=0)
+print("training rows before:", len(y_tr), np.bincount(y_tr), " after undersampling:", len(y_bal), np.bincount(y_bal))
+under = LogisticRegression().fit(X_bal, y_bal).predict_proba(X_te)[:, 1]
+pi = y_tr.mean()                                    # the true base rate, known from the full training set
+fixed = prior_shift_correct(under, sampled_rate=0.5, true_rate=pi)
+fixed_w = prior_shift_correct(r, sampled_rate=0.5, true_rate=pi)    # same fix for class_weight="balanced"
+print(f"{'model':>16} {'AUC':>6} {'log-loss':>8} {'Brier':>6} {'ECE':>6} {'mean p':>6}")
+for name, s in [("logistic", p), ("undersampled", under), ("undersamp.+fix", fixed),
+                ("balanced+fix", fixed_w)]:
+    print(f"{name:>16} {roc_auc_rank(y_te, s):>6.3f} {log_loss_scratch(y_te, s):>8.3f} "
+          f"{brier_score_scratch(y_te, s):>6.3f} {expected_calibration_error(y_te, s):>6.3f} {s.mean():>6.3f}")
+print(f"true base rate in the test set: {y_te.mean():.3f}")
+```
+
+Expected output:
+
+```text
+training rows before: 3000 [2835  165]  after undersampling: 330 [165 165]
+           model    AUC log-loss  Brier    ECE mean p
+        logistic  0.849    0.153  0.038  0.010  0.051
+    undersampled  0.851    0.440  0.144  0.249  0.304
+  undersamp.+fix  0.851    0.157  0.040  0.006  0.054
+    balanced+fix  0.851    0.156  0.040  0.008  0.048
+true base rate in the test set: 0.055
+```
+
+Undersampling alone gives the same symptom as class weighting: fine ranking, mean prediction 0.304 for a 5.5% base rate, ruinous log-loss and ECE. One line of odds arithmetic repairs it (mean p 0.054, ECE 0.006) and leaves the AUC untouched. Both balanced variants end close to the plain model, which never needed fixing. The differences in AUC (0.849 against 0.851) are within noise for 164 positives; the real cost of undersampling is the 2,670 discarded negatives, which lowers the information available, and shows up as a slightly worse log-loss (0.157 against 0.153) even after the fix. So the order of preference is: keep all the data and train unweighted if the model can handle it; use weights or undersampling when training cost or the learning algorithm demands it (some trees and neural networks struggle with a 5% positive rate), and always correct the probabilities if you will use them as probabilities. If you only need a decision, you can instead keep the plain model and move the threshold, as in Step 2.
+
 ### Step 6: several classes
 
 ```python
@@ -529,3 +572,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 3, "Classification" (performance measures, multilabel and multioutput classification).
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 5, section "Evaluating Classification Models" (lift and uplift).
 - Read, J., Pfahringer, B., Holmes, G., Frank, E. (2011). Classifier chains for multi-label classification. *Machine Learning*, 85, 333–359. https://doi.org/10.1007/s10994-011-5256-5
+- Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Section 6.2 (balancing a classification dataset by undersampling).
+- Elkan, C. (2001). The foundations of cost-sensitive learning. *Proceedings of the 17th International Joint Conference on Artificial Intelligence (IJCAI)*, 973–978.
+- Saerens, M., Latinne, P., Decaestecker, C. (2002). Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure. *Neural Computation*, 14(1), 21–41. https://doi.org/10.1162/089976602753284446

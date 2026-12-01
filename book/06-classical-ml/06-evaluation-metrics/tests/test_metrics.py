@@ -192,3 +192,34 @@ def test_multioutput_denoising_beats_noisy_input():
     restored = KNeighborsClassifier(5).fit(n_tr, c_tr).predict(n_te)
     assert restored.shape == c_te.shape == (540, 64)
     assert np.abs(restored - c_te).mean() < np.abs(n_te - c_te).mean()
+
+
+def _imbalanced():
+    X, y = make_classification(n_samples=6000, n_features=10, n_informative=4, weights=[0.95],
+                               flip_y=0.01, class_sep=2.0, random_state=0)
+    return train_test_split(X, y, test_size=0.5, random_state=0, stratify=y)
+
+
+def test_undersample_majority_exactly_balanced_and_keeps_all_minority():
+    from metrics_scratch import undersample_majority
+    X_tr, _, y_tr, _ = _imbalanced()
+    Xb, yb = undersample_majority(X_tr, y_tr, seed=1)
+    assert np.bincount(yb)[0] == np.bincount(yb)[1] == y_tr.sum() and len(Xb) == len(yb)
+    again = undersample_majority(X_tr, y_tr, seed=1)[1]
+    assert (again == yb).all()
+
+
+def test_prior_shift_correction_restores_base_rate_and_keeps_auc():
+    from metrics_scratch import prior_shift_correct, roc_auc_rank, undersample_majority
+    X_tr, X_te, y_tr, y_te = _imbalanced()
+    Xb, yb = undersample_majority(X_tr, y_tr, seed=0)
+    s = LogisticRegression().fit(Xb, yb).predict_proba(X_te)[:, 1]
+    c = prior_shift_correct(s, 0.5, y_tr.mean())
+    assert abs(c.mean() - y_te.mean()) < 0.01 and s.mean() > 0.2
+    assert roc_auc_rank(y_te, c) == pytest.approx(roc_auc_rank(y_te, s), abs=1e-12)
+
+
+def test_prior_shift_identity_when_rates_equal():
+    from metrics_scratch import prior_shift_correct
+    p = np.array([0.1, 0.5, 0.9])
+    assert prior_shift_correct(p, 0.3, 0.3) == pytest.approx(p)
