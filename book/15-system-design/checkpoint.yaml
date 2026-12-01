@@ -1,5 +1,5 @@
 # Checkpoint for Part 15. Take it from memory after the part. `answer` is the 0-based index.
-# Whole part: 16 or more right of 20. Fast track (Deep chapters skipped): 10 or more right of the 12 questions
+# Whole part: 19 or more right of 23. Fast track (Deep chapters skipped): 10 or more right of the 12 questions
 # not marked (Deep track). Fewer: reread the chapters named in each `why`.
 quiz:
 - q: Two replicas each have 99% availability and fail independently. The service works if either is up. What is its availability?
@@ -82,3 +82,15 @@ quiz:
   choices: [Parallelization, Evaluator-optimizer, Routing, Prompt chaining]
   answer: 1
   why: 'A generator and an evaluator iterate until the criterion passes. Reflection differs: it also writes a lesson and carries it across attempts. Routing classifies and dispatches; chaining is a fixed sequence of calls; parallelization runs calls side by side. Chapter 15.16.'
+- q: (Deep track) A client checks that its lock lease is valid, is paused by a garbage collection for longer than the lease, then writes. What stops the stale write from corrupting the data?
+  choices: [Checking the lease a second time just before the write, A fencing token that the storage compares with the highest token it has seen, A longer lease, Synchronising the clocks with NTP]
+  answer: 1
+  why: A pause can fall between any check and the write, so only the resource can refuse the stale request, by rejecting a token lower than one it has already accepted. Chapter 15.17.
+- q: (Deep track) A (date, product) revenue cube is precomputed. Which question still needs the raw facts?
+  choices: [Revenue by store region, Revenue per product, Revenue per day, Total revenue]
+  answer: 0
+  why: A cube answers roll-ups along the dimensions it was built with; region is not one of them, so that question needs the fact table. Chapter 15.18.
+- q: (Deep track) A client retries a payment after a timeout, and each attempt is its own database transaction. What makes the payment apply once?
+  choices: [Transactions with a stricter isolation level, A client-generated operation id recorded under a uniqueness constraint in the same transaction as the payment, A longer timeout, Exactly-once delivery in the message broker]
+  answer: 1
+  why: Each layer suppresses duplicates only within its own scope; the id has to travel end to end to where the effect is recorded. Chapter 15.19.

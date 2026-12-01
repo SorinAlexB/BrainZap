@@ -1,5 +1,5 @@
 # Placement check for Part 15. Take it before reading the part. `answer` is the 0-based index.
-# 8 or more right (of 10): read 15.14 to 15.16 anyway, then take checkpoint.yaml. Fewer: read the part.
+# 9 or more right (of 11): read 15.14 to 15.16 anyway, then take checkpoint.yaml. Fewer: read the part.
 # Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 7
 # and treat 6 or more right as a pass.
 quiz:
@@ -43,3 +43,7 @@ quiz:
     choices: ["Prompt chaining", "Routing", "ReAct", "Sectioning"]
     answer: 2
     why: "In ReAct the model chooses the next action after every observation. In a chain or a router, code fixes the path, and sectioning runs fixed subtasks in parallel. Chapter 15.16."
+  - q: "(Deep track) A lock holder checks that its lease is still valid and then writes, but a long garbage-collection pause lets the lease expire and another client take it first. What makes the late write safe to refuse?"
+    choices: ["A fencing token that the storage compares with the highest token it has seen", "Checking the lease again just before the write", "A clock synchronised to within a millisecond", "A longer lease"]
+    answer: 0
+    why: "A pause can fall between any check and the write, so only the resource can refuse the stale request, by rejecting a lower token than one it has accepted. Chapter 15.17."

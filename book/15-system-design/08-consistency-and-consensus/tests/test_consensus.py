@@ -317,3 +317,143 @@ def test_leader_append_only_check_detects_a_rewritten_log():
     leader.log.pop()                       # a buggy leader that deletes an entry of its own log
     c._check()
     assert any("changed its own log" in v for v in c.violations)
+
+
+# ---------- side channels, quorum registers, causal replicas, id generators, lock blocking, coordination
+def test_upload_race_fails_without_fix_and_never_with_it():
+    from replicated_register import upload_race
+    bad = upload_race(5000, 0.5, 0.2, seed=2)
+    assert bad["failures"] > 0
+    assert abs(bad["failures"] / 5000 - 0.5 * 5 / 7) < 0.03                      # P(follower) x P(queue < lag)
+    assert upload_race(5000, 0.5, 0.2, seed=2, fix="leader")["failures"] == 0
+    pos = upload_race(5000, 0.5, 0.2, seed=2, fix="position")
+    assert pos["failures"] == 0 and pos["mean_wait"] > 0
+
+
+def test_quorum_counterexample_is_rejected_and_read_repair_accepted():
+    from replicated_register import quorum_counterexample, random_quorum_history
+    assert not is_linearizable(quorum_counterexample(read_repair=False).history)
+    assert is_linearizable(quorum_counterexample(read_repair=True).history)
+    assert sum(not is_linearizable(random_quorum_history(s, False)) for s in range(200)) > 0
+    assert all(is_linearizable(random_quorum_history(s, True)) for s in range(200))
+
+
+def test_causal_replica_never_shows_effect_before_cause():
+    import random as rnd
+    from replicated_register import CausalReplica, causal_violations, make_conversation
+    for cseed in range(5):
+        conv = make_conversation(cseed, n_msgs=10)
+        naive_total = 0
+        for seed in range(30):
+            order = conv[:]
+            rnd.Random(seed).shuffle(order)
+            naive, causal = CausalReplica(False), CausalReplica(True)
+            for m in order:
+                naive.receive(m); causal.receive(m)
+            assert causal_violations(causal.visible, conv) == 0
+            assert len(causal.visible) == len(conv) and not causal.buffer
+            naive_total += causal_violations(naive.visible, conv)
+        assert naive_total > 0
+    # arrival in causal order is shown unchanged
+    r = CausalReplica(True)
+    for m in conv:
+        r.receive(m)
+    assert [m.text for m in r.visible] == [m.text for m in conv]
+
+
+def test_odd_even_ids_invert_causality():
+    from replicated_register import odd_even_ids
+    r = odd_even_ids(seed=0, steps=200)
+    assert r["inversions"] > 0 and r["inversions"] <= r["cross_node"] <= 200
+    assert all(c % 2 == k for c, k in ((r["counters"]["A"], 1), (r["counters"]["B"], 0)))
+    assert odd_even_ids(0, 200, fast_share=1.0)["inversions"] == 0       # one node: ids follow causality
+
+
+def test_blocking_grows_in_proportion_to_outage():
+    from math import comb
+    from two_phase_commit import blocked_during_outage
+    p = 1 - comb(90, 2) / comb(100, 2)
+    for ticks in (200, 800):
+        r = blocked_during_outage(ticks, 5, 100, 10, 2, seed=4)
+        assert abs(r["blocked"] / ticks - 5 * p) < 0.2
+    short, long = blocked_during_outage(100, seed=1)["blocked"], blocked_during_outage(800, seed=1)["blocked"]
+    assert 5 < long / short < 11
+    assert blocked_during_outage(300, locked_rows=0)["blocked"] == 0
+
+
+def test_leader_election_one_leader_and_failover():
+    import random as rnd
+    from coordination_sim import CoordinationService, LeaderElection
+    r = rnd.Random(0)
+    svc = CoordinationService(session_timeout=5)
+    cands, now = [], 0.0
+    for step in range(120):
+        now += 1
+        if r.random() < 0.3 and len(cands) < 8:
+            s = svc.open_session(now)
+            cands.append((s, LeaderElection(svc, s, f"c{step}")))
+        for s, c in cands:
+            if s in svc.sessions and r.random() < 0.85:      # some members go quiet and get expired
+                svc.heartbeat(s, now)
+        svc.tick(now)
+        holders = [c for s, c in cands if c.holds_leadership()]
+        live = [c for s, c in cands if s in svc.sessions]
+        assert len(holders) <= 1
+        if live:
+            assert len(holders) == 1 and holders[0] is min(live, key=lambda c: c.path)
+    tokens = [c.token for s, c in cands if s in svc.sessions]
+    assert tokens == sorted(tokens)
+
+
+def test_leadership_moves_when_leader_session_expires_and_old_leader_is_stale():
+    from coordination_sim import CoordinationService, LeaderElection
+    svc = CoordinationService(session_timeout=10)
+    a, b = svc.open_session(0), svc.open_session(0)
+    ea, eb = LeaderElection(svc, a, "a"), LeaderElection(svc, b, "b")
+    assert ea.holds_leadership() and not eb.holds_leadership() and not eb.is_leader
+    svc.heartbeat(b, 9)
+    assert svc.tick(11) == [a]
+    assert eb.is_leader and eb.holds_leadership()
+    assert ea.is_leader and not ea.holds_leadership()          # a stale belief
+    assert eb.token > ea.token
+
+
+def test_discovery_drops_dead_workers_and_assignment_rebalances():
+    from coordination_sim import CoordinationService, assign_partitions, discover, register_worker
+    svc = CoordinationService(session_timeout=10)
+    sess = {w: svc.open_session(0) for w in ("w1", "w2", "w3")}
+    for w, s in sess.items():
+        register_worker(svc, s, w, f"host-{w}")
+    assert discover(svc) == {"w1": "host-w1", "w2": "host-w2", "w3": "host-w3"}
+    plan = assign_partitions(svc, 8)
+    assert sorted(p for ps in plan.values() for p in ps) == list(range(8)) and max(map(len, plan.values())) == 3
+    watched = []
+    svc.watch_children("/workers", lambda path, ev: watched.append(ev))
+    svc.heartbeat(sess["w1"], 8); svc.heartbeat(sess["w3"], 8)
+    svc.tick(12)
+    assert watched == ["children"] and sorted(discover(svc)) == ["w1", "w3"]
+    plan2 = assign_partitions(svc, 8)
+    assert set(plan2) == {"w1", "w3"} and sorted(p for ps in plan2.values() for p in ps) == list(range(8))
+    assert svc.get("/assignment").data.startswith("w1=")
+
+
+def test_watches_are_one_shot_and_sequential_nodes_count_up():
+    from coordination_sim import CoordinationService
+    svc = CoordinationService()
+    s = svc.open_session(0)
+    fired = []
+    p1 = svc.create("/q/item-", "x", ephemeral_session=s, sequential=True)
+    p2 = svc.create("/q/item-", "y", ephemeral_session=s, sequential=True)
+    assert (p1, p2) == ("/q/item-0000000001", "/q/item-0000000002")
+    svc.watch(p1, lambda path, ev: fired.append(ev))
+    svc.set(p1, "z"); svc.set(p1, "w")
+    assert fired == ["changed"]                              # the second change does not fire again
+    with pytest.raises(FileExistsError):
+        svc.create(p2)
+    with pytest.raises(KeyError):
+        svc.create("/q/other", ephemeral_session=99)
+
+
+def test_wakeups_on_leader_death_is_one():
+    from consensus_solutions import wakeups_on_leader_death
+    assert [wakeups_on_leader_death(n) for n in (3, 10, 50)] == [1, 1, 1]

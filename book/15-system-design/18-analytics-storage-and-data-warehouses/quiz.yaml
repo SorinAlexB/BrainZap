@@ -1,0 +1,55 @@
+# Self-check for chapter 15.18. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why do organisations copy operational data into a separate warehouse instead of running analytics on the production database?"
+    choices: ["SQL cannot aggregate in production", "Large scans compete with the application for resources, and the analytic workload wants a different physical layout", "Warehouses never need updates", "Production databases cannot store history"]
+    answer: 1
+    why: "Scans over millions of rows slow the transactions the application depends on, and column storage with bulk loading suits analytics while row storage with indexes suits transactions."
+  - q: "In a star schema, what does the fact table hold?"
+    choices: ["One row per event, with measures and foreign keys to dimensions", "One row per customer with all their attributes", "Only the calendar", "The raw files of the data lake"]
+    answer: 0
+    why: "Facts are events (a sale, a click); the descriptive attributes live in dimension tables referenced by key."
+  - q: "What is the main cost of a snowflake schema compared with a star?"
+    choices: ["It cannot answer the same questions", "It repeats more data", "It needs additional joins and is harder to explore", "It forbids a date dimension"]
+    answer: 2
+    why: "Normalising dimensions saves repetition but adds joins (Step 2 shows one more for category). The answers are identical."
+  - q: "Why is a date dimension with weekday and holiday flags useful?"
+    choices: ["It makes the fact table smaller", "Calendar filters become simple joins and need no date arithmetic in every query", "It replaces the fact table", "It is required by SQL"]
+    answer: 1
+    why: "Questions such as 'holidays only' or 'by weekday' become a join and a filter on precomputed columns, shared by all queries."
+  - q: "Why can a column store not sort each column independently to maximise compression?"
+    choices: ["It would use more disk space", "The i-th value of every column must belong to the same row, so one row order must apply to all columns", "Sorting is not allowed on integers", "Columns must be stored in arrival order"]
+    answer: 1
+    why: "Independent sorts keep every value but destroy the rows. The table is sorted as whole rows by a chosen key, and only the first key compresses fully."
+  - q: "A fact table is sorted by (date, product). Which column compresses best with run-length encoding?"
+    choices: ["Product", "A column not in the sort key", "Date, the first sort column", "All equally"]
+    answer: 2
+    why: "The first sort column collapses to one run per value. The second compresses only within each value of the first, and unsorted columns hardly compress."
+  - q: "How does a column store typically accept new rows?"
+    choices: ["It inserts into the middle of the sorted column files", "It writes to an in-memory row buffer and flushes sorted segments, which queries read together with the buffer", "It forbids writes", "It rewrites the whole table for each row"]
+    answer: 1
+    why: "In-place insertion would rewrite every later value in every column. The buffered, log-structured path writes each row once per flush."
+  - q: "What can a data cube over date and product NOT answer?"
+    choices: ["Revenue per product", "Revenue per day", "Total revenue", "Revenue per store region"]
+    answer: 3
+    why: "A cube only holds the dimensions it was built along. Region is not one of them, so the question needs the raw facts."
+  - q: "How does a materialised view differ from an ordinary view?"
+    choices: ["It stores the query result on disk and must be kept up to date when the data changes", "It is always faster to write to", "It cannot be queried", "It never changes"]
+    answer: 0
+    why: "A virtual view runs its query each time. A materialised view caches the result, which is why the operational database, with many writes, rarely uses them."
+  - q: "What makes a Parquet file sorted by date cheaper for a range filter on date?"
+    choices: ["It is compressed with a different codec", "Row groups have narrow, mostly disjoint min/max ranges, so most can be skipped", "The filter runs on the disk controller", "Parquet cannot store unsorted data"]
+    answer: 1
+    why: "File statistics record each row group's minimum and maximum. With sorted data most groups fall outside the range and are never read."
+cards:
+  - front: "OLTP vs OLAP"
+    back: "OLTP: many small reads and writes of current state by key. OLAP: scans of very many rows over a few columns, over history, mostly bulk-loaded."
+  - front: "ETL"
+    back: "Extract from operational sources, transform and clean into the analytic shape, load into the warehouse. ELT loads raw data first and transforms inside the warehouse."
+  - front: "Star vs snowflake schema"
+    back: "Star: a fact table surrounded by flat dimensions. Snowflake: the dimensions are further normalised into sub-dimensions, with extra joins."
+  - front: "Sorting a column store"
+    back: "Rows are sorted as wholes by a chosen key. The first sort column compresses best (long runs), the second only within each first value. Replicas may use different orders."
+  - front: "Column-store write path"
+    back: "Writes go to an in-memory row buffer, flushed as sorted immutable segments and merged later; queries read both segments and buffer."
+  - front: "Data cube"
+    back: "A grid of pre-aggregated values along chosen dimensions with roll-ups by summing. Fast for those questions; cannot answer along other dimensions; size is the product of dimension sizes."

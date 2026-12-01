@@ -220,3 +220,100 @@ def test_rolling_upgrade_failures():
     expected = m * ((n - u) / n) * (u / n)
     assert failures == pytest.approx(expected, rel=0.1)
     assert rolling_upgrade_failures(v["v2"], v["v3"], 0, n, 500) == 0 == rolling_upgrade_failures(v["v2"], v["v3"], n, n, 500)
+
+
+# ---------- services with API versions, and actors
+def test_service_safety_matrix_matches_actual_calls():
+    from services_actors import API, call, safe_calls
+    matrix = safe_calls()
+    request = {"text": "free credits", "threshold": 0.2, "tenant": "t1"}
+    for (c, s), verdict in matrix.items():
+        try:
+            call(c, s, request)
+            worked = True
+        except ValueError:
+            worked = False
+        assert worked == (verdict == "ok"), (c, s, verdict)
+    assert matrix[("v1", "v2")] == matrix[("v2", "v1")] == "ok"
+    assert matrix[("v2", "v3")] != "ok" and "tenant" in matrix[("v2", "v3")] and "label" in matrix[("v2", "v3")]
+    assert set(API) == {"v1", "v2", "v3"}
+
+
+def test_old_client_new_server_and_new_client_old_server():
+    from services_actors import call
+    assert call("v1", "v2", {"text": "free tickets"}) == {"label": "spam"}
+    new_to_old = call("v2", "v1", {"text": "free tickets", "threshold": 0.99})
+    assert new_to_old == {"label": "spam", "score": 0.0}          # old server: no score, default filled in
+    assert call("v2", "v2", {"text": "hello", "threshold": 0.05})["label"] == "spam"   # threshold honoured by v2
+    assert call("v2", "v2", {"text": "hello"})["label"] == "ok"                          # default threshold 0.5
+    assert call("v3", "v3", {"text": "free", "tenant": "t"}) == {"score": 0.9}
+
+
+def test_classify_directions():
+    from services_actors import API, classify
+    assert classify(API["v1"].request, API["v2"].request) == "full"
+    assert classify(API["v2"].request, API["v3"].request) == "forward"
+    assert classify(API["v2"].response, API["v3"].response) == "backward"
+    assert classify(API["v1"].request, API["v1"].request) == "full"
+
+
+def test_pick_version_precedence():
+    from services_actors import pick_version
+    keys = {"k": "v2"}
+    assert pick_version("/v3/x", {"Accept": "a.v2+json"}, keys, "k") == "v3"
+    assert pick_version("/x", {"Accept": "application/vnd.ml.v2+json"}, keys, "k") == "v2"
+    assert pick_version("/x", {}, {"k": "v3"}, "k") == "v3"
+    assert pick_version("/x", {}, {}, "unknown") == "v1"
+
+
+def _chain(keep):
+    from services_actors import RATING_V1, RATING_V2, Actor, ActorSystem, clamp_handler, sum_handler
+    s = ActorSystem()
+    s.add(Actor("validator", RATING_V1, clamp_handler, forward_to="sink", keep_unknown=keep))
+    s.add(Actor("sink", RATING_V2, sum_handler))
+    return s
+
+
+def test_actor_preserves_unknown_fields_only_when_asked():
+    from services_actors import RATING_V2
+    events = [{"user": f"u{i}", "item": "m", "rating": r, "device": d}
+              for i, (r, d) in enumerate([(9, "phone"), (3, "web"), (0, "phone")])]
+    for keep, devices in ((True, {"phone": 2, "web": 1}), (False, {"unknown": 3})):
+        s = _chain(keep)
+        for e in events:
+            s.send("validator", RATING_V2, e)
+        s.run()
+        assert s.actors["sink"].state == {"total": {"m": 5 + 3 + 1}, "devices": devices}
+        assert s.actors["validator"].state["seen"] == 3 and not any(a.mailbox for a in s.actors.values())
+
+
+def test_actor_final_state_same_for_every_interleaving_of_independent_chains():
+    import json
+    from services_actors import RATING_V1, RATING_V2, Actor, ActorSystem, clamp_handler, sum_handler
+    outcomes = set()
+    for seed in range(40):
+        s = ActorSystem()
+        for c in "ab":
+            s.add(Actor("v" + c, RATING_V1, clamp_handler, forward_to="s" + c))
+            s.add(Actor("s" + c, RATING_V2, sum_handler))
+        for i in range(6):
+            s.send("va", RATING_V2, {"user": "u", "item": f"i{i % 2}", "rating": i, "device": "d"})
+            s.send("vb", RATING_V1, {"user": "u", "item": f"i{i % 3}", "rating": 10 - i})
+        s.run(seed=seed)
+        outcomes.add(json.dumps({n: a.state for n, a in s.actors.items() if n[0] == "s"}, sort_keys=True))
+    assert len(outcomes) == 1
+
+
+def test_order_sensitive_sink_differs_between_schedules():
+    from services_actors import RATING_V1, RATING_V2, Actor, ActorSystem, clamp_handler, last_handler
+    seen = set()
+    for seed in range(30):
+        s = ActorSystem()
+        for n in ("p1", "p2"):
+            s.add(Actor(n, RATING_V1, clamp_handler, forward_to="sink"))
+        s.add(Actor("sink", RATING_V2, last_handler))
+        s.send("p1", RATING_V1, {"user": "a", "item": "m", "rating": 1})
+        s.send("p2", RATING_V1, {"user": "b", "item": "m", "rating": 5})
+        s.run(seed=seed)
+        seen.add(s.actors["sink"].state["m"])
+    assert seen == {1, 5}

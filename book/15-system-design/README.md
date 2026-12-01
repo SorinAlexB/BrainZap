@@ -1,6 +1,6 @@
 # Part 15: System design and architecture
 
-This part teaches how to design systems that hold up. It is built around Kleppmann's *Designing Data-Intensive Applications* (reliability, data models, storage engines, encoding, replication, partitioning, transactions, consistency, batch and stream processing), and adds a method for system design, software architecture styles, worked case studies, ML system design, ML design patterns and AI agent design patterns. Eight chapters are Core; eight are Deep.
+This part teaches how to design systems that hold up. It is built around Kleppmann's *Designing Data-Intensive Applications* (reliability, data models, storage engines, encoding, replication, partitioning, transactions, consistency, batch and stream processing), and adds a method for system design, software architecture styles, worked case studies, ML system design, ML design patterns and AI agent design patterns. Three further Deep chapters fill in the rest of Kleppmann's book: faults and clocks (15.17), data warehouses and column stores (15.18), and dataflow and end-to-end correctness (15.19). Eight chapters are Core; eleven are Deep.
 
 ## What you will be able to do
 
@@ -30,20 +30,25 @@ This part teaches how to design systems that hold up. It is built around Kleppma
 | 15.14 | [ML system design](14-ml-system-design/README.md) | Core | ~85 min |
 | 15.15 | [ML design patterns](15-ml-design-patterns/README.md) | Core | ~80 min |
 | 15.16 | [AI agent design patterns](16-ai-agent-design-patterns/README.md) | Core | ~85 min |
+| 15.17 | [Faults, networks and clocks in distributed systems](17-distributed-systems-faults-and-clocks/README.md) | Deep | ~90 min |
+| 15.18 | [Data warehouses, star schemas and data cubes](18-analytics-storage-and-data-warehouses/README.md) | Deep | ~75 min |
+| 15.19 | [Dataflow systems and end-to-end correctness](19-dataflow-and-correctness/README.md) | Deep | ~100 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (15.2, 15.3, 15.4, 15.7, 15.8, 15.9, 15.10, 15.12); nothing in a Core chapter depends on them.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (15.2, 15.3, 15.4, 15.7, 15.8, 15.9, 15.10, 15.12, 15.17, 15.18, 15.19); nothing in a Core chapter depends on them.
+
+**Reading order.** The chapters are numbered in the order they were added, which is not always the best reading order. Read 15.17 (faults, networks and clocks) between 15.7 and 15.8: the consensus chapter answers the problems it lists, and 15.8's introduction links back to it. Read 15.18 (data warehouses) any time after 15.3, whose column layouts and run-length encoding it builds on. Read 15.19 (dataflow and end-to-end correctness) after 15.12, because it continues the unbundling argument there and uses 15.10 and 15.17.
 
 ## Placement check
 
-This part assumes Part 1 (data structures, SQL, how computers work) and Part 3 (probability); 15.9 also uses Part 5 (big data tools), and 15.14 to 15.16 use Parts 6, 13 and 14 (evaluation metrics, the agent loop, model serving and monitoring). If you have designed and operated distributed data systems and are comfortable with replication, partitioning, isolation levels and design interviews, take [placement.yaml](placement.yaml) (10 questions on Part 15 content, no preparation, answers are 0-based indexes) before reading. Three questions are marked (Deep track) and test Deep chapters:
+This part assumes Part 1 (data structures, SQL, how computers work) and Part 3 (probability); 15.9 also uses Part 5 (big data tools), and 15.14 to 15.16 use Parts 6, 13 and 14 (evaluation metrics, the agent loop, model serving and monitoring). If you have designed and operated distributed data systems and are comfortable with replication, partitioning, isolation levels and design interviews, take [placement.yaml](placement.yaml) (11 questions on Part 15 content, no preparation, answers are 0-based indexes) before reading. Four questions are marked (Deep track) and test Deep chapters:
 
-- **8 or more right:** read 15.14 to 15.16 anyway, because the ML and agent patterns are specific to this book, then take the checkpoint. On the Fast track, count only the 7 questions not marked (Deep track) and pass with 6 or more. The `why` of a missed question names the chapter that covers it.
-- **Fewer than 8:** read the part. The `why` of each question you missed names the chapter to review first.
+- **9 or more right (of 11):** read 15.14 to 15.16 anyway, because the ML and agent patterns are specific to this book, then take the checkpoint. On the Fast track, count only the 7 questions not marked (Deep track) and pass with 6 or more. The `why` of a missed question names the chapter that covers it.
+- **Fewer than 9:** read the part. The `why` of each question you missed names the chapter to review first.
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (20 questions, one or more per chapter, covering all sixteen chapters; the eight Deep chapters have one question each, marked (Deep track)) from memory. Whole part: 16 or more right of 20. Fast track (you skipped the Deep chapters): 10 or more right of the 12 questions not marked (Deep track). With a pass, go on to [Part 16: Safety, ethics, and law](../16-safety-ethics-law/01-robustness-and-adversarial-examples/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (23 questions, one or more per chapter, covering all nineteen chapters; the eleven Deep chapters have one question each, marked (Deep track)) from memory. Whole part: 19 or more right of 23. Fast track (you skipped the Deep chapters): 10 or more right of the 12 questions not marked (Deep track). With a pass, go on to [Part 16: Safety, ethics, and law](../16-safety-ethics-law/01-robustness-and-adversarial-examples/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 
-[Part 16: Safety, ethics, and law](../16-safety-ethics-law/01-robustness-and-adversarial-examples/README.md) asks what these systems should and should not do. The deep chapters (15.2 to 15.4, 15.7 to 15.10, 15.12) follow Kleppmann for readers who want the internals.
+[Part 16: Safety, ethics, and law](../16-safety-ethics-law/01-robustness-and-adversarial-examples/README.md) asks what these systems should and should not do. The deep chapters (15.2 to 15.4, 15.7 to 15.10, 15.12, 15.17 to 15.19) follow Kleppmann for readers who want the internals.

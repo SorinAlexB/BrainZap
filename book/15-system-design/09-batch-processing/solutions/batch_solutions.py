@@ -97,3 +97,26 @@ def pagerank_mapreduce(edges: list[tuple[int, int]], n_nodes: int, damping: floa
         for v, r in out:
             ranks[v] = r
     return ranks
+
+
+# Exercise 6 (written part). Each vertex starts with its own id as its label and tells its neighbours; a vertex
+# that sees a smaller label adopts it, forwards it, and halts. Labels only decrease, so the run ends, and
+# each connected component ends up with the smallest vertex id in it.
+def pregel_components(g) -> dict:
+    """Weakly connected components by label propagation. Returns {vertex: smallest id in its component}."""
+    from pregel_sim import pregel
+    import networkx as nx
+    und = nx.DiGraph()
+    und.add_nodes_from(g)
+    for u, v in g.edges:
+        und.add_edge(u, v)
+        und.add_edge(v, u)
+
+    def compute(v, label, msgs, superstep, graph):
+        best = min([label] + msgs)
+        if best < label or superstep == 0:
+            return best, [(w, best) for w in graph.successors(v)], True
+        return best, [], True
+
+    states, _ = pregel(und, compute, lambda v: v, max_supersteps=1000)
+    return states

@@ -242,3 +242,95 @@ def test_lsm_tradeoff_direction():
     reads = [r[2] for r in rows]
     assert wa[0] > wa[1] > wa[2]
     assert reads[0] <= reads[2]
+
+
+# ---------- checksummed log, copy-on-write tree, compaction debt, Z-order, fuzzy trie
+def test_checksum_log_recovers_and_skips_torn_record():
+    from storage_extras import ChecksumLog
+    log = ChecksumLog()
+    for i in range(8):
+        log.put(f"k{i}", f"value-{i}")
+    raw = bytes(log.data)
+    state, good, torn = ChecksumLog.recover(raw)
+    assert len(state) == 8 and good == len(raw) and not torn
+    for cut in (1, 3, 10, 20):                       # cut inside the last record, header or body
+        state, good, torn = ChecksumLog.recover(raw[:-cut])
+        assert torn and len(state) == 7 and "k7" not in state and good < len(raw) - cut + 1
+    flipped = bytearray(raw)
+    flipped[-1] ^= 0x01
+    assert ChecksumLog.recover(bytes(flipped))[2] and "k7" not in ChecksumLog.recover(bytes(flipped))[0]
+    log.put("k0", "newer")
+    assert ChecksumLog.recover(bytes(log.data))[0]["k0"] == "newer"
+
+
+def test_cow_tree_keeps_old_versions_and_matches_dict():
+    from storage_extras import EMPTY_TREE, cow_get, cow_height, cow_items, insert_cow
+    rnd = random.Random(1)
+    root, ref, snapshots = EMPTY_TREE, {}, []
+    for i in range(300):
+        k = rnd.randrange(120)
+        root, written = insert_cow(root, k, i, max_keys=4)
+        ref[k] = i
+        snapshots.append((root, dict(ref)))
+        assert written >= cow_height(root) - 1
+    for r, expected in snapshots[::37]:
+        assert dict(cow_items(r)) == expected                 # every old root still shows its own version
+        assert all(cow_get(r, k) == v for k, v in expected.items())
+        assert cow_get(r, 10_000) is None
+    keys = [k for k, _ in cow_items(root)]
+    assert keys == sorted(set(keys))
+
+
+def test_compaction_debt_grows_only_when_merging_is_too_slow():
+    from storage_extras import compaction_debt
+    slow = compaction_debt(100, 100, 800)
+    slower_than_write = compaction_debt(100, 50, 800)
+    fast = compaction_debt(100, 400, 800)
+    assert slow[-1] > 3 * slow[199] // 2 and slower_than_write[-1] > slow[-1]
+    assert max(fast[100:]) <= 20 and fast[-1] < slow[-1] / 10
+    assert all(b >= a - 3 for a, b in zip(slow, slow[3:]))   # no recovery without more budget
+
+
+def test_z_order_interleaving_and_box_query_exact():
+    import numpy as np
+    from storage_extras import box_query_z, z_decode, z_key
+    assert z_key((3, 0), 2) == 0b0101 and z_key((0, 3), 2) == 0b1010 and z_key((1, 1), 1) == 0b11
+    rg = np.random.default_rng(5)
+    for dims in (2, 3):
+        for _ in range(20):
+            c = tuple(int(x) for x in rg.integers(0, 64, dims))
+            assert z_decode(z_key(c, 6), dims, 6) == c
+    pts = [tuple(int(x) for x in rg.integers(0, 64, 2)) for _ in range(2000)]
+    zs = sorted(z_key(p, 6) for p in pts)
+    for _ in range(30):
+        a = rg.integers(0, 64, 2)
+        b = np.minimum(63, a + rg.integers(0, 20, 2))
+        lo, hi = tuple(int(x) for x in a), tuple(int(x) for x in b)
+        got, scanned = box_query_z(zs, lo, hi, 6)
+        want = [z_key(p, 6) for p in pts if lo[0] <= p[0] <= hi[0] and lo[1] <= p[1] <= hi[1]]
+        assert sorted(got) == sorted(want) and scanned >= len(got)
+
+
+def test_fuzzy_trie_matches_brute_force_and_prunes():
+    from storage_extras import edit_distance_rows as edit_distance, fuzzy_search, trie_build, trie_count
+    rnd = random.Random(2)
+    words = sorted({"".join(rnd.choice("abcd") for _ in range(rnd.randint(1, 7))) for _ in range(500)} | {""})
+    trie = trie_build(words)
+    for _ in range(25):
+        q = "".join(rnd.choice("abcd") for _ in range(rnd.randint(0, 7)))
+        for k in (0, 1, 2):
+            found, visited = fuzzy_search(trie, q, k)
+            assert found == {w: edit_distance(w, q) for w in words if edit_distance(w, q) <= k}
+    _, visited = fuzzy_search(trie, "abcdabc", 1)
+    assert visited < trie_count(trie)
+
+
+def test_box_query_3d_solution():
+    import numpy as np
+    from storage_engines_solutions import box_query_3d
+    rg = np.random.default_rng(0)
+    pts = [tuple(int(x) for x in rg.integers(0, 32, 3)) for _ in range(1500)]
+    lo, hi = (5, 5, 5), (15, 20, 12)
+    got, scanned = box_query_3d(pts, lo, hi, 5)
+    assert got == sorted(p for p in pts if all(a <= x <= b for x, a, b in zip(p, lo, hi)))
+    assert scanned >= len(got)

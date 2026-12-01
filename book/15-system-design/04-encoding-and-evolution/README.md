@@ -66,15 +66,45 @@ If both sides share a **schema**, field names need not travel with the data.
 - The writer's schema has to be available to the reader: stored once at the start of a big file, in a schema version number at the start of each message looked up in a **schema registry**, or negotiated at connection setup.
 - Optional values are written with a **union** type such as `["null", "long"]`, which costs one byte to say which branch follows. A field missing from the data is only allowed to take a default; null is not an implicit default.
 
+### The merits of schemas
+
+Schema-driven formats (Protocol Buffers, Thrift, Avro) are sometimes said to be a step backwards from "schemaless" JSON. DDIA's case for them, in brief:
+
+- They are **compact**: field names (or, in Avro, tags) are not repeated in every record.
+- The schema is **documentation that cannot go stale**, because the code needs it to decode.
+- A schema **registry** lets you check compatibility of a proposed change against every earlier version before you deploy (Step 6).
+- For statically typed languages, **generated classes** give type checking at compile time.
+- You still get the flexibility of schema-on-read ([15.2](../02-data-models-and-query-languages/README.md)), plus checks: the data may vary, but what each reader expects is written down.
+
 ### Dataflow
 
 Data and code meet in three main ways. **Through a database:** a process writes, another (or the same one, later) reads; data outlives code, so a row written five years ago must still be readable (migrations rewriting everything are expensive, so databases allow a null for missing columns, and a new code version must not lose an unknown column it did not write, for example when it reads a record, updates one field and writes it back). **Through services** (REST or RPC): a client calls a server; the server and client are deployed independently, so the server must stay backward compatible with old clients and the client forward compatible with new servers. A remote call is not a local call: it can time out without telling you whether it ran, it is slow and variable, and its arguments must be encoded. **Through asynchronous messages** (a broker such as Kafka or a queue): the sender does not wait; the same compatibility needs apply, and a consumer that republishes a record must preserve fields it does not know.
 
 During a **rolling upgrade** (new version on some servers at a time, to avoid downtime) old and new code run together, so both directions of compatibility are needed at once.
 
+### Services, REST and RPC
+
+When the two sides of a call are different organisations or teams, the call goes over a network as a **web service**. **REST** is a design philosophy built on HTTP rather than a protocol: resources are named by URLs, HTTP methods say what to do with them (GET, PUT, POST, DELETE), and HTTP's own features handle caching, authentication and content type. APIs are described with a format such as OpenAPI. **SOAP** is an XML-based protocol for the same job, described with a WSDL file and designed to be used through generated code, which many found harder to work across vendors. An **RPC** framework (gRPC on Protocol Buffers, Thrift's own RPC, Avro RPC) makes a remote call look like a local function call. That convenience is a trap, because the two are not alike:
+
+- A local call either succeeds, fails or does not return; a network request can be **lost or delayed**, and you may not know which.
+- A request can **time out** without telling you whether the server acted. A retry may therefore **perform the action twice** unless the operation is idempotent or the server de-duplicates by request id ([15.19](../19-dataflow-and-correctness/README.md)).
+- A remote call takes a time that **varies** wildly, from microseconds to timeouts.
+- Arguments must be **encoded** into bytes, so large objects are costly and references cannot be passed.
+- Client and server may be in **different languages**, so types must be translated (JSON's missing 64-bit integer, for example).
+
+Modern frameworks are honest about this: they return futures (promises) that may fail, support streams of calls, and come with **service discovery**, so a client can find a server instance without a fixed address. An application with many clients you do not control (mobile apps that never update) must keep old API versions working for years.
+
+**Compatibility direction in a service.** Servers are normally upgraded before clients (you control the former, not the latter). So the server must read requests from old clients (**backward compatible requests**), and old clients must read responses from the new server (**forward compatible responses**). When breaking changes are unavoidable, run several API versions side by side. The version can go in the URL (`/v2/predict`), in the `Accept` header, or be stored per API key so that a client keeps its version until it chooses to move. Step 8 builds a three-version service and checks every client and server pairing.
+
+### Message passing and actors
+
+**Asynchronous message passing** sits between RPC and a database: the sender gives a message to an intermediary, a **message broker** (queue), which delivers it to the receiver. Compared with a direct call it has several advantages: the broker is a buffer when the recipient is down or overloaded; it can redeliver a message to a process that crashed; the sender need not know the recipient's address (useful when addresses change in a cloud); one message can go to several recipients; and sender and recipient are decoupled, because the sender publishes without caring who reads. The difference from RPC is that communication is usually one way: the sender does not wait for a reply.
+
+The **actor model** is a programming model built on the same idea, inside one process or across machines. Each **actor** has private state and a mailbox, handles one message at a time, and talks to other actors only by sending messages, so there are no locks and no shared memory. Delivery is not guaranteed, and an actor's messages are processed in order. Frameworks (Akka, Orleans, Erlang/OTP) distribute actors across nodes and use the same message-passing code locally and remotely, which also means a rolling upgrade of an actor application still needs messages that old and new versions can both read. Step 9 builds a small actor system on top of the chapter's Avro encoding.
+
 ## Build it
 
-The code is in [`src/encoding_evolution.py`](src/encoding_evolution.py).
+The code is in [`src/encoding_evolution.py`](src/encoding_evolution.py) (Steps 1 to 7) and [`src/services_actors.py`](src/services_actors.py) (Steps 8 and 9).
 
 ### Step 1: one record, four encodings
 
@@ -328,6 +358,137 @@ servers on new  v1->v2 (add with default)  v2->v3 (add required)
 ```
 
 Adding a field with a default never fails at any stage. Adding a required field fails exactly when an old writer's message reaches an upgraded reader: the probability is (old fraction) × (new fraction), which peaks at 25% with half the fleet upgraded and is 0 only before and after the upgrade. The standard fix is two steps: first release code that *reads* the field if present but does not require it, then, once every producer has been upgraded, tighten.
+
+### Step 8: a service with three API versions
+
+`services_actors.py` builds a tiny in-process "prediction service" whose versions have Avro-style request and response schemas. v2 adds an optional request field and a response field with a default. v3 adds a *required* request field and drops a response field. A call is safe when the server can read the client's request and the client can read the server's response. We decide that from the schemas alone with `can_read`, and then actually make the calls.
+
+```python
+from services_actors import API, call, classify, pick_version, safe_calls
+
+print("v1 -> v2 request :", classify(API["v1"].request, API["v2"].request),
+      "| v2 -> v3 request:", classify(API["v2"].request, API["v3"].request))
+print("v1 -> v2 response:", classify(API["v1"].response, API["v2"].response),
+      "| v2 -> v3 response:", classify(API["v2"].response, API["v3"].response))
+print()
+matrix = safe_calls()
+print("client (row) calls server (column):")
+print("        " + " ".join(f"{s:>5}" for s in API))
+for c in API:
+    print(f"  {c:>4}  " + " ".join(f"{'ok' if matrix[(c, s)] == 'ok' else 'FAIL':>5}" for s in API))
+print()
+print("old client, new server  :", call("v1", "v2", {"text": "free credits"}))
+print("new client, old server  :", call("v2", "v1", {"text": "free credits", "threshold": 0.2}))
+try:
+    call("v2", "v3", {"text": "free credits"})
+except ValueError as err:
+    print("v2 client, v3 server    : failed:", err)
+print("why v1 -> v3 fails:", matrix[("v1", "v3")])
+print()
+print("version from URL / Accept header / API key / nothing:",
+      pick_version("/v2/predict", {}, {}, None), pick_version("/predict", {"Accept": "application/vnd.ml.v3+json"}, {}, None),
+      pick_version("/predict", {}, {"key-9": "v2"}, "key-9"), pick_version("/predict", {}, {}, None))
+```
+
+Expected output:
+
+```text
+v1 -> v2 request : full | v2 -> v3 request: forward
+v1 -> v2 response: full | v2 -> v3 response: backward
+
+client (row) calls server (column):
+           v1    v2    v3
+    v1     ok    ok  FAIL
+    v2     ok    ok  FAIL
+    v3     ok    ok    ok
+
+old client, new server  : {'label': 'spam'}
+new client, old server  : {'label': 'spam', 'score': 0.0}
+v2 client, v3 server    : failed: field 'tenant' is missing from the data and has no default
+why v1 -> v3 fails: server cannot read request: field 'tenant' is missing from the data and has no default; client cannot read response: field 'label' is missing from the data and has no default
+
+version from URL / Accept header / API key / nothing: v2 v3 v2 v1
+```
+
+`classify` reports which directions of a schema change are safe: `full` means new code can read old data and old code can read new data, `forward` only the second, `backward` only the first. So the v2 to v3 request change is forward-only (old code still reads new requests, new code cannot read old ones) and the response change is backward-only. An old v1 client against the v2 server works: the server fills the missing `threshold` from its default, and the client ignores the new `score`. A v2 client against the v1 server works too: the server ignores the `threshold` it has never heard of, and the client fills `score` from its default (note the answer is `0.0`, not a real score, which is a reminder that a default is a lie the reader agrees to believe). Against v3 both old clients fail, for two separate reasons the matrix lists: the server needs `tenant`, which no old client sends, and the old clients need `label`, which v3 no longer returns. The first is a backward-compatibility break for requests, the second a forward-compatibility break for responses, which is why a breaking change gets a new version and the old one stays up.
+
+### Step 9: actors and a rolling upgrade
+
+A ratings pipeline: a `validator` actor clamps each rating to 1 to 5 and forwards it to a `sink` that totals ratings per item and counts devices. Messages are Avro bytes tagged with a schema id from the registry of Step 6. The sink is on schema v2 (which has a `device` field); the validator is still on v1 and has never heard of `device`. Producers write v2. We run it twice: once with a validator that forwards the whole record, changing only the fields it understands, and once with a lazy validator that rebuilds the message from its own v1 view.
+
+```python
+from services_actors import (RATING_V1, RATING_V2, Actor, ActorSystem, clamp_handler, last_handler, sum_handler)
+
+events = [{"user": "u1", "item": "m1", "rating": 9, "device": "phone"},
+          {"user": "u2", "item": "m1", "rating": 3, "device": "web"},
+          {"user": "u3", "item": "m2", "rating": 0, "device": "phone"}]
+
+def pipeline(keep_unknown):
+    system = ActorSystem()
+    system.add(Actor("validator", RATING_V1, clamp_handler, forward_to="sink", keep_unknown=keep_unknown))
+    system.add(Actor("sink", RATING_V2, sum_handler))
+    for e in events:
+        system.send("validator", RATING_V2, e)
+    system.run()
+    return system
+
+for keep in (True, False):
+    system = pipeline(keep)
+    print(f"validator keeps unknown fields = {keep}: sink state {system.actors['sink'].state}")
+```
+
+Expected output:
+
+```text
+validator keeps unknown fields = True: sink state {'total': {'m1': 8, 'm2': 1}, 'devices': {'phone': 2, 'web': 1}}
+validator keeps unknown fields = False: sink state {'total': {'m1': 8, 'm2': 1}, 'devices': {'unknown': 3}}
+```
+
+The totals are the same (9 became 5 and 0 became 1 in both runs), but the lazy validator destroyed the device information on the way through: the sink's v2 default `unknown` took its place. This is the read-modify-write hazard described under "Dataflow" above, in actor form: an old component that reads and re-writes a record must pass on what it does not understand.
+
+Now the scheduling. In an actor system the order in which different actors get their turn is not fixed. Two independent chains must end in the same state however their turns are interleaved; a shared sink whose state does not depend on arrival order must too; a shared sink whose state does (last rating wins) need not.
+
+```python
+import json
+
+def two_chains():
+    system = ActorSystem()
+    for c in "ab":
+        system.add(Actor("validator_" + c, RATING_V1, clamp_handler, forward_to="sink_" + c))
+        system.add(Actor("sink_" + c, RATING_V2, sum_handler))
+    for e in events:
+        system.send("validator_a", RATING_V2, e)
+        system.send("validator_b", RATING_V1, {k: v for k, v in e.items() if k != "device"})
+    return system
+
+outcomes = set()
+for seed in range(30):
+    system = two_chains()
+    system.run(seed=seed)
+    outcomes.add(json.dumps({n: a.state for n, a in system.actors.items() if n.startswith("sink")}, sort_keys=True))
+print("two independent chains, 30 random schedules ->", len(outcomes), "distinct final state")
+
+def shared_last_wins(seed):
+    system = ActorSystem()
+    for name in ("producer_1", "producer_2"):
+        system.add(Actor(name, RATING_V1, clamp_handler, forward_to="sink"))
+    system.add(Actor("sink", RATING_V2, last_handler))
+    system.send("producer_1", RATING_V1, {"user": "a", "item": "m", "rating": 1})
+    system.send("producer_2", RATING_V1, {"user": "b", "item": "m", "rating": 5})
+    system.run(seed=seed)
+    return system.actors["sink"].state["m"]
+
+print("shared 'last rating wins' sink, 30 schedules ->", sorted({shared_last_wins(s) for s in range(30)}))
+```
+
+Expected output:
+
+```text
+two independent chains, 30 random schedules -> 1 distinct final state
+shared 'last rating wins' sink, 30 schedules -> [1, 5]
+```
+
+One of the strengths of the model is visible here: each actor handles one message at a time and owns its state, so no locks were needed, and any state that is a commutative fold (a sum, a count) is the same under every schedule. The last case is the price: when two producers race to one consumer, the outcome depends on the network, and it is up to the design to make the consumer's state insensitive to order, or to give the messages sequence numbers.
 
 ## Use it
 

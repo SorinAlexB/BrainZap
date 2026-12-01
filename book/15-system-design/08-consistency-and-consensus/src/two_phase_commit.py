@@ -91,3 +91,24 @@ def apply_decision(states: dict[str, str], decision: str) -> dict[str, str]:
     """Deliver a decision to every participant that is still undecided."""
     final = {"commit": "committed", "abort": "aborted"}[decision]
     return {p: (final if s in ("init", "prepared") else s) for p, s in states.items()}
+
+
+# ------------------------------------------------------------ locks held in doubt
+
+def blocked_during_outage(outage_ticks: int, arrivals_per_tick: float = 5.0, n_rows: int = 100, locked_rows: int = 10,
+                          rows_per_txn: int = 2, seed: int = 0) -> dict[str, int]:
+    """A prepared participant holds locks on `locked_rows` rows until the
+    coordinator returns. Meanwhile other transactions arrive (Poisson, mean
+    `arrivals_per_tick` a tick) and each wants `rows_per_txn` random rows. One
+    that wants a locked row must wait for the outage to end. Returns how many
+    arrived and how many were blocked."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    locked = set(range(locked_rows))
+    arrived = blocked = 0
+    for _ in range(outage_ticks):
+        for _ in range(int(rng.poisson(arrivals_per_tick))):
+            rows = rng.choice(n_rows, size=rows_per_txn, replace=False)
+            arrived += 1
+            blocked += any(int(r) in locked for r in rows)
+    return {"arrived": arrived, "blocked": blocked}

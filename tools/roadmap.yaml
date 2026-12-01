@@ -267,6 +267,9 @@ parts:
       - [14-ml-system-design, "ML system design", C]
       - [15-ml-design-patterns, "ML design patterns", C]
       - [16-ai-agent-design-patterns, "AI agent design patterns", C]
+      - [17-distributed-systems-faults-and-clocks, "Faults, networks and clocks in distributed systems", D]
+      - [18-analytics-storage-and-data-warehouses, "Data warehouses, star schemas and data cubes", D]
+      - [19-dataflow-and-correctness, "Dataflow systems and end-to-end correctness", D]
   - id: "16-safety-ethics-law"
     title: "Safety, ethics, and law"
     chapters:

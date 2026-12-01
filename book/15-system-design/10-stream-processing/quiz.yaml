@@ -32,6 +32,18 @@ quiz:
     choices: ["The operator state it restored", "Messages sent to the sink since the last checkpoint", "The offsets", "Nothing"]
     answer: 1
     why: "The state and position roll back together, so the state is exact; but messages already sent out since the checkpoint are sent again on replay unless the sink is idempotent or part of the commit."
+  - q: "A producer sends in bursts that exceed the consumer's rate, while the average rate is below it. Which policy loses nothing and keeps the queue bounded?"
+    choices: ["A bounded queue that drops what does not fit", "An unbounded buffer, which is always safe", "Backpressure, holding the producer back when the queue is full", "A larger consumer timeout"]
+    answer: 2
+    why: "Backpressure pushes the slowdown to the producer instead of dropping events or growing memory. An unbounded buffer happens to work here only because the mean rate fits, and it fails as soon as the mean exceeds the consumer's rate."
+  - q: "A new consumer must build a copy of a table from its change log. The log is years long. What is the standard way to start?"
+    choices: ["Replay every entry from the beginning in a nightly job", "Ask the application to resend all its writes", "Copy the table by timestamp and ignore the log", "Load a consistent snapshot together with the log position it corresponds to, then follow the log from there"]
+    answer: 3
+    why: "The position tells the consumer exactly which entries the snapshot already includes, so none is missed or applied twice. A compacted log is the alternative bootstrap when only the latest value per key matters."
+  - q: "A phone buffers events and sends them hours later, with a clock that is wrong. How does the server estimate when an event happened?"
+    choices: ["Trust the phone's timestamp", "Use the server receive time minus the phone's own gap between event time and send time", "Use the server receive time", "Round the phone's timestamp to the hour"]
+    answer: 1
+    why: "The phone's offset cancels inside its own send-minus-event gap, so subtracting that gap from the server's receive time leaves an error of about the network delay. Using the receive time alone includes the whole buffering delay."
 cards:
   - front: "Log-based broker"
     back: "Partitioned append-only logs; per-key order within a partition; consumer groups keep committed offsets; many readers, replay by rewinding, lag instead of loss."
@@ -51,3 +63,9 @@ cards:
     back: "Effects happen once, via idempotent writes or atomic commit of state and offset (checkpoints, transactions). External side effects need idempotency keys."
   - front: "At-most-once vs at-least-once"
     back: "Advance the offset before processing: a crash loses events. Process before advancing: a crash repeats events."
+  - front: "Backpressure"
+    back: "Flow control that holds the producer back when the consumer or queue is full, instead of dropping events or growing buffers."
+  - front: "HyperLogLog"
+    back: "Distinct-count sketch: m registers keep the longest run of leading zeros of item hashes; standard error about 1.04/sqrt(m)."
+  - front: "Count-min sketch"
+    back: "Frequency estimates in a small counter table; the minimum over rows never underestimates and overshoots by at most epsilon times the total with probability 1 - delta."

@@ -291,3 +291,33 @@ def test_solution_dp_fedavg_aggregate():
     np.testing.assert_allclose(plain, np.mean(clients, axis=0))
     clipped = dp_fedavg_aggregate(W, clients, 0.1, 0.0, rng)
     assert np.linalg.norm(clipped - W) <= 0.1 + 1e-12
+
+
+# ---------- retention, k-anonymity and a linkage attack
+def test_retention_leaves_nothing_older_than_cutoff_and_is_idempotent():
+    from data_retention import apply_retention, make_event_db
+    conn = make_event_db(3000, 365, seed=1)
+    total = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+    first = apply_retention(conn, today=364, keep_days=60)
+    assert conn.execute("SELECT COUNT(*) FROM events WHERE day < 304").fetchone()[0] == 0
+    assert first["deleted"] + first["kept"] == total
+    assert conn.execute("SELECT SUM(n) FROM daily_counts").fetchone()[0] == first["deleted"]
+    assert apply_retention(conn, 364, 60)["deleted"] == 0
+    later = apply_retention(conn, today=380, keep_days=60)          # the cutoff moves, more rows roll up
+    assert later["deleted"] > 0
+    assert conn.execute("SELECT SUM(n) FROM daily_counts").fetchone()[0] == first["deleted"] + later["deleted"]
+
+
+def test_generalised_table_is_k_anonymous_and_linkage_succeeds_before_fails_after():
+    from data_retention import generalise, generalise_until_k, k_of, linkage_attack, make_people
+    people = make_people(1200, seed=2)
+    assert k_of(people) == 1
+    raw = linkage_attack(people, people)
+    assert raw["re_identified"] > 0.5 * len(people) and raw["correct"] == raw["re_identified"]
+    for k in (2, 5, 20):
+        released, (zd, band) = generalise_until_k(people, k)
+        assert k_of(released) >= k
+        assert linkage_attack(released, generalise(people, zd, band))["re_identified"] == 0
+    with pytest.raises(ValueError):
+        generalise_until_k(people, 10_000)
+    assert generalise(people[:1], 3, 10)[0]["zip"] == people[0]["zip"][:3]

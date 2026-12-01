@@ -228,3 +228,118 @@ def test_smallest_bound_matches_scan():
     for target in (0.2, 0.05, 0.0):
         expected = next((b for b in cands if err(b) <= target), None)
         assert smallest_bound(ev, 10, target, cands) == expected
+
+
+# ---------- backpressure, CDC, sketches, patterns, query index, device clocks, microbatches
+def test_backpressure_policies():
+    from stream_extras import producer_consumer
+    drop = producer_consumer("drop")
+    unb = producer_consumer("unbounded")
+    bp = producer_consumer("backpressure")
+    assert drop["lost"] > 0 and drop["max_queue"] <= 20
+    assert unb["lost"] == 0 and unb["max_queue"] > 20
+    assert bp["lost"] == 0 and bp["max_queue"] <= 20 and bp["stalled_ticks"] > 0
+    assert bp["processed"] + bp["left_at_source"] == bp["produced"]
+    with pytest.raises(ValueError):
+        producer_consumer("pause")
+
+
+def test_cdc_views_equal_table_for_all_bootstrap_paths():
+    from stream_extras import (CdcConsumer, apply_random_changes, compacted_log, make_feature_db,
+                               rebuild_from_compacted, snapshot)
+    for seed in range(8):
+        db = make_feature_db()
+        apply_random_changes(db, 50, seed)
+        full = CdcConsumer()
+        full.poll(db)
+        snap, pos = snapshot(db)
+        apply_random_changes(db, 50, seed + 100)
+        boot = CdcConsumer(pos, snap)
+        boot.poll(db); full.poll(db)
+        table = dict(db.execute("SELECT key, value FROM features"))
+        assert full.view == boot.view == table == rebuild_from_compacted(compacted_log(db))
+        assert full.poll(db) == 0 and len(compacted_log(db)) <= 12
+
+
+def test_hyperloglog_within_three_standard_errors():
+    from stream_extras import HyperLogLog
+    for seed in range(8):
+        h = HyperLogLog(10)
+        for i in range(50_000):
+            h.add((seed, i))
+        assert abs(h.estimate() / 50_000 - 1) < 3 * h.standard_error
+    small = HyperLogLog(10)
+    for i in range(100):
+        small.add(i)
+        small.add(i)                                   # duplicates change nothing
+    assert abs(small.estimate() - 100) < 10
+    a, b = HyperLogLog(8), HyperLogLog(8)
+    for i in range(3000):
+        (a if i % 2 else b).add(i)
+    full = HyperLogLog(8)
+    for i in range(3000):
+        full.add(i)
+    assert a.merge(b).registers == full.registers
+
+
+def test_count_min_never_underestimates_and_respects_bound():
+    from stream_extras import CountMinSketch
+    rng = random.Random(1)
+    stream = [int(rng.paretovariate(1.1)) for _ in range(20_000)]
+    cms = CountMinSketch(0.01, 0.01)
+    truth = Counter(stream)
+    for x in stream:
+        cms.add(x)
+    errs = [cms.estimate(k) - n for k, n in truth.items()]
+    assert min(errs) >= 0
+    assert sum(e <= 0.01 * len(stream) for e in errs) / len(errs) >= 0.99
+    assert cms.estimate("never seen") >= 0
+
+
+def test_login_attack_pattern():
+    from stream_extras import detect_login_attack
+    ev = [(0, "a", "fail"), (10, "a", "fail"), (20, "a", "fail"), (30, "a", "ok"),
+          (0, "b", "fail"), (50, "b", "fail"), (100, "b", "fail"), (105, "b", "ok"),
+          (0, "c", "fail"), (1, "c", "fail"), (2, "c", "ok"),
+          (3, "d", "fail"), (4, "d", "fail"), (5, "d", "fail"), (6, "d", "fail"), (7, "d", "ok")]
+    assert detect_login_attack(ev) == [("a", 30), ("d", 7)]
+    assert detect_login_attack(ev, window=110) == [("a", 30), ("b", 105), ("d", 7)]
+
+
+def test_query_index_equals_brute_force_and_does_less_work():
+    from stream_extras import QueryIndex, match_bruteforce
+    vocab = [f"w{i}" for i in range(30)]
+    rnd = random.Random(0)
+    queries = {f"q{i}": set(rnd.sample(vocab, rnd.randint(1, 3))) for i in range(150)}
+    idx = QueryIndex(queries)
+    for _ in range(200):
+        d = set(rnd.sample(vocab, rnd.randint(0, 8)))
+        assert idx.match(d) == match_bruteforce(queries, d)
+    assert idx.tests < 150 * 200
+
+
+def test_three_timestamp_correction_error_bounded_by_network_delay():
+    from stream_extras import corrected_event_time, simulate_devices
+    naive, corrected, delay = simulate_devices(3000, seed=4, max_delay=0.25)
+    assert naive > 3600 and corrected <= delay + 1e-6
+    assert corrected_event_time(100.0, 150.0, 10_050.5) == 10_000.5
+
+
+def test_microbatch_equals_per_event_and_latency_bounded():
+    from stream_extras import microbatch_counts, per_event_counts
+    rnd = random.Random(2)
+    arrivals = sorted((rnd.uniform(0, 60), rnd.choice("xyz")) for _ in range(400))
+    for batch in (0.5, 1.0, 2.0, 5.0):
+        counts, worst = microbatch_counts(arrivals, batch, 10.0)
+        assert counts == per_event_counts(arrivals, 10.0) and worst <= batch
+    with pytest.raises(ValueError):
+        microbatch_counts(arrivals, 3.0, 10.0)
+
+
+def test_exercise_solutions_hll_and_scanner():
+    from stream_solutions import detect_scanner, hll_error_by_registers
+    err = hll_error_by_registers((6, 8, 10), n_items=8000, seeds=6)
+    assert err[10] < err[6] and err[8] < 3 * 1.04 / 16
+    reqs = [(0, "a", "/1"), (3, "a", "/2"), (6, "a", "/3"), (9, "a", "/4"), (12, "a", "/5"),
+            (0, "b", "/1"), (3, "b", "/1"), (6, "b", "/2"), (30, "b", "/3"), (31, "b", "/4"), (32, "b", "/5")]
+    assert detect_scanner(sorted(reqs)) == ["a"]

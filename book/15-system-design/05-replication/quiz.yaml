@@ -32,6 +32,18 @@ quiz:
     choices: ["Send causally related writes to the same partition", "Resolve conflicts with last write wins", "Increase the write quorum w", "Add more followers to each partition"]
     answer: 0
     why: "A single partition has one replication order, so the answer can never be applied before the question it replies to. More followers or a larger w do not order writes across partitions."
+  - q: "Three replicas each keep a counter and merge by adding the received value to their own total. A gossip message is delivered twice. What breaks?"
+    choices: ["Nothing, addition is commutative", "The total is counted twice, because the merge is not idempotent", "The counter can no longer decrease", "Replicas diverge only if a message is lost"]
+    answer: 1
+    why: "A state merge must be commutative, associative and idempotent so duplicate and reordered messages are harmless. Addition is the first two but not the last. A G-Counter with one slot per replica and a per-slot maximum satisfies all three."
+  - q: "An OR-Set replica removes element x while another replica concurrently adds x again. After they merge, what does the OR-Set hold?"
+    choices: ["x, because the remove deleted only the tags it had observed", "Nothing, because remove always wins", "Whichever operation has the later timestamp", "Both replicas keep different values forever"]
+    answer: 0
+    why: "Each add carries a unique tag, and a remove deletes only tags it has seen. The concurrent add has an unseen tag, so it survives. A last-write-wins set would instead drop x whenever the remove's timestamp was larger."
+  - q: "Why is a replica's monitoring metric 'log position behind the leader' impossible in a leaderless store?"
+    choices: ["Followers never apply writes", "Quorum reads hide all lag", "Leaderless stores do not keep logs on disk", "There is no single order of writes whose positions could be subtracted"]
+    answer: 3
+    why: "Lag is the difference between two positions in one write order. Without a leader, replicas may apply writes in different orders, so only a statistical bound (from quorum settings and measured latencies) is possible."
 cards:
   - front: "Read-your-writes consistency"
     back: "After you write, your later reads see your write (others may not yet). Fix: read your own data from the leader, or only from replicas that have reached your last write's log position."
@@ -53,3 +65,9 @@ cards:
     back: "When neither knew about the other (neither happens before the other), regardless of wall-clock time."
   - front: "Read repair vs anti-entropy"
     back: "Read repair fixes a stale replica when a read notices it; anti-entropy is a background process comparing replicas, needed for rarely read data."
+  - front: "CRDT merge laws"
+    back: "A state-based CRDT's merge is commutative, associative and idempotent, so replicas that saw the same updates converge in any order."
+  - front: "OR-Set"
+    back: "Observed-remove set: every add has a unique tag, a remove deletes only the tags it saw, so a concurrent add survives."
+  - front: "Conflict avoidance"
+    back: "Route all writes for a record through the same leader so concurrent writes to it never happen."

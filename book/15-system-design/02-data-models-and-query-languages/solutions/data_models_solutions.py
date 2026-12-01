@@ -18,6 +18,7 @@ from collections import Counter
 
 import networkx as nx
 
+from data_models_beyond import RULES, datalog_eval
 from data_models import edges_with_label
 
 
@@ -84,3 +85,21 @@ def graph_recommend(g: nx.MultiDiGraph, name: str, k: int) -> list[tuple[str, in
             if c != me and c not in direct:
                 counts[g.nodes[c]["name"]] += 1
     return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
+
+
+# Exercise 6 (written part). `same_country` needs the country of a place, which is the place
+# itself when it is a country and otherwise the country above it in `within_recursive`. The new
+# rules reuse the recursive one, which is the point of Datalog: rules build on rules.
+SAME_COUNTRY_RULES = RULES[:2] + [
+    (("country_of", "?L", "?L"), [("kind", "?L", "country")]),
+    (("country_of", "?L", "?C"), [("within_recursive", "?L", "?C"), ("kind", "?C", "country")]),
+    (("same_country", "?Name", "?C"),
+     [("name", "?Id", "?Name"), ("born_in", "?Id", "?B"), ("country_of", "?B", "?C"),
+      ("lives_in", "?Id", "?L"), ("country_of", "?L", "?C")]),
+]
+
+
+def same_country(facts: dict) -> list[str]:
+    """Names of people born and living in the same country, via Datalog rules."""
+    known, _ = datalog_eval(SAME_COUNTRY_RULES, facts)
+    return sorted(n for n, _c in known["same_country"])

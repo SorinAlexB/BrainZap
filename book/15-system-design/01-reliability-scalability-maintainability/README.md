@@ -52,7 +52,11 @@ DDIA sorts faults into three kinds:
 
 Hardware faults at scale are not rare. If one disk has a mean time to failure (MTTF) of T years and failures are spread evenly, n disks see on average n / (365 T) failures a day. Disks are reported with MTTF of about 10 to 50 years, so a cluster of 10,000 disks loses roughly one disk per day (10,000 / (365 × 27) ≈ 1).
 
+As clusters grow, more and more systems accept that whole machines will vanish and tolerate that in software (replicas, retries, automatic failover) rather than insisting on hardware that never fails. A side benefit is the **rolling upgrade**: patch and restart one node at a time while the others serve traffic, with no scheduled downtime ([15.4 Step 7](../04-encoding-and-evolution/README.md) shows what must be compatible while old and new versions run together).
+
 Deliberately injecting faults (killing processes at random, as Netflix's Chaos Monkey does) makes sure the fault-tolerance code is exercised before a real fault arrives.
+
+**How much reliability is enough?** It is tempting to think only a payment system needs it. A bug in a throwaway internal tool still costs people's time, a bug in a photo app can destroy the only copy of someone's memories, and a bad outage can bring legal and reputational costs. There are legitimate reasons to give up some reliability (a prototype for a market that may not exist, a product with very thin margins), but make that a conscious, written decision, not an accident.
 
 **Availability arithmetic.** Availability A is the fraction of time a component works. If failures are independent:
 

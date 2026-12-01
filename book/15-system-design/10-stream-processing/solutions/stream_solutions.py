@@ -109,3 +109,38 @@ def smallest_bound(events: list[Event], size: float, target_error: float, candid
         else:
             lo = mid + 1
     return candidates[lo] if lo < len(candidates) else None
+
+
+# Exercise 6 (written part). The error of HyperLogLog falls as 1.04 / sqrt(m): quadrupling the registers
+# halves it. The memory cost grows linearly in m, so each halving of the error costs four times the memory.
+def hll_error_by_registers(bits: tuple[int, ...], n_items: int = 20_000, seeds: int = 6) -> dict[int, float]:
+    """Root-mean-square relative error of HyperLogLog for each b (m = 2**b registers)."""
+    from stream_extras import HyperLogLog
+    out = {}
+    for b in bits:
+        errs = []
+        for seed in range(seeds):
+            h = HyperLogLog(b)
+            for i in range(n_items):
+                h.add((seed, i))
+            errs.append(h.estimate() / n_items - 1)
+        out[b] = (sum(e * e for e in errs) / len(errs)) ** 0.5
+    return out
+
+
+# Exercise 7 (written part). A rule is a small state machine per key. Here: a user who makes five requests to
+# distinct endpoints, each within 10 seconds of the previous one, is scanning; any gap resets the run.
+def detect_scanner(requests: list[tuple[float, str, str]], n: int = 5, gap: float = 10.0) -> list[str]:
+    """Users with n consecutive requests to n distinct paths, each at most `gap` after the previous one.
+    requests are (time, user, path) in time order."""
+    state: dict[str, list[tuple[float, str]]] = {}
+    flagged: list[str] = []
+    for t, user, path in requests:
+        run = state.get(user, [])
+        if run and (t - run[-1][0] > gap or path in {p for _, p in run}):
+            run = []
+        run = run + [(t, path)]
+        state[user] = run
+        if len(run) >= n and user not in flagged:
+            flagged.append(user)
+    return flagged

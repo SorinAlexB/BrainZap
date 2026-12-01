@@ -147,3 +147,112 @@ def test_sql_name_migration_matches_read_name():
                                       last = trim(substr(name, instr(name || ' ', ' ')))""")
     rows = conn.execute("SELECT first, last FROM person ORDER BY id").fetchall()
     assert rows == [read_name({"name": n}) for n in names]
+
+
+# ---------- beyond the basics: JSON in SQL, MapReduce, Cypher-style paths, triples, Datalog
+def test_json_in_sqlite_matches_document_and_relational(models):
+    from data_models_beyond import build_json_sqlite, json_employer_cities, json_jobs_per_employer, json_people_in
+    conn, docs, _ = models
+    hybrid = build_json_sqlite(docs, build_sqlite())
+    for place in ["Europe", "North America", "London"]:
+        assert json_people_in(hybrid, place) == doc_people_in(docs, place) == sql_people_in(hybrid, place)
+    assert json_people_in(hybrid, "Idaho", "born_path") == ["Emre", "Lucy"]
+    assert json_jobs_per_employer(hybrid) == doc_jobs_per_employer(docs)
+    assert ("Acme", "London") in json_employer_cities(hybrid)
+    with pytest.raises(ValueError):
+        json_people_in(hybrid, "Europe", "x'); DROP TABLE profile; --")
+
+
+def test_mapreduce_pipeline_and_pandas_agree():
+    import pandas as pd
+    from data_models_beyond import (doc_mapreduce, jobs_by_employer_decade_map, make_jobs, optimise_pipeline,
+                                    run_pipeline)
+    pop = make_population(300, seed=3)
+    jobs = make_jobs(pop, seed=3)
+    docs = build_documents(LOCATIONS, pop, [], jobs)
+    mr = doc_mapreduce(docs, jobs_by_employer_decade_map, lambda k, v: sum(v))
+    frame = pd.DataFrame(jobs, columns=["p", "employer", "t", "year"])
+    frame["decade"] = frame.year // 10 * 10
+    assert mr == {k: int(v) for k, v in frame.groupby(["employer", "decade"]).size().items()}
+    stages = [{"unwind": "jobs"}, {"bucket": {"field": "job.start_year", "width": 10, "as": "decade"}},
+              {"group": {"by": ["job.employer", "decade"]}}]
+    assert run_pipeline(docs, stages)[0] == mr
+    with_match = [{"unwind": "jobs"}, {"match": {"lives_path": "Europe"}}] + stages[1:]
+    res, work = run_pipeline(docs, with_match)
+    res2, work2 = run_pipeline(docs, optimise_pipeline(with_match))
+    assert res == res2 and work2 < work
+    # a match on the unwound item must stay behind the unwind
+    dependent = [{"unwind": "jobs"}, {"match": {"job.employer": "Acme"}}]
+    assert optimise_pipeline(dependent) == dependent
+    with pytest.raises(ValueError):
+        run_pipeline(docs, [{"explode": "jobs"}])
+
+
+def test_match_path_hop_ranges(models):
+    from data_models_beyond import cypher_style_people, match_chain, match_path
+    _, _, g = models
+    london = next(v for v, d in g.nodes(data=True) if d["name"] == "London")
+    name = lambda vs: sorted(g.nodes[v]["name"] for v in vs)
+    assert name(match_path(g, london, "WITHIN", 0, 0)) == ["London"]
+    assert name(match_path(g, london, "WITHIN", 1, 1)) == ["England"]
+    assert name(match_path(g, london, "WITHIN", 2, 3)) == ["Europe", "United Kingdom"]
+    assert name(match_path(g, london, "WITHIN", 0, None)) == ["England", "Europe", "London", "United Kingdom"]
+    assert match_path(g, london, "WITHIN", 5, None) == set()
+    lucy = next(v for v, d in g.nodes(data=True) if d["name"] == "Lucy" and d["kind"] == "person")
+    assert "Europe" in name(match_chain(g, lucy, [("LIVES_IN", 1, 1), ("WITHIN", 0, None)]))
+    for place in ["Europe", "North America", "France"]:
+        assert cypher_style_people(g, None, place) == graph_people_in(g, place)
+    assert cypher_style_people(g, "United States", "Europe") == graph_emigrants(g, "United States", "Europe")
+
+
+def test_match_path_terminates_on_cycles():
+    import networkx as nx
+    from data_models_beyond import match_path
+    g = nx.MultiDiGraph()
+    g.add_edge("a", "b", label="E")
+    g.add_edge("b", "a", label="E")
+    assert match_path(g, "a", "E", 0, None) == {"a", "b"}
+
+
+def test_triple_query_equals_sql_and_unbound_returns_all(models):
+    from data_models_beyond import query, to_triples, to_turtle
+    conn, _, _ = models
+    triples = to_triples()
+    pats = [("?p", "livesIn", "?c"), ("?c", "within*", "?e"), ("?e", "name", "Europe"), ("?p", "name", "?n")]
+    assert sorted(b["?n"] for b in query(triples, pats)) == sql_people_in(conn, "Europe")
+    assert len(query(triples, [("?s", "?p", "?o")])) == len(triples)
+    assert query(triples, [("?x", "name", "Nowhere")]) == []
+    assert query(triples, [("loc:12", "within*", "?a")]) and {b["?a"] for b in query(triples, [("loc:12", "within*", "?a")])} \
+        == {"loc:12", "loc:11", "loc:10", "loc:2"}
+    # a repeated variable must bind to one value
+    same = query(triples, [("?p", "bornIn", "?c"), ("?p", "livesIn", "?c")])
+    assert sorted(b["?p"] for b in same) == ["person:2", "person:6", "person:7"]
+    assert to_turtle(triples)[1] == 'loc:1 name "North America" .'
+
+
+def test_datalog_fixpoint_matches_networkx_and_modes_agree():
+    import networkx as nx
+    from data_models_beyond import RULES, datalog_eval, location_facts
+    facts = location_facts()
+    semi, s = datalog_eval(RULES, facts, semi_naive=True)
+    naive, n = datalog_eval(RULES, facts, semi_naive=False)
+    assert semi == naive
+    h = nx.DiGraph(sorted(facts["within"]))
+    assert semi["within_recursive"] == {(a, b) for a in h for b in nx.descendants(h, a)}
+    assert s["firings"] < n["firings"] and s["derived"][-1] == 0
+    assert sorted(x[0] for x in semi["migrated"] if x[1:] == ("United States", "Europe")) == ["Dana", "Lucy"]
+
+
+def test_semi_naive_gap_grows_with_chain_depth():
+    from data_models_beyond import RULES, datalog_eval
+    facts = {"within": {(f"n{i}", f"n{i + 1}") for i in range(25)}}
+    semi, s = datalog_eval(RULES[:2], facts, True)
+    naive, n = datalog_eval(RULES[:2], facts, False)
+    assert semi == naive and len(semi["within_recursive"]) == 25 * 26 // 2
+    assert s["firings"] * 5 < n["firings"]
+
+
+def test_same_country_rule():
+    from data_models_beyond import location_facts
+    from data_models_solutions import same_country
+    assert same_country(location_facts()) == ["Alice", "Emre", "Fay"]

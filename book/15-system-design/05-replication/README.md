@@ -81,9 +81,26 @@ Reading from asynchronous followers scales reads, but a follower may be behind. 
 
 Read-your-writes concerns one user's own writes; monotonic reads concerns not going back in time; consistent prefix concerns ordering across writers. None of them is linearizability, the strong guarantee of chapter 15.8; they are cheaper and often enough.
 
+**Designing for lag.** Plan for the worst case, not the average. If the system works well while a follower is a fraction of a second behind but would be wrong at five minutes, then five minutes is the case you must test (for example by delaying a follower on purpose), and you should decide which guarantee from the table the application needs. Transactions exist partly so that applications need not reason about this: a transaction gives a stronger promise and the database handles the details. Many distributed stores dropped transactions for performance and availability and moved that reasoning into application code, which is harder to get right. Two further points:
+
+- **Cross-device read-your-writes.** If a user edits on a laptop and reads on a phone, "remember the time of the user's last write" must be kept in one central place, since the devices cannot see each other's memory. If replicas live in several datacenters, also route all of one user's devices to the same datacenter, so the guarantee is checked against replicas that can be compared.
+- **Monitoring staleness.** With a leader, the lag of a follower is measurable: the leader's log position minus the follower's, both numbers from the same log (in time units, by converting positions with the write times). In a leaderless system there is no single write order and so no position to subtract; staleness can only be bounded by modelling (Bailis et al. 2012 estimate it from the quorum settings and measured latencies). Because "eventual" has no bound, treat lag as a metric with an alert.
+
 ### Multi-leader replication
 
 Multi-leader setups make sense with several datacenters (each has its own leader, writes stay local and replicate across asynchronously), with clients that work offline (each phone is a "leader" that syncs later), and with collaborative editing. The price is **write conflicts**: two leaders accept different changes to the same record. Options are to avoid them (route all writes for one record to the same leader), to converge deterministically (**last write wins**, LWW: keep the write with the highest timestamp and silently drop the others, which loses data), to keep all values and let the application or the user merge them, or to use data types that merge automatically (CRDTs). Leaders forward changes along a topology (all-to-all, circular or star); in all but all-to-all, one failed node can block the flow, and in all-to-all, changes can arrive out of order.
+
+### Handling write conflicts
+
+A conflict exists when two writes were concurrent and they cannot both stand. The options, from least to most work:
+
+1. **Avoid them.** Route every write to one record through the same leader (for example, each user's home datacenter). It breaks down when that datacenter fails or the user moves.
+2. **Converge to a deterministic result.** Every replica must pick the same winner whatever order the writes arrive in. Ways to do that: give each write a unique id (a timestamp, a random number, a hash) and keep the highest (**last write wins**, which loses the others); give each replica an id and let a higher-numbered replica's write win (also loses data); merge the values (for example sort and concatenate them); or record the conflict in a structure and resolve it later.
+3. **Resolve with application code.** Either **on write** (the database calls a handler when it detects a conflict in its replication log; the handler runs in the background and cannot ask the user) or **on read** (the database keeps all siblings and returns them, and the application merges them, perhaps asking the user, and writes the result back).
+
+**What is a conflict?** The obvious case is two writes to the same key. Others are subtler: two bookings for the same meeting room, each accepted by a different leader, conflict although they wrote different rows, because an invariant ("one booking per room per slot") is violated. Whether that is detected at all depends on whether the replication scheme can express the invariant, which is why many designs prefer a single leader for data with constraints ([15.7](../07-transactions/README.md) on write skew).
+
+**Automatic merging with CRDTs.** A **conflict-free replicated data type** (CRDT) is a data type designed so that replicas merge by construction, with no conflict handler needed ([Shapiro et al. 2011](#references)). The state-based version needs a `merge` that is **commutative** (a ⊔ b = b ⊔ a), **associative** ((a ⊔ b) ⊔ c = a ⊔ (b ⊔ c)) and **idempotent** (a ⊔ a = a): it is the join of a semilattice. Then replicas that have received the same updates, in any order, any number of times, hold the same state. Examples: a **G-Counter** (one slot per replica, merge takes the maximum per slot), a **PN-Counter** (two G-Counters, one counting up and one down), and the **observed-remove set** (OR-Set), where each add gets a unique tag and a remove deletes only the tags it has observed, so that an add the remover has not seen survives. Riak 2.0 shipped CRDT data types. A related approach for collaborative text editing is **operational transformation**, used by Google Docs-style editors, in which concurrent edits are rewritten against each other so that they apply in either order; CRDTs for text are an alternative. Step 8 builds three of these and tests the laws.
 
 ### Leaderless replication and quorums
 
@@ -113,7 +130,7 @@ With several replicas accepting writes, one counter is not enough. Each replica 
 
 ## Build it
 
-The code is in [`src/replication_sim.py`](src/replication_sim.py).
+The code is in [`src/replication_sim.py`](src/replication_sim.py) (Steps 1 to 7) and [`src/crdt_sim.py`](src/crdt_sim.py) (Step 8).
 
 ### Step 1: replication lag and session guarantees
 
@@ -355,6 +372,90 @@ one partition (one replication order)  answer seen without question: 0.0%
 
 When the question's replica is slower than the answer's, the reader sees the answer first in about 61% of the snapshots (the window from 0.15 s to 2 s out of 3 s, 1.85 / 3 = 0.617). When the lag is the other way round, or both writes go through one replication order, a reader can never see an answer without its question. That is why DDIA's fix is to send causally related writes to the same partition.
 
+### Step 8: CRDTs, data types that merge themselves
+
+`crdt_sim.py` has a `GCounter`, a `PNCounter` and an `ORSet`, each with a `merge` that returns the join of two states, and for contrast a last-write-wins set (`LWWSet`). First, three replicas count likes while partitioned, and then merge in two different orders.
+
+```python
+from crdt_sim import KINDS, GCounter, LWWRegister, LWWSet, ORSet, PNCounter, check_laws, random_run
+
+a, b, c = PNCounter(), PNCounter(), PNCounter()
+a.add("A", 5); b.add("B", 3); b.add("B", -1); c.add("C", 4); a.add("A", -2)     # three partitioned replicas
+left = a.merge(b).merge(c)
+right = c.merge(b.merge(a))
+print("values:", a.value, b.value, c.value, "| merged either way:", left.value, right.value, "| equal states:", left == right)
+print("merging the same message twice changes nothing:", left.merge(b).value, left.merge(left).value)
+naive_total = a.value + b.value + c.value
+print("naive 'add the totals' merge, applied twice:", naive_total, "->", naive_total + b.value, "(double counts)")
+```
+
+Expected output:
+
+```text
+values: 3 2 4 | merged either way: 9 9 | equal states: True
+merging the same message twice changes nothing: 9 9
+naive 'add the totals' merge, applied twice: 9 -> 11 (double counts)
+```
+
+Because each replica only raises its own slots and merge takes the maximum, receiving a state twice is harmless; adding totals together is not idempotent, so a repeated message double counts.
+
+Now an observed-remove set against a last-write-wins set, on one scenario: both replicas have seen `x` added. Replica A then removes it, and at the same time replica B, which has not seen the removal, adds `x` again (say, a user re-subscribes while an admin unsubscribes the old entry).
+
+```python
+# OR-Set: add on A, copy to B, then A removes while B concurrently adds again
+orset_a = ORSet(); orset_a.add("A", "x")
+orset_b = ORSet().merge(orset_a)
+orset_a.remove("x")
+orset_b.add("B", "x")
+print("OR-Set after merge:", orset_a.merge(orset_b).elements, "| the other order:", orset_b.merge(orset_a).elements)
+
+# LWW set with the same story; the remover's clock is a bit ahead
+lww_a = LWWSet(); lww_a.add("x", 1.0)
+lww_b = LWWSet().merge(lww_a)
+lww_a.remove("x", 4.0)
+lww_b.add("x", 3.0)
+print("LWW set after merge:", lww_a.merge(lww_b).elements, "(the concurrent add was dropped)")
+
+reg_a, reg_b = LWWRegister(), LWWRegister()
+reg_a.set("blue", 10.0, "A")
+reg_b.set("green", 10.0, "B")                      # concurrent, identical timestamps: the replica id breaks the tie
+print("LWW register after merge:", reg_a.merge(reg_b).value, "| other order:", reg_b.merge(reg_a).value)
+```
+
+Expected output:
+
+```text
+OR-Set after merge: {'x'} | the other order: {'x'}
+LWW set after merge: set() (the concurrent add was dropped)
+LWW register after merge: green | other order: green
+```
+
+The OR-Set keeps `x` because the remove only deleted the tag it had seen, and B's new add carries a new tag. The LWW set removed it because the remove's timestamp was larger, although the two operations were concurrent and the remover never saw the new add. The register shows the same trade for a single value: deterministic, converged, and the losing write is gone.
+
+Finally, property tests over random operation sequences. Each trial runs three replicas that apply 60 random updates and gossip randomly; we check the three laws on their states and then merge all three in several random orders.
+
+```python
+print(f"{'type':<10} {'commutative':>12} {'associative':>12} {'idempotent':>11} {'all orders converge':>20}   (out of 300 trials)")
+for kind in KINDS:
+    r = check_laws(kind, 300)
+    print(f"{kind:<10} {r['commutative']:>12} {r['associative']:>12} {r['idempotent']:>11} {r['converges']:>20}")
+states = random_run("gcounter", 0)
+print("a G-Counter replica after random gossip:", states["A"].slots, "= total increments seen", states["A"].value)
+```
+
+Expected output:
+
+```text
+type        commutative  associative  idempotent  all orders converge   (out of 300 trials)
+gcounter            300          300         300                  300
+pncounter           300          300         300                  300
+orset               300          300         300                  300
+lwwset              300          300         300                  300
+a G-Counter replica after random gossip: {'A': 44, 'B': 17, 'C': 31} = total increments seen 92
+```
+
+All four types pass every trial, as the join laws guarantee. The LWW set is a CRDT too (it converges), so "converges" is not the same as "keeps what you meant": convergence is a minimum, and the OR-Set shows that the choice of merge rule decides what is lost.
+
 ## Use it
 
 Real databases ship one of the log formats from the table. SQLite has no replication, but Python's `sqlite3` lets us show why statement-based replication breaks and logical logs do not, and how a new follower is set up from a snapshot plus catch-up. The example is an A/B-test assignment table whose arms are drawn at random. The logging code uses `RETURNING`, which needs SQLite 3.35 (2021) or newer; `sqlite3.sqlite_version` tells you which one your Python is linked to.
@@ -439,6 +540,8 @@ In production the same knobs have names. PostgreSQL streams its write-ahead log 
 - Replication lag causes stale reads. Read-your-writes, monotonic reads and consistent prefix reads are separate guarantees with separate fixes (leader or offset-aware reads, sticky replicas, causal ordering).
 - Multi-leader and leaderless designs accept writes in several places and must handle conflicts: avoid them, merge them, or (losing data) apply last write wins.
 - Quorums: w + r > n guarantees overlap; with random sets, P(stale) = C(n−w, r)/C(n, r). Read repair and anti-entropy fix stale replicas.
+- Conflict handling ladder: avoid (route to one leader), converge deterministically (LWW, replica precedence, merge), or resolve with code on write or on read. A conflict can be an invariant (a double booking), not only two writes to one key. CRDTs (G-Counter, PN-Counter, OR-Set) merge by construction because their merge is commutative, associative and idempotent; the OR-Set keeps a concurrent add that an LWW set loses.
+- Design for the worst lag, not the average; keep cross-device "last write" metadata in one place; monitor lag as log position difference (impossible in leaderless systems).
 - Concurrent means "neither knew about the other". Version numbers (one replica) and version vectors (many) detect it so that siblings are kept and merged, not dropped.
 
 Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exercises](exercises.md).
@@ -449,6 +552,8 @@ Check yourself with [quiz.yaml](quiz.yaml) (answers included), then do the [exer
 - Terry, D. B., Demers, A. J., Petersen, K., Spreitzer, M. J., Theimer, M. M., Welch, B. B. (1994). Session guarantees for weakly consistent replicated data. *3rd International Conference on Parallel and Distributed Information Systems (PDIS)*. https://doi.org/10.1109/PDIS.1994.331722
 - Parker, D. S., Popek, G. J., Rudisin, G., et al. (1983). Detection of mutual inconsistency in distributed systems. *IEEE Transactions on Software Engineering*, 9(3), 240–247. https://doi.org/10.1109/TSE.1983.236733
 - Lamport, L. (1978). Time, clocks, and the ordering of events in a distributed system. *Communications of the ACM*, 21(7), 558–565. https://doi.org/10.1145/359545.359563
+- Shapiro, M., Preguiça, N., Baquero, C. and Zawirski, M. (2011). Conflict-free replicated data types. *Stabilization, Safety, and Security of Distributed Systems (SSS)*, Lecture Notes in Computer Science 6976, 386-400.
+- Bailis, P., Venkataraman, S., Franklin, M. J., Hellerstein, J. M. and Stoica, I. (2012). Probabilistically bounded staleness for practical partial quorums. *Proceedings of the VLDB Endowment* 5(8), 776-787.
 - DeCandia, G., Hastorun, D., Jampani, M., et al. (2007). Dynamo: Amazon's highly available key-value store. *21st ACM Symposium on Operating Systems Principles (SOSP)*. https://doi.org/10.1145/1294261.1294281
 - Newland, J. (2012). GitHub availability this week. GitHub blog, September 14, 2012.
 - PostgreSQL documentation. High availability, load balancing, and replication. https://www.postgresql.org/docs/current/high-availability.html

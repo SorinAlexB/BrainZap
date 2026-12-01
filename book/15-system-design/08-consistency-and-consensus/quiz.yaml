@@ -32,6 +32,22 @@ quiz:
     choices: ["It is equivalent to consensus", "It is weaker and can be built without agreement", "It only orders messages from one sender", "It requires synchronised physical clocks"]
     answer: 0
     why: "Both require agreement on one outcome that every node sees. Replicated state machines use the total order to apply the same commands everywhere, and a compare-and-set is just one more command in the log."
+  - q: "Three replicas use w = 2 and r = 2. A write is acknowledged by replicas 0 and 1 only after it reached replica 0, reader A sees it from replicas {0, 1}, and reader B, starting after A returned, reads {1, 2} and sees the old value. What does this show?"
+    choices: ["The quorum condition w + r > n was violated", "Replica 2 must have crashed", "Overlapping quorums alone do not make reads linearizable while a write is in flight", "The write failed and should be retried"]
+    answer: 2
+    why: "Every read set overlaps every write set, yet B started after A finished and still saw the older value. Synchronous read repair, where A writes the value back to the replicas it asked before returning, closes the gap. The condition w + r > n held throughout."
+  - q: "A causally consistent replica receives a reply before the message it answers. What does it do?"
+    choices: ["Shows the reply at once, because replies are small", "Drops the reply and asks the sender to resend it", "Shows both messages in timestamp order after a global clock sync", "Holds the reply back until the question is visible, then shows both"]
+    answer: 3
+    why: "Causal consistency only requires that a message appears after the messages it depends on, which a vector clock lets the replica check locally. It never waits for a distant node, so it stays available under partition."
+  - q: "What lets a coordination service such as ZooKeeper delete a dead leader's claim automatically?"
+    choices: ["Ephemeral nodes tied to a session that expires when heartbeats stop", "A cron job that deletes nodes older than a day", "Each node's creation timestamp from a synchronised clock", "The leader's promise to delete the node before it exits"]
+    answer: 0
+    why: "A session is kept alive by heartbeats; when it times out, the service removes every ephemeral node it owned and fires the watches. A leader that crashed or froze cannot keep any promise to clean up, and wall-clock timestamps are not reliable."
+  - q: "A participant in two-phase commit has voted yes and the coordinator crashes before sending a decision. Why do other transactions stall?"
+    choices: ["The participant is in doubt and must keep its locks until it learns the decision", "The database cannot accept new connections", "The participant rolls back and retries every second", "The log is being compacted"]
+    answer: 0
+    why: "A yes vote is a promise to commit if told to, so the participant can neither commit nor abort alone. Any transaction that needs one of its locked rows waits, and the number of waiting transactions grows in proportion to the outage."
 cards:
   - front: "Linearizability"
     back: "Each operation appears to take effect at one instant between its call and response, in an order that is a legal single-copy run and respects real time (after a write completes, reads see it)."
@@ -53,3 +69,9 @@ cards:
     back: "One vote per term, and only for a candidate whose log is at least as up to date (higher last term, or equal last term and not shorter). Guarantees leaders hold all committed entries."
   - front: "Raft commit rule"
     back: "The leader marks an entry committed once it is stored on a majority and belongs to the leader's current term; earlier-term entries commit indirectly."
+  - front: "XA"
+    back: "A standard C API between a transaction coordinator and resource managers for two-phase commit across heterogeneous systems; in-doubt locks, orphaned transactions and a stateful coordinator are its costs."
+  - front: "Ephemeral node"
+    back: "A coordination-service node tied to a client session; it is deleted automatically when the session times out, which gives failure detection and leader election."
+  - front: "Noncausal id generator"
+    back: "Independent per-node counters (odd and even) give unique ids but a later, causally dependent operation can get a smaller id; Lamport timestamps avoid this."

@@ -1,5 +1,9 @@
 """Reference solutions for the chapter 15.5 exercises.
 
+Exercise 6 (written part). An LWW register keeps the write with the larger (timestamp, replica id)
+stamp. It converges, but when two writes are concurrent one is silently discarded, and when a
+replica's clock runs behind, a causally later write can lose to an earlier one: both lose data.
+
 Exercise 5 (written part). A write that reached fewer than w replicas is
 reported as failed, but it is not rolled back on the replicas it did reach. A
 later read may see it or not depending on which r replicas answer, so a failed
@@ -67,3 +71,15 @@ def failed_write_visibility(n: int, w: int, r: int, reached: int) -> float:
     sets = list(itertools.combinations(range(n), r))
     seen_new = sum(store.read("x", list(s), repair=False) == "new" for s in sets)
     return seen_new / len(sets)
+
+
+def lww_register_loses(ts_first: float, ts_second: float) -> tuple[object, bool]:
+    """Replica A writes "old" at ts_first; B reads it, then writes "new" (causally later) at
+    ts_second on its own clock. Returns (merged value, whether the later write survived)."""
+    from crdt_sim import LWWRegister
+    a, b = LWWRegister(), LWWRegister()
+    a.set("old", ts_first, "A")
+    b = b.merge(a)                     # B has seen A's write ...
+    b.set("new", ts_second, "B")       # ... and overwrites it afterwards, according to its own clock
+    merged = a.merge(b)
+    return merged.value, merged.value == "new"

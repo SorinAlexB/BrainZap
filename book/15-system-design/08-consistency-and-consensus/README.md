@@ -4,7 +4,7 @@
 >
 > You will be able to: tell linearizability from serializability, check a small history for linearizability with a program, state the CAP theorem without the folklore, order events with Lamport and vector clocks, build total order broadcast from timestamps, show why two-phase commit blocks, and watch a simplified Raft cluster elect leaders and keep its safety properties under crashes and partitions.
 
-This chapter accompanies chapter 9 of Kleppmann's *Designing Data-Intensive Applications* (DDIA, 2017), "Consistency and Consensus", and borrows the clock and failure ideas of chapter 8, "The Trouble with Distributed Systems". Text is paraphrased; the checker, the clocks and the simulators are our own. Every simulator here is a model: time is a counter, messages are Python objects, and randomness is seeded, so each run is reproducible.
+This chapter accompanies chapter 9 of Kleppmann's *Designing Data-Intensive Applications* (DDIA, 2017), "Consistency and Consensus", and leans on the clock and failure ideas of its chapter 8, "The Trouble with Distributed Systems", which [15.17](../17-distributed-systems-faults-and-clocks/README.md) teaches (best read between 15.7 and this chapter). Text is paraphrased; the checker, the clocks and the simulators are our own. Every simulator here is a model: time is a counter, messages are Python objects, and randomness is seeded, so each run is reproducible.
 
 **Origin.** Lamport introduced logical clocks and the "happened before" relation in 1978 ([Lamport 1978](#references)). Herlihy and Wing defined linearizability in 1990 ([Herlihy and Wing 1990](#references)). Brewer conjectured the trade-off now called CAP in a 2000 talk, and Gilbert and Lynch proved a precise version in 2002 ([Gilbert and Lynch 2002](#references)). Fischer, Lynch and Paterson showed in 1985 that consensus cannot be guaranteed to terminate in a purely asynchronous system if even one process may crash ([FLP 1985](#references)). Two-phase commit is described in Gray's 1978 notes on database operating systems ([Gray 1978](#references)). Lamport's Paxos (written 1989, published 1998) is the best-known early consensus algorithm ([Lamport 1998](#references)), and Viewstamped Replication ([Oki and Liskov 1988](#references)) is contemporaneous; Raft was designed in 2014 to be easier to teach and implement ([Ongaro and Ousterhout 2014](#references)).
 
@@ -47,6 +47,33 @@ A **Lamport clock** is one integer per process. Increment it on every event; sta
 
 A total order alone is not enough for a database. To decide "my username request is the first for this name" a node must know no earlier request is still in flight, which needs the order to be known **when** it is decided, not afterwards.
 
+### Where linearizability matters, and how systems provide it
+
+Three places where a system needs it:
+
+- **Locks and leader election.** Everyone must agree on who holds the lock. If two nodes believe they do, you have two leaders. Coordination services (below) exist to give this one linearizable answer.
+- **Uniqueness constraints.** Two users claiming the same username, or two files at one path, must see each other: effectively a linearizable compare-and-set.
+- **Cross-channel timing dependencies.** A web server saves a file in a replicated store and puts a "process it" message on a queue. The queue is a second channel that the store cannot see: the worker may receive the message before replication has delivered the file, and finds the old file or none. Without the recency guarantee, the system has a race. Step 9 measures it.
+
+How well do replication schemes provide it?
+
+| Replication | Linearizable? |
+| --- | --- |
+| Single-leader | Potentially, if reads go to the leader (or to synchronously updated followers) and failover is clean; a node that wrongly believes it is the leader, or a read from a lagging follower, breaks it |
+| Consensus (Raft, Paxos, Zab) | Yes; this is what ZooKeeper and etcd provide |
+| Multi-leader | No: writes are accepted concurrently on several nodes and replicated asynchronously |
+| Leaderless (Dynamo style) | Usually not, even with strict quorums: variable network delays allow the counterexample of Step 10 |
+
+Leaderless quorums can be made linearizable for reads and writes of one value at some cost: a reader performs read repair synchronously before returning, and a writer first reads a quorum for the latest version before writing. Step 10 shows the read-repair half. A compare-and-set needs consensus.
+
+**The cost.** Linearizability is not free. The CAP trade-off of this chapter says it gives up availability under a partition. It also costs latency: Attiya and Welch proved that the response time of reads and writes in a linearizable memory has a lower bound proportional to the uncertainty of network delays ([Attiya and Welch 1994](#references)), so there is no algorithm, only a trade. The same appears inside a machine: memory on a multi-core CPU is not linearizable, because each core has its own cache and store buffer. That is a speed choice, not a fault-tolerance one, which tells you that linearizable-everywhere is expensive even without a network. Across datacenters it is why a geo-replicated database usually offers it for some operations only: with a single leader far away every write pays the round trip, and with multi-leader replication you give it up.
+
+### Causal consistency, and ids that ignore causality
+
+Linearizability is a **total** order of operations; causality gives only a **partial** one. Operations that are not causally related are concurrent, and a system can say nothing about their order. Every linearizable system preserves causality; the converse is false, and many systems that need only causal order can avoid the cost of linearizability. **Causal consistency** is the strongest model known that does not slow down because of network delays and stays available during a partition ([Mahajan et al. 2011](#references)). It is implemented by tracking dependencies: a replica holds back (buffers) a write until the writes it depends on are visible, using something like the vector clocks of Step 5. Step 11 builds this.
+
+A related trap is the **sequence number generator**. A single counter gives each operation a unique, increasing id consistent with causality, but is a bottleneck. To scale, each of several nodes may hand out its own ids (node A the odd numbers, node B the even ones, or each takes blocks of ids at a time). The ids are unique, but they are not consistent with causality: the node that issues fewer ids lags behind, so an operation that happened later can get a smaller id. Lamport timestamps (Step 5) fix this by carrying the largest counter seen on every message. Step 12 counts the inversions.
+
 ### Total order broadcast and consensus
 
 **Total order broadcast** delivers every message to every node, reliably and in the same order everywhere. It is exactly what a replicated state machine needs: if all replicas apply the same commands in the same order, they stay identical. It is equivalent to **consensus**, in which nodes propose values and must satisfy four properties: *uniform agreement* (no two nodes decide differently), *integrity* (a node decides at most once), *validity* (the decided value was proposed by someone), and *termination* (every non-crashed node eventually decides). A sequence of consensus rounds yields total order broadcast, and total order broadcast yields consensus (everyone decides on the first delivered proposal). It also makes a linearizable compare-and-set easy: append the operation to the log and apply the log in order. That is why lock services, leader election and unique-name constraints all reduce to consensus.
@@ -56,6 +83,22 @@ Timestamp-based total order broadcast (Step 6 below) needs every node to answer,
 ### Two-phase commit
 
 To commit one transaction across several nodes, a **coordinator** asks each participant in phase 1 ("prepare": can you commit?). A participant that answers yes has made its changes durable and **promised** to commit if told to; it can no longer abort on its own and is **in doubt**. If everyone said yes, the coordinator writes its decision (commit) to its log, which is the commit point, and sends it in phase 2; if anyone said no, the decision is abort. The coordinator's log is the single source of truth. If it dies after the participants voted yes and before they hear the decision, they are stuck holding locks, unable to commit or abort, until it comes back. That is the **blocking** problem. Participants can ask each other (cooperative termination), which helps unless every one of them is merely prepared. Consensus-based commit protocols avoid the single point of failure by replicating the coordinator's decision with consensus ([Gray and Lamport 2006](#references)); Google's Spanner runs two-phase commit across groups that are each replicated with Paxos ([Corbett et al. 2012](#references)).
+
+### Distributed transactions in practice
+
+Two kinds are worth separating. **Database-internal** distributed transactions run among the nodes of one database (VoltDB, MySQL Cluster, Spanner): all nodes run the same software, which can optimise the protocol. **Heterogeneous** distributed transactions span different technologies, such as two databases or a database and a message broker. They are harder and are what **XA** (X/Open XA, from 1991) standardises: a C API through which the transaction coordinator, a library inside the application, talks to the resource managers (database drivers and message-broker clients), asking each to prepare and then commit or abort.
+
+What they buy: **exactly-once message processing**. If acknowledging a message and writing its effect to a database are one atomic commit, a crash cannot leave one done and the other not, so the message is neither lost nor processed twice (provided the side effects are all transactional too).
+
+What they cost:
+
+- **Locks held in doubt.** A participant that has voted yes holds its locks until it hears the decision. If the coordinator crashes, other transactions that need those rows wait. Step 13 measures it.
+- **Orphaned in-doubt transactions.** After a coordinator loses its log (for example, a crash with disk loss), prepared transactions may remain that nobody can resolve. An administrator must decide by hand, a **heuristic decision**, which may break atomicity.
+- **A stateful coordinator.** It is usually inside the application server, so the server holds the decision log; this is why the application is no longer stateless and why its failure blocks others.
+- **Lowest common denominator.** XA cannot detect deadlocks across systems or support serializable snapshot isolation across them, and the coordinator is a single point of failure unless it is replicated, which most XA setups do not do.
+- **Fragility.** Anything that is part of a transaction can stop it, so failures of one system are amplified across the others.
+
+This is a reason many designs avoid distributed transactions and use sagas, idempotent consumers or a log ([15.12](../12-architecture-styles/README.md), [15.19](../19-dataflow-and-correctness/README.md)).
 
 ### Raft in one page
 
@@ -69,9 +112,20 @@ Raft makes a cluster of n nodes agree on one log. Time is divided into numbered 
 
 Five safety properties must always hold ([Ongaro and Ousterhout 2014](#references), Fig. 3). **Election safety**: at most one leader per term (each node votes once per term, and a majority is needed). **Leader append-only**: a leader never overwrites or deletes entries in its own log, it only appends. **Leader completeness**: a leader's log contains every entry committed in earlier terms (the vote rule plus majority intersection). **Log matching**: if two logs have an entry with the same index and term, they agree on everything before it. **State machine safety**: no two nodes commit different entries at the same index. Liveness is not guaranteed in theory but holds in practice because randomised timeouts make split votes rare.
 
+### Coordination services
+
+ZooKeeper, etcd and Consul are small, replicated, consensus-backed stores that applications use for the pieces that need one agreed answer. They hold a modest amount of data in memory, replicated by consensus (Zab, Raft). Features that matter:
+
+- **Linearizable atomic operations**: compare-and-set is enough to build a lock, and only one contender wins.
+- **A total order of operations**: every change gets an increasing transaction id (ZooKeeper's `zxid`), which doubles as a **fencing token** that a resource can check to reject a stale lock holder ([15.17](../17-distributed-systems-faults-and-clocks/README.md)).
+- **Failure detection**: a client holds a **session** kept alive by heartbeats; when the session times out, its **ephemeral nodes** are deleted.
+- **Change notifications**: a client **watches** a node and is told when it changes, which avoids polling.
+
+With these, applications get leader election (the holder of the lowest sequence number leads), rebalancing (assigning partitions to nodes, reassigning when a node dies), and **service discovery** (instances register ephemeral nodes; clients list them), without writing their own consensus. Membership services are the closely related use: deciding which nodes are alive and part of the cluster, which with unreliable timeouts is itself a consensus problem. Step 14 builds all three recipes on a single-copy simulator, which stands in for the replicated store.
+
 ## Build it
 
-The code is in [`src/linearizability_check.py`](src/linearizability_check.py), [`src/replicated_register.py`](src/replicated_register.py), [`src/logical_clocks.py`](src/logical_clocks.py), [`src/two_phase_commit.py`](src/two_phase_commit.py) and [`src/raft_sim.py`](src/raft_sim.py).
+The code is in [`src/linearizability_check.py`](src/linearizability_check.py), [`src/replicated_register.py`](src/replicated_register.py), [`src/logical_clocks.py`](src/logical_clocks.py), [`src/two_phase_commit.py`](src/two_phase_commit.py), [`src/raft_sim.py`](src/raft_sim.py) and [`src/coordination_sim.py`](src/coordination_sim.py).
 
 ### Step 1: a linearizability checker
 
@@ -397,6 +451,209 @@ entries committed per correct run: median 47.0 max 74
 
 The correct protocol never violates a property even though the environment is hostile, and the check is not vacuous: removing one line of the voting rule makes a large share of the same executions lose committed entries or elect leaders that lack them. That is the lesson of the vote rule. A majority of nodes holds every committed entry, any new leader needs a majority of votes, so some voter holds the entry, and a voter refuses a candidate whose log is behind its own.
 
+### Step 9: a race through a side channel
+
+A web server stores an uploaded file on the leader of an asynchronously replicated store, then puts "resize it" on a queue. The worker reads from a random replica after a random queue delay. Follower lag has mean 0.5 s and queue delay mean 0.2 s (exponential, seeded). Three designs: read any replica; read the leader; read a replica but only once it has applied the write's log position (carried in the message).
+
+```python
+from replicated_register import upload_race
+
+print(f"{'worker reads':<28} {'jobs that found no file':>24} {'mean extra wait (s)':>20}")
+for label, fix in [("any replica", None), ("the leader", "leader"), ("replica at write position", "position")]:
+    r = upload_race(10_000, lag_mean=0.5, queue_delay_mean=0.2, seed=0, fix=fix)
+    print(f"{label:<28} {r['failures']:>24} {r['mean_wait']:>20.3f}")
+```
+
+Expected output:
+
+```text
+worker reads                  jobs that found no file  mean extra wait (s)
+any replica                                      3546                0.000
+the leader                                          0                0.000
+replica at write position                           0                0.170
+```
+
+About half the jobs read a follower, and for these two exponential delays the queue message beats replication with probability 5/7, so about 36% of all jobs find no file. Reading the leader removes the failures at the cost of load on the leader; reading a follower at the write's position removes them too, and the price is the waiting time shown (averaged over all jobs), which is how far the message was ahead of replication.
+
+### Step 10: quorums are not linearizable, and read repair that is
+
+Three replicas, w = r = 2, so w + r > n. A write of `"new"` reaches replica 0 at once but replicas 1 and 2 only at time 10, so it is still in flight. Reader A asks replicas 0 and 1 at time 2 and sees `"new"`. Reader B asks replicas 1 and 2 at time 4, after A has returned, and sees the old value. The checker of Step 1 judges it.
+
+```python
+from linearizability_check import describe, is_linearizable
+from replicated_register import quorum_counterexample, random_quorum_history
+
+for repair in (False, True):
+    reg = quorum_counterexample(read_repair=repair)
+    print(f"read repair {repair}: linearizable = {is_linearizable(reg.history)}")
+    print(describe(reg.history))
+print()
+for repair in (False, True):
+    bad = sum(not is_linearizable(random_quorum_history(s, repair)) for s in range(300))
+    print(f"300 random histories, read repair {repair}: {bad} not linearizable")
+```
+
+Expected output:
+
+```text
+read repair False: linearizable = False
+  writer    0 .. 10          write(new)
+  A         2 .. 3           read() -> new
+  B         4 .. 5           read() -> None
+read repair True: linearizable = True
+  writer    0 .. 10          write(new)
+  A         2 .. 3           read() -> new
+  B         4 .. 5           read() -> new
+
+300 random histories, read repair False: 13 not linearizable
+300 random histories, read repair True: 0 not linearizable
+```
+
+The quorum overlap that guarantees a read meets *one* replica holding the latest *completed* write says nothing about a write that is still in progress. Reader A and reader B both overlap the write's quorum, but B started after A returned and still saw the older value. Synchronous read repair closes the gap: A writes the newest value back to the replicas it asked before returning, so any later read set of two out of three must include one of them. This simulator keeps one global version counter, which stands for the writer first reading the latest version from a quorum. It gives a linearizable register, not a compare-and-set.
+
+### Step 11: causal consistency by buffering
+
+A small conversation among three users: each message carries the vector clock of everything its author had seen. A replica receives the messages in a shuffled order. The naive replica shows them as they arrive; the causal one holds a message back until everything it depends on is visible.
+
+```python
+import random
+
+from replicated_register import CausalReplica, causal_violations, make_conversation
+
+conversation = make_conversation(seed=1)
+print("conversation:", [m.text for m in conversation])
+naive_bad, causal_bad, buffered_max = [], [], 0
+for seed in range(200):
+    order = conversation[:]
+    random.Random(seed).shuffle(order)
+    naive, causal = CausalReplica(causal=False), CausalReplica(causal=True)
+    for m in order:
+        naive.receive(m)
+        causal.receive(m)
+        buffered_max = max(buffered_max, len(causal.buffer))
+    naive_bad.append(causal_violations(naive.visible, conversation))
+    causal_bad.append(causal_violations(causal.visible, conversation))
+    assert len(causal.visible) == len(conversation) and not causal.buffer      # everything is shown eventually
+print("200 shuffled deliveries: replies shown before what they answer, naive:", sum(naive_bad),
+      "| causal:", sum(causal_bad))
+print("deliveries where the naive replica showed something too early:", sum(b > 0 for b in naive_bad), "of 200")
+print("most messages the causal replica held back at once:", buffered_max)
+```
+
+Expected output:
+
+```text
+conversation: ['ana#1', 'cy#1', 'ana#2', 'ana#3', 'bo#1', 'ana#4', 'bo#2', 'ana#5', 'ana#6']
+200 shuffled deliveries: replies shown before what they answer, naive: 2726 | causal: 0
+deliveries where the naive replica showed something too early: 200 of 200
+most messages the causal replica held back at once: 7
+```
+
+The causal replica never exposes an effect before its cause, and everything still becomes visible once the missing messages arrive. The price is delay (buffering), not availability: it never waits for a remote node, only for messages already on their way. Messages with no causal relation may still appear in different orders on different replicas, which is exactly what causal consistency allows.
+
+### Step 12: ids from two independent counters
+
+Node A hands out odd ids, node B even ids, and 80% of requests go to A. A client creates something and then performs a causally later operation (a reply, an edit) that may be routed to either node. Count the follow-ups that got a smaller id than the operation they follow.
+
+```python
+from replicated_register import odd_even_ids
+
+r = odd_even_ids(seed=0, steps=200)
+print(f"{r['cross_node']} of 200 follow-ups went to the other node; {r['inversions']} of 200 got a smaller id than their cause")
+print("counters at the end (A is busier):", r["counters"])
+```
+
+Expected output:
+
+```text
+65 of 200 follow-ups went to the other node; 31 of 200 got a smaller id than their cause
+counters at the end (A is busier): {'A': 619, 'B': 184}
+```
+
+Ids are unique, so nothing collides, but ordering by id puts about one in six effects before its cause (more when the counters have drifted far apart). A Lamport timestamp (Step 5) would not have this problem, because each message carries the largest counter its sender has seen.
+
+### Step 13: what a coordinator outage costs
+
+A participant has voted yes on a transaction that locks 10 of 100 rows. Other transactions arrive at about 5 per tick, each touching 2 random rows. While the coordinator is down, any that touches a locked row must wait.
+
+```python
+from two_phase_commit import blocked_during_outage
+
+print(f"{'outage (ticks)':>14} {'arrived':>8} {'blocked':>8} {'blocked per tick':>17}")
+for ticks in (50, 100, 200, 400, 800):
+    r = blocked_during_outage(ticks, arrivals_per_tick=5, n_rows=100, locked_rows=10, rows_per_txn=2, seed=1)
+    print(f"{ticks:>14} {r['arrived']:>8} {r['blocked']:>8} {r['blocked'] / ticks:>17.2f}")
+from math import comb
+p_hit = 1 - comb(90, 2) / comb(100, 2)
+print(f"expected: 5 x P(a transaction touches a locked row) = 5 x {p_hit:.3f} = {5 * p_hit:.2f} per tick")
+```
+
+Expected output:
+
+```text
+outage (ticks)  arrived  blocked  blocked per tick
+            50      269       47              0.94
+           100      517       85              0.85
+           200     1019      186              0.93
+           400     2024      378              0.94
+           800     4071      801              1.00
+expected: 5 x P(a transaction touches a locked row) = 5 x 0.191 = 0.95 per tick
+```
+
+The number of blocked transactions grows in proportion to the outage, about one per tick here, and these are only the direct victims: a blocked transaction may itself hold other locks, so the pile-up spreads. Hence the advice to keep distributed transactions short, to replicate the coordinator, and to avoid them where a log or a saga will do.
+
+### Step 14: a coordination service
+
+`coordination_sim.py` holds a single store with sessions, ephemeral and sequential nodes and one-shot watches. Four workers elect a leader with ephemeral sequential nodes (each watches only its predecessor). We then let the leader's session expire, and later the next leader's.
+
+```python
+from coordination_sim import (CoordinationService, LeaderElection, assign_partitions, discover,
+                              register_worker)
+
+svc = CoordinationService(session_timeout=10)
+sessions = [svc.open_session(now=0) for _ in range(4)]
+candidates = [LeaderElection(svc, s, f"node-{i}") for i, s in enumerate(sessions)]
+
+def leaders():
+    return [c.name for c in candidates if c.holds_leadership()]
+
+print("t=0   leader:", leaders(), "| fencing tokens:", [c.token for c in candidates])
+for i in (1, 2, 3):
+    svc.heartbeat(sessions[i], now=8)                     # node-0 goes silent
+print("t=12  expired sessions:", svc.tick(now=12), "| leader:", leaders(),
+      "| node-0 still believes it leads:", candidates[0].is_leader)
+for i in (2, 3):
+    svc.heartbeat(sessions[i], now=15)
+svc.tick(now=21)                                          # node-1 silent since t=8
+print("t=21  leader:", leaders(), "| token:", candidates[2].token)
+
+workers = {}
+for name in ("w1", "w2", "w3"):
+    workers[name] = svc.open_session(now=21)
+    register_worker(svc, workers[name], name, f"10.0.0.{name[-1]}:9000")
+print("discovery:", sorted(discover(svc)))
+print("assignment of 7 partitions:", assign_partitions(svc, 7))
+for name in ("w1", "w3"):
+    svc.heartbeat(workers[name], now=28)                  # w2 went silent at t=21
+svc.tick(now=33)
+print("after w2's session expired:", sorted(discover(svc)))
+print("reassignment:", assign_partitions(svc, 7))
+```
+
+Expected output:
+
+```text
+t=0   leader: ['node-0'] | fencing tokens: [1, 2, 3, 4]
+t=12  expired sessions: [1] | leader: ['node-1'] | node-0 still believes it leads: True
+t=21  leader: ['node-2'] | token: 3
+discovery: ['w1', 'w2', 'w3']
+assignment of 7 partitions: {'w1': [0, 3, 6], 'w2': [1, 4], 'w3': [2, 5]}
+after w2's session expired: ['w1', 'w3']
+reassignment: {'w1': [0, 2, 4, 6], 'w3': [1, 3, 5]}
+```
+
+At most one candidate truly holds leadership at any moment, and leadership moves to the next node as soon as the leader's session expires. The old leader still *believes* it leads (its local flag), until it hears otherwise: that is the lease problem of [15.17](../17-distributed-systems-faults-and-clocks/README.md), and the answer is the same, a **fencing token**. Here the creation `zxid` of the leader's node rises with every election, so a storage service that remembers the highest token it has seen can refuse writes from the old leader. Discovery drops the dead worker automatically because its ephemeral node is gone, and the leader re-runs the partition assignment over the remaining workers.
+
 ## Use it
 
 We have no etcd or ZooKeeper here, but the Python standard library lets us do what Jepsen does to real databases: run real threads against a real object, record wall-clock call and response times, and give the history to the checker. A register guarded by a lock must be linearizable. A "replicated" register whose reader copy is updated 30 ms after the write is not: a read that starts right after a write returned sees the old value.
@@ -489,6 +746,8 @@ The result is robust in practice here: the lagging register has several reads th
 - CAP precisely: with a partition, a linearizable register cannot answer every request. Choose between refusing (CP) and answering stale (AP); with a healthy network you need not.
 - Lamport clocks give a total order consistent with causality, but a smaller stamp does not imply causality; vector clocks capture causality exactly and detect concurrency.
 - Total order broadcast, consensus and linearizable compare-and-set are equivalent problems. Consensus needs a majority alive and, by FLP, timing assumptions (timeouts, randomness) for liveness; safety never depends on timing.
+- Linearizability matters for locks, uniqueness and cross-channel timing; single-leader reads from the leader and consensus provide it, multi-leader does not, and Dynamo-style quorums need synchronous read repair to get it. It costs latency (Attiya and Welch), and even CPU memory gives it up. Causal consistency (buffer a write until its dependencies are visible) is the strongest model that stays available; ids from independent counters ignore causality, Lamport timestamps do not.
+- XA distributed transactions buy exactly-once processing at the price of locks held in doubt, orphaned transactions and a stateful coordinator. Coordination services (ZooKeeper, etcd) offer linearizable operations, a total order (fencing tokens), sessions with ephemeral nodes, and watches, which give leader election, discovery and partition assignment.
 - Two-phase commit is atomic but blocking: participants that voted yes cannot decide without the coordinator.
 - Raft: terms, one vote per term, up-to-date-log vote rule, majority commit. The simulator verified all five safety properties (election safety, leader append-only, leader completeness, log matching and state machine safety) under random crashes and partitions, and showed them break when the vote rule is removed.
 
@@ -507,6 +766,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Oki, B. M. and Liskov, B. H. (1988). Viewstamped replication: a new primary copy method to support highly-available distributed systems. *Proceedings of the 7th ACM Symposium on Principles of Distributed Computing (PODC)*, 8-17.
 - Ongaro, D. and Ousterhout, J. (2014). In search of an understandable consensus algorithm. *USENIX Annual Technical Conference*, 305-319.
 - Corbett, J. C. et al. (2012). Spanner: Google's globally distributed database. *OSDI*.
+- Attiya, H. and Welch, J. L. (1994). Sequential consistency versus linearizability. *ACM Transactions on Computer Systems* 12(2), 91-122.
+- Mahajan, P., Alvisi, L. and Dahlin, M. (2011). Consistency, availability, and convergence. Technical Report UTCS TR-11-22, University of Texas at Austin.
+- Hunt, P., Konar, M., Junqueira, F. P. and Reed, B. (2010). ZooKeeper: wait-free coordination for internet-scale systems. *USENIX Annual Technical Conference*.
 - Fidge, C. (1988). Timestamps in message-passing systems that preserve the partial ordering. *Proc. 11th Australian Computer Science Conference*, 56-66. Vector clocks were introduced independently by Mattern (1989).
 - Gibbons, P. B. and Korach, E. (1997). Testing shared memories. *SIAM Journal on Computing* 26(4), 1208-1244.
 - Kingsbury, K. Jepsen analyses and the Knossos checker, https://jepsen.io ; Porcupine linearizability checker, https://github.com/anishathalye/porcupine.

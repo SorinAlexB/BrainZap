@@ -44,6 +44,14 @@ quiz:
     choices: ["It makes the training loss on ordinary text larger", "Fewer copies of a sequence mean the model fits it less strongly, so its rank among candidates is worse", "It adds noise to every gradient so no record is learned exactly", "It removes the need to filter personal data"]
     answer: 1
     why: "Memorisation grows with the number of times a sequence is seen. Deduplication cuts that number, but it gives no formal bound, and a large model can still memorise a single occurrence."
+  - q: "A retention job deletes raw events older than 90 days but first stores anonymous daily page counts. What principle does this serve?"
+    choices: ["Differential privacy of the stored counts", "Purpose limitation, because the counts are used for the original purpose", "Storage limitation: identifiable data is kept no longer than necessary while the aggregates stay useful", "Data portability"]
+    answer: 2
+    why: "Per-user records are a liability once their purpose is served; anonymous aggregates keep the analytic value. The counts are not differentially private by themselves, and portability concerns giving data back to the person."
+  - q: "A released table is made 25-anonymous on ZIP, age and sex, and a linkage attack on those columns finds no unique match. What can still go wrong?"
+    choices: ["Nothing, k-anonymity is equivalent to differential privacy", "The attacker's side information on other columns, or a group whose members all share one diagnosis, still reveals sensitive facts", "The table is no longer a table", "Retention rules no longer apply"]
+    answer: 1
+    why: "k-anonymity only blocks matching on the chosen quasi-identifiers. If all 25 people in a group have the same diagnosis, membership alone discloses it, and a different linking column may single people out. Differential privacy bounds what any output reveals regardless of side information."
 cards:
   - front: "Differential privacy, definition"
     back: "M is (epsilon, delta)-DP if for all neighbouring D, D' and all output sets S: P[M(D) in S] <= e^epsilon * P[M(D') in S] + delta."
@@ -73,3 +81,7 @@ cards:
     back: "log2(number of candidate secrets) - log2(rank of the true secret under the model). 0 means no more likely than a random guess; the maximum means the secret is the model's top choice."
   - front: "What drives training-data memorisation"
     back: "More copies of the sequence, more parameters, and longer prompts. Deduplication helps, filtering personal data helps, and only differential privacy gives a bound."
+  - front: "k-anonymity"
+    back: "Every combination of quasi-identifier values in a released table is shared by at least k rows; weaker than differential privacy."
+  - front: "Storage limitation (GDPR Art. 5(1)(e))"
+    back: "Keep data in identifiable form no longer than necessary for the purpose; implemented by deletion or aggregation on a schedule."

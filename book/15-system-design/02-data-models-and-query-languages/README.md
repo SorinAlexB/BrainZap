@@ -40,6 +40,18 @@ We use one running data set: seven people, a place hierarchy (city, region, coun
 
 ## The idea, precisely
 
+### The birth of NoSQL, and polyglot persistence
+
+"NoSQL" is a catch-all label, not a definition. DDIA lists four drivers behind the wave of non-relational stores: the need to scale past one machine (very large data sets or very high write rates), a preference for free and open-source software, query operations that a relational engine does not support well, and frustration with how restrictive a fixed relational schema feels. Most of today's systems are a mix, so the useful habit is **polyglot persistence**: use several stores side by side, each for what it does well (a relational database for orders, a search index for text, a key-value cache for sessions), and keep them in step by a log of changes. That keeping-in-step problem is the subject of [15.10](../10-stream-processing/README.md) and of "unbundling the database" in [15.12](../12-architecture-styles/README.md).
+
+### Repeating history
+
+The argument about how to structure data is old. IBM's IMS, from the late 1960s, used the **hierarchical model**: every record has one parent, so the data is a tree. That suits one-to-many relationships and is awkward for many-to-many ones: you either duplicate a record under several parents or store references that the program must chase. The **network model** (CODASYL) lifted the one-parent rule: a record could have several parents, and you reached a record by an **access path**, a chain of links you followed by hand. A query was therefore code that walked those links, and it broke whenever the layout changed. The **relational model** replaced access paths with a rule: lay the data out in tables, say what you want, and the query optimiser decides the path. Adding an index changes the path and no query (Step 6 shows exactly that). Document databases return to the hierarchical idea for nested one-to-many data, but use references (document ids, like foreign keys) for many-to-one and many-to-many relationships, which is the relational answer.
+
+### Convergence
+
+The camps are merging. Several relational databases store and query JSON values (SQLite, PostgreSQL, MySQL and others), and several document stores can join across collections or run SQL-like queries. A hybrid lets one engine answer both kinds of question, so the choice becomes where most of your data and queries sit, not a religion. Step 8 does this with SQLite.
+
 ### Relational model
 
 A **relation** is a set of tuples; a table with rows. A **foreign key** is a column that holds the key of a row in another table. Our tables are `location(id, name, kind, within_id)`, `person(id, name, born_in, lives_in)`, `friend(a, b)` and `job(person_id, employer, title, start_year)`. The place hierarchy is stored once, in `location`, and people point to a city by id. This is **normalisation**: each fact lives in one place, so changing a name is one update.
@@ -56,13 +68,32 @@ The mismatch between objects in application code and rows in tables (the **imped
 
 SQL is **declarative**: you state the pattern of the result (which rows, how combined, how sorted) and the database chooses how to compute it. Code that loops over records is **imperative**: you specify the steps. Declarative languages are shorter, hide the engine's internals, and leave the engine free to add an index, reorder joins or run in parallel without any change to your query. The imperative version is tied to one access method.
 
+### MapReduce querying
+
+Between a declarative query and a loop sits **MapReduce**, a model for processing large data over many machines (full treatment in [15.9](../09-batch-processing/README.md)). Applied to documents: a `map` function is called once per document and emits key-value pairs; a `reduce` function is called once per key with all its values. Both must be **pure** (no side effects, no reads outside their arguments) so the framework may run them anywhere and rerun them after a crash. MapReduce is a middle road: more flexible than a fixed query language, but you write two functions where SQL needs one line, and the engine cannot look inside them to optimise. Some document stores therefore added a declarative **aggregation pipeline**, a list of stages (`match`, `unwind`, `group`, ...) written as data. MongoDB's is the best-known. Because stages are data, a program can reorder them: Step 9 moves a filter ahead of an expansion and gets the same answer with less work.
+
 ### Graph model
 
 A **property graph** has vertices and edges. Each vertex has an id, properties and edges in and out. Each edge has a tail vertex, a head vertex, a label and properties. Any vertex can connect to any other, and a query can follow edges for a number of steps that is not fixed in advance. Two consequences: "within" hierarchies of any depth are natural (a city is within a region within a country), and the same graph can hold different kinds of things (people, places, products) without a fixed schema. Query languages for graphs include Cypher (declarative pattern matching), SPARQL for RDF triple stores, and Datalog (rules that derive facts, with recursion); a graph also fits in a relational database, and SQL can follow paths of unknown length with a **recursive common table expression** (`WITH RECURSIVE`), which is what we use below. Cypher expresses the same traversal as a short pattern; SQL needs a recursive query.
 
+### Cypher, triple stores and Datalog
+
+**Cypher** is the declarative graph language of Neo4j. A pattern such as `(person)-[:LIVES_IN]->()-[:WITHIN*0..]->(place)` reads as "a person with a LIVES_IN edge to something that is within place after zero or more WITHIN hops", and the engine decides how to find matches. In SQL the same idea needs a recursive query whose depth you control by hand.
+
+A **triple store** keeps everything as three-part statements (**subject**, **predicate**, **object**): `(lucy, livesIn, london)`. When the object is a plain value, the predicate acts as a property (`(lucy, name, "Lucy")`); when it is another entity, the predicate is an edge. This is the same information as a property graph, with properties flattened into edges. **RDF** is the standard form of triples: subjects, predicates and objects are named by URIs, which are global, so two data sets published by different people can be merged without name clashes, and **SPARQL** is its query language. RDF was designed for the Semantic Web, the idea of publishing data on the web in a form programs can read and combine; the format is useful in its own right as a way to merge data from several sources. A SPARQL query is a set of triple patterns with variables, joined on shared variables, and a path pattern such as `:within*` plays the role of Cypher's `*0..`.
+
+**Datalog** is older than both and the foundation of several later query languages. Data is **facts** (`within(london, england)`) and logic is **rules** of the form `head :- body`, read "head holds if every atom of the body holds". A rule may use its own head in its body, which gives recursion:
+
+```text
+within_recursive(L, P) :- within(L, P).
+within_recursive(L, P) :- within(L, X), within_recursive(X, P).
+```
+
+Rules build on rules, so a complicated query is assembled from named pieces. Evaluation is **bottom-up**: start from the facts, apply every rule to derive new facts, repeat until a round derives nothing (a **fixpoint**). It is the forward chaining of [4.6](../../04-roots-of-ai/06-logic-and-knowledge-representation/README.md) lifted from ground statements to relations with variables.
+
 ## Build it
 
-The code is in [`src/data_models.py`](src/data_models.py).
+The code is in [`src/data_models.py`](src/data_models.py) (Steps 1 to 7) and [`src/data_models_beyond.py`](src/data_models_beyond.py) (Steps 8 to 12).
 
 ### Step 1: one data set in three models
 
@@ -286,6 +317,211 @@ same split as read_name: True
 
 The document reader pays a small cost forever (an `if` for each old format); the relational migration pays once: the `UPDATE` rewrites every row, and afterwards every row has the same shape (the old `name` column can be dropped once nothing reads it). For a large table `ALTER TABLE` and the backfill can be slow or lock the table, which is why live migrations are planned carefully.
 
+### Step 8: relational databases speak JSON
+
+SQLite can keep each profile document in an ordinary `TEXT` column and query inside it with its JSON functions: `json_extract` reads a path, `json_each` turns a JSON array into rows. (They are built in from SQLite 3.38; DuckDB, used in "Use it", has equivalent functions.) The documents now sit in the same database as the relational tables, so one engine answers a document-style question, a relational one, and one that mixes both.
+
+```python
+import sqlite3
+
+from data_models_beyond import (build_json_sqlite, json_employer_cities, json_jobs_per_employer,
+                                json_people_in)
+
+hybrid = build_json_sqlite(docs, build_sqlite())
+print("SQLite", sqlite3.sqlite_version)
+print("document-style:", json_people_in(hybrid, "Europe"))
+print("relational    :", sql_people_in(hybrid, "Europe"))
+print("same answer   :", json_people_in(hybrid, "Europe") == sql_people_in(hybrid, "Europe") == doc_people_in(docs, "Europe"))
+print("jobs per employer (inside the JSON):", json_jobs_per_employer(hybrid))
+print("employer and the city its people live in (JSON joined to tables):")
+for employer, city in json_employer_cities(hybrid):
+    print(f"  {employer:<8} {city}")
+```
+
+Expected output (the SQLite version varies):
+
+```text
+SQLite 3.53.1
+document-style: ['Chen', 'Dana', 'Fay', 'Lucy']
+relational    : ['Chen', 'Dana', 'Fay', 'Lucy']
+same answer   : True
+jobs per employer (inside the JSON): {'Acme': 2, 'Globex': 1, 'Initech': 1}
+employer and the city its people live in (JSON joined to tables):
+  Acme     London
+  Acme     Paris
+  Globex   London
+  Initech  Seattle
+```
+
+The last query reads the employer from inside the JSON text and the city from the relational `person` and `location` tables. A pure document store would need application code for that join.
+
+### Step 9: MapReduce over documents, and a pipeline
+
+Count jobs per employer per start decade over 2,000 synthetic people. First as `map` and `reduce` functions, then as a pipeline of stage dicts, then as a pandas `groupby` to check both.
+
+```python
+import pandas as pd
+
+from data_models_beyond import (doc_mapreduce, jobs_by_employer_decade_map, make_jobs, optimise_pipeline,
+                                run_pipeline)
+
+pop = make_population(2000, seed=1)
+jobs = make_jobs(pop, seed=1)
+many = build_documents(LOCATIONS, pop, [], jobs)
+
+mr = doc_mapreduce(many, jobs_by_employer_decade_map, lambda key, values: sum(values))
+
+pipeline = [{"unwind": "jobs"},
+            {"match": {"lives_path": "Europe"}},
+            {"bucket": {"field": "job.start_year", "width": 10, "as": "decade"}},
+            {"group": {"by": ["job.employer", "decade"]}}]
+naive_result, naive_work = run_pipeline(many, pipeline)
+better = optimise_pipeline(pipeline)
+better_result, better_work = run_pipeline(many, better)
+
+frame = pd.DataFrame(jobs, columns=["person", "employer", "title", "year"])
+frame["decade"] = frame.year // 10 * 10
+check = frame.groupby(["employer", "decade"]).size()
+print("MapReduce, all people, first 3:", list(mr.items())[:3])
+print("equals pandas groupby:", {k: int(v) for k, v in check.items()} == mr)
+print("pipeline (Europe only) groups:", len(naive_result), "| same after reordering:", naive_result == better_result)
+print("rows touched, as written:", naive_work, "| after moving the match first:", better_work)
+print("stage order after optimising:", [list(s)[0] for s in better])
+```
+
+Expected output:
+
+```text
+MapReduce, all people, first 3: [(('Acme', 1990), 50), (('Acme', 2000), 265), (('Acme', 2010), 289)]
+equals pandas groupby: True
+pipeline (Europe only) groups: 16 | same after reordering: True
+rows touched, as written: 7989 | after moving the match first: 6044
+stage order after optimising: ['match', 'unwind', 'bucket', 'group']
+```
+
+MapReduce and the pandas groupby agree exactly (the pipeline runs on the Europe-only subset, so its counts are smaller by design). Notice who did the optimising: for the map and reduce functions the engine sees two opaque pieces of code and can do nothing but run them. For the pipeline, which is data, a short function can see that the `match` on `lives_path` does not depend on the unwound jobs and move it first, so the unwind and the stages after it run on only the Europe-based half of the documents. That room for an optimiser is the case for declarative forms.
+
+### Step 10: a Cypher pattern, executed
+
+The Cypher query for "born in the United States, living in Europe" is shown below as text (it is not run: Cypher needs a graph database). `match_chain` runs the same pattern on our networkx graph: follow a list of `(label, min hops, max hops)` steps.
+
+```python
+# no-run
+# Cypher (Neo4j), shown for comparison only:
+#   MATCH (person)-[:BORN_IN]->()-[:WITHIN*0..]->(:Location {name: 'United States'}),
+#         (person)-[:LIVES_IN]->()-[:WITHIN*0..]->(:Location {name: 'Europe'})
+#   RETURN person.name
+```
+
+```python
+from data_models_beyond import cypher_style_people, match_chain, match_path
+
+lucy = next(v for v, d in g.nodes(data=True) if d["name"] == "Lucy" and d["kind"] == "person")
+names = lambda vs: sorted(g.nodes[v]["name"] for v in vs)
+print("LIVES_IN*1..1 then WITHIN*0.. :", names(match_chain(g, lucy, [("LIVES_IN", 1, 1), ("WITHIN", 0, None)])))
+london = next(v for v, d in g.nodes(data=True) if d["name"] == "London")
+print("London -[:WITHIN*1..2]-> :", names(match_path(g, london, "WITHIN", 1, 2)))
+print("London -[:WITHIN*0..0]-> :", names(match_path(g, london, "WITHIN", 0, 0)))
+print("pattern result:", cypher_style_people(g, "United States", "Europe"))
+print("equals graph_emigrants:", cypher_style_people(g, "United States", "Europe") == graph_emigrants(g, "United States", "Europe"))
+print("lives in Europe:", cypher_style_people(g, None, "Europe") == graph_people_in(g, "Europe"))
+```
+
+Expected output:
+
+```text
+LIVES_IN*1..1 then WITHIN*0.. : ['England', 'Europe', 'London', 'United Kingdom']
+London -[:WITHIN*1..2]-> : ['England', 'United Kingdom']
+London -[:WITHIN*0..0]-> : ['London']
+pattern result: ['Dana', 'Lucy']
+equals graph_emigrants: True
+lives in Europe: True
+```
+
+`*0..` includes the start itself (zero hops), which is why a person living directly in "Europe" would match too, and `*1..2` means one or two hops. An unbounded `*` is a reachability query; the recursive SQL of Step 2 needs the whole `WITH RECURSIVE` block for the same idea.
+
+### Step 11: the same data as triples
+
+```python
+from data_models_beyond import query, to_triples, to_turtle
+
+triples = to_triples()
+print(len(triples), "triples; the first lines, in a Turtle-like notation:")
+print("\n".join(to_turtle(triples)[:3] + to_turtle(triples)[-3:]))
+
+# "who lives (at any depth) within Europe?" as a join of four patterns
+patterns = [("?p", "livesIn", "?city"), ("?city", "within*", "?place"),
+            ("?place", "name", "Europe"), ("?p", "name", "?who")]
+answer = sorted(b["?who"] for b in query(triples, patterns))
+print(answer, "| equals SQL:", answer == sql_people_in(conn, "Europe"))
+
+everything = query(triples, [("person:1", "?predicate", "?object")])
+print("an unbound predicate returns all facts about person:1:", [(b["?predicate"], b["?object"]) for b in everything])
+```
+
+Expected output:
+
+```text
+90 triples; the first lines, in a Turtle-like notation:
+loc:1 type Location .
+loc:1 name "North America" .
+loc:1 kind "continent" .
+person:7 name "Fay" .
+person:7 bornIn loc:12 .
+person:7 livesIn loc:12 .
+['Chen', 'Dana', 'Fay', 'Lucy'] | equals SQL: True
+an unbound predicate returns all facts about person:1: [('type', 'Person'), ('name', 'Lucy'), ('bornIn', 'loc:7'), ('livesIn', 'loc:12')]
+```
+
+```python
+# no-run
+# SPARQL (a triple store), shown for comparison only:
+#   SELECT ?who WHERE {
+#     ?p :livesIn/:within* ?place .
+#     ?place :name "Europe" .
+#     ?p :name ?who .
+#   }
+```
+
+`query` is a nested-loop join over bindings: start with one empty binding, and for each pattern extend every binding by every triple that fits, keeping consistent values for repeated variables. A pattern whose terms are all variables returns every triple. The predicate `within*` is evaluated by repeatedly following `within` edges, which is the recursive helper. Notice that names such as "Europe" are just object values: to find the place you ask for the subject whose `name` is "Europe".
+
+### Step 12: Datalog, evaluated to a fixpoint
+
+Facts are tuples grouped by relation, rules are `(head, body)` pairs of atoms, and a term starting with `?` is a variable. `datalog_eval` repeats until a round derives no new fact. It has two modes. **Naive**: every round joins all facts again, so every old combination is recomputed every round. **Semi-naive**: after the first round a rule must use at least one fact that was new in the previous round, since a combination of only old facts has already been tried.
+
+```python
+from data_models_beyond import RULES, datalog_eval, location_facts
+
+facts = location_facts()
+semi, s_stats = datalog_eval(RULES, facts, semi_naive=True)
+naive, n_stats = datalog_eval(RULES, facts, semi_naive=False)
+print("facts derived per round (last round finds nothing):", s_stats["derived"])
+print("fixpoint reached after", s_stats["rounds"], "rounds")
+print("naive and semi-naive give the same facts:", semi == naive)
+print("rule firings, naive:", n_stats["firings"], "| semi-naive:", s_stats["firings"])
+
+import networkx as nx
+
+hierarchy = nx.DiGraph(sorted(facts["within"]))
+closure = {(a, b) for a in hierarchy for b in nx.descendants(hierarchy, a)}
+print("within_recursive == transitive closure:", semi["within_recursive"] == closure, f"({len(closure)} pairs)")
+print("migrated from the United States to Europe:",
+      sorted(n for n, born, lives in semi["migrated"] if (born, lives) == ("United States", "Europe")))
+```
+
+Expected output:
+
+```text
+facts derived per round (last round finds nothing): [14, 17, 25, 24, 0]
+fixpoint reached after 5 rounds
+naive and semi-naive give the same facts: True
+rule firings, naive: 261 | semi-naive: 98
+within_recursive == transitive closure: True (28 pairs)
+migrated from the United States to Europe: ['Dana', 'Lucy']
+```
+
+The place hierarchy has at most four levels, so `within_recursive` grows by 14, 10 and 4 facts in rounds one to three and then stops growing; `migrated` facts appear as soon as the `within_recursive` facts they need exist (7 in round two, 21 in round three, 24 in round four) and the fifth round finds nothing, which is the fixpoint. Semi-naive evaluation did well under half the firings here, and the gap widens with the depth of the chain, because naive evaluation redoes the whole closure each round. The answer matches the transitive closure computed by networkx and the results of the SQL, document, graph and triple versions: five ways to ask one question. The link to [4.6](../../04-roots-of-ai/06-logic-and-knowledge-representation/README.md) is direct: its forward chaining applies rules to ground facts until nothing new follows, and this is the same loop with variables and relations.
+
 ## Use it
 
 DuckDB is an in-process analytical SQL engine ([DuckDB documentation](#references)). It accepts the same recursive SQL on the same tables, and it can query JSON documents directly, which is useful for logs and feature snapshots. We load the relational tables and the documents into it and ask the Europe question both ways.
@@ -340,6 +576,7 @@ The same declarative query runs in a second engine without change, and the engin
 - **Calling a document store "schemaless".** The structure still exists, in the code that reads it. Old and new shapes must both be handled until every document is rewritten.
 - **Writing recursive queries without a stopping rule.** A recursive CTE over a graph with cycles (friendships go both ways) runs forever unless it uses `UNION` (which drops duplicate rows) or a depth counter. Our `sql_hops` stops by counting hops.
 - **Believing a graph database is needed for every relationship.** A fixed-depth foreign key chain is a join. Graphs pay off when depth is unknown or the model keeps changing.
+- **Writing a map or reduce function that reads outside its inputs.** A pure function can be rerun after a failure and moved to another machine; one that consults a global or writes a side effect gives different answers on a rerun.
 - **Passing user input into SQL text.** Values go in parameters (`?`); identifiers cannot be parameters, so `sql_people_in` checks the column name against an allow-list.
 
 ## Summary
@@ -349,6 +586,8 @@ The same declarative query runs in a second engine without change, and the engin
 - Denormalising speeds reads and costs writes: a rename rewrote about 30% of the documents but one relational row (Step 5).
 - Declarative queries (SQL, Cypher) say what, not how, so the engine can change the plan (add an index) without changing the query.
 - Recursive SQL (`WITH RECURSIVE`) and graph traversal answer the same questions about hierarchies and paths; the three models gave identical answers on every question here.
+- Many-to-many data pushed the field from the hierarchical and network models (queries as code walking access paths) to the relational model (the optimiser picks the path); documents keep the hierarchy for nested data and use references for the rest, and SQL engines now store JSON, so the models converge.
+- Other query styles: MapReduce (two pure functions, opaque to the engine), pipelines (stages as data, reorderable), Cypher patterns (`-[:WITHIN*0..]->`), SPARQL over subject-predicate-object triples, and Datalog rules evaluated bottom-up to a fixpoint; all agreed on every question here.
 - ML link: user profiles and event logs are often documents, feature definitions and lineage are relational, knowledge graphs for retrieval are graphs. The question you must answer later should drive the choice now.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -360,4 +599,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bachman, C. W. (1973). The programmer as navigator. *Communications of the ACM*, 16(11), 653-658. https://doi.org/10.1145/355611.362534
 - SQLite documentation. WITH clause (recursive common table expressions) and EXPLAIN QUERY PLAN. https://www.sqlite.org/lang_with.html
 - DuckDB documentation. https://duckdb.org/docs/
+- SQLite documentation. JSON functions and operators. https://www.sqlite.org/json1.html
+- Dean, J. and Ghemawat, S. (2004). MapReduce: simplified data processing on large clusters. *OSDI*, 137-150.
+- Francis, N. et al. (2018). Cypher: an evolving query language for property graphs. *Proceedings of the 2018 International Conference on Management of Data (SIGMOD)*, 1433-1445.
+- W3C (2014). RDF 1.1 Concepts and Abstract Syntax; W3C (2013). SPARQL 1.1 Query Language. https://www.w3.org/TR/rdf11-concepts/ and https://www.w3.org/TR/sparql11-query/
+- Ceri, S., Gottlob, G. and Tanca, L. (1989). What you always wanted to know about Datalog (and never dared to ask). *IEEE Transactions on Knowledge and Data Engineering* 1(1), 146-166.
 - NetworkX documentation. https://networkx.org/documentation/stable/

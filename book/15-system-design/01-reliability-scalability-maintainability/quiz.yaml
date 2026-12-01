@@ -28,6 +28,10 @@ quiz:
     choices: ["Fan-out on read", "Fan-out on write", "Leaderless replication", "Scaling up"]
     answer: 1
     why: "Like copying tweets into each follower's timeline cache, batch prediction pays work up front (even for users who never come back) so that reads are a lookup."
+  - q: "A small team ships an internal dashboard and skips redundancy and backups to save two weeks. Which view of reliability fits DDIA?"
+    choices: ["Acceptable only if the trade is a conscious, documented decision about cost and time-to-market", "Always acceptable, because internal tools cannot lose anything that matters", "Never acceptable, because every system must reach five nines", "Acceptable, because faults only occur in hardware"]
+    answer: 0
+    why: "Even non-critical software costs people time and can lose data they care about, so reliability is owed by default. Trading it away is legitimate when someone chose it knowingly; the failure is drifting into it. Demanding five nines everywhere ignores that cost and time-to-market are real constraints."
 cards:
   - front: "Fault vs. failure (DDIA)"
     back: "Fault: one component deviates from its spec. Failure: the system as a whole stops providing service. Fault-tolerant systems keep faults from becoming failures."

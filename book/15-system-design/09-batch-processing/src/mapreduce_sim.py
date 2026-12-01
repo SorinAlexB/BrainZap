@@ -183,3 +183,36 @@ def partitioned_hash_join(left: list[Any], right: list[Any], left_key: Callable,
             for l in table.get(right_key(r), []):
                 out.append((l, r))
     return out
+
+
+def map_side_merge_join(left: list[Any], right: list[Any], left_key: Callable, right_key: Callable,
+                        n_partitions: int = 4) -> list[tuple[Any, Any]]:
+    """Both inputs are partitioned by the same hash and sorted by the join key (an earlier job left them
+    that way). Each map task then merges one pair of partitions with two pointers, like the merge step
+    of a sorted-table compaction in 15.3: no shuffle, no hash table, and memory for only a few records."""
+    lp: list[list[Any]] = [[] for _ in range(n_partitions)]
+    rp: list[list[Any]] = [[] for _ in range(n_partitions)]
+    for r in left:
+        lp[stable_hash(left_key(r)) % n_partitions].append(r)
+    for r in right:
+        rp[stable_hash(right_key(r)) % n_partitions].append(r)
+    out = []
+    for i in range(n_partitions):
+        a = sorted(lp[i], key=left_key)
+        b = sorted(rp[i], key=right_key)
+        x = y = 0
+        while x < len(a) and y < len(b):
+            ka, kb = left_key(a[x]), right_key(b[y])
+            if ka < kb:
+                x += 1
+            elif ka > kb:
+                y += 1
+            else:
+                x2 = x
+                while x2 < len(a) and left_key(a[x2]) == ka:       # all left records with this key
+                    x2 += 1
+                while y < len(b) and right_key(b[y]) == ka:
+                    out.extend((l, b[y]) for l in a[x:x2])
+                    y += 1
+                x = x2
+    return out

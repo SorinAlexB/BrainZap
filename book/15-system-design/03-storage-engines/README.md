@@ -4,7 +4,7 @@
 >
 > You will be able to: build an append-only log with a hash index, an LSM tree with SSTables, a Bloom filter and compaction, and a B+tree; measure write and read amplification on the same workload; explain when each wins; and explain why column storage suits analytics.
 
-This chapter accompanies chapter 3 of Kleppmann's *Designing Data-Intensive Applications* (DDIA, 2017), "Storage and Retrieval". Text is paraphrased; the engines, workload and measurements are our own. The engines are teaching models: "disk" is a set of counters, there is no crash safety beyond what we state, and no concurrency.
+This chapter accompanies chapter 3 of Kleppmann's *Designing Data-Intensive Applications* (DDIA, 2017), "Storage and Retrieval". Text is paraphrased; the engines, workload and measurements are our own. The engines are teaching models: "disk" is a set of counters, there is no crash safety beyond what we state (Step 7 adds the checksum idea), and no concurrency.
 
 **Origin.** B-trees were introduced by Bayer and McCreight in 1972 ([Bayer and McCreight 1972](#references)). The log-structured merge-tree was described by O'Neil and colleagues in 1996 ([O'Neil et al. 1996](#references)); its memtable-plus-SSTable form was popularised by Google's Bigtable ([Chang et al. 2006](#references)). Bloom filters are from Bloom (1970) ([Bloom 1970](#references)). The hash-indexed append-only log is the design of Bitcask, the storage engine of the Riak database.
 
@@ -41,7 +41,7 @@ No engine minimises all three at once. A **block** or **page** is the unit a dis
 
 ### Append-only log with a hash index
 
-Writes append `(key, value)` records to the current **segment** file; when a segment reaches a size limit a new one starts. A hash map in memory sends each key to the segment and offset of its newest record. A get is one hash lookup and one disk read. A delete appends a **tombstone**, a special record meaning "deleted". Old records of overwritten keys stay behind, so a background **compaction** copies only the newest record of each live key into new segments and discards the old ones. After a crash the index is lost; it can be rebuilt by scanning segments from oldest to newest (or restored from a snapshot). The log is easy to make safe: records are only appended, never changed in place. The limits: the index must fit in memory, and range queries must scan everything.
+Writes append `(key, value)` records to the current **segment** file; when a segment reaches a size limit a new one starts. A hash map in memory sends each key to the segment and offset of its newest record. A get is one hash lookup and one disk read. A delete appends a **tombstone**, a special record meaning "deleted". Old records of overwritten keys stay behind, so a background **compaction** copies only the newest record of each live key into new segments and discards the old ones. After a crash the index is lost; it can be rebuilt by scanning segments from oldest to newest (or restored from a snapshot). The log is easy to make safe: records are only appended, never changed in place. The limits: the index must fit in memory, and range queries must scan everything. Two details make it usable. A crash can leave a half-written record at the end of the file, so each record carries a **checksum** and recovery stops at the first record that is short or does not match (Step 7). And one writer thread can append while many readers serve gets, because a record that has been written is never changed and compaction writes new files instead of editing old ones.
 
 ### SSTables and LSM trees
 
@@ -71,6 +71,8 @@ A **B-tree** breaks the data into fixed-size pages (typically 4 KB) and organise
 
 An insert finds the leaf and adds the entry there. If the page is full it **splits** into two half-full pages and the parent gets a new separator, possibly splitting in turn. Because pages are overwritten in place, a crash in the middle of a split can leave the tree corrupt, so B-trees keep a write-ahead log of changes to repair after a crash. They write a whole page for a small change, which is why their write amplification is high for small random updates, and why most databases buffer dirty pages and write them in batches.
 
+Three further details. **Concurrency:** if several threads use the tree at once, a thread in the middle of a split must not be seen half done, so B-trees protect their pages with lightweight locks called **latches** (short-lived, held for the duration of one tree operation, unlike transaction locks, which last until commit). **Copy-on-write:** some databases (LMDB is the usual example) never overwrite a page. A modified page is written to a new place, and so is each of its ancestors up to the root, which is then the new root; the old root still describes the old tree, which gives free snapshots and makes crash recovery easy because the old tree is intact until the new root is installed (Step 8). **Abbreviated keys:** a page above the leaves only needs enough of each key to tell which child to follow, so it can store a prefix, fit more keys per page, and have a higher branching factor and fewer levels.
+
 ### Which one when
 
 | | Hash log | LSM tree | B-tree |
@@ -81,7 +83,21 @@ An insert finds the leaf and adds the entry there. If the page is full it **spli
 | Write amplification | low | moderate, from compaction | high for random small writes |
 | Space | old data until compaction | old data until compaction | pages partly empty |
 
-DDIA's rule of thumb is that LSM trees suit write-heavy workloads and B-trees give more predictable reads, but you should measure your own workload. A compaction in an LSM tree can compete with foreground reads and writes for disk bandwidth and so affect tail latency (15.1).
+DDIA's rule of thumb is that LSM trees suit write-heavy workloads and B-trees give more predictable reads, but you should measure your own workload. More points favour one side or the other:
+
+- **Compression and fragmentation.** An LSM tree writes sorted tables sequentially and compresses them well, and it has no half-empty pages left behind by splits, so it often uses less space for the same data.
+- **Compaction debt.** Compaction shares disk bandwidth with foreground traffic. If the incoming write rate exceeds the rate at which compaction can merge, unmerged tables pile up: reads must check more of them and the disk eventually fills. Many engines do not slow writers down by default, so monitor the table count (Step 9).
+- **Locking.** In a B-tree each key lives in exactly one place, so a transaction's lock on a key or key range can be attached to the tree directly, which is why this structure sits under the isolation levels of [15.7](../07-transactions/README.md). An LSM tree can hold several versions of a key in different tables at once. A compaction in an LSM tree can compete with foreground reads and writes for disk bandwidth and so affect tail latency (15.1).
+
+### Other indexing structures
+
+Everything so far indexes one key and returns one value. Real systems add more.
+
+- **Secondary indexes** map a column value to the rows that have it; values need not be unique, so an entry is either a list of row ids or the key made unique by appending the row id. Where the row itself lives matters. A **heap file** stores rows in no particular order and every index holds a pointer to a row's place, so several indexes share one copy of the row. A **clustered index** stores the row inside the index (for example, the primary key's B-tree holds the whole row), which saves one hop on reads and costs space and write work when a row is stored in several places. A **covering index** keeps some columns inside a secondary index, so a query that needs only those columns never touches the table. These are trade-offs between read speed and the duplication and write cost they add. Step 10 shows each as a query plan.
+- **Concatenated indexes** combine several columns into one key, such as (last name, first name). The index is sorted by last name, then by first name within it, so it answers "last name = X" and "last = X and first = Y" and a range on first name within one last name, but not "first name = Y" alone: matching first names are scattered all over the index.
+- **Multi-dimensional indexes** answer queries on several columns at once, such as "latitude between a and b and longitude between c and d". A single B-tree on (latitude, longitude) can narrow one dimension only. One remedy is to map the two numbers to one with a **space-filling curve**. The **Z-order** (Morton) curve interleaves the bits of the coordinates: the lowest bit of x, the lowest of y, the next of x, and so on. Nearby points mostly get nearby keys, so an ordinary sorted index can serve a box query, at the price of scanning some keys that lie outside the box (Step 11). Specialised structures such as **R-trees** (Guttman 1984) group nearby rectangles in a tree, and are what spatial databases use. The same need appears whenever two numeric features are filtered together, such as price and rating in a product search.
+- **Full-text and fuzzy search.** A text index is an inverted index, a map from each term to the documents that contain it ([13.5](../../13-llm-and-agent-engineering/05-advanced-rag/README.md) builds one). To match misspelled terms the search must find terms within a small **edit distance** of the query ([1.9](../../01-cs-foundations/09-dynamic-programming/README.md) defines it). Lucene does this by representing the term dictionary as a finite automaton, which is a close relative of a trie, and intersecting it with an automaton for "within k edits" of the query; Step 12 does the same job with a trie and one row of the edit-distance table per node.
+- **In-memory databases** (Redis, Memcached, VoltDB and others) keep all data in RAM. They are not fast mainly because they avoid reading from disk: an ordinary disk-based engine with enough memory already serves reads from the operating system's cache. They are fast because they avoid the work of encoding data structures into a form that can be written to disk, and because they can offer data structures that are awkward on disk, such as priority queues and sets. Durability comes from a log, periodic snapshots or replication ([15.5](../05-replication/README.md)). Some can also handle data bigger than memory with **anti-caching**: evict the least recently used records to disk and bring them back when a query needs them, like the operating system's swapping but at record granularity.
 
 ### Column storage
 
@@ -89,7 +105,7 @@ Transaction processing (OLTP) reads and writes a few rows by key. Analytics (OLA
 
 ## Build it
 
-The code is in [`src/storage_engines.py`](src/storage_engines.py). Every engine counts bytes written and read in an `IOStats` record. One stored entry costs `len(key) + len(value) + 8` bytes.
+The code is in [`src/storage_engines.py`](src/storage_engines.py) (Steps 1 to 6) and [`src/storage_extras.py`](src/storage_extras.py) (Steps 7 to 12). Every engine counts bytes written and read in an `IOStats` record. One stored entry costs `len(key) + len(value) + 8` bytes.
 
 ### Step 1: the append-only log and its hash index
 
@@ -329,6 +345,213 @@ bitmap OR matches direct filter: True | rows: 39925
 
 Sorting is what makes RLE work: the sorted column collapses to five runs, while the same values in random order barely compress. Column stores therefore pick a sort order for the table (DDIA's example is date first) and compress the leading sort column best.
 
+### Step 7: a checksum, and a torn write
+
+A crash in the middle of an append leaves a partial record at the end of the log. `ChecksumLog` stores a CRC32 of the key and value in every record's header (`zlib.crc32`). Recovery replays records from the start and stops at the first one that is short or whose checksum is wrong, then discards the tail.
+
+```python
+from storage_extras import ChecksumLog
+
+clog = ChecksumLog()
+for i in range(6):
+    clog.put(f"model-{i}", f"checkpoint-{i}")
+whole = bytes(clog.data)
+
+state, good, torn = ChecksumLog.recover(whole)
+print("intact log     :", len(state), "records, valid bytes", good, "of", len(whole), "| torn tail:", torn)
+
+cut = whole[:-5]                                  # the machine died 5 bytes before the end of the last record
+state, good, torn = ChecksumLog.recover(cut)
+print("torn write     :", len(state), "records, valid bytes", good, "of", len(cut), "| torn tail:", torn,
+      "| lost:", sorted(set(f"model-{i}" for i in range(6)) - set(state)))
+
+flipped = bytearray(whole)
+flipped[len(whole) // 2] ^= 1                     # bit rot inside the middle of the log
+state, good, torn = ChecksumLog.recover(bytes(flipped))
+print("one bit flipped:", len(state), "records before the damage, torn tail:", torn)
+```
+
+Expected output:
+
+```text
+intact log     : 6 records, valid bytes 186 of 186 | torn tail: False
+torn write     : 5 records, valid bytes 155 of 181 | torn tail: True | lost: ['model-5']
+one bit flipped: 3 records before the damage, torn tail: True
+```
+
+The cut record was never acknowledged to a client in a real system (the write was not durable until it was complete), so dropping it is correct. A flipped bit in the middle is caught as well, but the sketch then ignores every later record, even though they may be fine; real engines either repair from a replica or skip the bad record and carry on, depending on the guarantee they sell.
+
+### Step 8: a copy-on-write B-tree
+
+`insert_cow` never modifies a node. It builds copies of the nodes along the path from the root to the leaf (plus the new nodes created by a split) and returns a new root. The old root keeps describing the old tree.
+
+```python
+from storage_extras import EMPTY_TREE, cow_get, cow_height, cow_items, insert_cow
+
+root, versions, copied = EMPTY_TREE, [], []
+for i in range(40):
+    key = (i * 7) % 40                              # a scrambled order
+    root, n = insert_cow(root, key, f"v{i}", max_keys=4)
+    versions.append(root)
+    copied.append(n)
+
+print("height:", cow_height(root), "| keys:", len(cow_items(root)), "| nodes written per insert: min", min(copied),
+      "max", max(copied), f"avg {sum(copied) / len(copied):.2f}")
+old = versions[9]                                    # the snapshot after the 10th insert
+print("snapshot after 10 inserts has", len(cow_items(old)), "keys; the current tree has", len(cow_items(root)))
+print("key 5 now:", cow_get(root, 5), "| in the old snapshot:", cow_get(old, 5))
+root2, _ = insert_cow(root, 0, "changed")
+print("an update leaves the previous version intact:", cow_get(root, 0), "->", cow_get(root2, 0))
+print("items sorted:", [k for k, _ in cow_items(root)] == sorted(range(40)))
+```
+
+Expected output:
+
+```text
+height: 3 | keys: 40 | nodes written per insert: min 1 max 5 avg 2.92
+snapshot after 10 inserts has 10 keys; the current tree has 40
+key 5 now: v35 | in the old snapshot: None
+an update leaves the previous version intact: v0 -> changed
+items sorted: True
+```
+
+An insert writes only the pages on one root-to-leaf path (about the tree's height, plus a few more when a node splits) and shares every other page with the old version, so holding on to an old root is a cheap, consistent snapshot. The cost is that every update rewrites its whole path, and that something must eventually reclaim pages that no live root points to.
+
+### Step 9: compaction debt
+
+Every tick one 100-byte memtable is flushed as a new table. Compaction may rewrite only a fixed number of bytes per tick and merges four equal-sized tables into one. We watch the number of tables, which is also the number of places a read may have to look.
+
+```python
+from storage_extras import compaction_debt
+
+print(f"{'merge budget/tick':>18} " + " ".join(f"{'t=' + str(t):>6}" for t in (100, 200, 400, 800)))
+for budget in (100, 200, 400):
+    counts = compaction_debt(100, budget, 800)
+    print(f"{budget:>18} " + " ".join(f"{counts[t - 1]:>6}" for t in (100, 200, 400, 800)))
+```
+
+Expected output:
+
+```text
+ merge budget/tick  t=100  t=200  t=400  t=800
+               100     25     50    100    200
+               200      7     14     25     50
+               400      4      5      4      5
+```
+
+With a budget of 400 bytes per tick, four times the flush rate, the table count stays bounded (four or five at the ticks shown, never above 14 at any tick of this run): each byte is rewritten once per level, and the tree has about log₄(n) levels, so keeping up needs a budget a few times the write rate. At 100 or 200 bytes per tick the count grows in proportion to time: compaction debt that never gets repaid, with read cost growing with it.
+
+### Step 10: heap file, clustered and covering indexes, as query plans
+
+SQLite is enough to see where a query goes. Its ordinary table is itself a B-tree keyed by a hidden row id, and a secondary index maps the indexed column to that row id, so "index then table" is two tree lookups. A `WITHOUT ROWID` table stores the row inside the primary-key tree (clustered).
+
+```python
+import sqlite3
+
+def plan(conn, sql, params=()):
+    return [r[3] for r in conn.execute("EXPLAIN QUERY PLAN " + sql, params)]
+
+db2 = sqlite3.connect(":memory:")
+db2.executescript("""
+CREATE TABLE heapish   (id INTEGER PRIMARY KEY, last TEXT, first TEXT, age INT, bio TEXT);
+CREATE INDEX heapish_last ON heapish(last);
+CREATE TABLE clustered (last TEXT, first TEXT, age INT, bio TEXT, PRIMARY KEY (last, first)) WITHOUT ROWID;
+CREATE TABLE covered   (id INTEGER PRIMARY KEY, last TEXT, first TEXT, age INT, bio TEXT);
+CREATE INDEX covered_idx ON covered(last, age, first);
+CREATE TABLE concat    (id INTEGER PRIMARY KEY, last TEXT, first TEXT, age INT);
+CREATE INDEX concat_idx ON concat(last, first);
+""")
+print("secondary index, then fetch the row :", plan(db2, "SELECT bio FROM heapish WHERE last = ?", ("Ng",)))
+print("clustered: the row is in the index  :", plan(db2, "SELECT bio FROM clustered WHERE last = ?", ("Ng",)))
+print("covering: needed columns in index   :", plan(db2, "SELECT first, age FROM covered WHERE last = ?", ("Ng",)))
+print("not covered (bio is not in index)   :", plan(db2, "SELECT bio FROM covered WHERE last = ?", ("Ng",)))
+print()
+print("concatenated index (last, first):")
+for where, params in [("last = ? AND first = ?", ("Ng", "Lu")), ("last = ?", ("Ng",)), ("first = ?", ("Lu",))]:
+    print(f"  WHERE {where:<22}", plan(db2, "SELECT age FROM concat WHERE " + where, params))
+```
+
+Expected output (plan wording varies between SQLite versions):
+
+```text
+secondary index, then fetch the row : ['SEARCH heapish USING INDEX heapish_last (last=?)']
+clustered: the row is in the index  : ['SEARCH clustered USING PRIMARY KEY (last=?)']
+covering: needed columns in index   : ['SEARCH covered USING COVERING INDEX covered_idx (last=?)']
+not covered (bio is not in index)   : ['SEARCH covered USING INDEX covered_idx (last=?)']
+
+concatenated index (last, first):
+  WHERE last = ? AND first = ? ['SEARCH concat USING INDEX concat_idx (last=? AND first=?)']
+  WHERE last = ?               ['SEARCH concat USING INDEX concat_idx (last=?)']
+  WHERE first = ?              ['SCAN concat']
+```
+
+The first line is the heap-like case: `USING INDEX` means the engine finds row ids in the index and then looks each row up in the table. In the clustered table the search goes straight to the row. In the covering case the plan says `COVERING INDEX`: the answer is read from the index alone, and the same query asking for `bio` cannot do that. For the concatenated index, `first = ?` alone has no usable prefix, so the engine scans the table.
+
+### Step 11: Z-order keys for a bounding box
+
+Bucket 20,000 random (latitude, longitude) points to 10 bits per axis, interleave the bits into one integer, and keep the integers sorted. A box query scans the key range from the box's lower corner to its upper corner and filters.
+
+```python
+import numpy as np
+
+from storage_extras import box_query_z, bucket, z_decode, z_key
+
+bits = 10
+print("z_key((0b11, 0b00), 2 bits):", z_key((3, 0), 2), "| z_key((0b00, 0b11), 2 bits):", z_key((0, 3), 2),
+      "| round trip:", z_decode(z_key((613, 97), bits), 2, bits))
+
+rg = np.random.default_rng(0)
+lat, lon = rg.uniform(-90, 90, 20_000), rg.uniform(-180, 180, 20_000)
+points = [(bucket(a, -90, 90, bits), bucket(o, -180, 180, bits)) for a, o in zip(lat, lon)]
+zs = sorted(z_key(p, bits) for p in points)
+
+box_lo = (bucket(40, -90, 90, bits), bucket(0, -180, 180, bits))     # roughly central Europe
+box_hi = (bucket(50, -90, 90, bits), bucket(20, -180, 180, bits))
+matches, scanned = box_query_z(zs, box_lo, box_hi, bits)
+brute = [p for p in points if box_lo[0] <= p[0] <= box_hi[0] and box_lo[1] <= p[1] <= box_hi[1]]
+print("box matches:", len(matches), "| brute force:", len(brute), "| exact:", sorted(matches) == sorted(z_key(p, bits) for p in brute))
+print("keys scanned on the 1-D index:", scanned, "of", len(zs), f"({scanned / len(matches):.0f} scanned per match)")
+```
+
+Expected output:
+
+```text
+z_key((0b11, 0b00), 2 bits): 5 | z_key((0b00, 0b11), 2 bits): 10 | round trip: (613, 97)
+box matches: 66 | brute force: 66 | exact: True
+keys scanned on the 1-D index: 929 of 20000 (14 scanned per match)
+```
+
+The answer is exact because every key in the scanned range is decoded and checked. The waste is the part of the Z-curve that leaves the box and re-enters it: the range from the lower to the upper corner contains many keys outside the box. Real implementations skip ahead to the next key inside the box instead of scanning through (the "BIGMIN" trick), and R-trees avoid the problem by indexing rectangles directly.
+
+### Step 12: fuzzy search by walking a trie
+
+A **trie** stores words as paths of letters. While walking down it we carry one row of the edit-distance table for the path so far, and stop descending when the whole row exceeds the allowed distance. Compare with a brute-force pass over the word list, using the edit distance of chapter [1.9](../../01-cs-foundations/09-dynamic-programming/README.md) (the table algorithm, copied into `edit_distance_rows` so that this chapter runs on its own).
+
+```python
+import random
+
+from storage_extras import edit_distance_rows as edit_distance, fuzzy_search, trie_build, trie_count
+
+r = random.Random(0)
+words = sorted({"".join(r.choice("abcdef") for _ in range(r.randint(4, 8))) for _ in range(3000)})
+trie = trie_build(words)
+for query, k in [("abcdab", 1), ("fedcba", 1), ("badfe", 2)]:
+    found, visited = fuzzy_search(trie, query, k)
+    brute = {w: edit_distance(w, query) for w in words if edit_distance(w, query) <= k}
+    print(f"{query!r} within {k}: {len(found)} words, equals brute force: {found == brute}, "
+          f"trie nodes visited {visited} of {trie_count(trie)}")
+```
+
+Expected output:
+
+```text
+'abcdab' within 1: 2 words, equals brute force: True, trie nodes visited 379 of 7152
+'fedcba' within 1: 1 words, equals brute force: True, trie nodes visited 373 of 7152
+'badfe' within 2: 66 words, equals brute force: True, trie nodes visited 2140 of 7152
+```
+
+The trie answers each query by visiting only part of its nodes (about 5% for one edit, 30% for two), because most branches are abandoned after a few letters, whereas the brute-force version computes a full table for every word. The words share prefixes and the trie computes each shared prefix's row once.
+
 ## Use it
 
 SQLite stores tables and indexes as B-trees on 4 KB pages (by default) ([SQLite file format](#references)). We load the same key-value workload into it and compare answers and page counts with our B+tree. Then we compare column storage with row storage for the same table using Parquet, a columnar file format, through PyArrow.
@@ -404,6 +627,8 @@ Parquet stores each column separately, compresses it, and lets the reader fetch 
 - **Dropping a tombstone too early.** If the deletion marker is removed before the older value below it is gone, the old value reappears. Our compaction drops tombstones only when merging into the bottom of the tree.
 - **Expecting Bloom filters to help range scans or present keys.** They only prove absence of a single key.
 - **Choosing by slogan.** "LSM is faster at writes" depends on amplification, batch size, key order and cache; key order and batching change a B-tree's write cost several-fold (Step 4). Benchmark your workload.
+- **Putting a column second in a concatenated index and expecting it to help alone.** An index on (last, first) does not help `WHERE first = ?`; check the plan.
+- **Ignoring compaction debt.** A write rate that exceeds the merge rate does not fail loudly; reads simply get slower until someone notices the table count.
 - **Using a row store for wide scans.** A scan of one column in a 100-column row layout reads about 100 times as many bytes as needed. Analytics belongs in a column layout.
 
 ## Summary
@@ -413,6 +638,8 @@ Parquet stores each column separately, compresses it, and lets the reader fetch 
 - A B-tree keeps sorted keys in fixed pages updated in place; height is about log_b(n), so lookups read a few pages; small random writes rewrite whole pages unless batched.
 - Write, read and space amplification trade off: here the hash log wrote about 1.2 times the data after compaction, the LSM tree about 3.7 times, and the B-tree 1.4 to 112 times depending on how writes were batched.
 - Columns beat rows for analytics: scan only needed columns, compress runs of equal values, filter with bitmaps. Sort order decides how well RLE works.
+- Real logs checksum every record so a torn tail is detected and dropped; a copy-on-write B-tree writes one new path and keeps the old root as a snapshot; an LSM tree whose compaction cannot keep up accumulates tables and read cost without bound.
+- Beyond one key: a heap file keeps rows once and indexes point to them, a clustered index stores the row in the index, a covering index answers from the index alone; a concatenated index serves its prefixes only; Z-order keys let a sorted index serve a box query at the price of extra scanning; tries serve fuzzy search.
 - ML link: feature stores and event ingestion are write-heavy key-value workloads (LSM engines such as RocksDB), training data lives in column formats (Parquet), and the metadata catalogue behind a model registry is usually a B-tree database.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -420,6 +647,8 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 ## References
 
 - Kleppmann, M. (2017). *Designing Data-Intensive Applications*. O'Reilly. Chapter 3, "Storage and Retrieval".
+- Guttman, A. (1984). R-trees: a dynamic index structure for spatial searching. *Proceedings of ACM SIGMOD*, 47-57.
+- Morton, G. M. (1966). A computer oriented geodetic data base and a new technique in file sequencing. IBM technical report.
 - Bayer, R., McCreight, E. (1972). Organization and maintenance of large ordered indexes. *Acta Informatica*, 1(3), 173-189. https://doi.org/10.1007/BF00288683
 - O'Neil, P., Cheng, E., Gawlick, D., O'Neil, E. (1996). The log-structured merge-tree (LSM-tree). *Acta Informatica*, 33(4), 351-385. https://doi.org/10.1007/s002360050048
 - Chang, F., Dean, J., Ghemawat, S., et al. (2006). Bigtable: a distributed storage system for structured data. *7th USENIX Symposium on Operating Systems Design and Implementation (OSDI)*.

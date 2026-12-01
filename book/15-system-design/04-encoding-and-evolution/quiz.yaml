@@ -32,6 +32,18 @@ quiz:
     choices: ["Pickle files are always huge", "Pickle cannot encode integers", "Pickle is not deterministic", "Decoding can instantiate arbitrary classes"]
     answer: 3
     why: "Language-specific serialisation formats can reconstruct arbitrary objects, which is a remote code execution risk. They also tie the data to one language."
+  - q: "A server is upgraded before its clients. Which compatibility must its API provide?"
+    choices: ["Requests must be forward compatible and responses backward compatible", "Both requests and responses must be backward compatible", "Requests must be backward compatible and responses forward compatible", "Neither, because clients can be forced to upgrade"]
+    answer: 2
+    why: "The new server reads requests written by old clients (backward) and writes responses that old clients must still read, ignoring fields they do not know (forward). Clients you do not control, such as mobile apps, cannot be forced to upgrade in step."
+  - q: "A client times out on a payment RPC and calls again. What is the risk, and what is the usual remedy?"
+    choices: ["The first call may have succeeded, so the payment may happen twice; use an idempotency key", "The second call always fails, so the payment never happens; use a longer timeout", "The server crashes, so retry must be disabled", "The encoded request is too large; compress it"]
+    answer: 0
+    why: "A timeout does not say whether the server acted. A retry is safe only if the operation is idempotent or the server recognises the request id and returns the first result."
+  - q: "In an actor system, a v1 actor re-sends a record it received from a v2 producer after changing one field. What keeps the v2-only field intact?"
+    choices: ["Actors share memory, so the field is never lost", "Decoding with the writer's schema and copying every field it did not change", "Rebuilding the message from the actor's own schema", "Dropping the message and waiting for a retry"]
+    answer: 1
+    why: "Rebuilding from the old schema silently drops fields the actor does not know, and a later reader falls back to a default. Decoding with the writer's schema and changing only known fields preserves the rest. Actors share no memory."
 cards:
   - front: "Backward vs forward compatibility"
     back: "Backward: new code reads old data. Forward: old code reads new data (it must ignore what it does not understand)."
@@ -49,3 +61,9 @@ cards:
     back: "A service mapping schema ids to schemas. Messages carry the id so readers can find the writer's schema; it can reject incompatible new schemas."
   - front: "Why JSON ids above 2^53 are risky"
     back: "Many parsers read JSON numbers as 64-bit doubles, which cannot represent every integer above 2^53. Send big ids as strings."
+  - front: "Server upgraded first: which compatibility?"
+    back: "Backward compatible requests (the server reads old clients) and forward compatible responses (old clients read the new server)."
+  - front: "Why an RPC is not a local call"
+    back: "It can be lost, delayed or time out without telling you if it ran; retries may repeat it; latency varies; arguments must be encoded; client and server may differ in language."
+  - front: "Actor model"
+    back: "Private state plus a mailbox, one message at a time, no shared memory; actors communicate only by asynchronous messages."

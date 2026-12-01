@@ -93,3 +93,15 @@ def lsm_tradeoff(fanouts: list[int], keys: list[str], values: list[str], probe: 
             lsm.get(k)
         rows.append((f, lsm.stats.write_amplification, lsm.stats.block_reads / len(probe)))
     return rows
+
+
+# Exercise 6 (written part). In three dimensions the key interleaves three coordinates. The box
+# between the lower and the upper corner still contains every point of the box, but it also contains
+# a larger share of points outside it than in two dimensions, so the scanned-to-matching ratio is worse.
+def box_query_3d(points: list[tuple[int, int, int]], lo: tuple[int, int, int], hi: tuple[int, int, int],
+                 bits: int) -> tuple[list[tuple[int, int, int]], int]:
+    """Z-order box query in three dimensions. Returns (matching points, keys scanned)."""
+    from storage_extras import box_query_z, z_decode, z_key
+    keys = sorted(z_key(p, bits) for p in points)
+    found, scanned = box_query_z(keys, lo, hi, bits)
+    return sorted(z_decode(z, 3, bits) for z in found), scanned

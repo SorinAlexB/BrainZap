@@ -32,6 +32,18 @@ quiz:
     choices: ["Equal values become adjacent", "Sorting reduces the number of distinct values", "It converts values to bits", "It builds a Bloom filter"]
     answer: 0
     why: "The distinct values are the same, but sorted order groups them into a few runs. In random order the runs are short and RLE saves almost nothing."
+  - q: "A log record is half written when the machine loses power. Which design lets recovery detect it safely?"
+    choices: ["A checksum in each record, with replay stopping at the first record that fails it", "A larger segment size", "An in-memory hash index that is never rebuilt", "Compacting the log before every write"]
+    answer: 0
+    why: "The torn tail is shorter than its header says or fails its checksum, so replay can stop there and drop it. Segment size and compaction do not tell you whether a record is complete, and an index kept only in memory is lost in the crash."
+  - q: "A table has an index on (last_name, first_name). Which query can the index NOT narrow down?"
+    choices: ["WHERE last_name = 'Ng'", "WHERE last_name = 'Ng' AND first_name = 'Lu'", "WHERE first_name = 'Lu'", "WHERE last_name = 'Ng' AND first_name > 'L'"]
+    answer: 2
+    why: "The index is sorted by last name first, so rows with the same first name are scattered through it. Only a leading prefix of the columns, optionally with a range on the next one, gives a contiguous slice."
+  - q: "An LSM engine receives writes faster than its compaction can merge them. What happens over time?"
+    choices: ["Reads get faster, since there is more data in memory", "Tombstones are dropped too early", "The tables pile up, reads check more of them, and the disk can fill", "The Bloom filters stop working"]
+    answer: 2
+    why: "Unmerged tables accumulate, and each read has to consult more of them. Many engines do not throttle writers by default, so the table count is a number to monitor. Bloom filters still work, but they only skip tables that cannot hold the key."
 cards:
   - front: "Write amplification"
     back: "Bytes actually written to storage divided by the bytes the application wrote. Raised by compaction, page rewrites and logs."
@@ -49,3 +61,11 @@ cards:
     back: "Pages are overwritten in place, so a crash during a split can leave the tree inconsistent; the log lets the tree be repaired."
   - front: "Column storage"
     back: "Each column stored in its own file: scans read only needed columns, similar values compress well (run-length encoding, bitmaps). Row writes are slower."
+  - front: "Torn write"
+    back: "A record cut short by a crash; a per-record checksum lets recovery detect it and discard the tail."
+  - front: "Copy-on-write B-tree"
+    back: "Never overwrite a page: copy the path from the root to the changed leaf into new pages; the old root is a free consistent snapshot."
+  - front: "Z-order (Morton) key"
+    back: "Interleave the bits of several coordinates into one integer so a sorted 1-D index can serve box queries, with some extra scanning."
+  - front: "Covering index"
+    back: "A secondary index that includes all columns a query needs, so the table is never read."

@@ -209,3 +209,64 @@ def test_failed_write_visibility():
     assert failed_write_visibility(5, 3, 3, 2) == pytest.approx(1 - math.comb(3, 3) / math.comb(5, 3))
     with pytest.raises(ValueError):
         failed_write_visibility(3, 2, 2, 2)
+
+
+# ---------- CRDTs
+def test_gcounter_and_pncounter_values():
+    from crdt_sim import GCounter, PNCounter
+    a, b = GCounter(), GCounter()
+    a.inc("A", 3); b.inc("B", 4); a.inc("A", 2)
+    assert a.merge(b).value == 9 and a.merge(b).merge(b).value == 9 and a.merge(b) == b.merge(a)
+    with pytest.raises(ValueError):
+        a.inc("A", -1)
+    p, q = PNCounter(), PNCounter()
+    p.add("A", 5); p.add("A", -2); q.add("B", -4); q.add("B", 1)
+    assert p.value == 3 and q.value == -3 and p.merge(q).value == 0
+
+
+@pytest.mark.parametrize("kind", ["gcounter", "pncounter", "orset", "lwwset"])
+def test_merge_laws_and_convergence_on_random_runs(kind):
+    from crdt_sim import check_laws
+    r = check_laws(kind, 120, seed=3)
+    assert r == {"commutative": 120, "associative": 120, "idempotent": 120, "converges": 120}
+
+
+def test_gcounter_value_equals_total_increments_after_full_gossip():
+    import random
+    from crdt_sim import GCounter, merge_all
+    rnd = random.Random(0)
+    reps = {n: GCounter() for n in "ABC"}
+    total = 0
+    for _ in range(100):
+        n = rnd.choice("ABC"); k = rnd.randint(1, 4)
+        reps[n].inc(n, k); total += k
+    merged = merge_all(list(reps.values()), rnd)
+    assert merged.value == total
+
+
+def test_orset_keeps_concurrent_add_but_lww_set_loses_it():
+    from crdt_sim import LWWSet, ORSet
+    a = ORSet(); a.add("A", "x")
+    b = ORSet().merge(a)
+    a.remove("x")
+    b.add("B", "x")
+    assert a.merge(b).elements == {"x"} == b.merge(a).elements
+    a2 = ORSet(); a2.add("A", "x"); a2.remove("x")                     # a plain remove of an observed add
+    assert a2.elements == set() and a2.merge(a2).elements == set()
+    la = LWWSet(); la.add("x", 1.0)
+    lb = LWWSet().merge(la)
+    la.remove("x", 4.0)
+    lb.add("x", 3.0)
+    assert la.merge(lb).elements == set()                              # remover's clock is ahead: the add is lost
+    lb2 = LWWSet().merge(la); lb2.add("x", 5.0)
+    assert la.merge(lb2).elements == {"x"}                             # but with a bigger timestamp it wins
+
+
+def test_lww_register_ties_break_by_replica_and_skew_loses_later_write():
+    from crdt_sim import LWWRegister
+    from replication_solutions import lww_register_loses
+    a, b = LWWRegister(), LWWRegister()
+    a.set("blue", 5.0, "A"); b.set("green", 5.0, "B")
+    assert a.merge(b).value == b.merge(a).value == "green"
+    assert lww_register_loses(10.0, 11.0) == ("new", True)
+    assert lww_register_loses(10.0, 9.5) == ("old", False)

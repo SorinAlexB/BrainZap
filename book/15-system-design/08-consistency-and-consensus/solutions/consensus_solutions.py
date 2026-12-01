@@ -28,6 +28,7 @@ from __future__ import annotations
 import itertools
 
 from linearizability_check import Op, check
+from coordination_sim import CoordinationService, LeaderElection
 from raft_sim import Cluster
 from two_phase_commit import CRASH_POINTS, cooperative_termination, run_two_phase_commit
 
@@ -109,3 +110,26 @@ def minority_entry_vanishes(seed: int) -> bool:
     c.heal()
     c.run(100)
     return all("B" not in [e[1] for e in node.log] for node in c.nodes) and not c.violations
+
+
+# Exercise 6 (written part). Each candidate watches only its predecessor, so when the leader's node
+# disappears exactly one candidate (the next in line) is woken. If all candidates watched the leader's
+# node, every one of n would wake up and re-read the children: the "herd effect", n reads instead of 1.
+def wakeups_on_leader_death(n_candidates: int) -> int:
+    """Number of candidates whose watch fires when the leader's session expires."""
+    woken = []
+
+    class Counting(LeaderElection):
+        def _check(self, *args):
+            if args:
+                woken.append(self.name)
+            super()._check(*args)
+
+    svc = CoordinationService(session_timeout=10)
+    sessions = [svc.open_session(0) for _ in range(n_candidates)]
+    for i, s in enumerate(sessions):
+        Counting(svc, s, f"node-{i}")
+    for s in sessions[1:]:
+        svc.heartbeat(s, 8)
+    svc.tick(12)                      # only the leader's session is stale
+    return len(woken)
