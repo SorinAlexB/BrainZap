@@ -53,6 +53,19 @@ quiz:
     choices: ["Each device approximates the softmax, and the errors average out", "Every device first receives the full score matrix from a coordinator", "Partial results carry a running maximum, sum and output, and are merged by rescaling to the larger maximum", "The softmax is replaced by a sum that needs no normalisation"]
     answer: 2
     why: "Online softmax keeps enough per-row state, the maximum, the exponential sum and the unnormalised output, to combine two partial results exactly, so the order of arrival does not change the answer."
+  - q: "Asynchronous SGD applies gradients computed on weights tau updates old. What is the main consequence for the learning rate?"
+    choices: ["It can be raised, because stale gradients are smaller", "The largest stable rate shrinks as tau grows", "It no longer matters, because the server averages the updates", "It must equal the number of workers"]
+    answer: 1
+    why: "A delayed gradient points where the weights were, not where they are. For a quadratic the stability limit is 2 sin(pi / (2(2 tau + 1))) divided by the curvature, which falls quickly with tau."
+  - q: "You multiply the batch size by 4 and also multiply the learning rate by 4 (the linear scaling rule). When does the rule stop working?"
+    choices: ["Never, it is exact for every model", "When the batch is so large that there are very few steps per epoch and the scaled rate is unstable for the network", "Only when warmup is turned on", "Only on a single device"]
+    answer: 1
+    why: "The rule assumes k small steps would have followed about the same direction. At very large batches progress per epoch is limited by the number of updates, and the scaled rate can exceed what the network tolerates."
+  - q: "A training loop spends 54% of its wall-clock time waiting for the next batch. Which change is most likely to help?"
+    choices: ["A larger accelerator", "Loader workers and a prefetch queue so loading overlaps the accelerator step", "A smaller model", "A lower learning rate"]
+    answer: 1
+    why: "The accelerator is idle while the loop loads. Overlapping loading with the step hides it; caching decoded items removes it after the first epoch. A bigger accelerator would only wait more."
+
 cards:
   - front: "Why gradient averaging equals large-batch SGD"
     back: "The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average."
@@ -74,3 +87,9 @@ cards:
     back: "Replicas: capacity grows linearly, queueing falls, but one request keeps the full service time. Tensor parallelism: one request gets faster until communication outweighs the saving."
   - front: "Ring attention in one line"
     back: "Split queries and keys/values across devices, pass KV chunks around a ring, merge partial (max, sum, output) states with online softmax; equals full attention exactly and never builds the n x n matrix on one device."
+  - front: "Stale gradient"
+    back: "A gradient computed on weights tau updates old, as in asynchronous SGD; it forces a smaller learning rate as tau grows."
+  - front: "Linear scaling rule"
+    back: "When the batch is multiplied by k, multiply the learning rate by k (with warmup for large networks); it fails at very large batches."
+  - front: "Data-wait fraction"
+    back: "The share of wall-clock time a training loop spends waiting for the next batch; hide it with workers, prefetching and caching."

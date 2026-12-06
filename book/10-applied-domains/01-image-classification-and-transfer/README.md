@@ -50,6 +50,8 @@ In this chapter we cannot download ImageNet weights (everything runs offline), s
 
 **When it fails.** Transfer helps when the source and target share low-level structure (natural photos to other natural photos). The further apart they are (photos to X-rays, photos to spectrograms), the more of the backbone has to change, and the closer fine-tuning comes to training from scratch.
 
+**Why transfer is mostly an image and text practice.** Pretraining pays off when many tasks share the same kind of input with the same meaning: every photograph is a grid of pixels in which edges and textures mean the same thing, and every sentence is made of words with shared meanings. Tables are different. One table has columns for loan amounts, another for sensor readings, and a column's name, units and meaning change from dataset to dataset, so there is no common input to pretrain on and no shared "low-level structure" to reuse; each task also has its own target. That is why a table is usually modelled from scratch (see [6.12](../../06-classical-ml/12-gradient-boosting/README.md)). The exception is self-supervised pretraining on large collections of tables, which learns from the tables themselves without labels; it exists, but it is much less settled than image and text pretraining, and tuned tree ensembles remain a strong default.
+
 ## Build it
 
 The functions live in [`src/transfer_cnn.py`](src/transfer_cnn.py).

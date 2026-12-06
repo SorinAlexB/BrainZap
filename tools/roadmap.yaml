@@ -270,6 +270,9 @@ parts:
       - [17-distributed-systems-faults-and-clocks, "Faults, networks and clocks in distributed systems", D]
       - [18-analytics-storage-and-data-warehouses, "Data warehouses, star schemas and data cubes", D]
       - [19-dataflow-and-correctness, "Dataflow systems and end-to-end correctness", D]
+      - [20-ml-design-patterns-problem-representation, "ML design patterns: problem representation", C]
+      - [21-ml-design-patterns-training-and-reproducibility, "ML design patterns: training and reproducibility", D]
+      - [22-ml-design-patterns-resilient-serving, "ML design patterns: resilient serving", D]
   - id: "16-safety-ethics-law"
     title: "Safety, ethics, and law"
     chapters:

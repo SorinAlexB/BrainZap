@@ -1,6 +1,6 @@
 # 14.4 GPU programming basics: CUDA and Triton concepts
 
-> Track: **Deep** · Time: ~80 min · Prerequisites: [1.7 Floating point and numerical precision](../../01-cs-foundations/07-floating-point/README.md), [8.5 PyTorch essentials](../../08-deep-learning-core/05-pytorch-essentials/README.md), [14.1 Reproducibility](../01-reproducibility/README.md)
+> Track: **Deep** · Time: ~95 min · Prerequisites: [1.7 Floating point and numerical precision](../../01-cs-foundations/07-floating-point/README.md), [8.5 PyTorch essentials](../../08-deep-learning-core/05-pytorch-essentials/README.md), [14.1 Reproducibility](../01-reproducibility/README.md)
 >
 > You will be able to: explain the CUDA execution and memory model, decide from FLOPs and bytes whether an operation is memory-bound or compute-bound with the roofline model, estimate what kernel fusion and tiling save, and show on a CPU how float16 and bfloat16 round, accumulate and underflow, and how loss scaling and fp32 master weights repair that.
 
@@ -595,6 +595,45 @@ Energy follows the same arithmetic. A 400 W device that produces 100 tokens per 
 
 **Accelerators.** GPUs are the general choice, with tensor cores for matrix products. Google's TPUs are matrix-multiply arrays wired into large pods with a fast interconnect, and other vendors build chips for training or for inference. Inference chips lean on what decoding needs: a large and fast memory (bandwidth sets the tokens per second), low-precision arithmetic (FP8, int8 or lower), and low power per token rather than peak FLOP/s. The roofline of Step 1 is how to compare any of them: read off the peak FLOP/s and the bandwidth, find the ridge point, and see which side your workload sits on.
 
+### Step 12: matrix ASICs, a systolic array by simulation
+
+A GPU is a general parallel processor that happens to be good at matrix multiplication. An **ASIC** (application-specific integrated circuit) built for matrix multiplication gives up the generality for efficiency. The best-known design is the **systolic array**: a grid of tiny multiply-accumulate cells, each connected only to its neighbours. Numbers are pumped in at the left and top edges and pass from cell to cell, and every cell does one multiply-add per clock cycle on whatever pair is passing through. There is no instruction fetch, no cache and no register file to feed: a value fetched from memory once is reused by a whole row or column of cells as it moves across. That is where the saving per operation comes from, and it is the reason Google's TPU and the tensor cores in recent GPUs are built around small fixed matrix units (stated from general knowledge of those designs; this book does not benchmark them).
+
+The simulator in [`src/systolic.py`](src/systolic.py) models an n × n **output-stationary** array: each cell keeps one element of the result C and adds to it every cycle. Rows of A enter from the left, each delayed by one more cycle than the row above; columns of B enter from the top, delayed the same way, so that cell (i, j) meets the k-th pair of numbers at cycle i + j + k. The last cell, (n − 1, n − 1), meets its last pair at cycle 3n − 3, so one tile takes 3n − 2 cycles.
+
+```python
+import numpy as np
+from systolic import systolic_matmul, tiled_cycles
+
+rng_s = np.random.default_rng(0)
+print(f"{'n':>3} {'matches A @ B':>14} {'cycles':>7} {'3n-2':>5} {'MACs':>6} {'n^3':>6} {'cells busy on average':>22}")
+for n in [2, 4, 8, 16]:
+    A_s, B_s = rng_s.normal(size=(n, n)), rng_s.normal(size=(n, n))
+    C_s, cycles, macs, busy = systolic_matmul(A_s, B_s)
+    print(f"{n:>3} {str(bool(np.allclose(C_s, A_s @ B_s))):>14} {cycles:>7} {3 * n - 2:>5} {macs:>6} {n ** 3:>6} {np.mean(busy) / n ** 2:>22.3f}")
+print("cells busy in each cycle for n = 4:", systolic_matmul(rng_s.normal(size=(4, 4)), rng_s.normal(size=(4, 4)))[3])
+cyc = tiled_cycles(64, 64, 64, 8)
+print(f"64x64 @ 64x64 on an 8x8 array, tiles one after another: {cyc} cycles, {64 ** 3 / (cyc * 64):.3f} of the cells' capacity used")
+print(f"the same product with the pipeline kept full (no fill and drain between tiles): about {64 ** 3 // 64} cycles")
+```
+
+Expected output:
+
+```text
+  n  matches A @ B  cycles  3n-2   MACs    n^3  cells busy on average
+  2           True       4     4      8      8                  0.500
+  4           True      10    10     64     64                  0.400
+  8           True      22    22    512    512                  0.364
+ 16           True      46    46   4096   4096                  0.348
+cells busy in each cycle for n = 4: [1, 3, 6, 10, 12, 12, 10, 6, 3, 1]
+64x64 @ 64x64 on an 8x8 array, tiles one after another: 11264 cycles, 0.364 of the cells' capacity used
+the same product with the pipeline kept full (no fill and drain between tiles): about 4096 cycles
+```
+
+Every size matches `A @ B`, the cycle count is exactly 3n − 2, and the multiply-accumulate count is exactly n³: the array does no extra arithmetic. But only a third of the cells are busy on average (0.348 at n = 16, tending to 1/3 as n grows), because the grid fills like a wave from one corner and drains at the other; in the middle, at the peak, a 4 × 4 array has 12 of its 16 cells working. Running tiles one after another repeats the fill and drain every time (11,264 cycles for the 64 × 64 product), while a real design feeds the next tile in behind the last so the pipeline stays full (about 4,096 cycles, the n³ / cells bound).
+
+**Why fixed-function units win, and what they give up.** The arithmetic per watt is better because each value fetched from memory is used by a whole row or column of cells and nothing is spent on decoding instructions or scheduling threads; the data path is the computation. The cost is flexibility: the array is fast at one pattern (dense matrix multiplication of the sizes it was built for), poor at anything irregular (sparse lookups, branching, small matrices that leave most cells idle), and a new kind of layer may need a new design. Models that are mostly large dense matrix multiplications, which is nearly every Transformer, fit well; this is why accelerators pair a matrix unit with a more general processor for everything else.
+
 ## Use it
 
 PyTorch implements all of this. `torch.autocast` runs matmul-like operations in 16 bits and keeps numerically sensitive ones in float32, and `torch.amp.GradScaler` is the dynamic loss scaler. Both also work on CPU with bfloat16, so we can check our scaler against the real one and train a small model both ways:
@@ -690,6 +729,7 @@ To see real kernel behaviour, profile with `torch.profiler` and compare the time
 - Treat hardware numbers as datasheet values with a date, and treat the roofline as a bound, not a forecast.
 - TF32 keeps float32's range with 10 fraction bits (the matmul error of float16); FP8 E4M3 (max 448, range about five decades) and E5M2 (max 57,344) need per-tensor scaling, and a bit-masking emulation matches PyTorch's own conversions.
 - MFU (FLOPs needed over peak) is the training metric and MBU (bytes read per second over peak bandwidth) the decoding metric; a 7B fp16 model at 100 tokens/s on a 2 TB/s device has MBU 0.7 and MFU 0.0045, and busy-time utilisation can read 100 percent for both. Energy per token is power divided by token rate.
+- A matrix ASIC such as a systolic array computes C = A @ B with a grid of multiply-accumulate cells that only talk to neighbours: n² cells finish an n × n tile in 3n − 2 cycles with exactly n³ multiply-accumulates, and fixed-function hardware trades flexibility for throughput per watt.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -704,3 +744,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - NVIDIA. CUDA C++ Programming Guide (programming model and memory hierarchy chapters). https://docs.nvidia.com/cuda/cuda-c-programming-guide/
 - NVIDIA. A100 Tensor Core GPU datasheet (peak throughput and memory bandwidth figures used above); H200 Tensor Core GPU datasheet (141 GB, 4.8 TB/s); DGX B200 / Blackwell datasheet (about 8 TB/s per GPU). Figures as of 2025.
 - Huyen, C. (2025). *AI Engineering*, O'Reilly (inference bottlenecks: compute-bound versus memory-bandwidth-bound).
+- Kung, H. T. (1982). Why systolic architectures? *Computer*, 15(1), 37–46.
+- Jouppi, N. P., et al. (2017). In-datacenter performance analysis of a tensor processing unit. *ISCA 2017*, 1–12.

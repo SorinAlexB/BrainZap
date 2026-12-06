@@ -48,6 +48,19 @@ quiz:
     choices: ["Order never matters, since both labels see the same inputs", "It matters only for tree models", "It matters: the chain helps only where a later label depends on an earlier one, so the wrong order can remove the benefit", "It matters only at training time, because test predictions ignore the chain"]
     answer: 2
     why: "Each link receives the earlier labels (true ones when training, predicted ones at test time). If B depends on A, putting A first lets B use it; the reverse order gives A no useful information from B. Order is therefore a hyperparameter."
+  - q: "A team builds a gradient-boosted model and, as its benchmark, fits a linear regression on the same features. Why is this a weak benchmark?"
+    choices: ["A linear model cannot be fitted to tabular data", "It shares the model's data and feature choices and cannot be explained in one sentence", "Linear models always score higher than boosted trees", "It needs a test set while the heuristic does not"]
+    answer: 1
+    why: "A benchmark should be independent of the model's machinery and simple enough to state in a sentence, such as the training median or a rate per unit. A fitted linear model has neither property."
+  - q: "On a skewed target, a lookup table of group means has a higher MAE than the overall median. What is the most likely reason?"
+    choices: ["The groups carry no information about the target in this data, and a mean is a worse absolute-error guess than a median for a skewed target", "A lookup table always overfits", "MAE can only be computed for medians", "The groups were sorted before the split"]
+    answer: 0
+    why: "The median minimizes absolute error; the mean minimizes squared error. When the groups explain little, replacing the median by group means can cost more than the grouping gains."
+  - q: "Overall, a model beats its benchmark. What further check does the chapter recommend?"
+    choices: ["Refit the benchmark until it loses", "Compare model and benchmark within each stratum, looking for a slice where the model is worse", "Report only the best stratum", "Stop, because an overall win is sufficient"]
+    answer: 1
+    why: "Averages hide weak slices. A per-stratum table, with counts, shows where the model needs work or where the simple rule should stay in charge."
+
 cards:
   - front: "Precision"
     back: "TP/(TP+FP): the fraction of flagged cases that are real."
@@ -67,3 +80,7 @@ cards:
     back: "Bin predictions by predicted probability and compare each bin's mean prediction with its observed fraction of positives."
   - front: "Lift and uplift"
     back: "Lift = positive rate in a score slice / overall rate. Uplift = treated rate minus control rate in a slice (needs randomised treatment) and measures the change caused by the contact."
+  - front: "Heuristic benchmark"
+    back: "A one-sentence rule built from training data only (median, rate per unit, base rate, persistence); the model must beat it, and it must not itself be a fitted model."
+  - front: "Per-stratum comparison"
+    back: "Score model and benchmark in each slice that matters, with counts; a ratio of model error to benchmark error above 1 marks a slice where the model is worse."

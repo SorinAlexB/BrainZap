@@ -90,3 +90,13 @@ def group_shapley(predict, x: np.ndarray, background: np.ndarray,
             cols = [c for i in s for c in groups[i]]
             v[frozenset(s)] = coalition_value(predict, x, background, cols)
     return shapley_from_values(v, g)
+
+
+def ig_numeric(f_grad, x, baseline, steps=100):
+    """Exercise 6: midpoint Riemann sum of the gradient along the path, times (x - baseline)."""
+    import numpy as np
+
+    x, baseline = np.asarray(x, dtype=float), np.asarray(baseline, dtype=float)
+    alphas = (np.arange(steps) + 0.5) / steps
+    grads = np.array([f_grad(baseline + a * (x - baseline)) for a in alphas])
+    return (x - baseline) * grads.mean(axis=0)

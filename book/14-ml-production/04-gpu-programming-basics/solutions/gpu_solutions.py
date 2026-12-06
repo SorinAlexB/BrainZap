@@ -93,3 +93,8 @@ def loss_scale_window(g_min: float, g_max: float, dtype: str = "fp16") -> tuple[
 # g_max = 1.0, loss_scale_window(1e-7, 1.0) = (0, 15): any S from 2**0 to 2**15 keeps
 # everything finite and nonzero. In practice choose S well above the lower end, because a
 # value just above the smallest subnormal has almost no precision left.
+
+
+def array_utilisation(n: int) -> float:
+    """Exercise 6: n^3 useful multiply-accumulates out of n^2 cells * (3n - 2) cycles; tends to 1/3."""
+    return n ** 3 / (n ** 2 * (3 * n - 2))

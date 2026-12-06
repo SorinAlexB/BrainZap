@@ -1,8 +1,8 @@
 # 6.20 Interpretability: feature importance and SHAP
 
-> Track: **Core** · Time: ~80 min · Prerequisites: [6.11 Bagging and random forests](../11-random-forests/README.md), [6.7 Cross-validation and tuning](../07-cross-validation-and-tuning/README.md), [6.3 Bias, variance, and overfitting](../03-bias-variance-and-overfitting/README.md)
+> Track: **Core** · Time: ~100 min · Prerequisites: [6.11 Bagging and random forests](../11-random-forests/README.md), [6.7 Cross-validation and tuning](../07-cross-validation-and-tuning/README.md), [6.3 Bias, variance, and overfitting](../03-bias-variance-and-overfitting/README.md). Helpful for Steps 7 and 8: [8.5 PyTorch essentials](../../08-deep-learning-core/05-pytorch-essentials/README.md)
 >
-> You will be able to: compute permutation importance, partial dependence and ICE curves for any model, compute exact Shapley values of a prediction and check them against a brute-force average over orderings, and say what each of these tools can and cannot tell you.
+> You will be able to: compute permutation importance, partial dependence and ICE curves for any model, compute exact Shapley values of a prediction and check them against a brute-force average over orderings, compute integrated gradients for a small network and check completeness, see how the baseline changes the answer, find a counterfactual that respects bounds and immutable features, list nearest training examples in a hidden layer, and say what each of these tools can and cannot tell you.
 
 **Origin.** Breiman (2001) introduced permutation importance for random forests, and Fisher, Rudin and Dominici (2019) generalized it to any model ("model reliance"). Friedman (2001) introduced partial dependence plots; Goldstein et al. (2015) added individual conditional expectation (ICE) curves. The Shapley value comes from cooperative game theory (Shapley, 1953). Štrumbelj and Kononenko (2014) used it to explain predictions, and Lundberg and Lee (2017) unified it with other attribution methods under the name SHAP ([references](#references)).
 
@@ -358,6 +358,147 @@ orderings   mean over 5 seeds of max |phi_sampled - phi_exact|
 
 The error falls roughly like 1/√n: a hundred times more orderings for ten times less error. Sampling is what makes Shapley values usable at d = 50, where 2^50 coalitions is out of reach.
 
+### Step 7: attributions for networks, baselines and integrated gradients
+
+Shapley values ask "what would the prediction be with this feature missing?", which needs a rule for *missing*. For a network on pixels, the usual answer is a **baseline** input that stands for "no information", and the attribution then explains the difference between the prediction at the input and the prediction at the baseline. **Integrated gradients** (IG) do this with calculus: walk in a straight line from the baseline `b` to the input `x`, and add up the gradient of the output along the way,
+
+`IG_i(x) = (x_i − b_i) × average over t in [0, 1] of ∂f(b + t(x − b)) / ∂x_i`.
+
+The average is computed as a sum over `steps` points (a midpoint Riemann sum). The fundamental theorem of calculus gives a built-in check, **completeness**: the attributions add up to `f(x) − f(b)`, exactly in the limit of many steps. Plain gradient × input has no such guarantee, because the gradient at `x` alone says how the output changes in a tiny neighbourhood of `x`, not along the whole path. The code is in [`src/interpret_networks.py`](src/interpret_networks.py); the model is a 64-32-10 network with tanh units on the 8×8 digits, and the explained quantity is the logit of one class.
+
+```python
+import numpy as np, torch
+torch.set_num_threads(1)
+from interpret_networks import (blur_image, completeness_gap, grad_times_input, integrated_gradients, load_digit_arrays,
+                                logit, train_digit_mlp)
+
+Xtr_d, ytr_d, Xte_d, yte_d = load_digit_arrays()
+net_d = train_digit_mlp(Xtr_d, ytr_d)
+with torch.no_grad():
+    print(f"test accuracy {float((net_d(torch.tensor(Xte_d)).argmax(1).numpy() == yte_d).mean()):.3f}")
+x_d, t_d = Xte_d[0], int(yte_d[0])
+black = np.zeros(64, dtype=np.float32)
+print("steps   |sum of attributions - (f(x) - f(baseline))|")
+for steps in [1, 5, 10, 25, 50, 100, 200]:
+    print(f"{steps:>5}   {completeness_gap(net_d, x_d, black, t_d, steps):.1e}")
+ig = integrated_gradients(net_d, x_d, black, t_d, steps=200)
+gi = grad_times_input(net_d, x_d, t_d)
+print(f"f(x) - f(baseline) = {logit(net_d, x_d, t_d) - logit(net_d, black, t_d):.3f}; IG sums to {ig.sum():.3f}; gradient x input sums to {gi.sum():.3f}")
+```
+
+Expected output:
+
+```text
+test accuracy 0.984
+steps   |sum of attributions - (f(x) - f(baseline))|
+    1   2.9e-01
+    5   1.8e-02
+   10   4.4e-03
+   25   7.0e-04
+   50   1.8e-04
+  100   4.2e-05
+  200   1.0e-05
+f(x) - f(baseline) = 9.904; IG sums to 9.904; gradient x input sums to 5.027
+```
+
+With one step IG is just gradient × (x − b) at the midpoint and misses by 0.29 logits; the miss shrinks about a hundredfold for every tenfold increase in steps (the midpoint rule's error falls with the square of the step size), reaching 4e-3 at 10 steps and 1e-5 at 200. At 200 steps the attributions sum to 9.904, which is f(x) − f(baseline) to three decimals. Gradient × input sums to 5.03, about half: it looked only at the slope at the image itself and missed how the output changed along the rest of the path.
+
+**The baseline is a choice, and it changes the answer.** Black (all zeros) means "no ink". White means "all ink". A blurred copy of the image says "this image without its detail". The training mean says "an average digit". Each is a different question, and the attributions answer it.
+
+```python
+baselines = {"black": black, "white": np.ones(64, dtype=np.float32), "blurred x": blur_image(x_d).astype(np.float32), "training mean": Xtr_d.mean(0)}
+print(f"explaining the logit of class {t_d}")
+print(f"{'baseline':<14}{'f(baseline)':>12}{'sum of IG':>10}   attribution by pixel row (rows 0-7)")
+for name, b in baselines.items():
+    a = integrated_gradients(net_d, x_d, b, t_d, steps=200).reshape(8, 8)
+    print(f"{name:<14}{logit(net_d, b, t_d):>12.2f}{a.sum():>10.2f}   {[round(float(v), 1) for v in a.sum(axis=1)]}")
+```
+
+Expected output:
+
+```text
+explaining the logit of class 8
+baseline       f(baseline) sum of IG   attribution by pixel row (rows 0-7)
+black                -0.10      9.90   [-1.3, 0.2, 5.0, 3.9, 3.2, 2.2, -2.8, -0.6]
+white                -5.59     15.39   [3.1, -5.1, -2.0, 5.9, 4.8, 2.1, 0.8, 5.7]
+blurred x             2.74      7.06   [0.9, -0.1, 1.2, 2.4, 2.4, -0.6, -0.1, 1.0]
+training mean         4.99      4.81   [-0.3, -0.2, 1.7, 2.1, 3.0, -0.3, -1.4, 0.3]
+```
+
+All four rows explain the same image and the same class, and the totals differ because what is being explained differs. The network scores class 8 at −5.6 on the white image but +5.0 on the average digit, so there is 15.4 to explain against white and only 4.8 against the mean. The row profiles differ too, because "what is different from all-white" is not "what is different from an average digit". None is wrong. The black baseline is the most common default for dark-background images; when a baseline looks like a plausible input (the mean or a blur), the attribution speaks about differences from typical rather than from nothing.
+
+In practice you keep **one baseline prediction per class**: the baseline's own scores say what the model "believes" with no evidence, and an attribution is only meaningful relative to them.
+
+**A link to fairness.** Attributions on a text model show which words drive a score; if an identity term carries a large attribution, the model relies on it. [16.2](../../16-safety-ethics-law/02-fairness/README.md) builds a test of that kind.
+
+### Step 8: counterfactual and example-based explanations
+
+Attributions say *which inputs mattered*. A person who was refused a loan asks something else: **what would I have to change?** A **counterfactual explanation** is the smallest change to the input that flips the decision, subject to what is possible. Two kinds of constraint matter: **bounds** (income cannot fall below 0 or rise by 100k next month) and **immutable features** (age cannot be changed). For a linear score `w·x + b` the problem is a small linear program, solved greedily: repeatedly move the feature with the largest gain in score *per unit of change* (changes measured in standard deviations, so that dollars and ratios can be compared), until the score crosses 0 or the allowed range runs out. Features the person cannot change are never moved.
+
+```python
+from sklearn.linear_model import LogisticRegression
+from interpret_networks import counterfactual_l1, make_loans
+
+X_ln, y_ln, names_ln = make_loans()
+sd_ln = X_ln.std(axis=0)
+clf = LogisticRegression(C=100, max_iter=2000).fit(X_ln / sd_ln, y_ln)
+w_ln, b_ln = clf.coef_[0] / sd_ln, float(clf.intercept_[0])                # the score in original units
+applicant = X_ln[X_ln @ w_ln + b_ln < -1][0]                              # a clearly rejected applicant
+print("applicant:", {n: round(float(v), 2) for n, v in zip(names_ln, applicant)}, f"score {applicant @ w_ln + b_ln:+.2f}")
+
+lower, upper = np.array([15, 0.0, 0, 21]), np.array([120, 0.9, 30, 70])
+room = lambda debt_floor: (np.array([15, debt_floor, 0, 21]), np.array([applicant[0] + 10, 0.9, applicant[2] + 2, 70]))
+scenarios = {
+    "anything but age may change": (lower, upper),
+    "income at most +10, years at most +2, debt ratio down to 0.20": room(0.20),
+    "income at most +10, years at most +2, debt ratio down to 0.30": room(0.30),
+}
+mutable = np.array([True, True, True, False])
+for name, (lo, hi) in scenarios.items():
+    cf = counterfactual_l1(w_ln, b_ln, applicant, sd_ln, lo, hi, mutable)
+    if cf is None:
+        print(f"- {name}: no allowed change flips the decision")
+        continue
+    changed = {n: f"{a:.2f} -> {c:.2f}" for n, a, c in zip(names_ln, applicant, cf) if abs(a - c) > 1e-9}
+    print(f"- {name}: {changed}; re-predicted: {'approved' if clf.predict((cf / sd_ln)[None])[0] == 1 else 'rejected'}, age unchanged: {cf[3] == applicant[3]}")
+```
+
+Expected output:
+
+```text
+applicant: {'income': 31.02, 'debt_ratio': 0.4, 'years_employed': 5.38, 'age': 69.0} score -2.07
+- anything but age may change: {'income': '31.02 -> 57.71'}; re-predicted: approved, age unchanged: True
+- income at most +10, years at most +2, debt ratio down to 0.20: {'income': '31.02 -> 41.02', 'debt_ratio': '0.40 -> 0.25'}; re-predicted: approved, age unchanged: True
+- income at most +10, years at most +2, debt ratio down to 0.30: no allowed change flips the decision
+```
+
+With no limits, the cheapest flip is to raise income from 31 to 58, because income gives the most score per standard deviation moved. That is not advice anyone can use, so the next line limits income to +10 and years to +2: the search then spends the whole income allowance, lowers the debt ratio from 0.40 to 0.25, and stops as soon as the score crosses zero. If the debt ratio may only fall to 0.30, nothing allowed flips the decision, and the honest output is "no counterfactual within these limits", not a bigger step. Every flip is re-checked by calling the model again, and age is untouched. A counterfactual describes the model, not the world: it does not say that raising income would cause approval in some other lender's model.
+
+**Example-based explanations** answer a different question, "which known cases does this one resemble?", and they work for any model that has a learned representation. Take the hidden layer of the digit network and list the training digits nearest to a test digit in that space. The labels of the neighbours show what the network is, in effect, comparing against.
+
+```python
+from interpret_networks import nearest_examples
+
+with torch.no_grad():
+    H_tr = torch.tanh(net_d[0](torch.tensor(Xtr_d))).numpy()
+    H_te = torch.tanh(net_d[0](torch.tensor(Xte_d))).numpy()
+    pred_d = net_d(torch.tensor(Xte_d)).argmax(1).numpy()
+for i in np.flatnonzero(pred_d != yte_d)[:3]:
+    hidden_nn = ytr_d[nearest_examples(H_tr, H_te[i], 5)]
+    pixel_nn = ytr_d[np.argsort(np.linalg.norm(Xtr_d - Xte_d[i], axis=1))[:5]]
+    print(f"test digit {i}: true {yte_d[i]}, predicted {pred_d[i]}; labels of 5 nearest in hidden space {hidden_nn.tolist()}, in pixel space {pixel_nn.tolist()}")
+```
+
+Expected output:
+
+```text
+test digit 67: true 8, predicted 1; labels of 5 nearest in hidden space [1, 1, 1, 1, 1], in pixel space [8, 8, 1, 8, 1]
+test digit 113: true 9, predicted 5; labels of 5 nearest in hidden space [9, 9, 9, 5, 9], in pixel space [5, 9, 9, 5, 3]
+test digit 264: true 9, predicted 8; labels of 5 nearest in hidden space [8, 8, 8, 8, 8], in pixel space [8, 8, 8, 9, 9]
+```
+
+For digit 67 (a true 8 predicted as 1), all five hidden-space neighbours are 1s: the network sees this digit as one of the 1s, which explains the mistake, while in pixel space three of five neighbours are 8s, so the raw picture is closer to eights than the network's own representation puts it. For digit 113 four of five neighbours are 9s although the prediction is 5, a sign that the case sits near a boundary. Seeing neighbours does not prove why a model decided, but it is a quick way to find suspect training labels and borderline cases, and it needs no extra theory.
+
 ## Use it
 
 scikit-learn ships `permutation_importance` and `partial_dependence`. They use their own random permutations, so the numbers differ from ours by the sampling spread; partial dependence with `method="brute"` is exactly the average of ICE curves and must match ours.
@@ -423,6 +564,8 @@ Settings that matter, whichever tool you use:
 - Shapley values satisfy efficiency (they add up to f(x) minus the average prediction), dummy, symmetry and linearity, and are the only rule that does.
 - Exact computation costs 2^d coalitions: use sampling or a tree-specific algorithm for large d, and state which background and which value function you used.
 - All of these describe the model, not the world.
+- Integrated gradients add the gradient along a straight path from a baseline to the input; the attributions sum to f(x) − f(baseline) (completeness), the baseline is a choice that changes the question, and gradient × input has no such guarantee.
+- A counterfactual explanation is the smallest allowed change that flips a decision: it needs bounds and immutable features, must be re-checked with the model, and can honestly be "none exists"; nearest training examples in a hidden layer show what a network is comparing a case with.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -440,3 +583,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Friedman, J. H. (1991). Multivariate adaptive regression splines. *The Annals of Statistics*, 19(1), 1–67. https://doi.org/10.1214/aos/1176347963 (the benchmark function used in Step 1)
 - Molnar, C. *Interpretable Machine Learning*, online book. https://christophm.github.io/interpretable-ml-book/
 - scikit-learn developers. Inspection: partial dependence and permutation feature importance, user guide. https://scikit-learn.org/stable/inspection.html
+- Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 7, "Responsible AI" (Explainable Predictions).
+- Sundararajan, M., Taly, A., Yan, Q. (2017). Axiomatic attribution for deep networks. *ICML 2017*. https://arxiv.org/abs/1703.01365
+- Wachter, S., Mittelstadt, B., Russell, C. (2017). Counterfactual explanations without opening the black box: automated decisions and the GDPR. *Harvard Journal of Law and Technology*, 31(2), 841–887.

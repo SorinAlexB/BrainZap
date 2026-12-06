@@ -1,7 +1,7 @@
 # Placement check for Part 15. Take it before reading the part. `answer` is the 0-based index.
-# 9 or more right (of 11): read 15.14 to 15.16 anyway, then take checkpoint.yaml. Fewer: read the part.
-# Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 7
-# and treat 6 or more right as a pass.
+# 11 or more right (of 14): read 15.14 to 15.16 anyway, then take checkpoint.yaml. Fewer: read the part.
+# Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 8
+# and treat 7 or more right as a pass.
 quiz:
   - q: "A store keeps n = 3 copies of each item. Which write quorum w and read quorum r guarantee that a read sees the latest acknowledged write?"
     choices: ["w = 1, r = 2", "w = 2, r = 1", "w = 2, r = 2", "w = 1, r = 1"]
@@ -47,3 +47,15 @@ quiz:
     choices: ["A fencing token that the storage compares with the highest token it has seen", "Checking the lease again just before the write", "A clock synchronised to within a millisecond", "A longer lease"]
     answer: 0
     why: "A pause can fall between any check and the write, so only the resource can refuse the stale request, by rejecting a lower token than one it has accepted. Chapter 15.17."
+  - q: "A network must output the 90th percentile of delivery time, not its mean. Which training loss does that?"
+    choices: ["Mean squared error on the delivery time", "Pinball (quantile) loss at level 0.9", "Mean absolute error on the delivery time", "Cross-entropy over two delivery classes"]
+    answer: 1
+    why: "Pinball loss weights under-prediction by 0.9 and over-prediction by 0.1, so its minimiser is the 0.9 quantile. Squared error gives the mean and absolute error the median. Chapter 15.20."
+  - q: "(Deep track) A running variance is kept as the sum of squares minus the square of the sum, divided by n. Why can this go wrong for values near a large constant?"
+    choices: ["It needs a second pass over all of the stored data", "It only works when every single value is an integer", "It cannot be updated when one new value arrives later", "Subtracting two nearly equal large numbers loses precision"]
+    answer: 3
+    why: "The cancellation destroys the significant digits, and the result can even be negative. Welford's update keeps the mean and the sum of squared deviations instead, and two such summaries can be merged. Chapter 15.21."
+  - q: "(Deep track) A new model version changes the format of its output. Which release is safest for existing clients?"
+    choices: ["Replace the model behind the old endpoint", "Ask every client to update on the release day", "Serve it on a new endpoint and keep the old one", "Return both formats mixed in one response"]
+    answer: 2
+    why: "A change that breaks the contract needs a new version number or endpoint so that old clients keep working while new ones migrate. Chapter 15.22."

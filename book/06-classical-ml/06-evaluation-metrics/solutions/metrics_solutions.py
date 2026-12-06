@@ -81,3 +81,11 @@ def bootstrap_auc_ci(y, score, n_boot: int = 1000, level: float = 0.95, seed: in
     a = (1 - level) / 2
     lo, hi = np.quantile(stats, [a, 1 - a])
     return float(lo), float(hi)
+
+
+def seasonal_naive_mae(y, season):
+    """Exercise 6: MAE of predicting each value by the value `season` steps earlier."""
+    import numpy as np
+
+    y = np.asarray(y, dtype=float)
+    return float(np.mean(np.abs(y[season:] - y[:-season])))

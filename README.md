@@ -6,14 +6,14 @@ This repository is the **BrainZap ML/AI book**: a free, follow-along course that
 
 - **For:** anyone with high-school math and no programming or ML background.
 - **You finish able to:** read current ML papers, train and fine-tune models, build production LLM and agent systems, and design the data systems around them.
-- **How:** about 230 short chapters in 18 parts. Each chapter has an explanation, the math worked by hand, code you build from scratch, a comparison with the standard library, tests, exercises with checked solutions, a quiz, and flashcards.
+- **How:** about 235 short chapters in 18 parts. Each chapter has an explanation, the math worked by hand, code you build from scratch, a comparison with the standard library, tests, exercises with checked solutions, a quiz, and flashcards.
 
 ## Two tracks
 
 | Track | What it covers | Time |
 | --- | --- | --- |
-| **Fast track** | Every chapter marked `Track: Core` | about 325 hours (7 months at 10 h/week) |
-| **Full track** | Core plus every chapter marked `Track: Deep` | about 770 hours |
+| **Fast track** | Every chapter marked `Track: Core` | about 330 hours (7 months at 10 h/week) |
+| **Full track** | Core plus every chapter marked `Track: Deep` | about 790 hours |
 
 Core chapters never depend on Deep ones, so you can take the Fast track and dip into Deep chapters whenever you want more. Every part starts with a **placement check**: score high and skip to the part's **checkpoint**.
 

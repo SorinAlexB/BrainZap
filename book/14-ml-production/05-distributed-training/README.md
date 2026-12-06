@@ -1,8 +1,8 @@
 # 14.5 Distributed training
 
-> Track: **Deep** · Time: ~80 min · Prerequisites: [8.8 Optimizers](../../08-deep-learning-core/08-optimizers/README.md), [14.4 GPU programming basics](../04-gpu-programming-basics/README.md), [14.1 Reproducibility](../01-reproducibility/README.md)
+> Track: **Deep** · Time: ~110 min · Prerequisites: [8.8 Optimizers](../../08-deep-learning-core/08-optimizers/README.md), [14.4 GPU programming basics](../04-gpu-programming-basics/README.md), [14.1 Reproducibility](../01-reproducibility/README.md)
 >
-> You will be able to: show that data-parallel training with gradient averaging equals large-batch SGD (and when it does not), compute the traffic and time of an all-reduce, work out the per-GPU memory of ZeRO and FSDP, and explain how pipeline and tensor parallelism split a model that no longer fits on one device.
+> You will be able to: show that data-parallel training with gradient averaging equals large-batch SGD (and when it does not), compute the traffic and time of an all-reduce, work out the per-GPU memory of ZeRO and FSDP, explain how pipeline and tensor parallelism split a model that no longer fits on one device, see how stale gradients limit asynchronous SGD, tune the learning rate with the batch size, and measure and fix a starved accelerator.
 
 **Origin.** Synchronous data parallelism with gradient averaging became the default for large vision models after [Goyal et al. (2017)](#references) trained ImageNet with batches of 8192 images using a linear learning-rate scaling rule. Efficient all-reduce algorithms come from the message-passing literature ([Thakur et al. 2005](#references); [Patarasuk and Yuan 2009](#references)). Models too big for one GPU led to pipeline parallelism ([Huang et al. 2019](#references), GPipe), tensor parallelism inside each layer ([Shoeybi et al. 2019](#references), Megatron-LM) and sharding of the training state ([Rajbhandari et al. 2020](#references), ZeRO; PyTorch's FSDP implements the same idea, [Zhao et al. 2023](#references)).
 
@@ -506,6 +506,138 @@ devices  causal  max |ring - full|  score piece  full matrix  KV chunks sent  ch
 
 The result equals full attention to rounding error for every device count and for both masks. Each device holds a score piece 1/D² of the full matrix at a time and sends D − 1 key-value chunks. With a causal mask the chunks from the future are skipped: roughly half of the chunk pairs need no computation, but they still have to be passed along the ring for the devices after them, so the saving is in arithmetic, not in communication. In practice the transfer of the next chunk is overlapped with the computation on the current one, so a fast enough interconnect hides it, and the cost is the one all-reduce-style methods have: it needs the bandwidth.
 
+### Step 9: asynchronous SGD and stale gradients
+
+Steps 1 to 8 used **synchronous** training: every worker computes a gradient on the *same* weights, the gradients are averaged (an all-reduce), and one update is applied. The slowest worker sets the pace. **Asynchronous** training removes the wait. A **parameter server** keeps the weights; a worker reads them, computes a gradient and sends it back, and the server applies it at once, whatever the other workers are doing. Nobody waits, but the gradient that arrives was computed on weights that have since moved: it is **stale** by τ updates, where τ is about the number of other updates applied while the worker was busy (with W equal workers, about W − 1).
+
+The mechanism is easiest to see on a single number. Minimize f(x) = c·x²/2 with the update `x ← x − lr · c · x_stale`, where `x_stale` is the iterate from τ steps ago. For τ = 0 this is gradient descent, stable when `lr · c < 2`. With delay it is stable only when `lr · c < 2 sin(π / (2(2τ + 1)))`, which shrinks quickly: about 1.0 for τ = 1, 0.45 for τ = 3, 0.21 for τ = 7. The code is in [`src/async_sgd.py`](src/async_sgd.py).
+
+```python
+import numpy as np, torch
+torch.set_num_threads(1)
+from async_sgd import (delayed_gd_quadratic, digits_split, lr_schedule, stability_limit, train_batch_lr, train_with_staleness)
+
+print("tau  stability limit on lr*c   |x| after 400 steps at 0.9x the limit   at 1.1x the limit")
+for tau in [0, 1, 3, 7]:
+    lim = stability_limit(1.0, tau)
+    low, high = (abs(delayed_gd_quadratic(1.0, tau, f * lim, 400)[-1]) for f in (0.9, 1.1))
+    print(f"{tau:>3}  {lim:>22.3f}   {low:>34.1e}   {high:>17.1e}")
+```
+
+Expected output:
+
+```text
+tau  stability limit on lr*c   |x| after 400 steps at 0.9x the limit   at 1.1x the limit
+  0                   2.000                              1.7e-39             4.7e+31
+  1                   1.000                              8.3e-11             2.2e+08
+  3                   0.445                              1.4e-05             2.6e+03
+  7                   0.209                              1.9e-02             1.0e+01
+```
+
+At 0.9 of the limit every case settles (the larger τ, the slower: 1.9e-2 left after 400 steps at τ = 7), and at 1.1 of the limit every case grows without bound, from 1e+31 at τ = 0 to 10 at τ = 7 (it has not had time to grow as far, but it is growing). The formula's limit falls from 2.0 to 0.21 as the delay goes from 0 to 7 steps, so the largest stable learning rate is about ten times smaller.
+
+The same thing happens in a network. We train the 64-32-10 digit classifier with plain SGD for 300 updates, with each gradient computed on the weights from τ updates earlier (τ = 0 is ordinary synchronous SGD), and report the final training loss. A value above 2.3 is no better than guessing (ln 10).
+
+```python
+Xtr_a, ytr_a, _, _ = digits_split()
+lrs = [0.05, 0.2, 0.5, 1.0]
+print("tau   " + "".join(f"lr={lr:<7}" for lr in lrs))
+for tau in [0, 3, 7, 15]:
+    row = "".join(f"{train_with_staleness(Xtr_a, ytr_a, tau, lr)[0]:<10.3f}" for lr in lrs)
+    print(f"{tau:>3}   {row}")
+```
+
+Expected output:
+
+```text
+tau   lr=0.05   lr=0.2    lr=0.5    lr=1.0    
+  0   0.732     0.189     0.099     0.066     
+  3   0.736     0.196     0.862     45.632    
+  7   0.741     1.376     44.809    120.401   
+ 15   0.759     31.087    80.251    239.044   
+```
+
+Each row's best learning rate drops as τ grows. Synchronous SGD (τ = 0) improves all the way to lr = 1.0 (loss 0.066). With τ = 3 the loss at lr = 0.2 is about the same as synchronous (0.196 against 0.189), at 0.5 it is worse (0.862) and at 1.0 it has diverged (45.6). With τ = 7 the stable range ends before 0.5, and with τ = 15 even 0.2 diverges, while the slow lr = 0.05 column is nearly unchanged (0.73 to 0.76), because small steps hardly move the weights while the gradient waits. Staleness does not make the best achievable loss worse so much as it forces smaller steps, which is where the speed-up goes.
+
+Two checks on the simulator: with τ = 0 it is exactly synchronous SGD (the tests compare weights to the last bit), and with a large τ and a high learning rate the loss blows up as above.
+
+**When asynchronous training is used, and why it lost.** It helps when workers are *heterogeneous* or *stragglers* are common (preemptible machines, mixed hardware, slow networks), because nobody waits. It costs you reproducibility (the result depends on timing), and the stale gradients force a lower learning rate or damping that eat much of the speed-up. On clusters with fast links and uniform accelerators, a ring all-reduce (Step 3) is so cheap that the synchronous step is rarely slower than the asynchronous one by enough to matter, and synchronous training is exactly equal to large-batch SGD (Step 1), which is far easier to reason about. That is why synchronous all-reduce became the default for large runs.
+
+### Step 10: batch size and the learning rate
+
+Data parallelism makes the global batch larger (Step 2): with K workers and a per-worker batch b, one step uses K·b examples. Fewer, bigger steps are only faster if each step makes as much progress. The usual rule is **linear scaling**: when the batch is multiplied by k, multiply the learning rate by k. The reason: k small steps with the same gradient direction move the weights by k·lr·g; one large-batch step has a gradient of similar size, so it needs k times the rate to cover the same ground. The rule is an approximation (it assumes the small-batch steps would have pointed in about the same direction), and the very beginning of training, when gradients change fast, needs care: **warmup** raises the rate from zero to its target over the first steps.
+
+The test below trains the 64-32-10 network on 1,200 digits for 40 epochs, starting from batch 16 with lr 0.1. For each batch size it tries three recipes: the same lr, the scaled lr, and the scaled lr with a 30-step warmup. It reports the **steps until the training loss first falls below 0.5** (fewer is faster; "never" means it was not reached), and the test accuracy at the end.
+
+```python
+Xtr_b, ytr_b, Xte_b, yte_b = digits_split()
+print(f"{'batch':>5}  {'recipe':<16}{'lr':>6}  {'steps to loss<0.5':>18}  {'test acc':>9}")
+for B in [16, 64, 256, 600]:
+    for name, scale, warm in [("same lr", False, 0), ("linear scaling", True, 0), ("scaling + warmup", True, 30)]:
+        lr = 0.1 * (B / 16 if scale else 1)
+        r = train_batch_lr(Xtr_b, ytr_b, Xte_b, yte_b, B, lr, warmup_steps=warm, epochs=40)
+        steps = "never" if r["steps_to_target"] is None else r["steps_to_target"]
+        print(f"{B:>5}  {name:<16}{lr:>6.2f}  {str(steps):>18}  {r['test_acc']:>9.3f}")
+```
+
+Expected output:
+
+```text
+batch  recipe              lr   steps to loss<0.5   test acc
+   16  same lr           0.10                 216      0.978
+   16  linear scaling    0.10                 216      0.978
+   16  scaling + warmup  0.10                 232      0.978
+   64  same lr           0.10                 212      0.958
+   64  linear scaling    0.40                  56      0.975
+   64  scaling + warmup  0.40                  69      0.975
+  256  same lr           0.10               never      0.911
+  256  linear scaling    1.60                  28      0.973
+  256  scaling + warmup  1.60                  44      0.975
+  600  same lr           0.10               never      0.802
+  600  linear scaling    3.75               never      0.204
+  600  scaling + warmup  3.75               never      0.082
+```
+
+For batch 64 the same learning rate takes 212 steps to reach the target; scaling by 4 takes 56, close to the 4-fold reduction the rule predicts. At batch 256 the unscaled run never gets there in 40 epochs (final test accuracy 0.911) and the scaled run needs only 28 steps, about 8 times fewer than at batch 16. The rule then fails: at batch 600, half the training set, the scaled lr 3.75 is too large for this network and training collapses (accuracy 0.2), and neither warmup nor the unscaled lr helps. With 1,200 examples a batch of 600 gives only 2 steps per epoch, so there is too little progress per epoch to reach the target in 40 epochs. Warmup did not help here; it made the runs slightly slower, as expected for a small network that trains stably from step one. Its job is to protect large networks at the start of training, where gradients change fast, and it did not need to do that here.
+
+### Step 11: keep the accelerator fed
+
+An accelerator that waits for data is a very expensive heater. The training loop has two parts that can overlap: **loading** a batch (reading, decoding, augmenting on the CPU) and the **accelerator step** (forward, backward, update). In the simplest loop they take turns, so the accelerator idles for the whole load time. Four standard remedies: **more loader workers** (several batches in preparation at once), **prefetching** (a queue so the next batches are ready when the step ends), **caching** decoded items (pay the decode once, not every epoch) and **overlapping** the two parts (the first two together).
+
+The code is in [`src/keep_fed.py`](src/keep_fed.py). Here the dataset's `__getitem__` sleeps 2 ms to stand in for decoding, so a batch of 16 takes about 32 ms to load; the accelerator step is a 30 ms sleep. Loading uses threads, which is enough because a sleeping thread does not hold the interpreter lock; real Python decoding would use processes (`DataLoader(num_workers=...)`), which this environment may forbid, so we do not depend on them. Times are wall-clock and vary from run to run, so the block below prints comparisons rather than raw times.
+
+```python
+from keep_fed import SlowDataset, run_epochs
+
+runs = {name: run_epochs(SlowDataset(256, 0.002), batch=16, step_s=0.03, epochs=1, **kw)
+        for name, kw in [("no workers", dict(workers=0)), ("1 worker", dict(workers=1)), ("2 workers", dict(workers=2)),
+                         ("4 workers, prefetch 8", dict(workers=4, prefetch=8))]}
+base = runs["no workers"]
+print(f"{'loader':<24}{'waits over 40% of the time':>28}{'waits under 20%':>17}{'throughput over 1.4x':>22}")
+for name, r in runs.items():
+    print(f"{name:<24}{str(r['wait_fraction'] > 0.4):>28}{str(r['wait_fraction'] < 0.2):>17}{str(r['throughput'] > 1.4 * base['throughput']):>22}")
+
+cached = SlowDataset(256, 0.002, cache=True)
+first, second = (run_epochs(cached, batch=16, step_s=0.03, epochs=1, workers=0) for _ in range(2))
+print(f"\ncached: epoch 1 waits over 40%: {first['wait_fraction'] > 0.4}; epoch 2 waits under 5%: {second['wait_fraction'] < 0.05}; decodes in total: {cached.decodes}")
+```
+
+Expected output:
+
+```text
+loader                    waits over 40% of the time  waits under 20%  throughput over 1.4x
+no workers                                      True            False                 False
+1 worker                                       False             True                  True
+2 workers                                      False             True                  True
+4 workers, prefetch 8                          False             True                  True
+
+cached: epoch 1 waits over 40%: True; epoch 2 waits under 5%: True; decodes in total: 256
+```
+
+The loop's timings vary by machine and load, so the block prints comparisons; the numbers below are from one run of this code on the machine used to write the chapter.
+
+With no workers the loop spends 54% of its time waiting for data; one worker brings that to 17%, because its 32 ms to load a batch is a little longer than the 30 ms step; two workers hide the loading almost entirely (the remaining 7% is mostly the very first batch, which nothing can overlap), and more workers or a deeper prefetch queue do not help further because the accelerator is now the bottleneck, which is the goal. Throughput doubles, from 244 to about 490 items per second. Caching removes the loading time altogether after the first epoch (wait fraction 0.00, no new decodes), at the price of memory for the decoded items, and the first epoch is still slow. The total never goes below the accelerator's own time (16 steps of 30 ms is 0.48 s): loading can only be hidden, not made faster than the step it overlaps with.
+
 ## Use it
 
 PyTorch's `torch.distributed` provides the real all-reduce. The gloo backend runs on CPU, so we can launch 4 processes on this machine, have each hold a different vector, call `dist.all_reduce`, and compare with our simulated ring. The helper spawns the processes and takes a few seconds.
@@ -585,6 +717,9 @@ Note the effective batch size: 16 per rank times the world size. Scaling the lea
 - Activation checkpointing keeps only segment inputs and recomputes the rest in backward: identical gradients, one extra forward pass (about 4/3 of the compute), and memory k + n/k in units of a layer, smallest at k = √n.
 - Large runs combine all of these (3D parallelism); every technique has a communication cost you can compute before you buy the GPUs.
 - Serving: replicas scale capacity linearly and cut queueing but leave a floor on latency; tensor parallelism lowers one request's latency until communication wins. Long sequences can be split across devices: ring attention merges per-chunk partial results with the online-softmax rule and equals full attention exactly.
+- Asynchronous SGD applies each gradient as it arrives, so it is computed on weights τ updates old; the stable learning rate shrinks with τ (for a quadratic, lr·c < 2 sin(π / (2(2τ + 1)))). It suits stragglers and heterogeneous workers, but costs reproducibility, which is why synchronous all-reduce became the default.
+- Scaling the learning rate linearly with the batch size keeps progress per epoch about the same up to a limit (here batch 256 of 1,200 examples), beyond which the rule fails; warmup protects the start of training for larger networks.
+- Keep the accelerator fed: overlap loading with the step (workers, prefetch), cache decoded items, and measure the data-wait fraction; loading can be hidden but not made faster than the step.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -603,3 +738,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 12, "GPU RAM Requirements: Inference Versus Training" and Chapter 17, "Speeding Up Transformers" (overview, activation checkpointing).
 - Huyen, C. (2025). *AI Engineering*, O'Reilly (training and serving at scale).
 - Liu, H., Zaharia, M., Abbeel, P. (2023). Ring Attention with Blockwise Transformers for Near-Infinite Context. https://arxiv.org/abs/2310.01889
+- Recht, B., Re, C., Wright, S., Niu, F. (2011). Hogwild!: a lock-free approach to parallelizing stochastic gradient descent. *NeurIPS 2011*.
+- Dean, J., et al. (2012). Large scale distributed deep networks. *NeurIPS 2012*.
+- Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 4, "Model Training Patterns" (Distribution Strategy).

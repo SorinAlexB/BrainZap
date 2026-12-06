@@ -1,8 +1,8 @@
 # 6.6 Evaluation metrics
 
-> Track: **Core** · Time: ~90 min · Prerequisites: [6.5 Logistic regression](../05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
+> Track: **Core** · Time: ~105 min · Prerequisites: [6.5 Logistic regression](../05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
 >
-> You will be able to: compute a confusion matrix, precision, recall, F1, ROC and precision-recall curves, ROC-AUC, average precision, log-loss, the Brier score, and a calibration table from scratch, match scikit-learn on every one, choose a decision threshold from error costs, and say which metric fits which question.
+> You will be able to: choose and use heuristic benchmarks (including per stratum), compute a confusion matrix, precision, recall, F1, ROC and precision-recall curves, ROC-AUC, average precision, log-loss, the Brier score, and a calibration table from scratch, match scikit-learn on every one, choose a decision threshold from error costs, and say which metric fits which question.
 
 **Origin.** ROC curves come from signal detection theory, developed for radar and psychophysics in the 1950s; Green and Swets's 1966 book made them standard ([Green and Swets 1966](#references)). Hanley and McNeil showed in 1982 that the area under the ROC curve equals the probability that a random positive is ranked above a random negative, the Wilcoxon–Mann–Whitney statistic ([Hanley and McNeil 1982](#references)). Precision and recall come from information retrieval; the F-measure is derived from van Rijsbergen's effectiveness measure ([van Rijsbergen 1979](#references)). Glenn Brier proposed his score for weather forecasts in 1950 ([Brier 1950](#references)).
 
@@ -483,6 +483,139 @@ per-pixel error of the restored images (8 x 8 grid):
 
 The restored images are closer to the clean ones than the noisy inputs are. The grid shows where the error lives: the outer columns of a digit image are almost always 0 and are restored nearly perfectly, while the centre, where strokes vary from digit to digit, carries most of the error. Report per-output errors like this rather than one average, so you can see which outputs the model fails on.
 
+### Heuristic benchmarks
+
+A metric means nothing alone: an MAE of 1.35 is good or bad only next to what something simple would score. A **heuristic benchmark** is that simple something: a rule a person could state in one sentence, computed from training data only. Three rules for choosing one:
+
+1. **If a method already runs in production, that is the benchmark.** A new model that is not better than what is deployed is not an improvement, whatever its score.
+2. **Otherwise use the simplest rule that uses what the business already knows.** One you can explain in a sentence is also one stakeholders will believe.
+3. **Do not use a fitted model as the benchmark.** A linear model fitted to the same features is not simple to explain, depends on the same data and choices the new model does, and can fail in the same ways, so beating it says little. The benchmark's job is to be *independent* of the model's machinery.
+
+| Task | Benchmark | In one line |
+| --- | --- | --- |
+| regression | the training median (or mean) | ignores every feature |
+| regression | rate per unit on one known feature | fare per km, price per square metre |
+| regression | lookup-table mean over two key features | mean fare for each (zone, time of day) |
+| probability of an event | the base rate | the same probability for everyone |
+| several classes | the training label distribution | guess each label with its training frequency |
+| forecasting | persistence, same period last year | tomorrow equals today; this March equals last March |
+| maintenance | fixed interval | service every N days |
+| anomaly detection | a high percentile of the training values | flag anything above the 99th percentile |
+| recommendation | most popular item in the last category viewed | no personalization beyond one click |
+
+The code is in [`src/heuristic_benchmarks.py`](src/heuristic_benchmarks.py). Taxi fares are 2.5 per km, 1.0 more in zone B, with noise, and distances are heavy-tailed. The model is a gradient-boosted tree regressor on distance, zone and hour.
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import GradientBoostingRegressor
+from heuristic_benchmarks import (constant_benchmark, length_band, lookup_mean_benchmark, mae, make_trips,
+                                  per_stratum_mae, rate_per_unit_benchmark)
+
+trips = make_trips()
+trips_tr, trips_te = trips.iloc[:4500].reset_index(drop=True), trips.iloc[4500:].reset_index(drop=True)
+bench_median = constant_benchmark(trips_tr["fare"], "median")
+bench_rate = rate_per_unit_benchmark(trips_tr["km"], trips_tr["fare"])
+for df_ in (trips_tr, trips_te):
+    df_["hour_band"] = df_["hour"] // 6                                  # four six-hour bands
+bench_lookup = lookup_mean_benchmark(trips_tr[["zone", "hour_band"]], trips_tr["fare"])
+feats = lambda df: np.c_[df["km"], df["zone"] == "B", df["hour"]]
+gbr = GradientBoostingRegressor(n_estimators=100, max_depth=3, random_state=0).fit(feats(trips_tr), trips_tr["fare"])
+
+pred_model = pd.Series(gbr.predict(feats(trips_te)))
+pred_rate = pd.Series(bench_rate(trips_te["km"]))
+print(f"median benchmark             MAE {mae(trips_te['fare'], bench_median(len(trips_te))):6.2f}")
+print(f"lookup mean by zone and hour    MAE {mae(trips_te['fare'], bench_lookup(trips_te[['zone', 'hour_band']])):6.2f}")
+print(f"rate per km (fare per km {bench_rate(np.array([1.0]))[0]:.2f})  MAE {mae(trips_te['fare'], pred_rate):6.2f}")
+print(f"gradient-boosted model       MAE {mae(trips_te['fare'], pred_model):6.2f}")
+```
+
+Expected output:
+
+```text
+median benchmark             MAE  14.53
+lookup mean by zone and hour    MAE  16.01
+rate per km (fare per km 2.55)  MAE   1.27
+gradient-boosted model       MAE   1.35
+```
+
+The two constant-style rules are about 11 times worse than the one-line rate, which tells you the problem is almost entirely "fare is proportional to distance". The lookup by zone and time band does worse than the median because it predicts a *mean*, and for a skewed target the mean is a poorer guess than the median when the error is absolute; the keys carry no information about the fare here. Then the surprise: the gradient-boosted model (1.35) loses to the rate per km (1.27). The relationship really is a straight line through the origin, and a tree model must approximate a line with steps. A benchmark that beats your model is not an embarrassment but information: either find what the model lacks or ship the rule.
+
+An overall number can also hide where the model is weak. The development check is to compute the model and the benchmark **per stratum** (a slice of the data that matters: a region, a product line, a length band) and look for any stratum where the ratio of model error to benchmark error is above 1.
+
+```python
+trips_te["band"] = length_band(trips_tr["km"], trips_te["km"])
+table = per_stratum_mae(trips_te, "band", "fare", pred_model, pred_rate)
+print(table.round({"model": 2, "benchmark": 2, "ratio": 2}).to_string(index=False))
+```
+
+Expected output:
+
+```text
+  stratum   n  model  benchmark  ratio
+    short 761   1.17       1.24   0.95
+  typical 710   1.24       1.22   1.02
+very long  29   8.71       3.16   2.75
+```
+
+The model is a little better on short trips, a little worse on typical ones, and 2.75 times worse on the 29 very long trips, where it cannot predict beyond fares it has seen. Only the per-stratum table shows this; the overall MAE averages 29 bad trips into 1,500 and hides them. Check that every stratum you care about has enough rows (29 is few) before drawing a strong conclusion, and report the strata with their counts.
+
+**Judgement tasks: a human panel.** When there is no rule, the benchmark can be people. Have several raters label the same cases, take the majority vote as the reference, score each rater against it, and report where the model falls among them. The simulation below uses five raters with known error rates (4%, 8%, 12%, 16%, 20%) and a model that is wrong on 10% of cases.
+
+```python
+from heuristic_benchmarks import panel_percentile, simulate_panel
+
+truth = np.random.default_rng(0).integers(0, 2, 4000)
+panel = simulate_panel(truth, [0.04, 0.08, 0.12, 0.16, 0.20], seed=1)
+model_pred = simulate_panel(truth, [0.10], seed=2)[0]
+res = panel_percentile(model_pred, panel)
+print("agreement of each rater with the majority:", np.round(res["raters"], 3).tolist())
+print(f"agreement of the model with the majority:  {res['model']:.3f}  -> better than {res['percentile']:.0f}% of the raters")
+```
+
+Expected output:
+
+```text
+agreement of each rater with the majority: [0.956, 0.92, 0.882, 0.838, 0.804]
+agreement of the model with the majority:  0.894  -> better than 60% of the raters
+```
+
+The raters agree with the majority from 96% down to 80%, and the model at 89% sits in the middle, better than 3 of the 5 raters. Reporting "better than 60% of the panel" is a statement a non-specialist can weigh, which an accuracy figure is not. Note that scoring against the majority vote flatters every rater a little, since each one helped make it; with more raters the effect shrinks.
+
+**The other benchmarks in the table, on small cases you can check by hand.** Each is a few lines and uses training data only.
+
+```python
+from heuristic_benchmarks import (base_rate_probability, expected_accuracy_of_sampling_labels, fixed_interval_maintenance,
+                                  label_distribution, most_popular_in_last_category, percentile_anomaly_threshold,
+                                  persistence_forecast, same_period_last_year)
+
+sales = [10, 12, 11, 15, 14, 13, 17, 16]
+print("persistence forecast of steps 2 to 5:", persistence_forecast(sales[:5]).tolist(), "-> MAE", mae(sales[1:5], persistence_forecast(sales[:5])))
+print("same period last year, season 4, MAE over steps 5 to 8:", mae(sales[4:], same_period_last_year(sales, 4)))
+print("base rate of 3 events in 12 rows:", base_rate_probability([1, 1, 1] + [0] * 9))
+dist = label_distribution(["cat", "cat", "dog", "bird"])
+print("label distribution:", dist, "-> guessing by it scores", round(expected_accuracy_of_sampling_labels(["cat", "dog", "dog", "bird"], dist), 4))
+print("service when 30 or more days have passed:", fixed_interval_maintenance([12, 30, 45], 30).tolist())
+print("anomaly threshold (99th percentile of 0..100):", percentile_anomaly_threshold(np.arange(101), 0.99))
+cat_of = {"tent": "camp", "stove": "camp", "lamp": "camp", "boots": "shoes"}
+recommend = most_popular_in_last_category([["tent", "stove"], ["stove", "lamp"], ["stove", "boots"]], cat_of, k=2)
+print("after viewing a tent, recommend:", recommend("tent"))
+```
+
+Expected output:
+
+```text
+persistence forecast of steps 2 to 5: [10.0, 12.0, 11.0, 15.0] -> MAE 2.0
+same period last year, season 4, MAE over steps 5 to 8: 3.0
+base rate of 3 events in 12 rows: 0.25
+label distribution: {'bird': 0.25, 'cat': 0.5, 'dog': 0.25} -> guessing by it scores 0.3125
+service when 30 or more days have passed: [False, True, True]
+anomaly threshold (99th percentile of 0..100): 99.0
+after viewing a tent, recommend: ['stove', 'lamp']
+```
+
+Each line agrees with a hand calculation: the persistence rule is off by 2 on average because the series climbs (4 and 1 in the two worst steps), and the same-period rule is off by 3 here because this short series has no real season to repeat. The base rate is 3 of 12, and guessing labels by their training frequencies scores 0.31 on this tiny test set, which is the floor any classifier must beat. A 99th-percentile rule flags the top 1% of values by construction, so its alarm rate is fixed and what it tests is whether a model finds the *right* 1%. The recommender needs no learning at all: the most popular items of the category of the last click, with ties broken alphabetically.
+
 ## Use it
 
 Every metric above is one call in `sklearn.metrics`. We check them all against our versions on the same predictions.
@@ -557,6 +690,7 @@ True
 - Average precision summarizes the precision-recall curve, depends on the base rate (random ≈ prevalence), and focuses on the top of the ranking.
 - Log-loss and the Brier score are proper scoring rules for probabilities; a reliability table and ECE show miscalibration, which ranking metrics cannot see.
 - The cumulative gains curve plots the share of positives captured against the share of the population contacted; lift is a slice's positive rate over the overall rate, capped at min(10, 1/base rate) in the top decile. A budget turns a score into a cut-off. Uplift (treated minus control rate by score bin, from randomised data) asks who is changed by the contact, which lift cannot.
+- A heuristic benchmark is a one-sentence rule built from training data only (median, rate per unit, base rate, persistence, a high percentile); do not use a fitted model as the benchmark, and compare model and benchmark per stratum, because an overall score can hide a slice where the model is worse.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -575,3 +709,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Raschka, S. (2024). *Build a Large Language Model (From Scratch)*. Manning. Section 6.2 (balancing a classification dataset by undersampling).
 - Elkan, C. (2001). The foundations of cost-sensitive learning. *Proceedings of the 17th International Joint Conference on Artificial Intelligence (IJCAI)*, 973–978.
 - Saerens, M., Latinne, P., Decaestecker, C. (2002). Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure. *Neural Computation*, 14(1), 21–41. https://doi.org/10.1162/089976602753284446
+- Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 7, "Responsible AI" (Heuristic Benchmark).

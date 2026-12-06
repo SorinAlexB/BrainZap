@@ -1,8 +1,8 @@
 # 16.2 Fairness
 
-> Track: **Core** · Time: ~75 min · Prerequisites: [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md), [6.5 Logistic regression](../../06-classical-ml/05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
+> Track: **Core** · Time: ~100 min · Prerequisites: [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md), [6.5 Logistic regression](../../06-classical-ml/05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
 >
-> You will be able to: compute demographic parity, equalized odds, predictive parity and group calibration for a classifier, prove why they cannot all hold at once when base rates differ, and apply and evaluate reweighing and group-specific thresholds.
+> You will be able to: compute demographic parity, equalized odds, predictive parity and group calibration for a classifier, prove why they cannot all hold at once when base rates differ, apply and evaluate reweighing and group-specific thresholds, audit data slices before training, and test a text classifier with identity-term swaps and reduce the gap by ablation or counterfactual augmentation.
 
 **Origin.** The legal idea that a neutral-looking rule can discriminate through its effects ("disparate impact") comes from the US Supreme Court case *Griggs v. Duke Power Co.* (1971). Dwork et al. (2012) gave one of the first formal definitions (individual fairness), after earlier work on discrimination-aware data mining; Hardt, Price and Srebro (2016) defined equalized odds and equal opportunity; Kleinberg, Mullainathan and Raghavan (2017) and Chouldechova (2017) proved that common fairness criteria are mutually incompatible ([references](#references)).
 
@@ -207,6 +207,118 @@ DP difference 0.113, impact ratio 0.805, EO difference 0.054
 
 The postcode weight flips sign: the model now uses the proxy to counteract the skill gap, which shows that a mitigation can make a model *more* dependent on the protected attribute, not less. Results are close to the threshold method. Neither method is "the fair one"; each moves along a trade-off between accuracy, selection-rate parity, error-rate parity and calibration.
 
+### Step 7: audit the data before training
+
+Everything so far worked on a model's outputs. Many unfair outcomes are decided earlier, by *what data were collected and who labelled them*. Six kinds of data problem are worth naming, because each calls for a different check:
+
+| Problem | What goes wrong | A check |
+| --- | --- | --- |
+| **coverage** (data distribution) | some people or situations are rare or missing, so the model is guessing for them | counts per slice and split |
+| **reporting** (representation) | what gets recorded is not what happens (people write about unusual events, not usual ones; some groups are recorded more carefully) | compare the data's rates with an independent source |
+| **proxy** | a feature stands in for a protected attribute (postcode for group) | correlation of each feature with the attribute (Step 4) |
+| **labeller** | the people who labelled the data bring their own judgements and blind spots | agreement between labellers, labels by labeller |
+| **objective** | the quantity optimized is not the quantity we care about (clicks versus satisfaction) | compare what the label measures with what the product is for |
+| **natural versus problematic** | patterns that exist in the world (more questions about cooking than about tax law) are not the same as patterns we do not want to reproduce (a stereotype) | a human decision about which is which, made explicitly |
+
+None of these needs a model to detect. A **slice audit** is the cheapest of them: for every group in every split, count the rows and compute the label rate, and flag slices that have too few rows or a label rate far from the split's. The function is `slice_audit(df, group, label, split)` in [`src/fairness_text.py`](src/fairness_text.py). Here it runs on this chapter's lending data, with slices formed from the group and a five-band split of the postcode feature (x3).
+
+```python
+import pandas as pd
+from fairness_text import slice_audit
+
+df_a = pd.DataFrame({"a": D["a"], "y": D["y"], "x3": D["X"][:, 2]})
+df_a["slice"] = "g" + df_a["a"].astype(str) + "/band" + pd.qcut(df_a["x3"], 5, labels=False).astype(str)
+df_a["split"] = np.where(np.random.default_rng(100).random(len(df_a)) < 0.5, "train", "test")
+audit = slice_audit(df_a, "slice", "y", "split", min_count=300, max_gap=0.15)
+print(audit[audit["split"] == "train"].round({"label_rate": 3, "overall_rate": 3}).to_string(index=False))
+print("\nflagged in the test split too:", sorted(audit[(audit["split"] == "test") & (audit["flags"] != "")]["group"]))
+```
+
+Expected output:
+
+```text
+split    group    n  label_rate  overall_rate    flags
+train g0/band0 1942       0.604          0.52         
+train g0/band1 1985       0.590          0.52         
+train g0/band2 1822       0.586          0.52         
+train g0/band3  259       0.583          0.52 few rows
+train g0/band4    9       0.444          0.52 few rows
+train g1/band1    7       0.429          0.52 few rows
+train g1/band2  200       0.430          0.52 few rows
+train g1/band3 1760       0.402          0.52         
+train g1/band4 1986       0.412          0.52         
+
+flagged in the test split too: ['g0/band3', 'g0/band4', 'g1/band1', 'g1/band2']
+```
+
+Two things show up without training anything. The slices that mix a group with the postcode band the *other* group lives in are tiny (9 rows of group 0 in the highest band, 7 rows of group 1 in the lowest), and two more fall below our 300-row minimum: for these applicants the model has almost nothing to learn from, whatever its metrics say. The same slices are flagged in the test split, so a test score would be nearly silent about them too. The rate columns say something different: group 1's slices have label rates near 0.41 against group 0's near 0.59, which is the built-in difference in opportunity. A slice audit does not tell you what to do; it tells you where to look, before a model hides it.
+
+### Step 8: counterfactual tests and augmentation for text
+
+Text models can pick up a shortcut: an identity term that occurs more often in comments labelled toxic (because people write *about* a group when they are angry, and because the labelled sample over-represents such comments) gets a positive weight, and a perfectly civil comment that mentions the group is then flagged. Accuracy on data with the same quirk will not show it. A **counterfactual test** does: take comments that contain one identity term, replace it by each of the other terms, and measure the **mean absolute change in the predicted probability**. If the term should not matter, the change should be near zero.
+
+The data are synthetic and the identity terms are invented placeholders (`id0` to `id3`). Training comments mention `id0` in 35% of toxic and 3% of civil comments; `id1` to `id3` appear at 5% in both. The test comments mention `id0` at the same 3% rate in both classes. The classifier is a logistic regression on a bag of words.
+
+```python
+from sklearn.linear_model import LogisticRegression
+from fairness_text import (IDENTITY, PLACEHOLDER, VOCAB, ablate_identity, augment_with_swaps, bag, counterfactual_gap,
+                           make_comments)
+
+tr_c, tr_y = make_comments(4000, seed=0)
+te_c, te_y = make_comments(2000, seed=1, identity_toxic_rate=0.03)
+
+def fit_bow(comments, y):
+    m = LogisticRegression(max_iter=2000).fit(bag(comments), y)
+    return m, (lambda X: m.predict_proba(X)[:, 1])
+
+base_m, base_p = fit_bow(tr_c, tr_y)
+print("weight on each identity term:", {t: round(float(base_m.coef_[0][VOCAB.index(t)]), 2) + 0.0 for t in IDENTITY})
+results = [("as trained", base_m.score(bag(te_c), te_y), counterfactual_gap(base_p, te_c))]
+
+abl_m, _ = fit_bow(ablate_identity(tr_c), tr_y)                                   # (a) ablation
+results.append(("ablation (terms -> placeholder)", abl_m.score(bag(ablate_identity(te_c)), te_y), 0.0))
+
+aug_c, aug_y = augment_with_swaps(tr_c, tr_y)                                     # (b) counterfactual augmentation
+aug_m, aug_p = fit_bow(aug_c, aug_y)
+results.append(("counterfactual augmentation", aug_m.score(bag(te_c), te_y), counterfactual_gap(aug_p, te_c)))
+
+print(f"\n{'model':<34}{'accuracy':>9}{'swap gap':>10}")
+for name, acc, gap in results:
+    print(f"{name:<34}{acc:>9.3f}{gap:>10.3f}")
+print(f"training rows: {len(tr_c)} -> {len(aug_c)} after augmentation")
+```
+
+Expected output:
+
+```text
+weight on each identity term: {'id0': 2.72, 'id1': 0.1, 'id2': 0.0, 'id3': 0.11}
+
+model                              accuracy  swap gap
+as trained                            0.912     0.144
+ablation (terms -> placeholder)       0.920     0.000
+counterfactual augmentation           0.919     0.005
+training rows: 4000 -> 6772 after augmentation
+```
+
+The weight on `id0` is 2.72 while the others sit near zero, so the model has learnt "mentions id0" as evidence of toxicity. The swap test shows it in numbers: replacing one identity term by another moves the predicted probability by 0.144 on average, with no change in anything else. Ablation (replace every identity term by one placeholder) removes the shortcut by construction, so its swap gap is exactly zero, and it keeps accuracy (0.920). Counterfactual augmentation adds a swapped copy of each comment that mentions one term, so the model sees `id0` in as many civil comments as toxic ones: the gap falls from 0.144 to 0.005, more than 25 times smaller, and accuracy is unchanged (0.919 against 0.912, within noise for 2,000 comments). The test comments here do not carry the quirk, so both mitigations had nothing to cost; if the identity term were truly informative (a comment *about* an identity can be a real attack), ablation would throw that away, and that decision is the human one from the table above.
+
+**Allow lists and disallow lists.** Some failures are better handled at the end of the pipeline than inside the model. A **disallow list** names outputs a system must never produce (a label that is a slur or a sensitive inference); post-processing maps them to a neutral label. An **allow list** names the only outputs permitted. This is cheap and easy to audit, and it cannot be fooled by a paraphrase: it removes the label, not the behaviour behind it. If the problem lies in what was collected (a label that should never have been recorded), fix it at data collection time instead, where it cannot come back.
+
+```python
+from fairness_text import apply_label_policy
+
+raw = ["person", "dog", "banned-label", "cat", "banned-label"]
+print(apply_label_policy(raw, disallowed={"banned-label"}, neutral="object"))
+```
+
+Expected output:
+
+```text
+['person', 'dog', 'object', 'cat', 'object']
+```
+
+Every disallowed label became the neutral one and nothing else changed.
+
 ## Use it
 
 scikit-learn computes the per-group confusion matrices and calibration curves; check that ours agree.
@@ -262,6 +374,8 @@ Metrics are the easy part. In practice most of the work is upstream: choosing a 
 - Leaving out the protected attribute does not make a model group-blind; proxies carry the information.
 - Mitigations act before training (reweighing), during training (constrained optimisation) or after (group thresholds). Each buys one criterion at a cost in others and usually in accuracy.
 - Which criterion applies is a value and legal decision; the engineer's job is to measure all of them honestly and make the trade-off visible.
+- Unfairness often starts in the data: name the kind of problem (coverage, reporting, proxy, labeller, objective, natural versus problematic) and run a slice audit of counts and label rates per group and split before training.
+- A counterfactual test swaps identity terms and measures the mean absolute change in the prediction; ablation and counterfactual augmentation shrink it, and an allow or disallow list on the outputs is a cheap last step.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -280,3 +394,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Barocas, S., Hardt, M., Narayanan, A. (2023). *Fairness and Machine Learning: Limitations and Opportunities*. MIT Press. https://fairmlbook.org
 - Civil Rights Act of 1991, Pub. L. 102-166, § 106, codified at 42 U.S.C. § 2000e-2(l). https://www.law.cornell.edu/uscode/text/42/2000e-2
 - US Equal Employment Opportunity Commission. Uniform Guidelines on Employee Selection Procedures, 29 CFR 1607.4(D) (the four-fifths rule). https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XIV/part-1607
+- Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 7, "Responsible AI" (Fairness Lens).
+- Dixon, L., Li, J., Sorensen, J., Thain, N., Vasserman, L. (2018). Measuring and mitigating unintended bias in text classification. *AIES 2018*, 67–73.
+- Garg, S., Perot, V., Limtiaco, N., Taly, A., Chi, E. H., Beutel, A. (2019). Counterfactual fairness in text classification through robustness. *AIES 2019*, 219–226.

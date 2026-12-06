@@ -23,40 +23,78 @@ flowchart LR
     E --> F[Responsible AI<br/>28-30]
 ```
 
-The catalogue, in the book's order. The last column points to the chapter that covers the topic in this book. A star marks the nine patterns built and tested below.
+The catalogue, in the book's order. The last column points to the chapter that covers the topic in this book. A star marks the nine patterns built and tested below; the rest are built in [15.20](../20-ml-design-patterns-problem-representation/README.md), [15.21](../21-ml-design-patterns-training-and-reproducibility/README.md) and [15.22](../22-ml-design-patterns-resilient-serving/README.md), or in the chapter named in the last column.
 
 | # | Pattern | Problem it solves | Covered in |
 | --- | --- | --- | --- |
-| 1 | Hashed Feature | high-cardinality or open-vocabulary categorical inputs | ★ below |
-| 2 | Embeddings | high-cardinality inputs where closeness matters | ★ below, [13.3](../../13-llm-and-agent-engineering/03-embeddings-and-vector-search/README.md) |
-| 3 | Feature Cross | model too simple to see feature interactions | ★ below |
-| 4 | Multimodal Input | which of several representations to use: use all of them | [9](../../09-architectures/README.md) |
-| 5 | Reframing | recast the output (regression as classification, or the reverse) | text only |
-| 6 | Multilabel | several labels apply to one example: multi-hot target, one sigmoid per label | [6.6](../../06-classical-ml/06-evaluation-metrics/README.md) |
-| 7 | Ensembles | bias and variance on small and medium problems | [6](../../06-classical-ml/README.md) |
-| 8 | Cascade | a problem that splits into a series of models, with one error feeding the next | text only |
-| 9 | Neutral Class | labels that are essentially arbitrary near the boundary: add a third class | text only |
-| 10 | Rebalancing | heavily imbalanced classes | ★ below |
-| 11 | Useful Overfitting | learning a deterministic, physics-like function: no need to generalise | text only |
-| 12 | Checkpoints | lost progress in long training jobs | ★ below |
-| 13 | Transfer Learning | too little data to train a large model from scratch | [8](../../08-deep-learning-core/README.md) |
+| 1 | Hashed Feature | high-cardinality or open-vocabulary categorical inputs | ★ below, [5.5 step 4b](../../05-data-science/05-feature-engineering/README.md#step-4b-hashing-embeddings-and-crosses-in-more-depth) |
+| 2 | Embeddings | high-cardinality inputs where closeness matters | ★ below, [5.5 step 4b](../../05-data-science/05-feature-engineering/README.md#step-4b-hashing-embeddings-and-crosses-in-more-depth), [13.3](../../13-llm-and-agent-engineering/03-embeddings-and-vector-search/README.md) |
+| 3 | Feature Cross | model too simple to see feature interactions | ★ below, [5.5 step 4b](../../05-data-science/05-feature-engineering/README.md#step-4b-hashing-embeddings-and-crosses-in-more-depth) |
+| 4 | Multimodal Input | which of several representations to use: use all of them | [10.7](../../10-applied-domains/07-multimodal-models/README.md), [9](../../09-architectures/README.md) |
+| 5 | Reframing | recast the output (regression as classification, or the reverse) | [15.20 steps 1 to 4](../20-ml-design-patterns-problem-representation/README.md) |
+| 6 | Multilabel | several labels apply to one example: multi-hot target, one sigmoid per label | [15.20 step 7](../20-ml-design-patterns-problem-representation/README.md), [6.6](../../06-classical-ml/06-evaluation-metrics/README.md) |
+| 7 | Ensembles | bias and variance on small and medium problems | [15.20 step 11](../20-ml-design-patterns-problem-representation/README.md), [6](../../06-classical-ml/README.md) |
+| 8 | Cascade | a problem that splits into a series of models, with one error feeding the next | [15.20 step 8](../20-ml-design-patterns-problem-representation/README.md) |
+| 9 | Neutral Class | labels that are essentially arbitrary near the boundary: add a third class | [15.20 step 9](../20-ml-design-patterns-problem-representation/README.md) |
+| 10 | Rebalancing | heavily imbalanced classes | ★ below, [15.20 step 10](../20-ml-design-patterns-problem-representation/README.md) |
+| 11 | Useful Overfitting | learning a deterministic, physics-like function: no need to generalise | [15.21 steps 1 to 4](../21-ml-design-patterns-training-and-reproducibility/README.md) |
+| 12 | Checkpoints | lost progress in long training jobs | ★ below, [15.21 steps 5 to 7](../21-ml-design-patterns-training-and-reproducibility/README.md) |
+| 13 | Transfer Learning | too little data to train a large model from scratch | [10.1](../../10-applied-domains/01-image-classification-and-transfer/README.md), [8](../../08-deep-learning-core/README.md) |
 | 14 | Distribution Strategy | training too slow on one machine | [14.5](../../14-ml-production/05-distributed-training/README.md) |
 | 15 | Hyperparameter Tuning | searching for the best hyperparameters | [6](../../06-classical-ml/README.md) |
-| 16 | Stateless Serving Function | serving thousands of requests per second | [14.6](../../14-ml-production/06-model-serving/README.md) |
-| 17 | Batch Serving | predicting for very many instances at once | [14.6](../../14-ml-production/06-model-serving/README.md) |
-| 18 | Continued Model Evaluation | models degrade after deployment | [14.8](../../14-ml-production/08-monitoring-and-drift/README.md) |
-| 19 | Two-Phase Predictions | big models on small devices: cheap step on the device, heavy step in the cloud | [14.7](../../14-ml-production/07-edge-deployment/README.md) |
-| 20 | Keyed Predictions | match each prediction to its input in a large batch job | text only |
+| 16 | Stateless Serving Function | serving thousands of requests per second | [15.22 steps 1 and 2](../22-ml-design-patterns-resilient-serving/README.md), [14.6](../../14-ml-production/06-model-serving/README.md) |
+| 17 | Batch Serving | predicting for very many instances at once | [15.22 step 3](../22-ml-design-patterns-resilient-serving/README.md), [14.6](../../14-ml-production/06-model-serving/README.md) |
+| 18 | Continued Model Evaluation | models degrade after deployment | [15.22 steps 5 to 8](../22-ml-design-patterns-resilient-serving/README.md), [14.8](../../14-ml-production/08-monitoring-and-drift/README.md) |
+| 19 | Two-Phase Predictions | big models on small devices: cheap step on the device, heavy step in the cloud | [15.22 step 9](../22-ml-design-patterns-resilient-serving/README.md), [14.7](../../14-ml-production/07-edge-deployment/README.md) |
+| 20 | Keyed Predictions | match each prediction to its input in a large batch job | [15.22 steps 3 and 4](../22-ml-design-patterns-resilient-serving/README.md) |
 | 21 | Transform | training and serving must apply identical feature transformations | ★ below |
-| 22 | Repeatable Splitting | train, validation and test splits that stay stable | ★ below |
-| 23 | Bridged Schema | old and new data with different schemas | text only |
-| 24 | Windowed Inference | features computed over a sliding window of a stream | [15.10](../10-stream-processing/README.md) |
+| 22 | Repeatable Splitting | train, validation and test splits that stay stable | ★ below, [15.21 steps 8 and 9](../21-ml-design-patterns-training-and-reproducibility/README.md) |
+| 23 | Bridged Schema | old and new data with different schemas | [15.21 steps 10 and 11](../21-ml-design-patterns-training-and-reproducibility/README.md) |
+| 24 | Windowed Inference | features computed over a sliding window of a stream | [15.21 step 12](../21-ml-design-patterns-training-and-reproducibility/README.md), [15.10](../10-stream-processing/README.md) |
 | 25 | Workflow Pipeline | each ML step a separate, trackable unit | [14.9](../../14-ml-production/09-mlops-pipelines-and-ci-cd/README.md) |
 | 26 | Feature Store | features recomputed ad hoc by every team | ★ below |
-| 27 | Model Versioning | updating a model without breaking existing clients | ★ below |
-| 28 | Heuristic Benchmark | explaining model quality with a simple baseline | below, [6.6](../../06-classical-ml/06-evaluation-metrics/README.md) |
-| 29 | Explainable Predictions | knowing why a model predicted what it did | [6](../../06-classical-ml/README.md) |
+| 27 | Model Versioning | updating a model without breaking existing clients | ★ below, [15.22 step 10](../22-ml-design-patterns-resilient-serving/README.md) |
+| 28 | Heuristic Benchmark | explaining model quality with a simple baseline | below, [6.6](../../06-classical-ml/06-evaluation-metrics/README.md#heuristic-benchmarks) |
+| 29 | Explainable Predictions | knowing why a model predicted what it did | [6.20](../../06-classical-ml/20-interpretability/README.md), [15.22 step 1](../22-ml-design-patterns-resilient-serving/README.md) |
 | 30 | Fairness Lens | unequal treatment of groups | [16.2](../../16-safety-ethics-law/02-fairness/README.md) |
+
+### The catalogue as a map
+
+Patterns rarely appear alone: the solution to one creates the problem the next one solves. The edges below are the interactions that matter most in practice.
+
+```mermaid
+flowchart LR
+    HF[1 Hashed Feature] <--> EM[2 Embeddings]
+    EM <--> FC[3 Feature Cross]
+    HF <--> FC
+    HF <-->|hash the same key| RS[22 Repeatable Splitting]
+    RF[5 Reframing] --> CA[8 Cascade]
+    CA --> RB[10 Rebalancing]
+    RF --> RB
+    KP[20 Keyed Predictions] <--> CE[18 Continued Model Evaluation]
+    KP <--> BS[17 Batch Serving]
+    FS[26 Feature Store] <--> TR[21 Transform]
+    FS <--> WI[24 Windowed Inference]
+    FS <--> MV[27 Model Versioning]
+    CK[12 Checkpoints] <--> TL[13 Transfer Learning]
+    HT[15 Hyperparameter Tuning] <--> BR[23 Bridged Schema]
+    HT <--> EM
+    HT <--> HF
+```
+
+Read an edge as "if you use one, expect to think about the other". Hashed Feature and Repeatable Splitting both hash a key, so keep their salts separate. Reframing a regression as classification and cascading models produce rare classes, which brings in Rebalancing. Keys let predictions be joined to labels later (Continued Model Evaluation) and to inputs in a batch job (Batch Serving). A Feature Store serves the same definitions to Transform, to window state and to versioned models. Checkpoints are the usual starting point of Transfer Learning. The embedding size, the bucket count and the number of bridged old rows are all hyperparameters to tune.
+
+Which patterns recur by kind of problem, in our wording:
+
+| Kind of problem | Patterns that recur |
+| --- | --- |
+| Text and language | Hashed Feature or Embeddings for the vocabulary, Transform (tokenizer shipped with the model), Transfer Learning, Multilabel (tags), Neutral Class (sentiment and arbitrary labels), Repeatable Splitting by document |
+| Images and video | Transfer Learning, Checkpoints, Distribution Strategy, Multimodal Input, Rebalancing for rare defects, Explainable Predictions |
+| Predictive analytics and sensors | Windowed Inference, Feature Store, Bridged Schema, Reframing (quantiles and bins), Cascade, Two-Phase Predictions, Continued Model Evaluation, Heuristic Benchmark |
+| Recommendation | Embeddings, Feature Cross, Hashed Feature, Cascade (candidates then ranker), Keyed Predictions, a label that is not a proxy (Reframing), Fairness Lens |
+| Fraud and anomaly detection | Rebalancing and anomaly scores, Cascade, Windowed Inference, Continued Model Evaluation (the adversary adapts), Two-Phase Predictions |
+
+The new chapters [15.20](../20-ml-design-patterns-problem-representation/README.md), [15.21](../21-ml-design-patterns-training-and-reproducibility/README.md) and [15.22](../22-ml-design-patterns-resilient-serving/README.md) build the patterns this chapter only names.
 
 ## The idea, precisely
 
@@ -86,6 +124,9 @@ The code is in [`src/mlpat_representation.py`](src/mlpat_representation.py), [`s
 
 ### Pattern 1: Hashed Feature
 
+*Going deeper: collision probability for any pair, skew, how many buckets, hash bits as features and the int64 `abs` trap are in [5.5 step 4b](../../05-data-science/05-feature-engineering/README.md#step-4b-hashing-embeddings-and-crosses-in-more-depth).*
+
+
 ```python
 import numpy as np
 from mlpat_representation import (stable_hash, expected_collision_fraction, measured_collision_fraction,
@@ -110,6 +151,9 @@ buckets  predicted  measured
 An unseen value at serving time simply lands in some bucket, so the model never crashes and never needs a vocabulary file. The price is collisions. They are unavoidable when B is smaller than the number of values, and they hurt most when a rare value shares a bucket with a frequent one. The bucket count is a hyperparameter: increase it until validation quality stops improving.
 
 ### Pattern 2: Embeddings
+
+*Going deeper: an embedding-size sweep (a matrix-factorization experiment) is in [5.5 step 4b](../../05-data-science/05-feature-engineering/README.md#step-4b-hashing-embeddings-and-crosses-in-more-depth); the best size is found by tuning, not by a rule of thumb.*
+
 
 A one-hot lookup and a table row are the same thing, and a table can be learned so that related items get nearby vectors. Here items 0-4, 5-9 and 10-14 are three "topics"; baskets mostly contain items of one topic, and 30% of baskets have one random item swapped in as noise.
 
@@ -143,6 +187,9 @@ mean cosine within a topic 0.988, across topics 0.420
 Fifteen one-hot columns became three numbers per item, and the structure that matters (topic) survived: items of a topic are nearly parallel. The across-topic cosine is positive, not zero, because the leading SVD direction is shared by all items that appear in baskets at all; what matters is the gap. The same idea at scale is how word vectors, recommender item vectors and the token embeddings of [Part 12](../../12-llms/README.md) are built. Trade-offs: the dimension d is a hyperparameter (one rule of thumb is the fourth root of the vocabulary size, a starting point and not a law), and information not useful for the training task is thrown away.
 
 ### Pattern 3: Feature Cross
+
+*Going deeper: sparse and redundant crosses, an embedding of a cross with a shared low-rank readout, and an L1 penalty on a fine grid cross are in [5.5 step 4b](../../05-data-science/05-feature-engineering/README.md#step-4b-hashing-embeddings-and-crosses-in-more-depth).*
+
 
 Synthetic data: the label is 1 when x and y have different signs (the exclusive-or problem).
 
@@ -472,6 +519,7 @@ x*y feature gives accuracy 1.0
 - **Trusting rebalanced probabilities.** After resampling or weighting, predicted probabilities are no longer calibrated. Correct them or recalibrate on untouched data before using them in expected-cost decisions.
 - **Checkpointing only the weights.** Resuming without optimizer and data-order state silently changes the run.
 - **Joining features on "latest".** Any join between events and slowly changing features needs a timestamp condition; otherwise training sees the future.
+- **Treating hash bits as features.** Two values whose hashes share many bits are not similar; a model that reads the bits learns spurious similarity. Feed the hashed *bucket* to a one-hot or embedding ([5.5 step 4b](../../05-data-science/05-feature-engineering/README.md#step-4b-hashing-embeddings-and-crosses-in-more-depth)).
 - **Applying every pattern.** Each one adds machinery. Use a pattern when you can name the problem it solves in your system.
 
 ## Summary

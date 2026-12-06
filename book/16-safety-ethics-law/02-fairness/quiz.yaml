@@ -28,6 +28,19 @@ quiz:
     choices: ["Gradient descent under-fits minority groups", "Costs are too noisy to be a label", "Regression cannot predict costs well", "Cost is a biased proxy for need"]
     answer: 3
     why: "Cost is a biased proxy if some groups receive less care at equal need. The label measured spending, not health. Less spending on a group at equal illness makes that group look healthier (Obermeyer et al. 2019)."
+  - q: "A slice audit of train and test shows one group-by-region slice with 9 training rows and a label rate near the overall rate. What does it tell you?"
+    choices: ["The model is fair to that slice because its label rate is typical", "The model has almost nothing to learn from for that slice, whatever the overall metrics say", "The slice should be deleted from the test set", "The label rate proves the labels are correct"]
+    answer: 1
+    why: "Coverage problems show up as tiny slices. With nine rows no estimate for that slice is reliable, and a test set with a similar count would also say very little."
+  - q: "In a counterfactual test for a text classifier, identity terms are swapped one for another and the mean absolute change in the predicted probability is 0.14. What does this show?"
+    choices: ["The classifier is accurate on identity terms", "The prediction depends on which identity term appears, though the swap changes nothing else about the comment", "The test set is too small", "The classifier is calibrated"]
+    answer: 1
+    why: "If the term should not matter, swapping it should leave the probability unchanged. A large mean change means the model has learnt a shortcut through the term."
+  - q: "Which statement about ablation and counterfactual augmentation of identity terms is correct?"
+    choices: ["Ablation keeps the term's information, augmentation removes it", "Both always raise accuracy", "Ablation removes the term's information, while augmentation lets the model see it equally across labels", "Both need a new test set drawn from a different country"]
+    answer: 2
+    why: "Ablation replaces the term by a placeholder, so nothing about it remains. Augmentation adds swapped copies with the same label so the term no longer predicts the label, while the model still sees every term."
+
 cards:
   - front: "Demographic parity"
     back: "Equal selection rate P(decision = 1) in every group (decision independent of group)."
@@ -43,3 +56,7 @@ cards:
     back: "Weight each (group, label) cell by P(a)P(y)/P(a, y) so that label and group are independent in the weighted training data."
   - front: "Fairness through unawareness"
     back: "Dropping the protected attribute. It fails when proxies encode the attribute and it prevents measuring disparity."
+  - front: "Slice audit"
+    back: "For each group in each split, count the rows and the label rate; flag slices with too few rows or a label rate far from the split's overall rate."
+  - front: "Counterfactual swap test"
+    back: "Replace one identity term by each of the others in a comment and measure the mean absolute change in the prediction; near zero means the term does not matter."

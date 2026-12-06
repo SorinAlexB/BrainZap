@@ -1,5 +1,5 @@
 # Checkpoint for Part 15. Take it from memory after the part. `answer` is the 0-based index.
-# Whole part: 19 or more right of 23. Fast track (Deep chapters skipped): 10 or more right of the 12 questions
+# Whole part: 22 or more right of 26. Fast track (Deep chapters skipped): 11 or more right of the 13 questions
 # not marked (Deep track). Fewer: reread the chapters named in each `why`.
 quiz:
 - q: Two replicas each have 99% availability and fail independently. The service works if either is up. What is its availability?
@@ -94,3 +94,15 @@ quiz:
   choices: [Transactions with a stricter isolation level, A client-generated operation id recorded under a uniqueness constraint in the same transaction as the payment, A longer timeout, Exactly-once delivery in the message broker]
   answer: 1
   why: Each layer suppresses duplicates only within its own scope; the id has to travel end to end to where the effect is recorded. Chapter 15.19.
+- q: Why does a network trained with mean squared error on a target with two separate peaks predict values between the peaks?
+  choices: ["The loss is minimised by the conditional mean, which can lie between the peaks", "Squared error cannot be minimised at all on a two-peaked target", "The optimiser always stops at a saddle point between the two peaks", "Two-peaked targets can only be handled by a tree-based model"]
+  answer: 0
+  why: The minimiser of squared error is the conditional mean. A softmax over bins gives a histogram instead, and pinball loss gives chosen quantiles, so the answer can show both peaks. Chapter 15.20.
+- q: (Deep track) Customers are assigned to train or test by hashing the customer id and taking a remainder. What does this give that a random shuffle at each run does not?
+  choices: ["A train set of exactly the same size every time it runs", "The same customer lands on the same side, even when rows are added", "A test set whose label rate is balanced with the train set", "Protection against label leakage through time order"]
+  answer: 1
+  why: The split depends only on the key, so it is repeatable and a customer cannot move between train and test. It does not fix the sizes exactly, balance the labels or deal with time leakage. Chapter 15.21.
+- q: (Deep track) A batch prediction job is sharded over many machines and the results are written in whatever order they finish. What lets every prediction be joined back to its input?
+  choices: ["Sorting all of the outputs by their predicted value", "Running the shards one after another on a single machine", "Using a larger batch size for each of the shards", "A key carried through the model and written beside each output"]
+  answer: 3
+  why: Order is not preserved across shards, so each row carries a key that the model passes through and the job writes beside the output. Chapter 15.22.

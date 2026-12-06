@@ -60,3 +60,17 @@ def sigmoid_loss_bce(image_emb: torch.Tensor, text_emb: torch.Tensor, t: float, 
     logits = t * img @ txt.T + b
     labels = torch.eye(len(img))
     return F.binary_cross_entropy_with_logits(logits, labels, reduction="sum") / len(img)
+
+
+def permute_group(lists, tokens, seed=0):
+    """Exercise 6: shuffle which rows carry the whole group `tokens`; the rows keep every other token."""
+    import numpy as np
+
+    tokens = list(tokens)
+    rng = np.random.default_rng(seed)
+    has = rng.permutation(np.array([all(t in row for t in tokens) for row in lists]))
+    out = []
+    for row, h in zip(lists, has):
+        base = [x for x in row if x not in tokens]
+        out.append(base + tokens if h else base)
+    return out

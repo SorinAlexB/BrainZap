@@ -62,3 +62,11 @@ def class_balance(y: np.ndarray, scores: np.ndarray, a: np.ndarray) -> dict:
     """
     return {g: (float(scores[(a == g) & (y == 1)].mean()), float(scores[(a == g) & (y == 0)].mean()))
             for g in np.unique(a)}
+
+
+def slice_audit_pairs(df, group, label, split):
+    """Exercise 8: label rate of every slice in train and test side by side, flagged when they differ by more than 0.1."""
+    rates = df.pivot_table(index=group, columns=split, values=label, aggfunc="mean")
+    out = rates.reset_index()
+    out["flag"] = (out["train"] - out["test"]).abs() > 0.1
+    return out

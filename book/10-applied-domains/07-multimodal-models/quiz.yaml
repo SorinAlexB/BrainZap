@@ -49,6 +49,15 @@ quiz:
     choices: ["BM25 cannot handle two-word queries", "The embedding compares the query with the pictures themselves, so it does not depend on what the caption chose to mention", "Embeddings always return exactly the top ten results", "Captions are never written in the same language as queries"]
     answer: 1
     why: "Caption search can only find what the captions say. A pictures-and-text embedding space covers the content of the image, including details the caption left out, which in the chapter raised recall within the top 30 from 0.65 to 1.0."
+  - q: "A text model scores 0.90 on validation but 0.67 on a fresh test set. Shuffling which rows contain one token costs 0.16 accuracy on validation, and every other token costs about 0.01. What is the most likely explanation?"
+    choices: ["The validation set is too small to trust", "Embedding bags always overfit to a single token", "The token leaks the label in the training and validation data but not in the test data", "Permutation importance is only valid for linear models"]
+    answer: 2
+    why: "One input that outweighs all the rest, and a drop that appears only on data where the relationship has changed, is the signature of a leak or shortcut. Remove the input and refit to see the honest score."
+  - q: "Price has its best outcomes in the middle of its range. Which representation lets a linear head capture that?"
+    choices: ["Quantile buckets with one learned weight per bucket", "The price as a single standardized number", "The price multiplied by 1,000", "Dropping the price and keeping the text"]
+    answer: 0
+    why: "A single weight can only express a rising or falling trend. A weight per bucket can rise and then fall, so a peak in the middle is just a pattern of bucket weights."
+
 cards:
   - front: "Why does a linear model on concatenated features fail at 'do these agree?'"
     back: "It computes w.x + v.y, a sum of a function of x and a function of y, so it cannot represent interactions. Add an outer product, MLP or attention."
@@ -72,3 +81,7 @@ cards:
     back: "K learned query vectors cross-attend to image features and output exactly K tokens, a fixed-size bottleneck for the language model."
   - front: "Multimodal retrieval"
     back: "Embed text queries and pictures in one space (two-tower, CLIP-style) and search the pictures directly; caption search only finds what captions say. Fuse the two only if both are decent."
+  - front: "Permutation importance"
+    back: "Shuffle one input across the rows of held-out data and measure the metric lost; a very large loss for one input is a prompt to check for a leak."
+  - front: "Ablating a representation"
+    back: "Switch one view of the row off (words, statistics, buckets), refit, and compare; it tells what the representation is worth, not which value the model leans on."

@@ -40,6 +40,15 @@ quiz:
     choices: ["0.007", "0.7", "7.0", "0.07"]
     answer: 1
     why: "Each token reads all weights once: 7e9 * 2 bytes * 100 = 1.4 TB/s, over 2 TB/s gives 0.7. The MFU of the same run is tiny, because decoding at batch 1 does about 1 FLOP per byte."
+  - q: "On an output-stationary systolic array of n x n cells, how many cycles does one n x n by n x n tile take, counting the fill and drain?"
+    choices: ["n", "n squared", "3n - 2", "2n"]
+    answer: 2
+    why: "The last cell, in the far corner, meets its last pair at cycle 3n - 3 counting from zero, because pairs reach cell (i, j) at cycle i + j + k with k up to n - 1. That is 3n - 2 cycles in total."
+  - q: "Why does a fixed-function matrix unit do more arithmetic per watt than a general-purpose core, and what does it give up?"
+    choices: ["It uses fewer multiplications for the same product, and gives up accuracy", "Each value fetched is reused by a whole row or column of cells and there is no instruction overhead, but it handles irregular work poorly", "It runs at a much higher clock rate, but only for float64", "It stores the matrices in registers, but cannot be tiled"]
+    answer: 1
+    why: "The array does exactly the same n cubed multiply-accumulates; the saving comes from data reuse and a data path with no fetch and decode. The price is flexibility: sparse, branching or tiny workloads leave most cells idle."
+
 cards:
   - front: "Arithmetic intensity"
     back: "FLOP performed divided by bytes moved to and from main memory (FLOP/byte)."
@@ -63,3 +72,5 @@ cards:
     back: "MFU = FLOPs the model needs per second / peak FLOP/s (about 2 FLOP per parameter per token, 6 for training). MBU = bytes of weights read per second / peak bandwidth. Training: MFU. Decoding: MBU."
   - front: "TF32 and FP8"
     back: "TF32: float32 range, 10 fraction bits, accumulate in float32. FP8 E4M3 (max 448, weights and activations) and E5M2 (max 57,344, gradients) need per-tensor scaling."
+  - front: "Systolic array tile"
+    back: "An n x n grid of multiply-accumulate cells finishes an n x n by n x n product in 3n - 2 cycles with exactly n^3 multiply-accumulates; about 1/3 of the cells are busy on average without back-to-back tiles."

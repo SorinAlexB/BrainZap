@@ -32,6 +32,19 @@ quiz:
     choices: ["Nothing: importance measures causal effect", "Importance can only be negative for harmful features", "Shapley values are only valid for linear models", "It is a property of the model, not a causal effect"]
     answer: 3
     why: "The model may use the feature as a proxy for something else. These methods explain the fitted model, not the world. Causal claims need a causal design, not an importance score."
+  - q: "Integrated gradients with a black baseline give attributions summing to 9.90 for one image. What does that number equal?"
+    choices: ["The model's predicted probability for the class", "The logit at the image minus the logit at the baseline, when the path integral is computed accurately", "The number of non-zero pixels", "The gradient at the image, summed over pixels"]
+    answer: 1
+    why: "Completeness: integrating the gradient along the path from baseline to input recovers the change in the output between the two ends. Gradient times input has no such guarantee."
+  - q: "The same image is explained against an all-white baseline and against the training-mean image. Why do the attribution maps and totals differ?"
+    choices: ["One of the two baselines must be a bug", "Integrated gradients are random, so every run differs", "Each baseline poses a different question, and the totals equal the output at the image minus the output at that baseline", "The totals differ only because of rounding"]
+    answer: 2
+    why: "An attribution explains a difference from a reference. Against white the model starts from a very low score for the class; against the mean image it starts from a high one, so there is more or less to explain and it is spread differently."
+  - q: "A counterfactual search returns no change that flips a loan decision once income may rise by at most 10 and age is fixed. What is the right way to report this?"
+    choices: ["Raise the allowed income change until something flips", "Change the age as well, since it is the cheapest feature", "Report that no allowed change flips the decision, and say which limits caused it", "Report the largest change tried as the counterfactual"]
+    answer: 2
+    why: "The constraints are part of the question. Relaxing them silently, or moving an immutable feature, gives advice nobody can follow. An honest 'none within these limits' is itself useful."
+
 cards:
   - front: "Permutation importance"
     back: "Increase in held-out loss when one feature column is shuffled. Model-agnostic, in loss units; report the spread over repeats."
@@ -51,3 +64,7 @@ cards:
     back: "The reference sample whose average prediction is the baseline; explanations are relative to it, and how absent features are filled (independently or conditionally) changes values for correlated features."
   - front: "Do importance or SHAP values show causation?"
     back: "No. They describe how the model uses features; a feature can matter to the model only as a proxy."
+  - front: "Integrated gradients completeness"
+    back: "The attributions sum to f(x) - f(baseline) when the path integral is accurate; check the sum and increase the steps until the gap is small."
+  - front: "Counterfactual explanation"
+    back: "The smallest allowed change to the input that flips the decision, found with bounds and immutable features, and re-checked by predicting again; it can be 'none exists'."

@@ -79,3 +79,10 @@ def expanding_target_encoding(df: pd.DataFrame, key: str, target: str, time: str
     c = key_before["count"].reindex(idx).to_numpy()
     enc = (s + m * prior.to_numpy()) / (c + m)
     return pd.Series(enc, index=d.index).reindex(df.index)
+
+
+def robust_scale(train, x):
+    """Exercise 6: (x - median) / IQR with both statistics learned on the training values."""
+    train = np.asarray(train, dtype=float)
+    q1, med, q3 = np.quantile(train, [0.25, 0.5, 0.75])
+    return (np.asarray(x, dtype=float) - med) / (q3 - q1)

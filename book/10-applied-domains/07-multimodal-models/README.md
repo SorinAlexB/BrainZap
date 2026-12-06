@@ -1,8 +1,8 @@
 # 10.7 Multimodal models
 
-> Track: **Deep** · Time: ~85 min · Prerequisites: [10.3 Vision Transformers and CLIP](../03-vision-transformers-and-clip/README.md), [9.4 Attention](../../09-architectures/04-attention/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md)
+> Track: **Deep** · Time: ~105 min · Prerequisites: [10.3 Vision Transformers and CLIP](../03-vision-transformers-and-clip/README.md), [9.4 Attention](../../09-architectures/04-attention/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md)
 >
-> You will be able to: explain why fusing modalities by concatenation can fail, implement the CLIP (InfoNCE) and sigmoid contrastive losses and check them against independent computations, train a two-tower model on synthetic paired features and use it for retrieval and zero-shot classification, and describe and build the three standard ways of feeding images to a language model: prefix tokens, gated cross-attention and a query resampler.
+> You will be able to: explain why fusing modalities by concatenation can fail, implement the CLIP (InfoNCE) and sigmoid contrastive losses and check them against independent computations, train a two-tower model on synthetic paired features and use it for retrieval and zero-shot classification, describe and build the three standard ways of feeding images to a language model (prefix tokens, gated cross-attention and a query resampler), and combine several representations of one row (words, an embedding bag, text-derived tabular features, bucketed numbers), measuring each by ablation and catching a leaking input with permutation importance.
 
 **Origin.** Combining modalities has a long history; [Baltrušaitis, Ahuja and Morency (2019)](#references) survey it and give the taxonomy used below. The current wave started when contrastive pretraining on web image-text pairs worked at scale: CLIP ([Radford et al. 2021](#references)) and ALIGN ([Jia et al. 2021](#references)); [SigLIP](#references) (Zhai et al. 2023) replaced the softmax loss with a pairwise sigmoid. Language models that see images followed: Flamingo ([Alayrac et al. 2022](#references)) with gated cross-attention, BLIP-2 ([Li et al. 2023](#references)) with a query transformer, and LLaVA ([Liu et al. 2023](#references)) with a plain projection into the language model's input.
 
@@ -428,6 +428,120 @@ Searching the captions finds only what the captions say: it ranks the pictures c
 
 Fusing the two rankings did not help here: the caption ranking is much worse than the picture ranking, and rank fusion gives it an equal vote. Fusion helps when the retrievers are comparably good and fail on different queries ([13.5](../../13-llm-and-agent-engineering/05-advanced-rag/README.md)); otherwise measure it, as there. Two caveats on the setup: the training pairs contain many repeats of the same object-colour pair (40 combinations in a batch of 64), the duplicate-negative problem from the common mistakes below, which holds the loss above its floor but did not stop retrieval from working; and a real system would use a trained image-text model with a text encoder that reads sentences, not a multi-hot over a 13-word vocabulary.
 
+### Step 11: one model, several representations of the same row
+
+A real row is rarely one kind of thing. A forum question has *text*, a few *numbers about the text*, a *count of tags* and a number about the *asker*. This step builds one small model that reads the same row through several representations at once, measures what each representation is worth by switching it off, shows what a bag of words cannot see (word order), and then shows how to catch a view that is worth too much. The code is in [`src/multimodal_repr.py`](src/multimodal_repr.py).
+
+The task is "will this question get an answer?". The data are synthetic. Twenty informative words (ten lean toward answered questions, ten toward unanswered ones) are hidden among 98 noise words; a question mark ends 70% of answered questions and 40% of unanswered ones; answered questions have more tags; the asker's reputation helps most in the middle of its range. One extra token, id 119, is an **annotation** that was added by a reviewer: it appears in 90% of answered and 10% of unanswered questions in the training and validation data (a leak), but in half of everything in the test data.
+
+| View | How it is built | What it keeps |
+| --- | --- | --- |
+| bag of words | a 0/1 column per vocabulary token, a linear layer | which tokens occur, one weight per token |
+| embedding bag | `nn.EmbeddingBag` averages a learned 8-number vector per token, then a linear layer | the same information in a small learned space ([9.6](../../09-architectures/06-embeddings-and-representation-learning/README.md)) |
+| text-derived tabular features | length, distinct words, ends with "?", number of tags, each standardized | cheap summaries a person would think of |
+| reputation as a number | log reputation, standardized, one weight | a monotone trend |
+| reputation in buckets | 8 quantile buckets (edges from training rows), one learned weight per bucket | any shape, such as a peak in the middle |
+
+```python
+import torch
+torch.set_num_threads(1)
+from multimodal_repr import (SPURIOUS, VOCAB, accuracy, fit_review_model, make_reviews, token_importance)
+
+train_r = make_reviews(3000, seed=0)
+valid_r = make_reviews(1000, seed=1)
+test_r = make_reviews(1000, seed=2, leak=0.5)          # the annotation token is now unrelated to the label
+
+combos = [("bag of words only", ("bow",)),
+          ("embedding bag only", ("bag",)),
+          ("tabular text features only", ("stats",)),
+          ("reputation as a number only", ("price_num",)),
+          ("reputation in buckets only", ("price",)),
+          ("words + tabular features", ("bow", "stats")),
+          ("words + reputation number", ("bow", "price_num")),
+          ("words + reputation buckets", ("bow", "price")),
+          ("all: words + tabular + buckets", ("bow", "stats", "price")),
+          ("all, with both text views", ("bow", "bag", "stats", "price"))]
+print(f"{'views switched on':<32} {'validation':>10} {'clean test':>11}")
+models = {}
+for name, use in combos:
+    net, enc = fit_review_model(train_r, use)
+    models[name] = (net, enc)
+    print(f"{name:<32} {accuracy(net, enc, valid_r):>10.3f} {accuracy(net, enc, test_r):>11.3f}")
+```
+
+Expected output:
+
+```text
+views switched on                validation  clean test
+bag of words only                     0.901       0.673
+embedding bag only                    0.904       0.679
+tabular text features only            0.700       0.720
+reputation as a number only           0.566       0.588
+reputation in buckets only            0.707       0.708
+words + tabular features              0.904       0.716
+words + reputation number             0.899       0.679
+words + reputation buckets            0.910       0.724
+all: words + tabular + buckets        0.915       0.759
+all, with both text views             0.913       0.761
+```
+
+Read the table in two columns. On validation, the words give 0.90 and the other views add little, so a lazy reading says "text is the whole story". The clean test column says otherwise: the word models lose more than 20 points, because most of the 0.90 came from the annotation token, which no longer means anything. What remains is the real signal, and there the representations matter. The tabular text features alone (0.72) now beat the words (0.67), because question mark and tag count are real signals while the words' score was mostly a leak. The reputation as a number is close to useless (0.59), since the effect peaks in the middle and no single slope fits a peak; 8 buckets reach 0.71. Combining views helps: words + buckets 0.72, and words + tabular features + buckets 0.76, better than the best single view (0.72). Adding the embedding bag to the bag of words changes nothing (0.761 against 0.759).
+
+**When does a bag of words win, and when is something else needed?** With a vocabulary of 120 tokens and a strong single-word signal, a linear layer over a multi-hot bag and a mean-pooled embedding bag do the same job (0.90 against 0.90 on validation above), and the bag has no embedding size to choose and no extra parameters, so it is the first thing to try. Embeddings earn their keep when the vocabulary is too large for a column per token, or when they are pretrained on far more text than you have labels for. Neither of the two sees **word order**, which matters for negation. Below, each sentence has one sentiment word, and in 40% of sentences it follows the word "not"; the label flips with it.
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
+from multimodal_repr import bigram_features, make_negation_task, unigram_features
+
+neg_tr, neg_y = make_negation_task(3000, seed=0)
+neg_te, neg_yte = make_negation_task(1000, seed=1)
+for name, make in [("linear on a bag of words", lambda: LogisticRegression(max_iter=2000)),
+                   ("MLP on a bag of words", lambda: MLPClassifier((16,), max_iter=800, random_state=0))]:
+    print(f"{name:<34} test accuracy {make().fit(unigram_features(neg_tr), neg_y).score(unigram_features(neg_te), neg_yte):.3f}")
+print(f"{'linear plus a not-good bigram':<34} test accuracy {LogisticRegression(max_iter=2000).fit(bigram_features(neg_tr), neg_y).score(bigram_features(neg_te), neg_yte):.3f}")
+```
+
+Expected output:
+
+```text
+linear on a bag of words           test accuracy 0.563
+MLP on a bag of words              test accuracy 1.000
+linear plus a not-good bigram      test accuracy 1.000
+```
+
+A linear model on the bag of words cannot represent negation: "good" and "not good" both contain "good", and the single weight on "good" cannot be positive in one and negative in the other (0.56, near chance). Two fixes work. Adding the bigram "not good" and "not bad" as columns makes the problem linear again (1.00). A small MLP on the same bag also reaches 1.00, but here for a reason that should not be over-read: each sentence has exactly one sentiment word, so the presence of "not" together with the sentiment word determines the label without any order. With several sentiment words in a sentence, only an order-aware representation (bigrams, a convolution, a sequence model) would work. The mean-pooled embedding bag of the table above is order-blind in the same way as the bag of words.
+
+Now find the view that is too good. **Permutation importance** shuffles one input across the rows of a held-out set and measures the accuracy lost; an input the model leans on loses a lot. For a token, "shuffle" means shuffling which rows contain it, keeping how many do.
+
+```python
+net_all, enc_all = models["all, with both text views"]
+imp = token_importance(net_all, enc_all, valid_r, range(VOCAB))
+ranked = sorted(imp.items(), key=lambda kv: -kv[1])[:4]
+print("token  accuracy lost when its presence is shuffled")
+for tok, loss in ranked:
+    print(f"{tok:>5}  {loss:.3f}" + ("   <- the planted annotation token" if tok == SPURIOUS else ""))
+
+# remove the suspect token from every row and refit
+strip = lambda data: ([[t for t in row if t != SPURIOUS] for row in data[0]], data[1], data[2], data[3])
+net_s, enc_s = fit_review_model(strip(train_r), ("bow", "bag", "stats", "price"))
+print(f"\nwithout the token: validation {accuracy(net_s, enc_s, strip(valid_r)):.3f}, clean test {accuracy(net_s, enc_s, strip(test_r)):.3f}")
+```
+
+Expected output:
+
+```text
+token  accuracy lost when its presence is shuffled
+  119  0.160   <- the planted annotation token
+   16  0.009
+  118  0.008
+   15  0.006
+
+without the token: validation 0.840, clean test 0.845
+```
+
+The shuffle test points straight at token 119: shuffling it costs 0.16 accuracy, 18 times the next token. A single input that outweighs the rest should be explained before it is celebrated; here it is a leak. With the token removed and the model refitted, validation falls to 0.84 and the clean test agrees (0.845), so the number we report is now one we expect in production. The ablation table and the importance check answer different questions: ablation says what a *representation* is worth, importance says which *input value* the model depends on.
+
 ## Use it
 
 For real image-text models the standard tool is the Hugging Face `transformers` library; it needs a download, so the snippet is optional, and model names and APIs change (as of 2026).
@@ -466,6 +580,7 @@ Under the hood `logits_per_image` is the matrix s of Step 2 with the learned sca
 - Vision-language models feed image information to a language model as prefix tokens, through gated cross-attention, or through a learned-query resampler; all start by training a small adapter between pretrained encoders (LLaVA then fine-tunes the language model as well), and keep image tokens separate and position-aware.
 
 - A text query can retrieve pictures through the shared embedding space, which finds pictures whose captions omit what the query asks for; caption search finds only what the captions say. Measure each retriever, and each fusion of them, on its own.
+- One model can read a row through several representations (bag of words, embedding bag, tabular text features, a number and its buckets); switch each off to measure what it is worth, and shuffle one input to find a leak that makes a validation score look better than the world will deliver.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -488,3 +603,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 15. Jaegle, A., et al. (2021). Perceiver: general perception with iterative attention. ICML 2021. arXiv:2103.03206.
 16. Jaegle, A., et al. (2022). Perceiver IO: a general architecture for structured inputs and outputs. ICLR 2022. arXiv:2107.14795.
 17. Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 16, "Vision and Multimodal Transformers".
+18. Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 2, "Data Representation Design Patterns" (Multimodal Input).
