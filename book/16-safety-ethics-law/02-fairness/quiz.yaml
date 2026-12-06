@@ -40,6 +40,14 @@ quiz:
     choices: ["Ablation keeps the term's information, augmentation removes it", "Both always raise accuracy", "Ablation removes the term's information, while augmentation lets the model see it equally across labels", "Both need a new test set drawn from a different country"]
     answer: 2
     why: "Ablation replaces the term by a placeholder, so nothing about it remains. Augmentation adds swapped copies with the same label so the term no longer predicts the label, while the model still sees every term."
+  - q: "A lender uses one score threshold for everyone and never feeds in the protected attribute, but the approval rate for one group is 70 percent of the other's. Which concept is this?"
+    choices: ["Disparate treatment", "Disparate impact", "Equalized odds", "Calibration"]
+    answer: 1
+    why: "A neutral rule with unequal outcomes is disparate impact. Disparate treatment would be using the attribute (or a different threshold per group) in the decision."
+  - q: "200 majority and 100 minority applicants compete for 60 places. Using the four-fifths rule on selection rates, what is the most places the majority can receive?"
+    choices: ["40", "42", "45", "48"]
+    answer: 1
+    why: "With h places for the majority the minority gets 60 - h; the ratio (60 - h)/100 divided by h/200 must be at least 0.8, which gives h <= 42.9, so 42. At 43 the ratio is 0.79."
 
 cards:
   - front: "Demographic parity"
@@ -60,3 +68,7 @@ cards:
     back: "For each group in each split, count the rows and the label rate; flag slices with too few rows or a label rate far from the split's overall rate."
   - front: "Counterfactual swap test"
     back: "Replace one identity term by each of the others in a comment and measure the mean absolute change in the prediction; near zero means the term does not matter."
+  - front: "Disparate treatment vs disparate impact"
+    back: "Treatment: deciding differently because of group membership (attribute used, separate models or thresholds per group). Impact: a neutral rule with unequal outcomes."
+  - front: "Four-fifths rule"
+    back: "A group's selection rate below 80% of the highest group's rate is generally treated as evidence of adverse impact in hiring; a rule of thumb about rates, not counts, and not a safe harbour."

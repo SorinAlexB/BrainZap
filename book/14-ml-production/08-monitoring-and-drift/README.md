@@ -1,8 +1,8 @@
 # 14.8 Monitoring and drift
 
-> Track: **Core** · Time: ~90 min · Prerequisites: [3.1 Probability basics](../../03-probability-and-statistics/01-probability-basics/README.md), [3.11 Hypothesis testing](../../03-probability-and-statistics/11-hypothesis-testing/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md), [14.6 Model serving](../06-model-serving/README.md)
+> Track: **Core** · Time: ~150 min · Prerequisites: [3.1 Probability basics](../../03-probability-and-statistics/01-probability-basics/README.md), [3.11 Hypothesis testing](../../03-probability-and-statistics/11-hypothesis-testing/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md), [14.6 Model serving](../06-model-serving/README.md)
 >
-> You will be able to: tell label shift, covariate shift and concept drift apart, compute the Population Stability Index, the two-sample Kolmogorov-Smirnov test and KL and Jensen-Shannon divergence from scratch, check them against SciPy, explain why a drift alarm is not the same thing as a model failure, and build counters, gauges, histograms and alert rules (threshold for N windows, rate of change) for the operational signals that drift statistics do not cover.
+> You will be able to: tell label shift, covariate shift and concept drift apart, compute the Population Stability Index, the two-sample Kolmogorov-Smirnov test and KL and Jensen-Shannon divergence from scratch, check them against SciPy, explain why a drift alarm is not the same thing as a model failure, and build counters, gauges, histograms and alert rules (threshold for N windows, rate of change) for the operational signals that drift statistics do not cover, compare a challenger with the champion in shadow mode with a paired test, correct label-based metrics when labels exist only where the model looked, and choose between importance weights and dropping a feature after drift is found.
 
 **Origin.** The Population Stability Index comes from credit scoring, where banks compare the score distribution of today's applicants with the one the scorecard was built on; it is described in scorecard textbooks such as Siddiqi's *Credit Risk Scorecards* ([Siddiqi 2006](#references)). The Kolmogorov-Smirnov test combines Kolmogorov's 1933 result on the distribution of the largest gap between an empirical and a true CDF with Smirnov's extension to two samples ([Kolmogorov 1933](#references), [Smirnov 1939](#references)). KL divergence is from Kullback and Leibler (1951) and the symmetric Jensen-Shannon variant from Lin (1991). The vocabulary for "what changed" (covariate shift, label shift, concept drift) is surveyed by Gama et al. (2014).
 
@@ -415,6 +415,410 @@ print(evaluate_rules(reg.history, rules))
 
 Only the change rule fires, in run 9, and it resolves in the next window because the new level is the new normal: a rate-of-change alert reports the moment of the shift, so it should open a ticket that someone has to close, not stay red. A static floor ("below 1 GB for one window") would also have caught it and stays firing, but only because someone chose 1 GB; the change rule needs no such choice and works for a table that is expected to grow. Combining both is common.
 
+### Step 9: champion and challenger in production
+
+An offline comparison says a new model is better on old data. Before it replaces the **champion** (the model in production) you want evidence on live traffic. In **shadow mode** the **challenger** scores the same live requests as the champion, its answers are logged and never used, and the two sets of losses are compared when the true outcomes arrive. The code is in [`src/champion_challenger.py`](src/champion_challenger.py); [Treveil et al. (2020)](#references), chapter 7, describe the pattern.
+
+**Why pairing wins.** Every request has a difficulty that both models share: a hard request is a large loss for the champion and for the challenger. Pairing the two losses per request cancels that shared part, so the test looks only at the difference. An A/B split sends different requests to each model, so the difference between requests stays in the noise. With paired differences dᵢ = lossᵢ(champion) − lossᵢ(challenger), the test statistic is t = d̄ / (s_d / √n), compared with a t distribution with n − 1 degrees of freedom. The unpaired Welch statistic divides the difference of the arm means by the square root of the sum of the two squared standard errors.
+
+```python
+from scipy import stats
+from champion_challenger import paired_t_test, simulate_losses, simulate_power, welch_t_test
+
+cc_rng = np.random.default_rng(0)
+champ, chall = simulate_losses(300, effect=0.1, rng=cc_rng)        # the challenger is better by 0.1 on average
+mine, theirs = paired_t_test(champ, chall), stats.ttest_rel(champ, chall)
+print("paired : mean diff %.4f  t %.3f  p %.2e   scipy t %.3f p %.2e" % (*mine, theirs.statistic, theirs.pvalue))
+mine, theirs = welch_t_test(champ[:150], chall[150:]), stats.ttest_ind(champ[:150], chall[150:], equal_var=False)
+print("welch  : mean diff %.4f  t %.3f  p %.2e   scipy t %.3f p %.2e" % (*mine, theirs.statistic, theirs.pvalue))
+
+print("\nrequests  power shadow (paired)  power A/B split (Welch)   [true gain 0.1, 400 simulated experiments]")
+for n in (50, 100, 200, 400, 1600, 6400):
+    p_paired, p_ab = simulate_power(n, 0.1, reps=400)
+    print(f"{n:>8}  {p_paired:>20.2f}  {p_ab:>23.2f}")
+print("rejection rate with no true gain, n = 1000 (paired, A/B):", simulate_power(1000, 0.0, reps=1000))
+```
+
+Expected output:
+
+```text
+paired : mean diff 0.1065  t 7.017  p 1.52e-11   scipy t 7.017 p 1.52e-11
+welch  : mean diff -0.1383  t -0.897  p 3.70e-01   scipy t -0.897 p 3.70e-01
+
+requests  power shadow (paired)  power A/B split (Welch)   [true gain 0.1, 400 simulated experiments]
+      50                  0.68                     0.05
+     100                  0.95                     0.05
+     200                  1.00                     0.07
+     400                  1.00                     0.11
+    1600                  1.00                     0.25
+    6400                  1.00                     0.79
+rejection rate with no true gain, n = 1000 (paired, A/B): (0.055, 0.07)
+```
+
+The same traffic that gives the shadow design about 95% power at 100 requests gives the A/B split about 5%, and the split needs more than six thousand requests to reach 80%. With no real difference both designs reject only about 5 to 7% of the time, as a test at the 5% level should (the paired test is exact, the Welch test is approximate). The effect size here (0.1 against a typical loss near 2) is small: the shadow comparison can see it because it looks at differences, not levels.
+
+**When shadow mode is not enough.** In shadow mode the challenger's answer is never shown, so you learn how it would have scored on the requests the champion handled. If the outcome depends on what the user was shown (which item was recommended, which price was offered, whether a transaction was blocked), the challenger's counterfactual outcome is not observed and only a live split can measure it. Run a shadow comparison first, as a cheap safety check and to compare predictions with each other; use an A/B test ([5.6](../../05-data-science/06-experiments-and-ab-testing/README.md)) for the final decision when the outcome depends on the action.
+
+**The runner.** A shadow system has rules that are easy to break: the challenger's failure or slowness must never touch the response, its side effects must not happen (no second charge, no second email), and both outputs are logged under the same request id. `ShadowRunner` shows them.
+
+```python
+from champion_challenger import ShadowRunner
+
+charges = []
+def champion(x): return x * 2
+def challenger(x):
+    if x == 3:
+        raise RuntimeError("model crashed on this input")
+    return x * 2 + 1
+
+runner = ShadowRunner(champion, challenger, sample_rate=1.0, side_effect=lambda rid, out: charges.append((rid, out)),
+                      champion_id="v7", challenger_id="v8")
+responses = [runner.handle(f"req-{i}", i) for i in range(6)]
+log = runner.drain()
+print("responses       :", responses)
+print("side effects    :", len(charges), "(one per request, champion only)")
+print("shadowed        :", len(log), "of 6 requests (sample_rate 1.0)")
+for rec in sorted(log, key=lambda r: r["request_id"]):
+    print(" ", rec["request_id"], rec["champion"], rec["champion_output"], "|", rec["challenger"], rec["challenger_output"], rec["challenger_error"])
+half = ShadowRunner(champion, challenger, sample_rate=0.5)
+print("sampled share with sample_rate 0.5 over 20,000 ids:", round(float(np.mean([half.sampled(f"id-{i}") for i in range(20000)])), 3))
+```
+
+Expected output:
+
+```text
+responses       : [0, 2, 4, 6, 8, 10]
+side effects    : 6 (one per request, champion only)
+shadowed        : 6 of 6 requests (sample_rate 1.0)
+  req-0 v7 0 | v8 1 None
+  req-1 v7 2 | v8 3 None
+  req-2 v7 4 | v8 5 None
+  req-3 v7 6 | v8 None RuntimeError: model crashed on this input
+  req-4 v7 8 | v8 9 None
+  req-5 v7 10 | v8 11 None
+sampled share with sample_rate 0.5 over 20,000 ids: 0.505
+```
+
+Three operational points. First, shadowing costs: the challenger doubles the load on the model servers, and if either model calls an external API (an enrichment service, a paid endpoint) it doubles those calls too, so shadow a random fraction of requests when that matters, which the runner does by hashing the request id. Second, latency numbers from a shadow run are biased: caches warmed by the champion's call make the challenger look faster, or the reverse if it runs on busier hardware, so compare latency in a controlled load test ([14.6](../06-model-serving/README.md)). Third, log enough to join later: the request id, both model ids, both outputs, and the true outcome when it arrives.
+
+### Step 10: labels only where the model looked
+
+Monitoring that compares predictions with outcomes assumes outcomes exist for the requests you care about. Often they do not: a fraud team investigates only the transactions the model flags, and a lender sees repayment only for the applicants it approved. This is **selective labels**, and it makes the label-based numbers wrong in a predictable way. The code is in [`src/selective_labels.py`](src/selective_labels.py).
+
+**Fraud.** A model was trained before a new fraud pattern appeared: fraud on new devices when both the amount and the transaction velocity are low. The model scores that region as safe, so those transactions are never flagged and never investigated. Only the top 8% of scores are flagged and investigated, so every flagged transaction has a label. We compare the metrics computed from the labelled rows with the truth, which a simulation lets us see.
+
+```python
+from sklearn.ensemble import HistGradientBoostingClassifier
+from selective_labels import audit_sample, ht_recall_precision, make_transactions, naive_recall_precision
+
+def booster():
+    return HistGradientBoostingClassifier(max_iter=100, learning_rate=0.1, max_leaf_nodes=8, random_state=0)
+
+sl_rng = np.random.default_rng(0)
+X_old, y_old = make_transactions(20000, sl_rng, pattern_b=False)
+old_model = booster().fit(X_old, y_old)
+X_live, y_live = make_transactions(50000, sl_rng, pattern_b=True)
+score = old_model.predict_proba(X_live)[:, 1]
+flagged = score >= np.quantile(score, 0.92)
+true_recall = (flagged & (y_live == 1)).sum() / y_live.sum()
+true_precision = (flagged & (y_live == 1)).sum() / flagged.sum()
+
+labelled, pi = audit_sample(flagged, audit_rate=0.02, rng=sl_rng)
+print(f"live fraud rate {y_live.mean():.3f}; flagged {flagged.sum()}; labelled with a 2% audit {labelled.sum()}")
+print(f"truth                     recall {true_recall:.3f}  precision {true_precision:.3f}")
+only_flagged = naive_recall_precision(y_live, flagged, flagged)
+print(f"labels of flagged only    recall {only_flagged[0]:.3f}  precision {only_flagged[1]:.3f}")
+naive = naive_recall_precision(y_live, flagged, labelled)
+print(f"audit, no weights         recall {naive[0]:.3f}  precision {naive[1]:.3f}")
+ht = ht_recall_precision(y_live, flagged, labelled, pi)
+print(f"audit, inverse weights    recall {ht[0]:.3f}  precision {ht[1]:.3f}")
+
+estimates = []
+for seed in range(40):
+    lab, pi_s = audit_sample(flagged, 0.02, np.random.default_rng(100 + seed))
+    estimates.append(ht_recall_precision(y_live, flagged, lab, pi_s)[0])
+print(f"inverse-weighted recall over 40 audit draws: mean {np.mean(estimates):.3f}, sd {np.std(estimates):.3f}")
+```
+
+Expected output:
+
+```text
+live fraud rate 0.059; flagged 4001; labelled with a 2% audit 4894
+truth                     recall 0.456  precision 0.338
+labels of flagged only    recall 1.000  precision 0.338
+audit, no weights         recall 0.977  precision 0.338
+audit, inverse weights    recall 0.458  precision 0.338
+inverse-weighted recall over 40 audit draws: mean 0.457, sd 0.041
+```
+
+If only the flagged rows are labelled, recall is 1 by construction, because every fraud in the labelled data was flagged; the frauds the model misses never entered the data. Precision is fine, since every flagged row is labelled. The remedy is to also label a **uniform random sample** of the unflagged rows, whose inclusion probability r is known by design. Every labelled row then stands for 1/π rows (π = 1 for flagged, r for the rest), and the weighted counts are unbiased estimates of the full-population counts: this is the **Horvitz–Thompson** estimator ([Horvitz and Thompson 1952](#references)). Counting each audited row once, with no weights, still overstates recall (0.977 in the run above) because the audit rows are far fewer than the unflagged rows they stand for. The weighted estimate sits near the truth and varies with the audit draw, so report its spread. A larger audit sample lowers the spread, at the price of investigator time, so choose it from the precision you need on recall, not from the budget alone.
+
+**The retrained model.** Labels are also the training data of the next model. We retrain on what the fraud team could label, and compare recall at the same alert budget on a fresh sample.
+
+```python
+X_fresh, y_fresh = make_transactions(50000, np.random.default_rng(9), pattern_b=True)
+
+def recall_at_budget(model):
+    s = model.predict_proba(X_fresh)[:, 1]
+    return float(((s >= np.quantile(s, 0.92)) & (y_fresh == 1)).sum() / y_fresh.sum())
+
+weights = (1.0 / pi)[labelled]
+print(f"{'old model':<40} recall at 8% alerts {recall_at_budget(old_model):.3f}")
+for name, rows, w in [("retrain on flagged rows only", flagged, None),
+                      ("retrain on flagged + audit, unweighted", labelled, None),
+                      ("retrain on flagged + audit, weighted", labelled, weights),
+                      ("oracle: every label known", np.ones(len(y_live), bool), None)]:
+    m = booster().fit(X_live[rows], y_live[rows], sample_weight=w)
+    print(f"{name:<40} recall at 8% alerts {recall_at_budget(m):.3f}")
+```
+
+Expected output:
+
+```text
+old model                                recall at 8% alerts 0.466
+retrain on flagged rows only             recall at 8% alerts 0.459
+retrain on flagged + audit, unweighted   recall at 8% alerts 0.656
+retrain on flagged + audit, weighted     recall at 8% alerts 0.612
+oracle: every label known                recall at 8% alerts 0.681
+```
+
+A model retrained on the flagged rows alone is the old model again: it has never seen a fraud in the region it scores low, so it cannot learn that the region matters. Adding the audit sample gives it those examples. In this run the unweighted fit does better than the weighted one: weights of 50 on a few audited rows make the fit noisy. Weights matter most for estimating metrics and for models that are too simple for the data; for a flexible model, the audit rows themselves are what count. The general lesson holds either way: a feedback loop in which the model decides what gets labelled will not discover what it misses ([15.14](../../15-system-design/14-ml-system-design/README.md) and [15.22](../../15-system-design/22-ml-design-patterns-resilient-serving/README.md) discuss feedback loops and continued evaluation).
+
+**Credit and reject inference.** A lender sees whether a customer repays only if it approved the loan. Outcomes exist for approved applicants; for the rejected ones we never learn. A model retrained on approved applicants is accurate where the old scorecard approved and is extrapolating where it did not. The problem of estimating how rejected applicants would have behaved is called **reject inference** ([Hand and Henley 1997](#references)). We simulate applicants whose default risk is convex in the debt ratio, approve the safest 60% by an old linear scorecard, and fit a logistic regression (linear in both features, so it is wrong in the tails, as real models are) on different data.
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from selective_labels import approve, make_applicants, old_score
+
+ap_rng = np.random.default_rng(0)
+X_ap, y_ap, p_ap = make_applicants(40000, ap_rng)
+X_te_ap, y_te_ap, p_te_ap = make_applicants(40000, np.random.default_rng(5))
+rejected_te = old_score(X_te_ap) >= np.quantile(old_score(X_ap), 0.6)
+print(f"default rate: approved {y_ap[old_score(X_ap) < np.quantile(old_score(X_ap), 0.6)].mean():.3f}, "
+      f"rejected {y_ap[old_score(X_ap) >= np.quantile(old_score(X_ap), 0.6)].mean():.3f}")
+
+def evaluate(name, model):
+    q = model.predict_proba(X_te_ap)[:, 1]
+    print(f"{name:<34} AUC {roc_auc_score(y_te_ap, q):.3f}  AUC on rejected {roc_auc_score(y_te_ap[rejected_te], q[rejected_te]):.3f}  "
+          f"predicted default rate of rejected {q[rejected_te].mean():.3f} (truth {p_te_ap[rejected_te].mean():.3f})")
+
+approved, _ = approve(X_ap, 0.6, 0.0, ap_rng)
+evaluate("fit on approved only", LogisticRegression(C=100).fit(X_ap[approved], y_ap[approved]))
+approved_x, prob = approve(X_ap, 0.6, 0.05, ap_rng)
+w_ap = (1.0 / prob)[approved_x]
+evaluate("5% random approvals, unweighted", LogisticRegression(C=100).fit(X_ap[approved_x], y_ap[approved_x]))
+evaluate("5% random approvals, weighted", LogisticRegression(C=100).fit(X_ap[approved_x], y_ap[approved_x], sample_weight=w_ap))
+evaluate("oracle: every outcome known", LogisticRegression(C=100).fit(X_ap, y_ap))
+```
+
+Expected output:
+
+```text
+default rate: approved 0.226, rejected 0.588
+fit on approved only               AUC 0.667  AUC on rejected 0.484  predicted default rate of rejected 0.349 (truth 0.590)
+5% random approvals, unweighted    AUC 0.700  AUC on rejected 0.525  predicted default rate of rejected 0.408 (truth 0.590)
+5% random approvals, weighted      AUC 0.746  AUC on rejected 0.698  predicted default rate of rejected 0.553 (truth 0.590)
+oracle: every outcome known        AUC 0.746  AUC on rejected 0.693  predicted default rate of rejected 0.572 (truth 0.590)
+```
+
+Fitted on approved applicants only, the model predicts a default rate of about a third for the rejected region where the real rate is near 59%, and it ranks the rejected applicants no better than a coin (AUC about 0.48). Approving a small random share of applicants below the cut-off, a deliberate and priced experiment, lets weights of 1/probability rebuild the applicant population: the weighted fit is close to the oracle. A deterministic cut-off with no randomness cannot be corrected by reweighting at all, since a group with approval probability zero has no rows to weight. Methods that infer the rejected outcomes from the approved ones rest on untestable assumptions, which is why a controlled exploration share is worth its cost when the regulator and the business accept it.
+
+### Step 11: after drift is found, reweight or drop
+
+An alarm from Steps 1 to 8 is a question, and the answers differ. [Treveil et al. (2020)](#references), chapter 7, name two root causes of data drift: **sample selection bias** (the training sample over-represents some part of the population) and **non-stationarity** (the world moved, for example with the season). The mitigation depends on which one it is, and whether P(y given x) stayed fixed. The code is in [`src/covariate_reweight.py`](src/covariate_reweight.py).
+
+**A known shift: importance weights.** If P(y given x) is unchanged and only the input distribution moved from p_train(x) to p_new(x), the risk on the new data is E over p_new of the loss = E over p_train of [ (p_new(x) / p_train(x)) · loss ]. So give each training row the weight w(x) = p_new(x) / p_train(x) and a model fitted with those weights targets the new distribution ([Shimodaira 2000](#references)). Suppose spend depends on a group (older customers have a different slope), the training sample was 30% older customers, and today's customers are 60% older. The weight of the older group is 0.60 / 0.30 = 2 and of the other group 0.40 / 0.70 ≈ 0.57. The model below is a single line in x that ignores the group, so it cannot be right for both and chooses by weight.
+
+```python
+from sklearn.linear_model import LinearRegression
+from covariate_reweight import density_ratio_weights, effective_sample_size, group_weights, weighted_mse
+
+
+def spend_world(n, older_share, rng):
+    older = (rng.random(n) < older_share).astype(int)
+    x = rng.normal(size=n)
+    y = np.where(older == 1, 3 + 0.5 * x, 1 + 2.0 * x) + rng.normal(0, 0.5, n)
+    return x[:, None], y, older
+
+
+rw_rng = np.random.default_rng(0)
+X_trn, y_trn, g_trn = spend_world(2000, 0.3, rw_rng)
+X_new, y_new, g_new = spend_world(5000, 0.6, rw_rng)
+gw = group_weights({"older": 0.3, "other": 0.7}, {"older": 0.6, "other": 0.4})
+print("group weights:", {k: round(v, 3) for k, v in gw.items()})
+sample_w = np.where(g_trn == 1, gw["older"], gw["other"])
+print("sum of weights / n:", round(float(sample_w.sum() / len(sample_w)), 3))
+for name, w in [("plain fit", None), ("importance-weighted fit", sample_w)]:
+    m = LinearRegression().fit(X_trn, y_trn, sample_weight=w)
+    print(f"{name:<26} MSE on the new customers {weighted_mse(y_new, m.predict(X_new)):.3f}")
+print(f"{'fitted on new data (oracle)':<26} MSE on the new customers "
+      f"{weighted_mse(y_new, LinearRegression().fit(X_new, y_new).predict(X_new)):.3f}")
+```
+
+Expected output:
+
+```text
+group weights: {'older': 2.0, 'other': 0.571}
+sum of weights / n: 1.003
+plain fit                  MSE on the new customers 2.310
+importance-weighted fit    MSE on the new customers 1.694
+fitted on new data (oracle) MSE on the new customers 1.692
+```
+
+The weighted fit matches the oracle that was fitted on the new population. The weights sum to about n, so the fit uses the same amount of data, rearranged.
+
+**When the shift is not a few groups: estimate the density ratio with a classifier.** The domain classifier described in the [Use it](#use-it) section below separates reference rows from new rows. Bayes' rule turns its output c(x) = P(new given x) into the ratio: p_new(x) / p_ref(x) = (c / (1 − c)) · (n_ref / n_new) ([Sugiyama et al. 2007](#references) develop density-ratio estimation). Here x moves from N(0, 1) to N(1, 1), for which the true ratio is exp(x − 0.5), and a straight line is fitted to a curved relationship.
+
+```python
+def curved_world(n, mean, rng):
+    x = rng.normal(mean, 1.0, (n, 1))
+    return x, np.sin(1.5 * x[:, 0]) + 0.1 * rng.normal(size=n)
+
+X_ref, y_ref = curved_world(3000, 0.0, rw_rng)
+X_shift, y_shift = curved_world(3000, 1.0, rw_rng)
+w_hat = density_ratio_weights(X_ref, X_shift)
+w_true = np.exp(X_ref[:, 0] - 0.5)
+print(f"correlation of estimated and true weights: {np.corrcoef(w_hat, w_true)[0, 1]:.4f}; mean weight {w_hat.mean():.3f}")
+print(f"effective sample size: {effective_sample_size(w_hat):.0f} of {len(w_hat)}")
+for name, w in [("plain fit", None), ("weighted by the classifier", w_hat), ("weighted by the true ratio", w_true)]:
+    m = LinearRegression().fit(X_ref, y_ref, sample_weight=w)
+    print(f"{name:<28} MSE on the shifted data {weighted_mse(y_shift, m.predict(X_shift)):.3f}")
+```
+
+Expected output:
+
+```text
+correlation of estimated and true weights: 0.9999; mean weight 1.013
+effective sample size: 934 of 3000
+plain fit                    MSE on the shifted data 0.634
+weighted by the classifier   MSE on the shifted data 0.409
+weighted by the true ratio   MSE on the shifted data 0.407
+```
+
+The estimated weights are almost the true ones. The **effective sample size** (Σw)² / Σw² says how many equally weighted rows the weighted sample is worth: it fell from 3,000 to about 930, because a few reference rows near the new mean carry large weights. A shift that leaves little overlap between the two samples produces a few huge weights and an unstable fit, so check the effective sample size, clip extreme weights, and prefer fixing the data (collect more from the new region) when overlap is thin.
+
+**When reweighting cannot help.** Importance weights fix a change in P(x) with P(y given x) fixed. If the relationship itself changed (concept drift, Step 5) the weights cannot repair it.
+
+```python
+def line_world(n, slope, rng):
+    x = rng.normal(size=(n, 1))
+    return x, slope * x[:, 0] + 0.3 * rng.normal(size=n)
+
+X_a, y_a = line_world(2000, 2.0, rw_rng)
+X_b, y_b = line_world(2000, -2.0, rw_rng)                 # same inputs, the rule reversed
+w_same = density_ratio_weights(X_a, X_b)
+print(f"weights when only the rule changed: mean {w_same.mean():.2f}, effective size {effective_sample_size(w_same):.0f} of {len(w_same)}")
+m = LinearRegression().fit(X_a, y_a, sample_weight=w_same)
+print(f"MSE on the new data after reweighting: {weighted_mse(y_b, m.predict(X_b)):.2f}  (a constant guess scores {y_b.var():.2f})")
+```
+
+Expected output:
+
+```text
+weights when only the rule changed: mean 1.00, effective size 2000 of 2000
+MSE on the new data after reweighting: 17.04  (a constant guess scores 4.35)
+```
+
+The classifier cannot tell the two samples apart (the weights are all near 1), so reweighting changes nothing, and the model is badly wrong: only new labels and retraining on them help.
+
+**The other mitigation: drop the feature.** A drifted feature that is not a cause of the target, such as a log field or a source-system quirk that happened to correlate with the label in the training data, is better removed than reweighted. Below, feature 2 tracks the label in the training period (a collection artefact) and has no relation to it afterwards, while feature 1 is a stable, weaker signal.
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+
+def artefact_world(n, rng, artefact):
+    y = (rng.random(n) < 0.5).astype(int)
+    x1 = y + rng.normal(0, 1.2, n)
+    x2 = (1.5 * y if artefact else 0.0) + rng.normal(0, 0.5, n)
+    return np.c_[x1, x2], y
+
+Xa, ya = artefact_world(3000, rw_rng, True)
+Xb, yb = artefact_world(3000, rw_rng, False)
+both = LogisticRegression().fit(Xa, ya)
+only1 = LogisticRegression().fit(Xa[:, :1], ya)
+print(f"both features : accuracy before {both.score(Xa, ya):.3f}, after the artefact vanished {both.score(Xb, yb):.3f}")
+print(f"feature 1 only: accuracy before {only1.score(Xa[:, :1], ya):.3f}, after {only1.score(Xb[:, :1], yb):.3f}")
+```
+
+Expected output:
+
+```text
+both features : accuracy before 0.934, after the artefact vanished 0.516
+feature 1 only: accuracy before 0.671, after 0.662
+```
+
+Dropping the feature costs accuracy on the old data and keeps the model honest on the new. The decision needs knowledge about causes, not a statistic: a feature that drifts and is part of the real mechanism must stay.
+
+### Step 12: stability tables, magnitude and segments
+
+Credit scoring, where the PSI comes from, monitors **every input characteristic** with the PSI, called the **characteristic stability index (CSI)**, next to the PSI of the score itself, and does it by customer segment. The code is in [`src/credit_monitoring.py`](src/credit_monitoring.py).
+
+First, magnitude. The KS statistic is a gap between CDFs and cannot exceed 1, so it saturates; the Wasserstein distance (the average distance by which mass must move to turn one sample into the other, [Villani 2009](#references)) stays in the feature's own units. For a pure shift of size s it is exactly |s|.
+
+```python
+from drift_monitor import ks_statistic
+from scipy.stats import wasserstein_distance
+
+ws_rng = np.random.default_rng(0)
+base = ws_rng.normal(size=20000)
+print("shift (in sd)    PSI     KS   Wasserstein")
+for s in (0.1, 0.5, 1.0, 3.0, 10.0):
+    moved = base + s
+    print(f"{s:>10.1f}  {psi(base[:10000], moved[10000:]):6.3f} {ks_statistic(base[:10000], moved[10000:]):6.3f} "
+          f"{wasserstein_distance(base[:10000], moved[10000:]):10.3f}")
+```
+
+Expected output:
+
+```text
+shift (in sd)    PSI     KS   Wasserstein
+       0.1   0.010  0.044      0.097
+       0.5   0.239  0.194      0.497
+       1.0   0.932  0.376      0.997
+       3.0   6.026  0.873      2.997
+      10.0   8.283  1.000      9.997
+```
+
+PSI flattens once all the new values fall beyond the reference's outermost bin edge (8.3 at 10 standard deviations against 6.0 at 3), KS saturates at 1, and Wasserstein keeps telling you how far. Use the first two to alarm, and the last to size the change in business units (years, dollars, grams).
+
+Second, segments. A shift in a small segment can disappear in the total. We build a customer table in which everyone's utilisation moves a little, new customers' income jumps by half, and ages are all eight years higher, and compare the table for all customers with PSI computed inside each segment.
+
+```python
+import pandas as pd
+from credit_monitoring import segment_psi, stability_table
+
+
+def customers(n, rng):
+    return pd.DataFrame({"income": rng.lognormal(10.5, 0.5, n), "utilisation": np.clip(rng.beta(2, 5, n), 0, 1),
+                         "age": rng.normal(45, 12, n), "delinquencies": rng.poisson(0.3, n),
+                         "segment": rng.choice(["new customer", "existing"], n, p=[0.2, 0.8])})
+
+cu_rng = np.random.default_rng(0)
+ref_df, new_df = customers(20000, cu_rng), customers(5000, cu_rng)
+new_df["utilisation"] = np.clip(new_df["utilisation"] + 0.05, 0, 1)
+new_df["income"] = new_df["income"] * np.where(new_df["segment"] == "new customer", 1.5, 1.0)
+new_df["age"] = new_df["age"] + 8
+cols = ["income", "utilisation", "age", "delinquencies"]
+print(stability_table(ref_df[cols], new_df[cols]).round(3).to_string())
+print("PSI of income by segment:", {k: round(v, 3) for k, v in segment_psi(ref_df, new_df, "income", "segment").items()})
+```
+
+Expected output:
+
+```text
+                  psi     ks  wasserstein    ref_std
+characteristic                                      
+income          0.028  0.061     3904.460  21694.138
+utilisation     0.151  0.122        0.048      0.160
+age             0.443  0.266        8.095     12.072
+delinquencies   0.000  0.006        0.013      0.544
+PSI of income by segment: {'existing': 0.006, 'new customer': 0.625}
+```
+
+Income looks stable overall (PSI 0.03) while the new-customer segment has moved by far more than the 0.25 convention. Age has the largest PSI because eight years is two thirds of one standard deviation; the Wasserstein distance of about 8 years states the size of the move directly. Run the table every window, per segment that the business treats differently, and give each row an owner.
+
 ## Use it
 
 SciPy has all of these. Compare ours against `scipy.stats.ks_2samp`, `scipy.stats.entropy` (KL) and `scipy.spatial.distance.jensenshannon` (which returns the square root of the divergence, hence the square below).
@@ -512,6 +916,9 @@ The single-column tests and the linear detector are blind to the flip (AUC about
 - **Alerting on a running total.** A counter that only grows is always above any threshold eventually; alert on its increase per window (or a rate), and on a ratio such as nulls per row.
 - **Watching only CPU and memory.** A job can write an empty table, return a constant or skip a column and use exactly the usual resources. Add counters for rows and nulls and a gauge for output size, with a rate-of-change rule.
 - **One window per alert.** A rule that fires on a single noisy window pages people for nothing; require the condition for a few consecutive windows, and check the rule on no-fault history first.
+- **Computing recall from the cases the model flagged.** If only flagged cases are investigated, recall is 1 by construction. Audit a random sample of the rest and weight it.
+- **Comparing champion and challenger on different traffic.** Pair the models on the same requests when you can; an A/B split with the same number of requests detects only much larger gains.
+- **Reweighting after concept drift.** Importance weights fix a change in the inputs, not a change in the rule. If the domain classifier cannot separate old from new inputs, reweighting does nothing.
 - **Re-fitting the bin edges on the new data.** PSI bins must come from the reference, or the new data always looks like a uniform histogram.
 
 ## Summary
@@ -523,6 +930,10 @@ The single-column tests and the linear detector are blind to the flip (AUC about
 - Drift is not damage: check outcome metrics before acting, and correct for testing many features.
 - Operational monitoring uses counters (report increases per window), gauges (levels) and histograms (percentiles estimated from buckets, error up to one bucket width); alert on a condition held for N windows, or on a rate of change that needs no preset level. Resource metrics miss silent data faults.
 - Choose thresholds from no-drift windows of the real window size, and measure detection delay.
+- Shadow a challenger on live traffic and pair the per-request losses: the paired test reaches significance with a small fraction of the requests an A/B split needs. Shadow mode cannot judge outcomes that depend on what was shown; the challenger must never alter the response, run side effects or raise errors.
+- Labels that exist only for flagged cases make recall look perfect. Label a uniform random audit sample with known inclusion probability and weight by 1/π (Horvitz-Thompson); in credit, a deterministic cut-off cannot be corrected by weights, a small random approval share can.
+- After drift: for a known covariate shift, weight rows by p_new(x)/p_train(x) (estimated by a domain classifier: (c/(1-c))·(n_ref/n_new)) and watch the effective sample size; reweighting cannot fix concept drift; drop a drifted feature that is not causal.
+- Monitor each input characteristic (CSI), use Wasserstein distance for the size of a change in the feature's units, and compute PSI inside segments, because a total can hide a moved segment.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -537,7 +948,12 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Gama, J., Zliobaite, I., Bifet, A., Pechenizkiy, M. and Bouchachia, A. (2014). A survey on concept drift adaptation. *ACM Computing Surveys*, 46(4), article 44.
 - Lipton, Z. C., Wang, Y.-X. and Smola, A. (2018). Detecting and correcting for label shift with black box predictors. *ICML 2018*. arXiv:1802.03916.
 - Rabanser, S., Günnemann, S. and Lipton, Z. C. (2019). Failing loudly: an empirical study of methods for detecting dataset shift. *NeurIPS 2019*. arXiv:1810.11953.
-- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (monitoring and drift chapter)
+- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. Chapter 7, "Monitoring and Feedback Loop" (retraining, ground truth, drift causes and mitigations, champion/challenger and A/B testing) and chapters 9 and 10 (credit-risk reject inference and characteristic stability).
+- Horvitz, D. G., Thompson, D. J. (1952). A generalization of sampling without replacement from a finite universe. *Journal of the American Statistical Association*, 47(260), 663-685.
+- Hand, D. J., Henley, W. E. (1997). Statistical classification methods in consumer credit scoring: a review. *Journal of the Royal Statistical Society, Series A*, 160(3), 523-541.
+- Shimodaira, H. (2000). Improving predictive inference under covariate shift by weighting the log-likelihood function. *Journal of Statistical Planning and Inference*, 90(2), 227-244.
+- Sugiyama, M., Krauledat, M., Müller, K.-R. (2007). Covariate shift adaptation by importance weighted cross validation. *Journal of Machine Learning Research*, 8, 985-1005.
+- Villani, C. (2009). *Optimal Transport: Old and New*. Springer. (the Wasserstein distance)
 - Gift, N. and Deza, A. (2021). *Practical MLOps*. O'Reilly. Chapter 6, "Monitoring and Logging" (counter, timer and value metrics; alerts on null counts and on the size of an output table).
 - Prometheus documentation. Metric types: counter, gauge, histogram, summary. https://prometheus.io/docs/concepts/metric_types/
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. (monitoring and observability)

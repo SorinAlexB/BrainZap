@@ -1,8 +1,8 @@
 # 15.22 ML design patterns: resilient serving
 
-> Track: **Deep** · Time: ~100 min · Prerequisites: [15.15 ML design patterns](../15-ml-design-patterns/README.md), [14.6 Model serving](../../14-ml-production/06-model-serving/README.md), [14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)
+> Track: **Deep** · Time: ~130 min · Prerequisites: [15.15 ML design patterns](../15-ml-design-patterns/README.md), [14.6 Model serving](../../14-ml-production/06-model-serving/README.md), [14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)
 >
-> You will be able to: export a model with several named serving signatures and say when to ship it as a library or a service, carry keys through sharded batch jobs and merged request batches, keep a prediction log and read a retraining trigger and a retraining interval from it, recover ground truth that your own intervention hides, build a two-phase device-and-cloud predictor with an offline queue, and decide whether a model change is a new version or a new endpoint.
+> You will be able to: export a model with several named serving signatures and say when to ship it as a library or a service, carry keys through sharded batch jobs and merged request batches, keep a prediction log and read a retraining trigger and a retraining interval from it, recover ground truth that your own intervention hides, build a two-phase device-and-cloud predictor with an offline queue, and decide whether a model change is a new version or a new endpoint. The prediction log also carries the system action, an input sample and per-server records, the retraining cadence is read against the label lag, and online learning is contrasted with full retraining.
 
 **Origin.** The patterns are those of Lakshmanan, Robinson and Munn, *Machine Learning Design Patterns* (2020): Stateless Serving Function, Batch Serving, Continued Model Evaluation, Two-Phase Predictions, Keyed Predictions and Model Versioning. The sampled Shapley estimate used in `explain` follows the permutation-sampling idea of Strumbelj and Kononenko (2014). The retraining-interval and control-group ideas are standard practice in monitoring and experimentation (see [14.8](../../14-ml-production/08-monitoring-and-drift/README.md) and [5.6](../../05-data-science/06-experiments-and-ab-testing/README.md)). All data are synthetic and the code is this book's own.
 
@@ -318,6 +318,102 @@ baseline 0.872, tolerance 0.08: first alarm in week 12
 
 With the baseline at 0.872, a tolerance of 0.03 fires in week 4 (a noisy dip in a model that is, at that point, only slightly worse), 0.05 in week 7 and 0.08 in week 12, when v1 is already about 0.10 below where it started. The next step puts a number on this trade-off.
 
+### Step 5b: a prediction-log schema that survives many servers and your own actions
+
+The log of Step 5 had an id, a version, a day and a probability. A production log needs more, and the extra columns are what make the later questions answerable ([Treveil et al. 2020](#references), chapter 7, list the same fields). The code is in [`src/mlpat_predlog.py`](src/mlpat_predlog.py).
+
+| Field | Why it is there |
+| --- | --- |
+| `request_id` | joins the later outcome and any downstream log |
+| `ts` | orders events and slices by week |
+| `model`, `version` | the logical model and the exact version that answered (a canary serves two at once) |
+| `server` | finds a bad host; one server may run an old version |
+| `input_hash`, `input_json` | the hash always, which proves what was scored; the inputs themselves only for a sample, to cap volume and limit personal data |
+| `output` | the score or class |
+| `action` | what the system did with the output: blocked, warned, assigned a senior agent, showed an item |
+| `explanation` | the top contributing features, kept where a regulation or an auditor may ask why |
+
+**Sampling the inputs.** Whole inputs are the bulky part. Decide whether to store one from a hash of the request id, not from a random number drawn on each server: every server and every rerun then decides identically, the stored requests are a uniform random subset of all of them, and a downstream system that applies the same rule keeps the same requests. We replay 6,000 support tickets through three servers (`s1` and `s2` serve v1, `s3` serves a canary v2), log each request, and store the explanation, computed by the chapter's sampled Shapley signature, for ten of the requests the system acted on. The system **acts** on the model: a ticket with predicted escalation probability of at least 0.7 is assigned to a senior agent.
+
+```python
+import hashlib
+from mlpat_predlog import (PredictionLogger, add_outcomes, open_prediction_log, outcome_by_action, per_model_version,
+                           per_server, sampled_inputs, top_k_explanation, keep_input)
+
+x_lg, y_lg = make_ticket_data(6000, seed=7)
+p_lg = served.serve("default", x_lg)["probability"]
+con_lg = open_prediction_log()
+servers = ["s1", "s2", "s3"]
+loggers = {s: PredictionLogger(con_lg, s, input_sample_rate=0.05) for s in servers}
+explained = 0
+for i in range(6000):
+    server = servers[int(hashlib.sha256(f"req-{i}".encode()).hexdigest()[:4], 16) % 3]
+    action = "senior_assigned" if p_lg[i] >= 0.7 else "standard"
+    explanation = None
+    if action == "senior_assigned" and explained < 10:
+        explanation = top_k_explanation(served.serve("explain", x_lg[i:i + 1])["attribution"][0], ["f0", "f1", "f2", "f3", "f4"])
+        explained += 1
+    loggers[server].log(f"req-{i}", float(i), "escalation", "v2" if server == "s3" else "v1", x_lg[i], p_lg[i], action, explanation)
+
+print("model, version, servers, requests, mean output (pooled over servers):")
+for row in per_model_version(con_lg):
+    print(" ", row[0], row[1], row[2], row[3], round(row[4], 3))
+print("per server:", per_server(con_lg))
+stored, = con_lg.execute("SELECT COUNT(input_json) FROM prediction_log").fetchone()
+print("inputs stored:", stored, "of 6000 =", round(stored / 6000, 4), "| explanations stored:",
+      con_lg.execute("SELECT COUNT(explanation) FROM prediction_log").fetchone()[0])
+print("an explanation:", con_lg.execute("SELECT explanation FROM prediction_log WHERE explanation IS NOT NULL LIMIT 1").fetchone()[0])
+
+means = []
+for run in range(100):                               # 100 different draws of request ids: is the sample mean unbiased?
+    keep = [keep_input(f"run{run}-req-{i}", 0.05) for i in range(6000)]
+    means.append(x_lg[keep, 0].mean())
+print(f"feature 0: population mean {x_lg[:, 0].mean():.4f}, mean of 100 sampled estimates {np.mean(means):.4f}, "
+      f"spread of one estimate {np.std(means):.3f}")
+```
+
+Expected output:
+
+```text
+model, version, servers, requests, mean output (pooled over servers):
+  escalation v1 2 4000 0.507
+  escalation v2 1 2000 0.498
+per server: [('s1', 'v1', 1980), ('s2', 'v1', 2020), ('s3', 'v2', 2000)]
+inputs stored: 279 of 6000 = 0.0465 | explanations stored: 10
+an explanation: {"f0": 0.2902, "f1": -0.0422}
+feature 0: population mean -0.0052, mean of 100 sampled estimates -0.0079, spread of one estimate 0.052
+```
+
+Pooled over servers, each model version has one row with the servers that served it; the canary shows up as a second version with a single server. Hash-based sampling kept 4.65% of the inputs for a target of 5% (the sampling is exact in expectation, with ordinary binomial noise), and the estimate of a feature's mean from the stored inputs is unbiased: the mean of 100 estimates is within noise of the population value, and one estimate has a spread of about 0.05. If you store a sample, say so in the data documentation, and compute any metric that needs inputs from the sample only.
+
+**Why the action is a column.** Labels that arrive later describe a world your system changed. Tickets assigned to a senior agent escalate less because they were assigned. We simulate that: a senior agent prevents 70% of the escalations that would have happened. Joining the outcomes to the log and grouping by action:
+
+```python
+rng_out = np.random.default_rng(0)
+prevented = (rng_out.random(6000) < 0.7) & (p_lg >= 0.7)
+observed = np.where(prevented, 0, y_lg)
+add_outcomes(con_lg, {f"req-{i}": int(observed[i]) for i in range(6000)})
+print("action            labelled  mean predicted  observed escalation rate")
+for action, n, mean_p, rate in outcome_by_action(con_lg):
+    print(f"{action:<17} {n:>8}  {mean_p:>14.3f}  {rate:>24.3f}")
+print(f"accuracy against the observed outcomes of all rows: {np.mean((p_lg >= 0.5) == observed):.3f}")
+print(f"accuracy against what would have happened with no action: {np.mean((p_lg >= 0.5) == y_lg):.3f}")
+print("version v2 only:", [(a, n) for a, n, _, _ in outcome_by_action(con_lg, "v2")])
+```
+
+Expected output:
+
+```text
+action            labelled  mean predicted  observed escalation rate
+senior_assigned       2502           0.917                     0.267
+standard              3498           0.209                     0.206
+accuracy against the observed outcomes of all rows: 0.590
+accuracy against what would have happened with no action: 0.859
+version v2 only: [('senior_assigned', 809), ('standard', 1191)]
+```
+
+Among tickets that were not acted on, predictions match outcomes (0.209 predicted against 0.206 observed). Among those assigned to a senior agent, 0.917 was predicted and 0.267 observed: the system did its job and the model looks badly wrong. Scoring the model against the observed outcomes of all rows gives 0.590 instead of 0.859, so a monitor that ignores the action would raise a false alarm and retrain on labels that mix the effects of the model and of the action. With the `action` column you can evaluate where the system did not intervene, keep a random control group as in step 8, or model the effect explicitly. The same column serves A/B tests and audits.
+
 ### Step 6: when to trigger retraining
 
 A trigger compares the weekly metric with a baseline minus a tolerance. A tight tolerance reacts early and also fires on noise; a loose one is quiet and slow. Weekly accuracy from 300 labelled rows has a standard deviation of about 0.017 around a true 0.90. First, how often does a tolerance fire during a year with *no* drift? Then, how late does it fire when accuracy decays by 20 points over 26 weeks?
@@ -383,6 +479,71 @@ tolerated drop 0.10: the model falls below that in month 8, so retrain at least 
 The frozen model loses 2 points by month 3, 5 points by month 5, 10 by month 8 and 21 by month 12, and the curve is nearly monotone (never up by more than 0.01 in a month). A team that tolerates a 5-point drop should plan to retrain at least every 4 months; one that tolerates 2 points, every 2. This is an estimate from one assumed drift process: real drift can be faster, slower or sudden.
 
 The curve measures one drift process on one history. Use it to choose a starting cadence, then let the trigger of step 6 catch what the curve did not foresee.
+
+### Step 7b: label lag, organisational bounds and online learning
+
+Step 7 asked how fast a frozen model decays. A second number sets how often retraining can help: the **ground-truth lag** L, the time from a prediction to the arrival of its true outcome (the loan is repaid, the customer churns, the parcel arrives). A model retrained today can learn only from outcomes up to L days old, so the freshest L days of the world are invisible to it, whatever the schedule. Two consequences follow ([Treveil et al. 2020](#references), chapter 7). A world that changes faster than L cannot be tracked by label-based monitoring at all; you need input drift checks and proxy outcomes ([14.8](../../14-ml-production/08-monitoring-and-drift/README.md)). And retraining much more often than L days adds little, because most of what separates one retraining from the next is data the model cannot yet see. The code is in [`src/mlpat_retrain_lag.py`](src/mlpat_retrain_lag.py).
+
+We replay 400 days of the rotating-boundary data of Step 5 (60 requests a day, 0.43 degrees of rotation a day). A policy retrains every k days on the last 21 days of labels that have arrived. The table gives the mean daily accuracy of the deployed model for a lag of 1 day and of 30 days, and the average age of the training data at serving time, which for a window of 21 days is L + 10.5 + (k − 1)/2.
+
+```python
+from mlpat_retrain_lag import make_stream, mean_accuracy, online_fit
+
+Xs_lag, ys_lag, ds_lag = make_stream(400, 60, 0.43)
+print("retrain every k days    L = 1: accuracy  data age    L = 30: accuracy  data age")
+for k in (1, 3, 7, 14, 30, 60):
+    cells = []
+    for lag in (1, 30):
+        cells.append(f"{mean_accuracy(k, lag, Xs_lag, ys_lag, ds_lag):>10.4f}  {lag + 10.5 + (k - 1) / 2:>8.1f}")
+    print(f"{k:>20}    {cells[0]}    {cells[1]}")
+```
+
+Expected output:
+
+```text
+retrain every k days    L = 1: accuracy  data age    L = 30: accuracy  data age
+                   1        0.8756      11.5        0.8459      40.5
+                   3        0.8748      12.5        0.8445      41.5
+                   7        0.8738      14.5        0.8415      43.5
+                  14        0.8702      18.0        0.8356      47.0
+                  30        0.8617      26.0        0.8232      55.0
+                  60        0.8422      41.0        0.7971      70.0
+```
+
+Retraining daily instead of weekly raises accuracy by 0.002 when labels arrive after one day and by 0.004 when they take 30 days. The 30-day lag itself costs 0.03 to 0.045 at every cadence (compare the two columns row by row). Going from weekly to daily makes the training data only 3 days fresher, out of 14.5 or 43.5, while the extra 29 days of lag are staleness that no schedule removes. Faster retraining cannot buy back time that labels have not yet spent, so where the lag is long the lever is cutting the lag (a faster outcome, a proxy label), and a cadence much shorter than the lag buys a small gain for a large cost. The accuracy curve is also steeper at greater data age, which is why the same 3 days are worth more at L = 30 than at L = 1.
+
+**Organisational bounds.** The cadence is bounded on both sides by things that are not statistics. The lower bound on the interval is the time to validate a new model before it takes traffic (a shadow run, an A/B test, a review, [14.9](../../14-ml-production/09-mlops-pipelines-and-ci-cd/README.md)): with automatic validation this is rarely more than a day, and with a human sign-off it can be a week. The upper bound is set by people: a model that is retrained rarely, say never in two years, leaves a team that has forgotten how to do it, a toolchain whose dependencies have moved on, and a pipeline that fails the day it is needed. Retraining at least about once a year, even if the metrics say it is not needed, keeps the skills and the tooling alive and is itself a test of reproducibility ([14.1](../../14-ml-production/01-reproducibility/README.md)).
+
+**Online learning.** The extreme of frequent retraining is a model that updates after every batch of data and never starts from scratch. It is attractive for streams, and it changes what "the model" means. The model's weights depend on the **order** of the stream and on its entire history, so two runs over the same data in a different order produce different models, and reproducing a model that served last month needs the stream from the start in the same order. We train a logistic regression with stochastic gradient descent, one `partial_fit` per batch of 50, on 3,000 rows in their original order, in a shuffled order, and again in the original order.
+
+```python
+from mlpat_continued_eval import make_drifting_data
+from sklearn.linear_model import LogisticRegression
+
+xs_on, ys_on = make_drifting_data(3000, 0.0, seed=5)
+order_a = np.arange(3000)
+order_b = np.random.default_rng(1).permutation(3000)
+online_a, online_b, online_a2 = (online_fit(xs_on, ys_on, o) for o in (order_a, order_b, order_a))
+print("coefficients, order A      :", online_a.coef_.round(4).tolist())
+print("coefficients, order B      :", online_b.coef_.round(4).tolist())
+print("share of predictions that differ between A and B:", round(float((online_a.predict(xs_on) != online_b.predict(xs_on)).mean()), 4))
+print("replay of order A is bit-for-bit identical:", bool(np.array_equal(online_a.coef_, online_a2.coef_)))
+full_a = LogisticRegression().fit(xs_on[order_a], ys_on[order_a])
+full_b = LogisticRegression().fit(xs_on[order_b], ys_on[order_b])
+print("full retraining, largest coefficient difference between orders:", float(np.abs(full_a.coef_ - full_b.coef_).max()) < 1e-9)
+```
+
+Expected output:
+
+```text
+coefficients, order A      : [[3.8861, -0.0327]]
+coefficients, order B      : [[3.9121, 0.2341]]
+share of predictions that differ between A and B: 0.0247
+replay of order A is bit-for-bit identical: True
+full retraining, largest coefficient difference between orders: True
+```
+
+The same data in two orders gives different online models (and 2.5% of the predictions differ). Replaying the stream in the original order with the same seed reproduces a past model exactly, so an online system must log the stream and its order, and snapshot the model at each release. A full retraining on the same rows is the same model whatever the order of the rows (to rounding), which is why batch retraining is easier to audit, to roll back and to compare. Online learning also has no natural validation moment: an update that goes wrong is live at once, so many teams run an online learner next to a frozen champion and promote through the shadow route of [14.8](../../14-ml-production/08-monitoring-and-drift/README.md).
 
 ### Step 8: the intervention that hides the ground truth
 
@@ -560,6 +721,9 @@ The real systems behind these ideas are TensorFlow Serving and similar servers (
 - **Joining batch predictions by position.** The result looks plausible and is wrong. Carry a key from the input to the output of every worker.
 - **Putting the expensive path on the default signature.** An explanation that every caller pays for turns a millisecond service into a 40 ms service.
 - **Logging predictions without ids, versions or timestamps.** Late labels cannot be joined, and a drop cannot be tied to the model that caused it.
+- **Not logging what the system did with the prediction.** Outcomes after a block, a warning or an assigned agent are not comparable with the rest. Store the action next to the output.
+- **Retraining on a schedule shorter than the label lag.** The newest outcomes are not there yet, so the extra retrainings repeat the same data. Cut the lag or monitor inputs.
+- **An online learner with no record of its stream.** Its weights depend on order and history; without the stream you cannot reproduce or audit a past model.
 - **Counting unlabelled predictions as wrong.** Labels arrive late; the join must leave out rows still waiting for one.
 - **A trigger tolerance below the weekly noise.** It fires every few months for nothing. Set it a few standard deviations below the baseline.
 - **Judging a model on outcomes that your own action changed.** Keep a random control group, or measure what the model would have done without the offer.
@@ -571,6 +735,8 @@ The real systems behind these ideas are TensorFlow Serving and similar servers (
 - A serving function exports named signatures. Postprocessing happens there, an expensive output is opt-in (here over 100 times the cost of `default`), and an unknown name is an error. Library or microservice trades latency (a local HTTP call cost several times the in-process call) against language reach, central updates and independent scaling.
 - Keyed Predictions: pass a key through every worker. A positional join of shards that finish out of order gave 37.5% right rows and no error message; the key gave 100%. A top-k can be merged from per-shard top-k lists, and keys that carry a client and a segment let merged batches be split and evaluations sliced.
 - Continued Model Evaluation: a prediction log with id, version and time, joined to labels as they arrive, gives a weekly metric per version. Set the trigger tolerance against the weekly noise (sd about 0.017 here). A decay curve from a frozen model sets a first retraining cadence. An intervention changes the labels: a random control group recovers the untreated rate.
+- A production prediction log also holds the model and version, the server, an input hash (and the input itself for a hash-sampled subset, unbiased and the same on every server), the output, the system action and optionally a top-k explanation. Group outcomes by action: after a block or an assignment the label describes the world your system changed.
+- Label lag L sets the floor on data staleness, so retraining much more often than L gains little (0.002 to 0.004 of accuracy in the replay) while the lag costs 0.03 to 0.045; validation time and the need to keep the pipeline alive (retrain at least about yearly) bound the cadence. Online learning depends on the order and history of the stream: log and replay the stream to reproduce a model.
 - Two-Phase Predictions: a cheap gate sends candidates to a heavy model, trading cost against end-to-end recall; evaluate the gate on a random sample that bypasses it; queue and replay requests when offline.
 - Model Versioning: compare the input, output and label contracts. Same contract, new version on the same endpoint; changed contract, new model and new endpoint.
 
@@ -582,4 +748,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Olston, C., Fiedel, N., Gorovoy, K., et al. (2017). TensorFlow-Serving: flexible, high-performance ML serving. *Workshop on ML Systems at NIPS 2017*. https://arxiv.org/abs/1712.06139
 - Strumbelj, E., Kononenko, I. (2014). Explaining prediction models and individual predictions with feature contributions. *Knowledge and Information Systems*, 41, 647-665. https://doi.org/10.1007/s10115-013-0679-x
 - Shapley, L. S. (1953). A value for n-person games. In *Contributions to the Theory of Games II*, Princeton University Press, 307-317.
+- Treveil, M., and the Dataiku Team (2020). *Introducing MLOps*. O'Reilly. Chapter 6 (logging across servers and versions) and chapter 7 (how often to retrain, logging, online learning).
 - Sculley, D., Holt, G., Golovin, D., et al. (2015). Hidden technical debt in machine learning systems. *NIPS 2015*. https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html

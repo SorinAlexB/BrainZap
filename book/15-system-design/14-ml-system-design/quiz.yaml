@@ -40,6 +40,19 @@ quiz:
     choices: ["The most diverse list possible", "A random list", "The top-k items by relevance alone, since the novelty penalty has weight zero", "The same item repeated k times"]
     answer: 2
     why: "The score is (1 - lambda) * relevance - lambda * similarity to chosen items; at lambda = 0 only relevance remains. Raising lambda trades clicks for exposure diversity. Step 6b."
+  - q: "A lender labels a loan bad if it is 90+ days past due within 3 months of origination. Compared with a 12-month window, what happens?"
+    choices: ["More loans are labelled, but most eventual defaulters are called good", "Fewer loans are labelled and the labels are more faithful", "Nothing: the window length does not change the labels", "Every loan is labelled bad"]
+    answer: 0
+    why: "A short window gives labels sooner (more loans are old enough) but misses defaults that happen later. A long window is faithful and has fewer, older loans. The window trades delay against fidelity."
+  - q: "Fifty tenants run through one pipeline template and one sends a column with the wrong dtype. What should happen?"
+    choices: ["The whole run fails", "The contract check stops that tenant before training and the other 49 proceed", "The column is cast silently and the tenant is trained", "All tenants are frozen"]
+    answer: 1
+    why: "A schema contract checked first turns a data problem into a message for one client. The standardised template makes the same check run for everyone."
+  - q: "Ranking items by click probability raises clicks but lowers margin. What do you do?"
+    choices: ["Keep it: clicks are the KPI", "Rank by expected margin (probability times margin) and allow recommending nothing when it is below the cost of a slot", "Show random items", "Remove the cheap items from the catalogue"]
+    answer: 1
+    why: "Optimise the quantity that pays and measure it over a window long enough to show. The model should also be allowed to output nothing."
+
 cards:
   - front: "The six steps of an ML system design walk-through"
     back: "Business problem and framing; data and labels; features (offline equal to online); training and offline metrics; serving (batch or online); monitoring and feedback."
@@ -63,3 +76,9 @@ cards:
     back: "Greedy re-ranking: pick the item maximising (1 - lambda) * relevance - lambda * (largest similarity to an item already chosen)."
   - front: "Why must exposure diversity be an explicit objective?"
     back: "The cost of a narrow feed falls partly outside the click metric (other viewpoints, creators, public discourse), so an optimiser that sees only clicks will not weigh it."
+  - front: "Outcome window"
+    back: "The fixed period in which a bad event must happen for a loan to be labelled bad (for example 90+ days past due within 12 months). Short = early labels, many missed defaulters; long = faithful, few old loans."
+  - front: "Schema contract (per-tenant models)"
+    back: "Column names and dtypes every tenant must supply; checked before any tenant pipeline runs so one bad tenant fails alone."
+  - front: "Cannibalisation"
+    back: "A model optimising clicks displaces the items that earn more; rank by expected margin instead and measure the KPI that pays."

@@ -1,6 +1,6 @@
 # 14.2 Data and model versioning
 
-> Track: **Core** · Time: ~60 min · Prerequisites: [14.1 Reproducibility](../01-reproducibility/README.md), [1.10 Software engineering for ML](../../01-cs-foundations/10-software-engineering-for-ml/README.md)
+> Track: **Core** · Time: ~80 min · Prerequisites: [14.1 Reproducibility](../01-reproducibility/README.md), [1.10 Software engineering for ML](../../01-cs-foundations/10-software-engineering-for-ml/README.md)
 >
 > You will be able to: give every dataset and model a version that is derived from its content, keep large files out of git while committing a small pointer to them, tell exactly which files changed between two dataset versions, restore any old version and detect corruption, and run a model registry that records lineage and moves versions through Staging, Production and back.
 
@@ -293,6 +293,74 @@ serving version 1 accuracy 0.924
 
 Only unpickle files you produced yourself: `pickle.loads` can run arbitrary code. Checking the digest against a registry you control is one line of defence; formats that store only tensors (such as safetensors or ONNX, chapter [14.7](../07-edge-deployment/README.md)) are another.
 
+### Step 7: a logical model and an evaluation store
+
+The registry of Step 6 names a model and numbers its versions. Real teams soon have several **ways** to solve the same problem, and want to know which one is best today. Treveil and co-authors ([Treveil et al. 2020](#references), chapter 7) organise this in three levels. The **logical model** is the business problem ("which customers will cancel?"). A **model template** is one way to solve it: a feature set, a preprocessing recipe and an algorithm. A **version** is a template trained on one particular dataset. Per version the store keeps the features, the preprocessing, the algorithm and its hyperparameters, the digest of the training data and the metrics. The code is in [`src/evaluation_store.py`](src/evaluation_store.py).
+
+The **evaluation store** adds one rule: every version is scored on the same labelled dataset, and the dataset is identified by its digest (Step 1), so a row of results says exactly what it was measured on. A version whose features the dataset cannot supply is **refused**, not scored on whatever columns happen to exist, so a ranking never mixes different inputs.
+
+The simulation: a cancellation model on three features. In the original world only `tenure` and a little `usage` matter. Later the world changes: `usage` matters more, and `support_calls`, which was noise before, becomes the strongest signal. We keep three versions: the original (template `basic`, trained on old data), `basic` retrained on recent data, and a new template `with_support` with the extra feature, trained on recent data. We score all of them on the original test set and on a recent labelled set.
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from evaluation_store import EvaluationStore, Template
+
+def world(n, seed, new):
+    r = np.random.default_rng(seed)
+    X = pd.DataFrame({"tenure": r.normal(size=n), "usage": r.normal(size=n), "support_calls": r.normal(size=n)})
+    z = (0.5 * X.tenure + 1.2 * X.usage + 1.0 * X.support_calls) if new else (1.2 * X.tenure + 0.3 * X.usage)
+    return X, (r.random(n) < 1 / (1 + np.exp(-z))).astype(int)
+
+X_old, y_old = world(3000, 0, new=False)
+X_new, y_new = world(3000, 1, new=True)
+X_old_te, y_old_te = world(1500, 2, new=False)
+X_new_te, y_new_te = world(1500, 3, new=True)
+
+store_ev = EvaluationStore("will-cancel")
+store_ev.add_template(Template("basic", ("tenure", "usage"), lambda: LogisticRegression()))
+store_ev.add_template(Template("with_support", ("tenure", "usage", "support_calls"), lambda: LogisticRegression()))
+v_orig = store_ev.train_version("basic", X_old, y_old)
+v_retrained = store_ev.train_version("basic", X_new, y_new)
+v_new_template = store_ev.train_version("with_support", X_new, y_new)
+
+store_ev.evaluate_all("original_test", X_old_te, y_old_te, when="2025-01")
+store_ev.evaluate_all("recent_labelled", X_new_te, y_new_te, when="2025-06")
+for ds, when in [("original_test", "2025-01"), ("recent_labelled", "2025-06")]:
+    print(f"{ds:<16}", store_ev.ranking(ds, when))
+print("history of", v_orig, store_ev.history(v_orig))
+```
+
+Expected output:
+
+```text
+original_test    [('basic/v1', 0.78), ('basic/v2', 0.675), ('with_support/v1', 0.651)]
+recent_labelled  [('with_support/v1', 0.835), ('basic/v2', 0.755), ('basic/v1', 0.653)]
+history of basic/v1 [('2025-01', 'original_test', 0.78), ('2025-06', 'recent_labelled', 0.653)]
+```
+
+The ranking changes with the dataset. On the original test set the original version wins (0.78): the others learned a different world. On recent data the new template wins (0.835) and the original falls to last (0.653). A store that only kept the number from the day each model was trained would have reported 0.78 for the original and 0.835 for the new one, and that comparison would be meaningless because the datasets differ. The history of one version shows the same model decaying as the world moves, which is the offline view of the drift seen in [14.8](../08-monitoring-and-drift/README.md).
+
+Now the refusal rule. A dataset exported from an old system has no `support_calls` column.
+
+```python
+rows = store_ev.evaluate_all("legacy_export", X_new_te[["tenure", "usage"]], y_new_te, when="2025-06")
+print("scored:", [r["version"] for r in rows])
+print("refused:", store_ev.refusals)
+print("one dataset digest in every compared row:", len({r["dataset_digest"] for r in rows}) == 1)
+```
+
+Expected output:
+
+```text
+scored: ['basic/v1', 'basic/v2']
+refused: [{'version': 'with_support/v1', 'dataset': 'legacy_export', 'missing': ['support_calls']}]
+one dataset digest in every compared row: True
+```
+
+The two `basic` versions are scored and the template that needs `support_calls` is refused and recorded, so nobody reads a missing score as a bad one. This is an offline ranking. The best version on recent labels is a good candidate, not a decision: it still goes through shadow mode or an A/B test ([Step 9 of 14.8](../08-monitoring-and-drift/README.md)), because offline data cannot show how users react to its answers. In MLflow's terms the logical model is a registered model name and a template is a tag you attach to its versions; the scoring loop is an evaluation job you schedule.
+
 ## Use it
 
 Python's standard library has a file hasher since 3.11; it agrees with ours.
@@ -357,6 +425,7 @@ Other tools in the same space include lakeFS and Delta Lake / Apache Iceberg tab
 - **Hashing the path list but not the bytes, or the bytes but not the paths.** A directory version needs both: renaming `train.csv` to `test.csv` must change the tree digest.
 - **Committing the pointer but never pushing the objects.** The pointer is useless to a teammate if the bytes exist only in your local store. Push to the remote in the same step as the git push, ideally in CI.
 - **Registering a model without its lineage.** A registry entry with only a pickle and an accuracy cannot answer "which data?". Record data digest, code commit and parameters at registration time; afterwards nobody remembers.
+- **Comparing numbers measured on different data.** A metric from the day a model was trained and one from last week's data say nothing about each other. Score every version on the same dataset (identified by its digest) and refuse versions whose features the dataset lacks.
 - **Overwriting a registered version.** Versions must be immutable; retraining creates version N+1. Otherwise a rollback can restore something that never was in production.
 
 ## Summary
@@ -366,6 +435,7 @@ Other tools in the same space include lakeFS and Delta Lake / Apache Iceberg tab
 - Commit small pointer files to git and keep the bytes in a content store with a shared remote; a git commit then pins code and data together.
 - A model version records artifact digest, code commit, data digest, parameters and metrics, and never changes after registration.
 - Stages (or aliases) are movable labels on immutable versions: deploy and roll back by moving a label, and log every move with a reason.
+- A logical model (the business problem) has templates (features, preprocessing, algorithm) and versions (a template trained on one dataset); an evaluation store scores all versions on the same dataset and refuses mismatched feature schemas, so the ranking can change with the data without ever mixing inputs.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -377,4 +447,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Zaharia, M., Chen, A., Davidson, A., et al. (2018). Accelerating the machine learning lifecycle with MLflow. *IEEE Data Engineering Bulletin*, 41(4), 39–45.
 - DVC documentation. https://dvc.org/doc
 - MLflow documentation. Model Registry. https://mlflow.org/docs/latest/model-registry.html
-- Treveil, M., et al. (2020). *Introducing MLOps*, O'Reilly. Chapter 4 (version management and reproducibility) and chapter 8 (governance and lineage).
+- Treveil, M., et al. (2020). *Introducing MLOps*, O'Reilly. Chapter 4 (version management and reproducibility), chapter 7 (logical models, model templates and the evaluation store) and chapter 8 (governance and lineage).

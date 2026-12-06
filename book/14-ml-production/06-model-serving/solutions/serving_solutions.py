@@ -119,3 +119,30 @@ def stabilized_counts(recommendations: list[int], window: int, start: int) -> li
         current = rec if rec >= current else min(max(recent), current)
         out.append(current)
     return out
+
+
+def coverage_under_shift(shift: float, alpha: float = 0.1, repetitions: int = 50) -> float:
+    """Exercise 7. Mean coverage of split conformal intervals when the test mileage is multiplied by `shift`.
+
+    The true price curves upward at high mileage and the fitted model is linear. Calibration data
+    come from the unshifted world, so the 1 - alpha guarantee holds at shift = 1 and fails as the test
+    distribution moves away from the calibration distribution: exchangeability is the assumption.
+    """
+    import numpy as np
+    from sklearn.linear_model import LinearRegression
+
+    from serving_guard import ConformalRegressor
+
+    def data(rng, n, mult=1.0):
+        age = rng.uniform(0, 10, n)
+        miles = np.clip(15000 * age + rng.normal(0, 8000, n), 0, None) * mult
+        return np.c_[age, miles], 30000 - 1800 * age - 0.12 * miles + 1e-7 * miles ** 2 + rng.normal(0, 1500, n)
+
+    covered = []
+    for seed in range(repetitions):
+        r = np.random.default_rng(seed)
+        (Xa, ya), (Xc, yc), (Xt, yt) = data(r, 300), data(r, 200), data(r, 500, shift)
+        cr = ConformalRegressor(LinearRegression().fit(Xa, ya).predict).calibrate(Xc, yc, alpha)
+        lo, hi = cr.interval(Xt)
+        covered.append(np.mean((yt >= lo) & (yt <= hi)))
+    return float(np.mean(covered))

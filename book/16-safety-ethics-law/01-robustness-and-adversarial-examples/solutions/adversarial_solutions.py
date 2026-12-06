@@ -86,5 +86,24 @@ def linear_flip_bound(W: np.ndarray, b: np.ndarray, x: np.ndarray, c: int) -> fl
     return float(min((z[c] - z[r]) / np.abs(W[:, c] - W[:, r]).sum() for r in range(W.shape[1]) if r != c))
 
 
-__all__ = ["project_l2", "pgd_l2", "targeted_pgd", "noise_vs_adversarial", "robust_curve",
+def scan_corner_patches(predict_fn, X: np.ndarray, size: int = 2) -> dict[str, float]:
+    """Exercise 6: for each corner of 8 x 8 images, stamp a white size x size patch and return the largest share
+    of images (among those whose class changes) that the patch sends to one single class.
+
+    A backdoor trigger shows up as a corner whose patch sends most images to the same target class; an
+    honest model's predictions change by a small and scattered amount.
+    """
+    base = predict_fn(X)
+    corners = {"top-left": (0, 0), "top-right": (0, 8 - size), "bottom-left": (8 - size, 0), "bottom-right": (8 - size, 8 - size)}
+    out = {}
+    for name, (r, c) in corners.items():
+        Z = X.copy().reshape(-1, 8, 8)
+        Z[:, r:r + size, c:c + size] = 1.0
+        new = predict_fn(Z.reshape(-1, 64))
+        counts = np.bincount(new[new != base], minlength=10)
+        out[name] = float(counts.max() / len(X))
+    return out
+
+
+__all__ = ["scan_corner_patches", "project_l2", "pgd_l2", "targeted_pgd", "noise_vs_adversarial", "robust_curve",
            "min_eps_bisection", "linear_flip_bound", "accuracy", "softmax", "one_hot"]

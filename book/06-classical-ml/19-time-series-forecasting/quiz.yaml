@@ -48,6 +48,15 @@ quiz:
     choices: ["Take the one with the higher log-likelihood", "Take the one with the lower AIC, since AIC adds a penalty of 2 per parameter to minus twice the log-likelihood", "Take the one with the higher AIC, since higher means more information", "AIC cannot compare models of different sizes"]
     answer: 1
     why: "AIC = 2k - 2 log L, with k parameters. Lower is better: extra parameters must buy enough likelihood to pay for their penalty. The comparison is valid only for models fitted to the same series with the same differencing."
+  - q: "Daily loads of 10,000 households are independent with the same noise. Compared with forecasting one household, how does the relative error of forecasting their total change?"
+    choices: ["It is 10,000 times smaller", "It is about 100 times smaller", "It is the same", "It is 10,000 times larger"]
+    answer: 1
+    why: "Independent noise partly cancels: the relative error of the total falls like 1 / sqrt(n), so 10,000 households give about one hundredth of the single-household relative error."
+  - q: "Region forecasts and the national forecast were made separately and do not add up. Which is a valid way to make them coherent?"
+    choices: ["Bottom-up: sum the region forecasts to get the total", "Round all forecasts to integers", "Drop the smallest region", "Average the total with a random region"]
+    answer: 0
+    why: "Bottom-up keeps the children and sums them; top-down keeps the total and splits it by historical shares. Either gives a gap of zero."
+
 cards:
   - front: "Weak stationarity"
     back: "Constant mean and variance, and covariance between y_t and y_(t-k) that depends only on the lag k."
@@ -77,3 +86,7 @@ cards:
     back: "Test MAE divided by the training-set MAE of the naive (seasonal naive) forecast. Below 1 beats that benchmark; comparable across series."
   - front: "Rolling-origin backtest"
     back: "Repeatedly train on data before an origin, forecast the next H steps, score, and move the origin forward; test windows always lie after training windows."
+  - front: "Coherent hierarchical forecast"
+    back: "Forecasts of the parts add up to the forecast of the whole. Bottom-up sums the parts; top-down splits the total by historical shares or a daily profile."
+  - front: "Two-stage forecast"
+    back: "A smooth model for the mid-term pattern, then a short-memory model (for example ARIMA) on its residuals for the next few steps; the gain fades with the horizon."

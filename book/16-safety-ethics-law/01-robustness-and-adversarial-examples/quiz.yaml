@@ -28,6 +28,14 @@ quiz:
     choices: ["Also about 84%, as the model is now robust", "Higher than at 0.1, since 0.1 is covered too", "Lower, possibly much lower than at 0.1", "Exactly 0%, since the training radius was exceeded"]
     answer: 2
     why: "Protection is concentrated near the training radius. Robust accuracy is non-increasing in eps, and the model was only trained against perturbations up to 0.1. In the chapter it was 28% at 0.2."
+  - q: "A model trained on data with 5% of rows carrying a trigger patch and a target label has the same test accuracy as a clean model. What follows?"
+    choices: ["The data cannot have been poisoned", "The trigger has no effect on predictions", "Test accuracy cannot reveal a backdoor", "The attacker needs to change the test set"]
+    answer: 2
+    why: "A backdoor leaves behaviour on ordinary inputs intact; only inputs with the trigger are steered. Overall accuracy on clean data cannot see it, so provenance of the data and checks such as scanning for trigger-like patches are needed."
+  - q: "A softmax-regression API returns the full probability vector for any input of 64 features. How many generic queries let an attacker recover its parameters exactly, up to a constant?"
+    choices: ["64 per class, 640 in total", "About 3,000, as the label-only copy needed", "65, because log-probabilities are linear in the unknowns", "Millions, since the weights are continuous"]
+    answer: 2
+    why: "log p_c - log p_0 = (w_c - w_0).x + (b_c - b_0) is linear, so 64 weights plus the intercept make 65 unknowns, solved by least squares from 65 generic queries. Returning only the class hides this and makes the copy cost far more queries."
 cards:
   - front: "FGSM update (l-infinity)"
     back: "x_adv = clip_[0,1](x + eps * sign(grad_x L(theta, x, y)))."
@@ -43,3 +51,7 @@ cards:
     back: "min_theta E_(x,y) [ max_{|delta| <= eps} L(theta, x + delta, y) ]."
   - front: "Gradient masking"
     back: "A defence that makes gradients uninformative, so gradient attacks fail without the model being robust. Detected by transfer or black-box attacks beating white-box ones."
+  - front: "Backdoor attack"
+    back: "Poisoned training rows carry a fixed trigger and a target label; the model behaves normally on clean inputs but outputs the target when the trigger is present, so clean accuracy does not reveal it."
+  - front: "Model extraction"
+    back: "Training a copy from query answers. Full probability outputs make linear models recoverable exactly from d + 1 queries; defences are rate limits, coarse outputs and query monitoring."

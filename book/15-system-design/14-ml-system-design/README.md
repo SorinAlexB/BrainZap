@@ -1,8 +1,8 @@
 # 15.14 ML system design
 
-> Track: **Core** · Time: ~95 min · Prerequisites: [15.11 A method for system design](../11-system-design-method/README.md), [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md), [14.6 Model serving](../../14-ml-production/06-model-serving/README.md), [14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)
+> Track: **Core** · Time: ~130 min · Prerequisites: [15.11 A method for system design](../11-system-design-method/README.md), [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md), [14.6 Model serving](../../14-ml-production/06-model-serving/README.md), [14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)
 >
-> You will be able to: walk an ML system design question from business problem to monitoring in a fixed order, show with a simulation how a training feature computed differently from its serving twin inflates offline metrics, choose between an alert budget and a cost threshold, size a two-stage recommender and an online model with unit-checked estimates, and explain how a feedback loop starves a model of data.
+> You will be able to: walk an ML system design question from business problem to monitoring in a fixed order, show with a simulation how a training feature computed differently from its serving twin inflates offline metrics, choose between an alert budget and a cost threshold, size a two-stage recommender and an online model with unit-checked estimates, explain how a feedback loop starves a model of data, choose a label window for credit outcomes, and run one pipeline template over many tenants with a schema contract, on/freeze/off controls and a margin-aware decision layer.
 
 **Origin.** "ML system design" is the interview and design-review version of what practitioners learned the hard way: the model is a small part of a larger system. Sculley and colleagues named the maintenance costs of that larger system in "Hidden technical debt in machine learning systems" (2015). Chip Huyen's *Designing Machine Learning Systems* (2022, chapter 8 develops degenerate feedback loops) and *AI Engineering* (2025) turned the lifecycle into a teachable sequence ([references](#references)). This chapter follows that sequence with its own simulations, and builds on the estimation method of [15.11](../11-system-design-method/README.md).
 
@@ -193,6 +193,61 @@ simulated, 7-day window:  0.0028
 
 A model retrained on the freshest week sees a fraud rate of 0.28% where the truth is 1%, and its predicted base rate comes out about 3.6 times too low. The usual remedies are to train on data old enough to be mostly labelled, to use a fast proxy label (a customer dispute opened today) next to the slow one, or to model the delay explicitly. The choice is a trade between freshness and label quality.
 
+#### The same problem in credit: the outcome window
+
+A lender cannot wait for every loan to end. It defines "bad" as, say, **90 or more days past due within 12 months of origination**, a fixed outcome window ([Treveil et al. 2020](#references), chapter 9, give credit scoring as their example). The window length trades **delay** against **fidelity**. A short window gives labels soon but calls late defaulters good; a long one is faithful but the labelled loans are older, so the model learns last year's customers. The code is in [`src/credit_labels.py`](src/credit_labels.py). We simulate 20,000 loans originated over 36 months, 8% of which eventually go bad, with the time to the bad event spread over many months (mean 9, long tail), and look at them today, at month 36.
+
+```python
+from credit_labels import funnel, make_loans, window_label_stats
+
+orig, ever_bad, months_to_bad = make_loans()
+print("window  labelled loans  bad rate among labelled  eventual bads called good")
+for w in (3, 6, 12, 18, 24):
+    s = window_label_stats(orig, ever_bad, months_to_bad, today=36, window=w)
+    print(f"{w:>4} m  {s['labelled_loans']:>13,}  {s['bad_rate_labelled']:>22.3f}  {s['eventual_bads_missed']:>24.1%}")
+```
+
+Expected output:
+
+```text
+window  labelled loans  bad rate among labelled  eventual bads called good
+   3 m         18,348                   0.003                     95.7%
+   6 m         16,692                   0.023                     72.1%
+  12 m         13,271                   0.062                     22.4%
+  18 m          9,933                   0.074                      4.3%
+  24 m          6,503                   0.076                      1.0%
+```
+
+The true long-run bad rate is 8%. A 3-month window labels 18,348 loans but sees a bad rate of 0.3% and calls 96% of the eventual bads good; a 12-month window has 13,271 labelled loans, a rate of 6.2% and misses 22%; 24 months is nearly faithful (1% missed) but only 6,503 loans are old enough. A fixed window also makes the label comparable across vintages. There is no best answer: pick the window where the missed share is acceptable, and use early-warning signals (a first missed payment) as a fast proxy label next to the slow one, as in the fraud case above.
+
+Credit decisions are often a **two-stage funnel**. A cheap *prescreen* score uses data that exists for every applicant (a bureau file) and removes the clearly poor ones; the costly *underwriting* score (income checks, documents, manual review) is computed only for those who pass. The prescreen cut decides how much of the expensive work is done and how many good applicants never reach it.
+
+```python
+import numpy as np
+
+rng_f = np.random.default_rng(1)
+n_app = 20_000
+is_bad = rng_f.random(n_app) < 0.08
+latent = is_bad * 1.0 + rng_f.normal(0, 0.9, n_app)              # the part of risk that any score can see
+prescreen = latent + rng_f.normal(0, 0.9, n_app)                 # cheap and noisy
+underwriting = latent + rng_f.normal(0, 0.3, n_app)              # costly and sharper
+for keep in (1.0, 0.7, 0.5):
+    r = funnel(prescreen, underwriting, is_bad, keep_share=keep, approve_share=0.3)
+    print(f"prescreen keeps {keep:.0%}: underwritten {r['underwritten_share']:.0%} of applicants, bad rate among approvals {r['bad_rate_approved']:.4f}")
+print(f"approve at random: bad rate {is_bad.mean():.4f}")
+```
+
+Expected output:
+
+```text
+prescreen keeps 100%: underwritten 100% of applicants, bad rate among approvals 0.0175
+prescreen keeps 70%: underwritten 70% of applicants, bad rate among approvals 0.0165
+prescreen keeps 50%: underwritten 50% of applicants, bad rate among approvals 0.0170
+approve at random: bad rate 0.0824
+```
+
+Every setting beats random approval (8.2%) by a wide margin. Here the bad rate among approvals hardly moves as the prescreen keeps less (1.7% with no prescreen, 1.7% with half), while the costly stage runs on half as many applicants: the cheap score loses little because the sharper score decides among the survivors. With a weaker prescreen or a harsher cut the bad rate would climb, so the decision is a cost comparison that you run on your own data: what does underwriting one applicant cost, against the extra bad loans a stricter prescreen lets in?
+
 ## A second worked design: the feed recommender
 
 Fraud was a classification problem with delayed labels. A feed recommender has the opposite shape: labels (clicks) are immediate but only exist for what was shown, and the candidate set is huge.
@@ -317,6 +372,106 @@ item table, 100M items x 64 dims x 4 bytes: 25.6 GB
 
 10 million users with 20% active per day make 10 million requests either way, but batch scoring computes a recommendation for every user once a day (80% of them never read) and is up to 24 hours stale; scoring twice a day halves staleness and doubles the work (the 90% assumes each active user reads only one of the two refreshes; a user with five requests spread over the day often sees both, which would make it nearer 80%). Online serving computes only what is asked for and can use the current context, at the price of a latency budget and servers sized for the peak: 116 average QPS becomes 347 at peak, which keeps about 14 requests in flight, and at 4 usable concurrent requests per server (8 cores at 50% utilisation) that is 4 servers. Such a table of the arithmetic is what an interviewer wants to see, with its assumptions listed. A hybrid is common: precompute for heavy users, compute online for the rest. The 25.6 GB table is where the memory question comes from, and it is the reason retrieval stages shard or compress their vectors ([15.6](../06-partitioning/README.md)).
 
+### Step 8: thousands of per-tenant models
+
+A platform that sells recommendations to many clients (tenants), each with private data and its own catalogue, cannot hand-build a pipeline per client. Treveil and co-authors ([Treveil et al. 2020](#references), chapters 6 and 10) describe one standardised **pipeline template** run once per tenant, which only works if the inputs follow one **schema contract**. The code is in [`src/tenant_fleet.py`](src/tenant_fleet.py).
+
+**One template, a contract and a gate.** For each tenant the round does: validate the schema (column names and dtypes), build features, train a candidate, score it on that tenant's own holdout, and publish only if it beats the tenant's current model. Here the model is the five items with the highest smoothed click rate. We run 50 tenants through three rounds: first data; a fresh sample of the same world; and a world change in which popularity rotates among the items. Tenant `t07` sends a click flag as a float (a contract violation) in round one, `t03` is frozen and `t11` is switched off.
+
+```python
+from tenant_fleet import Fleet, make_tenant_data
+
+ids = [f"t{i:02d}" for i in range(50)]
+fleet = Fleet(ids)
+first = {tid: make_tenant_data(i)[0] for i, tid in enumerate(ids)}
+first["t07"] = make_tenant_data(7, schema_ok=False)[0]
+fleet.set_state("t03", "freeze")
+fleet.set_state("t11", "off")
+print("round 1, first data:         ", fleet.run_round(first))
+print("round 2, fresh sample:       ", fleet.run_round({tid: make_tenant_data(i, batch=1)[0] for i, tid in enumerate(ids)}))
+print("round 3, the world changed:  ", fleet.run_round({tid: make_tenant_data(i, batch=2, shift=0.3)[0] for i, tid in enumerate(ids)}))
+print("versions: frozen t03 =", fleet.t["t03"]["version"], "| t05 =", fleet.t["t05"]["version"], "| t07 =", fleet.t["t07"]["version"],
+      "| t11 recommends", fleet.recommend("t11"))
+print("fleet health:", fleet.health())
+```
+
+Expected output:
+
+```text
+round 1, first data:          {'promoted': 47, 'kept': 0, 'schema_error': 1, 'frozen': 1, 'off': 1}
+round 2, fresh sample:        {'promoted': 22, 'kept': 26, 'schema_error': 0, 'frozen': 1, 'off': 1}
+round 3, the world changed:   {'promoted': 48, 'kept': 0, 'schema_error': 0, 'frozen': 1, 'off': 1}
+versions: frozen t03 = 0 | t05 = 2 | t07 = 2 | t11 recommends []
+fleet health: {'share_frozen': 0.02, 'share_off': 0.02}
+```
+
+In round 1 the contract stops `t07` before any training; the other tenants are untouched, and the failure is a message for one client, not an outage. In round 2, with no real change, the gate refuses about half of the candidates: a model retrained on a fresh sample is not automatically better. In round 3 almost everyone is promoted because the old model is now worse on the new holdout. The frozen tenant never changes version, and the switched-off tenant gets an empty recommendation list. The share of tenants frozen or off belongs on the fleet dashboard: a rising share means clients no longer trust the system ([14.8](../../14-ml-production/08-monitoring-and-drift/README.md) for the per-model monitors that must run at the same scale).
+
+**What to recommend, and when to recommend nothing.** Clicks are not the business goal. In this invented catalogue ten items are cheap with a high click rate and ten are expensive with a lower one. Ranking by click probability fills the slots with cheap items; ranking by expected margin (probability times margin) chooses differently. A decision layer should also allow the action **recommend nothing**: when the best expected margin is below what showing a slot costs (or an eligibility rule says this customer may not see the item), the right output is an empty list.
+
+```python
+import numpy as np
+from tenant_fleet import choose_action
+
+rc = np.random.default_rng(3)
+cheap = np.arange(20) < 10
+p_click = np.where(cheap, rc.uniform(0.08, 0.12, 20), rc.uniform(0.02, 0.05, 20))
+margin = np.where(cheap, rc.uniform(0.5, 1.5, 20), rc.uniform(6, 10, 20))
+for objective in ("clicks", "margin"):
+    shown = choose_action(p_click, margin, k=5, show_cost=0.0, objective=objective)
+    print(f"rank by {objective:<7} items {shown}  expected clicks {p_click[shown].sum():.3f}  expected margin {(p_click * margin)[shown].sum():.3f}")
+print("when every expected margin is below the slot cost:", choose_action(p_click * 0.05, margin, k=5, show_cost=0.5))
+```
+
+Expected output:
+
+```text
+rank by clicks  items [2, 8, 3, 6, 5]  expected clicks 0.521  expected margin 0.676
+rank by margin  items [13, 12, 15, 17, 18]  expected clicks 0.211  expected margin 1.666
+when every expected margin is below the slot cost: []
+```
+
+The click-ranked list earns 0.521 expected clicks but only 0.676 in margin; the margin-ranked list gets fewer clicks (0.211) and about 2.5 times the margin (1.666). This is **cannibalisation**: a model that optimises clicks can lower the quantity that pays. Measure the KPI that matters over a window long enough for it to show. Run the model first as a small experiment, then ramp (for example to 10% of customers), and avoid starting it on a customer group that is already in another experiment, or the effects mix.
+
+**Push or pull?** In a *push* campaign (an email to a list) you know all customers up front and can randomise exactly. In a *pull* setting (a recommendation shown when the customer visits) you assign on arrival, and to keep one customer on one arm you make the assignment sticky, by hashing the customer id. The arm sizes are then random rather than equal.
+
+```python
+from tenant_fleet import assign_pull, assign_push
+
+customers = np.arange(200)
+print("push, exact split:  ", np.bincount(assign_push(customers)).tolist())
+print("pull, hashed split: ", np.bincount([assign_pull(int(c)) for c in customers]).tolist())
+```
+
+Expected output:
+
+```text
+push, exact split:   [100, 100]
+pull, hashed split:  [105, 95]
+```
+
+An uneven split is not a bug and the analysis remains valid (compare means per arm, with the sampling error that reflects the actual sizes; [5.6](../../05-data-science/06-experiments-and-ab-testing/README.md)), but plan for it and do not read the imbalance as a sign of broken randomisation unless it is far beyond chance.
+
+**Allocating traffic among versions when the world changes.** Treat each model version as an arm of a bandit. A plain Thompson sampler accumulates evidence forever, so after the best arm changes it keeps trusting the old evidence. A **discounted** sampler multiplies its counts by a factor just below 1 at every step, so old evidence fades ([11.1](../../11-reinforcement-learning/01-bandits/README.md) uses a constant step size for the same reason). Two versions convert at 10% and 5%; at step 1,000 the rates swap. We report the share of pulls on the newly best version afterwards, averaged over 20 seeds.
+
+```python
+from tenant_fleet import run_switching
+
+for gamma in (1.0, 0.999, 0.995):
+    shares = [run_switching(gamma, steps=4000, switch_at=1000, seed=s)["share_best_after_switch"] for s in range(20)]
+    print(f"discount {gamma}: mean share on the new best version {np.mean(shares):.2f}, worst seed {min(shares):.2f}")
+```
+
+Expected output:
+
+```text
+discount 1.0: mean share on the new best version 0.61, worst seed 0.02
+discount 0.999: mean share on the new best version 0.79, worst seed 0.59
+discount 0.995: mean share on the new best version 0.75, worst seed 0.68
+```
+
+The plain sampler follows the change on average only 61% of the time, and on one seed it almost never moves (2%), because thousands of old observations outvote the new ones. A discount of 0.999 (memory of about 1,000 steps) raises the average to 79% and the worst case to 59%. Too much forgetting costs accuracy while the world is stable; the discount is a tuning knob, not a free gain.
+
 ## Use it
 
 scikit-learn computes the metrics we wrote. Check ours against it, and use a pipeline so that feature preparation and model travel together (the fix for skew in the deployed artifact).
@@ -348,6 +503,9 @@ Model-agnostic structure still lives outside the library: a feature store for po
 - **Picking accuracy or a 0.5 threshold.** With rare positives, use precision-recall metrics, then choose the threshold from costs or an alert budget.
 - **Ignoring the feedback loop.** If the model decides what is shown, its training data is biased by its own past choices. Plan exploration, log propensities, keep a holdout.
 - **Optimising clicks alone and calling the narrow feed a success.** The cost of a narrow feed falls on people outside the metric. Measure exposure diversity next to engagement, and make the trade-off an explicit, owned decision (Step 6b).
+- **A label window chosen once and forgotten.** A 3-month window calls most eventual defaulters good; a 24-month window leaves few loans. Look at the missed share and the labelled count together, and keep a faster proxy label.
+- **One bespoke pipeline per client.** It cannot be monitored or fixed at fleet scale. Standardise the template and the input schema, and let a bad tenant fail alone.
+- **Optimising clicks when margin pays.** Check the quantity the business earns, and allow the answer "recommend nothing".
 - **Skipping the numbers.** "Scale to millions of users" is not a design. Give QPS, latency, memory and server counts with units and stated assumptions, then say which assumption would change the answer.
 
 ## Summary
@@ -359,6 +517,8 @@ Model-agnostic structure still lives outside the library: a feature store for po
 - A recommender is a funnel: cheap retrieval for recall, an expensive ranker for precision. Feedback loops starve the model of data on what it did not show, so explore, log propensities and hold out.
 - Re-ranking with maximal marginal relevance trades clicks for exposure diversity along a curve (flat at first, steep later); the cost of a narrow feed falls outside the click metric, so it must be an explicit objective, constraint or audit.
 - Estimate with units: QPS, Little's law for requests in flight, servers at a safe utilisation, bytes for tables, and compare batch against online by wasted and stale predictions.
+- A credit label is "bad within a fixed window": a short window gives many labels but misses most late defaulters, a long one is faithful but leaves few and older loans; a cheap prescreen plus a costly underwriting score is a two-stage funnel.
+- Many tenants: one pipeline template, a schema contract checked first, a gate per tenant, on/freeze/off controls and a fleet health share; decide by expected margin, allow "recommend nothing", expect unequal arms with sticky pull assignment, and use a discounted sampler when the best version can change.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -371,4 +531,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly Media.
 - Carbonell, J., Goldstein, J. (1998). The use of MMR, diversity-based reranking for reordering documents and producing summaries. *Proceedings of SIGIR 1998*, 335–336. https://doi.org/10.1145/290941.291025
 - Gift, N., Deza, A. (2021). *Practical MLOps*. O'Reilly. Chapter 12 (unintended consequences, engagement and exposure).
+- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (the credit-scoring outcome window and funnel, the scalable pipeline template, the recommender KPI, push versus pull and per-tenant controls)
 - Little, J. D. C. (1961). A proof for the queuing formula L = λW. *Operations Research* 9(3), 383-387.

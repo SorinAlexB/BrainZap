@@ -81,3 +81,54 @@ def parity_report(offline: np.ndarray, online: np.ndarray, tol: float = 1e-9) ->
     return {"share_different": float(bad.mean()),
             "mean_abs_diff": float(diff[bad].mean()) if bad.any() else 0.0,
             "max_abs_diff": float(diff.max()) if len(diff) else 0.0}
+
+
+# ---------------------------------------------------------------- exercises 7-9 (steps 4 and 8)
+from credit_labels import make_loans, window_label_stats  # noqa: E402
+from tenant_fleet import holdout_score, run_switching  # noqa: E402
+
+
+def shortest_window(max_missed: float = 0.10, min_labelled: int = 8000, today: float = 36.0):
+    """Exercise 7. The shortest whole-month window with at most `max_missed` of eventual bads called good and at least
+    `min_labelled` labelled loans, or None. Missed share falls with the window and labelled loans fall too, so the
+    answer is the first window that meets the first condition if the second still holds. With the chapter's
+    simulation the answer is 16 months. If none existed, evaluate later (a larger `today`) or collect more loans."""
+    orig, bad, mtb = make_loans()
+    for w in range(1, 31):
+        s = window_label_stats(orig, bad, mtb, today, w)
+        if s["eventual_bads_missed"] <= max_missed and s["labelled_loans"] >= min_labelled:
+            return w
+    return None
+
+
+def frozen_but_stale(fleet, holdouts: dict, floor: float) -> list[str]:
+    """Exercise 8. Frozen tenants whose current model scores below `floor` on their latest holdout. Report them, do not
+    retrain: freezing is the client's decision (a human-in-command switch), so the system's job is to tell them the model is
+    stale, not to override the control."""
+    return [tid for tid, r in fleet.t.items()
+            if r["state"] == "freeze" and r["topk"] is not None and holdout_score(r["topk"], holdouts[tid]) < floor]
+
+
+def discount_table(gammas, seeds: int = 10):
+    """Exercise 9. (gamma, share on the best arm after the switch, share on the best arm in a stable world).
+    A stable world is simulated by a switch time beyond the horizon, so `after` is then the share over the last 3,000
+    steps measured from step 1,000 with no change. Lower gamma recovers faster but wastes pulls when nothing changes;
+    for one change a year a value near 0.999 is a reasonable compromise."""
+    rows = []
+    for g in gammas:
+        sw = np.mean([run_switching(g, 4000, 1000, s)["share_best_after_switch"] for s in range(seeds)])
+        st = np.mean([_stable_share(g, s) for s in range(seeds)])
+        rows.append((g, float(sw), float(st)))
+    return rows
+
+
+def _stable_share(gamma: float, seed: int, steps: int = 4000) -> float:
+    from tenant_fleet import DiscountedThompson
+    r = np.random.default_rng(seed + 1)
+    b = DiscountedThompson(2, gamma, seed)
+    hits = 0
+    for t in range(steps):
+        arm = b.choose()
+        b.update(arm, int(r.random() < (0.10, 0.05)[arm]))
+        hits += (arm == 0) and t >= 1000
+    return hits / (steps - 1000)

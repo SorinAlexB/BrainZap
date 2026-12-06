@@ -49,6 +49,11 @@ quiz:
     choices: ["The vote wins, since equal weights are the least biased", "They tie exactly, because both average probabilities", "The stack wins, because the blender learns unequal weights from out-of-fold predictions", "Neither can beat the best single model"]
     answer: 2
     why: "A vote gives every model the same weight, so weak members drag the result down. The blender learns how much to trust each model on held-out predictions, and may still win by combining models that make different errors. Stacks are not guaranteed to win, which is why you compare them on held-out data."
+  - q: "A credit model predicts a lower default risk for an applicant at debt ratio 2.5 than at 2.0, with everything else equal, because few training applicants had such high debt. What does `monotonic_cst=[1, ...]` on the debt column do?"
+    choices: ["Forces the predicted risk to never fall as debt rises", "Removes the debt column", "Makes the model linear in debt", "Lowers the learning rate"]
+    answer: 0
+    why: "The constraint stops the trees from using splits that would let the prediction fall as the column rises, so the dip in the sparse region cannot appear. It does not make the model linear."
+
 cards:
   - front: "Pseudo-residual in gradient boosting"
     back: "r_i = -dL(y_i, F)/dF evaluated at the current prediction F_{m-1}(x_i); each tree is fit to these."
@@ -66,3 +71,5 @@ cards:
     back: "The order of feature interactions: depth 1 (stumps) gives an additive model; depth d allows interactions among up to d features."
   - front: "AdaBoost update"
     back: "alpha = 0.5 ln((1-eps)/eps); w_i <- w_i exp(-alpha y_i h(x_i)), renormalised. It is forward stagewise additive modelling with exponential loss."
+  - front: "Monotonic constraint"
+    back: "A rule that the prediction must not fall (or rise) as a feature increases; in HistGradientBoosting, monotonic_cst with +1, -1 or 0 per column."

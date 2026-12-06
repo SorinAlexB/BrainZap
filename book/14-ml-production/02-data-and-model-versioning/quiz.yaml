@@ -24,6 +24,15 @@ quiz:
     choices: ["DVC cannot detect accidental corruption", "MD5 collisions occur by chance in large datasets", "MD5 is slower than SHA-256", "It cannot prove nobody swapped the data"]
     answer: 3
     why: "Accidental MD5 collisions are as unlikely as for any 128-bit hash, so accidental corruption is still detected reliably. The weakness is that an attacker can construct two files with the same MD5, so for tamper evidence use SHA-256."
+  - q: "Three model versions were each scored on their own test set on the day they were trained. Why is a ranking built from those numbers unreliable?"
+    choices: ["Test sets are always too small", "The datasets differ, so the numbers do not measure the same thing", "Versions cannot be compared at all", "Only the newest version has a valid metric"]
+    answer: 1
+    why: "A metric belongs to a model and a dataset. An evaluation store scores all versions on the same dataset, identified by its digest, so a ranking compares like with like and can be repeated on newer data."
+  - q: "The evaluation store is asked to score all versions on a dataset that lacks a column one template needs. What should it do?"
+    choices: ["Fill the column with zeros and score it", "Drop that version from the history", "Refuse that version and record why, scoring the others", "Fail every version"]
+    answer: 2
+    why: "Scoring on invented inputs would give a misleading number, and silently skipping hides the gap. A recorded refusal tells readers the version was not comparable here."
+
 cards:
   - front: "Content addressing"
     back: "Naming a stored object by the hash of its bytes, so identical content is stored once, any edit gives a new name, and any copy can be verified."
@@ -39,3 +48,7 @@ cards:
     back: "None, Staging, Production, Archived; Staging and Production hold one version each. Newer MLflow uses aliases such as @champion instead."
   - front: "Rollback in a registry"
     back: "Move the Production label back to the previously deployed (now Archived) version; possible only because versions are immutable and kept."
+  - front: "Logical model, template, version"
+    back: "The business problem; one way to solve it (features, preprocessing, algorithm); a template trained on one dataset."
+  - front: "Evaluation store"
+    back: "Scores every model version on the same labelled datasets, keeps the history of each metric, and refuses to compare versions whose feature schema the dataset cannot supply."

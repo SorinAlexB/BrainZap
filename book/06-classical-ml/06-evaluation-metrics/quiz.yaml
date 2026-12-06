@@ -60,6 +60,14 @@ quiz:
     choices: ["Refit the benchmark until it loses", "Compare model and benchmark within each stratum, looking for a slice where the model is worse", "Report only the best stratum", "Stop, because an overall win is sufficient"]
     answer: 1
     why: "Averages hide weak slices. A per-stratum table, with counts, shows where the model needs work or where the simple rule should stay in charge."
+  - q: "A scorecard has AUC 0.80. What is its Gini coefficient?"
+    choices: ["0.20", "0.60", "0.80", "0.64"]
+    answer: 1
+    why: "Gini = 2 * AUC - 1 = 0.60. It is the same ranking information on a scale where 0 is random and 1 is perfect."
+  - q: "What does the KS statistic of a credit score measure?"
+    choices: ["The calibration error of the probabilities", "The largest gap between the cumulative score distributions of bads and goods", "The default rate at the best cut-off", "The area under the precision-recall curve"]
+    answer: 1
+    why: "KS is the maximum vertical distance between the two empirical score CDFs. It depends only on the ranking, not on calibration or the base rate."
 
 cards:
   - front: "Precision"
@@ -84,3 +92,7 @@ cards:
     back: "A one-sentence rule built from training data only (median, rate per unit, base rate, persistence); the model must beat it, and it must not itself be a fitted model."
   - front: "Per-stratum comparison"
     back: "Score model and benchmark in each slice that matters, with counts; a ratio of model error to benchmark error above 1 marks a slice where the model is worse."
+  - front: "Gini coefficient (credit scoring)"
+    back: "2 * AUC - 1: 0 for a random ranking, 1 for a perfect one."
+  - front: "KS statistic (credit scoring)"
+    back: "Largest gap between the cumulative score distributions of bads and goods; the score where it occurs is a natural cut-off."

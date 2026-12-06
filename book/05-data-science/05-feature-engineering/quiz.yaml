@@ -68,6 +68,14 @@ quiz:
     choices: ["Box-Cox, which needs strictly positive values", "The plain logarithm of every value", "Yeo-Johnson, which accepts zero and negative values", "Min-max scaling, which removes skew"]
     answer: 2
     why: "Box-Cox and the log are defined only for positive values. Yeo-Johnson extends the power-transform idea to all real values; min-max scaling is linear and leaves the skew unchanged."
+  - q: "You rank 2,000 columns by correlation with the target on all 100 rows, keep the best 10, then cross-validate a model on those 10. The score is 0.81 although the labels are random. What went wrong?"
+    choices: ["The model is too complex", "The held-out rows helped choose the columns", "Cross-validation needs more folds", "The columns were not standardized"]
+    answer: 1
+    why: "The ranking uses labels, so it is part of the model and must be learned inside each training fold. Ranking on all rows lets the test rows vote, and with 2,000 candidates some noise columns always look related to the target."
+  - q: "Accuracy is flat from 8 to 40 kept features, but prediction churn after a retrain doubles. Which choice does the chapter support?"
+    choices: ["Keep all 40 since accuracy is not worse", "Keep about 8: the extra columns cost compute, monitoring and decision stability for no gain", "Keep 1 feature to minimise churn", "Choose the number by test accuracy on the final test set"]
+    answer: 1
+    why: "Each feature is a running cost (computed at every prediction, monitored, maintained, possibly a privacy question) and here also moves more decisions when the model is retrained. Pick the knee, the smallest set within a small tolerance of the best."
 
 cards:
   - front: "The fit/transform contract"
@@ -96,3 +104,7 @@ cards:
     back: "Clip a feature to training-set quantiles (for example 1% and 99%) so a few extreme rows cannot set the scale."
   - front: "Box-Cox and Yeo-Johnson"
     back: "Power transforms with a learned exponent lambda that makes a skewed feature close to bell-shaped; Yeo-Johnson also accepts zero and negative values."
+  - front: "Filter vs model-based feature selection"
+    back: "A filter scores each column alone against the target (correlation, mutual information); a model-based method keeps the columns a fitted model uses (forest importances, lasso). Both learn from labels, so do them inside each training fold."
+  - front: "Cost of a feature"
+    back: "Compute at every prediction, monitoring for drift, maintenance when the source changes, and possibly a privacy question. Keep a feature only if what it adds is worth that."

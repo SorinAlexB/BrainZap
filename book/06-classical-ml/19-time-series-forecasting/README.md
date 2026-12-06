@@ -1,6 +1,6 @@
 # 6.19 Time series forecasting
 
-> Track: **Deep** · Time: ~90 min · Prerequisites: [6.2 Linear regression](../02-linear-regression/README.md), [6.7 Cross-validation and hyperparameter tuning](../07-cross-validation-and-tuning/README.md), [3.4 Expectation, variance, covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md), [3.9 Estimation: MLE and MAP](../../03-probability-and-statistics/09-mle-and-map/README.md)
+> Track: **Deep** · Time: ~120 min · Prerequisites: [6.2 Linear regression](../02-linear-regression/README.md), [6.7 Cross-validation and hyperparameter tuning](../07-cross-validation-and-tuning/README.md), [3.4 Expectation, variance, covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md), [3.9 Estimation: MLE and MAP](../../03-probability-and-statistics/09-mle-and-map/README.md)
 >
 > You will be able to: check a series for stationarity and difference it, read ACF and PACF plots, build seasonal baselines, exponential smoothing and AR/ARIMA models from scratch and check them against statsmodels, and evaluate forecasts honestly with rolling-origin backtests.
 
@@ -551,6 +551,91 @@ SARIMAX(1, 0, 1)x(0, 1, 1, 7)      mean MAE 1.245 over 8 folds
 
 Here every method lands within about 10% of the same error: the weekly pattern is fixed and the leftover noise (an AR(1) process with standard deviation about 1.25) cannot be forecast beyond a day or two, so no model can do much better than the noise floor, and the extra flexibility of SARIMAX is spent on noise. On a series with a stable season, simple methods are hard to beat. Treat SARIMA as one more candidate to backtest against the simple methods, not as an automatic upgrade; it also gives model-based prediction intervals, which the baselines do not.
 
+### Step 10: horizons, hierarchies and residual models
+
+Forecasting demand for a business raises questions that a single series does not. The code is in [`src/forecast_levels.py`](src/forecast_levels.py); [Treveil et al. 2020](#references) (chapter 11) discuss these energy-forecasting issues, and [Hyndman and Athanasopoulos](#references) cover hierarchies in depth.
+
+**Aggregation makes the total easier.** If every household's daily load is its mean plus independent noise, the relative error of the total of n households shrinks like 1/sqrt(n): the noise partly cancels. Forecasting a whole district is far easier than forecasting one home.
+
+```python
+from forecast_levels import total_relative_error
+
+for n in (1, 100, 10_000):
+    print(f"{n:>6} households: relative error of the total {total_relative_error(n):.4f}")
+```
+
+Expected output:
+
+```text
+     1 households: relative error of the total 0.3979
+   100 households: relative error of the total 0.0408
+ 10000 households: relative error of the total 0.0041
+```
+
+One household is off by 40% on a typical day; 100 by 4%; 10,000 by 0.4%. A factor of 100 in size buys a factor of 10 in relative error. The cancellation relies on independence: if all households respond to the same heat wave, the shared part does not average away.
+
+**Coherent forecasts in a hierarchy.** Demand for three regions and for their total are forecast separately, and they will not add up. Two standard repairs: **bottom-up** (keep the region forecasts, the total is their sum) and **top-down** (keep the total forecast, split it by each region's historical share; for a temporal split, e.g. from days into hours, use an average daily profile). We forecast the next 7 days of three regions with a simple method (the mean of the same weekday over the last 4 weeks for regions, over the last 12 weeks for the total), so the independent forecasts disagree.
+
+```python
+import numpy as np
+from forecast_levels import bottom_up, incoherence, make_regions, split_by_profile, top_down, weekday_mean_forecast
+
+Y = make_regions()
+train_r, actual_r = Y[:-28], Y[-28:-21]
+child_fc = np.column_stack([weekday_mean_forecast(train_r[:, j], 7, 4) for j in range(3)])
+total_fc = weekday_mean_forecast(train_r.sum(axis=1), 7, 12)
+print("total forecast minus sum of region forecasts, by day:", np.round(incoherence(child_fc, total_fc), 1))
+
+for name, (kids, tot) in {"independent": (child_fc, total_fc), "bottom-up": bottom_up(child_fc), "top-down": top_down(total_fc, train_r)}.items():
+    gap = np.abs(incoherence(kids, tot)).max()
+    err_regions = np.abs(kids - actual_r).sum(axis=0).round(0).astype(int).tolist()
+    err_total = round(float(np.abs(tot - actual_r.sum(axis=1)).sum()))
+    print(f"{name:<12} max gap {gap:6.1f}   absolute error over 7 days: regions {err_regions}, total {err_total}")
+
+hour_profile = np.array([2, 1, 1, 1, 2, 4, 8, 10, 9, 8, 7, 7, 7, 7, 8, 9, 11, 12, 11, 9, 7, 5, 4, 3.0])
+print("one day split into hours:", np.round(split_by_profile(np.array([1000.0]), hour_profile)[0, [3, 8, 17]], 1), "(hours 3, 8, 17)")
+```
+
+Expected output:
+
+```text
+total forecast minus sum of region forecasts, by day: [13.   9.4  1.   5.3  7.3 -3.7  4.9]
+independent  max gap   13.0   absolute error over 7 days: regions [133, 68, 57], total 210
+bottom-up    max gap    0.0   absolute error over 7 days: regions [133, 68, 57], total 236
+top-down     max gap    0.0   absolute error over 7 days: regions [100, 59, 64], total 210
+one day split into hours: [ 6.5 58.8 78.4] (hours 3, 8, 17)
+```
+
+The independent forecasts disagree by up to 13 units a day. Both repairs give a gap of zero. Neither is better everywhere: bottom-up keeps the region detail but its total (236) is worse than the independent total forecast (210), and top-down keeps that total but the regions change (better for two of the three here, worse for the third). Which to use depends on which level the decisions are made at, and on which forecasts are more reliable. Reconciliation methods that combine both exist and are described in the book cited above.
+
+**Two stages: a smooth model, then a model of its leftovers.** Daily load has a yearly cycle, a weekly pattern and a heating effect, plus noise that lasts a few days (an AR(1) process). Stage 1 is a ridge regression on smooth terms (day of year as sines and cosines, weekday dummies, the temperature in the heating range). It cannot know that today ran 3 units high; stage 2 is an ARIMA model on stage 1's residuals that carries that departure forward for a few days. We compare the mean absolute error by horizon over 215 forecast origins (we use the actual temperature of the next days, which a real system would replace by a weather forecast).
+
+```python
+from forecast_levels import make_load, two_stage_forecast
+
+load_data = make_load(2400)
+only_smooth, both = [], []
+for start in range(800, 2300, 7):
+    base, two_stage = two_stage_forecast(slice(0, start), slice(start, start + 7), load_data, 7)
+    actual = load_data[3][start:start + 7]
+    only_smooth.append(np.abs(base - actual)); both.append(np.abs(two_stage - actual))
+print("horizon (days):         ", [1, 2, 3, 4, 5, 6, 7])
+print("stage 1 only, MAE:      ", np.round(np.mean(only_smooth, axis=0), 2).tolist())
+print("stage 1 + residual ARIMA:", np.round(np.mean(both, axis=0), 2).tolist())
+```
+
+Expected output:
+
+```text
+horizon (days):          [1, 2, 3, 4, 5, 6, 7]
+stage 1 only, MAE:       [1.93, 1.87, 2.07, 2.02, 1.96, 1.92, 1.89]
+stage 1 + residual ARIMA: [1.29, 1.64, 1.91, 1.94, 1.93, 1.9, 1.89]
+```
+
+The residual model cuts the next-day error from 1.93 to 1.29 and helps less each day until, by about day 4, the leftover has faded and the two are equal. This is the pattern to expect from any model that uses recent errors: it matters for the next few steps and disappears beyond the memory of the noise.
+
+**Four practical points.** (1) When you aggregate over a window, decide whether the **mean** or a **high quantile** matters: energy cost depends on the mean, but a capacity limit depends on the peak, so a forecast of the 95th percentile of demand in the window is the right target for the peak. (2) Forecast what you do not control (demand), not what the system serves (served load), because served load depends on your own decisions and on supply limits; when another actor decides (a producer's schedule), ask for their plan as an input. (3) After a structural break (a new tariff, a plant closing; detect it as in [14.8](../../14-ml-production/08-monitoring-and-drift/README.md)), the model learned on the old regime is wrong; switch to a simple fallback built on the recent profile until enough new history exists to refit. (4) Backtest every stage with the rolling origin of Step 7, never with random splits (Step 8).
+
 ## Use it
 
 statsmodels covers everything above and more. `statsmodels.tsa.arima.model.ARIMA` and `SARIMAX` handle seasonal AR and MA terms and exogenous regressors, `ExponentialSmoothing` fits the smoothing constants and initial states by least squares on the one-step errors, `ETSModel` by maximum likelihood, and `STL` does a robust decomposition.
@@ -599,6 +684,8 @@ The seasonal ARIMA has a seasonal moving-average term, which our version lacks; 
 - ARIMA(p, d, q) is ARMA on the d-times differenced series; it is fitted by conditional least squares or exact likelihood, forecasts by feeding forecasts back with zero future shocks, and its forecast error variance is σ² Σ ψ_j².
 - Simple exponential smoothing equals ARIMA(0,1,1); Holt-Winters adds trend and seasonal states with constants α, β, γ.
 - A seasonal ARIMA(p,d,q)(P,D,Q)ₛ multiplies seasonal polynomials in Bˢ by the ordinary ones: seasonal differencing is (1 − Bˢ)^D, and the airline model (0,1,1)(0,1,1)₁₂ has MA terms at lags 1, 12 and 13 with the last forced to θΘ. Choose orders by AIC (lower is better, same data and differencing), then check with a rolling-origin backtest.
+- The relative error of a total of n independent series falls like 1/sqrt(n). Forecasts for a hierarchy are made coherent bottom-up (sum the children) or top-down (split the total by historical shares or a daily profile); neither is better everywhere.
+- A smooth first-stage model plus an ARIMA model on its residuals helps for the first few steps and then fades; forecast demand, not served load, choose mean or peak quantile to fit the constraint, and fall back to a simple recent-profile model after a structural break.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -616,3 +703,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Géron, A. (2025). *Hands-On Machine Learning with Scikit-Learn and PyTorch*. O'Reilly. Chapter 13, section "Forecasting a Time Series" (naive baselines, differencing, ARMA, ARIMA and SARIMA).
 - Box, G. E. P., Jenkins, G. M. (1976). *Time Series Analysis: Forecasting and Control*, revised ed. Holden-Day. Chapter 9 (seasonal models).
 - Akaike, H. (1974). A new look at the statistical model identification. *IEEE Transactions on Automatic Control*, 19(6), 716–723. https://doi.org/10.1109/TAC.1974.1100705
+- Hyndman, R. J., Athanasopoulos, G. (2021). *Forecasting: Principles and Practice* (3rd ed.). OTexts. https://otexts.com/fpp3/ (the chapter on forecasting hierarchical and grouped series)
+- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (energy forecasting: horizons, aggregation, hierarchies, two-stage models)

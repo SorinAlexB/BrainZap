@@ -242,9 +242,9 @@ for per_week in [4, 8, 12]:  # reading hours per week (sessions only, not review
 Expected output (the counts change if the roadmap changes):
 
 ```text
-Core: 144, Deep: 92
- 4 reading h/week: Fast track ~72 weeks, Full track ~118 weeks
- 8 reading h/week: Fast track ~36 weeks, Full track ~59 weeks
+Core: 144, Deep: 93
+ 4 reading h/week: Fast track ~72 weeks, Full track ~119 weeks
+ 8 reading h/week: Fast track ~36 weeks, Full track ~60 weeks
 12 reading h/week: Fast track ~24 weeks, Full track ~40 weeks
 ```
 

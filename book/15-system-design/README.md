@@ -27,7 +27,7 @@ This part teaches how to design systems that hold up. It is built around Kleppma
 | 15.11 | [A method for system design](11-system-design-method/README.md) | Core | ~80 min |
 | 15.12 | [Software architecture styles](12-architecture-styles/README.md) | Deep | ~90 min |
 | 15.13 | [System design case studies](13-system-design-case-studies/README.md) | Core | ~80 min |
-| 15.14 | [ML system design](14-ml-system-design/README.md) | Core | ~85 min |
+| 15.14 | [ML system design](14-ml-system-design/README.md) | Core | ~130 min |
 | 15.15 | [ML design patterns](15-ml-design-patterns/README.md) | Core | ~80 min |
 | 15.16 | [AI agent design patterns](16-ai-agent-design-patterns/README.md) | Core | ~85 min |
 | 15.17 | [Faults, networks and clocks in distributed systems](17-distributed-systems-faults-and-clocks/README.md) | Deep | ~90 min |
@@ -35,7 +35,7 @@ This part teaches how to design systems that hold up. It is built around Kleppma
 | 15.19 | [Dataflow systems and end-to-end correctness](19-dataflow-and-correctness/README.md) | Deep | ~100 min |
 | 15.20 | [ML design patterns: problem representation](20-ml-design-patterns-problem-representation/README.md) | Core | ~95 min |
 | 15.21 | [ML design patterns: training and reproducibility](21-ml-design-patterns-training-and-reproducibility/README.md) | Deep | ~100 min |
-| 15.22 | [ML design patterns: resilient serving](22-ml-design-patterns-resilient-serving/README.md) | Deep | ~100 min |
+| 15.22 | [ML design patterns: resilient serving](22-ml-design-patterns-resilient-serving/README.md) | Deep | ~130 min |
 
 Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (15.2, 15.3, 15.4, 15.7, 15.8, 15.9, 15.10, 15.12, 15.17, 15.18, 15.19, 15.21, 15.22); nothing in a Core chapter depends on them.
 

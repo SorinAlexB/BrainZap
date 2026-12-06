@@ -1,8 +1,8 @@
 # 14.6 Model serving
 
-> Track: **Core** · Time: ~90 min · Prerequisites: [14.2 Data and model versioning](../02-data-and-model-versioning/README.md), [6.1 What is learning](../../06-classical-ml/01-what-is-learning/README.md), [3.5 Common distributions](../../03-probability-and-statistics/05-common-distributions/README.md) (the Poisson and exponential distributions)
+> Track: **Core** · Time: ~110 min · Prerequisites: [14.2 Data and model versioning](../02-data-and-model-versioning/README.md), [6.1 What is learning](../../06-classical-ml/01-what-is-learning/README.md), [3.5 Common distributions](../../03-probability-and-statistics/05-common-distributions/README.md) (the Poisson and exponential distributions)
 >
-> You will be able to: choose between batch and online serving, put a trained model behind a validated JSON HTTP endpoint, measure latency as percentiles instead of averages, explain why the tail dominates at scale, use dynamic batching and queueing arithmetic to trade latency for throughput, and apply the autoscaler rule (desired = ceil(current x observed / target), tolerance, bounds, stabilisation window) to a simulated day of traffic.
+> You will be able to: choose between batch and online serving, put a trained model behind a validated JSON HTTP endpoint, measure latency as percentiles instead of averages, explain why the tail dominates at scale, use dynamic batching and queueing arithmetic to trade latency for throughput, apply the autoscaler rule (desired = ceil(current x observed / target), tolerance, bounds, stabilisation window) to a simulated day of traffic, and guard a served model with input-domain checks, output checks, conformal prediction sets and a degraded mode.
 
 **Origin.** General-purpose serving systems for ML models became common in the late 2010s, for example TensorFlow Serving ([Olston et al. 2017](#references)) and Clipper ([Crankshaw et al. 2017](#references)), which introduced adaptive batching under a latency objective. The case that tail latency, not average latency, governs large services was made by [Dean and Barroso (2013)](#references). The queueing results used here are classical: Little's law ([Little 1961](#references)) and the M/M/1 queue ([Kleinrock 1975](#references)).
 
@@ -379,6 +379,170 @@ HPA, 10-minute window    [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10
 
 Without a window the count swings between 5 and 10 and back with every burst, and each swing up starts a 2-minute wait for ready replicas. With a 10-minute window the scale-down is held at the recent maximum, so the second and later bursts find the capacity already there: fewer scaling actions, far fewer minutes over the target, and about 10% more replica-hours. A longer window buys more safety at more cost; the right length depends on how fast load returns and how long a replica takes to start. All numbers come from a toy model (M/M/1 queues, even load split, a made-up traffic day) and show the mechanisms, not what your service would do.
 
+### Step 10: is this input inside what the model knows?
+
+Validation in Step 4 checks that a request is well formed. It does not check that the request resembles anything the model was trained on. A model returns a confident number for an input it has never seen anything like, so a serving system needs guards of its own ([Treveil et al. 2020](#references), chapter 5, call this model misbehaviour). The code is in [`src/serving_guard.py`](src/serving_guard.py).
+
+**Ranges are not enough.** Take a used-car dataset (invented) where age in years and mileage are strongly correlated, since old cars have driven far. A per-feature range check learns the minimum and maximum of each column, widened by a small margin.
+
+```python
+from serving_guard import FeatureRanges, JointGuard
+
+car_rng = np.random.default_rng(0)
+car_age = car_rng.uniform(0, 10, 2000)
+car_miles = np.clip(15000 * car_age + car_rng.normal(0, 8000, 2000), 0, None)
+car_X = np.c_[car_age, car_miles]
+car_price = 30000 - 1800 * car_age - 0.12 * car_miles + car_rng.normal(0, 1500, 2000)
+print("correlation of age and mileage:", round(float(np.corrcoef(car_age, car_miles)[0, 1]), 3))
+
+ranges = FeatureRanges(margin=0.05).fit(car_X)
+joint = JointGuard(quantile=0.995).fit(car_X)
+requests = {"typical (5 y, 75k)": [5.0, 75000.0],
+            "new but 150k miles": [0.5, 150000.0],
+            "age 40, outside range": [40.0, 80000.0]}
+for name, x in requests.items():
+    x = np.array(x)
+    print(f"{name:<24} outside ranges: {ranges.outside(x)!s:<7} joint distance {joint.distance(x)[0]:6.2f} "
+          f"(limit {joint.threshold:.2f}) novel: {joint.is_novel(x)}")
+```
+
+Expected output:
+
+```text
+correlation of age and mileage: 0.984
+typical (5 y, 75k)       outside ranges: []      joint distance   0.02 (limit 2.93) novel: False
+new but 150k miles       outside ranges: []      joint distance  18.18 (limit 2.93) novel: True
+age 40, outside range    outside ranges: [0]     joint distance  67.04 (limit 2.93) novel: True
+```
+
+The 0.5-year-old car with 150,000 miles passes the range check, because each value is common on its own. It is far from the cloud of training points: the **Mahalanobis distance** sqrt((x − m)ᵀ S⁻¹ (x − m)), with m the training mean and S the training covariance, measures distance in units of the data's own spread and correlation, so a point off the diagonal of a thin diagonal cloud is far away. The limit is a high quantile of the training points' own distances, so about 0.5% of normal traffic is flagged by construction. In many dimensions this matters more: as the number of features grows, the fraction of the feature space that holds data shrinks very fast (the curse of dimensionality), so a request that is plausible in every column can still sit in empty space. Any anomaly detector fitted on training inputs, for example the isolation forest of [6.17](../../06-classical-ml/17-anomaly-detection/README.md) (an optional Deep chapter), can play the same role as the Mahalanobis distance.
+
+**Check the output as well.** A linear price model extrapolates without limit, so some requests that pass the guards still produce an impossible answer. A plausible interval for the output, set from domain knowledge, catches those. For classifiers, abstain below a confidence threshold. The raw score of a model is not a probability unless it has been calibrated ([6.6](../../06-classical-ml/06-evaluation-metrics/README.md)), so choose the threshold on held-out data and look at what it buys.
+
+```python
+from sklearn.linear_model import LinearRegression
+
+car_model = LinearRegression().fit(car_X, car_price)
+extreme = np.array([[10.4, 170000.0]])
+price = float(car_model.predict(extreme)[0])
+print("input passes ranges:", ranges.outside(extreme[0]) == [], "| predicted price:", round(price))
+print("served:", price if 500 <= price <= 40000 else "withheld, output outside [500, 40000]")
+
+conf = model.predict_proba(Xte).max(axis=1)           # the breast cancer pipeline of Step 1
+for threshold in (0.0, 0.9, 0.99):
+    answered = conf >= threshold
+    acc = (model.predict(Xte)[answered] == yte[answered]).mean()
+    print(f"abstain below {threshold:<4}: answers {answered.mean():.0%} of requests, accuracy on those {acc:.3f}")
+```
+
+Expected output:
+
+```text
+input passes ranges: True | predicted price: -9087
+served: withheld, output outside [500, 40000]
+abstain below 0.0 : answers 100% of requests, accuracy on those 0.959
+abstain below 0.9 : answers 88% of requests, accuracy on those 0.993
+abstain below 0.99: answers 72% of requests, accuracy on those 1.000
+```
+
+**Conformal prediction** gives a guarantee instead of a guess. Split the labelled data in three: train, calibration, test. Pick a **nonconformity score** that says how badly a labelled example disagrees with the model: |y − ŷ| for regression, 1 − p̂(true class) for classification. Compute the scores on the calibration set (n of them), and let q̂ be the ⌈(n + 1)(1 − α)⌉-th smallest. For a new input, return all outputs whose score would be at most q̂: the interval ŷ ± q̂ for regression, the set of classes with 1 − p̂(class) ≤ q̂ for classification. If the calibration data and the new point are exchangeable (drawn alike, order irrelevant), the interval or set contains the truth with probability at least 1 − α, whatever the model ([Vovk, Gammerman and Shafer 2005](#references); [Angelopoulos and Bates 2021](#references) give a short tutorial). The guarantee is marginal, averaged over requests and calibration sets, not conditional on this particular input, and it breaks when the live distribution drifts.
+
+```python
+from serving_guard import ConformalClassifier, ConformalRegressor
+from sklearn.datasets import load_digits
+from sklearn.linear_model import LogisticRegression
+
+
+def car_data(rng, n):
+    age = rng.uniform(0, 10, n)
+    miles = np.clip(15000 * age + rng.normal(0, 8000, n), 0, None)
+    return np.c_[age, miles], 30000 - 1800 * age - 0.12 * miles + rng.normal(0, 1500, n) * (1 + age / 10)
+
+
+print("regression, 200 repetitions with fresh data: alpha, mean coverage, interval width")
+for alpha in (0.2, 0.1, 0.05, 0.01):
+    cover, width = [], []
+    for seed in range(200):
+        r = np.random.default_rng(seed)
+        (Xa, ya), (Xc, yc), (Xt, yt) = car_data(r, 300), car_data(r, 200), car_data(r, 500)
+        fitted = LinearRegression().fit(Xa, ya)
+        cr = ConformalRegressor(fitted.predict).calibrate(Xc, yc, alpha)
+        lo, hi = cr.interval(Xt)
+        cover.append(np.mean((yt >= lo) & (yt <= hi)))
+        width.append(hi[0] - lo[0])
+    print(f"  {alpha:<5} {np.mean(cover):.3f}  {np.mean(width):8.0f}")
+
+digits = load_digits()
+print("classification on digits, 20 repetitions: alpha, coverage, mean set size, answered with one class, accuracy of those")
+for alpha in (0.2, 0.1, 0.05):
+    rows = []
+    for seed in range(20):
+        idx = np.random.default_rng(seed).permutation(len(digits.target))
+        tr, ca, te = idx[:600], idx[600:1100], idx[1100:]
+        clf = LogisticRegression(max_iter=300).fit(digits.data[tr], digits.target[tr])
+        sets = ConformalClassifier().calibrate(clf.predict_proba(digits.data[ca]), digits.target[ca], alpha).sets(
+            clf.predict_proba(digits.data[te]))
+        y = digits.target[te]
+        single = np.array([len(s) == 1 for s in sets])
+        rows.append((np.mean([yy in s for yy, s in zip(y, sets)]), np.mean([len(s) for s in sets]), single.mean(),
+                     np.mean([s[0] == yy for s, yy, o in zip(sets, y, single) if o])))
+    c, size, one, acc = np.mean(rows, axis=0)
+    print(f"  {alpha:<5} {c:.3f}  {size:.2f}  {one:.3f}  {acc:.3f}")
+```
+
+Expected output:
+
+```text
+regression, 200 repetitions with fresh data: alpha, mean coverage, interval width
+  0.2   0.802      5827
+  0.1   0.902      7641
+  0.05  0.951      9318
+  0.01  0.990     12933
+classification on digits, 20 repetitions: alpha, coverage, mean set size, answered with one class, accuracy of those
+  0.2   0.798  0.80  0.802  0.996
+  0.1   0.895  0.91  0.910  0.983
+  0.05  0.948  0.99  0.979  0.961
+```
+
+Coverage lands on 1 − α, a little above it by the finite-sample rounding, and the price of a stricter α is a wider interval or a bigger set. For classification, a set with exactly one class is a confident answer; a set with several classes, or none, is a request to **abstain** or send to a person. At the larger α values the accuracy on single-class answers is higher than the model's overall accuracy, because the hard requests are the ones handed off; α sets the share you hand off. In the interval widths above, the model's residual spread sets the scale: conformal prediction wraps any model, but it cannot make a poor model precise.
+
+**Degraded mode.** Guards need a policy. If one request in a thousand is out of domain, flag that response. If a fifth of recent requests are, the world has probably changed (see [14.8](../08-monitoring-and-drift/README.md)), and serving the model as if nothing happened is the wrong default. A `GuardedModel` runs the domain check on every request and moves between three states on the share of out-of-domain requests in a sliding window: **normal**; **degraded**, where a simple fallback rule answers and the response carries a warning; **off**, where the service refuses. It moves back when the share falls. We simulate 150 normal requests, a burst of 150 drifted ones (mileage multiplied by 2.5, so the joint guard fires), and a return to normal.
+
+```python
+from serving_guard import GuardedModel
+
+guarded = GuardedModel(model=lambda x: float(car_model.predict(x[None])[0]),
+                       in_domain=lambda x: not joint.is_novel(x),
+                       fallback=lambda x: 20000 - 1500 * x[0],                # a crude rule: price by age only
+                       window=40, degrade_at=0.2, off_at=0.6, recover_at=0.1)
+stream_rng = np.random.default_rng(1)
+Xs, _ = car_data(stream_rng, 450)
+Xs[150:300, 1] *= 2.5                                                          # the drift burst
+states = [guarded.predict(x)["state"] for x in Xs]
+prev = None
+for i, s in enumerate(states):
+    if s != prev:
+        print(f"request {i:>3}: {prev or 'start'} -> {s}")
+        prev = s
+print("requests per state:", {s: states.count(s) for s in ("normal", "degraded", "off")})
+last = guarded.predict(Xs[-1])
+print(last["state"], last["ood_share"], round(last["value"]))
+```
+
+Expected output:
+
+```text
+request   0: start -> normal
+request 156: normal -> degraded
+request 172: degraded -> off
+request 308: off -> degraded
+request 333: degraded -> normal
+requests per state: {'normal': 273, 'degraded': 41, 'off': 136}
+normal 0.025 22547
+```
+
+The fallback is deliberately crude: its job is to give a safe, explainable answer while people find out what changed. Ask what the fallback costs (a worse answer) and what switching off costs (no answer), and choose the thresholds with the business owner. The time spent in each state is a fleet signal worth alerting on.
+
 ## Use it
 
 NumPy's percentile is what you would use in practice; our version matches its default method.
@@ -450,6 +614,8 @@ Cloud platforms offer the same idea as managed scaling settings (minimum and max
 - **Trusting input.** Missing fields, wrong lengths, strings and NaN all produce a confident prediction from most models. Validate and return 400.
 - **Running near 100% utilisation.** Waiting time grows like 1/(1 − ρ). A server that is "fine" at 70% load falls over at 95%. Leave headroom and autoscale on queue length or latency, not on CPU alone.
 - **Autoscaling on CPU alone, with no stabilisation.** A model server can be saturated (long queue, high latency) at moderate CPU, and a rule without a scale-down window adds and removes replicas with every burst. Scale on a queue or latency signal where you can, set a window, and remember new replicas are not ready for a while.
+- **Guarding with ranges only.** Every column can be in range while the combination has never been seen. Add a joint check, count the flags, and decide in advance what the service does when the flags pile up.
+- **Reading a raw score as a probability.** A threshold on an uncalibrated confidence is a guess. Tune it on held-out data, or use conformal sets whose coverage is guaranteed on exchangeable data.
 - **Loading the model per request.** Unpickling a model inside the handler adds the load time to every call. Load once at start-up (or on a registry change), then serve from memory.
 
 ## Summary
@@ -460,6 +626,7 @@ Cloud platforms offer the same idea as managed scaling settings (minimum and max
 - A call costs a + b·n for a batch of n, so batching raises capacity toward 1/b; dynamic batching closes a batch at `max_batch_size` or `max_wait`, trading a bounded wait for throughput.
 - An autoscaler multiplies the replica count by observed/target, skips changes inside a tolerance band, stays within a minimum and maximum, scales down only to the recent maximum (stabilisation window), and still lags by the start-up time of a replica.
 - A server validates input, carries preprocessing inside the artifact, reports the model version with each prediction, and exposes a health endpoint.
+- Validation does not make an input familiar: per-feature ranges miss new combinations of familiar values, which a joint distance (Mahalanobis) catches. Check outputs too, abstain when unsure, and use split conformal prediction (the ⌈(n+1)(1−α)⌉-th smallest calibration score) for intervals and sets with 1 − α coverage. A guarded model moves between normal, degraded (fallback rule, warning) and off as the out-of-domain share rises.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -472,6 +639,9 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Kleinrock, L. (1975). *Queueing Systems, Volume 1: Theory*. Wiley.
 - Hyndman, R. J., Fan, Y. (1996). Sample quantiles in statistical packages. *The American Statistician*, 50(4), 361–365. https://doi.org/10.1080/00031305.1996.10473566
 - Kubernetes documentation. Horizontal Pod Autoscaling: the algorithm, tolerance and stabilisation window. https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
-- Treveil, M., et al. (2020). *Introducing MLOps*, O'Reilly. Chapter 6, "Deploying to Production".
+- Treveil, M., et al. (2020). *Introducing MLOps*, O'Reilly. Chapter 6, "Deploying to Production", and chapter 5 (model misbehaviour, degraded modes).
+- Vovk, V., Gammerman, A., Shafer, G. (2005). *Algorithmic Learning in a Random World*. Springer.
+- Angelopoulos, A. N., Bates, S. (2021). A gentle introduction to conformal prediction and distribution-free uncertainty quantification. https://arxiv.org/abs/2107.07511
+- Mahalanobis, P. C. (1936). On the generalised distance in statistics. *Proceedings of the National Institute of Sciences of India*, 2(1), 49-55.
 - Gift, N., Deza, A. (2021). *Practical MLOps*, O'Reilly. Chapter 3, "MLOps for Containers and Edge Devices"; Chapter 6 (observability and autoscaling) and Chapter 9 (Kubernetes replicas and the Horizontal Pod Autoscaler).
 - Huyen, C. (2025). *AI Engineering*, O'Reilly. Chapter 9, "Inference Optimization" (batching and latency metrics).

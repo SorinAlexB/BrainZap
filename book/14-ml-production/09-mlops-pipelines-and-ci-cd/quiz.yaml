@@ -48,6 +48,15 @@ quiz:
     choices: ["Instant rollback by switching back, at the cost of running a second full environment during the switch", "Detection of regressions on a few real users, at no cost", "A smaller test set, at the cost of accuracy", "Exposure of all users to the new version at once, with no way back"]
     answer: 0
     why: "Blue is kept running, so flipping the router back restores it at once; a canary limits who is exposed but does not hold a spare full environment. Step 10."
+  - q: "A CI report lists five datasets: `base_case` passes, `missing_values` raises an error, the rest pass. Where do you look first?"
+    choices: ["Preprocessing of missing values", "The model's hyperparameters", "Drift in last month's data", "The training labels"]
+    answer: 0
+    why: "A suite of named datasets points at the cause: only the missing-value case broke, and an exception rather than a low score suggests a pipeline step (no imputer) that cannot handle the oddity. A failing recent window would suggest drift instead."
+  - q: "A retrained model has the same accuracy as the production model, but on a held-out set 20 percent of its predicted classes differ. What is this called, and is it a problem?"
+    choices: ["Prediction churn; it can be, since individual decisions people already saw have changed", "Overfitting; the model must be discarded", "Data leakage; the test set is contaminated", "Concept drift; production data changed"]
+    answer: 0
+    why: "Equal accuracy does not mean equal decisions. Churn (Fard et al. 2016) is the share of predictions that change between two models; a downstream system or a customer told no yesterday and yes today may care even if the accuracy is the same."
+
 cards:
   - front: "Topological order"
     back: "A listing of tasks in which every task comes after all tasks it depends on. Exists exactly when the graph has no cycle; Kahn's algorithm finds it."
@@ -83,3 +92,7 @@ cards:
     back: "Validate a response's structure and types against a schema, independent of whether its values are right."
   - front: "MLOps hierarchy of needs (Gift and Deza)"
     back: "DevOps foundation, then automated data flow, then platform automation, then MLOps; each level needs the ones below."
+  - front: "Named-dataset test suite"
+    back: "A loose base case plus one small dataset per oddity (missing values, extremes, unseen categories) and a recent production window; the report names the dataset that failed, so it points to a cause."
+  - front: "Prediction churn"
+    back: "The share of predictions that differ between two models (for example two retrains); equal accuracy can hide a lot of churn. Fard et al. 2016."

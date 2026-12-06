@@ -1,6 +1,6 @@
 # 6.12 Gradient boosting
 
-> Track: **Core** · Time: ~90 min · Prerequisites: [6.10 Decision trees](../10-decision-trees/README.md), [6.11 Bagging and random forests](../11-random-forests/README.md), [6.5 Logistic regression](../05-logistic-regression/README.md), [2.15 Optimization and gradient descent](../../02-math-foundations/15-gradient-descent/README.md)
+> Track: **Core** · Time: ~105 min · Prerequisites: [6.10 Decision trees](../10-decision-trees/README.md), [6.11 Bagging and random forests](../11-random-forests/README.md), [6.5 Logistic regression](../05-logistic-regression/README.md), [2.15 Optimization and gradient descent](../../02-math-foundations/15-gradient-descent/README.md)
 >
 > You will be able to: derive the pseudo-residuals for squared loss and log-loss, implement gradient boosting for regression and binary classification that matches scikit-learn's output, and tune learning rate, tree count and depth with a validation set.
 
@@ -503,6 +503,45 @@ HistGB with 10% NaN in train test RMSE 1.542
 
 The relationship is nonlinear, so the linear model is worst. Boosting beats the random forest clearly here. A plausible reason: Friedman #1 is y = 10·sin(π·x₁·x₂) + 20·(x₃ − 0.5)² + 10·x₄ + 5·x₅ + noise, mostly a sum of one-feature effects, and a sum of shallow trees builds exactly that kind of function, while each deep random-forest tree must approximate the whole surface at once and averaging cannot remove their shared bias. HistGradientBoosting with default leaf-wise trees is not tuned for this small dataset; the point of the last line is that it trains on data with holes without any imputation step. Do not read a ranking of libraries into one dataset.
 
+### Monotonic constraints
+
+In credit scoring and insurance a model must often obey a rule the data may break by chance: **more debt must never lower the predicted risk**, and more income must never raise it. A regulator, a customer and a risk officer can all explain such a rule, while a dip in a sparse region is unexplainable. `HistGradientBoostingClassifier(monotonic_cst=[...])` takes one entry per column (+1 risk must not fall as the column rises, -1 must not rise, 0 free) and refuses splits that would break the rule ([Treveil et al. 2020](#references), chapter 9, give this credit use case). The code is in [`src/monotone_credit.py`](src/monotone_credit.py).
+
+Invented applicants: `debt_ratio`, `income` and `age`. Risk truly rises with debt and falls with income; age does nothing. Applicants with debt above 2 are about 2% of the data, and in this sample those few happen to look safer than their neighbours (a small-sample accident). We fit one free model and one constrained model, test monotonicity over a grid for 200 applicants, and print one applicant's predicted risk as debt rises.
+
+```python
+import numpy as np
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split
+from monotone_credit import make_credit, monotone_violations
+
+Xc, yc = make_credit()
+Xc_tr, Xc_te, yc_tr, yc_te = train_test_split(Xc, yc, test_size=0.4, random_state=0, stratify=yc)
+debt_grid, income_grid = np.linspace(0, 3, 61), np.linspace(1, 8, 50)
+applicant = lambda d: np.array([[d, 3.3, 45.0]])
+print("model          AUC     applicants where risk dips as debt rises   as income rises   risk at debt 1.0 / 1.5 / 2.0 / 2.5")
+for name, cst in [("free", None), ("monotone", [1, -1, 0])]:
+    m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, random_state=0, monotonic_cst=cst).fit(Xc_tr, yc_tr)
+    path = [m.predict_proba(applicant(d))[0, 1] for d in (1.0, 1.5, 2.0, 2.5)]
+    print(f"{name:<10} {roc_auc_score(yc_te, m.predict_proba(Xc_te)[:, 1]):.4f}   "
+          f"{monotone_violations(m.predict_proba, Xc_te, 0, 1, debt_grid):>30.0%}   "
+          f"{monotone_violations(m.predict_proba, Xc_te, 1, -1, income_grid):>14.0%}   "
+          + " / ".join(f"{p:.3f}" for p in path))
+```
+
+Expected output:
+
+```text
+model          AUC     applicants where risk dips as debt rises   as income rises   risk at debt 1.0 / 1.5 / 2.0 / 2.5
+free       0.6783                             100%             100%   0.204 / 0.814 / 0.858 / 0.684
+monotone   0.6898                               0%               0%   0.213 / 0.638 / 0.683 / 0.683
+```
+
+The free model puts the risk of one applicant at 0.81 for debt 1.5, 0.86 at 2.0 and **0.68 at 2.5**: more debt, less risk, just because the few high-debt applicants in the training sample were lucky. Every one of the 200 test applicants has some dip over the debt grid, and some over the income grid as well. The constrained model is monotone for all of them in both constrained columns, and here its AUC is even slightly higher (0.690 against 0.678), since the rule encodes something true that the sample did not show. The constraint can cost accuracy where the real relationship is not monotone, so apply it only where you can defend the direction, and check the cost as above. Note that the constrained prediction goes flat between 2.0 and 2.5 instead of falling; it does not invent knowledge about the sparse region.
+
+**A word on claim amounts.** For insurance claims or any non-negative amount with many exact zeros and a long right tail, the classic model is a **Tweedie** generalised linear model, which treats a claim amount as a sum of a random number of random claim sizes. scikit-learn has `TweedieRegressor` (a power parameter between 1 and 2 gives that compound shape, with a log link) and boosting libraries such as LightGBM and XGBoost offer a matching Tweedie loss (check the exact parameter names in their documentation). Insurance teams use such models widely ([Treveil et al. 2020](#references) mention them for claim modelling). Linear models of this kind are easy to audit, which is why they remain the base case that a boosted model must beat.
+
 ### XGBoost, LightGBM, CatBoost
 
 Three libraries dominate production gradient boosting (as of 2026). They are not installed in this book's environment, so the code below is optional and not run.
@@ -551,6 +590,7 @@ These four families combine trees of one kind. A fifth way, **stacking** (Step 6
 - **Deep trees by habit.** Random forests want deep trees; boosting wants shallow ones (depth 2 to 8). Depth sets the order of feature interactions each tree can express; depth 1 gives an additive model.
 - **Treating the output of a log-loss booster as probabilities without checking.** The raw score is a log-odds. `predict_proba` applies the sigmoid, but heavy boosting can still be overconfident; check calibration (chapter 6.6) before using probabilities as risks.
 - **Expecting bit-identical models across libraries.** XGBoost, LightGBM, HistGradientBoosting and GradientBoosting differ in split finding, binning, regularization and defaults. Compare them on validation metrics, not on parameters.
+- **A monotone constraint nobody can defend.** Impose a direction only where the domain says it must hold, and compare the constrained and free models on held-out data; where the true effect is not monotone the constraint costs accuracy.
 
 ## Summary
 
@@ -562,6 +602,7 @@ These four families combine trees of one kind. A fifth way, **stacking** (Step 6
 - AdaBoost re-weights rows: fit a stump on the weighted data, give it the vote α = ½ ln((1 − ε)/ε), multiply each weight by exp(−α y h), renormalise, and predict the sign of the weighted vote. It is forward stagewise modelling with exponential loss, so it is a special case of the gradient boosting loop with an exact line search.
 - Bagging and random forests average independent deep trees (more trees never overfit); boosting adds small trees one after another (rounds, learning rate and depth need tuning); BART samples a sum of small trees by MCMC. The table in "The four tree ensembles side by side" lists how each is grown and what limits its overfitting.
 - Stacking trains a simple blender on the out-of-fold predictions of diverse base models, then refits the base models on all rows; it usually beats both the best member and an equal-weight vote, and a second layer rarely adds more.
+- `monotonic_cst` makes histogram boosting obey a rule such as "more debt never lowers risk", removing dips caused by sparse regions; check it on a grid. Claim amounts with many zeros suit a Tweedie GLM as the auditable baseline.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -581,3 +622,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 6, section "Boosting" (the boosting algorithm).
 - James, G., Witten, D., Hastie, T., Tibshirani, R., Taylor, J. (2023). *An Introduction to Statistical Learning with Applications in Python*. Springer. Sections 8.2.4, "Bayesian additive regression trees", and 8.2.5, "Summary of tree ensemble methods".
 - Wolpert, D. H. (1992). Stacked generalization. *Neural Networks*, 5(2), 241–259. https://doi.org/10.1016/S0893-6080(05)80023-1
+- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (monotonic constraints in credit scoring, Tweedie models for claims)

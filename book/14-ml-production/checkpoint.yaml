@@ -1,5 +1,5 @@
 # Checkpoint for Part 14. Take it from memory after the part. `answer` is the 0-based index.
-# Whole part: 16 or more right of 19. Fast track (Deep chapters skipped): 11 or more right of the 13 questions
+# Whole part: 17 or more right of 20. Fast track (Deep chapters skipped): 11 or more right of the 13 questions
 # not marked (Deep track). Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?"
@@ -78,3 +78,7 @@ quiz:
     choices: ["Small, because the file is gone", "Larger by 500 MB: the earlier layer still contains the file", "Larger by 1000 MB", "The build fails at the delete"]
     answer: 1
     why: "Layers only add. The file is hidden in the running container but still shipped, which is also why a secret deleted in a later step is still in the image. Do both in one RUN or use a multi-stage build. 14.12."
+  - q: "(Deep track) In a RACI matrix for 'validate the model', the data scientist who built the model is marked A. Which rule is broken, and what is the fix?"
+    choices: ["Exactly one A per activity; add a second A", "Consulted roles must outnumber responsible ones; add C cells", "Separation of duties; make an independent role accountable", "Informed roles may not be responsible; remove the I"]
+    answer: 2
+    why: "Whoever is accountable or responsible for validating must not be responsible for building, or the review is theatre. Move A to an independent role such as the model risk manager. 14.13."

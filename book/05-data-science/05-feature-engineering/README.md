@@ -1,8 +1,8 @@
 # 5.5 Feature engineering
 
-> Track: **Core** · Time: ~110 min · Prerequisites: [5.2 Data cleaning](../02-data-cleaning/README.md), [5.3 Exploratory data analysis](../03-exploratory-data-analysis/README.md). Helpful: [6.2 Linear regression](../../06-classical-ml/02-linear-regression/README.md) (we use a linear model as a black box here)
+> Track: **Core** · Time: ~125 min · Prerequisites: [5.2 Data cleaning](../02-data-cleaning/README.md), [5.3 Exploratory data analysis](../03-exploratory-data-analysis/README.md). Helpful: [6.2 Linear regression](../../06-classical-ml/02-linear-regression/README.md) (we use a linear model as a black box here)
 >
-> You will be able to: scale and transform numeric features (ratios, bins, RBF similarity, a transformed target), write your own scikit-learn transformer, encode categories with one-hot, target and hashing encoders, encode cyclical time, build features inside a scikit-learn pipeline so nothing leaks, choose between clipping, power transforms and rank transforms for a skewed column, turn list-valued columns into features, size a hash space and an embedding, and measure what each feature step is worth with cross-validation.
+> You will be able to: scale and transform numeric features (ratios, bins, RBF similarity, a transformed target), write your own scikit-learn transformer, encode categories with one-hot, target and hashing encoders, encode cyclical time, build features inside a scikit-learn pipeline so nothing leaks, choose between clipping, power transforms and rank transforms for a skewed column, turn list-valued columns into features, size a hash space and an embedding, measure what each feature step is worth with cross-validation, and rank features by a filter or a model, choose how many to keep by accuracy, churn and running cost, and do the selection inside the cross-validation loop.
 
 **Origin.** Target encoding of high-cardinality categories, with shrinkage of rare categories toward the overall mean, was described by Daniele Micci-Barreca ([Micci-Barreca 2001](#references)). The hashing trick for mapping unbounded vocabularies into a fixed number of columns was analyzed by Kilian Weinberger and colleagues ([Weinberger et al. 2009](#references)); Lakshmanan, Robinson and Munn catalog it as the "Hashed Feature" design pattern ([Lakshmanan et al. 2020](#references)).
 
@@ -1065,6 +1065,73 @@ distance: raw 0.26   clipped at 10 km 0.476   band under 1 km 0.617   clipped + 
 
 For the rating, the number alone reaches 0.81: the slow rise is real, but a line cannot draw the jump. The good flag alone reaches 0.92 (the jump), and both together 0.94, because the number then supplies the slope that the flag lacks. For the distance, the raw column is poor (0.26) since a few very long trips pull the line away from the bulk; clipping at 10 km repairs that (0.48); the under-1-km band captures the jump (0.62); and using both reaches 0.78. Giving a model two views of one feature costs a column, and with a regularized linear model the redundancy is harmless.
 
+### Step 9: how many features? Selection and what each one costs
+
+More columns is not free. Each feature you keep must be computed for every prediction (possibly from a table that has to be joined, or from a service that has to be called), watched for drift ([14.8](../../14-ml-production/08-monitoring-and-drift/README.md)), documented, kept alive when its source changes, and, if it describes people, justified in terms of privacy. Treveil and co-authors ([Treveil et al. 2020](#references), chapter 4) make this an engineering decision: keep a feature when what it adds to the metric is worth this running cost, and a feature that adds nothing is pure cost. Two families of methods rank the columns. A **filter** scores each column by itself against the target (here the absolute correlation; [3.14](../../03-probability-and-statistics/14-information-theory/README.md) has mutual information, which also sees curved links). A **model-based** method fits a quick model and keeps what it uses (the importances of a random forest; [6.20](../../06-classical-ml/20-interpretability/README.md) discusses their traps). The code is in [`src/feature_selection_cost.py`](src/feature_selection_cost.py).
+
+The data: 2,000 rows and 40 columns made by `make_classification`, of which 5 are informative, 3 are linear mixtures of those (redundant) and 32 are pure noise. Columns 0 to 7 carry the signal and the rest are noise, so we can check whether a method found them. We rank the columns on the training fold only, keep the best k, fit a logistic regression and measure 5-fold accuracy. The last column is the **prediction churn** from [14.9](../../14-ml-production/09-mlops-pipelines-and-ci-cd/README.md): the share of test predictions that flip between two models trained on two bootstrap resamples of the training rows.
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.linear_model import LogisticRegression
+from feature_selection_cost import abs_correlation, churn, cv_accuracy, forest_importance, knee, top_k
+
+Xs, ys = make_classification(2000, n_features=40, n_informative=5, n_redundant=3, class_sep=0.8, flip_y=0.03,
+                             shuffle=False, random_state=0)
+perm = np.random.default_rng(0).permutation(len(ys))          # shuffle rows only; columns 0-7 stay the signal
+Xs, ys = Xs[perm], ys[perm]
+Xs_tr, ys_tr, Xs_te = Xs[:1400], ys[:1400], Xs[1400:]
+lr = LogisticRegression(max_iter=1000)
+print("signal columns found in the top 8:  correlation",
+      sorted(set(top_k(abs_correlation(Xs_tr, ys_tr), 8)) & set(range(8))), " forest", sorted(set(top_k(forest_importance(Xs_tr, ys_tr), 8)) & set(range(8))))
+
+ks = [1, 2, 3, 5, 8, 12, 20, 40]
+acc_filter, acc_model = [], []
+print("  k   filter    forest   churn (forest-selected)")
+for k in ks:
+    acc_filter.append(cv_accuracy(lr, Xs_tr, ys_tr, k, scorer=abs_correlation))
+    acc_model.append(cv_accuracy(lr, Xs_tr, ys_tr, k, scorer=forest_importance))
+    cols = top_k(forest_importance(Xs_tr, ys_tr), k)
+    print(f"{k:>3}   {acc_filter[-1]:.3f}    {acc_model[-1]:.3f}    {churn(lr, Xs_tr, ys_tr, Xs_te, cols):.3f}")
+print("smallest k within 0.005 of the best accuracy:", knee(ks, acc_model, 0.005))
+```
+
+Expected output:
+
+```text
+signal columns found in the top 8:  correlation [0, 1, 2, 4, 6, 7]  forest [0, 1, 2, 3, 4, 5, 6, 7]
+  k   filter    forest   churn (forest-selected)
+  1   0.707    0.707    0.031
+  2   0.760    0.769    0.028
+  3   0.765    0.765    0.032
+  5   0.786    0.786    0.043
+  8   0.784    0.786    0.044
+ 12   0.774    0.778    0.052
+ 20   0.771    0.772    0.064
+ 40   0.764    0.764    0.093
+smallest k within 0.005 of the best accuracy: 5
+```
+
+The first line shows the filter finds six of the eight signal columns (it misses columns 3 and 5) while the forest finds all eight; a filter that looks at one column at a time cannot see a feature whose value shows only together with others. The curve is the usual one. Accuracy climbs steeply for the first few features, flattens around 5 to 8, then **falls slowly** as noise columns are added, because each one gives the model another chance to fit chance. The churn column rises steadily with k: 40 columns give about twice the churn of 8 for no gain in accuracy, so the same retrain moves more of the decisions people already saw. The knee, the smallest k within 0.005 of the best, is 5 here. Both rankings give nearly the same curve on this easy problem; do not expect that on real data, where the choice of method is part of what you test. Whatever k you choose, the rule is not "more is better" but "each feature must pay for its running cost".
+
+**Selection belongs inside the cross-validation loop.** The ranking uses the labels, so it is a learned step like scaling in Step 1. Ranking on all rows and then cross-validating lets the held-out rows vote on which columns are kept. The extreme case is easy to see with data in which nothing is related to the target: 100 rows, 2,000 noise columns, random labels. Keep the 10 best columns.
+
+```python
+rng_n = np.random.default_rng(0)
+Xn, yn = rng_n.normal(size=(100, 2000)), rng_n.integers(0, 2, 100)
+print("ranked on all rows, then cross-validated:", round(cv_accuracy(lr, Xn, yn, 10, inside=False), 2))
+print("ranked inside each training fold:        ", round(cv_accuracy(lr, Xn, yn, 10, inside=True), 2))
+```
+
+Expected output:
+
+```text
+ranked on all rows, then cross-validated: 0.81
+ranked inside each training fold:         0.59
+```
+
+The honest answer for random labels is 0.5, and the inside-the-fold number sits near it (a little above, because with 100 rows and 2,000 candidates even a fold-wise ranking finds some chance structure); selecting on all rows reports 0.81 for a model that knows nothing. The same mistake with real data is smaller but just as invisible, and it is the reason a `Pipeline` that contains the selector is the safe form (see Use it below, and the leakage discussion in [6.7](../../06-classical-ml/07-cross-validation-and-tuning/README.md)).
+
 ## Use it
 
 ### scikit-learn's transformers give the same numbers
@@ -1140,6 +1207,34 @@ The neighborhood is by far the most valuable feature, as the generating equation
 
 Feature engineering is the step where the most leakage happens in practice, and pipelines are the cheapest protection: if every learned transformation sits inside the pipeline, cross-validation and the final fit cannot see data they should not. The full workflow, from split to tuned model, is [6.21 Capstone: an end-to-end tabular ML project](../../06-classical-ml/21-capstone-tabular-project/README.md); see also [Géron (2025), chapter 2](#references).
 
+### Selection inside a pipeline
+
+`SelectKBest` and `SelectFromModel` are the library versions. Put them in a `Pipeline` and cross-validation refits the selection on every training fold, which is the `inside=True` case above. `f_classif` ranks columns by an F statistic, which for two classes orders them exactly as the absolute correlation does.
+
+```python
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.feature_selection import SelectFromModel, SelectKBest, f_classif
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
+
+cv5 = StratifiedKFold(5, shuffle=True, random_state=0)
+by_filter = make_pipeline(SelectKBest(f_classif, k=5), LogisticRegression(max_iter=1000))
+by_forest = make_pipeline(
+    SelectFromModel(RandomForestClassifier(100, min_samples_leaf=5, random_state=0), max_features=5, threshold=-np.inf),
+    LogisticRegression(max_iter=1000))
+print("SelectKBest(f_classif, k=5):       ", round(cross_val_score(by_filter, Xs_tr, ys_tr, cv=cv5).mean(), 3))
+print("SelectFromModel(forest, 5 columns):", round(cross_val_score(by_forest, Xs_tr, ys_tr, cv=cv5).mean(), 3))
+```
+
+Expected output:
+
+```text
+SelectKBest(f_classif, k=5):        0.786
+SelectFromModel(forest, 5 columns): 0.786
+```
+
+These are the k = 5 rows of the table above. `threshold=-np.inf` with `max_features` keeps the five largest importances whatever their size; with the default threshold (the mean importance) the number kept is decided by the data. After fitting, `get_support()` says which columns survived, and that list is what the serving code must compute.
+
 ## Common mistakes
 
 - **Fitting transformers on all the data.** Scaling, imputing, or target-encoding before the split leaks test information. Put every learned step in a `Pipeline`.
@@ -1149,6 +1244,8 @@ Feature engineering is the step where the most leakage happens in practice, and 
 - **Computing in `__init__`.** A custom transformer that fits or transforms its arguments in the constructor, or renames them, breaks `clone` and `GridSearchCV`. Store the arguments untouched; learn in `fit`.
 - **Hash bits as features, and `abs()` of a hash.** The bits of a hash are not a meaning: two values that share half their bits look "similar" to a model by chance. And `abs()` of a signed 64-bit hash fails for the most negative value; take the remainder with a non-negative modulus on the unsigned value instead (Step 4b).
 - **Averaging over a skewed column before the transform.** A winsorized or log-transformed column learned on all rows leaks like any scaler; and clipping on the *test* quantiles hides the very outliers production will send.
+- **Selecting on all the rows, then cross-validating.** The labels chose the columns, so the held-out rows are no longer held out. Rank inside each training fold, or put the selector in the pipeline.
+- **Counting only accuracy.** A column that adds 0.1 points but needs a join, a monitor and a privacy review is usually not worth keeping; compare the gain with the cost, and with the churn it adds.
 - **Features from the future.** A feature computed with information not available at prediction time ("total purchases this month" for a prediction made on the 3rd) looks great offline and fails live. For each feature, ask when its value becomes known.
 
 ## Summary
@@ -1164,6 +1261,7 @@ Feature engineering is the step where the most leakage happens in practice, and 
 - A custom transformer stores arguments in `__init__`, learns trailing-underscore attributes in `fit`, checks fitted state in `transform`, and names its outputs; then `clone`, pipelines and grid search work.
 - A factor in a regression needs k − 1 columns; the coding changes the meaning of the coefficients, not the predictions: treatment coding gives differences from a baseline, sum coding differences from the average of the level means, polynomial contrasts the linear, quadratic, ... trend of ordered levels.
 - Use ordinal encoding (with the order stated) when the effect is monotone and rows are few; consolidate factors with many levels by grouping median residuals into a handful of groups, inside each training fold.
+- Every kept feature costs compute, monitoring, maintenance and possibly privacy. Rank columns with a filter (one at a time) or a model, plot accuracy against the number kept, and pick the knee; the ranking is learned from labels, so do it inside each training fold.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -1176,6 +1274,8 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - scikit-learn developers. Preprocessing data; Target Encoder. https://scikit-learn.org/stable/modules/preprocessing.html
 - Bruce, P., Bruce, A. (2017). *Practical Statistics for Data Scientists* (1st ed.). O'Reilly. Chapter 4, sections "Factor Variables in Regression" (dummy variables representation, factor variables with many levels, ordered factor variables).
 - Duan, N. (1983). Smearing estimate: a nonparametric retransformation method. *Journal of the American Statistical Association*, 78(383), 605–610. https://doi.org/10.1080/01621459.1983.10478017
+- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. Chapter 4 (how feature selection affects the MLOps strategy and the cost of each feature).
+- Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning* (2nd ed.). Springer. Section 7.10.2 (the wrong and the right way to do cross-validation with feature selection).
 - Buitinck, L., et al. (2013). API design for machine learning software: experiences from the scikit-learn project. https://arxiv.org/abs/1309.0238
 - Box, G. E. P., Cox, D. R. (1964). An analysis of transformations. *Journal of the Royal Statistical Society B*, 26(2), 211–252.
 - Yeo, I.-K., Johnson, R. A. (2000). A new family of power transformations to improve normality or symmetry. *Biometrika*, 87(4), 954–959.

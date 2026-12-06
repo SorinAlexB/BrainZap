@@ -25,20 +25,20 @@ This part builds machine learning on tabular data from first principles. You sta
 | 6.3 | [Bias, variance, and overfitting](03-bias-variance-and-overfitting/README.md) | Core | ~75 min |
 | 6.4 | [Regularization: ridge, lasso, elastic net](04-regularization/README.md) | Core | ~90 min |
 | 6.5 | [Logistic regression](05-logistic-regression/README.md) | Core | ~90 min |
-| 6.6 | [Evaluation metrics](06-evaluation-metrics/README.md) | Core | ~90 min |
+| 6.6 | [Evaluation metrics](06-evaluation-metrics/README.md) | Core | ~115 min |
 | 6.7 | [Cross-validation and hyperparameter tuning](07-cross-validation-and-tuning/README.md) | Core | ~90 min |
 | 6.8 | [k-nearest neighbors](08-k-nearest-neighbors/README.md) | Core | ~70 min |
 | 6.9 | [Naive Bayes](09-naive-bayes/README.md) | Deep | ~80 min |
 | 6.10 | [Decision trees](10-decision-trees/README.md) | Core | ~90 min |
 | 6.11 | [Bagging and random forests](11-random-forests/README.md) | Core | ~80 min |
-| 6.12 | [Gradient boosting](12-gradient-boosting/README.md) | Core | ~90 min |
+| 6.12 | [Gradient boosting](12-gradient-boosting/README.md) | Core | ~105 min |
 | 6.13 | [Support vector machines and kernels](13-support-vector-machines/README.md) | Deep | ~90 min |
 | 6.14 | [Clustering: k-means, hierarchical, DBSCAN](14-clustering/README.md) | Core | ~90 min |
 | 6.15 | [Principal component analysis](15-pca/README.md) | Core | ~75 min |
 | 6.16 | [Manifold learning: t-SNE and UMAP](16-manifold-learning/README.md) | Deep | ~75 min |
 | 6.17 | [Anomaly detection](17-anomaly-detection/README.md) | Deep | ~85 min |
 | 6.18 | [Recommender systems](18-recommender-systems/README.md) | Deep | ~90 min |
-| 6.19 | [Time series forecasting](19-time-series-forecasting/README.md) | Deep | ~90 min |
+| 6.19 | [Time series forecasting](19-time-series-forecasting/README.md) | Deep | ~120 min |
 | 6.20 | [Interpretability: feature importance and SHAP](20-interpretability/README.md) | Core | ~80 min |
 | 6.21 | [Capstone: an end-to-end tabular ML project](21-capstone-tabular-project/README.md) | Core | ~120 min |
 | 6.22 | [Polynomial regression, splines, and generalized additive models](22-splines-and-gams/README.md) | Deep | ~100 min |

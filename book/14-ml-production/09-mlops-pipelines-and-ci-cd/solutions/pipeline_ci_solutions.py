@@ -120,3 +120,24 @@ def risky_actions(actions, max_replica_drop: float = 0.5) -> list[str]:
             if old and new is not None and (old - new) / old > max_replica_drop:
                 risky.append(a.name)
     return risky
+
+
+def diagnose(report: list[dict]) -> list[str]:
+    """Exercise 7 (Step 11). One sentence per non-passing dataset: an ERROR points at preprocessing (the pipeline cannot
+    handle that oddity), a FAIL on `recent_window` at drift, a FAIL on `base_case` at a broken artifact or feature, any
+    other FAIL at weak robustness to that oddity. After a production incident where age arrived as text, add an
+    `age_as_text` dataset (a few percent of ages as strings) so the suite catches it next time."""
+    out = []
+    for r in report:
+        if r["status"] == "pass":
+            continue
+        name = r["dataset"]
+        if r["status"] == "ERROR":
+            out.append(f"{name}: raised {r.get('detail', 'an error')}; fix preprocessing")
+        elif name == "recent_window":
+            out.append(f"{name}: accuracy {r['accuracy']} below {r['bound']}; recent data differ from training data (drift)")
+        elif name == "base_case":
+            out.append(f"{name}: failed the loose bound; suspect a broken artifact or a changed feature")
+        else:
+            out.append(f"{name}: accuracy {r['accuracy']} below {r['bound']}; the model is not robust to this oddity")
+    return out

@@ -37,6 +37,11 @@ quiz:
     choices: ["Every record is shared by at least one other person", "The data satisfies differential privacy with epsilon 1", "The data is anonymous under the GDPR", "At least one person is unique on those columns"]
     answer: 3
     why: "k is the smallest group size. k = 1 means some combination appears once, so a person with those attributes can be singled out. k-anonymity is a quick audit, not epsilon-DP and not the GDPR test."
+  - q: "The 2019 EU Ethics Guidelines for Trustworthy AI and the AI Act are often confused. What is the main difference?"
+    choices: ["The guidelines are voluntary principles; the Act sets binding duties with penalties", "The guidelines apply only to the US", "The guidelines are binding; the Act is optional", "They are the same document"]
+    answer: 0
+    why: "The High-Level Expert Group's guidelines (seven requirements for lawful, ethical, robust AI) have no legal force; the AI Act turns part of that vocabulary into obligations for high-risk systems and others."
+
 cards:
   - front: "EU AI Act: legal reference and key dates"
     back: "Regulation (EU) 2024/1689; in force 1 Aug 2024; prohibitions and AI literacy from 2 Feb 2025; GPAI from 2 Aug 2025; Art. 50 transparency from 2 Aug 2026. As amended by Regulation (EU) 2026/1744 (in force 27 Jul 2026): Annex III high-risk from 2 Dec 2027, Annex I from 2 Aug 2028, two new prohibitions from 2 Dec 2026 (as of Nov 2026)."
@@ -62,3 +67,5 @@ cards:
     back: "Every combination of quasi-identifier values is shared by at least k records. k = 1 means someone is unique. Weak against homogeneity and linkage attacks."
   - front: "Why date-stamp regulatory facts"
     back: "Regulations are amended and phased in; state the date and the primary source, and check for later changes."
+  - front: "2019 EU Ethics Guidelines for Trustworthy AI"
+    back: "Voluntary framework from the High-Level Expert Group on AI: lawful, ethical and robust AI, with seven requirements (oversight, robustness, privacy, transparency, fairness, well-being, accountability)."

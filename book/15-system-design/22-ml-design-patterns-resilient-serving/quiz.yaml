@@ -40,6 +40,18 @@ quiz:
     choices: ["All requests are dropped", "Each request is sent twice for safety", "Only the last request is sent", "Each queued request is replayed once, and already cached keys are not sent again"]
     answer: 3
     why: "Replaying once, in order, keeps the cost and the results predictable. Keys that were answered meanwhile come from the cache."
+  - q: "A system assigns a senior agent to every ticket the model scores above 0.7. A month later, those tickets escalate far less than predicted. What is the right reading?"
+    choices: ["The model is badly miscalibrated and must be retrained", "The action changed the outcome, so compare by action", "The labels for those tickets are wrong", "Senior agents are making the model overfit"]
+    answer: 1
+    why: "Outcomes after the action describe a world the system changed. Compare predicted and observed rates only among rows where nothing was done, or keep a random control group, instead of scoring the model on outcomes that its own action altered."
+  - q: "Labels arrive 30 days after each prediction. The team retrains daily rather than weekly. What does that change for the model's training data?"
+    choices: ["It sees outcomes up to yesterday", "It sees only about 3 days fresher data, still 30 days or more behind", "It sees the newest 30 days without labels", "Nothing at all, since the schedule is irrelevant"]
+    answer: 1
+    why: "Only outcomes up to 30 days old exist, so each retraining uses data at least that stale; going from weekly to daily shortens the average age by about 3 days. The lag, not the schedule, sets the floor."
+  - q: "Two runs of online learning see the same rows in a different order. What is the likely result?"
+    choices: ["The same model, since the data are the same", "Different models, so the stream and its order must be logged", "An error, as partial_fit needs a fixed order", "The same model after normalising the weights"]
+    answer: 1
+    why: "Stochastic updates depend on the order and on all earlier updates, so different orders give different weights. Replaying the same order with the same seed reproduces a past model exactly; a full retraining does not depend on row order."
 cards:
   - front: "Serving signature"
     back: "A named entry point of an exported model (default, logits, explain). The caller chooses one; unknown names are an error; expensive paths are opt-in."
@@ -63,3 +75,9 @@ cards:
     back: "Estimate the gate's recall from a random sample of all events sent for labelling regardless of the gate, since logs of sent events never show its misses."
   - front: "New version or new endpoint"
     back: "Compare input and output names and types and the label set. Same contract: new version, same endpoint. Changed contract: new model, new endpoint."
+  - front: "System action in the prediction log"
+    back: "What the system did with the prediction (block, warn, assign, show). Outcomes after an action describe a changed world, so evaluate by action or keep a random control group."
+  - front: "Hash-based input sampling"
+    back: "Store the input only if a hash of the request id falls below the rate: deterministic, identical on every server, and a uniform sample, so sample estimates are unbiased."
+  - front: "Ground-truth lag vs retraining cadence"
+    back: "A model can learn only from outcomes at least L days old, so retraining much more often than L adds little; cut the lag or monitor inputs. Also retrain at least about yearly to keep the pipeline and skills alive."

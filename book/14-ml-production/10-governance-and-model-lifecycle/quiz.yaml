@@ -32,6 +32,15 @@ quiz:
     choices: ["Deprecation is a synonym of retirement", "Retired models are deleted", "Deprecated models are not documented", "Deprecated: no new consumers; retired: switched off"]
     answer: 3
     why: "Deprecated means announced for removal: existing consumers may keep using it until the date, but no new consumers are accepted. Retired means switched off, with the record kept. The two-step process gives consumers time to migrate, and retirement is allowed only after the announced date and when no consumers remain."
+  - q: "A customer asks you to erase their email address. A column `email_domain` is derived from `email`, and `churn_risk` from other columns only. With column-level lineage, which question do you ask?"
+    choices: ["Which raw columns does churn_risk depend on?", "Which derived columns use email, directly or through others?", "Which model has the highest accuracy?", "Which column has the most missing values?"]
+    answer: 1
+    why: "The forward query (what uses this column) lists the features to remove or rebuild; the backward query lists what a feature needs. Here only email_domain uses email."
+  - q: "Which ALCOA property does the hash chain of an audit log support most directly?"
+    choices: ["Legible", "Original: the first record cannot be silently changed", "Contemporaneous", "Attributable"]
+    answer: 1
+    why: "Changing any past entry breaks the chain and `verify` reports it, so the original record is preserved; corrections must be new entries. The `actor` field is attributable, the clock at write time is contemporaneous."
+
 cards:
   - front: "Sections of a model card (Mitchell et al. 2019)"
     back: "Model details, intended use (and out of scope), factors, metrics, evaluation data, training data, quantitative analyses (disaggregated), ethical considerations, caveats and recommendations."
@@ -49,3 +58,7 @@ cards:
     back: "Announce date and replacement, deprecate (no new consumers), migrate consumers, retire after the date with no consumers; keep the record."
   - front: "Matching governance to risk (Treveil et al. 2020)"
     back: "Weigh the audience of the model, the lifetime of the model and its outcomes, and the impact of the outcomes; scale the controls accordingly."
+  - front: "Column-level lineage"
+    back: "For each derived column, its source columns and operation; lets you ask which raw columns a feature depends on (backward) and which features use a column (forward)."
+  - front: "ALCOA"
+    back: "Attributable, Legible, Contemporaneous, Original, Accurate: properties of a trustworthy record, mapped here to the audit log's actor, readable JSON, write-time clock, hash chain and checks."

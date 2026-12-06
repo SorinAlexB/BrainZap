@@ -250,6 +250,7 @@ parts:
       - [10-governance-and-model-lifecycle, "Governance and the model lifecycle", D]
       - [11-command-line-tools-and-packaging, "Command-line tools and packaging for ML", C]
       - [12-containers-and-supply-chain-security, "Containers, secrets and supply-chain security", D]
+      - [13-ml-risk-and-governance-process, "ML risk, roles and governance in practice", D]
   - id: "15-system-design"
     title: "System design and architecture"
     chapters:

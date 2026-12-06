@@ -40,6 +40,18 @@ quiz:
     choices: ["CPU above 90%", "Memory above 24 GB", "Output size dropped by more than 50% since the last run", "Latency p99 above 1 second"]
     answer: 2
     why: "Resource metrics do not move when a job does the wrong amount of work; a rate-of-change rule on the output gauge fires at the moment of the shift. Step 8."
+  - q: "A challenger and a champion are scored on the same 100 live requests. Why does the paired test usually detect a small gain that an A/B split of the same 100 requests misses?"
+    choices: ["Paired tests use a more lenient significance level", "Pairing cancels the difficulty the two models share", "The A/B split needs the champion to be retired", "Shadow mode gives the challenger more data"]
+    answer: 1
+    why: "Each request is hard or easy for both models, so the per-request difference removes that shared part and leaves only the model difference. In an A/B split the arms contain different requests, and the spread in difficulty between them swamps a small gain. The level is the same in both tests."
+  - q: "Investigators label only transactions the model flagged. What recall does the labelled data show for the model, whatever the true recall is?"
+    choices: ["The true recall", "Recall of 1.0, because every labelled fraud was flagged", "Recall of 0.5, the chance level", "Precision times the flagged share"]
+    answer: 1
+    why: "Frauds the model misses are never investigated, so they are not in the labelled set; every fraud there was flagged. A uniform random audit of unflagged rows with known probability, with inverse-probability weights, estimates the true recall."
+  - q: "A group's share of customers rises from 30% to 60% while the relation between inputs and target is unchanged. What importance weight does a training row of that group get, and what does retraining with it do?"
+    choices: ["0.5; it matches the model to the old mix", "2; it matches the model to the new mix", "1.8; it adds the 30-point gain", "2; it fixes a changed rule as well"]
+    answer: 1
+    why: "The weight is the new share over the training share, 0.60 / 0.30 = 2. Weighted fitting targets the new input distribution, which is right when P(y given x) is stable. It cannot repair a rule that itself changed."
 cards:
   - front: "Covariate shift"
     back: "P(x) changes while P(y given x) stays the same."
@@ -63,3 +75,11 @@ cards:
     back: "Counter: only increases, report per-window increase. Gauge: a level that rises and falls. Histogram: counts of durations in buckets; percentiles estimated from them."
   - front: "Why require N consecutive windows before an alert fires?"
     back: "A single noisy window would page people for nothing; N consecutive windows trades a small delay for fewer false alarms."
+  - front: "Champion/challenger in shadow mode"
+    back: "The challenger scores the same live requests as the champion, its answers are logged and never used or acted on; per-request losses are paired when outcomes arrive. Cannot judge outcomes that depend on what was shown."
+  - front: "Selective labels and Horvitz-Thompson"
+    back: "If labels exist only for flagged cases, recall looks like 1. Label a uniform random audit sample with known inclusion probability pi and weight each labelled row by 1/pi to get unbiased totals."
+  - front: "Importance weights for covariate shift"
+    back: "w(x) = p_new(x) / p_train(x); with a domain classifier c(x): (c / (1 - c)) * (n_ref / n_new). Valid when P(y|x) is unchanged; check the effective sample size (sum w)^2 / sum w^2."
+  - front: "Characteristic stability index (CSI)"
+    back: "PSI applied to each input characteristic, next to the PSI of the score; compute it inside customer segments, since a total can hide a moved segment."

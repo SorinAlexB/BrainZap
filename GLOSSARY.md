@@ -60,6 +60,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **AI winter** ([17.1](book/17-history-research-careers/01-history-of-ai/README.md)): A period of disappointment after enthusiasm; the field has alternated between the two.
 
+**ALCOA** ([14.10](book/14-ml-production/10-governance-and-model-lifecycle/README.md)): Attributable, Legible, Contemporaneous, Original, Accurate: the properties of a trustworthy record, mapped to the actor, readable JSON, write-time clock, hash chain and checks of an audit log.
+
 **AlexNet** ([17.1](book/17-history-research-careers/01-history-of-ai/README.md)): The 2012 deep CNN that showed the power of deep networks with GPUs and large labelled data.
 
 **Aliasing** ([10.6](book/10-applied-domains/06-speech-and-audio/README.md)): Sampling at sr Hz represents frequencies only up to sr/2; higher tones fold to |f − sr·round(f/sr)|.
@@ -218,6 +220,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Calibration within groups** ([16.2](book/16-safety-ethics-law/02-fairness/README.md)): A score meaning the same probability in every group.
 
+**Cannibalisation** ([15.14](book/15-system-design/14-ml-system-design/README.md)): A model optimising clicks displaces items that earn more, so the quantity that pays falls; rank by expected margin and measure that KPI.
+
 **CAP theorem** ([15.8](book/15-system-design/08-consistency-and-consensus/README.md)): With a partition, a linearizable register cannot answer every request: choose refusing (CP) or answering stale (AP).
 
 **CART** ([6.10](book/06-classical-ml/10-decision-trees/README.md)): Greedy tree growing: try every feature and midpoint threshold and keep the split with the largest impurity decrease.
@@ -239,6 +243,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Chain of thought** ([12.16](book/12-llms/16-reasoning-models/README.md)): Spending extra tokens on intermediate steps; helps multi-step problems, not simple lookups.
 
 **Chain rule** ([2.9](book/02-math-foundations/09-derivatives/README.md)): (f(g(x)))′ = f′(g(x)) g′(x).
+
+**Champion and challenger** ([14.8](book/14-ml-production/08-monitoring-and-drift/README.md)): The production model and a candidate scored on the same live requests; paired per-request losses need far fewer requests than an unpaired A/B split.
 
 **Chebyshev's inequality** ([3.7](book/03-probability-and-statistics/07-lln-and-clt/README.md)): P(|X − μ| ≥ kσ) ≤ 1/k².
 
@@ -263,6 +269,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Collaborative filtering** ([6.18](book/06-classical-ml/18-recommender-systems/README.md)): Predicting from patterns across users; neighbourhood methods average similar items, latent factor models use dot products.
 
 **Collider** ([3.15](book/03-probability-and-statistics/15-causal-inference/README.md)): A node where two arrows meet; conditioning on it opens a path, whereas conditioning on the middle of a chain or fork blocks it.
+
+**Column-level lineage** ([14.10](book/14-ml-production/10-governance-and-model-lifecycle/README.md)): For each derived column, its source columns and operation, so you can ask which raw columns a feature depends on and which features use a given column.
 
 **Combiner** ([15.9](book/15-system-design/09-batch-processing/README.md)): Pre-aggregates inside map tasks and must not change the result.
 
@@ -430,6 +438,10 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Discriminative learning rates** ([12.4](book/12-llms/04-fine-tuning-encoders/README.md)): Smaller rates for lower layers, with gradual unfreezing (Howard and Ruder 2018).
 
+**Disparate impact** ([16.2](book/16-safety-ethics-law/02-fairness/README.md)): A neutral rule that produces unequal outcomes between groups.
+
+**Disparate treatment** ([16.2](book/16-safety-ethics-law/02-fairness/README.md)): Deciding differently because of group membership, including using the attribute, separate models or per-group thresholds.
+
 **Distributional hypothesis** ([10.5](book/10-applied-domains/05-word-embeddings/README.md)): Words in similar contexts get similar meanings, so embeddings give them similar vectors.
 
 **Document model** ([15.2](book/15-system-design/02-data-models-and-query-languages/README.md)): Nested self-contained records with locality, weak joins and schema-on-read.
@@ -493,6 +505,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Estimator convention** ([0.5](book/00-start-here/05-python-functions-classes-modules/README.md)): The scikit-learn class convention: `fit` learns and returns `self`, `predict` uses what was learned, and learned attributes end in `_`.
 
 **EU AI Act** ([16.6](book/16-safety-ethics-law/06-ai-regulation/README.md)): Regulation (EU) 2024/1689, sorting systems by use into prohibited, high-risk, transparency-only and minimal-risk with a track for general-purpose models; in force 1 August 2024, applying in stages from February 2025.
+
+**Evaluation store** ([14.2](book/14-ml-production/02-data-and-model-versioning/README.md)): Scores every model version on the same labelled datasets, keeps each metric's history and refuses to compare versions whose feature schema the dataset cannot supply.
 
 **Evaluator-optimizer** ([15.16](book/15-system-design/16-ai-agent-design-patterns/README.md)): Iterates a generator and an evaluator to a criterion with a round limit.
 
@@ -561,6 +575,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Flow matching** ([9.11](book/09-architectures/11-flow-matching/README.md)): Learns a velocity field v(x, t) whose ODE carries N(0, I) at t = 0 to the data at t = 1.
 
 **Forward algorithm** ([7.6](book/07-statistical-learning-theory/06-hidden-markov-models/README.md)): α_t(j) = B_j(x_t) Σᵢ α_{t−1}(i) Aᵢⱼ gives p(x) in O(TK²).
+
+**Four-fifths rule** ([16.2](book/16-safety-ethics-law/02-fairness/README.md)): A rule of thumb: a group selection rate below 80% of the highest group's rate is generally treated as evidence of adverse impact in hiring.
 
 **Freedman–Diaconis rule** ([5.4](book/05-data-science/04-visualization/README.md)): A rule for choosing histogram bin widths.
 
@@ -686,6 +702,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **im2col** ([9.1](book/09-architectures/01-convolutional-networks/README.md)): Turning convolution into one matrix multiply, trading memory for speed.
 
+**Importance weights** ([14.8](book/14-ml-production/08-monitoring-and-drift/README.md)): Weights p_new(x) / p_train(x) that make a training sample look like the new population; estimated from group shares or a classifier density ratio.
+
 **Imputation** ([5.2](book/05-data-science/02-data-cleaning/README.md)): Filling missing values; mean or median imputation shrinks variance by about the missing fraction.
 
 **Independence** ([3.2](book/03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)): P(A ∩ B) = P(A) P(B); conditional independence is a different property.
@@ -757,6 +775,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Knowledge distillation** ([12.17](book/12-llms/17-distillation/README.md)): Training a student on a teacher's output distribution; loss α·T²·KL(p_T ‖ q_T) + (1 − α)·CE(labels).
 
 **Kolmogorov–Smirnov statistic** ([14.8](book/14-ml-production/08-monitoring-and-drift/README.md)): The largest gap between two empirical CDFs.
+
+**KS statistic** ([6.6](book/06-classical-ml/06-evaluation-metrics/README.md)): The largest gap between the cumulative score distributions of positives and negatives; a credit-scoring separation measure that ignores calibration.
 
 **KV cache** ([12.10](book/12-llms/10-long-context/README.md)): Stored past keys and values; bytes = 2 · layers · kv_heads · head_dim · tokens · batch · bytes per element.
 
@@ -831,6 +851,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Log-based message broker** ([15.10](book/15-system-design/10-stream-processing/README.md)): A partitioned append-only log with per-group offsets: ordering per key, replay, and lag instead of loss.
 
 **Log-derivative trick** ([11.6](book/11-reinforcement-learning/06-policy-gradients/README.md)): ∇p = p ∇log p, which drops the transition model from the gradient.
+
+**Logical model** ([14.2](book/14-ml-production/02-data-and-model-versioning/README.md)): The business problem a model solves; it has model templates (features, preprocessing, algorithm) and versions (a template trained on one dataset).
 
 **Logistic regression** ([6.5](book/06-classical-ml/05-logistic-regression/README.md)): Models P(y = 1 | x) = σ(wᵀx + b); the log-odds are linear in x and the decision boundary is a hyperplane.
 
@@ -948,6 +970,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Model Context Protocol (MCP)** ([13.9](book/13-llm-and-agent-engineering/09-model-context-protocol/README.md)): An open protocol (Anthropic, November 2024) letting any host use any tool or data server through one interface: N + M integrations instead of N × M.
 
+**Model extraction** ([16.1](book/16-safety-ethics-law/01-robustness-and-adversarial-examples/README.md)): Training a surrogate on a model's answers to chosen queries; returning probabilities makes it cheaper than returning labels.
+
 **Model predictive control (MPC)** ([11.8](book/11-reinforcement-learning/08-model-based-rl/README.md)): Decision-time planning with short-horizon re-planning to limit compounding model error.
 
 **Model registry** ([14.2](book/14-ml-production/02-data-and-model-versioning/README.md)): A store of immutable model versions with artifact digest, code commit, data digest, parameters and metrics.
@@ -959,6 +983,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Modular monolith** ([15.12](book/15-system-design/12-architecture-styles/README.md)): A single deployable with internal module boundaries; a sound default before splitting into services.
 
 **Momentum (heavy ball)** ([2.15](book/02-math-foundations/15-gradient-descent/README.md)): v ← βv − η∇f, x ← x + v, damping zig-zags.
+
+**Monotonic constraint** ([6.12](book/06-classical-ml/12-gradient-boosting/README.md)): A rule that the prediction must not fall (or rise) as a feature increases, such as more debt never lowering risk; monotonic_cst in histogram boosting.
 
 **Monte Carlo integration** ([2.14](book/02-math-foundations/14-integrals/README.md)): ∫_Ω f ≈ V × mean of f at N uniform points, with standard error V σ_f/√N in any dimension.
 
@@ -1027,6 +1053,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Outbox pattern** ([15.12](book/15-system-design/12-architecture-styles/README.md)): Publishing events atomically with local state.
 
 **Out-of-bag (OOB) estimate** ([6.11](book/06-classical-ml/11-random-forests/README.md)): Each row is out of bag for about 36.8% of the trees; predicting it with those trees gives a nearly unbiased test-error estimate.
+
+**Outcome window** ([15.14](book/15-system-design/14-ml-system-design/README.md)): The fixed period in which the bad event must happen for a loan to be labelled bad; short windows give early labels and miss late defaulters.
 
 **Overfit-one-batch test** ([8.11](book/08-deep-learning-core/11-training-recipes-and-debugging/README.md)): A debugging step: a network with enough capacity must drive one batch to about 0 loss.
 
@@ -1122,6 +1150,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Predicate pushdown** ([5.7](book/05-data-science/07-file-formats-and-pipelines/README.md)): Using min/max statistics to skip row groups that cannot match a filter.
 
+**Prediction churn** ([14.9](book/14-ml-production/09-mlops-pipelines-and-ci-cd/README.md)): The share of predictions that change between two models, for example two retrains; equal accuracy can hide a lot of churn.
+
 **Prediction interval** ([3.12](book/03-probability-and-statistics/12-regression-inference/README.md)): An interval for one new y; it adds σ² to the mean's variance and never shrinks below the noise.
 
 **Predictive parity** ([16.2](book/16-safety-ethics-law/02-fairness/README.md)): Equal PPV across groups.
@@ -1181,6 +1211,10 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Quorum** ([15.5](book/15-system-design/05-replication/README.md)): Reads and writes to r and w of n replicas with w + r > n guaranteeing overlap.
 
 ## R
+
+**Reject inference** ([14.8](book/14-ml-production/08-monitoring-and-drift/README.md)): Correcting for outcomes being observed only for approved applicants, for example by random approvals with inverse-probability weights.
+
+**Risk register** ([14.13](book/14-ml-production/13-ml-risk-and-governance-process/README.md)): A list of identified risks with probability, impact severity and tier, reviewed on a schedule.
 
 **R̂ (split R-hat)** ([7.8](book/07-statistical-learning-theory/08-mcmc/README.md)): A multi-chain convergence diagnostic that should be below 1.01 before reporting.
 
@@ -1391,6 +1425,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Spectral decomposition** ([2.7](book/02-math-foundations/07-eigenvalues-and-eigenvectors/README.md)): For symmetric A, A = QΛQᵀ = Σ λᵢqᵢqᵢᵀ with real eigenvalues and orthonormal eigenvectors.
 
 **Speculative decoding** ([12.18](book/12-llms/18-inference-optimization/README.md)): A draft model proposes tokens accepted with probability min(1, p(x)/q(x)), else resampled from max(0, p − q); the output follows p exactly.
+
+**Split conformal prediction** ([14.6](book/14-ml-production/06-model-serving/README.md)): Prediction intervals or sets with guaranteed coverage from a quantile of calibration-set nonconformity scores.
 
 **Split-apply-combine** ([5.1](book/05-data-science/01-pandas-essentials/README.md)): The pattern implemented by `groupby(...).agg(...)`.
 

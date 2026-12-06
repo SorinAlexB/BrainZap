@@ -87,3 +87,15 @@ def promote_if_better(registry: ModelRegistry, name: str, version: int, metric: 
     base = "none" if prod is None else prod["metrics"][metric]
     registry.transition(name, version, "Production", reason=f"{metric} {score} vs {base}")
     return True
+
+
+def winners(store, datasets: dict) -> dict:
+    """Exercise 6 (Step 7). For each dataset name -> (X, y, when): the best version by AUC and its margin to the second best.
+    A large margin on one dataset is still one offline comparison: the winner goes to shadow mode or an A/B test, because
+    offline data cannot show how users react to the new answers."""
+    out = {}
+    for name, (X, y, when) in datasets.items():
+        store.evaluate_all(name, X, y, when)
+        rk = store.ranking(name, when)
+        out[name] = {"best": rk[0][0], "margin": round(rk[0][1] - rk[1][1], 3) if len(rk) > 1 else None}
+    return out

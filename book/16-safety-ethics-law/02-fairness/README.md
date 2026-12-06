@@ -1,6 +1,6 @@
 # 16.2 Fairness
 
-> Track: **Core** · Time: ~100 min · Prerequisites: [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md), [6.5 Logistic regression](../../06-classical-ml/05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
+> Track: **Core** · Time: ~115 min · Prerequisites: [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md), [6.5 Logistic regression](../../06-classical-ml/05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
 >
 > You will be able to: compute demographic parity, equalized odds, predictive parity and group calibration for a classifier, prove why they cannot all hold at once when base rates differ, apply and evaluate reweighing and group-specific thresholds, audit data slices before training, and test a text classifier with identity-term swaps and reduce the gap by ablation or counterfactual augmentation.
 
@@ -182,6 +182,37 @@ DP difference 0.081, impact ratio 0.858, EO difference 0.040
 ```
 
 By construction the training TPRs are both 0.75. On the test set they are 0.746 and 0.786: the thresholds are estimated from finite samples, so equality holds only up to sampling noise of a few points. The EO difference falls from 0.202 to 0.040 and the selection-rate gap from 0.259 to 0.081, for a 0.5-point accuracy cost. As the identity predicts, PPV has split (0.787 versus 0.662): an approved applicant from group 1 is now less likely to repay than one from group 0. Group-specific thresholds use the protected attribute at decision time, which some laws forbid in some domains (for example, the US Civil Rights Act of 1991, 42 U.S.C. § 2000e-2(l), bans adjusting scores or using different cutoffs on employment tests by race, colour, religion, sex or national origin); always check what applies.
+
+### Step 5b: disparate treatment, disparate impact, and the four-fifths arithmetic
+
+Two legal ideas organise much of this chapter, and Step 5 sits on the line between them ([Treveil et al. 2020](#references), chapter 4, make the same distinction). **Disparate treatment** means deciding differently *because of* group membership: a rule that uses the protected attribute directly, a separate model for each group, or a different threshold per group. Intent is not always required: a decision rule that takes the attribute as input is treatment on its face. **Disparate impact** means a neutral rule (it never sees the attribute) that nevertheless produces unequal outcomes; a rule can be challenged on its effects, and the defendant may justify it by business necessity if no less discriminatory alternative serves the same purpose. The chapter's tools line up with this: dropping the attribute (Step 1) removes treatment but not impact (the postcode proxy), the group-specific thresholds of Step 5 reduce impact by introducing treatment, which is why the statute quoted there bans that practice for employment tests, and reweighing (Step 6) changes the training data and not the decision rule. Which is allowed depends on the domain and the jurisdiction. This is a description of ideas, not legal advice.
+
+The **four-fifths rule** is a rule of thumb used by US enforcement agencies for hiring: if a group's selection rate is below 80% of the highest group's rate, that is generally regarded as evidence of adverse impact; the guidelines themselves call it a rule of thumb, not a safe harbour, and say that small numbers need care. The code is in [`src/four_fifths.py`](src/four_fifths.py). A worked example: 200 majority and 100 minority applicants for 60 places. The rates are equal at 0.20 when the places are split in proportion to applicants (40 and 20). How many places may go to the majority before the ratio falls below 0.8?
+
+```python
+from four_fifths import impact_ratio, max_majority_hires, passes_four_fifths
+
+n_maj, n_min, places = 200, 100, 60
+print("proportional split 40 / 20: ratio", round(impact_ratio(20, n_min, 40, n_maj), 3))
+limit = max_majority_hires(places, n_maj, n_min)
+print(f"most places the majority can take: {limit} (minority gets {places - limit})")
+for h_maj in (limit, limit + 1):
+    h_min = places - h_maj
+    print(f"  {h_maj} / {h_min}: impact ratio {impact_ratio(h_min, n_min, h_maj, n_maj):.3f}, passes: {passes_four_fifths(h_min, n_min, h_maj, n_maj)}")
+print("limit if the threshold were 0.9:", max_majority_hires(places, n_maj, n_min, 0.9))
+```
+
+Expected output:
+
+```text
+proportional split 40 / 20: ratio 1.0
+most places the majority can take: 42 (minority gets 18)
+  42 / 18: impact ratio 0.857, passes: True
+  43 / 17: impact ratio 0.791, passes: False
+limit if the threshold were 0.9: 41
+```
+
+The rule is about rates, not counts: although the minority is a third of the applicants, a split of 42 majority and 18 minority hires (30% minority) passes with a ratio of 0.857, and one more majority hire drops it to 0.79. The set of mixes that "pass" is a range, not a point, and a ratio that passes says nothing about whether the process is fair in other senses (Steps 2 and 3 show that these definitions cannot all hold at once). Treat the ratio as a screening alarm that you can compute on any model's decisions, not as a certificate.
 
 ### Step 6: pre-processing by reweighing
 
@@ -376,6 +407,7 @@ Metrics are the easy part. In practice most of the work is upstream: choosing a 
 - Which criterion applies is a value and legal decision; the engineer's job is to measure all of them honestly and make the trade-off visible.
 - Unfairness often starts in the data: name the kind of problem (coverage, reporting, proxy, labeller, objective, natural versus problematic) and run a slice audit of counts and label rates per group and split before training.
 - A counterfactual test swaps identity terms and measures the mean absolute change in the prediction; ablation and counterfactual augmentation shrink it, and an allow or disallow list on the outputs is a cheap last step.
+- Disparate treatment is deciding differently because of group membership (including per-group thresholds); disparate impact is unequal outcomes from a neutral rule. The four-fifths rule of thumb compares selection rates, not counts: with 200 majority and 100 minority applicants for 60 places, at most 42 places can go to the majority.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -397,3 +429,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 7, "Responsible AI" (Fairness Lens).
 - Dixon, L., Li, J., Sorensen, J., Thain, N., Vasserman, L. (2018). Measuring and mitigating unintended bias in text classification. *AIES 2018*, 67–73.
 - Garg, S., Perot, V., Limtiaco, N., Taly, A., Chi, E. H., Beutel, A. (2019). Counterfactual fairness in text classification through robustness. *AIES 2019*, 219–226.
+- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (disparate treatment and disparate impact in the discussion of fairness)

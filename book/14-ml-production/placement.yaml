@@ -1,5 +1,5 @@
 # Placement check for Part 14. Take it before reading the part. `answer` is the 0-based index.
-# 10 or more right (of 12): skim the gaps and take checkpoint.yaml. Fewer: read the part.
+# 11 or more right (of 13): skim the gaps and take checkpoint.yaml. Fewer: read the part.
 # Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 9
 # and treat 8 or more right as a pass.
 quiz:
@@ -51,3 +51,7 @@ quiz:
     choices: ["Deleting needs administrator rights", "Layers only add, so the earlier layer still contains it", "Registries ignore deletes", "The delete runs only at start-up"]
     answer: 1
     why: "The layer that wrote the file is part of the image and can be unpacked; supply secrets at run time instead. 14.12."
+  - q: "(Deep track) An organisation sends every model, including one-off analyses, through its heaviest review. What is the most likely result?"
+    choices: ["Every model becomes safer in proportion", "Reviews get faster as the volume rises", "Teams stop building models for decisions", "People route around the process, so risky models go unseen too"]
+    answer: 3
+    why: "A heavy process on trivial work gets bypassed, and the bypass also hides the models that matter. Tier the process: score probability times impact, and give light work light measures. 14.13."

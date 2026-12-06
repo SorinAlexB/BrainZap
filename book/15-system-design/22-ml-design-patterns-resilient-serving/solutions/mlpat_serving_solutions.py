@@ -55,3 +55,30 @@ def classify_change(old: Contract, new: Contract) -> str:
 
 __all__ = ["positional_join_ok_probability", "expected_fixed_points", "weekly_noise", "false_alarm_probability",
            "expected_observed_rate", "two_phase_cost", "global_top_k_from_shards", "classify_change", "np"]
+
+
+def earliest_detection_day(change_day: int, lag_days: int, week_start_days: list[int]) -> int:
+    """Exercise 7. A request made on `change_day` has its outcome on change_day + lag_days; the weekly metric for the
+    week containing it is read when that week's labels are all in. With weeks of 7 days starting on `week_start_days`,
+    the earliest reading is the last outcome day of the first week that contains change_day, i.e. week_end + lag."""
+    for start in week_start_days:
+        if start <= change_day < start + 7:
+            return start + 6 + lag_days
+    raise ValueError("change_day is outside the given weeks")
+
+
+def order_sensitivity(X: np.ndarray, y: np.ndarray, n_orders: int = 4, seed: int = 0) -> tuple[float, float]:
+    """Exercise 8. (online, full): mean pairwise share of differing predictions across random row orders.
+
+    Full retraining with LogisticRegression is order independent up to rounding (about 0); the online learner is not."""
+    from sklearn.linear_model import LogisticRegression
+    from mlpat_retrain_lag import online_fit
+    rng = np.random.default_rng(seed)
+    orders = [rng.permutation(len(y)) for _ in range(n_orders)]
+    online = [online_fit(X, y, o).predict(X) for o in orders]
+    full = [LogisticRegression().fit(X[o], y[o]).predict(X) for o in orders]
+
+    def pair_diff(preds):
+        d = [np.mean(preds[i] != preds[j]) for i in range(len(preds)) for j in range(i + 1, len(preds))]
+        return float(np.mean(d))
+    return pair_diff(online), pair_diff(full)

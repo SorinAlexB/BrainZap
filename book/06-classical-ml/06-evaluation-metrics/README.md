@@ -1,6 +1,6 @@
 # 6.6 Evaluation metrics
 
-> Track: **Core** · Time: ~105 min · Prerequisites: [6.5 Logistic regression](../05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
+> Track: **Core** · Time: ~115 min · Prerequisites: [6.5 Logistic regression](../05-logistic-regression/README.md), [3.2 Conditional probability and Bayes' rule](../../03-probability-and-statistics/02-conditional-probability-and-bayes/README.md)
 >
 > You will be able to: choose and use heuristic benchmarks (including per stratum), compute a confusion matrix, precision, recall, F1, ROC and precision-recall curves, ROC-AUC, average precision, log-loss, the Brier score, and a calibration table from scratch, match scikit-learn on every one, choose a decision threshold from error costs, and say which metric fits which question.
 
@@ -180,6 +180,29 @@ AUC, all 465,104 pos-neg pairs: 0.848688
 ```
 
 Three different computations, one number: a random fraud case gets a higher score than a random legitimate one 84.9% of the time. The rank formula is the efficient one, O(n log n); the pair count is the definition, O(n⁺n⁻).
+
+### Step 3b: Gini and KS, the credit-risk summaries
+
+Banks that score loans report two numbers for a scorecard, both functions of the ranking alone ([Treveil et al. 2020](#references), chapter 9, name them for credit risk). The **Gini coefficient** (also called the accuracy ratio) is a rescaled AUC: `Gini = 2 * AUC - 1`, so 0 means a random ranking, 1 a perfect one, and a negative value a reversed one. The **KS statistic** (Kolmogorov-Smirnov) is the largest gap between the cumulative distribution of scores of the positives ("bads") and that of the negatives ("goods"); it is the best single cut-off's separation, and the score at which the gap is largest is a natural threshold to look at first. Credit teams like both because they do not depend on a threshold or on the default rate and can be tracked per vintage and per segment. Neither says anything about whether the probabilities are calibrated (Step 5), so they never replace that check. The code is in [`src/credit_separation.py`](src/credit_separation.py), and we compare it with scikit-learn and SciPy on the model of the previous steps.
+
+```python
+from scipy.stats import ks_2samp
+from sklearn import metrics as M
+from credit_separation import gini, ks_statistic
+
+ks, at = ks_statistic(y_te, p)
+print(f"AUC {M.roc_auc_score(y_te, p):.4f}  ->  Gini {gini(y_te, p):.4f}  (2 * AUC - 1 = {2 * M.roc_auc_score(y_te, p) - 1:.4f})")
+print(f"KS {ks:.4f} at score {at:.4f}; scipy ks_2samp on the two score groups: {ks_2samp(p[y_te == 1], p[y_te == 0]).statistic:.4f}")
+```
+
+Expected output:
+
+```text
+AUC 0.8487  ->  Gini 0.6974  (2 * AUC - 1 = 0.6974)
+KS 0.5684 at score 0.0599; scipy ks_2samp on the two score groups: 0.5684
+```
+
+The two agree to every printed digit. A Gini of 0.70 is the same statement as an AUC of 0.85, so a team that quotes only one can always be translated. A KS of 0.57 says that at the best cut-off the share of positives at or below the score and the share of negatives at or below it differ by 57 percentage points. Like the AUC it is blind to the base rate, so a model can have a fine KS and still need Step 5b's correction before its probabilities mean anything.
 
 ### Step 4: precision-recall and a metric disagreement
 
@@ -691,6 +714,7 @@ True
 - Log-loss and the Brier score are proper scoring rules for probabilities; a reliability table and ECE show miscalibration, which ranking metrics cannot see.
 - The cumulative gains curve plots the share of positives captured against the share of the population contacted; lift is a slice's positive rate over the overall rate, capped at min(10, 1/base rate) in the top decile. A budget turns a score into a cut-off. Uplift (treated minus control rate by score bin, from randomised data) asks who is changed by the contact, which lift cannot.
 - A heuristic benchmark is a one-sentence rule built from training data only (median, rate per unit, base rate, persistence, a high percentile); do not use a fitted model as the benchmark, and compare model and benchmark per stratum, because an overall score can hide a slice where the model is worse.
+- Gini = 2 * AUC - 1 and KS (the largest gap between the score distributions of bads and goods) are the credit-risk summaries of a ranking; they ignore the base rate and say nothing about calibration.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -710,3 +734,4 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Elkan, C. (2001). The foundations of cost-sensitive learning. *Proceedings of the 17th International Joint Conference on Artificial Intelligence (IJCAI)*, 973–978.
 - Saerens, M., Latinne, P., Decaestecker, C. (2002). Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure. *Neural Computation*, 14(1), 21–41. https://doi.org/10.1162/089976602753284446
 - Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 7, "Responsible AI" (Heuristic Benchmark).
+- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (Gini and KS as credit-risk metrics.)

@@ -86,3 +86,19 @@ def robust_scale(train, x):
     train = np.asarray(train, dtype=float)
     q1, med, q3 = np.quantile(train, [0.25, 0.5, 0.75])
     return (np.asarray(x, dtype=float) - med) / (q3 - q1)
+
+
+def best_within_budget(cv_by_k: list[float], ranked_costs: list[float], budget: float) -> tuple[int, float]:
+    """Exercise 7 (Step 9). `cv_by_k[k-1]` is the cross-validated accuracy of the best k columns and `ranked_costs[j]` the
+    running cost of the j-th ranked column. Return (k, accuracy) for the prefix with the highest accuracy whose summed cost
+    is within `budget` (k = 0 if even the first column is too costly). Ties go to the smaller k. The answer changes with the
+    budget: a tight one buys the cheap early columns, a large one stops at the knee, not at 40, because extra noise columns
+    lower accuracy."""
+    best_k, best_acc, spent = 0, float("-inf"), 0.0
+    for k, (acc, cost) in enumerate(zip(cv_by_k, ranked_costs), start=1):
+        spent += cost
+        if spent > budget:
+            break
+        if acc > best_acc + 1e-12:
+            best_k, best_acc = k, acc
+    return (best_k, best_acc) if best_k else (0, float("nan"))

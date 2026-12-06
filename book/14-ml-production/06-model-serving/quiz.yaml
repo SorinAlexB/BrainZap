@@ -36,6 +36,14 @@ quiz:
     choices: ["It saves nothing, but the cloud requires it", "New replicas start instantly, so capacity is cheap to rebuild", "A brief lull should not remove capacity that the next burst needs, because new replicas take time to become ready", "CPU readings are accurate only every five minutes"]
     answer: 2
     why: "Start-up time (image pull, model load, warm-up) makes removing replicas expensive to undo; the window trades some extra replica-hours for fewer bad minutes and fewer scaling actions. Step 9."
+  - q: "A request has age 0.5 years and mileage 150,000 in a dataset where age and mileage move together. Each value is common alone. What does a per-feature range check report?"
+    choices: ["Both features out of range", "Only the mileage out of range", "Nothing; the combination is the problem", "Only the age out of range"]
+    answer: 2
+    why: "Ranges look at one column at a time, and both values sit inside their training ranges. The pair lies far from the diagonal cloud of real cars, which a joint check such as the Mahalanobis distance flags."
+  - q: "Split conformal prediction with 99 calibration scores and alpha = 0.1 uses which score as the interval half-width?"
+    choices: ["The 90th smallest", "The 99th smallest", "The mean of all scores", "The 91st smallest"]
+    answer: 0
+    why: "The rule is the ceil((n + 1)(1 - alpha))-th smallest, here ceil(100 x 0.9) = 90. The extra +1 accounts for the new point, and with exchangeable data this gives coverage of at least 90%."
 cards:
   - front: "Latency vs throughput"
     back: "Latency is the time for one request; throughput is requests completed per second. A system can have high throughput and terrible latency."
@@ -57,3 +65,9 @@ cards:
     back: "desired = ceil(current * observed / target); no change within a 10% tolerance; clipped to min and max; scale-down uses the highest recommendation in a stabilisation window (5 minutes by default)."
   - front: "Why autoscaling lags"
     back: "New replicas need time to start (image pull, model load, warm-up), so capacity arrives after the load that asked for it."
+  - front: "Mahalanobis distance guard"
+    back: "sqrt((x - m)' S^-1 (x - m)) from the training mean m with covariance S; flags new combinations of familiar values that per-feature ranges miss."
+  - front: "Split conformal prediction"
+    back: "Score = |y - prediction| (or 1 - p of the true class) on a calibration set; q = the ceil((n+1)(1-alpha))-th smallest; return prediction +- q (or all classes with score <= q). Coverage >= 1 - alpha if data are exchangeable."
+  - front: "Degraded mode"
+    back: "When the share of out-of-domain requests passes a threshold, serve a simple fallback rule with a warning; above a higher threshold, refuse; go back to the model when the share falls."

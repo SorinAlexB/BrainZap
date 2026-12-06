@@ -19,7 +19,7 @@ This part is about working with real data before any model sees it. You learn pa
 | 5.2 | [Data cleaning](02-data-cleaning/README.md) | Core | ~80 min |
 | 5.3 | [Exploratory data analysis](03-exploratory-data-analysis/README.md) | Core | ~75 min |
 | 5.4 | [Visualization that tells the truth](04-visualization/README.md) | Core | ~60 min |
-| 5.5 | [Feature engineering](05-feature-engineering/README.md) | Core | ~80 min |
+| 5.5 | [Feature engineering](05-feature-engineering/README.md) | Core | ~125 min |
 | 5.6 | [Experiment design and A/B testing](06-experiments-and-ab-testing/README.md) | Core | ~90 min |
 | 5.7 | [File formats and data pipelines](07-file-formats-and-pipelines/README.md) | Deep | ~75 min |
 | 5.8 | [Big data tools: DuckDB and Spark](08-big-data-tools/README.md) | Deep | ~90 min |

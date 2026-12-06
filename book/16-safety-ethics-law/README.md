@@ -13,8 +13,8 @@ This part is about what can go wrong with machine learning and what to do about 
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 16.1 | [Robustness and adversarial examples](01-robustness-and-adversarial-examples/README.md) | Core | ~75 min |
-| 16.2 | [Fairness](02-fairness/README.md) | Core | ~75 min |
+| 16.1 | [Robustness and adversarial examples](01-robustness-and-adversarial-examples/README.md) | Core | ~100 min |
+| 16.2 | [Fairness](02-fairness/README.md) | Core | ~115 min |
 | 16.3 | [Privacy, differential privacy, federated learning](03-privacy-and-federated-learning/README.md) | Deep | ~80 min |
 | 16.4 | [Mechanistic interpretability](04-mechanistic-interpretability/README.md) | Deep | ~80 min |
 | 16.5 | [Alignment](05-alignment/README.md) | Core | ~70 min |

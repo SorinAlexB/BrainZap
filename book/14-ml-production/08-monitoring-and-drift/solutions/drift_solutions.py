@@ -76,3 +76,77 @@ def windowed_rate_of_change(totals: list[float]) -> list[float]:
         out.append(t - prev if t >= prev else t)
         prev = t
     return out
+
+
+# Exercises 7 to 9 (Steps 9 to 12) -----------------------------------------------------
+
+_SCENARIO = {}
+
+
+def _fraud_scenario():
+    """The fraud simulation of Step 10, built once: live data and the flag of the old model."""
+    if not _SCENARIO:
+        from sklearn.ensemble import HistGradientBoostingClassifier
+        from selective_labels import make_transactions
+        rng = np.random.default_rng(0)
+        Xo, yo = make_transactions(20000, rng, pattern_b=False)
+        old = HistGradientBoostingClassifier(max_iter=100, learning_rate=0.1, max_leaf_nodes=8, random_state=0).fit(Xo, yo)
+        X, y = make_transactions(50000, rng, pattern_b=True)
+        s = old.predict_proba(X)[:, 1]
+        _SCENARIO.update(y=y, flagged=s >= np.quantile(s, 0.92))
+    return _SCENARIO["y"], _SCENARIO["flagged"]
+
+
+def recall_estimate_sd(audit_rate: float, repetitions: int = 30) -> float:
+    """Exercise 7. Standard deviation of the inverse-weighted recall estimate over repeated audit draws.
+
+    The estimate is a ratio of two weighted counts. Its spread falls roughly as 1 / sqrt(rate): four times the
+    audit rate halves it, because the unflagged frauds are seen through the audit sample alone.
+    """
+    from selective_labels import audit_sample, ht_recall_precision
+    y, flagged = _fraud_scenario()
+    est = []
+    for seed in range(repetitions):
+        lab, pi = audit_sample(flagged, audit_rate, np.random.default_rng(1000 + seed))
+        est.append(ht_recall_precision(y, flagged, lab, pi)[0])
+    return float(np.std(est))
+
+
+def ess_curve(shifts: list[float], n: int = 3000, seed: int = 0) -> list[float]:
+    """Exercise 8. Effective sample size of classifier-estimated importance weights for N(0,1) -> N(s,1).
+
+    For these Gaussians the true weights are exp(s x - s^2/2), whose second moment grows like exp(s^2), so
+    the effective size falls like n / exp(s^2): about 37% of n at s = 1, 2% at s = 2. Below a tenth of the
+    sample, collect data from the new region, clip the weights or coarsen the question instead of reweighting.
+    """
+    from covariate_reweight import density_ratio_weights, effective_sample_size
+    rng = np.random.default_rng(seed)
+    return [effective_sample_size(density_ratio_weights(rng.normal(0, 1, (n, 1)), rng.normal(s, 1, (n, 1))))
+            for s in shifts]
+
+
+def diagnose(X_ref: np.ndarray, y_ref: np.ndarray, X_new: np.ndarray, y_new: np.ndarray) -> str:
+    """Exercise 9. One of "no action", "reweight", "retrain on new labels", "drop feature" (regression targets).
+
+    Rule: fit a linear model on the reference data. If its error on the new labels is not much worse (< 1.5x),
+    do nothing. If removing one feature lowers the new-label error by more than half, drop it. Otherwise, if
+    the inputs cannot be told apart (domain AUC < 0.6) the rule itself changed: retrain on new labels; if they
+    can, reweight. Limits: with a linear domain classifier a shift only in a variance goes unseen (AUC near 0.5),
+    and a rule change combined with a feature quirk would need both fixes, while the rule returns only one.
+    """
+    from sklearn.linear_model import LinearRegression
+
+    def mse(cols, Xa, ya, Xb, yb):
+        return float(np.mean((yb - LinearRegression().fit(Xa[:, cols], ya).predict(Xb[:, cols])) ** 2))
+
+    all_cols = list(range(X_ref.shape[1]))
+    err_ref, err_new = mse(all_cols, X_ref, y_ref, X_ref, y_ref), mse(all_cols, X_ref, y_ref, X_new, y_new)
+    if err_new < 1.5 * err_ref:
+        return "no action"
+    for j in all_cols:
+        rest = [c for c in all_cols if c != j]
+        if rest and mse(rest, X_ref, y_ref, X_new, y_new) < 0.5 * err_new:
+            return "drop feature"
+    if domain_classifier_auc(X_ref, X_new) < 0.6:
+        return "retrain on new labels"
+    return "reweight"

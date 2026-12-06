@@ -1,6 +1,6 @@
 # 14.9 MLOps pipelines and CI/CD for models
 
-> Track: **Core** · Time: ~100 min · Prerequisites: [14.1 Reproducibility](../01-reproducibility/README.md), [14.2 Data and model versioning](../02-data-and-model-versioning/README.md), [14.8 Monitoring and drift](../08-monitoring-and-drift/README.md), [1.10 Software engineering for ML](../../01-cs-foundations/10-software-engineering-for-ml/README.md)
+> Track: **Core** · Time: ~125 min · Prerequisites: [14.1 Reproducibility](../01-reproducibility/README.md), [14.2 Data and model versioning](../02-data-and-model-versioning/README.md), [14.8 Monitoring and drift](../08-monitoring-and-drift/README.md), [1.10 Software engineering for ML](../../01-cs-foundations/10-software-engineering-for-ml/README.md)
 >
 > You will be able to: express a training workflow as a DAG with content-addressed caching so a change re-runs only what it affects, write the data, behaviour and quality tests an ML change must pass, read a GitHub Actions workflow for model CI, decide when continuous training should fire and how a new model is rolled out safely (shadow, canary, blue-green), score a project on the MLOps hierarchy of needs, and describe infrastructure as code with a plan, an apply and drift detection.
 
@@ -708,6 +708,129 @@ text-based accuracy check on v2: 1.0
 
 The text comparison reports perfect accuracy for v2 while every real client that expects a JSON boolean would break. A model server's first duty is its contract. In CI the same smoke test runs against a staging copy before the switch, and a few lines of workflow YAML can repeat the test suite on several Python versions (`strategy: matrix: python-version: ["3.12", "3.13"]` under a job).
 
+### Step 11: a test suite that tells you what broke
+
+A red CI run that says only "accuracy 0.74 < 0.76" starts an investigation. A run that says "`missing_values` raised an error; every other dataset passed" ends one. [Treveil et al. (2020)](#references), chapter 6, describe test suites built for that: a fixed reference set, one small dataset per oddity, and recent production data. The code is in [`src/ml_test_suite.py`](src/ml_test_suite.py).
+
+**Four words that get mixed up.** The same chapter separates four steps of getting a change to users. **Integration** merges the change into the shared code line and runs the automatic tests. **Delivery** means the build is always in a state that could be released, with an artifact that passed every check. **Deployment** puts a version on the infrastructure. **Release** routes user traffic to it. Deployment is not release: a version can be deployed with no traffic (blue-green's idle side, a shadow, a canary at 0%). **Continuous delivery** keeps every build releasable and leaves the release to a person; **continuous deployment** releases every passing build automatically. Which one fits is a business choice (regulated or risky systems often want a human decision), not a technical one. Two cautions from the same chapter: a canary restricted to one region can hide a failure that only appears in another region (different data, languages or traffic mix), and portable model formats such as PMML, PFA or ONNX ([14.7](../07-edge-deployment/README.md)) support a limited set of model types and can behave slightly differently from the original, so check a converted model against the original on the same inputs.
+
+**Named datasets.** The model is a churn predictor on invented customer records (income, tenure, age, plan). The suite has five cases. `base_case` is a fixed, representative set with a **loose** bound: if it fails, the code or the pipeline is broken, not slightly worse. Three cases isolate one oddity each, in 10% of the rows: a missing income, a unit bug that multiplies income by 100, a plan the model has never seen. `recent_window` is last month's labelled production data. We run the suite on three versions of the pipeline.
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from ml_test_suite import (Case, failing_datasets, latency_check, max_output_change, prediction_churn,
+                           run_suite, single_row_ms)
+
+NUM = ["income", "tenure", "age"]
+
+def customers(n, rng, recent=False):
+    plan = rng.choice(["basic", "plus", "pro"], n, p=[0.5, 0.35, 0.15])
+    income, tenure, age = rng.lognormal(10.5, 0.4, n), rng.exponential(24, n), rng.normal(42, 11, n)
+    z = (-0.2 + 1.4 * (plan == "basic") - 1.4 * (plan == "pro") + (0.05 if recent else -0.05) * (tenure - 24)
+         + 0.75 * (np.log(income) - 10.5) / 0.4 + 0.03 * (age - 42))
+    y = (rng.random(n) < 1 / (1 + np.exp(-z))).astype(int)
+    return pd.DataFrame({"income": income, "tenure": tenure, "age": age, "plan": plan}), y
+
+def churn_pipeline(imputer=True, strict_encoder=False):
+    num = make_pipeline(*([SimpleImputer(strategy="median")] if imputer else []), StandardScaler())
+    enc = OneHotEncoder(handle_unknown="error" if strict_encoder else "ignore")
+    return make_pipeline(ColumnTransformer([("num", num, NUM), ("cat", enc, ["plan"])]), LogisticRegression(max_iter=1000))
+
+def damaged(X, fn):
+    X = X.copy()
+    fn(X, np.random.default_rng(7).random(len(X)) < 0.10)
+    return X
+
+def set_missing(X, rows):
+    v = X[NUM].to_numpy().copy(); v[rows, 0] = np.nan; X[NUM] = v
+def scale_income(X, rows): X.loc[rows, "income"] *= 100
+def new_plan(X, rows): X.loc[rows, "plan"] = "platinum"
+
+suite_rng = np.random.default_rng(0)
+X_tr_c, y_tr_c = customers(4000, suite_rng)
+X_te_c, y_te_c = customers(1000, suite_rng)
+X_rec_c, y_rec_c = customers(600, suite_rng, recent=True)
+cases = [Case("base_case", X_te_c, y_te_c, 0.60),
+         Case("missing_values", damaged(X_te_c, set_missing), y_te_c, 0.70),
+         Case("extreme_values", damaged(X_te_c, scale_income), y_te_c, 0.70),
+         Case("unseen_category", damaged(X_te_c, new_plan), y_te_c, 0.70),
+         Case("recent_window", X_rec_c, y_rec_c, 0.70)]
+
+for name, pipe in [("robust pipeline", churn_pipeline()), ("no imputer", churn_pipeline(imputer=False)),
+                   ("strict encoder", churn_pipeline(strict_encoder=True))]:
+    report = run_suite(pipe.fit(X_tr_c, y_tr_c).predict, cases)
+    print(f"{name:<16}", {r["dataset"]: (r["status"] if r["accuracy"] is None else f"{r['status']} {r['accuracy']}") for r in report})
+    print(f"{'':<16} failing datasets: {failing_datasets(report)}")
+```
+
+Expected output:
+
+```text
+robust pipeline  {'base_case': 'pass 0.762', 'missing_values': 'pass 0.755', 'extreme_values': 'pass 0.742', 'unseen_category': 'pass 0.752', 'recent_window': 'FAIL 0.585'}
+                 failing datasets: ['recent_window']
+no imputer       {'base_case': 'pass 0.762', 'missing_values': 'ERROR', 'extreme_values': 'pass 0.742', 'unseen_category': 'pass 0.752', 'recent_window': 'FAIL 0.585'}
+                 failing datasets: ['missing_values', 'recent_window']
+strict encoder   {'base_case': 'pass 0.762', 'missing_values': 'pass 0.755', 'extreme_values': 'pass 0.742', 'unseen_category': 'ERROR', 'recent_window': 'FAIL 0.585'}
+                 failing datasets: ['unseen_category', 'recent_window']
+```
+
+Read it as a diagnosis. The robust pipeline fails only `recent_window`: last month's data behave differently from the training data (here the sign of the tenure effect flipped), which is a drift problem for [14.8](../08-monitoring-and-drift/README.md), not a bug. The pipeline with no imputer raises an error on `missing_values` while everything else passes: the fix is in preprocessing. The one with a strict encoder raises on `unseen_category`. If `base_case` itself failed, you would look for a broken artifact or a changed feature before anything subtle. Naming the failing dataset and keeping the base case loose are what make the report useful. Give the oddity sets telling names, add a new one every time production teaches you a new failure, and run the suite on a recent production window regularly, not only at release.
+
+**Computational assertions.** Next to the statistical bound, assert the cost: the mean latency of single-row scoring below a limit, and no more than a set share of calls above a higher one (a percentile rule: "at most 5% above 5 ms" says that p95 is at most 5 ms). Timings vary between machines and runs, so give them generous bounds, and treat a failure as a prompt to look rather than proof ([14.6](../06-model-serving/README.md) has percentiles in detail).
+
+```python
+rows = [X_te_c.iloc[[i]] for i in range(200)]
+r = latency_check(churn_pipeline().fit(X_tr_c, y_tr_c).predict, rows, mean_bound_ms=20.0, tail_bound_ms=50.0, max_tail_share=0.05)
+print(f"share of calls above 50 ms {r['tail_share']:.1%}, within bounds: {r['ok']}")   # r also holds mean_ms and p95_ms
+```
+
+Expected output (the measured `mean_ms` and `p95_ms` in `r` vary from run to run; `within bounds` should stay True on an ordinary machine):
+
+```text
+share of calls above 50 ms 0.0%, within bounds: True
+```
+
+**Stability tests.** Two properties are cheap to test and often missed. First, a **perturbation test**: add a tiny relative noise to each numeric input and bound the largest change of the output. A decision tree jumps by 1.0 at a split, a linear model changes by an amount bounded by its coefficients. Second, **prediction churn**: retrain on two bootstrap resamples of the same training data and count the share of test rows whose predicted class flips ([Fard et al. 2016](#references) call this prediction churn and study how to reduce it). Accuracy can be identical while a fifth of individual decisions change, which matters if a customer is told no today and yes tomorrow, or if the model feeds a downstream system tuned to the old answers. The cost side matters too: a forest scores one row more slowly than a tree.
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
+from sklearn.tree import DecisionTreeClassifier
+
+Xs, ys = make_classification(4000, n_features=20, n_informative=6, n_redundant=4, flip_y=0.08, class_sep=0.9, random_state=0)
+Xs_tr, ys_tr, Xs_te, ys_te = Xs[:2500], ys[:2500], Xs[2500:], ys[2500:]
+makers = {"decision tree": lambda: DecisionTreeClassifier(random_state=0),
+          "random forest": lambda: RandomForestClassifier(60, random_state=0),
+          "gradient boosting": lambda: GradientBoostingClassifier(random_state=0),
+          "logistic regression": lambda: LogisticRegression(max_iter=1000)}
+print("model                accuracy  churn  largest output change at 0.1% noise   time per row")
+churn_by_model = {}
+for name, make in makers.items():
+    fitted = make().fit(Xs_tr, ys_tr)
+    churn_by_model[name] = prediction_churn(make, Xs_tr, ys_tr, Xs_te, n_pairs=6)
+    slow = single_row_ms(fitted, Xs_te) >= 1
+    print(f"{name:<20} {fitted.score(Xs_te, ys_te):8.3f}  {churn_by_model[name]:5.3f}  "
+          f"{max_output_change(fitted.predict_proba, Xs_te, 0.001):>34.4f}   {'over 1 ms' if slow else 'under 1 ms':>10}")
+```
+
+Expected output (the last column depends on the machine; the forest is the slow one on an ordinary laptop):
+
+```text
+model                accuracy  churn  largest output change at 0.1% noise   time per row
+decision tree           0.799  0.229                              1.0000   under 1 ms
+random forest           0.856  0.052                              0.0500    over 1 ms
+gradient boosting       0.843  0.065                              0.2622   under 1 ms
+logistic regression     0.799  0.036                              0.0014   under 1 ms
+```
+
+The single decision tree changes a fifth of its decisions between two training samples and flips a probability from 0 to 1 under a 0.1% perturbation; the logistic regression changes under 4% and moves its probability by under 0.002. The forest and boosting sit between, and the forest is the only one that needs over a millisecond to score one row here. A CI rule can enforce both: "churn against the production model's predictions on the golden set at most 5%" and "largest change under 0.1% noise at most 0.05", chosen from what the business can tolerate. Neither test says the model is wrong. Together they say how much a release will move the decisions people already see.
+
 ## Use it
 
 Everything above exists in mature tools; the ideas are the same.
@@ -723,6 +846,8 @@ Everything above exists in mature tools; the ideas are the same.
 | `plan`, `apply`, drift | Terraform (`terraform plan`, `terraform apply`), Pulumi (`pulumi up`), AWS CloudFormation change sets; Kubernetes manifests applied declaratively |
 | `Router.switch`, `rollback` | load-balancer or DNS target switching, Kubernetes services pointing at one of two deployments, cloud "deployment slots" |
 | `contract_errors` | JSON Schema or OpenAPI validation in tests, `jsonschema`, Pydantic models |
+| `run_suite` with named `Case`s | pytest parametrised over named datasets, Great Expectations suites, ML-specific test libraries such as Deepchecks |
+| `prediction_churn`, `max_output_change` | custom CI checks comparing a candidate with the production model on a golden set |
 
 None of these is installed in this book's environment, so the code above is the executable version of the idea; check each tool's documentation for its exact configuration. Within the standard tools, the closest drop-in for the cache is `joblib.Memory`, which also hashes arguments and stores results on disk; `pytest` is the runner for every test in this chapter (see the `tests/` folder).
 
@@ -736,6 +861,8 @@ None of these is installed in this book's environment, so the code above is the 
 - **Clicking infrastructure into existence.** A console change leaves no review, no history and no way to rebuild; describe it as code, and treat a plan that shows unexpected drift as a finding, not noise.
 - **Switching to green without testing green.** Blue-green only gives instant rollback if the idle environment was exercised (smoke and contract tests) before traffic moved, and if the database or other shared state is compatible with both versions.
 - **A contract that nobody tests.** A response that returns `"false"` instead of `false` passes any check that compares text. Validate the schema as well as the values.
+- **A suite that only says "failed".** One accuracy number on one test set gives no clue where to look. Keep a loose base case plus one named dataset per oddity, and let an exception count as a failure of that dataset, not a crash of the run.
+- **Judging a retrain by accuracy alone.** Two models with the same accuracy can disagree on a fifth of the individual decisions. Measure churn against the production model before release.
 - **A workflow nobody runs locally.** If the only way to run a check is to push and wait, people stop fixing failures properly. Make `run_pipeline.py` and `gate.py` work on a laptop with the same command as in CI.
 
 ## Summary
@@ -749,6 +876,8 @@ None of these is installed in this book's environment, so the code above is the 
 - MLOps is DevOps practice applied to data and models too; the hierarchy of needs (DevOps foundation, automated data flow, platform automation, MLOps) says a higher level cannot work without the ones below it.
 - Infrastructure as code declares the desired state; `plan` shows the ordered changes, `apply` is idempotent, and manual changes show up as drift. Models are referenced by content digest, not committed.
 - Blue-green keeps two full environments and switches atomically, with one-step rollback; a contract (schema) test and an end-to-end smoke test decide whether to switch.
+- A test suite is a set of named datasets (a loose base case, one per oddity, a recent production window), so a failure names its cause; add latency assertions with generous bounds, a perturbation test and a prediction-churn check.
+- Integration, delivery, deployment and release are different steps; continuous delivery versus continuous deployment is a business choice, and a canary in one region says little about another.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -765,4 +894,5 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - HashiCorp. Terraform documentation: the `plan` and `apply` workflow. https://developer.hashicorp.com/terraform
 - JSON Schema specification and the `jsonschema` library documentation. https://json-schema.org, https://python-jsonschema.readthedocs.io
 - Gift, N. and Deza, A. (2021). *Practical MLOps*. O'Reilly. Chapter 1 (DevOps, the hierarchy of needs, Kaizen), Chapter 4 (infrastructure as code, controlled rollout, testing a deployment), Chapter 5 (KaizenML).
-- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (the model lifecycle and monitoring)
+- Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (the model lifecycle and monitoring; the test suite, the delivery and deployment terms and the portable-format cautions of Step 11)
+- Fard, M. M., Cormier, Q., Canini, K. and Gupta, M. (2016). Launch and iterate: reducing prediction churn. *NeurIPS 2016*.
