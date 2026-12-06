@@ -1,5 +1,5 @@
 # Checkpoint for Part 14. Take it from memory after the part. `answer` is the 0-based index.
-# Whole part: 14 or more right of 17. Fast track (Deep chapters skipped): 10 or more right of the 12 questions
+# Whole part: 16 or more right of 19. Fast track (Deep chapters skipped): 11 or more right of the 13 questions
 # not marked (Deep track). Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?"
@@ -70,3 +70,11 @@ quiz:
     choices: ["A longer hash function such as SHA-512", "Sorting the entries by time", "Nothing can detect it", "An anchored head hash kept elsewhere"]
     answer: 3
     why: "A prefix of a valid chain is a valid chain. Only an external record of the expected head, kept where the log's writers cannot edit it, shows that something is missing. 14.10."
+  - q: "A command-line tool prints 'error: model file not found' to stdout and then ends normally. A CI step runs it with &&, followed by a deploy step. What goes wrong?"
+    choices: ["Nothing: the deploy step reads the message", "The tool exits 0, so the deploy runs although the tool failed", "The shell kills the tool", "The message appears twice"]
+    answer: 1
+    why: "Shells and CI decide success from the exit code alone, so a failing tool must return non-zero (1 for a failed run, 2 for a usage error) and print its message to stderr. 14.11."
+  - q: "(Deep track) A RUN step downloads a 500 MB archive and the next RUN step deletes it. What does the image look like?"
+    choices: ["Small, because the file is gone", "Larger by 500 MB: the earlier layer still contains the file", "Larger by 1000 MB", "The build fails at the delete"]
+    answer: 1
+    why: "Layers only add. The file is hidden in the running container but still shipped, which is also why a secret deleted in a later step is still in the image. Do both in one RUN or use a multi-stage build. 14.12."

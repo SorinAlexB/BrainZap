@@ -102,3 +102,20 @@ class RangeGuard:
         X = np.atleast_2d(np.asarray(X, dtype=float))
         out = (X < self.low_) | (X > self.high_)
         return [np.flatnonzero(r).tolist() for r in out]
+
+
+# Exercise 6 -----------------------------------------------------------------
+
+def stabilized_counts(recommendations: list[int], window: int, start: int) -> list[int]:
+    """Exercise 6. Replica count applied at each minute under a scale-down stabilisation window.
+
+    Scaling up follows the recommendation at once. Scaling down goes only to the highest
+    recommendation among the last `window` + 1 minutes (including this one), and never
+    above the current count. Written answer: with window = 0 the count equals the
+    recommendation every minute, so a brief lull removes capacity the next burst needs."""
+    out, current = [], start
+    for i, rec in enumerate(recommendations):
+        recent = recommendations[max(0, i - window):i + 1]
+        current = rec if rec >= current else min(max(recent), current)
+        out.append(current)
+    return out

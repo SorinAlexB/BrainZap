@@ -57,6 +57,14 @@ quiz:
     choices: ["27 configurations at b, then 9 at 3b, then 3 at 9b, then 1 at 27b: every round costs the same, 27b", "27 configurations at b, then 24 at 2b, then 21 at 3b: the cost grows each round", "27 configurations at b, then 9 at b, then 3 at b: the budget never changes", "27 configurations at 27b, because every candidate must see the full data once"]
     answer: 0
     why: "Each round keeps the best third and triples the budget, so the product of survivors and budget stays at 27b. Four rounds cost about four full-budget fits (when 27b is the full data), yet 27 configurations are explored."
+  - q: "AutoML is often described as CASH. What do the letters stand for, and what is searched?"
+    choices: ["Cross-validated accuracy and score history: only the folds are searched", "Combined algorithm selection and hyperparameter optimisation: the model family and its settings are searched together", "Cost-aware sequential halving: only the training budget is searched", "Calibration and scaling heuristics: only the preprocessing is searched"]
+    answer: 1
+    why: "CASH adds one discrete choice, which algorithm, on top of the hyperparameter search of this chapter, and each candidate is scored by cross-validation. Step 12."
+  - q: "A cost-frugal AutoML search starts every family at its cheapest configuration. Why?"
+    choices: ["Cheap models are always the most accurate", "Cross-validation cannot score expensive models", "The cheapest configuration is guaranteed to be optimal", "Costly configurations are then tried only for families that have shown they are worth it, so the budget buys more looks at the good families"]
+    answer: 3
+    why: "The cheap start gives every family a first score at little cost; later trials go where the gain per unit cost is highest. A family that looks poor after one cheap trial should still get a few more before it is dropped. Step 12."
 cards:
   - front: "k-fold cross-validation"
     back: "Split the rows into k folds; train on k-1, score the held-out fold; repeat k times so every row is scored once; average."
@@ -76,3 +84,7 @@ cards:
     back: "Permute y, rerun the whole search and record the best score; repeat. The real best score must sit far above this null (vast search effect)."
   - front: "Bias and variance of CV estimators of test error"
     back: "Validation split: biased upward (trains on half) and very variable. k-fold: small upward bias, lower variance. LOOCV: least bias, but its n fits are highly correlated, so its variance is not smaller than 10-fold's."
+  - front: "CASH"
+    back: "Combined algorithm selection and hyperparameter optimisation: choose the model family and its settings to minimise cross-validated error (Thornton et al. 2013)."
+  - front: "Cost-frugal AutoML search (the FLAML idea)"
+    back: "Start each family at its cheapest configuration and spend trials where the recent gain per unit cost is highest, so expensive models are tried only when they pay."

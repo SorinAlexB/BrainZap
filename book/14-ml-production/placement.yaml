@@ -1,7 +1,7 @@
 # Placement check for Part 14. Take it before reading the part. `answer` is the 0-based index.
-# 8 or more right (of 10): skim the gaps and take checkpoint.yaml. Fewer: read the part.
-# Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 8
-# and treat 7 or more right as a pass.
+# 10 or more right (of 12): skim the gaps and take checkpoint.yaml. Fewer: read the part.
+# Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 9
+# and treat 8 or more right as a pass.
 quiz:
   - q: "You build a model, then call torch.manual_seed(0), then train. Rerunning the script gives different final weights each time. What is the likely cause?"
     choices: ["PyTorch ignores seeds on the CPU", "SGD is inherently nondeterministic", "The initial weights were drawn before seeding", "The seed must be 42 to work"]
@@ -43,3 +43,11 @@ quiz:
     choices: ["3", "15", "7", "32"]
     answer: 2
     why: "24 significant bits give about 7.2 decimal digits, which is why float order and rounding matter in 14.1 and 14.4. Prerequisite: 1.7."
+  - q: "A script builds a new StandardScaler, fits it on the one row it is about to predict, and then calls the model. What do all predictions turn out to be?"
+    choices: ["Correct", "The model's intercept, whatever the input", "Random", "An error is raised"]
+    answer: 1
+    why: "One row has no spread, so every scaled input is 0 and the model returns its intercept. Save the fitted scaler with the model as one pipeline. 14.11."
+  - q: "(Deep track) Why is a secret that was copied into one image layer and deleted in the next still a leak?"
+    choices: ["Deleting needs administrator rights", "Layers only add, so the earlier layer still contains it", "Registries ignore deletes", "The delete runs only at start-up"]
+    answer: 1
+    why: "The layer that wrote the file is part of the image and can be unpacked; supply secrets at run time instead. 14.12."

@@ -62,3 +62,17 @@ def domain_classifier_auc(ref: np.ndarray, new: np.ndarray, seed: int = 0, model
     clf = LogisticRegression() if model is None else model
     p = cross_val_predict(clf, X[order], y[order], cv=5, method="predict_proba")[:, 1]
     return float(roc_auc_score(y[order], p))
+
+
+# Exercise 6 -----------------------------------------------------------------
+
+def windowed_rate_of_change(totals: list[float]) -> list[float]:
+    """Exercise 6. Per-window increases of a running total: [t1 - t0, t2 - t1, ...].
+
+    The first window's increase is its own value (the total starts at 0). A total that
+    goes down is a counter reset (a restart), so the increase is taken as the new value."""
+    out, prev = [], 0.0
+    for t in totals:
+        out.append(t - prev if t >= prev else t)
+        prev = t
+    return out

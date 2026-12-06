@@ -1,8 +1,8 @@
 # 14.8 Monitoring and drift
 
-> Track: **Core** · Time: ~75 min · Prerequisites: [3.1 Probability basics](../../03-probability-and-statistics/01-probability-basics/README.md), [3.11 Hypothesis testing](../../03-probability-and-statistics/11-hypothesis-testing/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md), [14.6 Model serving](../06-model-serving/README.md)
+> Track: **Core** · Time: ~90 min · Prerequisites: [3.1 Probability basics](../../03-probability-and-statistics/01-probability-basics/README.md), [3.11 Hypothesis testing](../../03-probability-and-statistics/11-hypothesis-testing/README.md), [3.14 Information theory](../../03-probability-and-statistics/14-information-theory/README.md), [14.6 Model serving](../06-model-serving/README.md)
 >
-> You will be able to: tell label shift, covariate shift and concept drift apart, compute the Population Stability Index, the two-sample Kolmogorov-Smirnov test and KL and Jensen-Shannon divergence from scratch, check them against SciPy, and explain why a drift alarm is not the same thing as a model failure.
+> You will be able to: tell label shift, covariate shift and concept drift apart, compute the Population Stability Index, the two-sample Kolmogorov-Smirnov test and KL and Jensen-Shannon divergence from scratch, check them against SciPy, explain why a drift alarm is not the same thing as a model failure, and build counters, gauges, histograms and alert rules (threshold for N windows, rate of change) for the operational signals that drift statistics do not cover.
 
 **Origin.** The Population Stability Index comes from credit scoring, where banks compare the score distribution of today's applicants with the one the scorecard was built on; it is described in scorecard textbooks such as Siddiqi's *Credit Risk Scorecards* ([Siddiqi 2006](#references)). The Kolmogorov-Smirnov test combines Kolmogorov's 1933 result on the distribution of the largest gap between an empirical and a true CDF with Smirnov's extension to two samples ([Kolmogorov 1933](#references), [Smirnov 1939](#references)). KL divergence is from Kullback and Leibler (1951) and the symmetric Jensen-Shannon variant from Lin (1991). The vocabulary for "what changed" (covariate shift, label shift, concept drift) is surveyed by Gama et al. (2014).
 
@@ -93,6 +93,10 @@ JS(p, q) = ½ · KL(p ‖ m) + ½ · KL(q ‖ m)
 ```
 
 It is symmetric, always finite and at most ln 2 ≈ 0.693 nats.
+
+### Operational metrics and alert rules
+
+Drift statistics need a reference sample and a window of live data. A great deal of monitoring is simpler and cheaper: counting things inside a running system. Three kinds of metric cover nearly all of it. A **counter** only goes up (rows read, requests served, nulls seen); you report its increase per window, because the running total says nothing about now. A **gauge** is a level that goes up and down (queue length, the size of an output table, memory in use). A **histogram** (or timer) puts durations into buckets, so a service reports a latency distribution without storing every request; a percentile is then estimated from the buckets, with an error of at most one bucket width ([14.6](../06-model-serving/README.md) computes exact percentiles from raw values; [15.1](../../15-system-design/01-reliability-scalability-maintainability/README.md) discusses why monitoring systems use buckets). An **alert rule** turns a series of window values into an event: *threshold held for N consecutive windows* ignores a single noisy window, and *rate of change* (the value moved by more than a fraction since the last window) catches a level shift without anyone having to know in advance what the right level is.
 
 ## Build it
 
@@ -313,6 +317,104 @@ shift 0.5  KS D  threshold 0.1: caught 100%, mean delay 0.0 windows, alarms befo
 
 The two thresholds are not comparable: D = 0.1 sits above the noise level for 500-row windows (the 5 percent critical value is about 1.36 · √(2/500) ≈ 0.086), while PSI = 0.1 corresponds to a shift of roughly 0.3 standard deviations. For the 0.2 shift PSI misses about half the runs inside the 15 windows after the change; for the 0.5 shift both fire immediately. The point is not that KS beats PSI but that a threshold is a decision about the smallest shift you care about, and it must be checked against no-drift windows (here, zero alarms before the change) before it goes live.
 
+### Step 8: operational metrics and alerts
+
+`MetricsRegistry` in `src/ops_metrics.py` keeps named counters, gauges and histograms, closes a **window** (a snapshot of every metric, with counters reported as increases) and stores the history. First the three metric types, with the same 20,000 request durations sent to a histogram and measured exactly:
+
+```python
+import numpy as np
+from ops_metrics import Counter, Histogram, MetricsRegistry, ThresholdRule, ChangeRule, evaluate_rules
+
+c = Counter()
+c.inc(3)
+c.inc(2)
+try:
+    c.inc(-1)
+except ValueError as e:
+    print("counter total", c.value, "| decrement refused:", e)
+
+rng = np.random.default_rng(0)
+durations = rng.lognormal(mean=-3.5, sigma=0.7, size=20_000)           # seconds; median about 30 ms
+edges = [0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.25, 0.5, 1.0]
+h = Histogram(edges)
+for d in durations:
+    h.observe(d)
+print("percentile  exact (ms)  from buckets (ms)")
+for pct in (50, 95, 99):
+    print(f"p{pct:<9d} {1000 * np.percentile(durations, pct):10.1f}  {1000 * h.percentile(pct):17.1f}")
+```
+
+```text
+counter total 5.0 | decrement refused: a counter cannot decrease
+percentile  exact (ms)  from buckets (ms)
+p50              30.1               30.1
+p95              94.7               96.6
+p99             152.2              156.3
+```
+
+The bucket estimate lands inside the right bucket, so it is within one bucket width of the exact value, and the finer the buckets near the percentile you care about, the better. Now two worked cases. The first is a batch job that processes 1,000 rows a window and counts the nulls in two columns. From window 7 a broken upstream join leaves about 20% of `age` empty. A derived metric turns the two counters into a null rate, and the rule fires when the rate is above 5% for two windows in a row (a single bad window does not page anyone):
+
+```python
+rng = np.random.default_rng(0)
+reg = MetricsRegistry()
+reg.derive("null_rate.age", lambda w: w["nulls.age"] / w["rows"])
+reg.derive("null_rate.city", lambda w: w["nulls.city"] / w["rows"])
+for window in range(12):
+    rows = 1000
+    reg.counter("rows").inc(rows)
+    reg.counter("nulls.age").inc(rng.binomial(rows, 0.01 if window < 7 else 0.20))
+    reg.counter("nulls.city").inc(rng.binomial(rows, 0.02))
+    reg.close_window()
+
+print("window  age null rate  city null rate")
+for i, w in enumerate(reg.history):
+    print(f"{i:6d}  {w['null_rate.age']:13.3f}  {w['null_rate.city']:14.3f}")
+rules = [ThresholdRule("age nulls above 5% for 2 windows", "null_rate.age", 0.05, "above", 2),
+         ThresholdRule("city nulls above 5% for 2 windows", "null_rate.city", 0.05, "above", 2)]
+print(evaluate_rules(reg.history, rules))
+```
+
+```text
+window  age null rate  city null rate
+     0          0.011           0.017
+     1          0.005           0.011
+     2          0.013           0.026
+     3          0.011           0.023
+     4          0.010           0.027
+     5          0.013           0.009
+     6          0.013           0.012
+     7          0.192           0.025
+     8          0.214           0.019
+     9          0.198           0.022
+    10          0.190           0.030
+    11          0.185           0.015
+[(8, 'age nulls above 5% for 2 windows', 'firing')]
+```
+
+The rule fires in window 8, one window after the fault began, because it waits for two bad windows; a threshold of one window would fire in window 7 and also page on every random blip. The `city` rule never fires. The second case: a nightly job writes an output table of about 2.8 GB. After a code change in run 9 it silently writes only about 100 MB (a filter now drops almost every row). The job does not crash, and CPU and memory look normal, so resource alerts stay quiet. A rule on the table size, written as a rate of change, needs no knowledge of the "right" size:
+
+```python
+rng = np.random.default_rng(1)
+reg = MetricsRegistry()
+for run in range(14):
+    reg.gauge("cpu_percent").set(rng.normal(55, 4))
+    reg.gauge("memory_gb").set(rng.normal(11.5, 0.4))
+    reg.gauge("output_gb").set(rng.normal(2.8, 0.1) if run < 9 else rng.normal(0.10, 0.01))
+    reg.close_window()
+rules = [ThresholdRule("cpu above 90%", "cpu_percent", 90),
+         ThresholdRule("memory above 24 GB", "memory_gb", 24),
+         ChangeRule("output size fell by more than 50%", "output_gb", 0.5, "drop")]
+print([round(w["output_gb"], 2) for w in reg.history])
+print(evaluate_rules(reg.history, rules))
+```
+
+```text
+[2.83, 2.84, 2.84, 2.85, 2.75, 2.77, 2.8, 2.9, 2.78, 0.1, 0.1, 0.11, 0.1, 0.09]
+[(9, 'output size fell by more than 50%', 'firing'), (10, 'output size fell by more than 50%', 'resolved')]
+```
+
+Only the change rule fires, in run 9, and it resolves in the next window because the new level is the new normal: a rate-of-change alert reports the moment of the shift, so it should open a ticket that someone has to close, not stay red. A static floor ("below 1 GB for one window") would also have caught it and stays firing, but only because someone chose 1 GB; the change rule needs no such choice and works for a table that is expected to grow. Combining both is common.
+
 ## Use it
 
 SciPy has all of these. Compare ours against `scipy.stats.ks_2samp`, `scipy.stats.entropy` (KL) and `scipy.spatial.distance.jensenshannon` (which returns the square root of the divergence, hence the square below).
@@ -407,6 +509,9 @@ The single-column tests and the linear detector are blind to the flip (AUC about
 - **Using a fixed PSI threshold at any sample size.** The noise floor is about (B − 1)(1/n + 1/m). Calibrate on no-drift windows of your real window size.
 - **Reporting p-values from huge samples as importance.** With 5,000 rows a 0.05 standard-deviation shift is "significant". Alert on an effect size (D, PSI) with a threshold you chose on purpose.
 - **Testing many features at 5 percent each.** Twenty features give about a 64 percent chance of a false alarm per window. Correct the level or alert on the fraction of features drifting.
+- **Alerting on a running total.** A counter that only grows is always above any threshold eventually; alert on its increase per window (or a rate), and on a ratio such as nulls per row.
+- **Watching only CPU and memory.** A job can write an empty table, return a constant or skip a column and use exactly the usual resources. Add counters for rows and nulls and a gauge for output size, with a rate-of-change rule.
+- **One window per alert.** A rule that fires on a single noisy window pages people for nothing; require the condition for a few consecutive windows, and check the rule on no-fault history first.
 - **Re-fitting the bin edges on the new data.** PSI bins must come from the reference, or the new data always looks like a uniform histogram.
 
 ## Summary
@@ -416,6 +521,7 @@ The single-column tests and the linear detector are blind to the flip (AUC about
 - The KS statistic is the largest gap between two empirical CDFs; its p-value comes from the Kolmogorov distribution. It is significant for tiny shifts when n is large.
 - KL is asymmetric and infinite on empty bins; Jensen-Shannon is symmetric, finite and at most ln 2.
 - Drift is not damage: check outcome metrics before acting, and correct for testing many features.
+- Operational monitoring uses counters (report increases per window), gauges (levels) and histograms (percentiles estimated from buckets, error up to one bucket width); alert on a condition held for N windows, or on a rate of change that needs no preset level. Resource metrics miss silent data faults.
 - Choose thresholds from no-drift windows of the real window size, and measure detection delay.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -432,4 +538,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Lipton, Z. C., Wang, Y.-X. and Smola, A. (2018). Detecting and correcting for label shift with black box predictors. *ICML 2018*. arXiv:1802.03916.
 - Rabanser, S., Günnemann, S. and Lipton, Z. C. (2019). Failing loudly: an empirical study of methods for detecting dataset shift. *NeurIPS 2019*. arXiv:1810.11953.
 - Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (monitoring and drift chapter)
+- Gift, N. and Deza, A. (2021). *Practical MLOps*. O'Reilly. Chapter 6, "Monitoring and Logging" (counter, timer and value metrics; alerts on null counts and on the size of an output table).
+- Prometheus documentation. Metric types: counter, gauge, histogram, summary. https://prometheus.io/docs/concepts/metric_types/
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. (monitoring and observability)

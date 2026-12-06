@@ -1,8 +1,8 @@
 # 14.6 Model serving
 
-> Track: **Core** · Time: ~75 min · Prerequisites: [14.2 Data and model versioning](../02-data-and-model-versioning/README.md), [6.1 What is learning](../../06-classical-ml/01-what-is-learning/README.md), [3.5 Common distributions](../../03-probability-and-statistics/05-common-distributions/README.md) (the Poisson and exponential distributions)
+> Track: **Core** · Time: ~90 min · Prerequisites: [14.2 Data and model versioning](../02-data-and-model-versioning/README.md), [6.1 What is learning](../../06-classical-ml/01-what-is-learning/README.md), [3.5 Common distributions](../../03-probability-and-statistics/05-common-distributions/README.md) (the Poisson and exponential distributions)
 >
-> You will be able to: choose between batch and online serving, put a trained model behind a validated JSON HTTP endpoint, measure latency as percentiles instead of averages, explain why the tail dominates at scale, and use dynamic batching and queueing arithmetic to trade latency for throughput.
+> You will be able to: choose between batch and online serving, put a trained model behind a validated JSON HTTP endpoint, measure latency as percentiles instead of averages, explain why the tail dominates at scale, use dynamic batching and queueing arithmetic to trade latency for throughput, and apply the autoscaler rule (desired = ceil(current x observed / target), tolerance, bounds, stabilisation window) to a simulated day of traffic.
 
 **Origin.** General-purpose serving systems for ML models became common in the late 2010s, for example TensorFlow Serving ([Olston et al. 2017](#references)) and Clipper ([Crankshaw et al. 2017](#references)), which introduced adaptive batching under a latency objective. The case that tail latency, not average latency, governs large services was made by [Dean and Barroso (2013)](#references). The queueing results used here are classical: Little's law ([Little 1961](#references)) and the M/M/1 queue ([Kleinrock 1975](#references)).
 
@@ -75,6 +75,14 @@ throughput(n) = n / (a + b·n)  →  1/b as n grows
 ```
 
 With a = 2 ms and b = 0.1 ms, single requests give at most 476 requests/s, while batches of 32 give about 6,150. **Dynamic batching** forms batches from requests that arrive close together: send a batch when it has `max_batch_size` requests or when its oldest request has waited `max_wait`, whichever comes first.
+
+**Autoscaling.** A fixed number of replicas is either too many at night or too few at the peak. An **autoscaler** changes the replica count from a measured signal. Kubernetes' Horizontal Pod Autoscaler (HPA) computes, every sync period (15 seconds by default), a desired count from the current count and one metric:
+
+```text
+desired = ceil( current · observed / target )
+```
+
+If the replicas are at 90% utilisation and the target is 60%, the count is multiplied by 1.5. Four details keep it from thrashing ([Kubernetes documentation](#references)). A **tolerance** of 10% by default: if observed/target is within 10% of 1, nothing happens. A **minimum and maximum** replica count bound the result. Scaling up acts at once, but scaling down uses a **stabilisation window** (five minutes by default): the autoscaler remembers the recommendations of the window and scales down only to the highest of them, so a brief lull does not remove capacity that the next burst needs. And a new replica takes time to start (image pull, model load, warm-up), which is why a rule that reacts only after load arrives is always late and a model that loads slowly needs more headroom. Utilisation is usually CPU; for a model server a queue length or request latency is often a better signal, because a server can be saturated while its CPU number looks fine.
 
 ## Build it
 
@@ -304,6 +312,73 @@ requests: 256 | batches > 1 row: True
 
 The exact batch sizes depend on thread timing and vary between runs. On a GPU, identical predictions are not guaranteed: a batched matrix multiply can add in a different order than a single-row one and change the last bits (chapter [14.1](../01-reproducibility/README.md)).
 
+### Step 9: autoscaling a day of traffic
+
+The HPA rule is one line plus its guards. The function `hpa_desired` implements it; check it on cases you can do by hand:
+
+```python
+from autoscale_sim import hpa_desired
+
+cases = [
+    ("90% busy, target 60%", dict(current=4, observed=0.90, target=0.6)),     # 4 * 1.5 = 6
+    ("64% busy: inside the 10% band", dict(current=4, observed=0.64, target=0.6)),
+    ("30% busy: halve", dict(current=4, observed=0.30, target=0.6)),
+    ("far too busy, capped at max 10", dict(current=4, observed=3.0, target=0.6, max_replicas=10)),
+    ("idle, held at min 2", dict(current=4, observed=0.01, target=0.6, min_replicas=2)),
+]
+for label, kw in cases:
+    print(f"{label:34s} -> {hpa_desired(**kw)} replicas")
+```
+
+```text
+90% busy, target 60%               -> 6 replicas
+64% busy: inside the 10% band      -> 4 replicas
+30% busy: halve                    -> 2 replicas
+far too busy, capped at max 10     -> 10 replicas
+idle, held at min 2                -> 2 replicas
+```
+
+Now a simulated day. `day_of_traffic` gives the requests per second seen in each of 1,440 minutes (Poisson arrivals): 150/s at night, a ramp up to 600/s in the morning, a 20-minute spike of +900/s at 14:00, and from 16:00 a bursty hour that is +500/s for 4 minutes of every 10. Each replica handles 200 requests/s, and the load is split evenly over the ready replicas, so each is an M/M/1 queue with mean time 1/(200 − load). A minute counts as bad when that mean exceeds 25 ms, which happens when utilisation passes 80%. New replicas take 2 minutes to become ready but are paid for from the minute they are requested. We compare fixed counts with the HPA rule (target 60% utilisation, 2 to 30 replicas), without and with a 10-minute scale-down stabilisation window:
+
+```python
+from autoscale_sim import day_of_traffic, simulate
+
+rates = day_of_traffic(seed=0)
+print(f"mean {rates.mean():.0f} req/s, peak minute {rates.max():.0f} req/s")
+runs = [
+    simulate(rates, name="fixed at 8 replicas", policy="fixed", fixed=8),
+    simulate(rates, name="fixed at 13 replicas", policy="fixed", fixed=13),
+    simulate(rates, name="HPA, no stabilisation", policy="hpa", stabilization=0),
+    simulate(rates, name="HPA, 10-minute window", policy="hpa", stabilization=10),
+]
+print(f"{'policy':24s} {'replica-hours':>13s} {'minutes over target':>20s} {'scaling actions':>16s}")
+for r in runs:
+    print(f"{r.name:24s} {r.replica_hours:13.1f} {100 * r.bad_share:19.1f}% {r.actions:16d}")
+```
+
+```text
+mean 385 req/s, peak minute 1506 req/s
+policy                   replica-hours  minutes over target  scaling actions
+fixed at 8 replicas              192.0                 1.4%                0
+fixed at 13 replicas             312.0                 0.0%                0
+HPA, no stabilisation             87.5                 2.7%               44
+HPA, 10-minute window             97.1                 0.4%               11
+```
+
+Fixed-8 handles the plateau but is overwhelmed by the spike; fixed-13 is safe and costs three times what the autoscaler does. The HPA without a window follows the load for about a quarter of the cost of fixed-13, but pays for its lag: replicas requested at the start of a spike are not ready for 2 minutes, so the spike and each burst cost bad minutes. Look at what it does during the bursty hour (requested replicas per minute, 16:00 to 16:29):
+
+```python
+for r in runs[2:]:
+    print(f"{r.name:24s}", r.trace[960:990])
+```
+
+```text
+HPA, no stabilisation    [10, 10, 10, 10, 5, 5, 5, 5, 5, 5, 10, 10, 10, 10, 5, 5, 5, 5, 5, 5, 10, 10, 10, 10, 5, 5, 5, 5, 5, 5]
+HPA, 10-minute window    [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+```
+
+Without a window the count swings between 5 and 10 and back with every burst, and each swing up starts a 2-minute wait for ready replicas. With a 10-minute window the scale-down is held at the recent maximum, so the second and later bursts find the capacity already there: fewer scaling actions, far fewer minutes over the target, and about 10% more replica-hours. A longer window buys more safety at more cost; the right length depends on how fast load returns and how long a replica takes to start. All numbers come from a toy model (M/M/1 queues, even load split, a made-up traffic day) and show the mechanisms, not what your service would do.
+
 ## Use it
 
 NumPy's percentile is what you would use in practice; our version matches its default method.
@@ -346,7 +421,27 @@ def predict(req: PredictRequest):
             "model_version": metadata["version"]}
 ```
 
-Dedicated model servers (NVIDIA Triton Inference Server, TorchServe, TensorFlow Serving, and LLM servers such as vLLM, as of 2026) provide dynamic batching as configuration: in Triton, for example, a `dynamic_batching` block with preferred batch sizes and a maximum queue delay. LLM servers go further with **continuous batching**, admitting new sequences into a running batch at every generated token (chapter [12.18](../../12-llms/18-inference-optimization/README.md)). Whatever you deploy, package it in a container with pinned versions ([14.1](../01-reproducibility/README.md); [Gift and Deza 2021](#references) cover containers for serving), run several replicas behind a load balancer, and expose `/health` so the orchestrator can restart a replica that stops answering.
+Dedicated model servers (NVIDIA Triton Inference Server, TorchServe, TensorFlow Serving, and LLM servers such as vLLM, as of 2026) provide dynamic batching as configuration: in Triton, for example, a `dynamic_batching` block with preferred batch sizes and a maximum queue delay. LLM servers go further with **continuous batching**, admitting new sequences into a running batch at every generated token (chapter [12.18](../../12-llms/18-inference-optimization/README.md)). To scale replicas automatically in Kubernetes, you declare a HorizontalPodAutoscaler next to the deployment. The manifest is shown as text and is not run here (there is no cluster):
+
+```yaml
+# no-run: needs a Kubernetes cluster
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: model-server
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: model-server}
+  minReplicas: 2
+  maxReplicas: 30
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 60}}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 600
+```
+
+Cloud platforms offer the same idea as managed scaling settings (minimum and maximum instances, a target utilisation or requests per instance). Whatever you deploy, package it in a container with pinned versions ([14.1](../01-reproducibility/README.md); [Gift and Deza 2021](#references) cover containers for serving), run several replicas behind a load balancer, and expose `/health` so the orchestrator can restart a replica that stops answering.
 
 ## Common mistakes
 
@@ -354,6 +449,7 @@ Dedicated model servers (NVIDIA Triton Inference Server, TorchServe, TensorFlow 
 - **Preprocessing in two places.** Training code scales features one way and the serving client another; predictions quietly degrade. Ship preprocessing inside the model artifact.
 - **Trusting input.** Missing fields, wrong lengths, strings and NaN all produce a confident prediction from most models. Validate and return 400.
 - **Running near 100% utilisation.** Waiting time grows like 1/(1 − ρ). A server that is "fine" at 70% load falls over at 95%. Leave headroom and autoscale on queue length or latency, not on CPU alone.
+- **Autoscaling on CPU alone, with no stabilisation.** A model server can be saturated (long queue, high latency) at moderate CPU, and a rule without a scale-down window adds and removes replicas with every burst. Scale on a queue or latency signal where you can, set a window, and remember new replicas are not ready for a while.
 - **Loading the model per request.** Unpickling a model inside the handler adds the load time to every call. Load once at start-up (or on a registry change), then serve from memory.
 
 ## Summary
@@ -362,6 +458,7 @@ Dedicated model servers (NVIDIA Triton Inference Server, TorchServe, TensorFlow 
 - Measure latency with percentiles; with fan-out, the per-call p99 becomes the typical page experience (1 − 0.99¹⁰⁰ ≈ 0.63).
 - Little's law L = λW links load, latency and concurrency; waiting time explodes as utilisation λ/μ approaches 1.
 - A call costs a + b·n for a batch of n, so batching raises capacity toward 1/b; dynamic batching closes a batch at `max_batch_size` or `max_wait`, trading a bounded wait for throughput.
+- An autoscaler multiplies the replica count by observed/target, skips changes inside a tolerance band, stays within a minimum and maximum, scales down only to the recent maximum (stabilisation window), and still lags by the start-up time of a replica.
 - A server validates input, carries preprocessing inside the artifact, reports the model version with each prediction, and exposes a health endpoint.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -374,6 +471,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Little, J. D. C. (1961). A proof for the queuing formula L = λW. *Operations Research*, 9(3), 383–387. https://doi.org/10.1287/opre.9.3.383
 - Kleinrock, L. (1975). *Queueing Systems, Volume 1: Theory*. Wiley.
 - Hyndman, R. J., Fan, Y. (1996). Sample quantiles in statistical packages. *The American Statistician*, 50(4), 361–365. https://doi.org/10.1080/00031305.1996.10473566
+- Kubernetes documentation. Horizontal Pod Autoscaling: the algorithm, tolerance and stabilisation window. https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
 - Treveil, M., et al. (2020). *Introducing MLOps*, O'Reilly. Chapter 6, "Deploying to Production".
-- Gift, N., Deza, A. (2021). *Practical MLOps*, O'Reilly. Chapter 3, "MLOps for Containers and Edge Devices".
+- Gift, N., Deza, A. (2021). *Practical MLOps*, O'Reilly. Chapter 3, "MLOps for Containers and Edge Devices"; Chapter 6 (observability and autoscaling) and Chapter 9 (Kubernetes replicas and the Horizontal Pod Autoscaler).
 - Huyen, C. (2025). *AI Engineering*, O'Reilly. Chapter 9, "Inference Optimization" (batching and latency metrics).

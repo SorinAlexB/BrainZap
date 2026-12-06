@@ -167,3 +167,36 @@ def knn_predict_fast(X_train, y_train, X_test, k: int) -> np.ndarray:
     neigh = y_train[nearest]                                   # (n_test, k)
     counts = (neigh[:, :, None] == labels[None, None, :]).sum(axis=1)
     return labels[np.argmax(counts, axis=1)]
+
+
+# ---------------------------------------------------------------------------
+# Exercise 6: unused local variables (flake8 F841)
+# ---------------------------------------------------------------------------
+
+import ast  # noqa: E402
+
+
+def unused_variables(source: str) -> list[tuple[int, str, str]]:
+    """Report (line, 'F841', message) for names a function assigns with `=` but never reads.
+
+    Only plain assignments to a name count (not loop variables or tuple unpacking),
+    names starting with an underscore are skipped, and a read anywhere inside the
+    function, including nested functions, counts as a use.
+    """
+    findings = set()
+    for fn in ast.walk(ast.parse(source)):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        assigned: dict[str, int] = {}
+        loaded = set()
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        assigned.setdefault(target.id, target.lineno)
+            elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+                loaded.add(node.id)
+        for name, line in assigned.items():
+            if name not in loaded and not name.startswith("_"):
+                findings.add((line, "F841", f"local variable '{name}' assigned but never used"))
+    return sorted(findings)

@@ -28,6 +28,14 @@ quiz:
     choices: ["It makes the model smaller", "HTTP requires it", "It makes percentiles more accurate", "Training-serving skew degrades predictions silently"]
     answer: 3
     why: "If each client reimplements preprocessing, any mismatch means the model sees differently prepared inputs than in training, with no error raised."
+  - q: "An autoscaler has 4 replicas at 90% utilisation with a 60% target. Which count does the HPA rule recommend?"
+    choices: ["4, because 90% is below 100%", "6: ceil(4 × 0.90 / 0.60)", "5: one more replica per 10 points over target", "9: one replica per 10% of utilisation"]
+    answer: 1
+    why: "desired = ceil(current × observed / target) multiplies the count by 1.5; changes within a 10% tolerance band are skipped, and the result is clipped to the minimum and maximum. Step 9."
+  - q: "Why does an autoscaler scale down only to the highest recommendation of the last several minutes?"
+    choices: ["It saves nothing, but the cloud requires it", "New replicas start instantly, so capacity is cheap to rebuild", "A brief lull should not remove capacity that the next burst needs, because new replicas take time to become ready", "CPU readings are accurate only every five minutes"]
+    answer: 2
+    why: "Start-up time (image pull, model load, warm-up) makes removing replicas expensive to undo; the window trades some extra replica-hours for fewer bad minutes and fewer scaling actions. Step 9."
 cards:
   - front: "Latency vs throughput"
     back: "Latency is the time for one request; throughput is requests completed per second. A system can have high throughput and terrible latency."
@@ -45,3 +53,7 @@ cards:
     back: "Send a batch when it reaches max_batch_size or when its oldest request has waited max_wait, whichever comes first."
   - front: "Training-serving skew"
     back: "The model seeing differently prepared inputs in production than in training; avoid by shipping preprocessing inside the model artifact."
+  - front: "Kubernetes HPA rule"
+    back: "desired = ceil(current * observed / target); no change within a 10% tolerance; clipped to min and max; scale-down uses the highest recommendation in a stabilisation window (5 minutes by default)."
+  - front: "Why autoscaling lags"
+    back: "New replicas need time to start (image pull, model load, warm-up), so capacity arrives after the load that asked for it."

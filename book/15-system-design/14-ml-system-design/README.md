@@ -1,6 +1,6 @@
 # 15.14 ML system design
 
-> Track: **Core** · Time: ~85 min · Prerequisites: [15.11 A method for system design](../11-system-design-method/README.md), [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md), [14.6 Model serving](../../14-ml-production/06-model-serving/README.md), [14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)
+> Track: **Core** · Time: ~95 min · Prerequisites: [15.11 A method for system design](../11-system-design-method/README.md), [6.6 Evaluation metrics](../../06-classical-ml/06-evaluation-metrics/README.md), [14.6 Model serving](../../14-ml-production/06-model-serving/README.md), [14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)
 >
 > You will be able to: walk an ML system design question from business problem to monitoring in a fixed order, show with a simulation how a training feature computed differently from its serving twin inflates offline metrics, choose between an alert budget and a cost threshold, size a two-stage recommender and an online model with unit-checked estimates, and explain how a feedback loop starves a model of data.
 
@@ -247,6 +247,47 @@ epsilon  clicks (mean of 10 runs)  distinct items ever shown
 
 Without exploration, 100 items are never shown and clicks stay at 146. Some exploration finds the good items and raises clicks to about 221 at ε = 0.3. Pure random display (ε = 1) gets about 159, because it never uses what it has learned. The best ε is in between and depends on how long items live. This is a degenerate feedback loop ([Huyen 2025](#references), chapter 10): the model's output decides which data it will ever see. Remedies are exploration, logging the propensity (the probability with which each item was shown) so that later training can correct for it, and a small holdout slice served by a random or old policy to measure the truth.
 
+### Step 6b: engagement versus exposure diversity
+
+A ranker that maximises predicted clicks shows each user more of what they already click. For a user whose taste is one topic, the best list for the click metric is ten items from that topic. Nothing in the system is broken, yet the sum over millions of users is a feed that narrows what everyone sees. The remedy that fits in a ranking stage is **re-ranking for diversity**. **Maximal marginal relevance** (MMR, [Carbonell and Goldstein 1998](#references)) builds the list greedily: at each position pick the item that maximises
+
+```text
+(1 − λ) · relevance(item)  −  λ · max over already-chosen items j of similarity(item, j)
+```
+
+With λ = 0 this is plain top-k by relevance; as λ grows, an item too similar to something already in the list is pushed down. We measure two things per list of 10 items, averaged over users. **Expected clicks** is the sum of click probabilities (a logistic function of the user-item cosine, 50% at 0.8). **Exposure diversity** is the entropy of the topic shares in the list (0 for a one-topic list, ln 8 ≈ 2.08 for all eight topics in equal parts), and the share of users who see at least three topics. The synthetic catalogue has 8 topics and 3,000 items, and 300 users who mostly like one or two topics; the re-ranker works on the 200 most relevant items for each user.
+
+```python
+from ml_sysdesign import feed_tradeoff, make_topic_feed, mmr_rerank, top_k_indices
+
+users_t, items_t, topic_t = make_topic_feed(n_items=3000, n_users=300, n_topics=8, dim=16, seed=0)
+print("lambda  expected clicks per feed  topic entropy  users seeing >= 3 topics")
+for lam in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7, 1.0):
+    r = feed_tradeoff(users_t, items_t, topic_t, lam)
+    print(f"{lam:6.1f}  {r['clicks']:24.2f}  {r['entropy']:13.3f}  {100 * r['three_topics']:23.0f}%")
+u = users_t[0]
+rel = items_t @ u
+pure = top_k_indices(rel, 10).tolist()
+print("lambda = 0 equals top-10 by relevance:", mmr_rerank(rel, items_t, 10, 0.0) == pure)
+```
+
+```text
+lambda  expected clicks per feed  topic entropy  users seeing >= 3 topics
+   0.0                      5.73          0.299                       17%
+   0.1                      5.72          0.328                       20%
+   0.2                      5.67          0.360                       22%
+   0.3                      5.49          0.419                       27%
+   0.4                      4.93          0.511                       35%
+   0.5                      3.56          0.649                       48%
+   0.7                      1.96          0.821                       63%
+   1.0                      1.73          0.846                       65%
+lambda = 0 equals top-10 by relevance: True
+```
+
+The curve is flat at first and then falls. Up to λ = 0.3 the feed gains topic entropy (0.30 to 0.42) and the share of users who see three topics rises from 17% to 27% while expected clicks fall by under 5%, because a user with two tastes loses little by seeing the second one. Beyond λ = 0.4 each extra step of diversity costs clicks quickly, and at λ = 1 the lists reach 0.85 nats at 30% of the clicks. There is no right λ in the data: the table shows what each choice buys and costs, and someone has to decide. Two cautions. This click model is static and counts only the clicks on the list shown, so it cannot see the long-run effects the diversity is meant to protect (users who tire of a narrow feed, creators who never get shown); only an experiment over weeks can. And topic entropy is a crude proxy: eight labelled topics are a modelling choice, and what counts as a different viewpoint inside one topic is invisible to it.
+
+The cost of a narrow feed falls partly on people outside the click metric: users who are never shown a different view, creators in topics that lose exposure, and a public conversation that the platform shapes without being paid or measured for it. Economists call such costs **externalities**. An optimisation that sees only clicks will not weigh them, so they have to enter the system as an explicit objective (the MMR term above), a constraint (at least three topics in every list), or an audit with its own metric and owner; [16.2 Fairness](../../16-safety-ethics-law/02-fairness/README.md) treats measurement of unequal exposure and its trade-offs in detail. Gift and Deza (2021) raise the same concern when they discuss the unintended consequences of engagement-driven systems: a team shipping a recommender is responsible for effects that no metric on its dashboard shows.
+
 ### Step 7: batch or online, and how many servers
 
 ```python
@@ -306,6 +347,7 @@ Model-agnostic structure still lives outside the library: a feature store for po
 - **Random splits on time-dependent or grouped data.** Fraud bursts, user sessions and repeated customers put near-copies on both sides of the split. Split by time, or by the entity (card, user), at the level where the model will meet new data.
 - **Picking accuracy or a 0.5 threshold.** With rare positives, use precision-recall metrics, then choose the threshold from costs or an alert budget.
 - **Ignoring the feedback loop.** If the model decides what is shown, its training data is biased by its own past choices. Plan exploration, log propensities, keep a holdout.
+- **Optimising clicks alone and calling the narrow feed a success.** The cost of a narrow feed falls on people outside the metric. Measure exposure diversity next to engagement, and make the trade-off an explicit, owned decision (Step 6b).
 - **Skipping the numbers.** "Scale to millions of users" is not a design. Give QPS, latency, memory and server counts with units and stated assumptions, then say which assumption would change the answer.
 
 ## Summary
@@ -315,6 +357,7 @@ Model-agnostic structure still lives outside the library: a feature store for po
 - Choose the decision rule from costs (flag when p > c_FP / (c_FP + c_FN) for calibrated p) or from an alert budget when reviewers are limited.
 - Labels arrive late: with mean delay d, the freshest W days show only the fraction 1 − (d / W)(1 − e^(−W/d)) of the true positives (28% for d = 10 and W = 7). Plan for it.
 - A recommender is a funnel: cheap retrieval for recall, an expensive ranker for precision. Feedback loops starve the model of data on what it did not show, so explore, log propensities and hold out.
+- Re-ranking with maximal marginal relevance trades clicks for exposure diversity along a curve (flat at first, steep later); the cost of a narrow feed falls outside the click metric, so it must be an explicit objective, constraint or audit.
 - Estimate with units: QPS, Little's law for requests in flight, servers at a safe utilisation, bytes for tables, and compare batch against online by wasted and stale predictions.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -326,4 +369,6 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Huyen, C. (2025). *AI Engineering*. O'Reilly Media. Chapter 10, "AI Engineering Architecture and User Feedback" (degenerate feedback loops).
 - Covington, P., Adams, J., Sargin, E. (2016). Deep neural networks for YouTube recommendations. *Proceedings of the 10th ACM Conference on Recommender Systems (RecSys 2016)*.
 - Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly Media.
+- Carbonell, J., Goldstein, J. (1998). The use of MMR, diversity-based reranking for reordering documents and producing summaries. *Proceedings of SIGIR 1998*, 335–336. https://doi.org/10.1145/290941.291025
+- Gift, N., Deza, A. (2021). *Practical MLOps*. O'Reilly. Chapter 12 (unintended consequences, engagement and exposure).
 - Little, J. D. C. (1961). A proof for the queuing formula L = λW. *Operations Research* 9(3), 383-387.

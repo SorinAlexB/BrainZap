@@ -1,8 +1,8 @@
 # 14.7 Edge deployment and ONNX
 
-> Track: **Deep** · Time: ~80 min · Prerequisites: [14.4 GPU programming basics](../04-gpu-programming-basics/README.md), [14.6 Model serving](../06-model-serving/README.md), [8.5 PyTorch essentials](../../08-deep-learning-core/05-pytorch-essentials/README.md)
+> Track: **Deep** · Time: ~90 min · Prerequisites: [14.4 GPU programming basics](../04-gpu-programming-basics/README.md), [14.6 Model serving](../06-model-serving/README.md), [8.5 PyTorch essentials](../../08-deep-learning-core/05-pytorch-essentials/README.md)
 >
-> You will be able to: quantize a model to int8 from scratch and bound its error, run a linear layer in integer arithmetic, compare the result with PyTorch's quantization, prune weights and units and know which kinds of sparsity make a model smaller or faster, and export a model to a portable graph that a small runtime can execute.
+> You will be able to: quantize a model to int8 from scratch and bound its error, run a linear layer in integer arithmetic, compare the result with PyTorch's quantization, prune weights and units and know which kinds of sparsity make a model smaller or faster, export a model to a portable graph that a small runtime can execute, and validate a model file and list the operators a fleet needs.
 
 **Origin.** Running neural networks in integer arithmetic on phones was set out by [Jacob et al. (2018)](#references), whose affine scheme `real = scale × (code − zero_point)` and integer-only inference are the basis of most int8 runtimes. Removing weights from trained networks was studied around 1990 ([LeCun et al. 1990](#references)); the modern recipe of pruning small-magnitude weights and retraining is from [Han et al. (2015)](#references), extended with quantization and coding in Deep Compression ([Han et al. 2016](#references)). Training a small student to imitate a large teacher is knowledge distillation ([Hinton et al. 2015](#references)). ONNX, an open format for model graphs, was started in 2017 by Facebook and Microsoft.
 
@@ -641,6 +641,75 @@ a different batch size fails: Guard failed
 with a dynamic batch dimension, batch 5 works: True
 ```
 
+### Step 11: check a model file, and list the operators a fleet needs
+
+A model file is untrusted input to your device: a converter bug, a truncated download or a hand edit can produce a graph that loads and then fails, or worse, runs and returns garbage. `check_graph` in [`src/edge_check.py`](src/edge_check.py) validates a graph and its initializers without running anything, and returns a list of readable problems. It looks for unknown operators, a wrong number of inputs, an input that nothing defines, NaN or infinity in weights, int8 weights that are not int8 in a `QGemm`, and widths that do not line up between consecutive layers. The valid float and quantized graphs from Step 9 should pass; then we damage a copy in five ways, one at a time:
+
+```python
+import copy
+from edge_check import check_graph, required_ops
+
+print("float graph :", check_graph(graph, inits) or "no problems")
+print("int8 graph  :", check_graph(qgraph, qinits) or "no problems")
+
+broken = []
+g = copy.deepcopy(graph)
+g["nodes"][1]["op"] = "Swish"
+broken.append(("operator not in the runtime", g, inits))
+i = dict(inits)
+del i["W1"]
+broken.append(("weights missing from the file", graph, i))
+i = dict(inits)
+i["W1"] = np.zeros((64, 100), dtype=np.float32)         # should be (64, 128)
+broken.append(("wrong width between layers", graph, i))
+i = dict(qinits)
+i["W0_q"] = qinits["W0_q"].astype(np.float32)           # a QGemm needs int8 weights
+broken.append(("QGemm weights stored as float32", qgraph, i))
+i = dict(inits)
+W = inits["W2"].copy()
+W[0, 0] = np.nan
+i["W2"] = W
+broken.append(("a NaN in a weight", graph, i))
+for label, g, i in broken:
+    print(f"{label}:")
+    for problem in check_graph(g, i):
+        print("   ", problem)
+```
+
+```text
+float graph : no problems
+int8 graph  : no problems
+operator not in the runtime:
+    node 1 (Swish -> a0): unknown operator 'Swish'
+weights missing from the file:
+    node 2 (Gemm -> h1): input 'W1' is not a graph input, an initializer or an earlier output
+wrong width between layers:
+    node 2 (Gemm -> h1): weights 'W1' expect 100 inputs but 'a0' has 128
+QGemm weights stored as float32:
+    node 0 (QGemm -> h0): QGemm weights 'W0_q' have dtype float32, expected int8
+a NaN in a weight:
+    initializer 'W2' contains NaN or infinity
+```
+
+Each fault is named, with the node and tensor that carry it. In a deployment pipeline this check runs after conversion and again on the device before the first inference, since a file can change in transit; it complements, and does not replace, comparing the converted model's outputs with the original ([14.7 Common mistakes](#common-mistakes)). A related question is which operators a device needs. A runtime that implements every operator of a framework is large; devices with little storage ship a **reduced build** that includes only the operators of the models they will run. The list is the union over the fleet's models, which `required_ops` computes:
+
+```python
+second_model = {"inputs": ["x"], "outputs": ["y"],
+                "nodes": [{"op": "Gemm", "inputs": ["x", "W", "b"], "output": "z"},
+                          {"op": "Relu", "inputs": ["z"], "output": "y"}]}
+print("float model needs :", required_ops([graph]))
+print("int8 model needs  :", required_ops([qgraph]))
+print("fleet of all three:", required_ops([graph, qgraph, second_model]))
+```
+
+```text
+float model needs : ['Gemm', 'Relu']
+int8 model needs  : ['QGemm', 'Relu']
+fleet of all three: ['Gemm', 'QGemm', 'Relu']
+```
+
+ONNX Runtime supports this idea as a "reduced operator" build configured from a list of the models' operators (its documentation describes the tooling; it is not run here). Adding one model to the fleet that uses a new operator changes the list, which is a reason to compute it from the files instead of from memory. The command-line wrapper `python -m mltool check model.bin`, which runs `check_graph` from a shell and sets an exit code for CI, is built in [14.11](../11-command-line-tools-and-packaging/README.md).
+
 ## Use it
 
 PyTorch's dynamic quantization stores the weights of `Linear` layers as int8 and quantizes the activations on the fly for each batch. We compare it with the scheme we built. In the PyTorch version used to build this book, a notice says these eager-mode quantization APIs are being migrated to the `torchao` library, so treat the call as the behaviour of this version and check the documentation for yours.
@@ -711,6 +780,7 @@ After any conversion, check three things on real data: outputs close to the orig
 - **Calibrating on unrepresentative data.** Activation ranges come from the calibration set; if production inputs fall outside it, they are clipped. Use a few hundred real inputs from the deployment distribution.
 - **Pruning without retraining, or expecting unstructured sparsity to be faster.** The pruned dense matrix runs at the same speed. Fine-tune with the mask fixed, and verify that your runtime has a sparse kernel for your pattern before counting on speed-ups.
 - **Comparing only on a laptop.** FLOPs and file size are estimates. The runtime, supported operators, threading and memory of the target device decide the latency.
+- **Shipping a model file nobody checked.** A truncated or hand-edited file can load and still be wrong. Validate the structure (operators, shapes, dtypes, finite weights) in CI and on the device, and compute the operator list for a reduced runtime from the files.
 - **Forgetting to re-validate after conversion.** An exporter can silently change an operator's behaviour (for instance padding or rounding). Compare converted outputs with the original on real inputs.
 
 ## Summary
@@ -735,6 +805,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Gholami, A., Kim, S., Dong, Z., Yao, Z., Mahoney, M. W., Keutzer, K. (2021). A survey of quantization methods for efficient neural network inference. https://arxiv.org/abs/2103.13630
 - Dettmers, T., Lewis, M., Belkada, Y., Zettlemoyer, L. (2022). LLM.int8(): 8-bit matrix multiplication for transformers at scale. *NeurIPS 2022*. https://arxiv.org/abs/2208.07339
 - Bengio, Y., Léonard, N., Courville, A. (2013). Estimating or propagating gradients through stochastic neurons for conditional computation (the straight-through estimator). https://arxiv.org/abs/1308.3432
+- Gift, N., Deza, A. (2021). *Practical MLOps*, O'Reilly, Chapter 10 (a generic ONNX checker, and "Edge Integration": building a minimal runtime from the list of required operators).
 - ONNX project documentation. https://onnx.ai ; ONNX Runtime documentation. https://onnxruntime.ai
 - PyTorch documentation. `torch.export` and quantization. https://pytorch.org/docs/stable/
 - Gift, N., Deza, A. (2021). *Practical MLOps*, O'Reilly (containers and edge devices; ONNX).

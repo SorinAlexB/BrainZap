@@ -32,6 +32,14 @@ quiz:
     choices: ["It saves time", "Edges fitted on each window hide the shift", "Quantiles are undefined for small windows", "New windows may have fewer rows"]
     answer: 1
     why: "If the edges are the new window's own quantiles, the new shares are always about 10% each, whatever the data look like, so every window looks like a uniform histogram. The comparison needs a fixed yardstick."
+  - q: "A batch job's request counter reads 5,200 now and 5,000 a minute ago. A teammate wants an alert when the counter exceeds 5,100. What is wrong with the rule?"
+    choices: ["Counters cannot be alerted on", "A counter only grows, so any fixed level is eventually exceeded; the rate (increase per window) is the quantity that says something about now", "The threshold must be a power of two", "The counter should be a gauge"]
+    answer: 1
+    why: "Alert on the increase per window or a ratio such as nulls per row, never on a running total. Step 8."
+  - q: "A nightly job silently starts writing a 100 MB table instead of 2.8 GB. CPU and memory graphs look normal. Which rule catches it without knowing the right table size in advance?"
+    choices: ["CPU above 90%", "Memory above 24 GB", "Output size dropped by more than 50% since the last run", "Latency p99 above 1 second"]
+    answer: 2
+    why: "Resource metrics do not move when a job does the wrong amount of work; a rate-of-change rule on the output gauge fires at the moment of the shift. Step 8."
 cards:
   - front: "Covariate shift"
     back: "P(x) changes while P(y given x) stays the same."
@@ -51,3 +59,7 @@ cards:
     back: "0.5 KL(p||m) + 0.5 KL(q||m) with m = (p + q)/2: symmetric, finite, at most ln 2."
   - front: "Why does KL fail on empty bins?"
     back: "KL(p||q) is infinite when q_i = 0 and p_i > 0, because ln(p_i / 0) diverges."
+  - front: "Counter, gauge, histogram"
+    back: "Counter: only increases, report per-window increase. Gauge: a level that rises and falls. Histogram: counts of durations in buckets; percentiles estimated from them."
+  - front: "Why require N consecutive windows before an alert fires?"
+    back: "A single noisy window would page people for nothing; N consecutive windows trades a small delay for fewer false alarms."

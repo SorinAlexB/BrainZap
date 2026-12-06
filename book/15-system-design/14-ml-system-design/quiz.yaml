@@ -36,6 +36,10 @@ quiz:
     choices: ["About 0.1", "About 347", "About 8,700", "About 14"]
     answer: 3
     why: "In flight = arrival rate times time in system = 347 * 0.04, about 14. Divide by usable concurrency per server for the server count."
+  - q: "A re-ranker uses maximal marginal relevance with lambda = 0. What list does it return?"
+    choices: ["The most diverse list possible", "A random list", "The top-k items by relevance alone, since the novelty penalty has weight zero", "The same item repeated k times"]
+    answer: 2
+    why: "The score is (1 - lambda) * relevance - lambda * similarity to chosen items; at lambda = 0 only relevance remains. Raising lambda trades clicks for exposure diversity. Step 6b."
 cards:
   - front: "The six steps of an ML system design walk-through"
     back: "Business problem and framing; data and labels; features (offline equal to online); training and offline metrics; serving (batch or online); monitoring and feedback."
@@ -55,3 +59,7 @@ cards:
     back: "Predictions decide what is shown, what is shown decides the feedback, and the feedback trains the next model, amplifying early biases. Remedies: exploration, logged propensities, holdout."
   - front: "Little's law for capacity"
     back: "Requests in flight = arrival rate times service time. Divide by usable concurrency per server for the server count."
+  - front: "Maximal marginal relevance (MMR)"
+    back: "Greedy re-ranking: pick the item maximising (1 - lambda) * relevance - lambda * (largest similarity to an item already chosen)."
+  - front: "Why must exposure diversity be an explicit objective?"
+    back: "The cost of a narrow feed falls partly outside the click metric (other viewpoints, creators, public discourse), so an optimiser that sees only clicks will not weigh it."

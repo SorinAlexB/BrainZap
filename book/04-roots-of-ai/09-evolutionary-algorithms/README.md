@@ -1,6 +1,6 @@
 # 4.9 Evolutionary algorithms
 
-> Track: **Deep** · Time: ~90 min · Prerequisites: [4.2 Heuristic search and A*](../02-heuristic-search/README.md), [2.15 Gradient descent](../../02-math-foundations/15-gradient-descent/README.md), [3.4 Expectation, variance and covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md), [3.5 Common distributions](../../03-probability-and-statistics/05-common-distributions/README.md)
+> Track: **Deep** · Time: ~100 min · Prerequisites: [4.2 Heuristic search and A*](../02-heuristic-search/README.md), [2.15 Gradient descent](../../02-math-foundations/15-gradient-descent/README.md), [3.4 Expectation, variance and covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md), [3.5 Common distributions](../../03-probability-and-statistics/05-common-distributions/README.md)
 >
 > You will be able to: write a genetic algorithm, an evolution strategy and differential evolution from scratch, explain what selection, crossover, mutation and the 1/5 rule do, show why evolution strategies estimate gradients, and judge when gradient-free search beats gradient descent.
 
@@ -319,6 +319,48 @@ ES training accuracy        : 0.988
 
 ES learns: its loss drops from 0.69 to 0.066 and it classifies 98.8% of the training samples correctly. Both methods are still short of the optimum 0.013 after 300 steps, and they reach nearly the same loss, 0.066. But look at the bill: 12,301 loss evaluations for ES against 300 gradient evaluations for gradient descent. In 31 dimensions a gradient costs about as much as one evaluation of the function, whereas ES must probe each direction by sampling. That ratio gets worse with the number of parameters, and a network with millions of weights would be hopeless for this estimator on a single machine. ES wins when the objective cannot be differentiated (a game score, a simulator), when many machines can evaluate perturbations in parallel, and when the gradient is noisy or uninformative anyway.
 
+### Step 7: greedy construction with random restarts, and 2-opt
+
+Not every search problem needs a population. The travelling salesman problem (TSP) asks for the shortest closed tour that visits every city once. Two cheap tools give good tours quickly. The **nearest-neighbour** heuristic starts at a city and always walks to the closest city it has not visited. It is fast, but it has no guarantee: on some inputs it is worse than optimal by a factor that grows with the number of cities ([Rosenkrantz et al. 1977](#references)). Its result depends on the start city, so **random restarts** repeat it from several random starts and keep the shortest tour. **2-opt** is a local search ([Croes 1958](#references)): take two edges (a, b) and (c, d) of the tour, and if replacing them by (a, c) and (b, d) (which reverses the stretch between them) makes the tour shorter, do it; repeat until no pair helps.
+
+For 9 random cities we can compute the exact optimum by brute force, trying all 8! = 40,320 orders of the cities after city 0, so we can measure the **optimality gap**, (length − optimum) / optimum. The table averages the gap over 100 random instances, for k restarts of plain nearest-neighbour and for k restarts where each tour is first improved by 2-opt:
+
+```python
+import numpy as np
+from tsp_greedy import (brute_force_optimum, distance_matrix, nearest_neighbour_tour,
+                        random_cities, restarts_nn, tour_length, two_opt)
+
+D = distance_matrix(random_cities(9, 0))
+tour = nearest_neighbour_tour(D, 0)
+better = two_opt(D, tour)
+print(f"one instance: nearest neighbour {tour_length(D, tour):.3f}, after 2-opt {tour_length(D, better):.3f}, "
+      f"optimum {brute_force_optimum(D):.3f}")
+
+ks = [1, 5, 20, 100]
+gap = {(k, imp): [] for k in ks for imp in (False, True)}
+for seed in range(100):
+    D = distance_matrix(random_cities(9, seed))
+    opt = brute_force_optimum(D)
+    for k in ks:
+        for imp in (False, True):
+            gap[(k, imp)].append(restarts_nn(D, k, seed, improve=imp)[1] / opt - 1)
+print("restarts   greedy only: mean gap, solved exactly   greedy + 2-opt: mean gap, solved exactly")
+for k in ks:
+    a, b = np.array(gap[(k, False)]), np.array(gap[(k, True)])
+    print(f"{k:8d}   {100 * a.mean():16.2f}%  {100 * np.mean(a < 1e-9):12.0f}%   {100 * b.mean():17.2f}%  {100 * np.mean(b < 1e-9):12.0f}%")
+```
+
+```text
+one instance: nearest neighbour 3.550, after 2-opt 3.303, optimum 3.274
+restarts   greedy only: mean gap, solved exactly   greedy + 2-opt: mean gap, solved exactly
+       1               8.31%            15%                0.62%            74%
+       5               3.42%            37%                0.07%            94%
+      20               2.28%            47%                0.03%            97%
+     100               2.12%            48%                0.03%            97%
+```
+
+A single nearest-neighbour tour is on average 8% longer than the optimum and exactly optimal for 15% of the instances. Five restarts cut the gap to 3.4% and 20 to 2.3%, but 100 restarts barely help beyond that: the construction is deterministic given its start city, so with 9 cities there are at most 9 different tours however many restarts you make, and the 2.1% left is what the best of them gives. Restarts only pay when each run can end up somewhere different. 2-opt changes the picture: one polished tour is already within 0.6% on average, 5 restarts reach 0.07%, and nearly all instances (97% at 20 restarts and above) are solved exactly. Local search finds a local optimum, a tour no single 2-opt move improves, and the restarts supply different starting points, so a few restarts of cheap construction plus local search is a strong baseline long before any population-based method is needed. Compare with the genetic algorithm of [exercise 3](exercises.md), which attacks the same problem with a population, order crossover and swap mutation, and ask what it buys over this baseline at 8 or 9 cities and at 200.
+
 ## Use it
 
 SciPy ships `scipy.optimize.differential_evolution`. Configured with the same strategy (`rand1bin`), population size (10 × 5 dimensions = 50) and parameters as our version, it should show the same pattern. The numbers cannot match exactly because the random streams differ.
@@ -358,6 +400,7 @@ print(es.result.xbest)
 - **Proportional selection on fitness that can be negative or tiny.** Roulette weights need non-negative values, and an offset of 1,000,000 flattens all differences. Shift by the minimum, rank the individuals, or use tournaments.
 - **Mutation rate far from 1/n for bit strings.** Much lower and the search stalls; much higher and it becomes random search. Start from 1/n.
 - **Judging an evolutionary algorithm from one run.** Results depend on the seed. Report the best, median and worst over several seeds, as Step 5 does.
+- **Using a population method when a greedy start plus local search is enough.** On a small TSP, a few restarts of nearest-neighbour with 2-opt come within a fraction of a percent of optimal (Step 7); build that baseline first and make the population method beat it.
 - **Counting generations instead of evaluations.** A population of 100 for 100 generations is 10,000 evaluations. Compare methods at equal evaluation budgets, and remember that expensive fitness functions dominate the cost.
 
 ## Summary
@@ -366,12 +409,16 @@ print(es.result.xbest)
 - GA: tournament or proportional selection, crossover, bit-flip mutation, elitism. Tournament selection picks rank r with probability ((N−r+1)/N)ᵏ − ((N−r)/N)ᵏ. Holland's schema theorem bounds the growth of short, fit schemata.
 - ES: Gaussian mutation with an adapted step size (the 1/5 success rule, or self-adaptation). With antithetic samples, ES estimates the gradient of the smoothed objective, ∇J = E[f(θ+σε) ε]/σ.
 - DE builds mutants from differences of population members; the crossover rate matters, as the Rastrigin experiment shows.
+- Greedy construction (nearest neighbour for the TSP) plus local search (2-opt) and a few restarts is a strong baseline; restarts only help while each run can end somewhere different.
 - Local search ends in the nearest local minimum; population methods can escape it, at the cost of many evaluations. When gradients exist, use them.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md). This closes Part 4. The next part is data: [5.1 pandas essentials](../../05-data-science/01-pandas-essentials/README.md).
 
 ## References
 
+- Rosenkrantz, D. J., Stearns, R. E., Lewis, P. M. (1977). An analysis of several heuristics for the traveling salesman problem. *SIAM Journal on Computing*, 6(3), 563–581.
+- Croes, G. A. (1958). A method for solving traveling-salesman problems. *Operations Research*, 6(6), 791–812.
+- Gift, N., Deza, A. (2021). *Practical MLOps*. O'Reilly. Chapter 2, "Optimization" and Appendix F (a greedy travelling-salesman heuristic).
 - Holland, J. H. (1975). *Adaptation in Natural and Artificial Systems*. University of Michigan Press (MIT Press edition, 1992).
 - Rechenberg, I. (1973). *Evolutionsstrategie: Optimierung technischer Systeme nach Prinzipien der biologischen Evolution*. Frommann-Holzboog, Stuttgart.
 - Schwefel, H.-P. (1977). *Numerische Optimierung von Computer-Modellen mittels der Evolutionsstrategie*. Birkhäuser, Basel.

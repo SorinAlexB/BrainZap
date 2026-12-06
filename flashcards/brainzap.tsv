@@ -138,6 +138,11 @@ Python logging levels, lowest to highest	DEBUG, INFO, WARNING, ERROR, CRITICAL.	
 cProfile: tottime vs cumtime	tottime: time inside the function itself. cumtime: including all functions it calls.	brainzap::01-cs-foundations::10-software-engineering-for-ml
 What makes NumPy raise at the line that creates a NaN?	with np.errstate(invalid="raise", divide="raise"): it raises FloatingPointError instead of warning.	brainzap::01-cs-foundations::10-software-engineering-for-ml
 Property-based test	Check a property that must hold for every input (range, invariance, round trip) on many seeded random inputs, then shrink any failure.	brainzap::01-cs-foundations::10-software-engineering-for-ml
+Logger propagation	A record created by a child logger (app.data) is also handled by its ancestors' handlers up to the root, so handlers are configured once, on the root.	brainzap::01-cs-foundations::10-software-engineering-for-ml
+Why does logger.exception help in an except block?	It logs at ERROR level and attaches the current traceback, keeping the exception type, value and stack.	brainzap::01-cs-foundations::10-software-engineering-for-ml
+F821 and F401 (flake8 codes)	F821: undefined name. F401: module imported but unused.	brainzap::01-cs-foundations::10-software-engineering-for-ml
+Line coverage versus branch coverage	Line coverage counts executed lines; branch coverage counts each way out of a decision. 100% lines can still miss an untried branch.	brainzap::01-cs-foundations::10-software-engineering-for-ml
+Make target, dependency, recipe	A target is a name to build, its dependencies run first (once each), and its recipe is the shell commands that build it.	brainzap::01-cs-foundations::10-software-engineering-for-ml
 Domain, codomain, range of f: A → B	Domain A: allowed inputs. Codomain B: where outputs live. Range: the outputs f actually takes.	brainzap::02-math-foundations::01-functions-and-algebra
 (g ∘ f)(x)	g(f(x)): apply f first, then g.	brainzap::02-math-foundations::01-functions-and-algebra
 ln(xy) and ln(x/y)	ln x + ln y and ln x − ln y (for x, y > 0).	brainzap::02-math-foundations::01-functions-and-algebra
@@ -562,6 +567,8 @@ Schema theorem (Holland)	Short, low-order, above-average schemata get exponentia
 ES gradient estimate	grad J = E[f(theta + sigma eps) eps] / sigma for J = E[f(theta + sigma eps)]; antithetic pairs use f(theta + sigma eps) - f(theta - sigma eps).	brainzap::04-roots-of-ai::09-evolutionary-algorithms
 Differential evolution mutant (rand/1)	v = x_a + F (x_b - x_c) from three distinct random members; crossover with the target at rate CR.	brainzap::04-roots-of-ai::09-evolutionary-algorithms
 No free lunch (Wolpert & Macready 1997)	Averaged over all possible objective functions, no optimisation algorithm outperforms any other.	brainzap::04-roots-of-ai::09-evolutionary-algorithms
+2-opt move	Replace edges (a,b) and (c,d) of a tour by (a,c) and (b,d), which reverses the stretch between them, if that shortens the tour; repeat until no move helps.	brainzap::04-roots-of-ai::09-evolutionary-algorithms
+Optimality gap	(length of the found solution - optimum) / optimum, measurable when the optimum is known (for small TSPs, by brute force over (n-1)! tours).	brainzap::04-roots-of-ai::09-evolutionary-algorithms
 Series vs. DataFrame	Series: one column of values of one dtype plus an index of labels. DataFrame: several named Series sharing one row index.	brainzap::05-data-science::01-pandas-essentials
 The alignment rule	Operations between Series match values by index label; the result has the union of labels and NaN where a label is on one side only.	brainzap::05-data-science::01-pandas-essentials
 .loc vs. .iloc slicing	.loc is label-based and includes the slice end; .iloc is position-based and excludes it.	brainzap::05-data-science::01-pandas-essentials
@@ -717,6 +724,8 @@ One-standard-error rule	Choose the simplest model whose CV score is within one s
 Chance that t random-search trials hit the best fraction q of the space	1 - (1 - q)^t; for q = 0.05 and t = 60 it is about 0.95.	brainzap::06-classical-ml::07-cross-validation-and-tuning
 Target shuffling	Permute y, rerun the whole search and record the best score; repeat. The real best score must sit far above this null (vast search effect).	brainzap::06-classical-ml::07-cross-validation-and-tuning
 Bias and variance of CV estimators of test error	Validation split: biased upward (trains on half) and very variable. k-fold: small upward bias, lower variance. LOOCV: least bias, but its n fits are highly correlated, so its variance is not smaller than 10-fold's.	brainzap::06-classical-ml::07-cross-validation-and-tuning
+CASH	Combined algorithm selection and hyperparameter optimisation: choose the model family and its settings to minimise cross-validated error (Thornton et al. 2013).	brainzap::06-classical-ml::07-cross-validation-and-tuning
+Cost-frugal AutoML search (the FLAML idea)	Start each family at its cheapest configuration and spend trials where the recent gain per unit cost is highest, so expensive models are tried only when they pay.	brainzap::06-classical-ml::07-cross-validation-and-tuning
 kNN classification rule	Find the k training points closest to x; predict the majority class, with p-hat(c|x) = share of class c among them.	brainzap::06-classical-ml::08-k-nearest-neighbors
 Why kNN is called a lazy learner	fit only stores the training data; all computation (distances to every stored point) happens at prediction time.	brainzap::06-classical-ml::08-k-nearest-neighbors
 Minkowski distance d_p(a, b)	(sum_j |a_j - b_j|^p)^(1/p). p = 2 Euclidean, p = 1 Manhattan, p -> infinity Chebyshev (max coordinate gap).	brainzap::06-classical-ml::08-k-nearest-neighbors
@@ -1709,6 +1718,8 @@ MTTD, MTTR, change failure rate	Mean time to detect, mean time to repair, and th
 North-star metric	The one number that reflects the product's value; check which other metrics move with it to decide what to alert on.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
 Three kinds of drift	Your own prompt or template edit, an upstream model update, and a change in what users ask. Log a prompt hash; test output distributions.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
 When to use an orchestration framework	For many branches, loops, long-running steps or approvals. A fixed sequence of calls is just a function.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+Cohort retention triangle	Rows are signup months, columns are months since joining; each cell is the share of that cohort still active. The diagonals sum to the monthly active users.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
+How can MAU stay flat while churn rises?	New users replace the ones who leave, so inflow can offset worse retention until acquisition stalls.	brainzap::13-llm-and-agent-engineering::18-ai-application-architecture-and-observability
 Explicit vs implicit feedback	Explicit: what users say when asked (thumbs, stars, comments, votes); clean but rare and self-selected. Implicit: what they do (corrections, regenerations, early exit); plentiful but ambiguous.	brainzap::13-llm-and-agent-engineering::19-user-feedback
 Conversational feedback signals	Corrections, complaints (repetition, wrong, too long, tone), thanks, rephrasing, regeneration, edits, leaving after one exchange.	brainzap::13-llm-and-agent-engineering::19-user-feedback
 AUROC of a signal	The probability that a random good conversation scores above a random bad one; 0.5 is chance. Flip signals whose sign is reversed.	brainzap::13-llm-and-agent-engineering::19-user-feedback
@@ -1770,6 +1781,8 @@ M/M/1 mean time in system	W = 1 / (μ − λ) = (1/μ) / (1 − ρ), with utilis
 Batching cost model	A batch of n rows costs a + b·n, so throughput n / (a + b·n) approaches 1/b as n grows.	brainzap::14-ml-production::06-model-serving
 Dynamic batching	Send a batch when it reaches max_batch_size or when its oldest request has waited max_wait, whichever comes first.	brainzap::14-ml-production::06-model-serving
 Training-serving skew	The model seeing differently prepared inputs in production than in training; avoid by shipping preprocessing inside the model artifact.	brainzap::14-ml-production::06-model-serving
+Kubernetes HPA rule	desired = ceil(current * observed / target); no change within a 10% tolerance; clipped to min and max; scale-down uses the highest recommendation in a stabilisation window (5 minutes by default).	brainzap::14-ml-production::06-model-serving
+Why autoscaling lags	New replicas need time to start (image pull, model load, warm-up), so capacity arrives after the load that asked for it.	brainzap::14-ml-production::06-model-serving
 Affine quantization formulas	q = clamp(round(x/s) + z, qmin, qmax); x_hat = s (q - z). Asymmetric: s = (xmax - xmin)/(qmax - qmin); symmetric: s = max|x| / qmax, z = 0.	brainzap::14-ml-production::07-edge-deployment
 Quantization error of one value, and its mean square	At most s/2 for in-range values; MSE about s^2/12 when errors are spread evenly. Each extra bit gains about 6 dB SQNR.	brainzap::14-ml-production::07-edge-deployment
 Why make sure 0.0 is exactly representable	Padding and ReLU outputs are exact zeros; the range is widened to include 0 so they stay exactly zero.	brainzap::14-ml-production::07-edge-deployment
@@ -1779,6 +1792,8 @@ PTQ versus QAT	PTQ rounds a trained model using calibration data; QAT trains wit
 Structured versus unstructured pruning	Unstructured removes single weights (needs sparse kernels or formats); structured removes whole units or heads, leaving a smaller dense matrix.	brainzap::14-ml-production::07-edge-deployment
 When is CSR smaller than dense?	Below density v / (v + index_bytes): 50 percent for float32 values with 4-byte indices, 20 percent for int8 values.	brainzap::14-ml-production::07-edge-deployment
 What an exported model graph contains	A list of operator nodes naming their input and output tensors, plus the named weight arrays (initializers); a runtime only needs to implement the operators.	brainzap::14-ml-production::07-edge-deployment
+Reduced operator build	A runtime compiled with only the operators the fleet's models use: the union over their graphs.	brainzap::14-ml-production::07-edge-deployment
+What a graph checker verifies	Known operators, input counts, every input defined, finite weights, right dtypes (int8 in QGemm) and matching widths between layers, without running the model.	brainzap::14-ml-production::07-edge-deployment
 Covariate shift	P(x) changes while P(y given x) stays the same.	brainzap::14-ml-production::08-monitoring-and-drift
 Label shift (prior shift)	P(y) changes while P(x given y) stays the same.	brainzap::14-ml-production::08-monitoring-and-drift
 Concept drift	P(y given x) changes, so the same input now deserves a different prediction. Input tests may not see it.	brainzap::14-ml-production::08-monitoring-and-drift
@@ -1788,6 +1803,8 @@ Expected PSI with no drift	About (B - 1)(1/n + 1/m) for B bins and sample sizes 
 KS statistic	The largest vertical gap between the two empirical CDFs; no binning needed.	brainzap::14-ml-production::08-monitoring-and-drift
 Jensen-Shannon divergence	0.5 KL(p||m) + 0.5 KL(q||m) with m = (p + q)/2: symmetric, finite, at most ln 2.	brainzap::14-ml-production::08-monitoring-and-drift
 Why does KL fail on empty bins?	KL(p||q) is infinite when q_i = 0 and p_i > 0, because ln(p_i / 0) diverges.	brainzap::14-ml-production::08-monitoring-and-drift
+Counter, gauge, histogram	Counter: only increases, report per-window increase. Gauge: a level that rises and falls. Histogram: counts of durations in buckets; percentiles estimated from them.	brainzap::14-ml-production::08-monitoring-and-drift
+Why require N consecutive windows before an alert fires?	A single noisy window would page people for nothing; N consecutive windows trades a small delay for fewer false alarms.	brainzap::14-ml-production::08-monitoring-and-drift
 Topological order	A listing of tasks in which every task comes after all tasks it depends on. Exists exactly when the graph has no cycle; Kahn's algorithm finds it.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
 Cache key of a pipeline task	SHA-256 of the task name, a fingerprint of its code, its parameters and the digests of its inputs.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
 Early cutoff	If an upstream task re-runs but its output digest is unchanged, downstream tasks are cache hits.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
@@ -1800,6 +1817,11 @@ Why gate on a bootstrap interval	A test-set metric is noisy. Require the lower e
 Continuous training (CT)	Automatically running the training pipeline on a trigger (schedule, new data, drift, metric drop) to produce a candidate.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
 Shadow deployment	The candidate sees live traffic but its predictions are not returned; compare with the stable model at no user risk.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
 Canary release	Serve a small share of real traffic with the candidate, raise it in stages, roll back automatically on significant degradation.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
+Idempotent apply	Running apply again with an unchanged desired state changes nothing, because the plan is empty.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
+Infrastructure drift	A difference between the declared desired state and the real state, usually from a manual change; it shows up in the next plan.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
+Blue-green deployment	Two full environments; deploy and test the new version on the idle one, switch traffic in one step, roll back by switching back. Costs double capacity during the switch.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
+Contract test	Validate a response's structure and types against a schema, independent of whether its values are right.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
+MLOps hierarchy of needs (Gift and Deza)	DevOps foundation, then automated data flow, then platform automation, then MLOps; each level needs the ones below.	brainzap::14-ml-production::09-mlops-pipelines-and-ci-cd
 Sections of a model card (Mitchell et al. 2019)	Model details, intended use (and out of scope), factors, metrics, evaluation data, training data, quantitative analyses (disaggregated), ethical considerations, caveats and recommendations.	brainzap::14-ml-production::10-governance-and-model-lifecycle
 Datasheet for a dataset (Gebru et al. 2021)	A structured document of why the data was created, what it contains, how it was collected and labelled, recommended and discouraged uses, and maintenance.	brainzap::14-ml-production::10-governance-and-model-lifecycle
 Separation of duties	The author or requester of a change cannot approve it, and approvals must come from distinct people holding the right role.	brainzap::14-ml-production::10-governance-and-model-lifecycle
@@ -1808,6 +1830,22 @@ Limit of a hash chain and the fix	A truncated or fully recomputed chain still ve
 Why index lineage by data digest	To answer which model versions were trained on a dataset that must be withdrawn, and what action each needs by stage.	brainzap::14-ml-production::10-governance-and-model-lifecycle
 Staged retirement	Announce date and replacement, deprecate (no new consumers), migrate consumers, retire after the date with no consumers; keep the record.	brainzap::14-ml-production::10-governance-and-model-lifecycle
 Matching governance to risk (Treveil et al. 2020)	Weigh the audience of the model, the lifetime of the model and its outcomes, and the impact of the outcomes; scale the controls accordingly.	brainzap::14-ml-production::10-governance-and-model-lifecycle
+Exit code convention	0 success, 1 the command ran and something failed, 2 a usage error (argparse uses 2).	brainzap::14-ml-production::11-command-line-tools-and-packaging
+stdout versus stderr	stdout carries the result for the next program; stderr carries messages for people.	brainzap::14-ml-production::11-command-line-tools-and-packaging
+Thin command line, thick library	Logic in importable functions, the command line only parses, calls, prints and returns a code.	brainzap::14-ml-production::11-command-line-tools-and-packaging
+Entry point	A string 'package.module:function' in pyproject.toml; installing generates a command that calls it.	brainzap::14-ml-production::11-command-line-tools-and-packaging
+Editable install	pip install -e . links the source folder into the environment so edits apply without reinstalling.	brainzap::14-ml-production::11-command-line-tools-and-packaging
+Refit-scaler bug	Fitting a new scaler on the prediction input makes every input 0 and every prediction the intercept; save the scaler with the model.	brainzap::14-ml-production::11-command-line-tools-and-packaging
+Cold start versus warm call	The first call in a new function instance pays for imports and model loading; later calls reuse them.	brainzap::14-ml-production::11-command-line-tools-and-packaging
+Which HTTP failures may be retried?	Timeouts and 5xx (maybe transient); not 4xx such as 401, which fail identically.	brainzap::14-ml-production::11-command-line-tools-and-packaging
+Image layer	A read-only set of file changes named by a hash of its content and its parent; layers stack to form an image.	brainzap::14-ml-production::12-containers-and-supply-chain-security
+Why order Dockerfile steps from rarely to often changing?	The first changed layer invalidates all later ones, so dependencies go first and code last.	brainzap::14-ml-production::12-containers-and-supply-chain-security
+Tag versus digest	A tag is a movable label; a digest is a content hash naming one image forever. Deploy by digest.	brainzap::14-ml-production::12-containers-and-supply-chain-security
+Multi-stage build	Build in one stage with compilers and caches, copy only the finished artifacts into a small final stage.	brainzap::14-ml-production::12-containers-and-supply-chain-security
+Severity gate	A rule that fails the build when a scan finds anything at or above a chosen severity.	brainzap::14-ml-production::12-containers-and-supply-chain-security
+Secret scanner methods	Patterns for known shapes (cloud keys, private-key headers) plus entropy for random-looking strings; allowlist false positives.	brainzap::14-ml-production::12-containers-and-supply-chain-security
+401 versus 403	401: no valid identity presented; 403: identity or token presented but not allowed.	brainzap::14-ml-production::12-containers-and-supply-chain-security
+Least privilege	Give each job only the permissions it uses; a leaked credential then costs little.	brainzap::14-ml-production::12-containers-and-supply-chain-security
 Fault vs. failure (DDIA)	Fault: one component deviates from its spec. Failure: the system as a whole stops providing service. Fault-tolerant systems keep faults from becoming failures.	brainzap::15-system-design::01-reliability-scalability-maintainability
 Availability in series and in parallel (independent parts)	Series: A1*A2*...*Ak. Parallel: 1 - (1-A1)(1-A2)...(1-Ak).	brainzap::15-system-design::01-reliability-scalability-maintainability
 Tail latency amplification formula	With n parallel calls each slow with probability p: P(request slow) = 1 - (1-p)^n.	brainzap::15-system-design::01-reliability-scalability-maintainability
@@ -1955,6 +1993,8 @@ Why does the freshest data look cleaner than it is?	Labels such as chargebacks a
 Two-stage funnel	A cheap retrieval stage cuts millions of candidates to hundreds, an expensive ranker orders them. Retrieval recall caps the final quality.	brainzap::15-system-design::14-ml-system-design
 Degenerate feedback loop	Predictions decide what is shown, what is shown decides the feedback, and the feedback trains the next model, amplifying early biases. Remedies: exploration, logged propensities, holdout.	brainzap::15-system-design::14-ml-system-design
 Little's law for capacity	Requests in flight = arrival rate times service time. Divide by usable concurrency per server for the server count.	brainzap::15-system-design::14-ml-system-design
+Maximal marginal relevance (MMR)	Greedy re-ranking: pick the item maximising (1 - lambda) * relevance - lambda * (largest similarity to an item already chosen).	brainzap::15-system-design::14-ml-system-design
+Why must exposure diversity be an explicit objective?	The cost of a narrow feed falls partly outside the click metric (other viewpoints, creators, public discourse), so an optimiser that sees only clicks will not weigh it.	brainzap::15-system-design::14-ml-system-design
 Hashed Feature pattern	Bucket a deterministic, portable hash of the category's string: no vocabulary, unseen values handled, at the price of collisions.	brainzap::15-system-design::15-ml-design-patterns
 Collision probability for n values in B buckets	1 - (1 - 1/B)^(n-1) for a given value to share its bucket with at least one other.	brainzap::15-system-design::15-ml-design-patterns
 Embeddings pattern	Learn a map from a high-cardinality input to a short dense vector so that relevant closeness is preserved.	brainzap::15-system-design::15-ml-design-patterns
@@ -2137,3 +2177,5 @@ DENSE_RANK vs RANK vs ROW_NUMBER	DENSE_RANK: ties share a rank, no gaps. RANK: t
 Coding interview routine	Restate, ask about edge cases, work an example, brute force and its cost, improve, code, test, state time and space complexity.	brainzap::17-history-research-careers::05-careers-and-interviews
 ML design template	Goal and users, metric, data and labels, baseline, model, training and serving, evaluation, monitoring and feedback loops, failure modes.	brainzap::17-history-research-careers::05-careers-and-interviews
 What makes a portfolio project strong	A real question, a baseline, variance, error analysis, a one-command rerun, tests, honest limitations, no secrets.	brainzap::17-history-research-careers::05-careers-and-interviews
+First-fit scheduling of tasks into weeks	Order tasks so dependencies come first, then put each in the earliest week that is not before its dependencies' weeks and still has room.	brainzap::17-history-research-careers::05-careers-and-interviews
+Why split tasks to about 4 hours?	Progress becomes visible daily and one task cannot hide a week of trouble; long tasks become ordered chains of parts.	brainzap::17-history-research-careers::05-careers-and-interviews

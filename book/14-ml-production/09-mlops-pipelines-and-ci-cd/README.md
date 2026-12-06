@@ -1,8 +1,8 @@
 # 14.9 MLOps pipelines and CI/CD for models
 
-> Track: **Core** · Time: ~80 min · Prerequisites: [14.1 Reproducibility](../01-reproducibility/README.md), [14.2 Data and model versioning](../02-data-and-model-versioning/README.md), [14.8 Monitoring and drift](../08-monitoring-and-drift/README.md), [1.10 Software engineering for ML](../../01-cs-foundations/10-software-engineering-for-ml/README.md)
+> Track: **Core** · Time: ~100 min · Prerequisites: [14.1 Reproducibility](../01-reproducibility/README.md), [14.2 Data and model versioning](../02-data-and-model-versioning/README.md), [14.8 Monitoring and drift](../08-monitoring-and-drift/README.md), [1.10 Software engineering for ML](../../01-cs-foundations/10-software-engineering-for-ml/README.md)
 >
-> You will be able to: express a training workflow as a DAG with content-addressed caching so a change re-runs only what it affects, write the data, behaviour and quality tests an ML change must pass, read a GitHub Actions workflow for model CI, and decide when continuous training should fire and how a new model is rolled out safely.
+> You will be able to: express a training workflow as a DAG with content-addressed caching so a change re-runs only what it affects, write the data, behaviour and quality tests an ML change must pass, read a GitHub Actions workflow for model CI, decide when continuous training should fire and how a new model is rolled out safely (shadow, canary, blue-green), score a project on the MLOps hierarchy of needs, and describe infrastructure as code with a plan, an apply and drift detection.
 
 **Origin.** Running a dependency graph and re-running only the out-of-date parts is the idea of `make` (Feldman 1979); build systems call re-using a downstream result when an upstream task reran but produced identical output "early cutoff" ([Mokhov et al. 2018](#references)). Applying software delivery discipline to ML was argued in "Hidden technical debt in machine learning systems" ([Sculley et al. 2015](#references)), and given a checklist form in the "ML Test Score" rubric ([Breck et al. 2017](#references)). The three maturity levels used below (manual, automated training pipeline, automated CI/CD of the pipeline) follow Google's MLOps guidance ([Google Cloud](#references)).
 
@@ -80,6 +80,41 @@ A passing candidate is still released gradually:
 
 - **Shadow:** the candidate gets a copy of live traffic but its answers are not returned. You compare it with the current model on real inputs at no risk to users.
 - **Canary:** a small fraction of real traffic is served by the candidate, increased in stages while its error rate is compared with the stable model's; a significant degradation triggers an automatic rollback. The traffic split should be deterministic per user or request, usually by hashing an ID.
+
+### DevOps practices and the hierarchy of needs
+
+**DevOps** is a bundle of practices for shipping software in small, frequent, automated steps: **continuous integration** (every change is merged and tested automatically), **continuous delivery** (every change that passes can be released with one action), **infrastructure as code** (servers, networks and permissions described in files and created by tools), services cut into small independently deployable **microservices** ([15.12](../../15-system-design/12-architecture-styles/README.md)), and monitoring whose findings feed the next small change. Gift and Deza (2021) define **MLOps** as this same bundle applied to a system whose behaviour also depends on data and a trained model: CI tests data and models as well as code, CD releases a model, infrastructure as code covers the training and serving infrastructure, and monitoring ([14.8](../08-monitoring-and-drift/README.md)) watches the data. They list reasons models stall before production: little automation around the model (data preparation, deployment), a business problem that was never made precise, and data that does not flow reliably. Their remedy, in their words an engineering attitude more than a tool, is that a component with a human as the lever is a component to automate: "if it is not automated, it is broken".
+
+They draw the order of work as a pyramid, borrowing Maslow's hierarchy of needs. Their own caveat is that it is a starting point for a discussion, not a standard.
+
+| Level | What must be true | Examples |
+| --- | --- | --- |
+| 4. MLOps | models are retrained, gated, released and watched by machines | retraining triggers, gates, staged release, automatic rollback |
+| 3. Platform automation | training and serving run on managed, elastic infrastructure launched by code | a registry, jobs launched from code, pipelines run by an orchestrator |
+| 2. Automated data flow | data arrives, is checked and is versioned without a person moving files | scheduled ingestion, validation, versioned datasets, shared feature code |
+| 1. DevOps foundation | software is built, tested and deployed automatically | version control, CI, scripted deploys, infrastructure as code |
+
+The argument for the order is dependency. Automated retraining on data that someone copies by hand every month is still manual; a gate is meaningless if the tests that would run in CI do not exist; a platform cannot reproduce a run if the environment cannot be rebuilt by a script. The three maturity levels used earlier (manual, automated training pipeline, automated CI/CD of the pipeline) measure how automated the ML workflow itself is, so they mostly live on levels 3 and 4; the hierarchy asks whether the layers underneath exist. A team can rate high on one view and low on the other.
+
+The same authors attach the word **Kaizen** (Japanese for continuous improvement, in the lineage of lean manufacturing) to this: improve data, code, model and the feedback from users in small steps, every week, rather than in one large project. In their framing, choosing and tuning the model, which AutoML automates, is a small part of the system, an echo of the figure in Sculley et al. (2015) that the model code is a small box among much larger ones for data, serving and monitoring.
+
+### Infrastructure as code
+
+The server, the endpoint, the scaling limits and the permissions of a model service can be set by clicking in a console, which cannot be reviewed, repeated or rolled back. **Infrastructure as code (IaC)** describes them in a file instead. The file states the **desired state**: this endpoint serves that model, with two to six replicas on this instance type. A tool compares it with the **current state** of the cloud and computes a **plan**, an ordered list of creates, updates and deletes, each with its field changes; **apply** executes the plan. Three properties make this safe. The plan can be read and approved before anything happens (a pull request on the file is a code review of the infrastructure). Apply is **idempotent**: running it again changes nothing, because the current state already equals the desired state. And **drift**, a change made by hand outside the file, shows up in the next plan as a difference to undo (or to write back into the file). Large binary files such as models do not belong in git (size limits, unreadable diffs), so the file refers to a model by its **content digest** in an artifact store ([14.2](../02-data-and-model-versioning/README.md)); the digest also pins exactly which bytes are deployed.
+
+### Release strategies compared
+
+Shadow and canary were described above. **Blue-green** keeps two complete environments, blue serving and green idle. The new version is deployed in full to green and tested there with no user traffic, then the router flips all traffic to green in one step. If something is wrong, flipping back restores the old version at once, because blue is still running. The cost is double capacity while both exist.
+
+| | Shadow | Canary | Blue-green |
+| --- | --- | --- | --- |
+| Users see the new version | never | a small, growing share | all at once, after pre-testing |
+| Risk to users | none | small, bounded by the share | whatever the pre-test missed, for everyone |
+| Extra cost | duplicate compute for the copied traffic | a few extra replicas | a full second environment during the switch |
+| Rollback speed | not needed (no user impact) | stop routing to the canary | one switch back |
+| What it can detect | disagreement with the old model on real inputs | errors and metric changes on real users | anything a full-environment test shows before traffic moves |
+
+They combine well: blue-green gives instant rollback, a canary limits the damage of a change you could not fully test, and a shadow run collects evidence before either.
 
 ## Build it
 
@@ -518,6 +553,161 @@ regression (error 11%): rolled back at 1%
 
 The regression is caught at the first stage that has enough traffic to show it: at 1 percent of 200,000 requests, 2,000 canary requests are enough to distinguish an error rate of 11 percent from 8 percent. A real rollout needs a minimum sample per stage and a decision on the metric: here, error rate; for a recommender, an online business metric measured over days.
 
+### Step 8: score a project on the hierarchy
+
+`hierarchy_report` takes a yes/no checklist (the items are listed in `LEVELS` in `src/devops_hierarchy.py`; any item you leave out counts as "no"), scores each level, names the lowest level that is not complete, and flags higher levels that already have items done while a lower one is incomplete. Two fixed checklists show the difference between a team that is early and one that has skipped ahead:
+
+```python
+import sys
+sys.path.append("../06-model-serving/src")        # chapter 14.6's server, used in Step 10
+from devops_hierarchy import LEVELS, hierarchy_report
+
+early = ["code_in_version_control", "tests_run_on_every_change", "one_command_setup"]
+skipped_ahead = [item for _, items in LEVELS[:2] for item in items] + ["retraining_has_triggers"]
+for name, done in [("early", early), ("skipped ahead", skipped_ahead)]:
+    r = hierarchy_report({item: True for item in done})
+    print(name)
+    print("  scores:", {k: round(v, 2) for k, v in r["scores"].items()})
+    print("  lowest incomplete level:", r["lowest_incomplete"], "| missing:", r["missing"])
+    print("  built on an incomplete level:", r["built_on_sand"])
+```
+
+```text
+early
+  scores: {'devops': 0.6, 'data_flow': 0.0, 'platform': 0.0, 'mlops': 0.0}
+  lowest incomplete level: devops | missing: ['deploys_are_scripted', 'infrastructure_as_code']
+  built on an incomplete level: []
+skipped ahead
+  scores: {'devops': 1.0, 'data_flow': 1.0, 'platform': 0.0, 'mlops': 0.25}
+  lowest incomplete level: platform | missing: ['training_launches_from_code', 'models_live_in_a_registry', 'pipeline_runs_without_a_human']
+  built on an incomplete level: ['mlops']
+```
+
+The first team should script its deploys and describe its infrastructure as code before anything else. The second has automated data and even a retraining trigger, but its platform level is empty, so the trigger has nothing reliable to launch: the report names `platform` as the next piece of work and `mlops` as the level resting on a gap. The score is a conversation starter, not a measure of quality; change the items to fit your own organisation.
+
+### Step 9: infrastructure as code, plan and apply
+
+The desired state is a YAML document of named resources. The model is referenced by the digest of its bytes, and the "cloud" is a dict. `parse_desired` checks that every reference points at something and that the digest exists in the store; `plan` returns the actions; `apply` executes them.
+
+```python
+from iac_plan import apply, content_digest, parse_desired, plan
+
+model_bytes = b"pretend these are the weights of churn model v1"
+store = {content_digest(model_bytes): model_bytes}          # stands in for the content store of 14.2
+
+desired_yaml = f"""
+resources:
+  - name: churn-endpoint
+    type: endpoint
+    model: churn-model
+    instance_type: small
+    replicas: 2
+    autoscale: {{min: 2, max: 6}}
+  - name: churn-model
+    type: model
+    digest: {content_digest(model_bytes)}
+"""
+desired = parse_desired(desired_yaml, store)
+cloud = {}                                                   # nothing exists yet
+
+print("first plan:")
+actions = plan(desired, cloud)
+for a in actions:
+    print(" ", a)
+print("applied", apply(actions, desired, cloud), "changes")
+print("second plan:", plan(desired, cloud), "| applied", apply(plan(desired, cloud), desired, cloud), "changes")
+
+cloud["churn-endpoint"]["replicas"] = 5                      # a person edits the endpoint by hand
+print("after a manual change:")
+for a in plan(desired, cloud):
+    print(" ", a)
+```
+
+```text
+first plan:
+  + create churn-model (digest='sha256:bfbd1e10fcfc...', type='model')
+  + create churn-endpoint (autoscale={'min': 2, 'max': 6}, instance_type='small', model='churn-model', replicas=2, type='endpoint')
+applied 2 changes
+second plan: [] | applied 0 changes
+after a manual change:
+  ~ update churn-endpoint (replicas: 5 -> 2)
+```
+
+The endpoint is listed first in the YAML but created second: the plan orders resources so that what a resource refers to exists before it. The second plan is empty and applying it does nothing, which is idempotence (a test asserts it). The manual change to `replicas` appears as drift in the next plan, which proposes setting it back to what the file says; a reviewer decides whether the file or the cloud is right. The same plan would also delete resources that are in the cloud but not in the file, in reverse dependency order. Terraform, Pulumi and CloudFormation do this at scale, with providers that know each cloud's resources; their commands are shown in [Use it](#use-it).
+
+### Step 10: blue-green switching, a contract test and a smoke test
+
+First the router. Two environments hold versions of a service; a switch is refused unless the idle one is completely deployed, so no request can reach a half-deployed version, and `rollback` flips back:
+
+```python
+from bluegreen_deploy import Router
+
+router = Router(lambda request: {"score": 0.40}, "v1")
+print(router.handle({}))
+router.envs["green"].begin_deploy("v2")                       # green is being deployed
+try:
+    router.switch()
+except RuntimeError as e:
+    print("switch refused:", e)
+print("still served by:", router.handle({})["served_by"])
+router.envs["green"].finish_deploy(lambda request: {"score": 0.42})
+router.switch()
+print("after switch:", router.handle({}))
+router.rollback()
+print("after rollback:", router.handle({}))
+```
+
+```text
+{'score': 0.4, 'served_by': 'v1'}
+switch refused: green is deploying, not ready
+still served by: v1
+after switch: {'score': 0.42, 'served_by': 'v2'}
+after rollback: {'score': 0.4, 'served_by': 'v1'}
+```
+
+Now the tests that decide whether to switch. A **contract test** checks the shape of a response, not just its values. Suppose a new version of a churn classifier starts returning the strings "true" and "false" instead of JSON booleans (a serializer change, say). An accuracy check that compares answers as text, which is easy to write when expected labels are read from a CSV file, passes. A JSON Schema, checked here with the `jsonschema` library, does not. The **smoke test** sends one known request through the whole stack of a live service, using the 14.6 server started in this process, and reports every layer, so you see where it first breaks: HTTP status, content type, JSON parsing, schema, then the known answer:
+
+```python
+import numpy as np
+from serving import ModelServer
+from bluegreen_deploy import contract_errors, smoke_test
+
+schema = {"type": "object", "required": ["predictions"],
+          "properties": {"predictions": {"type": "array", "items": {"type": "boolean"}}}}
+body, expected = {"instances": [[0.9], [0.1]]}, {"predictions": [True, False]}
+labels = [True, False]
+
+v1 = ModelServer(lambda X: X[:, 0] > 0.5, 1, {"version": "v1"}).start()
+v2 = ModelServer(lambda X: np.where(X[:, 0] > 0.5, "true", "false"), 1, {"version": "v2"}).start()
+for name, server in [("v1", v1), ("v2", v2)]:
+    rows = smoke_test(server.url, body, expected, schema)
+    print(name, "->", "PASS" if all(ok for _, ok, _ in rows) else "FAIL")
+    for check, ok, detail in rows:
+        print("   ", "ok  " if ok else "FAIL", check + (" | " + detail if detail and not ok else ""))
+v2_preds = [str(p) for p in np.where(np.array([0.9, 0.1]) > 0.5, "true", "false")]
+print("text-based accuracy check on v2:", np.mean([p.lower() == str(y).lower() for p, y in zip(v2_preds, labels)]))
+v1.stop()
+v2.stop()
+```
+
+```text
+v1 -> PASS
+    ok   status is 200
+    ok   content type is JSON
+    ok   body parses as JSON
+    ok   body matches the schema
+    ok   known input gives known output
+v2 -> FAIL
+    ok   status is 200
+    ok   content type is JSON
+    ok   body parses as JSON
+    FAIL body matches the schema | predictions/0: 'true' is not of type 'boolean'; predictions/1: 'false' is not of type 'boolean'
+    FAIL known input gives known output | got {'predictions': ['true', 'false']}
+text-based accuracy check on v2: 1.0
+```
+
+The text comparison reports perfect accuracy for v2 while every real client that expects a JSON boolean would break. A model server's first duty is its contract. In CI the same smoke test runs against a staging copy before the switch, and a few lines of workflow YAML can repeat the test suite on several Python versions (`strategy: matrix: python-version: ["3.12", "3.13"]` under a job).
+
 ## Use it
 
 Everything above exists in mature tools; the ideas are the same.
@@ -530,6 +720,9 @@ Everything above exists in mature tools; the ideas are the same.
 | `invariance_flip_rate` and friends | CheckList (NLP), custom pytest suites |
 | the YAML workflow | GitHub Actions, GitLab CI, Jenkins; a job can also call an orchestrator |
 | `canary_route`, `canary_rollout` | service meshes and serving platforms (traffic splitting), feature-flag systems |
+| `plan`, `apply`, drift | Terraform (`terraform plan`, `terraform apply`), Pulumi (`pulumi up`), AWS CloudFormation change sets; Kubernetes manifests applied declaratively |
+| `Router.switch`, `rollback` | load-balancer or DNS target switching, Kubernetes services pointing at one of two deployments, cloud "deployment slots" |
+| `contract_errors` | JSON Schema or OpenAPI validation in tests, `jsonschema`, Pydantic models |
 
 None of these is installed in this book's environment, so the code above is the executable version of the idea; check each tool's documentation for its exact configuration. Within the standard tools, the closest drop-in for the cache is `joblib.Memory`, which also hashes arguments and stores results on disk; `pytest` is the runner for every test in this chapter (see the `tests/` folder).
 
@@ -540,6 +733,9 @@ None of these is installed in this book's environment, so the code above is the 
 - **Gating on overall accuracy only.** A gain of one point can hide a ten-point loss on a minority slice. Gate on important slices as well, and on an interval, not a point estimate.
 - **Testing on the data the gate was tuned on.** If you adjust the thresholds until the candidate passes, the test set is no longer an honest estimate. Keep a final untouched set, or freeze the gate before looking.
 - **Auto-promoting the newest model.** Retraining on drifted data can give a worse model. CT should produce a candidate; gates and a staged release decide.
+- **Clicking infrastructure into existence.** A console change leaves no review, no history and no way to rebuild; describe it as code, and treat a plan that shows unexpected drift as a finding, not noise.
+- **Switching to green without testing green.** Blue-green only gives instant rollback if the idle environment was exercised (smoke and contract tests) before traffic moved, and if the database or other shared state is compatible with both versions.
+- **A contract that nobody tests.** A response that returns `"false"` instead of `false` passes any check that compares text. Validate the schema as well as the values.
 - **A workflow nobody runs locally.** If the only way to run a check is to push and wait, people stop fixing failures properly. Make `run_pipeline.py` and `gate.py` work on a laptop with the same command as in CI.
 
 ## Summary
@@ -550,6 +746,9 @@ None of these is installed in this book's environment, so the code above is the 
 - Continuous training is a trigger (schedule, new labelled data, drift, live metric drop) that produces a candidate; gates and staged release decide whether it ships.
 - Release gradually: shadow first, then a deterministic canary with an automatic rollback rule.
 - Maturity: manual, automated training pipeline, automated CI/CD of the pipeline itself.
+- MLOps is DevOps practice applied to data and models too; the hierarchy of needs (DevOps foundation, automated data flow, platform automation, MLOps) says a higher level cannot work without the ones below it.
+- Infrastructure as code declares the desired state; `plan` shows the ordered changes, `apply` is idempotent, and manual changes show up as drift. Models are referenced by content digest, not committed.
+- Blue-green keeps two full environments and switches atomically, with one-step rollback; a contract (schema) test and an end-to-end smoke test decide whether to switch.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -562,5 +761,8 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Ribeiro, M. T., Wu, T., Guestrin, C. and Singh, S. (2020). Beyond accuracy: behavioral testing of NLP models with CheckList. *ACL 2020*.
 - Google Cloud. MLOps: continuous delivery and automation pipelines in machine learning. https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning
 - GitHub Docs. Workflow syntax for GitHub Actions. https://docs.github.com/actions/using-workflows/workflow-syntax-for-github-actions
-- Gift, N. and Deza, A. (2021). *Practical MLOps*. O'Reilly. (pipelines, CI/CD for models)
+- Fowler, M. (2010). BlueGreenDeployment. https://martinfowler.com/bliki/BlueGreenDeployment.html
+- HashiCorp. Terraform documentation: the `plan` and `apply` workflow. https://developer.hashicorp.com/terraform
+- JSON Schema specification and the `jsonschema` library documentation. https://json-schema.org, https://python-jsonschema.readthedocs.io
+- Gift, N. and Deza, A. (2021). *Practical MLOps*. O'Reilly. Chapter 1 (DevOps, the hierarchy of needs, Kaizen), Chapter 4 (infrastructure as code, controlled rollout, testing a deployment), Chapter 5 (KaizenML).
 - Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (the model lifecycle and monitoring)

@@ -248,6 +248,8 @@ parts:
       - [08-monitoring-and-drift, "Monitoring and drift", C]
       - [09-mlops-pipelines-and-ci-cd, "MLOps pipelines and CI/CD for models", C]
       - [10-governance-and-model-lifecycle, "Governance and the model lifecycle", D]
+      - [11-command-line-tools-and-packaging, "Command-line tools and packaging for ML", C]
+      - [12-containers-and-supply-chain-security, "Containers, secrets and supply-chain security", D]
   - id: "15-system-design"
     title: "System design and architecture"
     chapters:

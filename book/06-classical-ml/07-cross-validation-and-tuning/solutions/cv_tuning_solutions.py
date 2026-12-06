@@ -100,3 +100,21 @@ def winners_curse_exact(m: int, n_val: int, p: float) -> float:
     F_prev = np.concatenate([[0.0], F[:-1]])
     e_max = np.sum(c / n_val * (F ** m - F_prev ** m))
     return float(e_max - p)
+
+
+# Exercise 6 -----------------------------------------------------------------
+
+def compare_equal_trials(X, y, n_trials: int, seeds, families=("logreg", "knn", "rf", "gb")) -> dict[str, float]:
+    """Exercise 6. Mean best CV error of each strategy when both run exactly `n_trials` trials.
+
+    Written answer: with equal trial counts the random search spends whatever cost its random draws
+    cost, while the frugal search spends far less per trial, so it gets the same number of looks at
+    a fraction of the budget; equal cost is the fair comparison because cost (time) is what you pay."""
+    from tiny_automl import automl
+    big = 10 ** 9
+    out = {}
+    for strategy in ("random", "frugal"):
+        errs = [automl(X, y, big, strategy, s, max_fits=n_trials, families=tuple(families)).best.error
+                for s in seeds]
+        out[strategy] = float(np.mean(errs))
+    return out

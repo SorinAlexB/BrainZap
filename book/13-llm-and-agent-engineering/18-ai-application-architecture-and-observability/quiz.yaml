@@ -32,6 +32,10 @@ quiz:
     choices: ["Page the on-call engineer", "Treat it as noise because p-values are unreliable", "Note it, since with many requests tiny shifts are significant; alert only if the shift is also practically large", "Retrain the model"]
     answer: 2
     why: "Significance depends on sample size. Pair the test with a minimum effect size (for instance a 5 percent median shift) so that alerts mean something."
+  - q: "A product's monthly active users have been flat for six months. Which additional view would show whether the product is keeping its users?"
+    choices: ["A chart of MAU on a log scale", "The average session length across all users", "The share of each signup month's users still active one, two and three months later, by cohort", "The total number of registered accounts"]
+    answer: 2
+    why: "MAU adds the inflow of new users to the survivors, so churn can be hidden; a cohort retention triangle follows each group of users on its own. Step 4b."
 cards:
   - front: "Gateway"
     back: "One interface for all model calls: fallback on errors and 429s, per-key quotas, cost accounting, a log of every call."
@@ -51,3 +55,7 @@ cards:
     back: "Your own prompt or template edit, an upstream model update, and a change in what users ask. Log a prompt hash; test output distributions."
   - front: "When to use an orchestration framework"
     back: "For many branches, loops, long-running steps or approvals. A fixed sequence of calls is just a function."
+  - front: "Cohort retention triangle"
+    back: "Rows are signup months, columns are months since joining; each cell is the share of that cohort still active. The diagonals sum to the monthly active users."
+  - front: "How can MAU stay flat while churn rises?"
+    back: "New users replace the ones who leave, so inflow can offset worse retention until acquisition stalls."

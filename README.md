@@ -6,7 +6,7 @@ This repository is the **BrainZap ML/AI book**: a free, follow-along course that
 
 - **For:** anyone with high-school math and no programming or ML background.
 - **You finish able to:** read current ML papers, train and fine-tune models, build production LLM and agent systems, and design the data systems around them.
-- **How:** about 235 short chapters in 18 parts. Each chapter has an explanation, the math worked by hand, code you build from scratch, a comparison with the standard library, tests, exercises with checked solutions, a quiz, and flashcards.
+- **How:** about 236 short chapters in 18 parts. Each chapter has an explanation, the math worked by hand, code you build from scratch, a comparison with the standard library, tests, exercises with checked solutions, a quiz, and flashcards.
 
 ## Two tracks
 

@@ -242,10 +242,10 @@ for per_week in [4, 8, 12]:  # reading hours per week (sessions only, not review
 Expected output (the counts change if the roadmap changes):
 
 ```text
-Core: 143, Deep: 91
- 4 reading h/week: Fast track ~72 weeks, Full track ~117 weeks
+Core: 144, Deep: 92
+ 4 reading h/week: Fast track ~72 weeks, Full track ~118 weeks
  8 reading h/week: Fast track ~36 weeks, Full track ~59 weeks
-12 reading h/week: Fast track ~24 weeks, Full track ~39 weeks
+12 reading h/week: Fast track ~24 weeks, Full track ~40 weeks
 ```
 
 The loop uses reading hours, the time in chapter sessions; the daily review comes on top (see the schedule table below). Two hours per chapter is an average. Part 0 chapters go faster for many readers; some math and deep learning chapters take longer. Treat these as planning numbers, not deadlines.

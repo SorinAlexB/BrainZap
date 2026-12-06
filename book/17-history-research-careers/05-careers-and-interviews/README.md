@@ -1,6 +1,6 @@
 # 17.5 Careers, portfolios, and interviews
 
-> Track: **Deep** · Time: ~80 min · Prerequisites: [1.1 Complexity and Big-O](../../01-cs-foundations/01-complexity-and-big-o/README.md), [6.21 Capstone: an end-to-end tabular ML project](../../06-classical-ml/21-capstone-tabular-project/README.md), [15.14 ML system design](../../15-system-design/14-ml-system-design/README.md)
+> Track: **Deep** · Time: ~90 min · Prerequisites: [1.1 Complexity and Big-O](../../01-cs-foundations/01-complexity-and-big-o/README.md), [6.21 Capstone: an end-to-end tabular ML project](../../06-classical-ml/21-capstone-tabular-project/README.md), [15.14 ML system design](../../15-system-design/14-ml-system-design/README.md)
 >
 > You will be able to: map the main ML-related roles to the parts of this book, plan what to study for a target role, build a portfolio that shows evidence instead of tool names, and solve and explain five classic interview problems (top-k, reservoir sampling, A/B-test sizing, expected waiting times, SQL window functions) with tested code.
 
@@ -304,6 +304,51 @@ Fundamentals rounds ask short conceptual questions. A good answer states the ide
 | How does a retrieval-augmented system fail, and how do you measure it? | [13.4](../../13-llm-and-agent-engineering/04-retrieval-augmented-generation/README.md) |
 | What is training-serving skew and how do you prevent it? | [15.14](../../15-system-design/14-ml-system-design/README.md) |
 
+### Step 9: running an ML project week by week
+
+A portfolio project of a few hundred lines still needs a plan, and the common failure is not a hard problem but a project that sits for two months as a notebook and never gets deployed. Gift and Deza (2021) suggest a routine that works for a solo project as well as a team, and it is cheap to try. Plan a **10 to 12 week** project as weekly milestones, each ending in a **demo**: something you can run and show, however small. Cut the work into tasks of about **4 hours** or less, so that progress is visible every day and one task cannot hide a week of trouble. Keep a **three-column board** (to do, in progress, done) with each task as one card, and a limit on how many cards are in progress at once. The weekly demo matters most. A pipeline that has never run end to end tends to hide its integration problems (the model expects a column the API does not send; the data load only works on your laptop) until the end of the project; a demo every week forces a thin version of everything to exist early and then be thickened.
+
+`plan_weeks` in [`src/project_plan.py`](src/project_plan.py) turns a task list with dependencies into that schedule. It splits any task longer than 4 hours into equal parts that must be done in order (an item in the table below is a task or a part of one), sorts tasks so that dependencies come first (a topological order), and packs them into weeks by **first fit**: each task goes into the earliest week that is not before the weeks of its dependencies and still has room. With 10 hours a week:
+
+```python
+from project_plan import Task, plan_weeks
+
+tasks = [
+    Task("define the question and metric", 3),
+    Task("collect and clean the data", 10, ("define the question and metric",)),
+    Task("explore the data", 6, ("collect and clean the data",)),
+    Task("leak-free train/validation split", 4, ("collect and clean the data",)),
+    Task("baseline model", 4, ("leak-free train/validation split",)),
+    Task("feature engineering", 10, ("explore the data", "baseline model")),
+    Task("tuned model", 8, ("feature engineering",)),
+    Task("error analysis", 8, ("tuned model",)),
+    Task("tests and one-command rerun", 8, ("tuned model",)),
+    Task("prediction API", 10, ("tuned model",)),
+    Task("monitoring and rollback plan", 6, ("prediction API",)),
+    Task("README, results and limitations", 6, ("error analysis", "tests and one-command rerun", "monitoring and rollback plan")),
+]
+weeks = plan_weeks(tasks, hours_per_week=10)
+print(f"{sum(t.hours for t in tasks):.0f} hours of work -> {len(weeks)} weeks")
+for w in weeks:
+    print(f"week {w.number:2d}  {w.hours:4.1f} h  {len(w.tasks)} items  demo after: {w.demo}")
+```
+
+```text
+83 hours of work -> 10 weeks
+week  1   9.7 h  3 items  demo after: collect and clean the data (2/3)
+week  2   9.3 h  3 items  demo after: explore the data (2/2)
+week  3   8.0 h  2 items  demo after: baseline model
+week  4  10.0 h  3 items  demo after: feature engineering (3/3)
+week  5   8.0 h  2 items  demo after: tuned model (2/2)
+week  6   8.0 h  2 items  demo after: error analysis (2/2)
+week  7   8.0 h  2 items  demo after: tests and one-command rerun (2/2)
+week  8  10.0 h  3 items  demo after: prediction API (3/3)
+week  9   9.0 h  3 items  demo after: README, results and limitations (1/2)
+week 10   3.0 h  1 items  demo after: README, results and limitations (2/2)
+```
+
+Two things to notice. Long tasks became chains of parts (collect and clean the data runs over three sessions), which is what turns a vague "two weeks of cleaning" into a sequence of visible steps. And the plan reaches a working baseline in week 3 and a prediction API in week 8, well before the write-up, because the dependencies, not the wish list, set the order. First fit is a heuristic, not an optimal schedule: it can leave a few hours unused at the end of a week when the next task does not fit, and it ignores the real calendar. Treat the output as a first draft, then replan when a week slips; plans that are never revised are fiction.
+
 ## Use it
 
 Our A/B sample size against `statsmodels`, which uses a slightly different effect-size approximation (an arcsine transform), and our top-k against the standard library:
@@ -331,6 +376,7 @@ The two agree to within a few users out of nearly four thousand: different appro
 - **Memorising solutions.** Interviewers change the problem slightly. If you cannot say why the solution works and what breaks it, you will stall at the first follow-up.
 - **Coding in silence.** The interview evaluates how you think. State assumptions, ask about edge cases, test your own code before you are asked.
 - **Overclaiming.** Do not list skills you cannot discuss in depth, or present work you cannot explain line by line. How you may use AI assistants in take-home tasks and live interviews differs between employers, so ask, and follow the rule you are given.
+- **A project with no demo until the end.** Integration problems (a model that expects a column the API never sends) surface late and cost the most. Run a thin version end to end in the first weeks and demo something every week (Step 9).
 - **Committing secrets or private data.** Check the repository, including its history, for keys and personal data before making it public.
 
 ## Summary
@@ -340,12 +386,14 @@ The two agree to within a few users out of nearly four thousand: different appro
 - Practise interview problems aloud: restate, give an example, brute force, improve, code, test, state complexity.
 - Know the classics and why they work: a heap for top-k, Algorithm R for reservoir sampling (each item kept with probability k / n), the sample-size formula for A/B tests (n scales with 1 / lift²), self-overlap in waiting times for patterns, and `DENSE_RANK` for "second highest".
 - For ML design questions, follow a template: goal, metric, data and labels, baseline, model, serving, evaluation, monitoring, failure modes.
+- Run a project as 10 to 12 weekly milestones, each ending in a demo, with tasks of about 4 hours and a three-column board; schedule them from the dependencies (topological order, first fit), and replan when a week slips.
 - Check hiring facts against current sources; they change faster than any book.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## References
 
+- Gift, N., Deza, A. (2021). *Practical MLOps*. O'Reilly. Appendix H, "Technical Project Management" (weekly demos, small tasks, a three-column board) and Appendix E (a technical portfolio).
 - Vitter, J. S. (1985). Random sampling with a reservoir. ACM Transactions on Mathematical Software 11(1), 37-57.
 - Efraimidis, P. S., Spirakis, P. G. (2006). Weighted random sampling with a reservoir. Information Processing Letters 97(5), 181-185.
 - Fleiss, J. L., Levin, B., Paik, M. C. (2003). Statistical Methods for Rates and Proportions, 3rd edition. Wiley.

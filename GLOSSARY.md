@@ -92,6 +92,10 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Automatic differentiation** ([8.4](book/08-deep-learning-core/04-autograd-from-scratch/README.md)): Applying the chain rule to recorded elementary operations; exact up to rounding.
 
+**AutoML** ([6.7](book/06-classical-ml/07-cross-validation-and-tuning/README.md)): Searches model families and hyperparameters together (the CASH problem); cost-frugal versions spend more trials on cheap, promising configurations.
+
+**Autoscaling** ([14.6](book/14-ml-production/06-model-serving/README.md)): Changing the replica count from a measured signal; the Kubernetes rule is desired = ceil(current × observed / target), with a tolerance, bounds and a scale-down stabilisation window.
+
 **Availability** ([15.1](book/15-system-design/01-reliability-scalability-maintainability/README.md)): Multiplies in series and is 1 − Π(1 − Aᵢ) in parallel, assuming independence; each extra nine is ten times less downtime.
 
 **Average precision** ([6.6](book/06-classical-ml/06-evaluation-metrics/README.md)): A summary of the precision-recall curve that depends on the base rate (random ≈ prevalence).
@@ -181,6 +185,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Binomial distribution** ([3.5](book/03-probability-and-statistics/05-common-distributions/README.md)): Count of successes in n trials: mean np, variance np(1 − p).
 
 **Bloom filter** ([15.3](book/15-system-design/03-storage-engines/README.md)): A bit-array set summary with false-positive probability p ≈ (1 − e^(−kn/m))^k and no false negatives.
+
+**Blue-green deployment** ([14.9](book/14-ml-production/09-mlops-pipelines-and-ci-cd/README.md)): Two full environments, one live; traffic is switched to the idle one after smoke tests, and switching back is the rollback.
 
 **BM25** ([13.5](book/13-llm-and-agent-engineering/05-advanced-rag/README.md)): A TF-IDF improvement with term-frequency saturation (k1) and length normalisation (b).
 
@@ -298,9 +304,13 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Constraint satisfaction problem (CSP)** ([4.5](book/04-roots-of-ai/05-constraint-satisfaction/README.md)): Variables, domains and constraints; a solution is a complete, consistent assignment.
 
+**Container, container image and image layer** ([14.12](book/14-ml-production/12-containers-and-supply-chain-security/README.md)): An image is a read-only stack of content-addressed layers; a container is a running instance with a writable layer. Later layers only add, so deleting a file does not shrink the image.
+
 **Content addressing** ([14.2](book/14-ml-production/02-data-and-model-versioning/README.md)): Naming data by the hash of its bytes: identical files stored once and any edit gives a new name.
 
 **Context window budget** ([13.8](book/13-llm-and-agent-engineering/08-memory-and-context-engineering/README.md)): available = window − reserve_output − fixed.
+
+**Continuous integration and continuous delivery (CI/CD)** ([14.9](book/14-ml-production/09-mlops-pipelines-and-ci-cd/README.md)): CI tests every merged change automatically; CD keeps every passing change releasable with one action.
 
 **Continuous training** ([14.9](book/14-ml-production/09-mlops-pipelines-and-ci-cd/README.md)): A trigger (schedule, new labels, drift or metric drop) that produces a candidate model; gates decide whether it ships.
 
@@ -400,6 +410,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Deviation log** ([17.3](book/17-history-research-careers/03-reproducing-a-paper/README.md)): A record of paper setup, your setup, why they differ, and the expected effect on results.
 
+**DevOps and MLOps** ([14.9](book/14-ml-production/09-mlops-pipelines-and-ci-cd/README.md)): Practices for shipping in small automated steps; MLOps applies them to systems whose behaviour also depends on data and a trained model.
+
 **DFS (depth-first search)** ([1.4](book/01-cs-foundations/04-graphs-and-search/README.md)): Graph search with a stack or recursion that explores reachability, components and cycles in Θ(V + E).
 
 **Difference-in-differences** ([3.15](book/03-probability-and-statistics/15-causal-inference/README.md)): Removes fixed group differences and common time trends, assuming parallel trends.
@@ -471,6 +483,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Entailment** ([4.6](book/04-roots-of-ai/06-logic-and-knowledge-representation/README.md)): KB ⊨ α means α holds in every model of KB; equivalently KB ∧ ¬α is unsatisfiable.
 
 **Entropy** ([3.14](book/03-probability-and-statistics/14-information-theory/README.md)): H(p) = −Σ p log p, the average surprisal and the minimum average code length; uniform maximizes it at log K.
+
+**Entry point** ([14.11](book/14-ml-production/11-command-line-tools-and-packaging/README.md)): A string "package.module:function" in pyproject.toml; installing the package generates a command that calls it.
 
 **Epsilon-greedy** ([11.1](book/11-reinforcement-learning/01-bandits/README.md)): Exploring at random with probability ε; constant ε has linear regret.
 
@@ -678,6 +692,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **InfoNCE** ([10.7](book/10-applied-domains/07-multimodal-models/README.md)): A contrastive loss that with N − 1 negatives lower-bounds mutual information by log N − L.
 
+**Infrastructure as code** ([14.9](book/14-ml-production/09-mlops-pipelines-and-ci-cd/README.md)): Describing servers and permissions in files; a plan shows the changes, an apply makes them, and drift is the gap between the files and reality.
+
 **Intelligent agent** ([4.1](book/04-roots-of-ai/01-agents-and-uninformed-search/README.md)): A function mapping percepts to actions, judged by a performance measure on its environment.
 
 **Intersection over union (IoU)** ([10.2](book/10-applied-domains/02-detection-and-segmentation/README.md)): Intersection divided by union of two boxes or masks; IoU ≥ 0.5 is the classic "correct detection" bar.
@@ -776,6 +792,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Learning-rate range test** ([8.11](book/08-deep-learning-core/11-training-recipes-and-debugging/README.md)): Raise η geometrically, smooth the loss, and take the rate at the lowest loss divided by about 10.
 
+**Least privilege** ([14.12](book/14-ml-production/12-containers-and-supply-chain-security/README.md)): Each identity gets only the permissions its job uses, so a leaked credential does limited harm.
+
 **LeCun initialization** ([8.7](book/08-deep-learning-core/07-activations-and-initialization/README.md)): s² = 1/n_in.
 
 **Lethal trifecta** ([13.12](book/13-llm-and-agent-engineering/12-guardrails/README.md)): The combination of private data, untrusted content and external communication, which capability limits must break.
@@ -792,6 +810,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Linearizability** ([15.8](book/15-system-design/08-consistency-and-consensus/README.md)): Every operation appears to take effect at one instant between call and response in a legal single-copy order that respects real time.
 
+**Linter** ([1.10](book/01-cs-foundations/10-software-engineering-for-ml/README.md)): Reads code without running it and reports mistakes such as undefined names and unused imports.
+
 **Little's law** ([13.14](book/13-llm-and-agent-engineering/14-cost-and-latency/README.md)): L = λW: concurrency equals arrival rate times latency.
 
 **LLM-as-judge** ([12.19](book/12-llms/19-evaluating-llms/README.md)): Model-based evaluation with position, verbosity and self-preference biases.
@@ -799,6 +819,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Load parameter** ([15.1](book/15-system-design/01-reliability-scalability-maintainability/README.md)): What grows in a system (requests per second, fan-out), paired with a performance metric.
 
 **Load-balancing loss** ([12.9](book/12-llms/09-mixture-of-experts/README.md)): L = E·Σ f_i P_i, equal to 1 for uniform routing and E for collapse.
+
+**Load testing** ([14.6](book/14-ml-production/06-model-serving/README.md)): Sending controlled request traffic to a service to measure latency percentiles and the point where it saturates.
 
 **loc and iloc** ([5.1](book/05-data-science/01-pandas-essentials/README.md)): `.loc` selects by label (inclusive slices), `.iloc` by position (exclusive slices).
 
@@ -839,6 +861,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Machine epsilon** ([1.7](book/01-cs-foundations/07-floating-point/README.md)): The gap after 1.0, 2^−F for F fraction bits: about 2.2 × 10⁻¹⁶ (float64) and 1.2 × 10⁻⁷ (float32); each operation has relative error at most ε/2.
 
 **Mahalanobis distance** ([3.6](book/03-probability-and-statistics/06-multivariate-gaussian/README.md)): Δ² = (x − μ)ᵀΣ⁻¹(x − μ); Δ² ~ χ²_d under a Gaussian.
+
+**Makefile and task runner** ([1.10](book/01-cs-foundations/10-software-engineering-for-ml/README.md)): A file of named targets with dependencies and recipes; running one target first runs its dependencies, once each.
 
 **Mamba** ([9.13](book/09-architectures/13-state-space-models/README.md)): An SSM with input-dependent Δ, B, C (selection) computed by a parallel scan.
 
@@ -899,6 +923,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Merge sort** ([1.3](book/01-cs-foundations/03-recursion-and-sorting/README.md)): A stable sort that is Θ(n log n) always.
 
 **Metropolis–Hastings** ([7.8](book/07-statistical-learning-theory/08-mcmc/README.md)): Propose x' ~ q(· | x), accept with min(1, p̃(x')q(x | x')/(p̃(x)q(x' | x))).
+
+**Microservice** ([15.12](book/15-system-design/12-architecture-styles/README.md)): A small program with its own data, deployed and scaled independently and called over the network.
 
 **Min-conflicts** ([4.5](book/04-roots-of-ai/05-constraint-satisfaction/README.md)): Repairs a complete assignment; solves large n-queens problems fast but cannot prove unsatisfiability.
 
@@ -1302,6 +1328,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 
 **Secondary index (local vs global)** ([15.6](book/15-system-design/06-partitioning/README.md)): Local indexes are cheap to write but need scatter-gather reads; global indexes read from one place and write to several.
 
+**Secret scanning** ([14.12](book/14-ml-production/12-containers-and-supply-chain-security/README.md)): Finding committed credentials with patterns for known formats and an entropy test for random-looking strings, with an allowlist for false positives.
+
 **Self-attention complexity** ([9.4](book/09-architectures/04-attention/README.md)): O(T²·d) per head, quadratic in sequence length; permutation-equivariant.
 
 **Self-consistency** ([12.16](book/12-llms/16-reasoning-models/README.md)): Returns the plurality of n sampled final answers.
@@ -1309,6 +1337,8 @@ Alphabetical list of the terms the book defines. Each entry links to the chapter
 **Sentence embedding model** ([12.5](book/12-llms/05-training-embedding-models/README.md)): A pretrained encoder, pooling and L2 normalisation, trained on pairs so cosine similarity reflects meaning.
 
 **Serializability** ([15.7](book/15-system-design/07-transactions/README.md)): Implemented by actual serial execution, two-phase locking, or serializable snapshot isolation.
+
+**Serverless function (FaaS)** ([14.11](book/14-ml-production/11-command-line-tools-and-packaging/README.md), [15.12](book/15-system-design/12-architecture-styles/README.md)): A function the platform calls per event and may stop when idle; the first call in a new instance is a cold start, later calls are warm.
 
 **Shadow deployment / canary** ([14.9](book/14-ml-production/09-mlops-pipelines-and-ci-cd/README.md)): Running a candidate on live traffic without serving it (shadow), then serving it to a deterministic slice with automatic rollback (canary).
 

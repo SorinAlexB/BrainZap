@@ -1,6 +1,6 @@
 # 13.18 AI application architecture and observability
 
-> Track: **Core** · Time: ~80 min · Prerequisites: [13.12 Guardrails](../12-guardrails/README.md), [13.14 Cost and latency](../14-cost-and-latency/README.md), [14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)
+> Track: **Core** · Time: ~90 min · Prerequisites: [13.12 Guardrails](../12-guardrails/README.md), [13.14 Cost and latency](../14-cost-and-latency/README.md), [14.8 Monitoring and drift](../../14-ml-production/08-monitoring-and-drift/README.md)
 >
 > You will be able to: lay out the components of a production AI application and the order in which to add them, build a gateway with fallback, quotas and cost accounting, add an output guardrail with retries and a hand-off to a human, trace a request through its steps, define a metrics catalogue and tie it to a north-star metric, and detect a changed prompt or a changed upstream model.
 >
@@ -205,6 +205,72 @@ turns           +0.442
 
 Format failures (-0.67), guardrail triggers (-0.56) and refusals (-0.31) move against session length, and the number of turns moves with it. The token counts do not relate to it at all, so they are cost metrics and not quality metrics. This kind of check tells you which alerts to wake someone for.
 
+### Step 4b: monthly actives can hide churn
+
+A headline metric such as **monthly active users** (MAU, the number of distinct users who did something in the month) is easy to compute and easy to report, and it is a good example of a metric that can mislead. Anyone who leaves is replaced in the count by a new arrival, so a product can lose users faster every month and still show a flat or rising MAU, as long as acquisition keeps up. The tool that separates the two is the **cohort retention triangle**: group users by the month they joined (their cohort), and for each cohort show the share still active 1, 2, 3, ... months later. Read across a row to see how one cohort decays; read down a column to see whether newer cohorts decay faster.
+
+The synthetic product here acquires 3,000 users in month 0 and 600 more each month after that. Each user is active in the month they join, and every month after that they stay with a probability that falls with the cohort's age: 0.85 for the first cohort, 0.04 lower for each later one. The code builds the triangle of user counts from the activity of every user, and its diagonal (the cohorts' counts at a fixed calendar month) must add up to the MAU of that month, which is also tested.
+
+```python
+import numpy as np
+from cohort_retention import (cohort_triangle, diagonal_sums, mau, retention_triangle, simulate_activity)
+
+n_months = 12
+cohort_of, active = simulate_activity(n_months, seed=0)
+users_per_month = mau(active, n_months)
+counts = cohort_triangle(cohort_of, active, n_months)
+ret = retention_triangle(counts)
+new_users = counts[:, 0]
+
+print("month  new users    MAU  change   month-1 retention of this cohort")
+for t in range(n_months):
+    change = f"{100 * (users_per_month[t] / users_per_month[t - 1] - 1):+6.1f}%" if t else "      "
+    m1 = f"{100 * ret[t, 1]:.0f}%" if t + 1 < n_months else "(not yet known)"
+    print(f"{t:5d}  {int(new_users[t]):9,d}  {users_per_month[t]:6,d}  {change}   {m1}")
+print("diagonal sums of the triangle equal MAU in every month:", diagonal_sums(counts) == [float(x) for x in users_per_month])
+```
+
+```text
+month  new users    MAU  change   month-1 retention of this cohort
+    0      3,000   3,000           85%
+    1      3,600   6,155  +105.2%   81%
+    2      4,200   9,309   +51.2%   77%
+    3      4,800  12,260   +31.7%   74%
+    4      5,400  14,906   +21.6%   69%
+    5      6,000  17,162   +15.1%   66%
+    6      6,600  18,943   +10.4%   61%
+    7      7,200  20,107    +6.1%   58%
+    8      7,800  20,856    +3.7%   54%
+    9      8,400  21,162    +1.5%   48%
+   10      9,000  21,021    -0.7%   46%
+   11      9,600  20,853    -0.8%   (not yet known)
+diagonal sums of the triangle equal MAU in every month: True
+```
+
+From month 8 on, MAU is between 20,800 and 21,200, and its change over the last three months is at most 1.5 percent in either direction. A dashboard of MAU would call that stable. The right-hand column tells the other story: the share of each new cohort still around a month later has fallen from 85% to 46%. Read as a triangle, the same data looks like this (cohorts down, months since joining across):
+
+```python
+print("cohort   age 0   age 1   age 2   age 3   age 4   age 5")
+for c in range(0, 9):
+    cells = "  ".join(f"{100 * ret[c, k]:5.0f}%" if c + k < n_months and not np.isnan(ret[c, k]) else "      " for k in range(6))
+    print(f"{c:6d}  {cells}".rstrip())
+```
+
+```text
+cohort   age 0   age 1   age 2   age 3   age 4   age 5
+     0    100%     85%     73%     62%     53%     45%
+     1    100%     81%     66%     53%     44%     36%
+     2    100%     77%     58%     46%     36%     28%
+     3    100%     74%     54%     38%     28%     20%
+     4    100%     69%     48%     33%     23%     15%
+     5    100%     66%     43%     28%     17%     11%
+     6    100%     61%     37%     22%     13%      8%
+     7    100%     58%     33%     19%     11%
+     8    100%     54%     29%     16%
+```
+
+Reading down the age-1 column, 85% falls to 54% by cohort 8; the age-3 column falls from 62% to 16%. The product is acquiring more users each month and keeping fewer of them, and the flat MAU is the sum of the two effects. If acquisition stalled, MAU would start to fall. Report MAU together with new users and cohort retention, break retention down by what you can change (acquisition channel, product version, onboarding flow), and when a number summarises a flow of people entering and leaving, ask which inflow and outflow are hidden inside it. The same holds for LLM products: weekly active users can be stable while the share of new users who come back a second time declines because answer quality or latency got worse.
+
 ### Step 5: drift
 
 **A changed prompt.** If every log line carries a short hash of the system prompt, an edit shows up as a change in the sequence:
@@ -289,6 +355,7 @@ with tracer.start_as_current_span("generate") as span:
 - **Reporting only overall averages.** A regression in one prompt version or one route disappears in the mean. Break each metric down by what you change.
 - **Not versioning prompts in the logs.** Without a hash or a version number you cannot tell which change caused which shift.
 - **Logging sensitive text without thought.** Prompts and outputs contain personal data; mask or sample them, and set a retention period ([13.12](../12-guardrails/README.md)).
+- **Treating monthly active users as a health metric.** MAU can stay flat while every new cohort retains worse, because new arrivals replace leavers (Step 4b). Show MAU next to new users and a cohort retention triangle.
 - **Alerting on a p-value alone.** A big sample makes tiny shifts significant; also require a minimum effect size.
 
 ## Summary
@@ -298,6 +365,7 @@ with tracer.start_as_current_span("generate") as span:
 - Output guardrails check format and emptiness; parallel retries cut p95 latency from 7.1 s to 3.4 s at 3 calls instead of 1.4; a failure rate of 0.3 cubed remains for a human hand-off.
 - A trace is a tree of spans with time, tokens and cost; the slowest step is the one with the largest self time.
 - A metrics catalogue is broken down by prompt version and tied to a north-star metric: format failures (-0.67) and guardrail triggers (-0.56) moved against session length, token counts did not.
+- A flat monthly-active-users number can hide churn: new arrivals replace leavers. A cohort retention triangle shows whether each new cohort decays faster, and its diagonals add up to MAU.
 - Drift is caught by logging a prompt hash and testing distributions: a 16 percent change in output length gave a KS p-value near 1e-16 while the no-change week gave 0.46.
 - Orchestration frameworks pay off for branches, loops and long-running steps; for a fixed sequence a function is enough.
 
@@ -307,6 +375,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 - Huyen, C. (2025). *AI Engineering*. O'Reilly. Chapter 10 (AI engineering architecture and user feedback: building up the architecture, monitoring and observability, AI pipeline orchestration).
 - Beyer, B., Jones, C., Petoff, J., Murphy, N. R. (eds.) (2016). *Site Reliability Engineering*. O'Reilly. https://sre.google/sre-book/table-of-contents/
+- Gift, N., Deza, A. (2021). *Practical MLOps*. O'Reilly. Chapter 7, "Applying AWS Machine Learning to the Real World" (monthly active users as a business KPI).
 - Forsgren, N., Humble, J., Kim, G. (2018). *Accelerate*. IT Revolution Press.
 - Massey, F. J. (1951). The Kolmogorov-Smirnov test for goodness of fit. *Journal of the American Statistical Association* 46(253), 68-78.
 - OpenTelemetry documentation. https://opentelemetry.io/docs/

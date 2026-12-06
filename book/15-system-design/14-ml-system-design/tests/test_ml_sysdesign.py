@@ -119,3 +119,42 @@ def test_solutions():
     assert 1 - (1 - eps / 100) ** 5000 == pytest.approx(0.95)
     r = parity_report(np.array([1, 2, 3.0]), np.array([1, 5, 3.0]))
     assert r["share_different"] == pytest.approx(1 / 3) and r["max_abs_diff"] == 3.0
+
+
+# ------------------------------------------------------------------ diversity re-ranking (Step 6b)
+
+def test_mmr_with_lambda_zero_is_plain_top_k():
+    from ml_sysdesign import make_topic_feed, mmr_rerank, top_k_indices
+    users, items, _ = make_topic_feed(n_items=500, n_users=5, seed=1)
+    for u in users:
+        rel = items @ u
+        assert mmr_rerank(rel, items, 10, 0.0) == top_k_indices(rel, 10).tolist()
+
+
+def test_mmr_penalises_near_duplicates_and_validates():
+    from ml_sysdesign import mmr_rerank
+    vecs = np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+    rel = np.array([0.9, 0.89, 0.5])
+    assert mmr_rerank(rel, vecs, 2, 0.0) == [0, 1]
+    assert mmr_rerank(rel, vecs, 2, 0.6) == [0, 2]            # the duplicate of item 0 is pushed down
+    assert len(mmr_rerank(rel, vecs, 10, 0.5)) == 3 and len(set(mmr_rerank(rel, vecs, 3, 0.5))) == 3
+    with pytest.raises(ValueError):
+        mmr_rerank(rel, vecs, 2, 1.5)
+
+
+def test_topic_entropy_values():
+    from ml_sysdesign import topic_entropy
+    assert topic_entropy(np.array([3, 3, 3])) == 0.0
+    assert topic_entropy(np.array([0, 1, 2, 3])) == pytest.approx(np.log(4))
+
+
+def test_diversity_never_decreases_with_lambda_and_clicks_do_not_rise():
+    from ml_sysdesign import feed_tradeoff, make_topic_feed
+    users, items, topic = make_topic_feed(n_items=1500, n_users=80, seed=0)
+    rows = [feed_tradeoff(users, items, topic, lam) for lam in (0.0, 0.2, 0.4, 0.6, 1.0)]
+    ent = [r["entropy"] for r in rows]
+    assert all(b >= a - 1e-9 for a, b in zip(ent, ent[1:])) and ent[-1] > ent[0] + 0.3
+    three = [r["three_topics"] for r in rows]
+    assert all(b >= a - 1e-9 for a, b in zip(three, three[1:]))
+    clicks = [r["clicks"] for r in rows]
+    assert all(b <= a + 1e-9 for a, b in zip(clicks, clicks[1:]))

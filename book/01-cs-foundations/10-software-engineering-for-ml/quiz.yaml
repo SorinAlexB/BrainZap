@@ -32,6 +32,22 @@ quiz:
     choices: ["Cancellation: the diagonal should be 0 but rounding leaves about 1e-15 before the square root, about 1e-8 after; zero entries need atol or an explicit 0", "The vectorized code is wrong everywhere", "NumPy's sqrt is inaccurate", "The loop version is wrong"]
     answer: 0
     why: "The off-diagonal entries agree to 1e-10. Any speedup that changes the arithmetic deserves a test against the slow version, with a tolerance that fits values near 0. Step 9."
+  - q: "A root logger is set to DEBUG to see your own detail, and a third-party library now floods the log with its DEBUG lines. What is the targeted fix?"
+    choices: ["Set the root logger back to INFO, which also hides your own DEBUG lines", "Raise the level of that library's own logger, for example `logging.getLogger(\"noisylib\").setLevel(logging.ERROR)`", "Remove every handler from the root logger", "Call `print` instead of the logger in your code"]
+    answer: 1
+    why: "Loggers form a hierarchy and each can have its own level; a record is dropped by the logger that created it before any handler sees it. Step 8b."
+  - q: "The linter of Step 11 reports nothing for a module whose first line is `print(total)` and whose second line is `total = 5`. Why?"
+    choices: ["print is not checked", "Assignments are never linted", "It treats a name as defined if it is bound anywhere in the file, ignoring order and scope", "total is a builtin"]
+    answer: 2
+    why: "The check is a set difference between names read and names bound anywhere, so use-before-assignment slips through; real linters track scopes and flow. Step 11."
+  - q: "A test run reports 100% line coverage of `def f(v, t): if t > 0: v = v / t; return v`. What can still be wrong?"
+    choices: ["The case t <= 0, where the branch is skipped, may never have been tried", "Nothing: every line ran, so every behaviour was checked", "Coverage cannot reach 100% for a function with an if", "The function is too short to measure"]
+    answer: 0
+    why: "Line coverage records that lines executed, not that each way out of the `if` was taken; branch coverage (or arcs) shows the missing jump. Step 12."
+  - q: "In a Makefile, `lint` and `test` both depend on `install`, and `all` depends on `lint` and `test`. How many times does `make all` run `install`?"
+    choices: ["Twice, once per dependent", "Zero times unless it is named on the command line", "Three times", "Once: each target in the graph runs at most once, before its dependents"]
+    answer: 3
+    why: "The tasks form a directed acyclic graph walked in dependency order with a visited set. A cycle is an error. Step 10."
 cards:
   - front: "NumPy's closeness rule (isclose, assert_allclose)"
     back: "|actual - desired| <= atol + rtol * |desired|. desired is the reference, so it is not symmetric."
@@ -51,3 +67,13 @@ cards:
     back: "with np.errstate(invalid=\"raise\", divide=\"raise\"): it raises FloatingPointError instead of warning."
   - front: "Property-based test"
     back: "Check a property that must hold for every input (range, invariance, round trip) on many seeded random inputs, then shrink any failure."
+  - front: "Logger propagation"
+    back: "A record created by a child logger (app.data) is also handled by its ancestors' handlers up to the root, so handlers are configured once, on the root."
+  - front: "Why does logger.exception help in an except block?"
+    back: "It logs at ERROR level and attaches the current traceback, keeping the exception type, value and stack."
+  - front: "F821 and F401 (flake8 codes)"
+    back: "F821: undefined name. F401: module imported but unused."
+  - front: "Line coverage versus branch coverage"
+    back: "Line coverage counts executed lines; branch coverage counts each way out of a decision. 100% lines can still miss an untried branch."
+  - front: "Make target, dependency, recipe"
+    back: "A target is a name to build, its dependencies run first (once each), and its recipe is the shell commands that build it."

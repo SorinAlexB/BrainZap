@@ -255,3 +255,75 @@ def window_positive_rate(true_rate: float, mean_delay_days: float, window_days: 
     the label rate of the freshest `window_days` of data, in closed form."""
     d, w = mean_delay_days, window_days
     return true_rate * (1.0 - d / w * (1.0 - math.exp(-w / d)))
+
+
+# ---------------------------------------------------------------------------
+# Engagement versus exposure diversity (maximal marginal relevance)
+# ---------------------------------------------------------------------------
+
+
+def make_topic_feed(n_items: int = 3000, n_users: int = 300, n_topics: int = 8, dim: int = 16, seed: int = 0):
+    """Items clustered in topics, and users whose tastes are mostly one or two topics.
+
+    Returns (users, items, topic_of_item): unit vectors for users and items. A user's vector is
+    the normalised mix of the topic centres with Dirichlet(0.3) weights, so most users lean on
+    one or two topics; an item is its topic's centre plus noise.
+    """
+    rng = np.random.default_rng(seed)
+    centres = rng.normal(size=(n_topics, dim))
+    centres /= np.linalg.norm(centres, axis=1, keepdims=True)
+    topic = rng.integers(n_topics, size=n_items)
+    items = centres[topic] + 0.6 * rng.normal(size=(n_items, dim)) / np.sqrt(dim) * 2
+    items /= np.linalg.norm(items, axis=1, keepdims=True)
+    weights = rng.dirichlet(np.full(n_topics, 0.3), size=n_users)
+    users = weights @ centres
+    users /= np.linalg.norm(users, axis=1, keepdims=True)
+    return users, items, topic
+
+
+def click_probability(relevance: np.ndarray) -> np.ndarray:
+    """Chance a user clicks an item shown to them: a logistic function of cosine relevance, 50% at 0.8."""
+    return 1.0 / (1.0 + np.exp(-12.0 * (relevance - 0.8)))
+
+
+def mmr_rerank(relevance: np.ndarray, item_vectors: np.ndarray, k: int, lam: float) -> list[int]:
+    """Pick k items greedily by (1 - lam) * relevance - lam * (largest similarity to an item already picked).
+
+    Maximal marginal relevance (Carbonell and Goldstein 1998). With lam = 0 this is plain top-k by
+    relevance; with lam = 1 only novelty counts after the first item. `item_vectors` are unit
+    vectors, so similarity is a dot product.
+    """
+    if not 0.0 <= lam <= 1.0:
+        raise ValueError("lam must be in [0, 1]")
+    chosen: list[int] = []
+    max_sim = np.full(len(relevance), -np.inf)
+    taken = np.zeros(len(relevance), dtype=bool)
+    for _ in range(min(k, len(relevance))):
+        penalty = np.where(np.isfinite(max_sim), max_sim, 0.0)
+        score = (1 - lam) * relevance - lam * penalty
+        score[taken] = -np.inf
+        i = int(np.argmax(score))                          # first index wins ties, like a stable sort
+        chosen.append(i)
+        taken[i] = True
+        max_sim = np.maximum(max_sim, item_vectors @ item_vectors[i])
+    return chosen
+
+
+def topic_entropy(topics: np.ndarray) -> float:
+    """Shannon entropy (nats) of the topic shares in one list of shown items."""
+    _, counts = np.unique(topics, return_counts=True)
+    p = counts / counts.sum()
+    return float(-(p * np.log(p)).sum())
+
+
+def feed_tradeoff(users, items, topic, lam: float, k: int = 10, n_candidates: int = 200) -> dict[str, float]:
+    """Average over users: expected clicks per feed, topic entropy of the feed, share seeing >= 3 topics."""
+    clicks, ent, three = [], [], []
+    for u in users:
+        rel_all = items @ u
+        cand = top_k_indices(rel_all, n_candidates)
+        picked = cand[mmr_rerank(rel_all[cand], items[cand], k, lam)]
+        clicks.append(click_probability(rel_all[picked]).sum())
+        ent.append(topic_entropy(topic[picked]))
+        three.append(len(set(topic[picked].tolist())) >= 3)
+    return {"clicks": float(np.mean(clicks)), "entropy": float(np.mean(ent)), "three_topics": float(np.mean(three))}

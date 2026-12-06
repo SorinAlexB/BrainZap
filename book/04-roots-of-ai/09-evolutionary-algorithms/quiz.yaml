@@ -28,6 +28,10 @@ quiz:
     choices: ["When many machines can evaluate perturbations in parallel", "When the reward arrives only at the end of an episode", "When exact gradients are cheap, as with backpropagation", "When the loss cannot be differentiated at all"]
     answer: 2
     why: "Backpropagation gives the exact gradient for the cost of about one extra pass, whereas ES needs many evaluations per step. In the chapter's example ES used 12,301 evaluations against 300 gradient evaluations for the same loss."
+  - q: "Nearest-neighbour is run 100 times on a 9-city TSP, each time from a random start city, and the shortest tour is kept. Why does going from 20 to 100 restarts help so little?"
+    choices: ["Random starts are not allowed to repeat", "The heuristic is deterministic given its start city, so there are at most 9 different tours however many restarts are run", "Shorter tours cannot be found by repetition", "The distance matrix changes between restarts"]
+    answer: 1
+    why: "Restarts only help while each run can end somewhere new. 2-opt on each candidate changes the tours that restarts produce, which is why polished restarts keep improving. Step 7."
 cards:
   - front: "Core loop of an evolutionary algorithm"
     back: "Evaluate fitness, select the better candidates, vary them by crossover and mutation, repeat."
@@ -45,3 +49,7 @@ cards:
     back: "v = x_a + F (x_b - x_c) from three distinct random members; crossover with the target at rate CR."
   - front: "No free lunch (Wolpert & Macready 1997)"
     back: "Averaged over all possible objective functions, no optimisation algorithm outperforms any other."
+  - front: "2-opt move"
+    back: "Replace edges (a,b) and (c,d) of a tour by (a,c) and (b,d), which reverses the stretch between them, if that shortens the tour; repeat until no move helps."
+  - front: "Optimality gap"
+    back: "(length of the found solution - optimum) / optimum, measurable when the optimum is known (for small TSPs, by brute force over (n-1)! tours)."

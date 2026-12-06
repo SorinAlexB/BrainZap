@@ -174,3 +174,56 @@ def test_weighted_reservoir_k1_probability_proportional_to_weight():
     assert len(out) == 5 and len(set(out)) == 5
     with pytest.raises(ValueError):
         weighted_reservoir("ab", [1.0, 0.0], 1, rng)
+
+
+# ------------------------------------------------------------------ weekly project plan (Step 9)
+
+def _plan_tasks():
+    from project_plan import Task
+    return [Task("a", 3), Task("b", 10, ("a",)), Task("c", 4, ("b",)), Task("d", 6, ("a",)), Task("e", 2, ("c", "d"))]
+
+
+def test_split_task_parts_and_chain():
+    from project_plan import Task, split_task
+    assert split_task(Task("x", 3)) == [Task("x", 3)]
+    parts = split_task(Task("long", 10, ("dep",)))
+    assert [p.name for p in parts] == ["long (1/3)", "long (2/3)", "long (3/3)"]
+    assert sum(p.hours for p in parts) == pytest.approx(10) and max(p.hours for p in parts) <= 4
+    assert parts[0].deps == ("dep",) and parts[1].deps == ("long (1/3)",) and parts[2].deps == ("long (2/3)",)
+
+
+def test_plan_weeks_fixed_example():
+    from project_plan import plan_weeks
+    # hand check at 8 h/week: a (3) + b1 (3.33) fill week 1 to 6.33; b2 would make 9.67, so it opens week 2;
+    # b2 + b3 = 6.67, c (4) does not fit, so week 3 holds c and d1 (3); d2 does not fit (10), so week 4: d2, e
+    weeks = plan_weeks(_plan_tasks(), hours_per_week=8)
+    assert [w.tasks for w in weeks] == [["a", "b (1/3)"], ["b (2/3)", "b (3/3)"], ["c", "d (1/2)"], ["d (2/2)", "e"]]
+    assert [round(w.hours, 2) for w in weeks] == [6.33, 6.67, 7.0, 5.0]
+    assert [w.demo for w in weeks] == ["b (1/3)", "b (3/3)", "d (1/2)", "e"]
+
+
+def test_plan_weeks_respects_dependencies_and_conserves_hours():
+    from project_plan import plan_weeks, split_task
+    tasks = _plan_tasks()
+    for per_week in (4, 6, 9, 20):
+        weeks = plan_weeks(tasks, hours_per_week=per_week)
+        where = {name: w.number for w in weeks for name in w.tasks}
+        pos = {name: (w.number, i) for w in weeks for i, name in enumerate(w.tasks)}
+        assert where["a"] <= where["b (1/3)"] <= where["b (3/3)"] <= where["c"] <= where["e"]
+        assert where["a"] <= where["d (1/2)"] <= where["d (2/2)"] <= where["e"]
+        assert pos["c"] < pos["e"] and pos["d (2/2)"] < pos["e"]          # same-week order also respects deps
+        assert all(w.hours <= per_week + 1e-9 for w in weeks)
+        assert sum(w.hours for w in weeks) == pytest.approx(sum(t.hours for t in tasks))
+        assert len(where) == sum(len(split_task(t)) for t in tasks)       # every part is scheduled once
+
+
+def test_plan_weeks_errors():
+    from project_plan import Task, plan_weeks
+    with pytest.raises(ValueError, match="cycle"):
+        plan_weeks([Task("a", 1, ("b",)), Task("b", 1, ("a",))], 8)
+    with pytest.raises(ValueError, match="unknown dependency"):
+        plan_weeks([Task("a", 1, ("ghost",))], 8)
+    with pytest.raises(ValueError):
+        plan_weeks([Task("a", 5)], hours_per_week=3)
+    with pytest.raises(ValueError, match="duplicate"):
+        plan_weeks([Task("a", 1), Task("a", 2)], 8)

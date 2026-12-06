@@ -32,6 +32,10 @@ quiz:
     choices: ["It follows the official occupational classification, so titles mean the same everywhere", "Only the research role varies between organisations", "Job descriptions are always wrong, so the map is better", "It is a simplification"]
     answer: 3
     why: "Titles and duties vary, so read real job descriptions and match their verbs to skills. The same title can mean different work at different organisations, so use the map as a starting point and check against real descriptions."
+  - q: "Why plan a project as weekly milestones that each end in a demo, with tasks of about four hours?"
+    choices: ["It makes the project finish sooner than the sum of its tasks", "Demos are required by employers", "A thin end-to-end version runs early, so integration problems surface while they are cheap, and small tasks make progress visible", "Four hours is the longest a person can focus"]
+    answer: 2
+    why: "Pipelines that never run end to end hide mismatches (a column the API does not send) until the end; a weekly demo and small cards expose them early. The schedule does not shorten the work. Step 9."
 cards:
   - front: "Reservoir sampling (Algorithm R, Waterman via Vitter 1985)"
     back: "Keep the first k items; for item i >= k draw j in 0..i and replace slot j if j < k. Every item ends in the sample with probability k/n. Drawing j from 0..k instead over-represents late items."
@@ -51,3 +55,7 @@ cards:
     back: "Goal and users, metric, data and labels, baseline, model, training and serving, evaluation, monitoring and feedback loops, failure modes."
   - front: "What makes a portfolio project strong"
     back: "A real question, a baseline, variance, error analysis, a one-command rerun, tests, honest limitations, no secrets."
+  - front: "First-fit scheduling of tasks into weeks"
+    back: "Order tasks so dependencies come first, then put each in the earliest week that is not before its dependencies' weeks and still has room."
+  - front: "Why split tasks to about 4 hours?"
+    back: "Progress becomes visible daily and one task cannot hide a week of trouble; long tasks become ordered chains of parts."

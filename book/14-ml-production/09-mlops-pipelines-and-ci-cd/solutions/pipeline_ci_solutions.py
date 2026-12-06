@@ -101,3 +101,22 @@ def rerun_time(pipeline: Pipeline, seconds: dict[str, float], changed: str) -> f
         start = max((finish[d] for d in pipeline.tasks[name].deps if d in affected), default=0.0)
         finish[name] = start + seconds[name]
     return max(finish.values())
+
+
+# Exercise 6 -----------------------------------------------------------------
+
+def risky_actions(actions, max_replica_drop: float = 0.5) -> list[str]:
+    """Exercise 6. Names of plan actions that deserve a human's approval before apply.
+
+    An action is risky if it deletes anything, or if it lowers an endpoint's
+    `replicas` by more than `max_replica_drop` of the old value. Everything else
+    (creates, harmless updates) can go through automatically."""
+    risky = []
+    for a in actions:
+        if a.op == "delete":
+            risky.append(a.name)
+        elif a.op == "update" and "replicas" in a.changes:
+            old, new = a.changes["replicas"]
+            if old and new is not None and (old - new) / old > max_replica_drop:
+                risky.append(a.name)
+    return risky

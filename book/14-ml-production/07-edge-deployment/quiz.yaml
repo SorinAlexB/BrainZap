@@ -45,6 +45,14 @@ quiz:
     answer: 2
     why: "Compilation helps by fusing many small operations and removing launch overhead; with a few large matrix products there is little to gain, so measure after warm-up instead of assuming a speed-up."
 
+  - q: "A converted model file loads and runs on a device but gives nonsense. Which structural check would have caught a transposed weight matrix before shipping?"
+    choices: ["Comparing the file size with the original", "Checking that the width of each layer's weights matches the width of the tensor feeding it", "Counting the operators in the graph", "Checking that the file ends with a newline"]
+    answer: 1
+    why: "A graph checker follows shapes from layer to layer; a size or operator count can be identical for a transposed or mis-shaped matrix. It does not replace comparing outputs with the original model. Step 11."
+  - q: "A fleet of devices runs three different models. How is the operator list for a reduced runtime build obtained?"
+    choices: ["Take the operators of the largest model", "Use every operator the framework defines", "Take the union of the operators used by all three models", "Take the intersection of the operators used by the three models"]
+    answer: 2
+    why: "A device must be able to run each model it ships, so any operator used by any model must be included; the intersection would drop operators that some model needs. Step 11."
 cards:
   - front: "Affine quantization formulas"
     back: "q = clamp(round(x/s) + z, qmin, qmax); x_hat = s (q - z). Asymmetric: s = (xmax - xmin)/(qmax - qmin); symmetric: s = max|x| / qmax, z = 0."
@@ -64,3 +72,7 @@ cards:
     back: "Below density v / (v + index_bytes): 50 percent for float32 values with 4-byte indices, 20 percent for int8 values."
   - front: "What an exported model graph contains"
     back: "A list of operator nodes naming their input and output tensors, plus the named weight arrays (initializers); a runtime only needs to implement the operators."
+  - front: "Reduced operator build"
+    back: "A runtime compiled with only the operators the fleet's models use: the union over their graphs."
+  - front: "What a graph checker verifies"
+    back: "Known operators, input counts, every input defined, finite weights, right dtypes (int8 in QGemm) and matching widths between layers, without running the model."
