@@ -569,18 +569,20 @@ print("same values for every key:", all(db.execute("SELECT v FROM kv WHERE k = ?
 rows = db.execute("SELECT k, v FROM kv WHERE k >= ? AND k < ? ORDER BY k", (lo, hi)).fetchall()
 print("same range scan as our B+tree:", rows == bt.scan(lo, hi))
 page_size, page_count = db.execute("PRAGMA page_size").fetchone()[0], db.execute("PRAGMA page_count").fetchone()[0]
-print(f"SQLite: {page_size}-byte pages, {page_count} pages; ours: {bt.n_pages} pages for {len(reference)} keys")
+print(f"ours: {bt.n_pages} pages for {len(reference)} keys")
+print(f"SQLite: {page_size}-byte pages, {page_count} pages (count varies with SQLite version)")
 print(db.execute("EXPLAIN QUERY PLAN SELECT v FROM kv WHERE k = 'key000001'").fetchall()[0][3])
 ```
 
 ```text
 same values for every key: True
 same range scan as our B+tree: True
-SQLite: 4096-byte pages, 47 pages; ours: 71 pages for 4909 keys
+ours: 71 pages for 4909 keys
+SQLite: 4096-byte pages, 47 pages (count varies with SQLite version)
 SEARCH kv USING PRIMARY KEY (k=?)
 ```
 
-SQLite agrees on every answer. A `WITHOUT ROWID` table is itself a B-tree keyed by the primary key. SQLite's page count is close to the minimum of 181,633 bytes / 4,096 = 44 pages; ours uses more because we cap a page at 100 keys (3.7 KB) and random inserts leave split pages only about 70% full. For an LSM engine in practice see RocksDB or LevelDB (not installed here; the code below is for reference only).
+SQLite agrees on every answer. A `WITHOUT ROWID` table is itself a B-tree keyed by the primary key. SQLite's page count is close to the minimum of 181,633 bytes / 4,096 = 44 pages (the exact count can differ by a page or two between SQLite versions, because each version fills and splits pages slightly differently); ours uses more because we cap a page at 100 keys (3.7 KB) and random inserts leave split pages only about 70% full. For an LSM engine in practice see RocksDB or LevelDB (not installed here; the code below is for reference only).
 
 ```python
 # no-run
