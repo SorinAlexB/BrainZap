@@ -1,0 +1,71 @@
+# Self-check for chapter 5.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A column has mean 107 and median 35. What is the most likely shape of its distribution?"
+    choices: ["Symmetric, with the mean near the median", "A long left tail", "Uniform over its range", "A long right tail or a few very large values"]
+    answer: 3
+    why: "A few large values pull the mean up but not the median. A mean far above the median signals right skew or high outliers."
+  - q: "For x symmetric around 0 and y = x squared, Pearson's r is about 0. What does that tell you?"
+    choices: ["x and y are independent of each other", "No linear relationship, though y is a function of x", "y does not depend on x at all", "The data has an error in it"]
+    answer: 1
+    why: "Pearson's r measures linear association only. A U-shaped relationship has r near 0 while being perfectly dependent. Plot the data."
+  - q: "You take the log of a positive feature. Which statistic of its relationship with the target is guaranteed not to change?"
+    choices: ["Pearson's r", "The covariance", "Spearman's rho", "The regression slope"]
+    answer: 2
+    why: "log is strictly increasing, so it keeps the ranks; Spearman's rho depends only on ranks. The other three depend on actual values."
+  - q: "Treatment A has a higher success rate than B for small stones and for large stones, but a lower rate overall. What explains this?"
+    choices: ["A got more of the hard cases, so pooling mixes in difficulty", "The success rates were miscalculated in one subgroup", "Small samples always reverse the direction of a comparison", "B is better after all, and the subgroups are misleading"]
+    answer: 0
+    why: "This is Simpson's paradox. Stone size affects both treatment choice and success; within-size comparisons remove that confounding."
+  - q: "Anscombe's four datasets share mean, variance, correlation, and regression line. What is the lesson?"
+    choices: ["Those summary statistics are computed wrongly", "Use the median instead of the mean", "Use Spearman instead of Pearson correlation", "Summaries can hide different structure; plot the data"]
+    answer: 3
+    why: "Summaries compress the data and discard its shape. Only a plot shows the curve, the outlier, or the single high-leverage point."
+  - q: "A feature has only 2 distinct values, 1.0 and 2.0, stored as float. What should you do in EDA?"
+    choices: ["Treat it as a categorical code and compare groups", "Report its mean and standard deviation as usual", "Drop it, because two values carry no information", "Standardize it so that it has mean 0 and variance 1"]
+    answer: 0
+    why: "Counting distinct values reveals codes stored as numbers. For a category, compare groups (counts, group means, box plots) instead of computing a correlation as if it were a measurement."
+  - q: "Why should exploratory analysis be done on the training split only?"
+    choices: ["Exploring a smaller split is faster", "Choices made after seeing test data leak into the model", "The test split usually has no labels", "pandas cannot read two splits at once"]
+    answer: 1
+    why: "Every decision informed by the test set (feature choice, outlier removal) fits the test set a little, so it no longer measures performance on unseen data."
+  - q: "A pandas column of ratings low/medium/high is sorted without a categorical dtype. What order do you get?"
+    choices: ["low, medium, high, as in the data", "Alphabetical: high, low, medium", "Reverse alphabetical: medium, low, high", "By frequency, most common first"]
+    answer: 1
+    why: "Plain text columns sort alphabetically. An ordered CategoricalDtype with categories [low, medium, high] makes sorting, min, max and comparisons follow the intended order."
+  - q: "Three regions have murder rates 4.1, 5.0 and 6.2 per 100,000, with populations 8 million, 1 million and 0.5 million. How is the national rate computed?"
+    choices: ["The plain mean of the three rates, 5.1", "The median of the three rates, 5.0", "The mean of the rates weighted by population, about 4.4", "The rate of the largest region, 4.1"]
+    answer: 2
+    why: "The national rate is total events over total population, which equals the population-weighted average of the regional rates. The plain mean treats a tiny region like a huge one."
+  - q: "For normally distributed data, the median absolute deviation (MAD) is about what multiple of the standard deviation, and how is it rescaled to estimate sigma?"
+    choices: ["0.674; multiply by 1.4826", "1.000; no rescaling is needed", "0.798; multiply by 1.2533", "2.000; divide by 2"]
+    answer: 0
+    why: "The median of |Z| for a standard normal is 0.6745, so MAD = 0.6745 sigma and 1/0.6745 = 1.4826 rescales it. The mean absolute deviation is the one that is 0.798 sigma."
+  - q: "You compute 200 pairwise correlations among unrelated columns with n = 30 rows each. Roughly how many will exceed 0.36 in absolute size by chance?"
+    choices: ["None, since the columns are unrelated", "About 1", "About 10", "About 100"]
+    answer: 2
+    why: "At n = 30 the 95th percentile of |r| for independent data is about 0.36, so 5% of 200 is about 10. Scanning many pairs finds spurious correlations."
+cards:
+  - front: "Robust statistics of location and spread"
+    back: "Median and trimmed mean (location); IQR and MAD (spread). A few extreme values barely move them."
+  - front: "Sample variance formula"
+    back: "s^2 = sum((x_i - mean)^2) / (n - 1); dividing by n - 1 makes it unbiased."
+  - front: "Linear-interpolation quantile (NumPy default)"
+    back: "Sort, set h = (n - 1) p, then q = x[floor(h)] + (h - floor(h)) * (x[floor(h)+1] - x[floor(h)])."
+  - front: "Pearson vs. Spearman correlation"
+    back: "Pearson: strength of a linear relationship. Spearman: Pearson on ranks, the strength of a monotone relationship; unchanged by monotone transforms."
+  - front: "Sample skewness g1"
+    back: "m3 / m2^(3/2) with central moments m_k = mean((x - mean)^k). Positive: long right tail."
+  - front: "Simpson's paradox"
+    back: "A comparison that holds in every subgroup reverses when subgroups are pooled, because a third variable drives both group membership and outcome."
+  - front: "Anscombe's quartet"
+    back: "Four datasets (Anscombe 1973) with the same means, variances, correlation and regression line but completely different scatter plots."
+  - front: "Normal data: ratios of spread measures to sigma"
+    back: "Standard deviation 1, mean absolute deviation 0.798 (sqrt(2/pi)), MAD 0.674; 1.4826 x MAD estimates sigma."
+  - front: "Weighted median"
+    back: "The value with half the total weight on each side; equals the ordinary median of the data with each row repeated by its weight."
+  - front: "Kendall's tau (no ties)"
+    back: "(concordant pairs - discordant pairs) / C(n, 2)."
+  - front: "pd.cut versus pd.qcut"
+    back: "cut: bins of equal width; qcut: bins of equal count with edges at quantiles. Keep empty bins in a frequency table."
+  - front: "Ordered pandas categorical"
+    back: "CategoricalDtype(categories, ordered=True): sort, min/max and comparisons follow the order; .cat.codes are positions; unseen values become NaN."

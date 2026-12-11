@@ -1,0 +1,43 @@
+# Checkpoint for Part 0. Take it from memory after the part. `answer` is the 0-based index.
+# 8 or more right: go on to Part 1. Fewer: reread the chapters named in each `why`.
+quiz:
+  - q: "Which statement about the two tracks is true?"
+    choices: ["A Core chapter never requires a Deep chapter, so Core chapters alone form a complete path", "The Fast track skips some Core chapters", "Deep chapters must be read before the Core chapters of the same part", "Placement checks exist only on the Full track"]
+    answer: 0
+    why: "That rule is what makes the Fast track safe. Deep chapters are optional additions, best read after their Core neighbours. 0.1."
+  - q: "One week after studying, which group in Roediger and Karpicke (2006) remembered more of a text?"
+    choices: ["Students who reread it several times", "Both remembered the same", "Students who highlighted it", "Students who took recall tests on it instead of rereading"]
+    answer: 3
+    why: "Testing beat restudying on the delayed test, although restudying did better five minutes after study. That is why each chapter ends with a quiz to take from memory. 0.1."
+  - q: "`pip install` reports success, but `import pandas` fails in your notebook. What is the most likely explanation?"
+    choices: ["pandas needs a GPU", "The notebook's kernel runs a different Python from the one pip installed into", "Notebooks cannot import packages", "pandas must be imported as Pandas"]
+    answer: 1
+    why: "Check sys.executable in the notebook and select or register the .venv kernel. 0.2, Step 5."
+  - q: "Why is a 1-nearest-neighbour model's accuracy on its own training set useless as a measure of quality?"
+    choices: ["It is always 0", "Training sets are always too small", "Each training example's nearest neighbour is itself, so it scores (nearly) 100% regardless of how well it generalizes", "Accuracy cannot be computed on training data"]
+    answer: 2
+    why: "Only held-out data shows how a model does on new examples. 0.3, Common mistakes."
+  - q: "What does `print(-7 // 2, -7 % 2)` print?"
+    choices: ["-3 -1", "-3 1", "-4 -1", "-4 1"]
+    answer: 3
+    why: "Floor division rounds down, towards minus infinity, giving -4, and the remainder then satisfies (-4) * 2 + 1 = -7. -3 would be rounding towards zero. 0.4, Step 1."
+  - q: "`for i in range(1, 10, 4): print(i)` prints which values?"
+    choices: ["1 4 7", "1 5 9", "1 5", "4 8"]
+    answer: 1
+    why: "Start at 1, step 4, stop before 10: 1, 5, 9. 0.4, Step 6."
+  - q: "What is wrong with `def log(msg, history=[]): history.append(msg); return history`?"
+    choices: ["The default list is created once and shared by every call that omits history, so messages pile up across calls", "Nothing", "append does not work on default arguments", "Functions cannot return lists"]
+    answer: 0
+    why: "Defaults are evaluated once, when def runs. Use history=None and create the list inside. 0.5, Step 4."
+  - q: "Following scikit-learn's convention, what should a model's `fit` method return?"
+    choices: ["The predictions", "None", "self, the fitted model, so calls can be chained", "The training accuracy"]
+    answer: 2
+    why: "Returning self allows model.fit(X, y).predict(X_new). Learned attributes are stored on the object with a trailing underscore. 0.5, Step 8."
+  - q: "A has shape (4, 3), B has shape (3, 2). Which is true?"
+    choices: ["A @ B raises an error and A * B has shape (4, 2)", "A @ B has shape (4, 2) and A * B raises an error", "Both have shape (4, 2)", "A @ B has shape (3, 3)"]
+    answer: 1
+    why: "@ needs matching inner sizes (3 and 3) and gives (4, 2). * is elementwise and needs broadcastable shapes; comparing from the right, 3 and 2 differ, so it fails. 0.6, Steps 5 and 8."
+  - q: "Which is the vectorized way to count how many values in the array `scores` are at least 60?"
+    choices: ["(scores >= 60).sum()", "sum(1 for s in scores if s >= 60)", "len(scores >= 60)", "scores.count(60)"]
+    answer: 0
+    why: "The comparison gives a boolean array, and True counts as 1 in a sum. The generator works but loops in Python; len counts all elements; arrays have no count method. 0.6, Step 3."

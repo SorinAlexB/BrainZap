@@ -1,0 +1,58 @@
+# Self-check for chapter 10.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Box A = (0, 0, 4, 4) and box B = (2, 0, 6, 4). What is their IoU?"
+    choices: ["0.5", "1/3", "0.25", "2/3"]
+    answer: 1
+    why: "Intersection is the 2x4 strip, area 8. Union = 16 + 16 - 8 = 24. IoU = 8/24 = 1/3. 0.5 is the intersection divided by one box's area, a common slip."
+  - q: "You forget to run NMS before computing mAP. What happens to the score?"
+    choices: ["It goes down, since the duplicates become false positives", "It goes up, because recall is higher", "Nothing, since mAP ignores repeated detections of an object", "It becomes undefined, because matching needs unique boxes"]
+    answer: 0
+    why: "Duplicate detections of found objects count as false positives. Each ground-truth box can be matched once. Extra detections of the same object are false positives, often with high scores, which lowers precision along the whole curve."
+  - q: "Why does Faster R-CNN predict tw = log(w / wa) instead of w directly?"
+    choices: ["To make the loss convex in the box size", "Because predicted widths must always exceed the anchor width", "It expresses the width relative to the anchor size", "To save memory by storing smaller numbers"]
+    answer: 2
+    why: "The target is scale-free relative to the anchor. Dividing by the anchor size makes a 10% change look the same for small and large anchors, and decoding with exp guarantees w > 0."
+  - q: "A paper reports 0.62 mAP and another 0.41 mAP on the same dataset. What should you check first?"
+    choices: ["Which GPU and batch size they used for evaluation", "Their learning rates and training schedules", "Nothing, since the higher number is the better detector", "Whether one is mAP@0.5 (VOC) and the other mAP@[.5:.95] (COCO)"]
+    answer: 3
+    why: "The COCO average over IoU thresholds up to 0.95 is much stricter than AP at IoU 0.5; the same detector can score very differently under the two definitions."
+  - q: "What do U-Net's skip connections provide?"
+    choices: ["Extra gradient paths so the deep decoder trains faster, as in ResNets", "A second loss function at an intermediate layer", "Translation invariance of the output mask", "High-resolution encoder features for the decoder"]
+    answer: 3
+    why: "The decoder upsamples coarse, semantic features; concatenating the same-resolution encoder maps restores the precise edges that pooling lost. In the chapter's experiment, removing the skips lowered IoU."
+  - q: "In a segmentation dataset 95% of pixels are background. A model predicts background everywhere. Which statement is true?"
+    choices: ["Both pixel accuracy and IoU are 0.95", "Dice is 0.95", "Pixel accuracy is 0.95 and the object-class IoU is 0", "The model is good"]
+    answer: 2
+    why: "Pixel accuracy rewards the majority class. Per-class IoU for the object is 0 / (number of object pixels) = 0, which exposes the failure."
+  - q: "How does a one-stage detector like YOLO differ from a two-stage detector like Faster R-CNN?"
+    choices: ["YOLO does not use a CNN, so it needs no anchors", "YOLO skips the proposal stage and predicts from a dense grid", "Two-stage detectors never need NMS, since proposals are unique", "One-stage detectors cannot detect more than one object per image"]
+    answer: 1
+    why: "YOLO predicts boxes and classes in one pass over a grid, while Faster R-CNN first proposes regions, then classifies and refines each. The proposal stage is what makes a detector two-stage. Both families still score many candidates and typically use NMS."
+  - q: "How do you turn a trained dense layer from a 16x4x4 feature map to 10 classes into a convolution?"
+    choices: ["Use a 4x4 convolution with 10 kernels, reshaping the weight matrix to (10, 16, 4, 4)", "Use a 1x1 convolution with 16 kernels", "Retrain the layer from scratch as a convolution", "Insert global average pooling before the layer"]
+    answer: 0
+    why: "A dense layer over a flattened c x h x w map is a linear map with c*h*w weights per output, exactly a kernel of that shape. Only a reshape is needed, and the converted net then returns one score vector per window of a larger image. A 1x1 kernel would ignore the spatial layout, and pooling would change the function."
+  - q: "Why does DETR not need non-maximum suppression?"
+    choices: ["Its boxes never overlap", "It applies NMS inside the backbone", "Only the class with the highest score is kept", "One-to-one Hungarian matching trains duplicate queries to predict no object"]
+    answer: 3
+    why: "Each target is matched to exactly one query, and every other query is trained toward the no-object class, so a second query on the same object is penalised and learns to stay silent. Nothing prevents boxes from overlapping, and picking one class per query does not remove duplicate queries."
+  - q: "In SORT, what does the Kalman filter's predict step provide for the association step?"
+    choices: ["The detector's confidence for each box", "The appearance embedding of each track", "Where each track should be in the new frame, to compare with detections by IoU", "A new id for every unmatched detection"]
+    answer: 2
+    why: "The constant-velocity model moves each track's box forward one frame, and those predicted boxes are matched to the new detections by IoU. Appearance embeddings belong to DeepSORT, and new ids are assigned to unmatched detections afterwards."
+
+cards:
+  - front: "IoU of two boxes"
+    back: "area(intersection) / area(union), with union = area(A) + area(B) - intersection."
+  - front: "Greedy non-maximum suppression"
+    back: "Repeat: keep the highest-scoring remaining box, delete every other box overlapping it with IoU above a threshold."
+  - front: "Anchor box"
+    back: "A fixed reference box of a given size and aspect ratio placed at every feature-map cell; the network predicts offsets relative to it."
+  - front: "Faster R-CNN box encoding"
+    back: "tx = (x - xa)/wa, ty = (y - ya)/ha, tw = log(w/wa), th = log(h/ha)."
+  - front: "Average precision (detection)"
+    back: "Area under the precision-recall curve of detections sorted by score, where a detection is correct if it matches an unmatched ground-truth box with IoU >= threshold."
+  - front: "COCO mAP@[.5:.95]"
+    back: "mAP averaged over IoU thresholds 0.50, 0.55, ..., 0.95 (and over classes)."
+  - front: "Dice vs. IoU"
+    back: "Dice = 2|A n B| / (|A| + |B|) = 2 IoU / (1 + IoU)."

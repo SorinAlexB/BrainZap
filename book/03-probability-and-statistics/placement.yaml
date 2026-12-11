@@ -1,0 +1,59 @@
+# Placement check for Part 3. Take it before reading the part. `answer` is the 0-based index.
+# 12 or more right of 14: read the Summaries behind your misses, then take checkpoint.yaml. Fewer: read the part.
+quiz:
+  - q: "A coin has an unknown P(heads) = p with a Beta(2, 8) prior. You flip it 20 times and see 7 heads. What is the posterior mean of p?"
+    choices: ["0.35", "0.30", "0.20", "0.29"]
+    answer: 1
+    why: "The posterior is Beta(2 + 7, 8 + 13) = Beta(9, 21), whose mean is 9/30 = 0.30. 0.35 is the maximum likelihood estimate 7/20, 0.20 is the prior mean, and 0.29 is close to the posterior mode 8/28. Chapter 3.13."
+  - q: "A disease has prevalence 1%. A test has sensitivity 90% and specificity 91%. P(disease | positive) is closest to:"
+    choices: ["0.90", "0.50", "0.09", "0.01"]
+    answer: 2
+    why: "0.9 * 0.01 / (0.9 * 0.01 + 0.09 * 0.99) = 10/109 = 0.092. 0.90 confuses P(+ | disease) with P(disease | +). Chapter 3.2."
+  - q: "U is Uniform(0, 1). Which variable has the Exponential distribution with rate 3?"
+    choices: ["3U", "-3 ln(1 - U)", "exp(-3U)", "-ln(1 - U)/3"]
+    answer: 3
+    why: "Inverse transform: F(x) = 1 - exp(-3x) inverts to -ln(1 - u)/3. Chapter 3.3."
+  - q: "Var[X] = 4, Var[Y] = 1, Cov[X, Y] = 1. What is Var[X - 2Y]?"
+    choices: ["4", "8", "0", "12"]
+    answer: 0
+    why: "Var[X] + 4 Var[Y] - 2*2*Cov[X, Y] = 4 + 4 - 4 = 4. Chapter 3.4."
+  - q: "Counts per minute have mean 5 and variance 20. What does this say about a Poisson model of the counts?"
+    choices: ["Consistent: Poisson counts are skewed, so a large variance is normal", "Underdispersed relative to a Poisson", "Overdispersed relative to a Poisson", "Equidispersed, so the Poisson fits"]
+    answer: 2
+    why: "A Poisson forces variance = mean, so a variance four times the mean is overdispersion. It suggests a varying rate, for example a negative binomial. Chapter 3.5."
+  - q: "x = (X1, X2) is jointly Gaussian with unit variances and correlation 0.5. What is Var[X2 | X1 = 2]?"
+    choices: ["0.75", "1", "0.5", "It depends on the observed value 2"]
+    answer: 0
+    why: "Sigma_22 - Sigma_21 Sigma_11^{-1} Sigma_12 = 1 - 0.25 = 0.75, the same for every observed X1. Chapter 3.6."
+  - q: "You quadruple the size of a test set. What happens to the standard error of the measured accuracy?"
+    choices: ["It is divided by 4", "It stays the same", "It is divided by 16", "It is divided by 2"]
+    answer: 3
+    why: "Standard errors of averages scale as 1/sqrt(n). Chapters 3.7 and 3.8."
+  - q: "You draw a bootstrap resample of size n (with replacement) from n distinct data points, for large n. On average, what fraction of the distinct original points appears in the resample?"
+    choices: ["63.2%", "50%", "36.8%", "100%"]
+    answer: 0
+    why: "A given point is missed with probability (1 - 1/n)^n, which tends to 1/e = 0.368, so 1 - 1/e = 0.632 of the points appear. 36.8% is the fraction left out. Chapter 3.8."
+  - q: "You see 0 heads in 4 flips. With a Beta(2, 2) prior on P(heads), what is the MAP estimate?"
+    choices: ["1/4", "1/2", "0", "1/6"]
+    answer: 3
+    why: "The posterior is Beta(2, 6), whose mode is (2 - 1)/(2 + 6 - 2) = 1/6. The MLE is 0, and 1/4 is the posterior mean 2/8. Chapters 3.9 and 3.13."
+  - q: "A classifier outputs probabilities q for labels drawn from p. Minimising the average cross-entropy H(p, q) over q is the same as minimising:"
+    choices: ["The entropy H(p)", "KL(p || q)", "KL(q || p)", "The accuracy"]
+    answer: 1
+    why: "H(p, q) = H(p) + KL(p || q), and H(p) does not depend on q. That is why log loss training is maximum likelihood. Chapters 3.9 and 3.14."
+  - q: "In 100 trials you see 60 successes. The 95% normal-approximation (Wald) interval for the success probability has half-width closest to:"
+    choices: ["0.049", "0.096", "0.196", "0.0096"]
+    answer: 1
+    why: "1.96 * sqrt(0.6 * 0.4 / 100) = 1.96 * 0.049 = 0.096. 0.049 is the standard error without the factor 1.96. Chapter 3.10."
+  - q: "You run 100 independent tests at alpha = 0.05 and every null hypothesis is true. How many rejections do you expect?"
+    choices: ["0.05", "1", "5", "0"]
+    answer: 2
+    why: "Each true null is rejected with probability alpha = 0.05, so the expected count is 100 * 0.05 = 5. A valid test does not mean zero false positives. Chapter 3.11."
+  - q: "Three groups with 10 observations each are compared by one-way ANOVA. SS_between = 60 and SS_within = 270. What is F?"
+    choices: ["0.22", "2.00", "3.00", "6.00"]
+    answer: 2
+    why: "MS_between = 60/(3 - 1) = 30 and MS_within = 270/(30 - 3) = 10, so F = 3.0. Using the raw sums of squares (60/270) or forgetting the degrees of freedom gives the wrong values. Chapter 3.17."
+  - q: "In a linear regression with p = 3 parameters and n = 60 rows, the leverages h_ii add up to:"
+    choices: ["1", "n = 60", "p = 3", "p/n = 0.05"]
+    answer: 2
+    why: "H is a projection matrix, whose trace equals its rank p; the average leverage is p/n = 0.05. Chapter 3.18."

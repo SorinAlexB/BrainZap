@@ -1,0 +1,67 @@
+# Self-check for chapter 15.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can a MapReduce framework simply rerun a failed task on another machine?"
+    choices: ["Tasks write to the database transactionally", "Every task runs as three simultaneous copies", "Inputs are immutable and tasks have no side effects", "Reducers keep a checkpoint of each map output"]
+    answer: 2
+    why: "Immutable input plus deterministic, side-effect-free functions mean a rerun produces the same output, so a task is idempotent. Output is committed only when the task finishes, so a partial attempt leaves no trace."
+  - q: "A map task emits (url, 1) for each log line. Which function is a valid combiner?"
+    choices: ["mean of the values", "the first value", "the number of distinct values", "sum of the values"]
+    answer: 3
+    why: "Summing partial sums gives the same total as summing everything. A mean of partial means weights map tasks equally regardless of size. The other two lose information the reducer needs."
+  - q: "In a sort-merge join, what is the purpose of the secondary sort?"
+    choices: ["To order the final output by join key", "To make one side arrive first at each reducer", "To remove duplicate join keys early", "To send fewer bytes through the shuffle"]
+    answer: 1
+    why: "Keys are (join key, tag) and grouping uses only the join key, so within each group all left records arrive before the right ones. The reducer buffers the left side only and streams the right side past it."
+  - q: "One side of a join is 100 MB and the other 5 TB, with no particular partitioning. Which strategy is usually cheapest?"
+    choices: ["Broadcast hash join", "Sort-merge join", "Partitioned hash join", "Cross product then filter"]
+    answer: 0
+    why: "The small side fits in memory in every map task, so the large side needs no shuffle at all. The copy of 100 MB per task is far cheaper than shuffling 5 TB."
+  - q: "A join on user_id uses 200 reducers, but 199 finish in minutes and one runs for hours. What is the likely cause and fix?"
+    choices: ["Too few reducers; raise the count to 2000", "A slow mapper; add a combiner to the job", "A hot key; salt it across several reducers", "The left side is too big; swap the two tables"]
+    answer: 2
+    why: "All records of one key go to one reducer, so more reducers do not help. Spreading the hot key's records over salted sub-keys and replicating the matching records of the other side divides the work."
+  - q: "How does a dataflow engine such as Spark recover a lost partition without having replicated every intermediate result?"
+    choices: ["It replays the recorded lineage: the deterministic functions that produced the partition from its parents", "It restores it from a checkpoint taken after every operator", "It asks the user to rerun the job", "It reads it back from the replicated file system"]
+    answer: 0
+    why: "Lineage records how each dataset derives from its parents. This only reproduces the same data if the operators are deterministic, and behind a shuffle a lost partition needs data from many parents."
+  - q: "What do narrow and wide steps mean in a dataflow engine?"
+    choices: ["Narrow steps process few records, wide steps many", "Narrow steps run on one machine, wide steps on all", "Narrow steps are lazy and wide steps are eager", "Narrow steps stay in one partition, wide steps need a shuffle"]
+    answer: 3
+    why: "Map, filter and flat-map need no data from other partitions, so they fuse into one stage. Group-by, reduce-by-key and join need records with the same key together, so they force a shuffle and cut the workflow into stages."
+  - q: "A job has 100 independent tasks and each is lost with probability 0.8%. Why does MapReduce retry single tasks rather than rerunning the job?"
+    choices: ["Rerunning is impossible because inputs are overwritten", "Single tasks cannot fail twice", "The whole job survives untouched only about 43% of the time, so restarts would roughly double the work", "Retrying tasks is required by the file system"]
+    answer: 2
+    why: "(1 - 0.008)^100 is about 0.43, so a restart-everything policy needs more than two attempts of the whole job on average, while per-task retry adds about 1% work. Inputs are immutable, which is what makes either retry possible."
+  - q: "A distributed file system stores 4 data blocks plus one XOR parity block on five different nodes. What can it tolerate?"
+    choices: ["Any two lost nodes", "Any one lost node, using a quarter extra space", "Only the loss of the parity node", "Any one lost node, using 200% extra space"]
+    answer: 1
+    why: "XOR of the four survivors rebuilds the missing block, so one loss is repairable at 1/4 overhead. Two losses in one stripe are not repairable; Reed-Solomon codes add more parity blocks for that. Triple replication costs 200%."
+  - q: "In a Pregel run, what ends the computation?"
+    choices: ["A fixed number of supersteps always", "The first vertex that votes to halt", "Every vertex has halted and no message is in flight", "The master receives a message from every vertex"]
+    answer: 2
+    why: "A halted vertex is woken only by an incoming message, so the run is over when no vertex is active and no message is waiting. A program may also cap the supersteps, as the PageRank one does, but that is not the general rule."
+cards:
+  - front: "MapReduce in one line"
+    back: "map emits (key, value) pairs; the shuffle partitions by key hash and sorts; reduce sees each key with all of its values."
+  - front: "Combiner"
+    back: "A pre-aggregation inside each map task that shrinks the shuffle. It must not change the final result: sums and counts yes, means no (combine sum and count instead)."
+  - front: "Sort-merge (reduce-side) join"
+    back: "Tag records by side, key them by (join key, tag), shuffle both inputs; each reducer sees one key with the left records first, buffers them and streams the right side past them."
+  - front: "Broadcast hash join"
+    back: "Load the small table into a hash table in every map task and stream the large input; no shuffle, no reduce phase. Requires the small side to fit in memory."
+  - front: "Partitioned hash join"
+    back: "Both inputs bucketed by the same hash of the join key; each bucket is joined independently with a hash table. Needs co-partitioned inputs."
+  - front: "Hot key and salting"
+    back: "A hot join key overloads one reducer. Spread the big side's records for it over s sub-keys and replicate the other side's records s times."
+  - front: "Batch job philosophy"
+    back: "Immutable input, no side effects, output written only on success, so any bug can be fixed by rerunning; the cost is latency."
+  - front: "Dataflow engine vs chained MapReduce"
+    back: "One DAG for the whole workflow: narrow steps fused into stages, shuffle only at wide steps, intermediates not replicated to the file system, recovery by lineage."
+  - front: "Lineage"
+    back: "The record of which parent datasets and which deterministic functions produced a dataset; used to recompute a lost partition."
+  - front: "Erasure coding with XOR parity"
+    back: "Store the XOR of k data blocks as one extra block; any single lost block is the XOR of the rest; overhead 1/k."
+  - front: "Pregel superstep"
+    back: "Each active vertex reads last round's messages, updates its state, sends messages along edges and may vote to halt; a message wakes a halted vertex."
+  - front: "Map-side merge join"
+    back: "Both inputs partitioned alike and sorted by key: a mapper merges matching partitions with two pointers, no shuffle."

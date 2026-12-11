@@ -1,0 +1,67 @@
+# Self-check for chapter 3.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A web server receives on average 3 requests per millisecond, from many independent users. Which model fits the count in one millisecond?"
+    choices: ["Poisson(3)", "Normal(3, 3)", "Binomial(3, 0.5)", "Exponential(3)"]
+    answer: 0
+    why: "Many opportunities, each with a small chance, give a Poisson count. The exponential describes the time between requests, not the count; a normal would allow negative and non-integer counts."
+  - q: "Count data has mean 4 and variance 15. What does this suggest about a Poisson model?"
+    choices: ["It fits well", "The data is underdispersed", "Use a Bernoulli instead", "It is overdispersed: a Poisson has variance equal to its mean, so consider a negative binomial"]
+    answer: 3
+    why: "Poisson forces Var = mean. Extra variance often comes from a rate that varies between units, which leads to the gamma-Poisson (negative binomial) model."
+  - q: "You have already waited 20 minutes for an event with exponentially distributed waiting time (mean 10 minutes). What is the expected remaining wait?"
+    choices: ["0 minutes, it is overdue", "Less than 10 minutes", "10 minutes", "30 minutes"]
+    answer: 2
+    why: "The exponential is memoryless: P(X > s + t | X > s) = P(X > t), so the remaining wait has the same distribution, with mean 10."
+  - q: "What does `scipy.stats.norm(0, 4)` describe?"
+    choices: ["A normal with variance 4", "A normal with standard deviation 4 (variance 16)", "A normal with precision 4", "A uniform on [0, 4]"]
+    answer: 1
+    why: "SciPy's normal takes loc = mean and scale = standard deviation. Passing a variance as the scale is a common, silent bug."
+  - q: "X ~ Binomial(100, 0.02). Which approximation is most accurate?"
+    choices: ["Normal(2, 1.96)", "Uniform(0, 4)", "Poisson(2)", "Exponential(2)"]
+    answer: 2
+    why: "n is large and p small, so Binomial(n, p) is close to Poisson(np) = Poisson(2); Le Cam bounds the total variation distance by np^2 = 0.04. The normal is poor here because the distribution is skewed and bounded at 0."
+  - q: "Box-Muller turns two uniforms U1, U2 into normals. Which quantity is exponentially distributed?"
+    choices: ["R^2 = Z1^2 + Z2^2", "The angle 2 pi U2", "Z1 + Z2", "U1 / U2"]
+    answer: 0
+    why: "The joint normal density depends only on r, and R^2 = -2 ln U1 is exponential with mean 2. The angle is uniform."
+  - q: "Which distribution is the natural choice to describe uncertainty about a probability (a number in (0, 1))?"
+    choices: ["Normal", "Beta", "Poisson", "Exponential"]
+    answer: 1
+    why: "The Beta family lives on (0, 1) and is flexible in shape; it is the conjugate prior for the Bernoulli and binomial (chapter 3.13)."
+  - q: "A fitted Weibull lifetime model has shape beta = 0.7. What does that say about the hazard rate as units age?"
+    choices: ["It rises with age, so parts wear out", "It stays constant, as for an exponential", "It falls with age: early failures dominate", "It rises, then falls, once past the scale eta"]
+    answer: 2
+    why: "The hazard is (beta/eta)(t/eta)^(beta-1), so the exponent beta - 1 is negative for beta < 1 and the hazard decreases (infant mortality). Beta > 1 is wear-out, beta = 1 is the memoryless exponential. The hazard never turns around for a Weibull."
+  - q: "On a normal QQ plot of standardised data, the points bend up on the right and down on the left, but are straight in the middle. What does this suggest?"
+    choices: ["The data are skewed to the right", "The tails are heavier than a normal's", "The data are already standard normal", "The variance is larger than 1"]
+    answer: 1
+    why: "An S-shape around a straight middle is the signature of long tails, such as a Student t. Skew gives a one-sided bow. A different variance changes the slope of the line, which standardising removes. Standardising never makes data normal."
+  - q: "A part has run 30 hours with no failure. Which statement gives the exact 95% upper bound on its failure rate, assuming a Poisson process?"
+    choices: ["About 3/30 = 0.1 per hour, from solving exp(-30 lambda) = 0.05", "Exactly 0 per hour, because nothing has failed yet", "1/30 per hour, the reciprocal of the exposure time", "About 1.96/30, from a normal approximation"]
+    answer: 0
+    why: "Rates above -ln(0.05)/T = 2.996/30 would make zero failures less than 5% likely, so they are rejected. Zero events give no evidence the rate is zero. A normal approximation is poor when the count is zero."
+cards:
+  - front: "Binomial(n, p): mean and variance"
+    back: "Mean np, variance np(1 - p)."
+  - front: "Poisson(lambda): mean and variance"
+    back: "Both equal lambda."
+  - front: "Exponential(rate lambda): mean, variance, survival function"
+    back: "Mean 1/lambda, variance 1/lambda^2, P(X > t) = e^(-lambda t)."
+  - front: "Geometric(p), trials until first success: mean"
+    back: "1/p (variance (1 - p)/p^2)."
+  - front: "Poisson limit of the binomial"
+    back: "Binomial(n, lambda/n) -> Poisson(lambda) as n -> infinity."
+  - front: "Normal probabilities within 1, 2, 3 sd"
+    back: "About 68.3%, 95.4%, 99.7%; 95% within +/- 1.96 sd."
+  - front: "Box-Muller transform"
+    back: "Z1 = sqrt(-2 ln U1) cos(2 pi U2), Z2 = sqrt(-2 ln U1) sin(2 pi U2): two independent N(0, 1)."
+  - front: "Uniform(a, b): mean and variance"
+    back: "Mean (a + b)/2, variance (b - a)^2 / 12."
+  - front: "Weibull(beta, eta): hazard rate"
+    back: "h(t) = (beta/eta)(t/eta)^(beta-1): rising for beta > 1, constant for beta = 1 (exponential), falling for beta < 1. 63.2% have failed by t = eta."
+  - front: "Sampling a Weibull by inverse CDF"
+    back: "T = eta * (-ln U)^(1/beta) with U uniform on (0, 1)."
+  - front: "Normal QQ plot"
+    back: "Sorted z-scores against normal quantiles at (i - 0.5)/n. A straight line means normal-like; an S-shape means heavy tails; a bow means skew."
+  - front: "Upper 95% bound on a Poisson rate after k events in exposure T"
+    back: "chi-square quantile(0.95; 2k + 2) / (2T). For k = 0 it is -ln(0.05)/T, about 3/T."

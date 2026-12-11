@@ -1,0 +1,82 @@
+# Self-check for chapter 12.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In RoPE, a query at position m and a key at position n are each rotated before the dot product. What does the resulting score depend on?"
+    choices: ["m and n separately, through two absolute angles", "Only m − n (with the query and key vectors)", "Only n, because the keys are cached", "Only the vector lengths, since rotations keep them"]
+    answer: 1
+    why: "Rotating by m·θ and n·θ and taking the dot product leaves a rotation by (m − n)·θ in each pair, so absolute positions cancel."
+  - q: "A model with d_model = 2048 is run on a 4,000-token input. Roughly how do its attention FLOPs (4n²d) compare with the feed-forward and projection FLOPs (24nd²)?"
+    choices: ["Attention is about 10 times larger, because it is quadratic", "They are about equal", "Attention is about a third as large", "Attention is negligible, below 1%"]
+    answer: 2
+    why: "The ratio is 4n²d / 24nd² = n / (6d) = 4000 / 12288, about 0.33. Attention only dominates beyond n = 6d."
+  - q: "A RoPE model trained on 4,096 tokens is run on 16,384 tokens with no change. Why does quality typically drop?"
+    choices: ["RoPE has no parameters, so it cannot learn longer text", "Softmax overflows beyond 4,096 tokens", "Rotations change the vector norms at long distances", "Slow-rotating pairs reach angles never seen in training"]
+    answer: 3
+    why: "Pairs whose wavelength exceeds the trained length have covered only part of a turn; beyond it they reach new angles. Rotations preserve norms, and softmax does not care about length."
+  - q: "Position interpolation with a trained length L and a target length L′ feeds the model which positions?"
+    choices: ["p · L / L′", "p · L′ / L", "p mod L", "p − L"]
+    answer: 0
+    why: "Positions are scaled down by L/L′ so that the largest position presented is about L, inside the trained range. A short fine-tune is normally needed to recover quality."
+  - q: "A sliding window of W = 512 tokens is used in each of 12 layers. What is the largest distance information can travel from the input to the last position's output?"
+    choices: ["512", "512²", "12 · 511 = 6,132", "12 · 512 · 512"]
+    answer: 2
+    why: "Each layer extends the reach by W − 1 tokens, so after 12 layers the reach is 12 · (W − 1). It is a bound on where information can come from, not a guarantee of recall."
+  - q: "A model has 64 query heads, 8 key-value heads, 80 layers and head dimension 128. If you size its KV cache using 64 heads, by what factor do you overestimate?"
+    choices: ["1 (no error)", "64", "80", "8"]
+    answer: 3
+    why: "Cache size is proportional to the number of key-value heads. With grouped-query attention it is 8, so using 64 gives 64 / 8 = 8 times too much."
+  - q: "Which statement about 'lost in the middle' (Liu et al.) is supported?"
+    choices: ["For the tested models and tasks, accuracy was highest for passages at the start or end", "Accuracy fell steadily from the start to the end of the input", "The effect is caused by RoPE, since it weakens with distance", "Models with longer windows were clearly better at using long inputs"]
+    answer: 0
+    why: "The paper reports a U-shaped dependence on position for the tested models in multi-document QA and key-value retrieval, not a steady decline. It does not identify RoPE as the cause, and it found longer-window models were not clearly better on these tasks."
+  - q: "In tiled attention with an online softmax, a new key block raises a row's running maximum from m_old to m_new. What happens to the sums already accumulated?"
+    choices: ["They are discarded and the row is recomputed", "They are multiplied by exp(m_old − m_new)", "They are divided by the number of blocks seen", "They are left unchanged, because softmax is shift-invariant"]
+    answer: 1
+    why: "Earlier terms were stored as exp(s − m_old). To express them relative to the new maximum they are multiplied by exp(m_old − m_new), after which the final division by the normaliser gives exactly the full softmax."
+  - q: "What does FlashAttention-style tiling change compared with standard attention?"
+    choices: ["It approximates softmax to save FLOPs", "It makes the number of FLOPs linear in n", "It never stores the n × n score matrix, and gives the same result", "It drops keys whose scores are small"]
+    answer: 2
+    why: "The arithmetic is still quadratic and the output is exact up to rounding; what shrinks is the memory for scores and the traffic to slow memory."
+  - q: "Causal linear attention with feature map φ keeps a state S_t = S_{t−1} + φ(k_t) v_tᵀ. For head size d, how much memory does the state take per head, as the sequence grows?"
+    choices: ["It grows in proportion to t, like a KV cache", "A fixed d × d matrix (plus a length-d normaliser), whatever t is", "It grows as t², like the score matrix", "Nothing: the state is recomputed from the tokens"]
+    answer: 1
+    why: "The prefix sums collapse all earlier keys and values into one d × d matrix, so inference memory per step does not depend on the context length, unlike a KV cache."
+
+  - q: "A stack mixes locally banded sparse layers with one dense causal layer. How far back can the last token depend on?"
+    choices: ["Only as far as the layers' combined window reaches", "To the start of the input, because the dense layer sees everything", "To the middle of the input, since half the layers are sparse", "Exactly as far as in a stack with no dense layer"]
+    answer: 1
+    why: "A dense layer lets each position read every earlier position, and each position can read itself in the banded layers, so information from any earlier token reaches the last one. Banded layers alone reach only about layers times window."
+  - q: "A needle-in-a-haystack grid shows 100% at every depth up to 4,000 tokens and 0% everywhere at 20,000. What does that suggest?"
+    choices: ["The model ignores the middle of the context", "A length limit, since score margins stop beating the distractors", "The needle was inserted at the wrong position", "The model cannot read the first tokens of the context"]
+    answer: 1
+    why: "A depth effect would show different rows failing at different lengths. Uniform failure beyond a length is a length effect, which matches the ln n growth of the margin needed to pick one key out of n."
+  - q: "In a 60-layer model with one global layer in six and the rest on a 4,096-token window, what happens to the KV cache as context grows from 4,096 to 100,000 tokens?"
+    choices: ["It grows by the same factor in every layer", "It stays constant, since windowed layers never need more", "It grows only in the 10 global layers; the 50 local layers stop at 4,096", "It shrinks because older tokens are evicted from global layers"]
+    answer: 2
+    why: "Windowed layers keep at most w tokens of keys and values, so only the global layers grow with the text. That is why the saving rises with context length."
+cards:
+  - front: "Attention vs other FLOPs per block"
+    back: "Attention ≈ 4n²d, projections and feed-forward ≈ 24nd². Equal at n = 6d."
+  - front: "RoPE in one sentence"
+    back: "Rotate each pair of query and key coordinates by an angle position · θ_i, with θ_i = base^(−2i/d); the score then depends on the distance between positions."
+  - front: "Why does a RoPE model degrade beyond its trained length?"
+    back: "Pairs with wavelength longer than the trained length reach angles never seen in training."
+  - front: "Position interpolation"
+    back: "Feed positions scaled by L/L′ so they stay inside the trained range; fine-tune briefly. Chen et al. 2023."
+  - front: "Sliding-window attention: cost and reach"
+    back: "Cost about 4nWd per layer, linear in n. Information reaches ℓ(W − 1) tokens back after ℓ layers; the cache is a ring buffer of W entries."
+  - front: "KV cache bytes"
+    back: "2 · layers · kv_heads · head_dim · tokens · batch · bytes per value."
+  - front: "Grouped-query attention and the cache"
+    back: "Several query heads share one key-value head, so the cache shrinks by heads / kv_heads."
+  - front: "What FlashAttention changes"
+    back: "It computes exact attention without storing the n × n score matrix (memory linear in n); FLOPs stay quadratic."
+  - front: "Lost in the middle"
+    back: "Liu et al. 2023: for the tested models, accuracy was highest when the evidence was at the start or end of the input, lowest in the middle."
+  - front: "Sparse Transformer strided pattern"
+    back: "Query i attends to the previous l positions and to every l-th position back; with l about sqrt(n) the cost is O(n sqrt(n)), and two layers reach every position."
+  - front: "Cross-layer KV sharing"
+    back: "Groups of s consecutive layers reuse one layer's keys and values, so the cache has ceil(L/s) layers instead of L."
+  - front: "Local/global attention interleaving"
+    back: "Most layers attend to a window of w tokens, every g-th layer to the whole context; only global layers' caches grow with length."
+  - front: "Needle in a haystack"
+    back: "Hide a fact at depth d in a context of length L, ask for it, and record success over a grid of (d, L). Shows a floor on retrieval, not general long-context skill."

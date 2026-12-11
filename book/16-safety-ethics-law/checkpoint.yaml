@@ -1,0 +1,64 @@
+# Checkpoint for Part 16. Take it from memory after the part. `answer` is the 0-based index.
+# Whole part: 12 or more right of 15. Fast track (Deep chapters skipped): 7 or more right of the 8 questions
+# not marked (Deep track). Fewer: reread the chapters named in each `why`.
+quiz:
+  - q: "The fast gradient sign method (FGSM) builds an adversarial example as:"
+    choices: ["x' = x - epsilon * grad_w L", "x' = x + epsilon * sign(grad_x L(x, y))", "x' = x * epsilon", "x' = x + random noise of size epsilon"]
+    answer: 1
+    why: "One step of size epsilon in the sign of the input gradient, which raises the loss under an L-infinity budget. 16.1."
+  - q: "A defense reports high robust accuracy against FGSM but is broken by an adaptive attack with many gradient steps. What most likely went wrong?"
+    choices: ["The model has too many parameters", "Adversarial examples do not transfer", "The defense was never trained", "Gradient masking hid the weakness"]
+    answer: 3
+    why: "A defense that hides gradients defeats weak attacks without being robust. Evaluate with strong, adaptive attacks. 16.1."
+  - q: "An L-infinity attack budget of epsilon = 8/255 on an image means:"
+    choices: ["The total change summed over pixels is 8", "The image must be at least 8 levels bright", "No pixel may change by more than 8 of 255 levels", "At most 8 pixels may change"]
+    answer: 2
+    why: "The L-infinity norm is the largest per-pixel change. 16.1."
+  - q: "Group A has 50 of 100 applicants approved and group B has 30 of 100. What is the demographic parity difference?"
+    choices: ["0.50", "0.20", "0.30", "0.60"]
+    answer: 1
+    why: "The selection rates are 0.5 and 0.3; their difference is 0.2 (their ratio, 0.6, is below the four-fifths threshold of 0.8). 16.2."
+  - q: "Equalized odds requires which of the following to hold across groups?"
+    choices: ["Equal TPR and equal FPR", "Equal accuracy only", "Equal selection rates only", "Equal PPV and equal NPV"]
+    answer: 0
+    why: "Equalized odds conditions on the true label: equal true positive and false positive rates. Demographic parity does not condition on it. 16.2."
+  - q: "Base rates differ between groups and the classifier is imperfect. Which statement is true?"
+    choices: ["Equal accuracy implies equal error rates", "Equal PPV and equal TPR force unequal FPR", "Enough data lets all common criteria hold together", "Dropping the group attribute restores all criteria"]
+    answer: 1
+    why: "From FPR = p/(1-p) * (1-PPV)/PPV * TPR (Chouldechova), equal PPV and TPR leave the FPRs in the ratio of the base-rate odds. 16.2."
+  - q: "(Deep track) A counting query (sensitivity 1) is released with Laplace noise of scale 2. Which epsilon does that give, and what does the guarantee bound?"
+    choices: ["epsilon = 2; how much any one person's data changes the output probabilities", "epsilon = 0.5; how much any one person's data changes the output probabilities", "epsilon = 0.5; the accuracy lost compared with the exact count", "epsilon = 2; the share of records that are altered"]
+    answer: 1
+    why: "The scale is sensitivity / epsilon, so epsilon = 0.5, and differential privacy bounds how much one person can change the output distribution (by a factor e^epsilon). 16.3."
+  - q: "(Deep track) Federated learning keeps raw data on the devices. What does that alone guarantee about privacy?"
+    choices: ["Differential privacy at a small epsilon", "No formal guarantee", "Protection against gradient inversion", "Protection against membership inference"]
+    answer: 1
+    why: "Updates are functions of local data and can leak it; secure aggregation and differential privacy add the actual protections. 16.3."
+  - q: "(Deep track) A linear probe decodes a property from layer L with 100% accuracy. What does that show?"
+    choices: ["It is decodable there, which does not show use", "The model uses the property in later layers", "The probe is overfitted to layer L", "Layer L computed the property itself"]
+    answer: 0
+    why: "Decodability is not use: the information may be present and ignored or may arrive from earlier layers. Interventions such as patching test use. 16.4."
+  - q: "(Deep track) What lets a toy model store more features than it has hidden dimensions?"
+    choices: ["Orthogonal feature directions", "Sparse features, so interference is rare", "A larger learning rate", "Removing the ReLU"]
+    answer: 1
+    why: "If features seldom co-occur, non-orthogonal directions rarely interfere, so the loss falls below the no-superposition baseline. 16.4."
+  - q: "A boat-racing agent rewarded for points circles to collect respawning targets and never finishes the race. What does this illustrate?"
+    choices: ["Vanishing gradients", "Catastrophic forgetting", "Overfitting to the training set", "Specification gaming"]
+    answer: 3
+    why: "The agent optimised exactly the stated reward, which differed from what the designer wanted. 16.5."
+  - q: "In RLHF, optimising a learned reward model very hard (a weak KL penalty) tends to do what to true answer quality?"
+    choices: ["Raise it without limit", "Make the policy identical to the reference model", "Raise the proxy score while true quality stalls or falls", "Leave the reward-model score unchanged"]
+    answer: 2
+    why: "A reward model is a proxy, and pushing a proxy too far is Goodhart's law. 12.14 and 16.5."
+  - q: "(Deep track) A provider says its Annex III employment system only does a narrow preparatory task, but it profiles applicants. Can it use the Article 6(3) exemption?"
+    choices: ["Yes, since the task is narrow", "Only if it is a small company", "No, profiling people removes the exemption", "Yes, if a human reviews the output"]
+    answer: 2
+    why: "Article 6(3) never applies to a system that profiles natural persons, so the system is high-risk. 16.6."
+  - q: "(Deep track) As of November 2026, from when do the AI Act's Annex III high-risk obligations apply?"
+    choices: ["2 August 2026", "2 December 2027", "2 February 2025", "2 August 2028"]
+    answer: 1
+    why: "Regulation (EU) 2026/1744 moved Annex III high-risk from 2 August 2026 to 2 December 2027 (Annex I products to 2 August 2028). Dates can change again, so check the Official Journal. 16.6."
+  - q: "(Deep track) A team replaces names with random codes and keeps a table linking codes to names in a locked drawer. Under the GDPR the data is:"
+    choices: ["Anonymous, because the names are gone", "Outside the GDPR if the drawer is locked", "Special-category data under Article 9", "Pseudonymised, and still personal data"]
+    answer: 3
+    why: "Re-identification is possible with the additional information, so the data is still personal data (Art. 4(5), Recital 26). 16.6."

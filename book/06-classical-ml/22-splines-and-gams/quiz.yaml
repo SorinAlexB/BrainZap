@@ -1,0 +1,70 @@
+# Self-check for chapter 6.22. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A degree-15 polynomial fits 60 noisy points closely, yet predicts huge values just past the last data point. What is the best remedy?"
+    choices: ["Raise the degree to 20 for more flexibility", "Use a spline with a modest number of knots chosen by cross-validation", "Remove the intercept from the model", "Standardize the response only"]
+    answer: 1
+    why: "A polynomial is global: every coefficient affects the curve everywhere, so high degrees oscillate between and beyond the points. A spline is local, and cross-validation sets how flexible it may be."
+  - q: "In a cubic spline fitted with the truncated power basis, adding a term (x - k)+^3 changes which property at the knot k?"
+    choices: ["The value jumps but the slope is continuous", "The slope jumps but the value is continuous", "Nothing changes at k", "Only the third derivative jumps; value, slope and curvature stay continuous"]
+    answer: 3
+    why: "(x - k)+^3 and its first two derivatives are zero at k, so it leaves value, slope and curvature continuous, and the third derivative jumps by six times the coefficient."
+  - q: "A cubic spline has 5 interior knots and an intercept. How many coefficients does the truncated power basis use?"
+    choices: ["6", "8", "9", "10"]
+    answer: 2
+    why: "The basis has the intercept, x, x^2, x^3 and one truncated cubic per knot: 1 + 3 + 5 = 9, which is K + 4."
+  - q: "What does a natural cubic spline add to a cubic spline?"
+    choices: ["It is forced to be linear beyond the boundary knots, which reduces edge variance", "It forces the fit through every data point", "It adds a knot at each data point", "It removes the need to choose knots"]
+    answer: 0
+    why: "Past the outer knots there is little data, so the constraint of linearity removes the unstable cubic and quadratic terms there and gives smaller variance at the edges, at a small cost in bias."
+  - q: "Why do B-splines and the truncated power basis give identical fitted values for the same knots?"
+    choices: ["They use the same coefficients", "B-splines ignore the knots", "Both are orthogonal bases", "They span the same space of piecewise cubics, so least squares projects onto the same space"]
+    answer: 3
+    why: "Least-squares fitted values depend only on the column space of the design matrix. The two bases are different coordinates for one space, but B-splines are local and far better conditioned."
+  - q: "In a GAM with P-spline terms, what happens as the penalty weight lambda grows very large?"
+    choices: ["Each curve interpolates the data", "Each curve approaches a straight line and the effective degrees of freedom fall toward the linear model's", "The intercept is shrunk to zero", "The number of knots increases"]
+    answer: 1
+    why: "The second-difference penalty is zero only for coefficients on a straight line, so a heavy penalty leaves straight lines: the additive model collapses to a linear model."
+  - q: "Backfitting for an additive model repeats which step?"
+    choices: ["Refit a linear model on all features and drop the weakest", "Sort the rows and split at the median", "Smooth the partial residual (y minus the intercept and the other components) against one feature, then centre it", "Replace each feature by its rank"]
+    answer: 2
+    why: "Each pass updates one component f_j by smoothing what the other components have not explained; iterating to convergence solves the same penalized least-squares problem as fitting all curves at once."
+  - q: "A logistic regression and a logistic GAM are compared by cross-validated log-loss on data whose log-odds are a bell-shaped function of one feature. What is expected?"
+    choices: ["The GAM scores clearly lower (better), because a straight-line log-odds cannot follow the bell shape", "They tie, since both use the logit link", "The logistic regression wins, since it has fewer parameters", "Log-loss cannot compare these two models"]
+    answer: 0
+    why: "Both use the logit link, but the linear model forces the log-odds to be a straight line and so cannot rise and fall; the GAM's smooth term can."
+  - q: "What does a smoothing spline's penalty λ∫g''(t)² dt control, and what does λ → ∞ give?"
+    choices: ["The number of knots, and λ → ∞ gives a single knot", "The roughness of the curve, and λ → ∞ gives a straight line", "The size of the residuals, and λ → ∞ gives a perfect interpolation", "The size of the coefficients, and λ → ∞ gives a constant"]
+    answer: 1
+    why: "The integral of the squared second derivative is total curvature. An infinite penalty permits no curvature, so g is the least-squares line, whose effective degrees of freedom is 2."
+  - q: "Why is a local constant (kernel) fit less accurate than a local linear fit near the edge of the data?"
+    choices: ["The tricube weights are zero at the edge", "The edge points have the largest noise", "A local constant needs more points than a local line", "All neighbours of an edge point lie on one side, so their average is biased toward the interior"]
+    answer: 3
+    why: "At the boundary the neighbourhood is one-sided, so a weighted average is pulled toward interior values whenever the curve has a slope. A local line has a slope term that absorbs this."
+  - q: "A smoothing spline has effective degrees of freedom tr(S) = 9.6. What does that mean?"
+    choices: ["It has 9.6 knots", "It uses 9.6 neighbours for every fit", "It is about as flexible as a model with 9.6 free parameters, although it has n knots", "Its LOOCV error equals 9.6"]
+    answer: 2
+    why: "The penalty shrinks the n spline coefficients, and the trace of the smoother matrix measures the flexibility that remains, comparable to fitting about 9.6 parameters by least squares."
+
+cards:
+  - front: "Truncated power basis for a cubic spline"
+    back: "1, x, x^2, x^3 and (x - k)+^3 for each knot k: K + 4 columns for K interior knots. Value, slope and curvature are continuous; the third derivative jumps by 6 times the knot's coefficient."
+  - front: "Natural cubic spline"
+    back: "A cubic spline constrained to be linear beyond the boundary knots; K knots give K coefficients and smaller variance at the edges."
+  - front: "B-spline basis"
+    back: "Local, non-negative bumps that sum to 1, built by the Cox-de Boor recursion; same space as the truncated power basis, but banded and well conditioned."
+  - front: "Why high-degree polynomials fail"
+    back: "They are global (each coefficient moves the whole curve), so they oscillate between and beyond the data; the raw columns are also nearly collinear."
+  - front: "Generalized additive model"
+    back: "g(E[y]) = b0 + f1(x1) + ... + fp(xp) with smooth f_j; fitted by backfitting or one penalized least-squares system; read by plotting each f_j."
+  - front: "P-spline penalty"
+    back: "lambda times the squared second differences of neighbouring B-spline coefficients; lambda to infinity gives straight lines, lambda to zero an unpenalized fit."
+  - front: "Effective degrees of freedom and GCV"
+    back: "edf = trace of the smoother matrix S = D(D'D + P)^-1 D'; GCV = n RSS / (n - tr S)^2 picks lambda from one fit."
+  - front: "Smoothing spline criterion and solution"
+    back: "min sum (y - g)^2 + lambda * integral g''^2. The minimizer is a natural cubic spline with a knot at each distinct x, shrunk by lambda; a linear smoother y_hat = S y with df = tr S (n at lambda = 0, 2 at infinity)."
+  - front: "LOOCV for a linear smoother"
+    back: "(1/n) sum ((y_i - yhat_i)/(1 - S_ii))^2, from one fit; S_ii is the leverage of point i."
+  - front: "LOESS algorithm"
+    back: "For each x0: take the fraction s of nearest points, tricube weights (1 - (d/h)^3)^3, weighted local linear (or quadratic) fit, predict at x0. Choose the span s by CV; local linear fixes the boundary bias of local constant."
+  - front: "Pointwise band for a logistic basis regression"
+    back: "Compute eta_hat +- 2 SE on the logit scale (SE from the inverse Hessian), then apply the sigmoid; the band stays inside [0, 1]."

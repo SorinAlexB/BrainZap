@@ -1,0 +1,9 @@
+# Exercises: 11.1 Multi-armed bandits
+
+Solutions are in [`solutions/bandits_solutions.py`](solutions/bandits_solutions.py) and are checked by [`tests/test_bandits.py`](tests/test_bandits.py). Try each one before you look.
+
+1. **Easy: the cost of constant exploration.** Show that once epsilon-greedy has identified the best arm, its regret grows by ε · mean(Δ) per step, where mean(Δ) is the average gap over all k arms. Write `epsilon_greedy_slope(probs, eps)` and check it against the slope you measured in Step 4.
+2. **Easy: tracking a moving target.** With a constant step size α, the update Q ← Q + α(R − Q) replaces the sample mean. Write `constant_step_estimate(rewards, alpha, q0)` and `recency_weights(n, alpha)`, which returns the weight of q0 and of each reward in Q_n. Show the weights sum to 1 and that newer rewards weigh more. Why is this better when arm values drift?
+3. **Medium: optimistic initial values.** Make greedy explore without any randomness: give every arm one imaginary reward of 1 before the first pull (`OptimisticGreedy`). Show that its regret over 1,500 steps is less than half that of plain greedy. Explain why the optimism wears off on its own.
+4. **Hard: a gradient bandit.** Keep a preference H(a) per arm, act with the softmax policy π(a) = exp H(a) / Σ_b exp H(b), and after each reward R update H(b) ← H(b) + α (R − R̄)(1[b = A] − π(b)), where R̄ is the running average reward. Implement `GradientBandit` and show it puts more than 80% probability on the best arm after 5,000 steps. (Chapter [11.6](../06-policy-gradients/README.md) shows this update is stochastic gradient ascent on expected reward.)
+5. **Hard: the Lai-Robbins constant.** Write `bernoulli_kl(p, q)` and `lai_robbins_constant(probs)`, the constant C in "regret ≥ C ln T for large T". Compute C for PROBS. In Step 5, Thompson sampling's R_T / ln T is about 4.9, below C. Explain why that does not contradict the theorem.

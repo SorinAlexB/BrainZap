@@ -1,0 +1,53 @@
+# Self-check for chapter 12.23. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can two fine-tunes of one pretrained model usually be averaged, while two independently trained networks usually cannot?"
+    choices: ["Fine-tunes stay in one region of weight space, so the line between them has low loss", "Fine-tunes always have more parameters than independent networks", "Independent networks use different optimisers, which cannot be averaged", "Averaging only works for models trained on the same number of steps"]
+    answer: 0
+    why: "A short fine-tune moves the weights a small distance from the shared start, so the units still line up. Independent networks learn the same function with permuted, scrambled units, and the straight line between them crosses a high-loss region, the barrier."
+  - q: "In task arithmetic, what does a task vector contain and what does its sign do?"
+    choices: ["The fine-tuned weights, and a negative sign turns them off", "The base weights minus the fine-tuned weights, so a positive scale undoes the task", "The fine-tuned weights minus the base weights; a negative scale moves away from the skill", "The gradient of the first training step, scaled by the learning rate"]
+    answer: 2
+    why: "tau = theta_finetuned - theta_base. Adding lambda tau moves toward the skill and subtracting it moves away, which can reduce a behaviour. The result must still be evaluated on everything else the model should do."
+  - q: "You merge five specialists with a single scale lambda and sweep it. What do you expect, and why?"
+    choices: ["Accuracy rises with lambda until it reaches the specialists' level", "A peak at an intermediate lambda: small values leave skills faint and large values let the vectors overwrite each other", "Accuracy is flat, because the vectors are independent", "The best lambda is always 1 divided by the number of models"]
+    answer: 1
+    why: "Each added vector helps its own task and interferes with the others. In the toy the best overall accuracy was at 0.3, with 0.68 at 1.0. The best scale depends on the models and tasks, so choose it on held-out data."
+  - q: "Two weight vectors of equal length are at a right angle. How do the midpoints from linear interpolation and from SLERP compare?"
+    choices: ["Both keep the original length", "The linear midpoint is longer than the SLERP midpoint", "The linear midpoint is about 0.71 of the original length and the SLERP midpoint keeps it", "The SLERP midpoint is zero and the linear midpoint keeps the length"]
+    answer: 2
+    why: "The linear midpoint (a + b)/2 has length cos(45 degrees) times the original, 0.707. SLERP follows the arc, so every point on it has the original length. The gap is small for fine-tunes of one base because their weights are nearly parallel."
+  - q: "What problem does TIES address that plain averaging of task vectors has?"
+    choices: ["Different tasks push the same weight in opposite directions, so the values cancel and waste each other", "Task vectors are too short to matter", "The base model is too large to store twice", "Averaging cannot be applied to more than two models"]
+    answer: 0
+    why: "TIES trims each vector to its largest entries, elects the sign with the larger mass for every entry, and averages only the values that agree with it. In our toy the sign conflict fell from 0.94 to 0.30, although accuracy did not improve over plain arithmetic."
+  - q: "DARE drops entries of a task vector at random with probability p. Why does it multiply the rest by 1/(1 - p)?"
+    choices: ["To make the vector sparse enough to store", "So that each entry keeps its expected value, and the vector keeps its overall effect", "To raise the learning rate during the next fine-tune", "To cancel the sign conflicts between tasks"]
+    answer: 1
+    why: "An entry is kept with probability 1 - p, so v/(1 - p) kept with that probability has mean v. Without the rescale the update shrinks. In our toy a 90 percent drop with rescale kept 0.53 accuracy against 0.47 without."
+  - q: "You have two LoRA adapters with ranks 4 and 8 for the same weight matrix. How do you combine them into one adapter whose update is the sum?"
+    choices: ["Average the two B matrices and the two A matrices separately", "Concatenate the scaled B factors side by side and stack the A factors, giving rank 12", "Add the A factors and keep the larger B", "Train a new adapter of rank 4 on both tasks"]
+    answer: 1
+    why: "[s1 B1, s2 B2] times [A1; A2] equals s1 B1 A1 + s2 B2 A2, an adapter of rank r1 + r2. Averaging the factors separately gives the product of averages, not the average of products, and had a relative error of 0.84 in the step."
+  - q: "When you upcycle a dense feed-forward block into a mixture of four experts, why does the model start at the dense model's quality?"
+    choices: ["The router is trained on the dense model first", "Only one expert is ever active, so the others are ignored", "All experts are copies of the block, so the gate-weighted mix of any of them equals the block's output", "The experts are quantised to the dense model's precision"]
+    answer: 2
+    why: "Identical experts with gate weights that sum to one give the dense block's output, for any router. Training then makes the experts differ. The output difference in the step was about 1e-7."
+cards:
+  - front: "Task vector"
+    back: "tau = theta_finetuned - theta_base. Adding lambda times it moves a model toward the skill; subtracting moves away."
+  - front: "Model soup"
+    back: "The weight average of fine-tunes of one pretrained model. Costs one forward pass, unlike an ensemble."
+  - front: "Why merging needs a shared starting point"
+    back: "Independent networks have permuted units and a loss barrier on the line between them; fine-tunes of one base do not."
+  - front: "SLERP"
+    back: "Interpolate along the arc: [sin((1-t)w) a + sin(t w) b] / sin w. Keeps the norm; fall back to linear when nearly parallel."
+  - front: "TIES"
+    back: "Trim each task vector to its top entries, elect the sign with more mass per entry, average only agreeing values."
+  - front: "DARE"
+    back: "Drop entries with probability p and rescale the rest by 1/(1-p), keeping each entry's expected value. Variance is p v^2/(1-p)."
+  - front: "Depth up-scaling"
+    back: "Copy a model, remove the last m blocks from one copy and the first m from the other, and join them: 2(n-m) blocks, then train briefly."
+  - front: "Sparse upcycling"
+    back: "Copy a dense feed-forward block into E experts plus a new router; the output equals the dense one at the start."
+  - front: "LoRA concatenation"
+    back: "[s1 B1, s2 B2] [A1; A2] equals the sum of both updates, at rank r1 + r2. Do not average the factors."

@@ -1,0 +1,51 @@
+# Checkpoint for Part 1. Take it from memory after the part. `answer` is the 0-based index.
+# 10 or more right: go on to Part 2. Fewer: reread the chapters named in each `why`.
+quiz:
+  - q: "Binary search on 1,024 sorted items needs at most how many comparisons?"
+    choices: ["10", "11", "512", "1,024"]
+    answer: 1
+    why: "The worst case is floor(log2 n) + 1 = 10 + 1 = 11. 1.1."
+  - q: "Why is appending to a Python list O(1) amortized even though it sometimes copies the whole array?"
+    choices: ["Python never copies lists", "Appends go into a linked list", "The copy happens in a background thread", "The capacity grows geometrically, so the total copying over n appends is O(n), which is O(1) per append on average"]
+    answer: 3
+    why: "Doubling-style growth makes copies rare: sizes 1 + 2 + 4 + ... + n sum to less than 2n. 1.2."
+  - q: "What does the master theorem give for T(n) = 4 T(n/2) + Theta(n)?"
+    choices: ["Theta(n)", "Theta(n log n)", "Theta(n^2)", "Theta(n^4)"]
+    answer: 2
+    why: "a = 4, b = 2, d = 1: log_b a = 2 > d, so the leaves dominate and T(n) = Theta(n^(log2 4)) = Theta(n^2). Merge sort is the balanced case a = b^d. 1.3."
+  - q: "When does a directed graph have a topological order, and why does autograd care?"
+    choices: ["Exactly when it has no directed cycle; backpropagation visits the computation graph in reverse topological order so every node's gradient is complete before it is used", "Always; autograd sorts nodes by name", "Only when it is a tree", "Only when all edge weights are positive"]
+    answer: 0
+    why: "Kahn's algorithm finds an order or detects a cycle in Theta(V + E). 1.4."
+  - q: "A hash function has 2^32 possible values. About how many random items make a collision more likely than not?"
+    choices: ["About 2^31", "About 77,000 (1.18 times the square root of 2^32)", "About 4 billion", "32"]
+    answer: 1
+    why: "The birthday bound: collisions become likely at about sqrt(2 m ln 2) = 1.18 sqrt(m) items, far fewer than m. 1.5."
+  - q: "A C-order (row-major) NumPy array has shape (10000, 10000). Why is summing each row faster than summing each column?"
+    choices: ["A row is contiguous in memory, so each 64-byte cache line brought in is used completely and sequential reads are fast; a column jumps 80,000 bytes between elements", "Rows have fewer elements", "Columns are stored on disk", "NumPy parallelizes only rows"]
+    answer: 0
+    why: "Same Big-O, very different constants: the memory hierarchy rewards sequential access. Rows use every byte of each cache line immediately and allow SIMD and prefetching; a column pass on an array bigger than the cache wastes most of each line. 1.6."
+  - q: "90% of a program parallelizes perfectly. What is the largest speedup any number of workers can give?"
+    choices: ["90 times", "10 times", "Unlimited", "1.9 times"]
+    answer: 1
+    why: "Amdahl's law: speedup = 1 / ((1 - p) + p/N), which tends to 1/(1 - p) = 10 as N grows. 1.6."
+  - q: "Why is bfloat16 popular for training although float16 has more precision?"
+    choices: ["bfloat16 is exact for integers", "bfloat16 keeps float32's 8 exponent bits and therefore its range, while float16 overflows above 65,504 and rounds values below about 3e-8 to zero", "bfloat16 uses fewer bits than float16", "float16 cannot be used on GPUs"]
+    answer: 1
+    why: "Range comes from the exponent bits, precision from the fraction bits: bfloat16 has 7 stored fraction bits, float16 has 10. 1.7."
+  - q: "How should you compute log(sum(exp(z))) for z = [1000, 1001]?"
+    choices: ["Directly in float64", "In float16", "As m + log(sum(exp(z - m))) with m = max(z), which never overflows", "Replace exp by a Taylor series"]
+    answer: 2
+    why: "exp(1000) overflows to inf in float64. Subtracting the maximum makes the largest term exp(0) = 1. 1.7."
+  - q: "In SQL, why does `SELECT customer, SUM(amount) FROM orders WHERE SUM(amount) > 100 GROUP BY customer` fail?"
+    choices: ["SUM cannot be used with GROUP BY", "customer must be in ORDER BY", "100 must be quoted", "WHERE runs before grouping, so aggregates do not exist yet; filter groups with HAVING SUM(amount) > 100"]
+    answer: 3
+    why: "Logical order: FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. 1.8."
+  - q: "The 0/1 knapsack dynamic program runs in O(n W) time for n items and capacity W. Why is it called pseudo-polynomial?"
+    choices: ["W is a number, not a length: writing W takes about log2 W bits, so O(n W) is exponential in the size of the input", "It is actually exponential in n", "It uses floating point", "It only works for small n"]
+    answer: 0
+    why: "The table has one entry per (item, capacity) pair. Doubling the number of bits of W squares W, so polynomial in the value of W is not polynomial in the input length. 1.9 (Deep; on the Fast track this question does not count)."
+  - q: "A hand-written gradient of a loss averaged over n examples passes a gradient check with relative error 1e-9. What does that tell you?"
+    choices: ["Nothing: gradient checks always pass", "The loss is convex", "The analytic gradient agrees with central differences to float64 precision, so the formula and the code are almost certainly right at that point", "The learning rate is correct"]
+    answer: 2
+    why: "Central differences have O(h^2) error; a correct gradient agrees to about 1e-8 or better, while a missing factor or sign gives errors near 0.1 or more. Check at a few random points, not one. 1.10."

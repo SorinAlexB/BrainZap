@@ -1,0 +1,73 @@
+# Self-check for chapter 14.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A service's latencies in ms are 12, 11, 13, 12, 14, 11, 12, 250, 13, 12. The mean is 36. What does that number tell you?"
+    choices: ["The typical latency a user sees", "Almost nothing about any request", "The p99 latency", "The mean is fine because the median is close"]
+    answer: 1
+    why: "The mean mixes nine fast requests with one very slow one: no request took about 36 ms, and one outlier tripled it. The median (12 ms) shows the typical case and p99 exposes the outlier. The median is not close to the mean here, and the mean is not a percentile."
+  - q: "A server is slow on 1% of calls. A page waits for 100 independent parallel calls to it. About what fraction of pages are slow?"
+    choices: ["1%", "10%", "63%", "99%"]
+    answer: 2
+    why: "P(slow) = 1 − 0.99^100 ≈ 0.63. With fan-out, the per-call p99 becomes the typical experience."
+  - q: "Little's law says an average of 8 requests are in flight at 800 requests/s. What is the mean time each spends inside?"
+    choices: ["1 ms", "10 ms", "100 ms", "It depends on the arrival pattern"]
+    answer: 1
+    why: "L = λW gives W = 8 / 800 = 10 ms. The law holds for any arrival pattern and service order in a stable system, so the arrival pattern does not matter."
+  - q: "For an M/M/1 queue, how does the mean time in the system at 90% utilisation compare with the bare service time?"
+    choices: ["About 1.1 times", "About 2 times", "About 10 times", "About 90 times"]
+    answer: 2
+    why: "W = (1/μ) · 1 / (1 − ρ), so ρ = 0.9 gives 10 times the service time, and 0.5 gives 2 times. The wait grows without bound as ρ approaches 1."
+  - q: "Arrivals are 800/s. Each model call costs 2 ms plus 0.1 ms per row. Why does serving one row per call fail?"
+    choices: ["Capacity is below the load", "The Python GIL caps throughput at one core", "HTTP cannot carry 800 requests/s", "Percentiles cannot be computed"]
+    answer: 0
+    why: "Capacity is 1 / 2.1 ms ≈ 476 requests/s, below the 800/s load, so utilisation is above 1 and the queue never drains. Batching spreads the 2 ms fixed cost over several rows and raises capacity toward 1/b = 10,000 rows/s."
+  - q: "In the chapter's simulation, waiting 5 ms for a bigger batch (versus taking whatever is already waiting) did what to the p99 latency with one worker?"
+    choices: ["Lowered it a lot", "Lowered it, because fewer calls means less queueing", "Made the queue unstable", "Raised it"]
+    answer: 3
+    why: "With one worker, opportunistic batching already gives most of the capacity gain. Extra waiting adds to every request's latency; it pays only when the number of model calls is itself the cost."
+  - q: "Why should the scaler be inside the model artifact rather than in each client?"
+    choices: ["It makes the model smaller", "HTTP requires it", "It makes percentiles more accurate", "Training-serving skew degrades predictions silently"]
+    answer: 3
+    why: "If each client reimplements preprocessing, any mismatch means the model sees differently prepared inputs than in training, with no error raised."
+  - q: "An autoscaler has 4 replicas at 90% utilisation with a 60% target. Which count does the HPA rule recommend?"
+    choices: ["4, because 90% is below 100%", "6: ceil(4 × 0.90 / 0.60)", "5: one more replica per 10 points over target", "9: one replica per 10% of utilisation"]
+    answer: 1
+    why: "desired = ceil(current × observed / target) multiplies the count by 1.5; changes within a 10% tolerance band are skipped, and the result is clipped to the minimum and maximum. Step 9."
+  - q: "Why does an autoscaler scale down only to the highest recommendation of the last several minutes?"
+    choices: ["It saves nothing, but the cloud requires it", "New replicas start instantly, so capacity is cheap to rebuild", "A brief lull should not remove capacity that the next burst needs, because new replicas take time to become ready", "CPU readings are accurate only every five minutes"]
+    answer: 2
+    why: "Start-up time (image pull, model load, warm-up) makes removing replicas expensive to undo; the window trades some extra replica-hours for fewer bad minutes and fewer scaling actions. Step 9."
+  - q: "A request has age 0.5 years and mileage 150,000 in a dataset where age and mileage move together. Each value is common alone. What does a per-feature range check report?"
+    choices: ["Both features out of range", "Only the mileage out of range", "Nothing; the combination is the problem", "Only the age out of range"]
+    answer: 2
+    why: "Ranges look at one column at a time, and both values sit inside their training ranges. The pair lies far from the diagonal cloud of real cars, which a joint check such as the Mahalanobis distance flags."
+  - q: "Split conformal prediction with 99 calibration scores and alpha = 0.1 uses which score as the interval half-width?"
+    choices: ["The 90th smallest", "The 99th smallest", "The mean of all scores", "The 91st smallest"]
+    answer: 0
+    why: "The rule is the ceil((n + 1)(1 - alpha))-th smallest, here ceil(100 x 0.9) = 90. The extra +1 accounts for the new point, and with exchangeable data this gives coverage of at least 90%."
+cards:
+  - front: "Latency vs throughput"
+    back: "Latency is the time for one request; throughput is requests completed per second. A system can have high throughput and terrible latency."
+  - front: "Percentile p (interpolated)"
+    back: "Position h = (n − 1)·p/100 in the sorted values, interpolating linearly between the floor and ceiling neighbours; NumPy's default."
+  - front: "Tail at fan-out"
+    back: "P(page slow) = 1 − (1 − p)^n for n parallel calls each slow with probability p; 1% slow calls make 63% of 100-way pages slow."
+  - front: "Little's law"
+    back: "L = λ · W: average requests in flight equals arrival rate times average time in the system; holds for any arrival pattern."
+  - front: "M/M/1 mean time in system"
+    back: "W = 1 / (μ − λ) = (1/μ) / (1 − ρ), with utilisation ρ = λ/μ; unbounded as ρ approaches 1."
+  - front: "Batching cost model"
+    back: "A batch of n rows costs a + b·n, so throughput n / (a + b·n) approaches 1/b as n grows."
+  - front: "Dynamic batching"
+    back: "Send a batch when it reaches max_batch_size or when its oldest request has waited max_wait, whichever comes first."
+  - front: "Training-serving skew"
+    back: "The model seeing differently prepared inputs in production than in training; avoid by shipping preprocessing inside the model artifact."
+  - front: "Kubernetes HPA rule"
+    back: "desired = ceil(current * observed / target); no change within a 10% tolerance; clipped to min and max; scale-down uses the highest recommendation in a stabilisation window (5 minutes by default)."
+  - front: "Why autoscaling lags"
+    back: "New replicas need time to start (image pull, model load, warm-up), so capacity arrives after the load that asked for it."
+  - front: "Mahalanobis distance guard"
+    back: "sqrt((x - m)' S^-1 (x - m)) from the training mean m with covariance S; flags new combinations of familiar values that per-feature ranges miss."
+  - front: "Split conformal prediction"
+    back: "Score = |y - prediction| (or 1 - p of the true class) on a calibration set; q = the ceil((n+1)(1-alpha))-th smallest; return prediction +- q (or all classes with score <= q). Coverage >= 1 - alpha if data are exchangeable."
+  - front: "Degraded mode"
+    back: "When the share of out-of-domain requests passes a threshold, serve a simple fallback rule with a warning; above a higher threshold, refuse; go back to the model when the share falls."

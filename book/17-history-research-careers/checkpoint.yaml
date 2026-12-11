@@ -1,0 +1,52 @@
+# Checkpoint for Part 17. Take it from memory after the part. `answer` is the 0-based index.
+# Whole part: 10 or more right of 12. Fast track (Deep chapters skipped): 6 or more right of the 7 questions
+# not marked (Deep track). Otherwise reread the chapters named in each `why`.
+quiz:
+  - q: "The term 'artificial intelligence' comes from a proposal for a summer workshop at Dartmouth. In which year was the proposal written?"
+    choices: ["1943", "1950", "1955", "1969"]
+    answer: 2
+    why: "McCarthy, Minsky, Rochester and Shannon wrote it in 1955 for the workshop held in 1956. Chapter 17.1."
+  - q: "Which statement about the history of backpropagation is accurate?"
+    choices: ["Its general form was described by Linnainmaa in 1970", "It was first described in the 1986 Nature paper", "It was invented by Rosenblatt for the perceptron", "It was introduced together with the Transformer"]
+    answer: 0
+    why: "Reverse-mode differentiation (Linnainmaa 1970) was applied to neural networks by Werbos (1974) and popularised by Rumelhart, Hinton and Williams (1986). Chapter 17.1."
+  - q: "Two classifiers are scored on the same test set. Which test uses only the examples on which they disagree?"
+    choices: ["A Wilson interval for each accuracy", "A comparison of two separate confidence intervals", "A t-test on the two accuracies", "McNemar's exact test"]
+    answer: 3
+    why: "Given the b + c disagreements, b is Binomial(b + c, 1/2) under no difference, which gives the exact p-value. Chapter 17.2."
+  - q: "A paper reports a 0.5-point gain from one training run. What should you ask first?"
+    choices: ["Which framework did they use?", "Is the gain beyond seed noise?", "Which conference accepted it?", "Which GPU model did they use?"]
+    answer: 1
+    why: "Seed-to-seed noise is often as large as small reported gains, and the baseline needs the same tuning budget. Chapter 17.2."
+  - q: "(Deep track) A reproduction changed its tuning protocol from 3 to 5 seeds after seeing a test result, and the 3-seed choice scored below the baseline. What should the report do?"
+    choices: ["Disclose the change and report both results", "Report only the five-seed row", "Drop the seeds that disagree", "Re-run until the five-seed row wins"]
+    answer: 0
+    why: "A change made after seeing results is a fork in the analysis. Disclose it and show what the original plan would have given. Chapter 17.3."
+  - q: "(Deep track) What does PyTorch's nn.Dropout do during training?"
+    choices: ["It multiplies the weights by p at test time", "It drops weights instead of activations", "It adds Gaussian noise to every unit", "It divides kept activations by p"]
+    answer: 3
+    why: "Inverted dropout moves the scaling to training time, so the test-time network needs no change. Chapter 17.3."
+  - q: "By C = 6ND with D = rN, how does the compute-optimal model size change when the compute budget grows 100 times?"
+    choices: ["By a factor of 100", "By a factor of 1,000", "By a factor of 10", "It stays the same"]
+    answer: 2
+    why: "N = sqrt(C / (6 r)), so a 100-fold increase in C gives a 10-fold increase in N. Chapter 17.4."
+  - q: "Why is a single public benchmark number weak evidence of a model's ability?"
+    choices: ["Benchmarks never use labelled data", "Benchmarks can leak into training data and saturate", "Benchmarks are always too hard for models", "Scores can never be compared across models"]
+    answer: 1
+    why: "Check the conditions and held-out or fresh evaluations, not only a public leaderboard. Chapter 17.4."
+  - q: "As of November 2026, when do the EU AI Act's high-risk duties for stand-alone Annex III systems apply, after Regulation (EU) 2026/1744?"
+    choices: ["2 August 2026", "2 December 2027", "2 August 2027", "2 August 2028"]
+    answer: 1
+    why: "The Digital Omnibus moved the Annex III date to 2 December 2027 and the Annex I date to 2 August 2028. Chapter 17.4, and 16.6 for the full timeline."
+  - q: "(Deep track) In reservoir sampling you draw j from 0..k instead of 0..i for item i. Which items are over-represented?"
+    choices: ["The earliest items", "The middle items", "Every item equally", "The latest items"]
+    answer: 3
+    why: "Every new item enters with the fixed probability k/(k+1), which does not shrink as the stream grows. Chapter 17.5."
+  - q: "(Deep track) The baseline rate is 10% and you want to detect 12%, with two-sided alpha 0.05 and power 0.8. About how many users per group?"
+    choices: ["About 3,800", "About 380", "About 15,000", "About 8,200"]
+    answer: 0
+    why: "The two-proportion formula gives 3,841 per group. A lift to 11% would need about 14,751. Chapter 17.5."
+  - q: "(Deep track) On average, how many fair-coin tosses does it take to first see HH and HT?"
+    choices: ["Both take 4", "HH takes 4 and HT takes 6", "HH takes 6 and HT takes 4", "Both take 2"]
+    answer: 2
+    why: "HH overlaps itself, so occurrences clump and a miss loses all progress; HT takes 4 tosses and HH takes 6. Chapter 17.5."

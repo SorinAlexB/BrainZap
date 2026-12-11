@@ -1,0 +1,48 @@
+# Self-check for chapter 6.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Training MSE 0.31, validation MSE 0.33, and the noise variance is about 0.09. What is the main problem?"
+    choices: ["High variance", "High bias", "Too little data", "Data leakage"]
+    answer: 1
+    why: "Both errors are high and close together, far above the noise floor: the model is too rigid. More data will not help; a more flexible model or better features will."
+  - q: "Training MSE 0.04, validation MSE 0.40. Which change is most likely to help?"
+    choices: ["Use a more flexible model", "Remove all regularization", "Train the same model longer", "Collect more data or regularize"]
+    answer: 3
+    why: "A large gap means high variance. More data, simpler models, regularization, or averaging all reduce variance. A more flexible model and removing regularization increase it; training longer does nothing for a least-squares fit already at its optimum."
+  - q: "In the derivation of E[(y0 - f_hat)^2], why does the cross term 2 E[eps0 (f - f_hat)] vanish?"
+    choices: ["eps0 is independent of the training set, mean zero", "Because f_hat is an unbiased estimate of f", "Because the model happens to be linear", "Because the variance is small enough"]
+    answer: 0
+    why: "Independence lets the expectation factor into E[eps0] * E[f - f_hat], and E[eps0] = 0. No property of the model is used."
+  - q: "You fit a straight line to data from a sine wave and increase the training set from 100 to 100,000 points. What happens?"
+    choices: ["Bias and variance both go to zero", "Bias goes to zero; variance stays", "Variance goes toward zero; bias stays", "Nothing changes"]
+    answer: 2
+    why: "More data pins down the best line more precisely, but the best line is still a line. Its distance from the sine is the bias."
+  - q: "Which statement about bias and variance is correct?"
+    choices: ["They can be computed from one fit on one data set", "They are properties of the fitting method, not one fit", "Variance means the noise level in the data y", "Bias is just another name for training error"]
+    answer: 1
+    why: "Both are expectations over training sets. With one data set you see only symptoms such as the train-validation gap. The noise in y is the separate sigma^2 term."
+  - q: "As you increase a polynomial's degree on a fixed training set of 30 points, the training error..."
+    choices: ["Never increases", "Falls then rises", "Rises", "Stays at the noise level"]
+    answer: 0
+    why: "Each degree includes the previous model class, so least squares can only fit the same points better. The U shape is in the test error."
+  - q: "In a minimum-norm least-squares fit on d features and n = 20 points, where does the test error peak and why?"
+    choices: ["At d = 1, where bias is largest", "At d = 200, where the model has the most parameters", "At d = 20, where the model barely interpolates the noisy points and needs huge weights", "At d = 5, where the training error first falls below the noise"]
+    answer: 2
+    why: "At d = n the fit passes exactly through the noisy points and the interpolating solution is nearly singular, so its weights and its variance are largest. With more features the minimum-norm solution gets smoother and the error falls again."
+
+cards:
+  - front: "Bias-variance decomposition"
+    back: "E[(y0 - f_hat(x0))^2] = sigma^2 + (f(x0) - E[f_hat(x0)])^2 + Var(f_hat(x0))."
+  - front: "Bias (in the bias-variance sense)"
+    back: "The gap between the true f(x0) and the average prediction over training sets, E[f_hat(x0)]."
+  - front: "Variance (in the bias-variance sense)"
+    back: "How much the prediction f_hat(x0) varies from one training set to another."
+  - front: "Effect of more training data on bias and variance"
+    back: "Variance falls; bias is unchanged."
+  - front: "Signature of high variance in training/validation error"
+    back: "Low training error with a large gap to validation error."
+  - front: "Signature of high bias in training/validation error"
+    back: "Training and validation error both high and close together."
+  - front: "Double descent"
+    back: "In heavily overparameterized models, test error can fall again after the interpolation threshold, so the classical U shape does not always hold."
+  - front: "Double descent"
+    back: "With minimum-norm fitting the test error peaks at the interpolation threshold (parameters = n) and falls again for more parameters. Variance peaks there; the solution's norm is largest at d = n."

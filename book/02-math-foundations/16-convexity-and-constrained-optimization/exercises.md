@@ -1,0 +1,9 @@
+# Exercises: 2.16 Convexity, Lagrange multipliers, KKT
+
+Solutions are in [`solutions/convex_constrained_solutions.py`](solutions/convex_constrained_solutions.py) and are checked by the tests. Helpers are in [`src/convex_constrained.py`](src/convex_constrained.py).
+
+1. **Easy: convex or not?** Decide, with a reason, which of these are convex on the stated domain: (a) eˣ + x² on ℝ, (b) log x on x > 0, (c) |x| + max(0, x − 1) on ℝ, (d) x³ on ℝ, (e) ‖Ax − b‖₁ on ℝⁿ, (f) x₁x₂ on ℝ². Return your answers from `convexity_answers()` as a dict of booleans keyed "a" to "f".
+2. **Easy: a fence problem.** Maximize the area xy of a rectangle with perimeter 2x + 2y = 20. Solve it with a Lagrange multiplier and interpret λ: by how much does the best area grow per extra unit of perimeter? Implement `fence()` returning (x, y, lam) for the Lagrangian −xy + λ(2x + 2y − 20).
+3. **Medium: the Rayleigh quotient.** For symmetric A, maximize xᵀAx subject to ‖x‖ = 1. Show with a Lagrange multiplier that the answer is the top eigenvector and the maximum value is the top eigenvalue. Implement `max_quadratic_on_sphere(A)` returning (x, value) and confirm it beats SLSQP from several random starts or ties with it.
+4. **Medium: KKT by cases.** Minimize (x − 2)² + (y − 1)² subject to x + y ≤ c and x ≥ 0. Write a function `kkt_solve(c)` returning (x, y, mu1, mu2) that handles every case by checking which constraints are active. Test it for c = 4, c = 2 and c = −2, and say which constraints are active in each case.
+5. **Hard: projection onto the probability simplex.** Find the closest probability vector to an arbitrary v ∈ ℝᵏ: minimize ½‖x − v‖² subject to Σ xᵢ = 1 and xᵢ ≥ 0. Use the KKT conditions to show that the solution has the form xᵢ = max(vᵢ − τ, 0) for a single number τ, then find τ by sorting v ([Duchi et al. 2008](README.md#references)). Implement `project_simplex(v)` and verify the KKT conditions and agreement with SLSQP.

@@ -1,0 +1,73 @@
+# Self-check for chapter 2.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A is a 5×3 matrix. Which matrices does the full SVD A = UΣVᵀ use?"
+    choices: ["U 3×3, Σ 3×3, V 5×5", "U 5×5, Σ 5×3, V 3×3", "U 5×3, Σ 3×3, V 3×5", "U 5×5, Σ 3×3, V 3×3"]
+    answer: 1
+    why: "U is m × m, Σ has the shape of A, V is n × n. The thin SVD keeps only the first min(m, n) = 3 columns of U: U 5×3, Σ 3×3, V 3×3."
+  - q: "The singular values of A are the square roots of the eigenvalues of which matrix?"
+    choices: ["AᵀA (or AAᵀ, which has the same nonzero eigenvalues)", "A itself", "A + Aᵀ", "A⁻¹"]
+    answer: 0
+    why: "AᵀA = VΣᵀΣVᵀ, so its eigenvalues are σᵢ². The eigenvalues of A itself can be negative or complex, and A need not even be square."
+  - q: "A = diag(2, -3). What are its singular values?"
+    choices: ["2 and -3", "4 and 9", "3 and 2", "1 and 1"]
+    answer: 2
+    why: "Singular values are never negative and are sorted in decreasing order. The minus sign moves into U (or V)."
+  - q: "A has singular values 10, 4, 1, 0.5. What is the spectral-norm error ‖A − A₂‖₂ of the best rank-2 approximation?"
+    choices: ["0.5", "1", "√(1 + 0.25)", "4"]
+    answer: 1
+    why: "Eckart-Young: the spectral error of the rank-k truncation is σₖ₊₁ = 1. The Frobenius error would be √(1² + 0.5²), choice 3."
+  - q: "A square matrix has condition number 10⁵. What is the condition number of AᵀA?"
+    choices: ["10⁵", "√(10⁵)", "1", "10¹⁰"]
+    answer: 3
+    why: "AᵀA has singular values σᵢ², so κ(AᵀA) = κ(A)². This squaring is why the normal equations and the AᵀA route to the SVD lose accuracy."
+  - q: "You compute PCA on a data matrix X. Which recipe matches scikit-learn's PCA?"
+    choices: ["SVD of the centred X; directions are the rows of Vᵀ; variances are σᵢ²/(n-1)", "SVD of the raw X; directions are the columns of U", "Eigenvalues of X itself", "SVD of the centred X; variances are σᵢ"]
+    answer: 0
+    why: "Centring removes the mean; then XᵀX/(n-1) = V (Σ²/(n-1)) Vᵀ is the covariance. Without centring the first component mostly captures the mean."
+  - q: "A x = b has infinitely many exact solutions. Which one does x = A⁺b (the pseudo-inverse) return?"
+    choices: ["A random one", "The one with the smallest Euclidean norm", "The one with the most zero entries", "None, the pseudo-inverse needs A invertible"]
+    answer: 1
+    why: "In the basis of right singular vectors, the coefficients along directions with σᵢ = 0 do not change A x, and A⁺ sets them to 0, which minimizes ‖x‖. It works for any matrix."
+  - q: "Why does computing singular values as √(eig(AᵀA)) fail for a singular value of 1e-9 when σ₁ = 1?"
+    choices: ["Square roots are inaccurate in floating point", "Eigenvalue routines cannot find small eigenvalues of any matrix", "σ² = 1e-18 is far below the rounding error, about 1e-16, made when forming AᵀA", "It does not fail; the two methods are equivalent"]
+    answer: 2
+    why: "AᵀA has entries near 1 stored with relative error about 1e-16, which swamps 1e-18. A library SVD works on A directly and gets absolute error near 1e-16 in σ, enough to see 1e-9."
+  - q: "A is a shear [[1, 1], [0, 1]]. Which factorizations exist?"
+    choices: ["SVD only; the eigendecomposition fails because A is defective", "Both the SVD and the eigendecomposition", "Neither, because A is not symmetric", "The eigendecomposition only"]
+    answer: 0
+    why: "Every matrix has an SVD. The shear has only one eigen-direction, so it has no basis of eigenvectors and no eigendecomposition. Symmetry is not required for the SVD."
+  - q: "A is symmetric with eigenvalues 5 and −3. What are its singular values?"
+    choices: ["5 and −3", "5 and 3", "25 and 9", "8 and 2"]
+    answer: 1
+    why: "For symmetric matrices σᵢ = |λᵢ|, because the sign of a negative eigenvalue is absorbed into a singular vector. Singular values are never negative, and the squares 25 and 9 are the eigenvalues of AᵀA."
+  - q: "Which statement about a plane rotation matrix R is true?"
+    choices: ["It is symmetric, so its eigenvalues are real", "It is normal but not symmetric, with complex eigenvalues and singular values all 1", "It is defective", "It has no SVD"]
+    answer: 1
+    why: "RᵀR = RRᵀ = I, so R is normal. Rotations by an angle other than 0 or 180 degrees are not symmetric and have eigenvalues e^{±iθ}; being orthogonal, all their singular values are 1."
+  - q: "In an SVD of a users × movies ratings matrix, what does a right singular vector vₖ describe?"
+    choices: ["A pattern over movies; the matching uₖ says how strongly each user follows it", "A single user's average rating", "The noise left after the rank-k fit", "A pattern over users; the matching uₖ describes movies"]
+    answer: 0
+    why: "A = Σ σₖ uₖ vₖᵀ, so the columns of V live in movie space and the columns of U in user space. Each term is a rank-1 'taste' with strength σₖ."
+cards:
+  - front: "Singular value decomposition"
+    back: "A = UΣVᵀ with U and V orthogonal and Σ diagonal with σ₁ ≥ σ₂ ≥ ... ≥ 0. Every real matrix has one."
+  - front: "Geometric meaning of A = UΣVᵀ"
+    back: "Rotate or reflect (Vᵀ), stretch axis i by σᵢ (Σ), rotate or reflect again (U). The unit sphere maps to an ellipsoid with half-axes σᵢ."
+  - front: "Relation between A vᵢ and uᵢ"
+    back: "A vᵢ = σᵢ uᵢ."
+  - front: "Rank from the SVD"
+    back: "The number of nonzero singular values."
+  - front: "Spectral norm and Frobenius norm in terms of singular values"
+    back: "‖A‖₂ = σ₁. ‖A‖_F = √(σ₁² + ... + σᵣ²)."
+  - front: "Eckart-Young theorem"
+    back: "Truncating the SVD to k terms gives the best rank-k approximation in the spectral and Frobenius norms; spectral error σₖ₊₁."
+  - front: "Moore-Penrose pseudo-inverse"
+    back: "A⁺ = VΣ⁺Uᵀ, inverting the nonzero singular values. A⁺b is the minimum-norm least-squares solution."
+  - front: "Condition number from the SVD"
+    back: "κ(A) = σₘₐₓ / σₘᵢₙ; κ(AᵀA) = κ(A)²."
+  - front: "EVD vs SVD in one line"
+    back: "EVD: square non-defective matrices, one basis, any-sign eigenvalues. SVD: every matrix, two orthogonal bases, nonnegative singular values."
+  - front: "Normal matrix"
+    back: "AᵀA = AAᵀ; exactly the matrices with an orthonormal eigenbasis over ℂ. Symmetric and orthogonal matrices are normal."
+  - front: "Singular values of a symmetric matrix"
+    back: "The absolute values of its eigenvalues; for SPD matrices the SVD and eigendecomposition coincide."

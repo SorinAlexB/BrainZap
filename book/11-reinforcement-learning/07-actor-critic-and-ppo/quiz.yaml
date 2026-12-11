@@ -1,0 +1,72 @@
+# Self-check for chapter 11.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A critic V is exactly V_pi. What is E[delta_t | S_t = s, A_t = a], with delta_t = R_{t+1} + gamma V(S_{t+1}) - V(S_t)?"
+    choices: ["V_pi(s)", "0 for every action", "Q_pi(s, a) - V_pi(s), the advantage", "Q_pi(s, a)"]
+    answer: 2
+    why: "E[R_{t+1} + gamma V_pi(S_{t+1}) | s, a] = Q_pi(s, a), and subtracting V_pi(s) gives the advantage. The TD error is therefore an unbiased one-step advantage estimate when the critic is exact, and biased when it is not."
+  - q: "What does GAE with lambda = 1 compute?"
+    choices: ["The TD error delta_t", "G_t - V(S_t), the return-to-go minus the critic's value", "A weighted average with weight 1 on the first step only", "The entropy bonus"]
+    answer: 1
+    why: "The sum of gamma^l delta_{t+l} telescopes into the discounted rewards plus gamma^T V(S_T) minus V(S_t). Nothing depends on the critic except the baseline V(S_t) (and the bootstrap at truncation), so the estimate is unbiased and noisy."
+  - q: "You raise lambda from 0.9 to 1.0 in GAE while the critic is poor. What do you expect?"
+    choices: ["More bias and less variance", "No change in either", "Less of both", "Less bias and more variance"]
+    answer: 3
+    why: "Higher lambda puts more weight on sampled rewards and less on the critic's predictions, so the critic's error matters less (less bias) and more random rewards are summed (more variance)."
+  - q: "An episode is stopped by a 200-step time limit while the agent is still far from the goal. How should the advantage of the last step be computed?"
+    choices: ["Bootstrap with the critic's V of the final state, because the task did not really end", "Treat the next state as terminal (value 0)", "Drop the last step", "Set its advantage to 0"]
+    answer: 0
+    why: "A time limit is not a property of the state, so the future return is not zero. Using 0 teaches the critic that states near the limit are worth nothing more, which biases the advantages."
+  - q: "In PPO the advantage is positive and the ratio pi_new / pi_old is 1.5 with epsilon = 0.2. What is the gradient of the clipped objective with respect to the ratio?"
+    choices: ["A, as for the unclipped term", "-A", "0, because the clipped term is the smaller one and is constant in r", "Undefined"]
+    answer: 2
+    why: "min(r A, 1.2 A) = 1.2 A when r = 1.5 and A > 0. That term does not depend on r, so there is no incentive to raise this action's probability further."
+  - q: "In PPO the advantage is positive and the ratio is 0.5 with epsilon = 0.2. What is the gradient of the clipped objective with respect to the ratio?"
+    choices: ["A, because the unclipped term is the smaller one", "0, because the ratio is outside the clip range", "-A", "0.8 A, the lower clip bound"]
+    answer: 0
+    why: "min(0.5 A, 0.8 A) = 0.5 A for A > 0. The clip only removes incentives to move further in the favourable direction. A bad move, a good action whose probability has fallen, is never hidden."
+  - q: "What does the PPO clip guarantee?"
+    choices: ["The new policy stays within epsilon of the old one in KL", "Every ratio stays in [1 - epsilon, 1 + epsilon]", "The expected advantage-weighted ratio is maximised within the KL ball", "Nothing: samples outside the range stop contributing, but steps can still move far"]
+    answer: 3
+    why: "The clip changes the objective, not the optimiser. Overshoot within a step, momentum, and parameter sharing can all push ratios outside the range, which is why practitioners monitor the clip fraction and the approximate KL."
+  - q: "In a PPO implementation the log-probabilities used for the ratio are recomputed with the current network just before every minibatch step, instead of being stored at collection time. What happens?"
+    choices: ["Nothing, they are the same thing", "The ratio is always 1, so the clip never acts", "The ratio is always 0, so training stalls", "Training becomes off-policy and is more stable"]
+    answer: 1
+    why: "pi_old is the policy that collected the data. Its log-probabilities must be stored (as constants) when the data are collected. Recomputing them makes pi_new / pi_old equal 1 at every step."
+  - q: "The mean of (log pi_old(a | s) - log pi_new(a | s)) over a batch of actions sampled from pi_old estimates what?"
+    choices: ["KL(pi_new || pi_old)", "KL(pi_old || pi_new)", "The expected clipped ratio", "The entropy gap between the two policies"]
+    answer: 1
+    why: "KL(old || new) = E_{a ~ old}[log old(a) - log new(a)], so the sample mean over actions drawn from the old policy is an unbiased estimate of it."
+  - q: "Why does the Atari preprocessing take the pixelwise maximum over the last two frames of a skipped action?"
+    choices: ["It halves the memory use", "It sharpens the image", "Some sprites are drawn only on alternate frames, so one frame can miss them", "It clips the rewards"]
+    answer: 2
+    why: "Hardware limits made some games flicker objects on alternate frames; a single frame may not contain them. The maximum over two consecutive frames keeps whichever was drawn. Memory, sharpness and reward clipping are separate steps."
+  - q: "What does stacking the last 4 frames give a feed-forward Q-network or policy?"
+    choices: ["Information about motion, such as the direction a ball is moving", "A longer discount horizon", "Lower-variance advantages", "Invariance to reward scale"]
+    answer: 0
+    why: "A single frame is a snapshot with no velocity, so the state is not Markov for the network. A short stack of frames contains the differences that reveal motion. Horizon, variance and reward scale are handled elsewhere (gamma, GAE, clipping)."
+  - q: "Which change distinguishes TD3 from DDPG?"
+    choices: ["A stochastic actor with an entropy bonus", "Asynchronous workers", "Twin critics with the minimum, target policy smoothing and delayed actor updates", "An intrinsic reward from prediction error"]
+    answer: 2
+    why: "TD3 keeps DDPG's deterministic actor and adds three fixes against over-estimation and brittle critics. The entropy bonus is SAC, asynchronous workers are A3C, and prediction-error bonuses are ICM and RND."
+
+cards:
+  - front: "Actor and critic"
+    back: "The actor is the policy pi_theta(a | s). The critic is a value function V_phi(s) used to build baselines and advantages."
+  - front: "Advantage"
+    back: "A_pi(s, a) = Q_pi(s, a) - V_pi(s): how much better action a is than the policy's average action in s."
+  - front: "TD error"
+    back: "delta_t = R_{t+1} + gamma V(S_{t+1}) - V(S_t); with an exact critic its conditional mean is the advantage."
+  - front: "GAE"
+    back: "A_t = sum_l (gamma lambda)^l delta_{t+l}, computed backwards by A_t = delta_t + gamma lambda A_{t+1}. lambda = 0: TD error; lambda = 1: G_t - V(S_t)."
+  - front: "Effect of lambda"
+    back: "Small lambda: low variance, more bias from critic errors. Large lambda: less bias, more variance."
+  - front: "Truncation vs termination"
+    back: "Terminal state: bootstrap value 0. Time-limit cut-off: bootstrap with V(S_T), because the task did not really end."
+  - front: "PPO clipped objective"
+    back: "E[min(r A, clip(r, 1 - eps, 1 + eps) A)] with r = pi_new(a | s) / pi_old(a | s)."
+  - front: "When the PPO gradient is zero"
+    back: "A > 0 and r > 1 + eps, or A < 0 and r < 1 - eps: the move in the favoured direction has already gone far enough."
+  - front: "What the PPO clip does not do"
+    back: "It does not bound the KL divergence or keep ratios inside the range; it only removes the incentive to move further. Monitor clip fraction and approximate KL."
+  - front: "Approximate KL in PPO logs"
+    back: "mean(log pi_old(a | s) - log pi_new(a | s)) over actions sampled from pi_old, an unbiased estimate of KL(pi_old || pi_new)."

@@ -1,0 +1,53 @@
+# Self-check for chapter 6.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What is the gradient of L(w) = (1/n) * ||y - X w||^2?"
+    choices: ["(2/n) (X w - y)", "(2/n) X^T (X w - y)", "(1/n) X (X^T w - y)", "(2/n) X^T X"]
+    answer: 1
+    why: "Expanding gives (1/n)(y^T y - 2 w^T X^T y + w^T X^T X w), whose gradient is (1/n)(-2 X^T y + 2 X^T X w). (2/n) X^T X is the Hessian, not the gradient."
+  - q: "At the least-squares solution, what is X^T (y - X w)?"
+    choices: ["Zero", "The vector of residuals", "The vector of fitted values", "It depends on the noise"]
+    answer: 0
+    why: "The residual is orthogonal to every column of X: that is the normal equations rearranged. Geometrically, X w is the projection of y onto the column space of X."
+  - q: "cond(X) is about 10^7. Roughly how many correct digits does solving the normal equations in double precision leave?"
+    choices: ["About 16", "About 9", "None", "About 2"]
+    answer: 3
+    why: "Forming X^T X squares the condition number to about 10^14, and 16 - 14 = 2. A QR or SVD solve works with cond(X) itself and keeps about 9."
+  - q: "Gradient descent on a linear regression oscillates and the loss grows. What is the most likely cause?"
+    choices: ["The learning rate is too small", "The features are standardized", "The learning rate exceeds 2 / lambda_max of the Hessian", "The loss is not convex"]
+    answer: 2
+    why: "For a quadratic, gradient descent converges exactly when 0 < lr < 2 / lambda_max. Too small a learning rate makes it slow, never divergent."
+  - q: "Your features are size in square metres and number of rooms. Gradient descent needs 100,000 steps. What helps most?"
+    choices: ["A larger learning rate", "Adding more data", "Standardizing the features", "Using float32 instead of float64"]
+    answer: 2
+    why: "Different scales make the Hessian's condition number huge. The learning rate is capped by the steepest direction, so it cannot speed up the flattest one; rescaling can."
+  - q: "Two features are almost perfectly correlated. What do you expect from least squares?"
+    choices: ["Unstable coefficients, good predictions", "Both coefficients shrink toward zero to share the effect", "The fit fails with an error message", "Lower training R^2 than with one of them"]
+    answer: 0
+    why: "Coefficients can be large and of opposite sign. Many weight vectors give nearly the same predictions, so the solution is sensitive to noise. Training R^2 cannot drop when you add a column."
+  - q: "Which model is NOT linear regression in the sense of this chapter?"
+    choices: ["y = w0 + w1 x + w2 x^2", "y = w0 + exp(w1 x)", "y = w0 + w1 log(x)", "y = w0 + w1 x1 x2"]
+    answer: 1
+    why: "Linear means linear in the weights. The polynomial, log and product models are linear in w on transformed columns; exp(w1 x) is not."
+  - q: "Row i of a table records 7 identical customers. What does fitting with sample_weight=7 for that row give?"
+    choices: ["The same fit as repeating that row seven times", "A fit that ignores the row's target value", "A fit with seven times the intercept", "A fit whose slope is divided by seven"]
+    answer: 0
+    why: "A frequency weight multiplies that row's squared error, which is exactly what seven copies of the row would contribute to the sum, so both problems have the same minimiser."
+  - q: "Noise in y grows with x. Which weights give the lowest-variance linear unbiased slope?"
+    choices: ["Weights proportional to x", "Weights equal to 1 for every row", "Weights equal to 1 divided by each row's noise variance", "Weights equal to each row's noise variance"]
+    answer: 2
+    why: "Down-weighting the noisy rows by the inverse of their variance is the Gauss-Markov optimal choice; giving the noisy rows more say, or equal say, leaves more variance in the estimate."
+cards:
+  - front: "Normal equations"
+    back: "X^T X w = X^T y; their solution minimizes ||y - X w||^2."
+  - front: "Gradient of the MSE (1/n)||y - X w||^2"
+    back: "(2/n) X^T (X w - y)."
+  - front: "Why prefer QR or SVD to (X^T X)^(-1) X^T y"
+    back: "Forming X^T X squares the condition number, so the normal equations lose about twice as many digits."
+  - front: "Learning-rate limit for gradient descent on a quadratic with Hessian H"
+    back: "Converges iff 0 < lr < 2 / lambda_max(H); speed is governed by the condition number lambda_max / lambda_min."
+  - front: "R^2"
+    back: "1 - SS_res / SS_tot: the fraction of the variance of y around its mean explained by the model (on training data, with an intercept)."
+  - front: "Geometric meaning of least squares"
+    back: "The fitted vector X w is the orthogonal projection of y onto the column space of X."
+  - front: "Weighted least squares solution"
+    back: "beta = (X'WX)^-1 X'W y with W = diag(w); inverse-variance weights w = 1/sigma^2 are the best linear unbiased choice when the variances are known."

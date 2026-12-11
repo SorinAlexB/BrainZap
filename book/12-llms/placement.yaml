@@ -1,0 +1,43 @@
+# Placement check for Part 12. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the chapters named in the `why` of any you missed and take checkpoint.yaml. Fewer: read the part.
+quiz:
+  - q: "You draw n = 10 programs per problem and c = 4 pass the unit tests. What is the unbiased estimate of pass@3?"
+    choices: ["0.784", "0.833", "0.400", "0.936"]
+    answer: 1
+    why: "pass@k = 1 - C(n - c, k) / C(n, k) = 1 - C(6, 3) / C(10, 3) = 1 - 20/120 = 0.833. The plug-in 1 - (1 - 0.4)^3 = 0.784 is biased low. 12.19."
+  - q: "Next-token probabilities are (0.5, 0.3, 0.15, 0.05). How many tokens does top-p sampling with p = 0.9 keep?"
+    choices: ["2", "4", "1", "3"]
+    answer: 3
+    why: "The cumulative mass is 0.5, 0.8, 0.95: the smallest set with mass at least 0.9 has 3 tokens. 12.11."
+  - q: "An SFT example has a 20-token prompt followed by the response. After the one-step shift between inputs and labels, how many labels are set to -100 when the prompt is masked?"
+    choices: ["19", "20", "21", "0"]
+    answer: 0
+    why: "The label at position i is the target for input i, so the labels whose targets are prompt tokens 2 to 20 are masked: m - 1 = 19. The first response token is predicted from the full prompt. 12.12."
+  - q: "A LoRA adapter of rank 4 is added to a 1,024 x 512 weight matrix. How many parameters does it train?"
+    choices: ["2,048", "524,288", "6,144", "4,096"]
+    answer: 2
+    why: "A is 4 x 512 and B is 1,024 x 4, so r (d_in + d_out) = 4 x 1,536 = 6,144. 12.13."
+  - q: "A reference policy gives two responses probability 0.5 each, and the rewards are 0 and ln 3. With beta = 1, what probability does the optimum of E[r] - beta KL(pi || pi_ref) give the second response?"
+    choices: ["0.50", "0.75", "0.67", "1.00"]
+    answer: 1
+    why: "pi* is proportional to pi_ref e^(r/beta): weights 0.5 and 0.5 x 3, so the second response gets 1.5 / 2 = 0.75. 12.14 and 12.15."
+  - q: "A decoder has 12 layers, 4 key-value heads of width 64 and stores the KV cache in 16-bit numbers. How many bytes does the cache hold per token?"
+    choices: ["6,144", "12,288", "24,576", "3,072"]
+    answer: 1
+    why: "2 (keys and values) x 12 layers x 4 heads x 64 x 2 bytes = 12,288. 12.18."
+  - q: "In speculative decoding the target distribution is p = (0.6, 0.4) and the draft's is q = (0.3, 0.7). What is the probability that a drafted token is accepted?"
+    choices: ["0.45", "0.60", "0.30", "0.70"]
+    answer: 3
+    why: "alpha = sum of min(p, q) = 0.3 + 0.4 = 0.7. The accepted draws cover min(p, q) and the residual max(0, p - q) supplies the rest. 12.18."
+  - q: "About how many training FLOPs does a 1-billion-parameter model need when trained on 20 billion tokens?"
+    choices: ["About 2 x 10^10", "About 1.2 x 10^20", "About 2 x 10^19", "About 1.2 x 10^29"]
+    answer: 1
+    why: "C = 6 N D = 6 x 10^9 x 2 x 10^10 = 1.2 x 10^20. 12.8."
+  - q: "Model A has perplexity 30 per token on a text its tokenizer cuts into 200 tokens. Model B has perplexity 12 on the same text cut into 400 tokens. Which assigns the text higher probability?"
+    choices: ["A, by total NLL on the same text", "B, since its perplexity is lower", "Neither, perplexities cannot be compared", "B, since it reads more tokens"]
+    answer: 0
+    why: "Per-token perplexity depends on the tokenizer. Compare total negative log-likelihood on the same text: 200 ln 30 = 680 nats for A and 400 ln 12 = 994 nats for B. 12.1, 12.2 and 12.19."
+  - q: "A solver gives the correct answer 30% of the time and one specific wrong answer 50% of the time; the other 20% is spread over many answers. What happens to its plurality vote as the number of samples grows?"
+    choices: ["It rises toward 100%", "It stays at 30%", "It rises to 50% and stops", "It falls toward 0%"]
+    answer: 3
+    why: "Voting converges to the most likely answer, right or wrong. Here the wrong answer is the mode, so more samples make the vote worse. 12.16."

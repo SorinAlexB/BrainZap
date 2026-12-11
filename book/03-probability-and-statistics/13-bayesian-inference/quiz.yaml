@@ -1,0 +1,69 @@
+# Self-check for chapter 3.13. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Prior Beta(2, 8), then 7 successes in 20 trials. What is the posterior?"
+    choices: ["Beta(7, 13)", "Beta(9, 15)", "Beta(9, 21)", "Beta(2.35, 8.65)"]
+    answer: 2
+    why: "Add successes to a and failures to b: Beta(2 + 7, 8 + 13) = Beta(9, 21)."
+  - q: "What makes a prior 'conjugate' to a likelihood?"
+    choices: ["It is flat", "The posterior is in the same family as the prior, so updating only changes its parameters", "It is centred on the MLE", "It makes the posterior equal to the likelihood"]
+    answer: 1
+    why: "Beta times binomial likelihood is again Beta. Conjugacy turns Bayesian updating into arithmetic on parameters."
+  - q: "A 95% credible interval for p is [0.15, 0.47]. Which statement is justified?"
+    choices: ["95% of repeated studies would produce an interval containing p", "Given the model, prior and data, p lies in [0.15, 0.47] with probability 0.95", "p is 0.31 with probability 0.95", "The prior was centred at 0.31"]
+    answer: 1
+    why: "A credible interval is a direct probability statement about the parameter under the posterior. The first choice describes a confidence interval's coverage."
+  - q: "You collect 10,000 more trials. What happens to the influence of a Beta(2, 8) prior?"
+    choices: ["It becomes negligible: its 10 pseudo-trials are swamped by the data", "It stays the same", "It grows", "The posterior becomes the prior"]
+    answer: 0
+    why: "The posterior mean puts weight (a + b)/(a + b + n) = 10/10,030 on the prior mean."
+  - q: "Why subtract the maximum log-posterior before exponentiating on a grid?"
+    choices: ["It changes the shape of the posterior to make it narrower", "It is required by Bayes' rule", "To make the prior flat", "To avoid underflow: log-likelihoods of hundreds of points are large negative numbers whose exp is 0 in floating point; the constant cancels when normalizing"]
+    answer: 3
+    why: "Subtracting a constant multiplies every weight by the same factor, which disappears after dividing by the sum."
+  - q: "With unknown mean and sd and the prior p(mu, sigma) proportional to 1/sigma, how does the marginal posterior 95% interval for mu compare with the t confidence interval?"
+    choices: ["It is always much wider", "It is always much narrower", "They cannot be compared", "It is numerically the same, though its interpretation differs"]
+    answer: 3
+    why: "The marginal posterior of mu is a t distribution with n - 1 df centred at x_bar with scale s/sqrt(n), exactly the pivot of the t-interval."
+  - q: "After A: 120/1000 and B: 145/1000 with flat priors, P(B > A) is about 0.95. What does that NOT tell you?"
+    choices: ["That B is more likely better than worse", "How large the improvement probably is", "Whether B is better than A, given this model and prior", "That the posterior used the data"]
+    answer: 1
+    why: "P(B > A) ignores magnitude: a 0.01-point lift and a 5-point lift can give the same probability. Report the posterior of the lift too."
+  - q: "How does a Bayes factor BF₁₀ = 4 act on prior odds of 1 to 2 for M₁ against M₀?"
+    choices: ["Posterior odds of 2 to 1 for M₁", "Posterior odds of 1 to 8 for M₁", "M₁ has posterior probability 0.25", "Posterior odds of 6 to 1 for M₁"]
+    answer: 0
+    why: "Posterior odds are the Bayes factor times the prior odds, 4 × (1/2) = 2. Adding the numbers or reading the factor as a probability confuses odds with probabilities."
+  - q: "Why does the evidence penalize an over-flexible model without any explicit penalty term?"
+    choices: ["It spreads its prior probability over many datasets, so each one gets a small share", "It always has more parameters to estimate", "Its likelihood at the best parameter is always lower", "Its posterior is always wider"]
+    answer: 0
+    why: "Probabilities sum to one, so a model that can produce many datasets gives each a small probability. A flexible model can fit just as well at its best parameter; it loses on the average."
+  - q: "In the Jeffreys–Lindley paradox, widening the alternative's prior while the data stay fixed makes the Bayes factor move toward:"
+    choices: ["The alternative, because more values are allowed", "No change, because the data are fixed", "The null, because the alternative wastes prior mass on values the data rule out", "A value of exactly 1"]
+    answer: 2
+    why: "The alternative's evidence is an average of the likelihood over its prior, and more mass far from the data lowers that average. The p-value does not use the prior at all, so it stays fixed."
+  - q: "BIC = −2 log L̂ + d log N approximates:"
+    choices: ["The out-of-sample prediction error", "The log posterior of the best parameter", "The number of parameters needed", "−2 times the log evidence, up to terms that stop growing with N"]
+    answer: 3
+    why: "It keeps the terms of the Laplace approximation that grow with N. The AIC is the one aimed at predictive loss, and the dropped terms do not vanish, they merely stop growing."
+cards:
+  - front: "Bayes' rule for a parameter"
+    back: "p(theta | D) = p(D | theta) p(theta) / p(D); posterior proportional to likelihood times prior."
+  - front: "Beta-Binomial update"
+    back: "Beta(a, b) prior + k successes in n trials -> Beta(a + k, b + n - k)."
+  - front: "Posterior mean under Beta(a, b) prior with k of n"
+    back: "(a + k)/(a + b + n): weighted average of prior mean a/(a+b) and MLE k/n with prior weight (a+b)/(a+b+n)."
+  - front: "Laplace's rule of succession"
+    back: "With a uniform prior, P(next success | k of n) = (k + 1)/(n + 2)."
+  - front: "Credible interval vs confidence interval"
+    back: "Credible: holds 95% posterior probability (a statement about the parameter, given prior and model). Confidence: a procedure that covers the true value in 95% of repeated samples."
+  - front: "HPD interval"
+    back: "Highest posterior density interval: the narrowest interval containing the stated posterior probability."
+  - front: "Grid approximation recipe"
+    back: "Evaluate log prior + log likelihood on a grid, subtract the max, exponentiate, divide by the sum. Marginalize by summing over an axis."
+  - front: "Gamma-Poisson conjugacy"
+    back: "Gamma(alpha, beta) prior on a Poisson rate + counts x_1..x_n -> Gamma(alpha + sum x, beta + n)."
+  - front: "Bayes factor"
+    back: "BF₁₀ = p(D | M₁) / p(D | M₀); posterior odds = BF₁₀ times prior odds. Report the number, not only a verbal label."
+  - front: "Evidence as Occam's razor"
+    back: "A flexible model spreads its probability over many datasets, so it gives each a small share; no explicit penalty is needed."
+  - front: "Laplace approximation"
+    back: "Expand the log of prior times likelihood to second order at the mode: a Gaussian with covariance H⁻¹, giving log p(D) ≈ log p(D | θ̂) + log p(θ̂) + (d/2) log 2π − ½ log |H|."

@@ -1,0 +1,72 @@
+# Self-check for chapter 3.16. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "By the Fisher–Neyman factorization, T(x) is sufficient for θ exactly when the density can be written as:"
+    choices: ["g(T(x), θ) times a factor h(x) that does not involve θ", "a function of T(x) alone, with no dependence on θ", "a product of one factor per observation, each involving θ", "exp of a linear function of θ"]
+    answer: 0
+    why: "The data may enter the θ-dependent part only through T(x). The θ-free factor h(x) can be anything, and exponential-family form is a special case rather than the definition."
+  - q: "For N Bernoulli(p) observations, which summary keeps all the information about p?"
+    choices: ["The first observation", "The sample median", "The number of ones", "The longest run of ones"]
+    answer: 2
+    why: "The likelihood is p^T (1 − p)^(N − T) with T the count, so given T every arrangement is equally likely whatever p is."
+  - q: "What is the natural parameter of a Bernoulli(p) distribution, and what maps it back to p?"
+    choices: ["p itself, with the identity map", "log(p/(1 − p)), mapped back by the sigmoid", "log p, mapped back by the exponential", "1/(1 − p), mapped back by the reciprocal"]
+    answer: 1
+    why: "Writing p^x (1 − p)^(1 − x) = exp(x·logit(p) + log(1 − p)) gives θ = logit(p), and inverting gives the sigmoid. The same pattern gives the softmax for the categorical."
+  - q: "For a distribution in canonical form, the Hessian of the log-partition function A(θ) equals:"
+    choices: ["The mean of φ(x)", "The negative expected log-likelihood", "The inverse of the mean of φ(x)", "The covariance matrix of φ(x)"]
+    answer: 3
+    why: "The gradient of A is E[φ] and differentiating once more gives Cov[φ], which is positive semidefinite, so A is convex. The mean is the gradient, not the Hessian."
+  - q: "At the maximum likelihood estimate of an exponential family, which condition holds?"
+    choices: ["E_θ̂[φ(x)] equals the empirical average of φ(xᵢ)", "The variance of φ equals the sample variance, with the mean left free", "All natural parameters are equal", "The log-partition function is zero"]
+    answer: 0
+    why: "Setting the gradient Σφ(xᵢ) − N∇A(θ) to zero says that the model's expected statistics match the data's average, which is moment matching."
+  - q: "A Gamma(α, β) prior is placed on a Poisson rate and N counts with total S are observed. The posterior is:"
+    choices: ["Gamma(α + N, β + S)", "Gamma(α + S, β + N)", "Gamma(α·S, β·N)", "Poisson(α + S)"]
+    answer: 1
+    why: "The Poisson statistic is the sum of the counts, which adds to the shape (pseudo-count of events), and the number of observations adds to the rate. Swapping them is the Gamma–Exponential update."
+  - q: "Why is the conjugate update just addition of sufficient statistics?"
+    choices: ["The prior is always uniform", "Posterior and prior are normalized differently", "The likelihood is exp(θ·Σφ − N·A(θ)), which has the same form as the prior in θ", "Conjugate priors ignore the data"]
+    answer: 2
+    why: "Multiplying exp(θ·χ − νA) by that likelihood simply adds Σφ to χ and N to ν. The prior is not uniform and the data are certainly used."
+  - q: "Why is Uniform(0, θ) not an exponential family even though it has a one-number sufficient statistic (the maximum)?"
+    choices: ["Its density is not continuous", "Its support depends on the parameter", "It has no mean", "Its sufficient statistic is not a sum"]
+    answer: 1
+    why: "Exponential families need a parameter-free support, and the Pitman–Koopman–Darmois theorem assumes it. The Uniform has a mean, and a maximum is a perfectly good statistic."
+  - q: "For a GLM with canonical link, the gradient of the log-likelihood in the weights is:"
+    choices: ["Σ(yᵢ − E[y | xᵢ]) xᵢ", "Σ(yᵢ − E[y | xᵢ])²", "Σ xᵢ / E[y | xᵢ]", "Σ log(E[y | xᵢ]) xᵢ"]
+    answer: 0
+    why: "Differentiating Σ[yᵢ wᵀxᵢ − A(wᵀxᵢ)] gives residual times features, the common form of linear, logistic and Poisson regression."
+  - q: "A Poisson regression has coefficient 0.20 on temperature (per 10 degrees). How does the expected count change per extra 10 degrees?"
+    choices: ["It rises by 0.20 events", "It is multiplied by about 1.22", "It rises by 20%, exactly", "It is multiplied by 0.20"]
+    answer: 1
+    why: "With a log link the coefficient adds to log E[y], so each 10 degrees multiplies the mean by exp(0.20), about 1.22, which is roughly but not exactly a 20% rise."
+  - q: "Counts come from stores observed for different numbers of hours. How should the model account for that?"
+    choices: ["Divide the counts by hours and fit a Poisson model to the ratios", "Add log(hours) as a feature with a free coefficient", "Add log(hours) to the linear predictor with its coefficient fixed at 1", "Drop the rows with short observation windows"]
+    answer: 2
+    why: "The expected count is the rate times the exposure, so log E[y] = log(exposure) + x'b. Fixing the coefficient at 1 is the offset; the ratios are no longer Poisson, and a free coefficient would not model rates."
+  - q: "A Poisson fit has Pearson chi-square / df = 4.5. What follows?"
+    choices: ["The coefficients are biased and must be discarded", "The model is perfect because the fit statistic is large", "The standard errors are too small; scale them by about 2.1 or fit a negative binomial", "The counts are underdispersed and the model needs more predictors"]
+    answer: 2
+    why: "A dispersion well above 1 means the variance exceeds the mean. The coefficients can still be consistent, but Poisson standard errors understate the uncertainty by roughly the square root of the dispersion, sqrt(4.5) = 2.1."
+
+cards:
+  - front: "Fisher–Neyman factorization"
+    back: "T is sufficient for θ iff p(x | θ) = g(T(x), θ) h(x), with h free of θ."
+  - front: "Exponential family, canonical form"
+    back: "p(x | θ) = h(x) exp(θ·φ(x) − A(θ)); φ are sufficient statistics, A the log-partition function."
+  - front: "∇A and ∇²A"
+    back: "∇A(θ) = E[φ(x)] and ∇²A(θ) = Cov[φ(x)] ⪰ 0, so A is convex."
+  - front: "MLE in an exponential family"
+    back: "Moment matching: the model's expected sufficient statistics equal the empirical average."
+  - front: "Conjugate update, general rule"
+    back: "Prior pseudo-counts (χ, ν) become (χ + Σφ(xᵢ), ν + N): add the sufficient statistics."
+  - front: "Canonical-link GLM gradient"
+    back: "Σᵢ (yᵢ − E[y | xᵢ]) xᵢ: residual times features, with a concave log-likelihood."
+  - front: "Poisson regression"
+    back: "log E[y|x] = x'b, y ~ Poisson; e^b_j multiplies the expected count per unit of x_j. Fit by IRLS: weights mu, working response eta + (y - mu)/mu."
+  - front: "Offset in a count model"
+    back: "Add log(exposure) to the linear predictor with coefficient fixed at 1, so the model describes the rate per unit exposure."
+  - front: "Pearson dispersion and overdispersion"
+    back: "sum (y - mu)^2/mu divided by n - p; about 1 for Poisson. Well above 1 means overdispersion: use quasi-Poisson (se x sqrt(dispersion)) or a negative binomial model."
+  - front: "Variance functions of common GLMs"
+    back: "Gaussian 1, Bernoulli mu(1 - mu), Poisson mu, Gamma mu^2, negative binomial mu + alpha mu^2."

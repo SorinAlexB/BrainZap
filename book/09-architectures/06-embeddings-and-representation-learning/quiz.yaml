@@ -1,0 +1,58 @@
+# Self-check for chapter 9.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A batch of token ids [3, 0, 3] goes through nn.Embedding(5, d) and the loss backpropagates. Which rows of the table receive a nonzero gradient, and what does row 3 get?"
+    choices: ["Rows 0 and 3; row 3 gets the average of the two gradients", "All five rows, because the table is one parameter tensor", "Rows 0 and 3; row 3 gets the sum of the gradients of its two positions", "Only row 3, because it was used most often"]
+    answer: 2
+    why: "The output is one_hot(ids) @ W, so dL/dW = one_hot(ids)^T @ dL/d(output): each used row gets the sum over positions that used it, and unused rows get exactly zero. Averaging would only happen if the loss itself averaged."
+  - q: "You train embedding(7, 2) followed by a linear layer and later retrain from another random start. The loss is the same but the 2-D coordinates of Monday differ. Why?"
+    choices: ["The training failed to converge", "Embedding dimensions are random noise", "Adam is not deterministic", "An invertible 2x2 transform changes nothing"]
+    answer: 3
+    why: "Any invertible 2x2 matrix A can be moved between the embedding and the next layer without changing predictions: (W A, V A^-T) gives the same outputs as (W, V). So coordinates are not unique; only relations shared by all equivalent solutions, such as which items cluster, are meaningful."
+  - q: "Why can one very long vector be the top match for every query under the dot product but not under cosine similarity?"
+    choices: ["Cosine similarity is slower to compute", "The dot product grows with the length of v", "Long vectors always point in the average direction", "The dot product is undefined for long vectors"]
+    answer: 1
+    why: "u . v = |u||v| cos(angle), so length multiplies the score under the dot product and a long vector can win with a poor angle. Cosine divides the lengths out and keeps only the angle."
+  - q: "An encoder trained with cross-entropy on digits 0-4 scores 98.9% on those classes but only 71% with a linear probe on digits 5-9, below a random untrained encoder (75%). What is the best explanation?"
+    choices: ["The objective kept only what separates 0-4", "A bug in the probe", "Linear probes cannot work on new classes", "The random encoder has more parameters"]
+    answer: 0
+    why: "A representation keeps what its objective needed. Separating a 7 from a 9 was not needed for 0-4, so that information was free to vanish. Both encoders have the same architecture, and the probe is identical in both cases."
+  - q: "In NT-Xent with a batch of B images (2B views), an untrained model that cannot tell views apart has a loss near what value?"
+    choices: ["ln(2B - 1)", "ln(B)", "ln(2B)", "0"]
+    answer: 0
+    why: "Each view must pick its partner among the 2B - 1 other views; if all are equally likely the cross-entropy is ln(2B - 1)."
+  - q: "In contrastive learning on images, what decides which changes the learned representation ignores?"
+    choices: ["The batch size alone", "The number of output classes", "The augmentations used for the views", "The choice of optimizer"]
+    answer: 2
+    why: "Two views are pulled together, so whatever differs between them (shift, noise, brightness) becomes irrelevant to the features. Rotating digits by 180 degrees would merge 6 and 9."
+  - q: "What does a linear probe measure?"
+    choices: ["How well the network does after fine-tuning", "The dimension of the embedding", "Whether the features are normalized", "How linearly readable a target is"]
+    answer: 3
+    why: "A probe freezes the representation and trains a linear classifier on top, on one task. A high score says the information is present and easy to read for that task; it says nothing about other tasks, and it is not fine-tuning."
+
+  - q: "In DINO, what do centering and sharpening each protect against?"
+    choices: ["Centering prevents one prototype from dominating all images; sharpening prevents collapse to a uniform output", "Centering prevents collapse to a uniform output; sharpening prevents a single prototype from dominating", "Both prevent overfitting", "Both only speed up training"]
+    answer: 0
+    why: "Subtracting a running mean of the teacher logits removes any dimension that is large for every image, but on its own it flattens the output towards uniform. A low teacher temperature sharpens the output towards one-hot. Used together they balance."
+  - q: "How is the DINO teacher obtained?"
+    choices: ["It is trained separately with labels", "As an exponential moving average of the student's weights, with no gradient flowing through it", "It is a frozen random network", "It is a copy of the student reset every epoch"]
+    answer: 1
+    why: "The teacher's parameters are updated as m * teacher + (1 - m) * student, with m close to 1. It receives no gradient; it is a slowly moving, smoother version of the student."
+  - q: "In a masked autoencoder with a 75% mask ratio, which patches does the encoder process, and on which patches is the loss computed?"
+    choices: ["All patches; the loss on all patches", "Only the visible 25%; the loss on the masked patches only", "Only the visible 25%; the loss on the visible patches", "Only the masked 75%; the loss on the masked patches"]
+    answer: 1
+    why: "The encoder never sees the hidden patches, which makes it cheap. The decoder reconstructs them from the encoded visible tokens and mask tokens, and the loss is measured only where information was hidden."
+cards:
+  - front: "Embedding layer as a matrix product"
+    back: "embed(i) = e_i^T W with e_i one-hot; implemented as the row lookup W[i]."
+  - front: "Gradient of an embedding table"
+    back: "Row j of dL/dW is the sum of upstream gradients of all positions whose id is j; unused rows get 0."
+  - front: "Why are embedding coordinates not meaningful on their own?"
+    back: "An invertible matrix A can be absorbed by the next layer: (W A, V A^-T) predicts the same. Only shared relations, like clusters, mean something."
+  - front: "Cosine similarity"
+    back: "u . v / (|u||v|), in [-1, 1]; ignores vector length, unlike the dot product."
+  - front: "Linear probe"
+    back: "Train a linear classifier on frozen features and report test accuracy; measures how linearly readable a task is."
+  - front: "NT-Xent loss for a view k with partner p(k)"
+    back: "-log( exp(z_k . z_p(k) / tau) / sum over j != k of exp(z_k . z_j / tau) ), z normalized; a (2B-1)-way classification."
+  - front: "Rule of thumb for what a representation keeps"
+    back: "What its training objective needed; for contrastive learning, what the augmentations leave unchanged."

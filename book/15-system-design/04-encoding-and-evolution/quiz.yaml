@@ -1,0 +1,69 @@
+# Self-check for chapter 15.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "New code reads data written by old code. Which compatibility is that?"
+    choices: ["Forward compatibility", "Backward compatibility", "Referential integrity", "Idempotence"]
+    answer: 1
+    why: "Backward compatibility means newer code can read older data. Forward compatibility is the reverse: older code reads data written by newer code, which requires ignoring unknown fields."
+  - q: "In a Protocol Buffers style format, an old reader meets a field number it does not know. What does it do?"
+    choices: ["Fails with an error", "Guesses its name", "Stores it as a string", "Skips it, using its wire type"]
+    answer: 3
+    why: "The tag carries the wire type (varint, length-delimited, ...), which tells the reader how many bytes to skip. That is what gives tagged formats forward compatibility."
+  - q: "Why must a field number never be reused in a tagged schema?"
+    choices: ["Old data with that number would be read as the new field, with no error", "Numbers are limited to 255", "The compiler forbids it", "It makes the encoding larger"]
+    answer: 0
+    why: "The number is the field's identity on the wire. Reuse gives old bytes a new meaning silently, as when favoriteNumber became age."
+  - q: "What does an Avro reader need to decode a record correctly?"
+    choices: ["Only its own schema", "Field tags in the data", "The writer's schema as well as its own", "Nothing, the data is self-describing"]
+    answer: 2
+    why: "Avro data has no tags or names, so decoding needs the exact schema it was written with. The reader's schema is then reconciled with it by field name, using defaults for missing fields."
+  - q: "You add a required field with no default to the schema. Which break is that?"
+    choices: ["Old code cannot read new data (forward compatibility breaks)", "Nothing, new fields are always safe", "New code cannot read old data (backward compatibility breaks)", "Only the encoding size changes"]
+    answer: 2
+    why: "Old records do not contain the field, so a reader that requires it fails. New code reading old data is backward compatibility. Old code ignoring the new field is fine."
+  - q: "A schema change is forward compatible but not backward compatible. During a rolling upgrade, when do messages fail?"
+    choices: ["When an old server's message reaches an upgraded server", "Never", "When an upgraded server's message reaches an old server", "Only when all servers are upgraded"]
+    answer: 0
+    why: "Backward compatibility is what lets upgraded readers read old writers' data. Without it the failures are exactly old-writer to new-reader pairs, most common with half the fleet upgraded."
+  - q: "Why does MessagePack save only about 15 bytes over JSON for the person record, while Protocol Buffers or Avro save almost 50?"
+    choices: ["MessagePack compresses with gzip", "MessagePack still writes every field name in every record", "MessagePack stores numbers as text", "Protocol Buffers drop the data"]
+    answer: 1
+    why: "MessagePack keeps JSON's data model, including object keys. The schema-driven formats leave names out because both sides know the schema."
+  - q: "Why is unpickling data from an untrusted source dangerous?"
+    choices: ["Pickle files are always huge", "Pickle cannot encode integers", "Pickle is not deterministic", "Decoding can instantiate arbitrary classes"]
+    answer: 3
+    why: "Language-specific serialisation formats can reconstruct arbitrary objects, which is a remote code execution risk. They also tie the data to one language."
+  - q: "A server is upgraded before its clients. Which compatibility must its API provide?"
+    choices: ["Requests must be forward compatible and responses backward compatible", "Both requests and responses must be backward compatible", "Requests must be backward compatible and responses forward compatible", "Neither, because clients can be forced to upgrade"]
+    answer: 2
+    why: "The new server reads requests written by old clients (backward) and writes responses that old clients must still read, ignoring fields they do not know (forward). Clients you do not control, such as mobile apps, cannot be forced to upgrade in step."
+  - q: "A client times out on a payment RPC and calls again. What is the risk, and what is the usual remedy?"
+    choices: ["The first call may have succeeded, so the payment may happen twice; use an idempotency key", "The second call always fails, so the payment never happens; use a longer timeout", "The server crashes, so retry must be disabled", "The encoded request is too large; compress it"]
+    answer: 0
+    why: "A timeout does not say whether the server acted. A retry is safe only if the operation is idempotent or the server recognises the request id and returns the first result."
+  - q: "In an actor system, a v1 actor re-sends a record it received from a v2 producer after changing one field. What keeps the v2-only field intact?"
+    choices: ["Actors share memory, so the field is never lost", "Decoding with the writer's schema and copying every field it did not change", "Rebuilding the message from the actor's own schema", "Dropping the message and waiting for a retry"]
+    answer: 1
+    why: "Rebuilding from the old schema silently drops fields the actor does not know, and a later reader falls back to a default. Decoding with the writer's schema and changing only known fields preserves the rest. Actors share no memory."
+cards:
+  - front: "Backward vs forward compatibility"
+    back: "Backward: new code reads old data. Forward: old code reads new data (it must ignore what it does not understand)."
+  - front: "Varint"
+    back: "Variable-length integer: 7 data bits per byte, low bits first, top bit set when more bytes follow. 127 takes one byte, 128 two."
+  - front: "Zigzag encoding"
+    back: "Maps signed to unsigned so small magnitudes stay small: 0, -1, 1, -2 become 0, 1, 2, 3. Avoids the 10-byte cost of negative varints."
+  - front: "Protocol Buffers tag"
+    back: "(field number << 3) | wire type. The field number identifies the field on the wire; never reuse or change it."
+  - front: "Avro writer's vs reader's schema"
+    back: "The writer's schema is the one used to encode; the reader's is the one the code expects. Resolution matches fields by name: extra writer fields ignored, missing reader fields take defaults."
+  - front: "Safe schema evolution rule"
+    back: "Add only optional fields or fields with defaults; remove only optional fields; never reuse a retired field number or name for a different meaning."
+  - front: "Schema registry"
+    back: "A service mapping schema ids to schemas. Messages carry the id so readers can find the writer's schema; it can reject incompatible new schemas."
+  - front: "Why JSON ids above 2^53 are risky"
+    back: "Many parsers read JSON numbers as 64-bit doubles, which cannot represent every integer above 2^53. Send big ids as strings."
+  - front: "Server upgraded first: which compatibility?"
+    back: "Backward compatible requests (the server reads old clients) and forward compatible responses (old clients read the new server)."
+  - front: "Why an RPC is not a local call"
+    back: "It can be lost, delayed or time out without telling you if it ran; retries may repeat it; latency varies; arguments must be encoded; client and server may differ in language."
+  - front: "Actor model"
+    back: "Private state plus a mailbox, one message at a time, no shared memory; actors communicate only by asynchronous messages."

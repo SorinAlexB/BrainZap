@@ -1,0 +1,85 @@
+# Self-check for chapter 2.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "For x = (1, −1, 4), which is right?"
+    choices: ["‖x‖₁ = 4, ‖x‖₂ = 6, ‖x‖∞ = 1", "‖x‖₁ = 6, ‖x‖₂ = √18, ‖x‖∞ = 4", "‖x‖₁ = 6, ‖x‖₂ = 18, ‖x‖∞ = 4", "‖x‖₁ = 4, ‖x‖₂ = √18, ‖x‖∞ = 6"]
+    answer: 1
+    why: "L1 sums absolute values (6), L2 is √(1 + 1 + 16) = √18 ≈ 4.24, L∞ is the largest absolute value (4). 18 is the squared L2 norm."
+  - q: "Why does an L1 penalty tend to produce weights that are exactly zero, while L2 does not?"
+    choices: ["The L1 unit ball is a diamond with corners on the axes, where some coordinates are zero; the round L2 ball has no corners", "L1 is larger than L2", "L2 is not a norm", "L1 penalizes small weights more than large ones"]
+    answer: 0
+    why: "The optimum often touches the constraint region at a corner; L1's corners are exactly the sparse points."
+  - q: "The Cauchy–Schwarz proof considers ‖x − t y‖² ≥ 0 for every real t. What is the key step?"
+    choices: ["Setting t = 0", "Taking t → ∞", "A quadratic in t that is never negative has discriminant ≤ 0", "Assuming x and y are orthogonal"]
+    answer: 2
+    why: "‖x‖² − 2t⟨x, y⟩ + t²‖y‖² ≥ 0 for all t forces 4⟨x, y⟩² − 4‖x‖²‖y‖² ≤ 0."
+  - q: "What is the projection of x = (4, 2) onto the line through a = (1, 1)?"
+    choices: ["(4, 2)", "(6, 6)", "(2, 2)", "(3, 3)"]
+    answer: 3
+    why: "c = a·x / a·a = 6/2 = 3, so p = (3, 3). The error (1, −1) is orthogonal to a. (6, 6) forgets to divide by a·a."
+  - q: "After an ordinary least-squares fit with an intercept, what is always true of the training residuals?"
+    choices: ["They are normally distributed", "They are all small", "They are independent of y", "They are orthogonal to every feature column and sum to zero"]
+    answer: 3
+    why: "The fit is a projection, so Xᵀ(y − ŷ) = 0; the intercept column of ones makes the sum zero. Normality is a modelling assumption, not a consequence."
+  - q: "A projection matrix P satisfies which pair of properties?"
+    choices: ["P² = I and Pᵀ = −P", "P invertible and P² = P", "P² = P and Pᵀ = P", "det P = 1"]
+    answer: 2
+    why: "Projecting twice changes nothing (P² = P), and orthogonal projectors are symmetric. P is usually not invertible: it squashes the orthogonal complement to zero."
+  - q: "Why do numerical libraries solve least squares with QR rather than the normal equations AᵀAx = Aᵀb?"
+    choices: ["cond(AᵀA) = cond(A)², so forming AᵀA can lose twice as many digits", "QR gives a different answer", "The normal equations have no solution", "QR is always faster"]
+    answer: 0
+    why: "Squaring the condition number squares the sensitivity to rounding; QR works with A directly."
+  - q: "Classical and modified Gram–Schmidt give the same Q in exact arithmetic. What differs in floating point?"
+    choices: ["Nothing", "Modified Gram–Schmidt keeps the columns of Q much closer to orthogonal when A's columns are nearly dependent", "Classical is more accurate", "Modified produces a lower-triangular R"]
+    answer: 1
+    why: "Modified computes each coefficient from the partly reduced vector, removing errors as it goes; classical can return q's far from orthogonal, as the 1e-8 example showed."
+  - q: "A is the matrix of Gram entries ⟨bᵢ, bⱼ⟩ of a basis under some inner product. Which property must A have?"
+    choices: ["Symmetric and positive definite", "Symmetric with possibly zero eigenvalues", "Orthogonal", "Diagonal"]
+    answer: 0
+    why: "A is symmetric because the inner product is, and ψᵀAψ = ⟨x, x⟩ > 0 for every nonzero coordinate vector. It is diagonal only if the basis is orthogonal, and orthogonal only in special cases."
+  - q: "Why is no inner product behind the ℓ₁ norm?"
+    choices: ["ℓ₁ fails the triangle inequality", "ℓ₁ fails the parallelogram law", "ℓ₁ is not symmetric", "ℓ₁ is not positive for nonzero vectors"]
+    answer: 1
+    why: "Norms induced by an inner product satisfy ‖x+y‖² + ‖x−y‖² = 2‖x‖² + 2‖y‖². For x = (1, 0), y = (0, 1) the ℓ₁ norm gives 8 on the left and 4 on the right. ℓ₁ is a perfectly good norm, so the other choices are false."
+  - q: "U is a 2-dimensional subspace of ℝ⁵. What is dim U⊥, and how many parts does the decomposition x = u + w have?"
+    choices: ["2, and two parts", "3, and two parts that are unique", "3, and infinitely many splits", "5, and a single part"]
+    answer: 1
+    why: "dim U + dim U⊥ = 5, so dim U⊥ = 3. Because U ∩ U⊥ = {0}, the splitting of every x into a part in U and a part in U⊥ is unique."
+  - q: "A has a null space N(A) in ℝⁿ. Which subspace is orthogonal to it?"
+    choices: ["The column space of A", "The null space of Aᵀ", "The row space of A", "Nothing: it is never orthogonal to anything"]
+    answer: 2
+    why: "Ax = 0 says every row of A has zero inner product with x, so the row space and the null space are orthogonal complements in ℝⁿ. The column space lives in ℝᵐ."
+  - q: "What is the distance from a point x to the hyperplane {z : wᵀz + b = 0}?"
+    choices: ["|wᵀx + b|", "|wᵀx + b| / ‖w‖", "‖w‖ / |wᵀx + b|", "(wᵀx + b)²"]
+    answer: 1
+    why: "The residual of the projection is the component of x along w, whose length is |wᵀx + b|/‖w‖. The raw value wᵀx + b is a distance only if ‖w‖ = 1."
+  - q: "On [−π, π], with ⟨u, v⟩ = ∫ u(x) v(x) dx, what is ⟨sin 2x, sin 3x⟩?"
+    choices: ["π", "0", "2π", "1"]
+    answer: 1
+    why: "Different members of {1, sin kx, cos kx} are orthogonal. Only the squared norm of sin kx is π, and that of the constant function 1 is 2π."
+cards:
+  - front: "Three axioms of a norm"
+    back: "‖x‖ ≥ 0 with equality only at 0; ‖cx‖ = |c|‖x‖; ‖x + y‖ ≤ ‖x‖ + ‖y‖."
+  - front: "Cauchy–Schwarz inequality"
+    back: "|⟨x, y⟩| ≤ ‖x‖‖y‖, equality iff x and y are parallel."
+  - front: "Projection of x onto the line through a"
+    back: "p = (aᵀx / aᵀa) a; the error x − p is orthogonal to a."
+  - front: "Normal equations"
+    back: "AᵀA x̂ = Aᵀb: the error b − Ax̂ is orthogonal to every column of A."
+  - front: "Projection matrix onto col(A)"
+    back: "P = A(AᵀA)⁻¹Aᵀ = QQᵀ; P² = P, Pᵀ = P."
+  - front: "Orthogonal matrix Q"
+    back: "QᵀQ = I, so Q⁻¹ = Qᵀ; it preserves lengths and angles."
+  - front: "Least squares with QR"
+    back: "A = QR, then solve R x̂ = Qᵀb by back substitution."
+  - front: "Gram matrix of a basis"
+    back: "Aᵢⱼ = ⟨bᵢ, bⱼ⟩. It is symmetric positive definite, and ⟨x, y⟩ = x̂ᵀAŷ in coordinates."
+  - front: "Parallelogram law"
+    back: "‖x+y‖² + ‖x−y‖² = 2‖x‖² + 2‖y‖²; holds exactly for norms induced by an inner product (ℓ₁ fails it)."
+  - front: "Orthogonal complement U⊥"
+    back: "All vectors orthogonal to every vector of U; dim U + dim U⊥ = D, and N(A) = row space of A's complement."
+  - front: "Inner product of functions"
+    back: "⟨u, v⟩ = ∫ u(x) v(x) dx on [a, b]; sines and cosines of different frequencies are orthogonal on [−π, π]."
+  - front: "Projection onto an affine subspace x₀ + U"
+    back: "π(x) = x₀ + π_U(x − x₀)."
+  - front: "Distance from x to {wᵀz + b = 0}"
+    back: "|wᵀx + b| / ‖w‖."

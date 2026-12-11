@@ -1,0 +1,64 @@
+# Self-check for chapter 9.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A 56-layer plain CNN has higher training error than a 20-layer one. What is the best description?"
+    choices: ["Degradation: the deeper net could copy the shallow one, but the optimizer does not find that solution", "Overfitting: the extra layers memorized the training set", "Underfitting: the 56-layer net has too few parameters", "A bug: deeper nets always fit the training set better"]
+    answer: 0
+    why: "Overfitting would show low training error and high test error. Here the training error itself is higher, an optimization failure that residual connections fix. More layers means more parameters, so a lack of parameters is not the cause, and a deeper plain net is not guaranteed to fit better."
+  - q: "A residual block changes 64 channels at 16x16 into 128 channels at 8x8. What shortcut do you use?"
+    choices: ["The identity", "No shortcut is possible", "A 1x1 convolution with stride 2", "A 3x3 max-pool"]
+    answer: 2
+    why: "The identity cannot be added to a tensor of a different shape. A 1x1 stride-2 conv matches both the channel count and the spatial size."
+  - q: "Two stacked 3x3 conv layers (C channels in and out, no bias) compared with one 5x5 layer:"
+    choices: ["Smaller receptive field, fewer weights", "Same weights, larger receptive field", "Larger receptive field, more weights", "Same receptive field, fewer weights"]
+    answer: 3
+    why: "Receptive field 1 + 2 + 2 = 5 for both; 2*9*C^2 = 18C^2 weights against 25C^2. The two-layer stack also has an extra non-linearity (and, with batch norm, extra normalization), which is a bonus, not part of this comparison."
+  - q: "What does a 1x1 convolution compute?"
+    choices: ["The identity map on every pixel", "A linear map over each pixel's channels", "A spatial blur over a 1-pixel neighborhood", "A max over the channels"]
+    answer: 1
+    why: "It sees one pixel, so it can only mix channels. It is the same as applying one dense layer to every pixel's channel vector."
+  - q: "In x_L = x_l + sum of F_i(x_i), why does the gradient reach early blocks even when each F_i has small weights?"
+    choices: ["Batch norm rescales the gradient", "ReLU has derivative 1 on its active side", "dx_L/dx_l contains an identity term", "Early layers use a larger learning rate"]
+    answer: 2
+    why: "dx_L/dx_l = I + (terms from the blocks), so the upstream gradient passes through unchanged plus corrections. In a plain chain the Jacobian is a product of small matrices and shrinks exponentially. Batch norm and ReLU do not remove that product."
+  - q: "Why does ResNet-18 (11.7 M parameters) have far fewer parameters than VGG-16 (about 138 M)?"
+    choices: ["Global average pooling replaces the big dense head", "Far fewer convolutional layers than VGG", "1x1 kernels in every layer", "Residual connections remove weights"]
+    answer: 0
+    why: "Most of VGG-16's parameters are in the dense layers after flattening 512x7x7. Shortcuts add no parameters at all (identity) or very few (1x1 projections)."
+  - q: "Your BN ResNet gives 97% test accuracy in one run and 85% in another with the same weights. The likely cause?"
+    choices: ["Random weight initialization", "The learning rate", "Too many residual blocks", "Evaluating in training mode"]
+    answer: 3
+    why: "With fixed weights only the evaluation procedure can change the result. In training mode batch norm uses each batch's statistics instead of the running averages; call model.eval() before evaluating."
+
+  - q: "Why does a GoogLeNet-style Inception module put 1x1 convolutions before its 3x3 and 5x5 branches?"
+    choices: ["To increase the number of channels fed to the larger kernels", "To reduce the channel count so the expensive 3x3 and 5x5 convolutions need far fewer weights", "To add a nonlinearity that the larger kernels lack", "To make the branches the same spatial size"]
+    answer: 1
+    why: "The cost of a k x k convolution is proportional to c_in * c_out * k^2. Shrinking c_in with a cheap 1x1 layer first cuts it sharply, which is why the module has far fewer weights than a single 3x3 layer with the same number of output channels."
+  - q: "In a squeeze-and-excitation block, what does the squeeze step compute?"
+    choices: ["A 1x1 convolution that halves the channels", "The global average of each channel, giving one number per channel", "A softmax over spatial positions", "The maximum activation over all channels"]
+    answer: 1
+    why: "Squeeze is global average pooling: a C x H x W map becomes a C-vector, which the excitation layers turn into one gate in (0, 1) per channel."
+  - q: "A reversible block computes y1 = x1 + F(x2) and y2 = x2 + G(y1). To recover its input from its output, which is correct?"
+    choices: ["x1 = y1 - F(y2) and x2 = y2 - G(y1)", "x2 = y2 - G(y1), then x1 = y1 - F(x2)", "F and G must be inverted", "The input cannot be recovered without storing it"]
+    answer: 1
+    why: "Recover x2 first, because G acts on y1 which is known, then x1 using the recovered x2. F and G only need to be evaluated forwards, never inverted."
+  - q: "Why does training a ResNet-18 need much more memory than running it, at the same batch size?"
+    choices: ["Training uses a larger model", "Backpropagation keeps every layer's activations until the backward pass reaches that layer, and adds gradients and optimizer state", "Inference stores the weights twice", "Batch norm is disabled during training"]
+    answer: 1
+    why: "At inference an activation can be freed once the next layer has used it. In training the backward pass needs most of them, so memory grows with batch size and depth, on top of gradients and the optimizer's state."
+cards:
+  - front: "Residual block formula"
+    back: "y = ReLU(F(x) + S(x)); F is conv-BN-ReLU-conv-BN, S is the identity or a 1x1 projection when the shape changes."
+  - front: "Degradation problem"
+    back: "Deeper plain networks reach higher training error than shallower ones; an optimization failure, not overfitting."
+  - front: "Gradient through residual blocks (pre-activation form)"
+    back: "dx_L/dx_l = I + d/dx_l sum_i F_i(x_i): the identity gives a direct path for the gradient."
+  - front: "Bottleneck block"
+    back: "1x1 conv to shrink channels (by 4), 3x3 conv, 1x1 conv to expand back; used in ResNet-50 and deeper."
+  - front: "Global average pooling"
+    back: "Average each channel over all positions, C x H x W -> C; replaces large flatten-plus-dense heads."
+  - front: "AlexNet's ILSVRC-2012 result"
+    back: "15.3% top-5 test error against 26.2% for the next-best entry."
+  - front: "Depthwise-separable convolution"
+    back: "A k x k conv per channel (groups = C) followed by a 1x1 conv that mixes channels; about k^2 times cheaper for many channels."
+  - front: "Zero-init residual trick"
+    back: "Set the last BN scale (gamma) in each block to 0 so every block starts as the identity."

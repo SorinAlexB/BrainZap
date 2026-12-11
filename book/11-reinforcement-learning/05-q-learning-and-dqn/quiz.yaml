@@ -1,0 +1,60 @@
+# Self-check for chapter 11.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Q(s, a) = 2 and the agent gets reward 1 and lands in s' with Q(s', .) = [0, 4]. With gamma = 0.5 and alpha = 0.5, what is Q-learning's new Q(s, a)?"
+    choices: ["2.5", "2.0", "3.0", "1.5"]
+    answer: 0
+    why: "Target = 1 + 0.5 * max(0, 4) = 3. Q moves halfway from 2 to 3: 2.5. Using the value 0 of some other action instead of the max would give 1.5 (target 1), which is the SARSA result if the next action were the first one."
+  - q: "What makes Q-learning off-policy?"
+    choices: ["It stores transitions in a replay buffer", "Its target uses the max over next actions", "It updates only at the end of an episode", "It needs a model of the environment"]
+    answer: 1
+    why: "The target r + gamma max Q(s', .) describes the greedy policy regardless of how the data were generated, so Q-learning can learn q* from exploring or even old data."
+  - q: "On the cliff with epsilon = 0.1, why does Q-learning earn less reward than SARSA during training?"
+    choices: ["Its greedy path is longer", "Its path hugs the edge, so random moves fall off", "Its max target makes the values too low", "SARSA uses a larger step size"]
+    answer: 1
+    why: "Q-learning's values assume no exploration, so the edge looks fine, but the agent still acts epsilon-greedily while learning. Its greedy policy is the better one."
+  - q: "Why does a DQN sample minibatches at random from a replay buffer instead of using the latest transitions in order?"
+    choices: ["Random sampling breaks the correlation between consecutive transitions", "To make the minibatch gradient unbiased for the current policy", "Because Q-learning requires random actions", "To remove the need for a target network"]
+    answer: 0
+    why: "Training on correlated sequences makes updates move in one direction and forget older situations; replay also lets each transition be reused. It does not make the gradient unbiased for the current policy (the data are older), and it does not replace the target network, which fixes a different problem."
+  - q: "What does the target network do?"
+    choices: ["Averages the online weights at every update", "Scores the loss on the latest transition only", "Gives the target from weights copied only every C steps", "Takes the max over a random subset of actions"]
+    answer: 2
+    why: "Without it, each update to the online network changes its own regression target, which can cause oscillation or divergence."
+  - q: "An episode in a DQN agent is stopped by a 500-step time limit while the pole is still upright. What should be stored as `done` for the last transition?"
+    choices: ["1, since the episode ended", "Either one, it makes no difference", "The last reward", "0, because the cut is not a terminal state"]
+    answer: 3
+    why: "Setting done = 1 would say that the value after the cut is 0, teaching the network that surviving to step 500 is worth nothing more. A time limit is a truncation, not a terminal state."
+  - q: "Why does Double DQN choose the next action with the online network and evaluate it with the target network?"
+    choices: ["The target network's values are always lower", "To make the target network unnecessary", "A max over noisy estimates is biased upward", "To make the policy stochastic"]
+    answer: 2
+    why: "E[max of noisy estimates] is at least the max of the expectations. If the estimate that picks the action is not the one that scores it, the error that made an action look best is not also counted as its value."
+  - q: "In prioritized replay, why are the loss terms multiplied by importance-sampling weights (N * P(i))^(-beta)?"
+    choices: ["To make the loss smaller", "To correct the bias from sampling high-error transitions more often than their share of the data", "To keep priorities positive", "To make the sum-tree balanced"]
+    answer: 1
+    why: "Sampling in proportion to priority changes the distribution the gradient is averaged over. Dividing each term's weight by the sampling probability (raised to beta) undoes this in expectation at beta = 1. Positivity of priorities comes from the added epsilon, and the tree is balanced by construction."
+  - q: "A sum-tree holds priorities 1, 2, 3, 4 in its leaves. A draw u = 2.5 from [0, 10) walks to which leaf?"
+    choices: ["Leaf 0 (priority 1)", "Leaf 3 (priority 4)", "Leaf 2 (priority 3)", "Leaf 1 (priority 2)"]
+    answer: 3
+    why: "The cumulative sums are 1, 3, 6, 10, and 2.5 lies in the interval [1, 3), which belongs to the second leaf. At the root the left subtree has sum 3, so we go left; there the left leaf has 1, so we subtract it (1.5) and go right."
+  - q: "In the dueling head Q = V + A - mean(A), what does subtracting the mean achieve?"
+    choices: ["It lowers the variance of the loss", "It makes the Q-values positive", "It removes the need for a target network", "It makes V and A identifiable: V(s) becomes the average of Q(s, .) over actions"]
+    answer: 3
+    why: "V + c and A - c give the same Q for every constant c, so without the subtraction the split is arbitrary. Forcing the mean advantage to zero picks the one decomposition in which V is the mean of the Q-values. It does not change positivity or the need for a target network."
+
+cards:
+  - front: "Q-learning update"
+    back: "Q(S,A) <- Q(S,A) + alpha [R + gamma max_a' Q(S',a') - Q(S,A)]; max over a terminal state is 0."
+  - front: "On-policy vs off-policy, with examples"
+    back: "On-policy (SARSA) learns the value of the policy being followed; off-policy (Q-learning) learns the greedy policy's value from any behaviour."
+  - front: "Cliff walking: Q-learning vs SARSA"
+    back: "Q-learning learns the optimal 13-move edge path but falls off while exploring; SARSA learns the safer 17-move path and earns more during learning."
+  - front: "DQN loss and target"
+    back: "L = E[(y - Q_theta(s,a))^2] with y = r + gamma (1 - d) max_a' Q_theta^-(s',a'); no gradient through y."
+  - front: "Why experience replay?"
+    back: "Random minibatches from a buffer break the correlation between consecutive transitions and reuse each transition many times."
+  - front: "Why a target network?"
+    back: "It holds the bootstrap target fixed between periodic copies of the weights, so updates do not chase a moving target."
+  - front: "Terminal vs truncated"
+    back: "Only a true terminal state sets done = 1 (no bootstrap). A time-limit cut is truncation: keep bootstrapping."
+  - front: "Double DQN target"
+    back: "y = r + gamma Q_target(s', argmax_a' Q_online(s', a')), which reduces the overestimation caused by the max."

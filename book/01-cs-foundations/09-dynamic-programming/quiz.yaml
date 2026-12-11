@@ -1,0 +1,49 @@
+# Self-check for chapter 1.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Merge sort splits a problem into halves and combines the results. Why is it called divide and conquer rather than dynamic programming?"
+    choices: ["It does not have optimal substructure", "Its subproblems do not overlap, so there is nothing to reuse", "It is too fast to need a table", "It works on lists, not numbers"]
+    answer: 1
+    why: "DP pays off when the same subproblem recurs. Each half-list in merge sort is sorted exactly once, so caching results would save nothing."
+  - q: "Naive recursive Fibonacci makes 2F(n+1) - 1 calls. With memoization, how many distinct values of F are computed for input n?"
+    choices: ["n + 1", "About log2 n", "About n^2 / 2", "Still about 2F(n+1)"]
+    answer: 0
+    why: "There are only n + 1 distinct subproblems F(0), ..., F(n), and a cache computes each one once. That turns exponential work into linear work."
+  - q: "Coins are {1, 3, 4} and the amount is 6. Which statement is true?"
+    choices: ["Greedy (largest coin first) and DP both use 2 coins", "Greedy is optimal for every coin system", "Greedy uses 3 coins (4+1+1), DP finds 2 (3+3)", "No combination makes 6"]
+    answer: 2
+    why: "Greedy commits to 4 and is left with 2 = 1 + 1. DP considers every last coin and finds 3 + 3. Greedy is optimal only for special coin systems such as US coins."
+  - q: "The 0/1 knapsack DP runs in Theta(n W) time for n items and capacity W. Why does this not contradict knapsack being NP-hard?"
+    choices: ["NP-hard problems can always be solved in polynomial time", "The DP is only approximate", "The DP ignores the weights", "Theta(n W) is polynomial in the value W but exponential in the number of bits used to write W"]
+    answer: 3
+    why: "Input size counts the digits of W, about log2 W bits. n W is exponential in that, so the algorithm is pseudo-polynomial."
+  - q: "You implement 0/1 knapsack with one 1-D array best[w] and loop w upwards from w_i to W for each item. What do you get?"
+    choices: ["The correct 0/1 answer, just slower", "The answer to the unbounded knapsack, where an item can be taken many times", "Always zero", "An index error"]
+    answer: 1
+    why: "Looping upwards, best[w - w_i] may already include item i from this same pass, so the item can be added again. Looping downwards reads only values from before item i was considered."
+  - q: "Reference 'the cat sat' and hypothesis 'the cat sat on the mat'. What is the word error rate?"
+    choices: ["0", "0.5", "1.0", "It cannot be computed because the lengths differ"]
+    answer: 2
+    why: "Three insertions turn the reference into the hypothesis, and WER divides by the 3 reference words: 3/3 = 1.0. WER can even exceed 1 when the hypothesis has many extra words."
+  - q: "Which ML algorithm is dynamic programming over time steps?"
+    choices: ["k-means", "Stochastic gradient descent", "Random forest training", "The Viterbi algorithm for hidden Markov models"]
+    answer: 3
+    why: "Viterbi stores, for each time step and state, the best log-probability of any path ending there, and builds step t from step t - 1. Value iteration, CTC and DTW are DP tables too."
+  - q: "Why might you prefer bottom-up tabulation to `functools.cache` recursion for edit distance on two 5,000-character strings?"
+    choices: ["The recursion depth would be about 10,000, beyond Python's default limit of about 1,000", "Tabulation gives a different answer", "functools.cache does not work on strings", "Tabulation computes fewer states in every case"]
+    answer: 0
+    why: "Top-down recursion goes about len(a) + len(b) deep. Bottom-up loops have no depth limit, and for edit distance they need only two rows of memory."
+cards:
+  - front: "The two properties a problem needs for dynamic programming"
+    back: "Optimal substructure (optimal solutions are built from optimal subsolutions) and overlapping subproblems (the same subproblems recur)."
+  - front: "Memoization vs tabulation"
+    back: "Memoization: top-down recursion plus a cache, computes only reached states. Tabulation: bottom-up loops that fill a table so every state's dependencies come first."
+  - front: "Cost of a dynamic program"
+    back: "(number of states) x (work per state)."
+  - front: "Edit distance recurrence D[i][j]"
+    back: "min(D[i-1][j] + 1 (delete), D[i][j-1] + 1 (insert), D[i-1][j-1] + [a[i-1] != b[j-1]] (substitute or keep)), with D[i][0] = i and D[0][j] = j."
+  - front: "LCS recurrence L[i][j]"
+    back: "L[i-1][j-1] + 1 if x[i-1] = y[j-1], else max(L[i-1][j], L[i][j-1]); row and column 0 are 0."
+  - front: "Pseudo-polynomial time"
+    back: "Polynomial in the numeric value of an input (such as knapsack capacity W) but exponential in its length in bits. Knapsack DP is Theta(n W)."
+  - front: "Word error rate (WER)"
+    back: "Word-level edit distance between reference and hypothesis divided by the number of reference words."

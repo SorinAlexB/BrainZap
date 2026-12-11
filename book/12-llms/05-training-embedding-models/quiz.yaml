@@ -1,0 +1,75 @@
+# Self-check for chapter 12.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A batch holds B (anchor, positive) pairs and you use in-batch negatives. How many negatives does each anchor see?"
+    choices: ["B - 1", "1", "B", "B * B"]
+    answer: 0
+    why: "The other B - 1 positives in the batch are wrong answers for this anchor. The B x B table has B^2 entries of which the B diagonal ones are the true pairs."
+  - q: "All embeddings in a batch of 8 are identical. What is the multiple-negatives ranking loss?"
+    choices: ["0", "8", "ln 8", "It is undefined"]
+    answer: 2
+    why: "Every score is equal, so each row's softmax is uniform: probability 1/8 on the correct column and loss -ln(1/8) = ln 8."
+  - q: "For the ranking loss, the gradient with respect to the score s_ij of a WRONG candidate j is proportional to which quantity?"
+    choices: ["A constant that is the same for every wrong candidate", "One minus the probability of the correct candidate", "The raw score s_ij itself", "The softmax probability p_ij of that candidate"]
+    answer: 3
+    why: "dL/ds_ij = (p_ij - delta_ij) / (B T). Wrong candidates are pushed away in proportion to how likely the model thinks they are, so confusable negatives dominate the update."
+  - q: "Training a sentence embedder with batches of 4 pairs, an engineer finds that recall@1 stays low while same-topic retrieval is decent. What is the most likely cause?"
+    choices: ["The temperature is too low for small batches, so gradients vanish", "Few negatives, and almost none share the anchor's topic", "Mean pooling cannot represent whole sentences at all", "The encoder is too large for such a small batch"]
+    answer: 1
+    why: "Negatives define what the model must separate. With 3 negatives per anchor and four topics, a same-topic negative is rare, so fine distinctions are never required and the loss can be reduced without telling similar sentences apart. Larger batches or mined hard negatives fix this."
+  - q: "A mined 'hard negative' turns out to be a correct paraphrase that was not labelled as such. What happens if you train with it?"
+    choices: ["Nothing, because the loss ignores unlabelled pairs", "The loss has a floor above zero", "The model learns faster from the harder example", "Recall@k rises because the model sees more data"]
+    answer: 1
+    why: "A false negative is penalised as a wrong answer, so the model is pushed to separate two texts that mean the same. With k identical copies of a positive the row loss cannot go below ln k."
+  - q: "Why is a pessimistic tie rule used in recall@k?"
+    choices: ["Ties only occur for duplicate documents, which should count as misses", "It makes the reported results look better", "It is cheaper to compute than an optimistic rule", "Constant embeddings would otherwise score perfect recall"]
+    answer: 3
+    why: "A model with constant embeddings ties every document, and with identical scores the correct document is not distinguished from the rest. Counting every document that scores at least as high gives such a model recall 0 for k below the gallery size, which is the honest answer."
+  - q: "What does the InfoNCE bound I(anchor; positive) >= ln N - L say about batch size?"
+    choices: ["Larger batches always lower the loss L", "A loss L over N candidates certifies at most ln N nats", "The batch size does not affect the bound", "The bound holds only when N = 2"]
+    answer: 1
+    why: "L cannot go below zero, so the right-hand side is at most ln N. With more negatives the same estimator can certify more information, so larger N allows a stronger bound."
+  - q: "You need the most similar pair among 10,000 sentences. Why is a bi-encoder practical where a cross-encoder is not?"
+    choices: ["Each sentence is encoded once and pairs cost only dot products, while the cross-encoder needs a pass per pair", "A bi-encoder is always more accurate on every pair it scores", "The cross-encoder cannot read two sentences at once", "A bi-encoder needs no training data at all"]
+    answer: 0
+    why: "Comparing all pairs with a cross-encoder takes n(n - 1)/2, about 50 million, forward passes. Encoding each sentence once takes n passes, and the comparisons are then vector arithmetic. Accuracy on a single pair usually favours the cross-encoder."
+  - q: "In the SBERT softmax objective the classifier reads [u; v; |u - v|] for sentence embeddings of width d. What is the input width of its linear layer?"
+    choices: ["d", "2d", "4d", "3d"]
+    answer: 3
+    why: "Three vectors of width d are concatenated: the two embeddings and their element-wise absolute difference. The classifier is discarded after training and only the encoder is kept."
+  - q: "A cosine-similarity regression maps entailment to 1 and both neutral and contradiction to 0. What does that choice leave out?"
+    choices: ["Any difference between a contradiction and an unrelated sentence", "The ability to compute a gradient", "The need to normalise the embeddings", "Any signal about which pairs match"]
+    answer: 0
+    why: "Both non-matching labels share the target 0, so the loss cannot ask for a contradiction to be nearer or farther than a neutral sentence. The matching pairs still get a signal, and the loss is differentiable."
+  - q: "On a benchmark such as MTEB, one embedding model is best on retrieval but worst on clustering. How should you choose a model for a topic-grouping application?"
+    choices: ["Take the model with the best retrieval score, since retrieval is the main task", "Use the column for clustering (and similar tasks), then check size and speed", "Average the scores of the model across all tasks and pick the highest", "Pick the largest model, because size decides all tasks"]
+    answer: 1
+    why: "Each task family measures a different use of the vectors, and a training objective can help one while hurting another. The column that matches your use, plus cost columns such as size and speed, is the right guide."
+cards:
+  - front: "Multiple-negatives ranking loss (InfoNCE) for B pairs"
+    back: "Row-wise cross-entropy of the B x B cosine table divided by temperature T, with the diagonal as the correct class: L = -(1/B) sum_i log( exp(s_ii/T) / sum_j exp(s_ij/T) )."
+  - front: "Loss value when all embeddings are identical (batch B)"
+    back: "ln B (uniform softmax)."
+  - front: "Gradient of the ranking loss w.r.t. s_ij"
+    back: "(p_ij - delta_ij) / (B T), with p_ij the softmax over each row."
+  - front: "Effect of a small temperature"
+    back: "Sharper softmax: the few hardest negatives dominate the gradient. A very small T makes training unstable; 0.05 is a common default."
+  - front: "Hard negative"
+    back: "A wrong candidate that the model finds similar to the anchor. Helps when random negatives are too easy; dangerous when it is an unlabelled correct answer (false negative)."
+  - front: "False negative in contrastive training"
+    back: "A candidate treated as wrong that is actually a correct match. With k identical copies of the positive the row loss floor is ln k."
+  - front: "recall@k"
+    back: "Fraction of queries whose correct document is among the k nearest documents."
+  - front: "Mean reciprocal rank (MRR)"
+    back: "Average over queries of 1 / (rank of the correct document)."
+  - front: "Siamese network"
+    back: "One network with shared weights applied to both inputs of a pair, trained so that matching pairs end up close."
+  - front: "Triplet loss"
+    back: "max(0, ||a - p|| - ||a - n|| + margin): one negative per anchor, versus B - 1 for the ranking loss."
+  - front: "SBERT softmax objective"
+    back: "Cross-entropy of a linear layer on [u; v; |u - v|] (width 3d) over the NLI classes; the layer is dropped afterwards."
+  - front: "Spearman correlation"
+    back: "Pearson correlation of the ranks (ties share the mean rank); the standard STS score between cosines and gold similarity."
+  - front: "MarginMSE"
+    back: "Train a bi-encoder so that its score gap between a positive and a negative matches the gap given by a cross-encoder teacher."
+  - front: "MTEB task families"
+    back: "Classification, clustering, pair classification, reranking, retrieval, STS, summarisation and bitext mining, over many datasets and languages; read the column for your task, not only the average."

@@ -1,0 +1,9 @@
+# Exercises: 2.2 Vectors
+
+Solutions are in [`solutions/vectors_solutions.py`](solutions/vectors_solutions.py) and are checked by the tests. Do the hand computations on paper before running anything.
+
+1. **Easy: by hand.** For **u** = (1, 2, 2) and **v** = (2, 0, −1), compute ‖**u**‖, **u** · **v**, the distance ‖**u** − **v**‖ and the unit vector in the direction of **u**. Are **u** and **v** orthogonal? Return your numbers from `hand_answers()`.
+2. **Easy: expand a square.** Show ‖**x** + **y**‖² = ‖**x**‖² + 2 **x** · **y** + ‖**y**‖² using only the dot-product rules. Deduce Pythagoras' theorem for orthogonal vectors in any dimension, and the identity ‖**x** − **y**‖² = 2 − 2 cos θ for unit vectors.
+3. **Medium: nearest neighbours.** Write `nearest_neighbors(query, vectors, k, metric)` that returns the indices of the k vectors closest to `query`, where `metric` is `"euclidean"` (smallest distance) or `"cosine"` (largest cosine similarity). Use only the functions from `vectors_scratch`. Check it against scikit-learn's `NearestNeighbors`.
+4. **Medium: shadow on a line.** For a nonzero direction **u** (not necessarily of length 1), the projection of **x** onto the line through **u** is p = (**x** · **u** / **u** · **u**) **u**. Implement `project_onto_line(x, u)`, and check that the leftover **x** − p is orthogonal to **u** and that projecting p again changes nothing.
+5. **Hard: the mean is the best centre.** For points **x**₁, …, **x**ₙ and any point **c**, prove Σᵢ ‖**x**ᵢ − **c**‖² = Σᵢ ‖**x**ᵢ − x̄‖² + n‖x̄ − **c**‖², where x̄ is the componentwise mean. (Write **x**ᵢ − **c** = (**x**ᵢ − x̄) + (x̄ − **c**), expand with exercise 2, and use Σᵢ (**x**ᵢ − x̄) = **0**.) Conclude that the mean minimizes the sum of squared distances, which is why k-means updates each centre to the mean of its points. Implement `centroid(points)` and `sum_sq_dist(points, c)` and verify the identity numerically.

@@ -1,0 +1,48 @@
+# Self-check for chapter 9.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "z ~ N(0, 1) and x = 3z. What is p_X(0)?"
+    choices: ["0.399", "0.133", "1.197", "0.044"]
+    answer: 1
+    why: "p_X(x) = p_Z(x/3) * (1/3). At x = 0 that is 0.399 / 3 = 0.133. Stretching by 3 spreads the same probability over three times the length."
+  - q: "Why can't a flow use an arbitrary invertible neural network as a layer?"
+    choices: ["It would not be differentiable", "Its log-determinant costs O(D^3) per sample", "It would need a uniform base distribution", "It would limit flows to two dimensions"]
+    answer: 1
+    why: "The log-likelihood needs log|det J| for every sample, which costs O(D^3) for a general Jacobian, and the inverse may have no closed form. Coupling and autoregressive layers have triangular Jacobians, so the determinant becomes a sum."
+  - q: "An affine coupling layer keeps x_1 and sets y_2 = x_2 * exp(s(x_1)) + t(x_1). What is log|det J|?"
+    choices: ["s(x_1)", "s(x_1) + t(x_1)", "0", "log|ds/dx_1|"]
+    answer: 0
+    why: "The Jacobian is lower triangular with diagonal (1, exp(s(x_1))). The shift t and the off-diagonal entry do not enter the determinant."
+  - q: "Inverting that coupling layer requires inverting which function?"
+    choices: ["Invert the networks s and t", "Invert only exp", "Nothing: copy x_1 and recompute s and t", "Invert the full Jacobian matrix"]
+    answer: 2
+    why: "The kept half is copied, so the inputs to s and t are known at inversion time: x_1 = y_1 and x_2 = (y_2 - t) * exp(-s). That is why s and t can be any networks."
+  - q: "You trained a flow and want to check its log_prob is a valid density. What is the most direct check in 2-D?"
+    choices: ["The training loss went down", "Samples look like the data", "The latent codes have mean 0", "exp(log_prob) integrates to about 1 on a grid"]
+    answer: 3
+    why: "Lower loss and good samples are necessary but say nothing about normalisation. A sign error in the log-determinant passes those tests but fails the integral."
+  - q: "What do planar flows give up compared with coupling flows?"
+    choices: ["Exact log-determinants", "A closed-form inverse", "Differentiability", "Composing layers"]
+    answer: 1
+    why: "log|det J| = log|1 + u^T psi(z)| is exact and cheap, but there is no closed-form inverse. That suits variational inference, where you evaluate q only on points you sampled."
+  - q: "In a continuous flow, what replaces the log-determinant?"
+    choices: ["The determinant at the final time only", "Nothing; continuous flows have no density", "The time integral of minus the Jacobian trace", "The integrated squared velocity"]
+    answer: 2
+    why: "d log p(x(t)) / dt = -tr(dv/dx), so the change in log-density is the time integral of minus the divergence. Hutchinson's estimator makes the trace cheap."
+
+cards:
+  - front: "Change of variables for densities (x maps to z = f(x))"
+    back: "log p_X(x) = log p_Z(f(x)) + log |det J_f(x)|."
+  - front: "Log-determinant of a composition of flows"
+    back: "The sum of the layers' log-determinants, each evaluated at that layer's input."
+  - front: "Affine coupling layer (RealNVP)"
+    back: "Keep x_A; y_B = x_B * exp(s(x_A)) + t(x_A). log|det J| = sum of s; inverse x_B = (y_B - t) * exp(-s)."
+  - front: "NICE additive coupling"
+    back: "y_B = x_B + t(x_A): log|det J| = 0, so the layer preserves volume."
+  - front: "Planar flow"
+    back: "f(z) = z + u tanh(w.z + b); log|det J| = log|1 + u.psi|, psi = (1 - tanh^2(w.z + b)) w; invertible iff w.u >= -1 (for tanh)."
+  - front: "MAF vs IAF"
+    back: "MAF: density in one pass, sampling in D passes. IAF: sampling in one pass, density of arbitrary points in D passes."
+  - front: "Instantaneous change of variables"
+    back: "For dx/dt = v(x, t): d log p(x(t))/dt = -tr(dv/dx)."
+  - front: "Hutchinson trace estimator"
+    back: "tr(J) = E[eps^T J eps] for random eps with E[eps eps^T] = I, e.g. Rademacher entries; one vector-Jacobian product per probe."

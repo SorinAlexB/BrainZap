@@ -1,0 +1,43 @@
+# Placement check for Part 4. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the `why` of the questions you missed, then take checkpoint.yaml. Fewer than 8: read the part.
+quiz:
+  - q: "Iterative deepening runs depth-limited DFS with limits 0, 1, 2, ... on a uniform tree with branching factor b = 3. Roughly how much more work is that than one search to the goal depth?"
+    choices: ["About double", "About 50% more", "About 3 times as much", "About 10% more"]
+    answer: 1
+    why: "The deepest level dominates, so the ratio tends to b/(b-1) = 3/2. For b = 10 it would be about 11%. 4.1."
+  - q: "Which of these environments is partially observable?"
+    choices: ["The 8-puzzle with the board shown", "Chess with both sides' pieces shown", "A vacuum robot that senses only the cell it stands on", "A maze with a known map and known position"]
+    answer: 2
+    why: "The robot does not see the dirt in other cells, so it must act on a belief about the world rather than on the state itself. 4.1."
+  - q: "Which condition makes a heuristic h consistent?"
+    choices: ["h(n) <= c(n, a, n') + h(n') for every action from n to n'", "h(n) >= c(n, a, n') + h(n') for every action from n to n'", "h(n) <= h(n') for every pair of neighbouring nodes", "h(n) equals the true remaining cost at every goal neighbour"]
+    answer: 0
+    why: "The triangle inequality: the estimate may not drop by more than the step cost. Consistent implies admissible, not the reverse. 4.2."
+  - q: "Heuristics h1 and h2 are both admissible and h2(n) >= h1(n) for every n. Compared with A* using h1, A* using h2 expands"
+    choices: ["more nodes, because larger values add overhead", "the same nodes, because both are admissible", "fewer nodes but may return a costlier path", "no more nodes, apart from ties"]
+    answer: 3
+    why: "A* must expand every node with f < C*, and a larger admissible h makes fewer nodes qualify. Both still return optimal paths. 4.2."
+  - q: "A* expands 12 nodes and finds a solution at depth 2. What is the effective branching factor b*, defined by N + 1 = 1 + b* + (b*)^2?"
+    choices: ["2", "3", "4", "6"]
+    answer: 1
+    why: "13 = 1 + b + b^2 gives b^2 + b - 12 = 0, so b = 3. Values near 1 mean a strong heuristic. 4.2."
+  - q: "Weighted A* uses f = g + w*h with w = 3 and an admissible h. What does it guarantee?"
+    choices: ["The optimal cost, with fewer expansions", "No bound on the cost, only speed", "A cost of at most 3 times the optimal cost", "A cost of at least 3 times the optimal cost"]
+    answer: 2
+    why: "Weighted A* with admissible h returns a cost no larger than w times the optimum. It usually, but not always, expands fewer nodes. 4.2."
+  - q: "A MAX root has three MIN children with leaves [3, 9], [5, 6] and [2, 8]. What is the minimax value of the root?"
+    choices: ["5", "6", "8", "9"]
+    answer: 0
+    why: "Each MIN node takes its smallest leaf: 3, 5, 2. MAX takes the largest: 5. 4.3."
+  - q: "With perfect move ordering, alpha-beta pruning lets a search go, in the same time as plain minimax,"
+    choices: ["to the same depth", "one ply deeper", "about half as deep", "about twice as deep"]
+    answer: 3
+    why: "It evaluates about b^(d/2) leaves instead of b^d, so the depth can roughly double. 4.3."
+  - q: "Resolving the clauses (A | B) and (~B | C) on B gives which clause?"
+    choices: ["The empty clause", "A | C", "A & C", "B | ~B"]
+    answer: 1
+    why: "Remove the complementary pair B and ~B and join the remaining literals: A | C. 4.6."
+  - q: "In a constraint satisfaction search, the minimum remaining values (MRV) rule chooses next"
+    choices: ["the variable involved in the most constraints", "the value that rules out the fewest neighbour values", "the variable with the fewest values still legal", "the variable with the most values still legal"]
+    answer: 2
+    why: "Fail first: a variable with few options reveals dead ends early. Choosing the value that rules out the fewest neighbour values is LCV, a different rule. 4.5."

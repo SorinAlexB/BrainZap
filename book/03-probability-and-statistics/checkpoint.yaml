@@ -1,0 +1,76 @@
+# Checkpoint for Part 3. Take it after the part, from memory. `answer` is the 0-based index.
+# 18 questions, one per chapter; the five marked (Deep track) test the Deep chapters 3.12, 3.15, 3.16, 3.17 and 3.18.
+# Full path: 15 or more right of 18. Fast track: 10 or more right of the 13 unmarked questions. Fewer: reread the chapters named in the `why` of your misses.
+quiz:
+  - q: "You simulate an event 40,000 times and it happens in half of the runs. What is the standard error of your estimate of its probability?"
+    choices: ["0.0025", "0.025", "0.000125", "0.5"]
+    answer: 0
+    why: "sqrt(p(1-p)/n) = sqrt(0.25/40,000) = 0.0025. Chapter 3.1."
+  - q: "In Monty Hall, the host opens one of your two unpicked doors AT RANDOM, without knowing where the car is, and it happens to show a goat. What is P(win) if you switch?"
+    choices: ["2/3", "1/3", "1", "1/2"]
+    answer: 3
+    why: "With a random host, seeing a goat has likelihood 1 if your pick is the car and 1/2 if not, which cancels the 1:2 prior odds. The 2/3 answer needs a host who knows and always shows a goat. Chapter 3.2."
+  - q: "Your sample of n = 10,000 has KS distance D_n = 0.04 to a model CDF. The 95% DKW band half-width is sqrt(ln 40 / (2n)), about 0.0136. What do you conclude?"
+    choices: ["The data are inconsistent with the model", "The model fits well", "Nothing: KS distances are always about 0.04", "The sample is too small to tell"]
+    answer: 0
+    why: "If the model were right, D_n would exceed 0.0136 less than 5% of the time; 0.04 is about three times that. Chapter 3.3."
+  - q: "Which statement about the sample covariance matrix S of data with n rows and d columns is true?"
+    choices: ["S can have negative eigenvalues when features are negatively correlated", "S is positive semidefinite, and singular whenever n <= d", "np.cov(X) treats the columns of X as variables by default", "Dividing by n gives an unbiased estimate"]
+    answer: 1
+    why: "v^T S v is a sample variance, so S is PSD; centred rows sum to zero, so rank(S) <= n - 1. np.cov treats rows as variables unless rowvar=False, and the unbiased divisor is n - 1. Chapter 3.4."
+  - q: "You wait for a bus whose gaps are Exponential with mean 12 minutes. You have already waited 10 minutes. Your expected additional wait is:"
+    choices: ["2 minutes", "6 minutes", "12 minutes", "22 minutes"]
+    answer: 2
+    why: "The exponential is memoryless: P(X > s + t | X > s) = P(X > t). Chapter 3.5."
+  - q: "To draw samples from N(mu, Sigma) you have z ~ N(0, I). Which recipe is correct?"
+    choices: ["mu + Sigma z", "mu + Sigma^{-1} z", "mu + L z with L the Cholesky factor of Sigma", "mu + diag(Sigma) * z"]
+    answer: 2
+    why: "Cov[L z] = L L^T = Sigma. Sigma z has covariance Sigma^2; the diagonal version ignores the correlations. Chapter 3.6."
+  - q: "You average 1,000,000 draws from a standard Cauchy distribution. The average:"
+    choices: ["Has the same distribution as a single draw", "Is very close to 0", "Is approximately normal with sd 0.001", "Is always exactly 0"]
+    answer: 0
+    why: "The Cauchy has no mean, so neither the LLN nor the CLT applies; the mean of n draws is again standard Cauchy. Chapter 3.7."
+  - q: "You bootstrap the 95% percentile interval of a median from n = 200 observations. Which change most improves the interval as an estimate of real uncertainty?"
+    choices: ["Increasing resamples from 10,000 to 1,000,000", "Resampling without replacement", "Using the sample maximum instead", "Collecting more independent observations"]
+    answer: 3
+    why: "More resamples only reduce Monte Carlo noise of the bootstrap itself; information comes from data. Resampling without replacement reproduces the same sample. Chapter 3.8."
+  - q: "For n coin flips with k heads, what is the maximum likelihood estimate of P(heads)?"
+    choices: ["(k + 1)/(n + 2)", "k/n", "1/2", "k/(n - 1)"]
+    answer: 1
+    why: "Maximising k log p + (n - k) log(1 - p) gives p = k/n. (k + 1)/(n + 2) is the posterior mean under a uniform Beta(1, 1) prior. Chapters 3.9 and 3.13."
+  - q: "You observe 0 failures in 50 independent trials. The Wald interval p_hat +/- 1.96 sqrt(p_hat (1 - p_hat)/n) for the failure rate is:"
+    choices: ["[0, 0.06], the rule of three", "[0, 0.5]", "[0, 0], zero width, although a failure rate of 0 is not certain", "Undefined, because p_hat = 0"]
+    answer: 2
+    why: "With p_hat = 0 the standard error is 0, so the Wald interval collapses to a single point. The Wilson interval, which inverts the score test, gives about [0, 0.071] here. Chapter 3.10."
+  - q: "You run 20 independent tests, all with true null hypotheses, at alpha = 0.05. What is the probability of at least one false positive?"
+    choices: ["About 0.64", "0.05", "1.0", "0.95"]
+    answer: 0
+    why: "1 - 0.95^20 = 0.64. This is why multiple-testing corrections such as Bonferroni (use alpha/20) exist. Chapter 3.11."
+  - q: "A Beta(2, 2) prior on P(heads) is updated with 3 heads and 1 tail, and then with 1 head and 3 tails. What is the posterior?"
+    choices: ["Beta(4, 4)", "Beta(6, 6)", "Beta(8, 8)", "It depends on the order of the two batches"]
+    answer: 1
+    why: "Each head adds 1 to the first parameter and each tail adds 1 to the second, so the totals are 2 + 4 = 6 and 2 + 4 = 6. Sequential and batch updating agree and the order does not matter. Chapter 3.13."
+  - q: "A binary classifier gives probability 0.5 to the true label on every example. Its average log loss, with the natural logarithm, is:"
+    choices: ["0.5", "0.25", "1", "0.693"]
+    answer: 3
+    why: "-ln(0.5) = ln 2 = 0.693 nats on every example. It equals 1 bit if you use log base 2 instead, the entropy of a fair coin. Chapter 3.14."
+  - q: "(Deep track) In a regression of y on x, the residual spread grows with x (heteroscedasticity). What goes wrong with the default OLS output?"
+    choices: ["The coefficient estimates become biased", "The default standard errors, and so the t-tests and intervals, can be wrong", "R^2 becomes negative", "Nothing"]
+    answer: 1
+    why: "OLS coefficients stay unbiased, but the classical standard-error formula assumes constant variance; use robust (sandwich) standard errors. Chapter 3.12 (Deep)."
+  - q: "(Deep track) Treatment is more often given to sicker patients, and sicker patients do worse. The raw comparison shows treated patients doing worse. What is the right move?"
+    choices: ["Conclude the treatment harms", "Increase the sample size", "Report the p-value of the raw difference", "Adjust for severity (a confounder) or randomise treatment"]
+    answer: 3
+    why: "Severity causes both treatment and outcome, so it confounds the comparison. More data only makes the biased estimate more precise. Chapter 3.15 (Deep)."
+  - q: "(Deep track) You fit a Poisson distribution by maximum likelihood. Writing it in exponential-family form, which condition does the MLE satisfy?"
+    choices: ["The expected sufficient statistic equals the sample average, so the fitted rate is the sample mean", "The variance of the data equals the rate", "The log-partition function is zero", "The fitted rate is the median of the sample"]
+    answer: 0
+    why: "For p(x | θ) = h(x) exp(θ x − e^θ), the gradient of the log-partition function is E[x] = e^θ, and setting the log-likelihood gradient to zero gives E[x] = x̄. The variance equals the mean for the model, not as a fitting condition. Chapter 3.16 (Deep)."
+  - q: "(Deep track) Four web pages are compared on time on page. Why start with a one-way ANOVA rather than six t-tests?"
+    choices: ["The t-test cannot be used on time data", "ANOVA does not need independent observations", "Six tests at 5% give about a 26% chance of a false alarm; ANOVA asks one question", "ANOVA says which pages differ and by how much"]
+    answer: 2
+    why: "With C(4, 2) = 6 pairs, 1 - 0.95^6 is about 0.26 when nothing differs. The omnibus F-test controls that; a follow-up such as Tukey's HSD then identifies the pairs. A significant F alone does not say which pages differ. Chapter 3.17 (Deep)."
+  - q: "(Deep track) A regression has one case with a large studentized residual and low leverage, and another with a modest residual and very high leverage on the trend. Which statement is right?"
+    choices: ["Neither is truly influential: the first is an outlier, the second a leverage point", "Both are influential, since either flag implies influence", "The second is an outlier, since high leverage means a large residual", "Only influence matters, so neither can be called outlier or leverage"]
+    answer: 0
+    why: "Influence needs both a large residual and high leverage; Cook's distance is r^2 h/(p(1 - h)). A case with only one of the two ingredients changes the fit little. Chapter 3.18 (Deep)."

@@ -1,0 +1,47 @@
+# Self-check for chapter 13.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A company has 4 AI applications and 10 data sources. Roughly how many integrations does it write with and without a shared protocol like MCP?"
+    choices: ["40 with, 14 without", "10 with, 4 without", "40 either way", "14 with, 40 without"]
+    answer: 3
+    why: "Without a protocol every app needs a connector to every source (4 x 10 = 40). With one, each app implements a client once and each source a server once (4 + 10 = 14)."
+  - q: "The client sends {\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}. What should the server send back?"
+    choices: ["An empty result {}", "Nothing", "An error, because the id is missing", "The capabilities again"]
+    answer: 1
+    why: "A message without an id is a notification. JSON-RPC 2.0 forbids replying to notifications."
+  - q: "A tool's code raises an exception while running. How should an MCP server report it?"
+    choices: ["JSON-RPC error -32601", "JSON-RPC error -32603, then close", "A normal result with isError: true", "An empty content list"]
+    answer: 2
+    why: "Tool execution errors are results, with the error text in content, so the model can read the message and recover. -32601 means the method itself does not exist."
+  - q: "Which statement about MCP primitives is right?"
+    choices: ["Model picks tools, app picks resources, user picks prompts", "All three are functions that the model calls", "Resources are writable and tools are read-only", "Prompts are sent by the server to the model unasked"]
+    answer: 0
+    why: "The three primitives differ in who controls them: model-controlled tools, application-controlled resources, user-controlled prompts."
+  - q: "Your stdio server prints \"loading index...\" with print() at startup. What happens?"
+    choices: ["The client tries to parse it as JSON-RPC", "Nothing, clients ignore plain text", "It shows up in the model's context as a hint", "The server is restarted automatically"]
+    answer: 0
+    why: "On stdio, stdout is the protocol channel, so stray text is read as a message and fails to parse. Logs must go to stderr."
+  - q: "The client asks for protocol version 2026-01-01 but the server only knows up to 2025-11-25. What does the specification say happens?"
+    choices: ["The server must return error -32600", "Both sides fall back to 2024-11-05", "The server pretends to support 2026-01-01", "The server offers a version it supports"]
+    answer: 3
+    why: "Version negotiation: the server echoes the requested version if supported, otherwise offers one it supports, and the client decides; it disconnects if it cannot use the offer."
+  - q: "Why is installing an unknown MCP server a security risk even if you never call its tools yourself?"
+    choices: ["MCP traffic is never encrypted in transit", "Servers can read the host's memory directly", "Its text reaches the model's context", "It is no risk if the server uses stdio"]
+    answer: 2
+    why: "Tool descriptions and outputs are untrusted text the model reads and can carry injected instructions: indirect prompt injection. stdio does not help: a local server also runs with your permissions."
+cards:
+  - front: "MCP: the three roles"
+    back: "Host (the app with the LLM and user consent), client (one connection inside the host), server (exposes tools, resources, prompts)."
+  - front: "JSON-RPC 2.0: request vs. notification"
+    back: "A request has an id and gets exactly one response (result or error). A notification has no id and gets no response."
+  - front: "JSON-RPC 2.0 reserved error codes"
+    back: "-32700 parse error, -32600 invalid request, -32601 method not found, -32602 invalid params, -32603 internal error."
+  - front: "First three messages of an MCP session"
+    back: "initialize request (client), initialize result (server), notifications/initialized (client)."
+  - front: "MCP stdio transport framing"
+    back: "One JSON-RPC message per line on stdin/stdout, no embedded newlines; logs go to stderr."
+  - front: "MCP Streamable HTTP transport"
+    back: "One HTTP endpoint; client POSTs messages; server replies with JSON or an SSE stream; session via Mcp-Session-Id header; OAuth-based authorization."
+  - front: "Protocol error vs. tool execution error in MCP"
+    back: "Protocol error: JSON-RPC error object (unknown method or tool, malformed). Tool execution error: normal result with isError: true."
+  - front: "MCP client features a server can use"
+    back: "Sampling (ask the host's LLM), roots (allowed directories/URIs), elicitation (ask the user a question)."

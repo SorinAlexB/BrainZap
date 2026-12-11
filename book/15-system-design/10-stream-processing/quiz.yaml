@@ -1,0 +1,71 @@
+# Self-check for chapter 15.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What can a log-based broker do that an acknowledge-and-delete queue cannot?"
+    choices: ["Let a new consumer group read the history and replay it", "Deliver messages faster", "Guarantee order across all partitions", "Avoid using disks"]
+    answer: 0
+    why: "Records stay in the log until retention removes them and each group has its own offset. A queue deletes a message on acknowledgement, and order across partitions is not promised by a log either."
+  - q: "Records with the same key are sent to a partitioned log. What ordering is guaranteed?"
+    choices: ["A total order over all records", "Order among all records produced by one producer", "No ordering at all", "Order among records with the same key, because they share a partition"]
+    answer: 3
+    why: "A key hashes to one partition and a partition is an ordered log. Records in different partitions have no defined order."
+  - q: "A phone sends an event with event time 10:00 that arrives at the server at 10:12. Which windowing gives results that do not change when the job is restarted and replayed?"
+    choices: ["Processing-time windows", "Event-time windows", "Both are equally reproducible", "Neither, only batch is reproducible"]
+    answer: 1
+    why: "Event time is part of the data, so replaying gives the same windows. Processing time depends on when the job happens to see the event."
+  - q: "With a hopping window of size 12 s and hop 4 s, in how many windows does a typical event fall?"
+    choices: ["1", "2", "3", "12"]
+    answer: 2
+    why: "Each event is in size/hop = 3 windows. A tumbling window is the special case hop = size, which gives 1."
+  - q: "What does a watermark with bound b = 5 s claim, and what happens if it is wrong?"
+    choices: ["Every event is at most 5 s late; a wrong guess crashes the job", "No event below (largest event time seen - 5 s) will arrive; a wrong guess makes events late", "Windows are 5 s long; a wrong guess merges windows", "Events are held back 5 s to sort them; a wrong guess reorders them"]
+    answer: 1
+    why: "The watermark is a heuristic estimate of completeness; late events are dropped, side-routed or used to update a result within allowed lateness. A larger bound loses fewer events but delays every result by about the bound."
+  - q: "A click is enriched with the user's current country by looking up a table that follows a changelog. Why can replaying the same inputs give different outputs?"
+    choices: ["Tables are not deterministic", "The changelog is compacted", "The result depends on whether the click or the profile update is processed first", "Lookups are cached"]
+    answer: 2
+    why: "The click and the table update arrive on different streams and race. Keeping versions and joining as of the click's event time removes the dependence on arrival order."
+  - q: "A consumer processes an event, writes the result, and crashes before committing its offset. After restart it processes the event again. Which delivery semantics is this?"
+    choices: ["At-most-once", "Exactly-once", "Idempotent delivery", "At-least-once"]
+    answer: 3
+    why: "Processing before committing never loses an event but can repeat it. Exactly-once effects need idempotent writes or state and offset committed atomically."
+  - q: "A stream job checkpoints its state and offsets together and restores them after a crash. What can still be duplicated?"
+    choices: ["The operator state it restored", "Messages sent to the sink since the last checkpoint", "The offsets", "Nothing"]
+    answer: 1
+    why: "The state and position roll back together, so the state is exact; but messages already sent out since the checkpoint are sent again on replay unless the sink is idempotent or part of the commit."
+  - q: "A producer sends in bursts that exceed the consumer's rate, while the average rate is below it. Which policy loses nothing and keeps the queue bounded?"
+    choices: ["A bounded queue that drops what does not fit", "An unbounded buffer, which is always safe", "Backpressure, holding the producer back when the queue is full", "A larger consumer timeout"]
+    answer: 2
+    why: "Backpressure pushes the slowdown to the producer instead of dropping events or growing memory. An unbounded buffer happens to work here only because the mean rate fits, and it fails as soon as the mean exceeds the consumer's rate."
+  - q: "A new consumer must build a copy of a table from its change log. The log is years long. What is the standard way to start?"
+    choices: ["Replay every entry from the beginning in a nightly job", "Ask the application to resend all its writes", "Copy the table by timestamp and ignore the log", "Load a consistent snapshot together with the log position it corresponds to, then follow the log from there"]
+    answer: 3
+    why: "The position tells the consumer exactly which entries the snapshot already includes, so none is missed or applied twice. A compacted log is the alternative bootstrap when only the latest value per key matters."
+  - q: "A phone buffers events and sends them hours later, with a clock that is wrong. How does the server estimate when an event happened?"
+    choices: ["Trust the phone's timestamp", "Use the server receive time minus the phone's own gap between event time and send time", "Use the server receive time", "Round the phone's timestamp to the hour"]
+    answer: 1
+    why: "The phone's offset cancels inside its own send-minus-event gap, so subtracting that gap from the server's receive time leaves an error of about the network delay. Using the receive time alone includes the whole buffering delay."
+cards:
+  - front: "Log-based broker"
+    back: "Partitioned append-only logs; per-key order within a partition; consumer groups keep committed offsets; many readers, replay by rewinding, lag instead of loss."
+  - front: "Log compaction"
+    back: "Keep only the latest record per key (a null value deletes the key). The compacted topic is a complete copy of the current table: stream-table duality."
+  - front: "Event time vs processing time"
+    back: "Event time: when it happened (producer clock). Processing time: when the processor handles it. They differ by variable delay and reorder events."
+  - front: "Tumbling, hopping, session windows"
+    back: "Tumbling: fixed, non-overlapping. Hopping: fixed length, new window every hop, so size/hop windows per event. Session: grouped by activity with an inactivity gap; can merge."
+  - front: "Watermark"
+    back: "Estimate that no event with event time below W will arrive; typically max event time seen minus a bound. Fires windows ending before W. Larger bound: fewer late events, more latency."
+  - front: "Late event options"
+    back: "Drop and count it, send it to a side output, or keep window state for an allowed lateness and emit an updated result."
+  - front: "Stream-table join pitfall"
+    back: "Looking up the current row depends on the race between the two streams. Keep row versions and join as of event time (point-in-time join) to be deterministic."
+  - front: "Exactly-once, honestly"
+    back: "Effects happen once, via idempotent writes or atomic commit of state and offset (checkpoints, transactions). External side effects need idempotency keys."
+  - front: "At-most-once vs at-least-once"
+    back: "Advance the offset before processing: a crash loses events. Process before advancing: a crash repeats events."
+  - front: "Backpressure"
+    back: "Flow control that holds the producer back when the consumer or queue is full, instead of dropping events or growing buffers."
+  - front: "HyperLogLog"
+    back: "Distinct-count sketch: m registers keep the longest run of leading zeros of item hashes; standard error about 1.04/sqrt(m)."
+  - front: "Count-min sketch"
+    back: "Frequency estimates in a small counter table; the minimum over rows never underestimates and overshoots by at most epsilon times the total with probability 1 - delta."

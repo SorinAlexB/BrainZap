@@ -1,0 +1,47 @@
+# Self-check for chapter 5.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A schema learned from last month's clean table passes every check on this month's batch, yet a model trained on it behaves differently. What is the most likely gap?"
+    choices: ["Schemas can only validate text columns", "The checks were run in the wrong order", "Parquet files cannot be validated by a schema", "Values stayed in range while the distribution shifted"]
+    answer: 3
+    why: "Range, set and null checks catch breakage. A shifted but in-range distribution needs a distribution test such as a two-sample KS test or the population stability index."
+  - q: "Why should a uniqueness check ignore missing values, with completeness checked separately?"
+    choices: ["NULL equals NULL in SQL, so nothing is duplicated", "Each rule then reports one problem; missing keys don't look like duplicates", "Uniqueness cannot be tested in pandas at all", "Missing values are always unique by definition"]
+    answer: 1
+    why: "pandas treats NaN values as equal when finding duplicates, so a column with 40 missing values would report 40 duplicate rows. Keeping the checks single-purpose makes reports readable."
+  - q: "Two raters agree on 92% of 1,000 items, 90% of which are negative. Why can kappa still be modest (about 0.66)?"
+    choices: ["Mostly-negative raters agree by chance about 77% of the time", "Kappa always comes out at about 0.7 or so", "1,000 items is too few to compute kappa reliably", "Kappa ignores the negative class entirely"]
+    answer: 0
+    why: "kappa = (p_o - p_e) / (1 - p_e) = (0.921 - 0.771) / 0.229 = 0.66. Kappa measures agreement beyond chance, and with 90% negatives chance agreement alone is already about 77%."
+  - q: "You want the labels of ordinal ratings 1 to 5 from two raters compared, and a 1-versus-2 disagreement should count less than a 1-versus-5. Which statistic?"
+    choices: ["Fleiss' kappa with two raters", "Raw accuracy over the items", "Weighted kappa with quadratic weights", "Plain Cohen's kappa without weights"]
+    answer: 2
+    why: "Weighted kappa penalises disagreements by distance on the scale. Plain kappa treats every disagreement equally."
+  - q: "Why must out-of-fold probabilities, not in-sample ones, be used to find mislabeled training examples?"
+    choices: ["Cross-validation makes the labels cleaner", "In-sample probabilities are slower to compute", "In-sample probabilities do not sum to 1", "The model partly memorised the labels it trained on"]
+    answer: 3
+    why: "Training fits the (possibly wrong) given label. An example scored by a model that never saw it exposes inconsistencies with similar examples."
+  - q: "Which noise is generally more damaging to the classes you care about at the same overall flip rate?"
+    choices: ["They are always equal in their effect on recall", "Neither kind affects recall for a class", "Uniform noise spread evenly over all classes", "Class-conditional noise, one class mislabeled as another"]
+    answer: 3
+    why: "Consistent flips create a systematic competing signal: in the chapter's exercise, half of the 4s labelled 9 cut recall on 4s to about half, while spreading the same number of flips uniformly barely moved it."
+  - q: "Five independent annotators are each right 80% of the time on a binary task. About how accurate is their majority vote, and what assumption does that rely on?"
+    choices: ["About 60%; errors are correlated", "100%; annotators are experts", "About 94%; errors are independent", "About 80%; no assumption is needed"]
+    answer: 2
+    why: "Sum over k = 3..5 of C(5,k) 0.8^k 0.2^(5-k) = 0.942. If annotators share a misconception on ambiguous items, errors are correlated and the gain shrinks."
+cards:
+  - front: "Cohen's kappa"
+    back: "(p_o - p_e) / (1 - p_e): observed agreement corrected for the agreement expected by chance from each rater's label frequencies."
+  - front: "Prevalence paradox of kappa"
+    back: "With a rare class, raw agreement can be high while kappa is low or even negative, because chance agreement is high."
+  - front: "Weighted kappa"
+    back: "Kappa for ordinal labels where disagreement cost grows with distance (linear or quadratic weights)."
+  - front: "Fleiss' kappa"
+    back: "Agreement beyond chance for n raters per item: (mean P_i - sum_j p_j^2) / (1 - sum_j p_j^2)."
+  - front: "Symmetric vs class-conditional label noise"
+    back: "Symmetric: each label flips to a uniformly random other class. Class-conditional: flip probabilities depend on the true class, e.g. 4 mislabeled as 9."
+  - front: "Confident learning"
+    back: "Use out-of-fold predicted probabilities and per-class thresholds (mean self-confidence) to count and flag examples whose given label disagrees with the confident class."
+  - front: "Data validation checks"
+    back: "Completeness, uniqueness, range, domain, referential integrity, cross-field rules and distribution checks, run at every pipeline boundary with tolerances."
+  - front: "Dawid-Skene"
+    back: "EM algorithm that estimates each annotator's confusion matrix and the true label posteriors together, weighting reliable annotators more than majority vote does."

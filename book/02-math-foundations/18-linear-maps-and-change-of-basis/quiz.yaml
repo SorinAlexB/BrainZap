@@ -1,0 +1,43 @@
+# Self-check for chapter 2.18. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A linear map ℝ⁵ → ℝ³ has rank 3. Which statement is true?"
+    choices: ["It is injective but not surjective", "It is surjective but not injective", "It is bijective", "It is neither"]
+    answer: 1
+    why: "Rank 3 equals the number of rows, so the image is all of ℝ³ (surjective). By rank-nullity the kernel has dimension 5 − 3 = 2, so it is not injective. A bijection between spaces of different dimension cannot exist."
+  - q: "The matrix of a linear map Φ in bases B (domain) and C (codomain): what is column j?"
+    choices: ["The B-coordinates of Φ(c_j)", "The C-coordinates of Φ(b_j)", "The standard coordinates of b_j", "The C-coordinates of b_j"]
+    answer: 1
+    why: "Column j records where the j-th domain basis vector goes, written in the codomain basis. Using the domain basis for the image is a common slip when the two bases differ."
+  - q: "S has the new basis vectors, written in the old basis, as its columns. For an endomorphism with old matrix A, what is the matrix in the new basis?"
+    choices: ["S A S⁻¹", "S⁻¹ A S", "Sᵀ A S", "A S"]
+    answer: 1
+    why: "New coordinates x̃ become old coordinates Sx̃, then A acts, then S⁻¹ converts back to new coordinates. S A S⁻¹ is the opposite conversion."
+  - q: "Two 3×3 matrices have the same determinant, trace and eigenvalues. Are they necessarily similar?"
+    choices: ["Yes, those numbers determine the map", "Yes, but only if they are symmetric", "No, for example the identity and a shear with eigenvalue 1 share all three", "No, because similar matrices can have different eigenvalues"]
+    answer: 2
+    why: "Those invariants are necessary for similarity, not sufficient: the only matrix similar to the identity is the identity. Similar matrices always share eigenvalues, so the last choice is false."
+  - q: "Which statement about an invertible linear map Φ is true?"
+    choices: ["Φ⁻¹ is linear", "Φ⁻¹ is only affine", "Φ⁻¹ exists only if the spaces are ℝⁿ", "Φ⁻¹ is linear only if Φ is orthogonal"]
+    answer: 0
+    why: "Applying Φ⁻¹ to Φ(a x′ + b y′) = a Φ(x′) + b Φ(y′) shows Φ⁻¹ preserves linear combinations. No orthogonality is needed, and any finite-dimensional spaces of equal dimension are isomorphic."
+  - q: "The affine map f(x) = A₁x + b₁ is followed by g(x) = A₂x + b₂. What is g(f(x))?"
+    choices: ["(A₂A₁)x + (A₂b₁ + b₂)", "(A₁A₂)x + (b₁ + b₂)", "(A₂A₁)x + (b₁ + b₂)", "(A₁ + A₂)x + (b₁ + b₂)"]
+    answer: 0
+    why: "Substitute: A₂(A₁x + b₁) + b₂. The translation b₁ is transformed by A₂ before b₂ is added. Adding the b's directly forgets that."
+  - q: "Why do two dense layers with no activation function between them equal one dense layer?"
+    choices: ["Affine maps compose into one affine map (W₂W₁)x + (W₂b₁ + b₂)", "Because weights are always orthogonal", "Because the bias terms cancel", "Because the product of two matrices is always the identity"]
+    answer: 0
+    why: "The composition of affine maps is affine, so the stack has the expressive power of a single layer. Biases do not cancel; they combine as W₂b₁ + b₂."
+cards:
+  - front: "Isomorphism, endomorphism, automorphism"
+    back: "Linear bijection; linear map V → V; bijective linear map V → V."
+  - front: "dim V = dim W (finite-dimensional)"
+    back: "V and W are isomorphic exactly when their dimensions are equal."
+  - front: "Transformation matrix of Φ in bases (B, C)"
+    back: "Column j holds the C-coordinates of Φ(b_j)."
+  - front: "Basis-change theorem"
+    back: "Ã = T⁻¹ A S, where S converts new domain coordinates to old and T new codomain coordinates to old."
+  - front: "Similar matrices"
+    back: "Ã = S⁻¹ A S: the same endomorphism in two bases. They share det, trace, characteristic polynomial, eigenvalues and rank."
+  - front: "Composition of affine maps"
+    back: "(A₂, b₂) after (A₁, b₁) is x ↦ (A₂A₁)x + (A₂b₁ + b₂)."

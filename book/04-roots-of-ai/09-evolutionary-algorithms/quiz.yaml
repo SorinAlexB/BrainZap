@@ -1,0 +1,55 @@
+# Self-check for chapter 4.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can an evolutionary algorithm optimise a function that gradient descent cannot?"
+    choices: ["It ignores the objective function entirely", "It uses a faster optimiser internally", "It needs only function values, never derivatives", "It is guaranteed to find the global optimum"]
+    answer: 2
+    why: "Selection uses function values only, so non-differentiable, discrete, noisy or simulator-based objectives are fine. It gives no guarantee of the global optimum."
+  - q: "In a tournament of size k = 3 over 10 distinct individuals (drawn with replacement), what is the probability that the best individual wins?"
+    choices: ["0.271", "0.3", "0.729", "0.1"]
+    answer: 0
+    why: "The best wins whenever it appears at least once among the three draws: 1 - (9/10)^3 = 0.271. 0.3 is k/N, 0.729 is 0.9^3 (the best never appearing), and a uniform pick would give 0.1."
+  - q: "What does elitism guarantee in a generational GA?"
+    choices: ["The population converges to the optimum", "Every parent survives to the next generation", "Mutation is switched off for the best", "The best fitness found so far never gets worse"]
+    answer: 3
+    why: "Copying the best individual unchanged into the next generation means the best fitness cannot fall. It does not guarantee convergence to the optimum."
+  - q: "A (1+1)-ES on a smooth function has a success rate of 5%. What does the 1/5 rule do?"
+    choices: ["Doubles the population size", "Decreases sigma, since steps are too large", "Increases sigma, to explore more widely", "Leaves sigma unchanged for ten steps"]
+    answer: 1
+    why: "A success rate far below 1/5 means most steps overshoot into worse points, so sigma shrinks until about one in five steps improves."
+  - q: "For the smoothed objective J(theta) = E[f(theta + sigma*eps)] with eps ~ N(0, I), the gradient is..."
+    choices: ["E[eps * f(theta)] / sigma", "E[f(theta + sigma*eps) * eps] / sigma", "E[f(theta + sigma*eps)] / sigma", "f(theta) * sigma * E[eps]"]
+    answer: 1
+    why: "Differentiating the Gaussian density under the integral brings down a factor eps/sigma, so the gradient is E[f * eps] / sigma. Antithetic pairs subtract f(theta - sigma*eps) to reduce variance."
+  - q: "On the 5-D Rastrigin function, a (1+1)-ES started at a random point usually ends at f = 30 to 60 rather than 0. Why?"
+    choices: ["It settles in the local minimum nearest its start", "The 1/5 rule is the wrong step-size rule", "It needs a smaller step size from the start", "The function is not differentiable"]
+    answer: 0
+    why: "Rastrigin has a lattice of local minima. A single parent with small steps converges to the one near its start; a population spread over the domain, as in differential evolution, can find the global one."
+  - q: "When is ES-style gradient estimation a poor choice for training a model?"
+    choices: ["When many machines can evaluate perturbations in parallel", "When the reward arrives only at the end of an episode", "When exact gradients are cheap, as with backpropagation", "When the loss cannot be differentiated at all"]
+    answer: 2
+    why: "Backpropagation gives the exact gradient for the cost of about one extra pass, whereas ES needs many evaluations per step. In the chapter's example ES used 12,301 evaluations against 300 gradient evaluations for the same loss."
+  - q: "Nearest-neighbour is run 100 times on a 9-city TSP, each time from a random start city, and the shortest tour is kept. Why does going from 20 to 100 restarts help so little?"
+    choices: ["Random starts are not allowed to repeat", "The heuristic is deterministic given its start city, so there are at most 9 different tours however many restarts are run", "Shorter tours cannot be found by repetition", "The distance matrix changes between restarts"]
+    answer: 1
+    why: "Restarts only help while each run can end somewhere new. 2-opt on each candidate changes the tours that restarts produce, which is why polished restarts keep improving. Step 7."
+cards:
+  - front: "Core loop of an evolutionary algorithm"
+    back: "Evaluate fitness, select the better candidates, vary them by crossover and mutation, repeat."
+  - front: "Tournament selection of size k: probability that rank r (1 = best) wins"
+    back: "((N - r + 1)/N)^k - ((N - r)/N)^k, with the k contenders drawn with replacement."
+  - front: "Schema theorem (Holland)"
+    back: "Short, low-order, above-average schemata get exponentially more members: E[m(H,t+1)] >= m(H,t) f(H)/f_bar (1 - p_c delta/(n-1) - o p_m)."
+  - front: "(mu + lambda) vs (mu, lambda) evolution strategy"
+    back: "Plus: the best mu of parents and children survive. Comma: only the best mu children survive."
+  - front: "1/5 success rule"
+    back: "Adapt the step size so that about one in five mutations improves the parent: grow sigma if more, shrink if fewer."
+  - front: "ES gradient estimate"
+    back: "grad J = E[f(theta + sigma eps) eps] / sigma for J = E[f(theta + sigma eps)]; antithetic pairs use f(theta + sigma eps) - f(theta - sigma eps)."
+  - front: "Differential evolution mutant (rand/1)"
+    back: "v = x_a + F (x_b - x_c) from three distinct random members; crossover with the target at rate CR."
+  - front: "No free lunch (Wolpert & Macready 1997)"
+    back: "Averaged over all possible objective functions, no optimisation algorithm outperforms any other."
+  - front: "2-opt move"
+    back: "Replace edges (a,b) and (c,d) of a tour by (a,c) and (b,d), which reverses the stretch between them, if that shortens the tour; repeat until no move helps."
+  - front: "Optimality gap"
+    back: "(length of the found solution - optimum) / optimum, measurable when the optimum is known (for small TSPs, by brute force over (n-1)! tours)."

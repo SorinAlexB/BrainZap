@@ -1,0 +1,97 @@
+# Self-check for chapter 12.19. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Model A has perplexity 40 per token with a tokenizer that makes 250 tokens from a text; model B has perplexity 20 with a tokenizer that makes 400 tokens from the same text, a 1,000-byte text in both cases. Which is better?"
+    choices: ["B, because it uses more tokens and so sees more context", "B, because 20 < 40", "They are equal", "A, by total NLL on the same text"]
+    answer: 3
+    why: "Total NLL is 250 ln 40 = 922 nats for A versus 400 ln 20 = 1198 nats for B on the same text. Per-token perplexity depends on how many tokens the text is cut into. Compare total NLL on the same text, for instance as bits per byte: A is about 1.33, B about 1.73."
+  - q: "n = 10 programs were sampled, c = 4 pass. What is the unbiased estimate of pass@1?"
+    choices: ["0.4", "0.6", "0.04", "1.0"]
+    answer: 0
+    why: "For k = 1, 1 - C(n-c,1)/C(n,1) = 1 - (n-c)/n = c/n. pass@1 is simply the fraction correct."
+  - q: "Why is the plug-in estimator 1 - (1 - c/n)^k of pass@k biased low?"
+    choices: ["Jensen's inequality on a convex function", "Because it ignores that samples are drawn without replacement", "Because c is a biased count of passes", "It is unbiased; only its variance is high"]
+    answer: 0
+    why: "(1 - x)^k is convex in x, so E[(1 - c/n)^k] >= (1 - p)^k by Jensen's inequality for the convex function (1 - x)^k, so 1 minus it is at most 1 - (1 - p)^k on average. The unbiased formula uses C(n-c,k)/C(n,k) instead."
+  - q: "A judge picks the first-shown answer 65% of the time when both answers are identical. What does judging every pair in both orders (and scoring split verdicts as ties) fix?"
+    choices: ["Verbosity bias", "Position bias", "Self-preference bias", "All three"]
+    answer: 1
+    why: "Swapping the slots cancels a bias that depends on the slot. Length and self-preference follow the answer, so they survive swapping."
+  - q: "A judge and a human agree on 90% of 100 items, but both say 'good' for about 90% of items. Why is Cohen's kappa low?"
+    choices: ["Kappa ignores the 'bad' class entirely", "Most of the agreement is expected by chance", "Kappa penalises raters with long item lists", "Kappa measures accuracy against the truth"]
+    answer: 1
+    why: "Chance alone would give about 87% agreement, so only the small remainder is real. kappa = (p_o - p_e) / (1 - p_e). With both raters mostly saying 'good', p_e is high (here about 0.87), so 0.90 raw agreement gives kappa of only about 0.24."
+  - q: "You detect contamination by flagging test items whose word 5-grams appear in the training data, and 85% of clean templated items are flagged. What happened?"
+    choices: ["The model memorised the test set", "n is too small, so use a longer n", "The training set is too small to judge", "The templates must be removed from the test set"]
+    answer: 1
+    why: "Shared template phrasing creates false alarms, so use a longer n such as 13. Short n-grams match ordinary shared phrases. A longer n reduces false alarms but misses lightly reworded copies, so overlap detection is never a guarantee."
+  - q: "Two models solve 82 and 87 of 164 benchmark problems. What can you conclude?"
+    choices: ["The second is better, since 87 > 82 on the same 164 items", "Both are exactly equally good", "The gap is within noise", "The first is better, since fewer problems means fewer errors"]
+    answer: 2
+    why: "The 95% intervals overlap widely (about 0.42 to 0.58 and 0.45 to 0.61). With 164 items the Wilson interval is about 15 points wide. A paired comparison on the same items is more sensitive, but 5 problems is still a small difference."
+  - q: "A candidate summary is a correct paraphrase of the reference but shares few exact words. Which pair of metrics is most likely to disagree about it?"
+    choices: ["ROUGE-1 and ROUGE-2, which both count words", "BLEU and ROUGE, which both count n-grams", "BERTScore (high) and BLEU (low)", "BLEU and exact match, which both reward copying"]
+    answer: 2
+    why: "BLEU counts exact n-gram matches, so a paraphrase with different words scores low. BERTScore compares contextual embeddings, which place synonyms close, so it scores high. The word-count metrics tend to agree with each other."
+  - q: "In log-likelihood multiple-choice scoring, why can the sum of log-probabilities favour a short wrong answer over a longer correct one?"
+    choices: ["Short answers are always more likely to be correct", "Each extra token multiplies the probability by a number below 1, so the sum falls with length", "The model is trained to prefer short text", "Log-probabilities are positive for short text"]
+    answer: 1
+    why: "Every token adds a negative log-probability to the sum, so a longer choice starts at a disadvantage. Dividing by length (acc_norm) removes it, at the cost of favouring choices made of very predictable tokens."
+  - q: "Why did the Chatbot Arena move from online Elo to a Bradley-Terry fit on all votes?"
+    choices: ["Elo cannot represent more than two models", "Bradley-Terry needs fewer votes than any other method", "Online Elo depends on the order of the votes and on its step size, while the maximum likelihood does not and supports confidence intervals", "Human voters follow Elo's formula exactly"]
+    answer: 2
+    why: "Elo updates after each vote with step K, so the final ratings depend on arrival order and keep fluctuating. A maximum-likelihood fit on all votes is order-free and can be bootstrapped for intervals."
+  - q: "Model A has the highest mean score over four benchmarks and model B the best mean rank. What does this tell you?"
+    choices: ["One of the two aggregations was computed incorrectly", "The benchmarks are contaminated", "Model A must be better in every benchmark", "The aggregations answer different questions: one outlier benchmark can lift a mean without changing the ranks"]
+    answer: 3
+    why: "A mean is sensitive to the size of a score gap on one benchmark, while a mean rank only counts who is ahead. Both can be correct and disagree, so a leaderboard has to state how it aggregates."
+  - q: "After instruction tuning, a model's perplexity on a held-out raw-text corpus is higher than the base model's. What does that show?"
+    choices: ["The tuned model is worse as an assistant", "The tuning data was contaminated", "Post-training moved the model away from raw-text prediction, which is not its goal", "The tokenizer changed"]
+    answer: 2
+    why: "Perplexity measures fit to raw text. Post-training trades some of that for following instructions, so a rise is expected and says little about assistant quality, which has to be measured with task metrics, judges or people."
+  - q: "Three models beat each other in a cycle, 80% each. What does a Bradley-Terry fit give them?"
+    choices: ["Scores that put the strongest cycle edge first", "Nearly equal scores, predicting about 50% for each pair", "One score per pair, so the cycle is kept", "An error, since the likelihood has no maximum"]
+    answer: 1
+    why: "One number per model cannot encode a cycle. The best fit makes the scores nearly equal, so every pairwise prediction is close to a coin flip although each observed win rate is about 0.8."
+  - q: "A model wins 76% of comparisons against a weak baseline. Which claim does that support?"
+    choices: ["It meets the quality bar for launch", "It is better than the baseline, and nothing about the absolute bar", "It beats every stronger model too", "Its answers are correct 76% of the time"]
+    answer: 1
+    why: "A win rate is relative to the opponent. The simulation has a model that wins 76% of the time while only 16% of its answers meet the bar."
+cards:
+  - front: "Perplexity"
+    back: "exp of the mean negative log-likelihood (nats) per token. A uniform model over V tokens has perplexity V."
+  - front: "Why per-token perplexity is not comparable across tokenizers"
+    back: "The same total NLL is spread over a different number of tokens. Use bits per character or per byte."
+  - front: "Token F1"
+    back: "Harmonic mean of precision and recall of the bags of tokens of prediction and gold, after normalisation."
+  - front: "Normalisation before exact match"
+    back: "Lowercase, remove punctuation, remove the articles a/an/the, collapse whitespace."
+  - front: "Unbiased pass@k"
+    back: "1 - C(n-c, k) / C(n, k), from n >= k samples of which c are correct (Chen et al. 2021)."
+  - front: "Why the plug-in pass@k estimate is biased"
+    back: "1 - (1 - c/n)^k: (1 - x)^k is convex, so by Jensen it underestimates pass@k on average."
+  - front: "Three LLM-judge biases (Zheng et al. 2023)"
+    back: "Position bias, verbosity bias, self-enhancement (self-preference) bias."
+  - front: "Which judge bias does judging both orders remove?"
+    back: "Position bias only. Length and self-preference follow the answer, not the slot."
+  - front: "Cohen's kappa"
+    back: "(p_o - p_e) / (1 - p_e): agreement beyond what chance gives given each rater's label frequencies."
+  - front: "N-gram contamination check trade-off"
+    back: "Small n: false alarms on shared phrasing. Large n: misses paraphrases and light edits. GPT-3 used 13-grams."
+  - front: "BLEU"
+    back: "Brevity penalty times the geometric mean of clipped n-gram precisions (n = 1 to 4); precision-oriented, needs references, zero if one order has no match unless smoothed."
+  - front: "ROUGE-L"
+    back: "F score of the longest common subsequence between candidate and reference, which tolerates inserted words."
+  - front: "BERTScore"
+    back: "Greedy cosine matching of contextual token embeddings between candidate and reference; precision, recall and F1."
+  - front: "acc versus acc_norm"
+    back: "acc picks the choice with the highest total log-probability; acc_norm divides by the choice length (characters or bytes) to remove the bias toward short choices."
+  - front: "Bradley-Terry versus online Elo"
+    back: "Both rate models from pairwise votes; Bradley-Terry is a maximum-likelihood fit on all votes (order-free, supports bootstrap intervals), Elo updates one vote at a time with step size K."
+  - front: "What per-document perplexity can flag"
+    back: "Very low perplexity: likely memorised or duplicated documents. Very high: gibberish or unlike the training data. Needs the model's probabilities."
+  - front: "Normalised edit similarity"
+    back: "1 - edit distance / length of the longer string. A fuzzy-match metric: forgives typos, but accepts wrong answers that look alike (7,000 vs 70,000)."
+  - front: "Limits of comparative evaluation"
+    back: "n(n-1)/2 pairs to compare all; one score per model cannot represent intransitive cycles; a win rate says nothing about an absolute quality bar."
+  - front: "Benchmark saturation"
+    back: "When top models score near the ceiling, differences shrink below the noise and the benchmark stops separating them; contamination shortens its life further."

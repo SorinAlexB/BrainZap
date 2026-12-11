@@ -1,0 +1,61 @@
+# Self-check for chapter 2.15. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Gradient descent on f(x) = 2x² (so f'' = 4). Which learning rate makes the iterates oscillate in sign but still converge?"
+    choices: ["0.1", "0.25", "0.4", "0.6"]
+    answer: 2
+    why: "The error factor is 1 - 4 η. η = 0.4 gives -0.6: sign flips, shrinking. 0.1 gives 0.6 (no oscillation), 0.25 gives 0 (one step), 0.6 gives -1.4 (diverges)."
+  - q: "A quadratic loss has Hessian eigenvalues 0.5 and 50. What is the largest learning rate for which gradient descent converges?"
+    choices: ["0.04", "4", "2/50.5", "1/0.5"]
+    answer: 0
+    why: "The steepest direction sets the limit: η < 2/L = 2/50 = 0.04. 2/(μ + L) = 2/50.5 is the best fixed rate, slightly below the limit."
+  - q: "Training loss goes to inf in the first ten steps. What is the most likely cause?"
+    choices: ["The learning rate is too small", "The model has too few parameters", "The learning rate exceeds about 2/L for the steepest direction", "Momentum is zero"]
+    answer: 2
+    why: "Above 2/L the error along the top eigenvector is multiplied by |1 - η L| > 1 every step, an exponential blow-up."
+  - q: "One feature is in dollars (values around 10⁵), another in fractions (around 0.1). Gradient descent on linear regression is very slow. Why?"
+    choices: ["Gradient descent cannot handle large numbers", "The Hessian (2/n) XᵀX is badly conditioned, so the safe step is tiny for the flat direction", "The loss is not convex", "The gradient is zero"]
+    answer: 1
+    why: "The scale mismatch makes κ enormous. The large-scale direction forces a tiny η, and the other direction then barely moves. Standardizing features fixes it."
+  - q: "What does the condition number κ = L/μ tell you about gradient descent at its best fixed learning rate?"
+    choices: ["Nothing", "It converges in κ steps exactly", "It diverges if κ > 10", "The error shrinks by (κ - 1)/(κ + 1) per step, so steps grow roughly in proportion to κ"]
+    answer: 3
+    why: "For large κ the factor is about 1 - 2/κ, so reducing the error by a fixed amount takes about (κ/2) ln(1/tolerance) steps."
+  - q: "Why does heavy-ball momentum help in a long narrow valley?"
+    choices: ["Consistent gradients along the valley floor accumulate in the velocity while gradients that flip across the valley cancel", "It computes second derivatives", "It uses a larger learning rate automatically", "It restarts from random points"]
+    answer: 0
+    why: "The velocity is a decaying sum of past gradients: aligned components add up (up to 1/(1 - β) times), alternating ones cancel."
+  - q: "torch.optim.SGD with momentum uses b ← β b + g, x ← x − lr b. Compared with this chapter's v ← β v − lr g, x ← x + v, the iterates are:"
+    choices: ["Different, PyTorch's converges faster", "Identical only when β = 0", "Different, ours diverges", "Identical, the buffer b and our velocity v differ only by the factor −lr"]
+    answer: 3
+    why: "Multiply PyTorch's buffer by −lr and you get our velocity exactly, for any constant lr and β."
+  - q: "In the bold-driver rule, what happens to the learning rate after a trial step that raised the loss?"
+    choices: ["The step is kept and the rate doubles", "The step is rejected and the rate is reduced", "The step is kept and the rate is reduced", "The run stops"]
+    answer: 1
+    why: "A step is accepted only if the loss did not rise. A rejected step is undone and the rate is cut (for example halved) before retrying, which also keeps the accepted losses monotone."
+  - q: "What does a diagonal (Jacobi) preconditioner P = diag(A) do in gradient descent on ½xᵀAx − bᵀx?"
+    choices: ["Changes the minimizer to a different point", "Replaces the gradient step by x − ηP⁻¹(Ax − b), so convergence depends on the eigenvalues of P⁻¹A", "Makes the step size irrelevant", "Computes the Hessian inverse exactly"]
+    answer: 1
+    why: "The fixed point stays at A x = b, but the effective Hessian becomes P⁻¹A, whose condition number is often far smaller. A full inverse (P = A) would be Newton's method; the diagonal is the cheap approximation."
+  - q: "Which statement connects feature standardization to preconditioning?"
+    choices: ["They are unrelated", "Scaling each column of X to unit length gives the same condition number as diagonally preconditioning XᵀX", "Standardization changes the minimizer of least squares", "Preconditioning requires the features to be uncorrelated"]
+    answer: 1
+    why: "Dividing coordinates by √diag(XᵀX) is exactly the Jacobi preconditioner for the Hessian XᵀX, while standardizing the data does the same rescaling before training. Neither requires uncorrelated features."
+cards:
+  - front: "Gradient descent update"
+    back: "xₖ₊₁ = xₖ - η grad f(xₖ)"
+  - front: "Error recursion of GD on 0.5 xᵀA x − bᵀx"
+    back: "eₖ₊₁ = (I - η A) eₖ; along eigenvector i the factor is 1 - η λᵢ."
+  - front: "Convergence condition for GD on a quadratic with largest eigenvalue L"
+    back: "0 < η < 2/L"
+  - front: "Best fixed learning rate and its rate"
+    back: "η = 2/(μ + L); error factor (κ - 1)/(κ + 1) per step, κ = L/μ."
+  - front: "Heavy-ball momentum"
+    back: "v ← β v - η grad f(x); x ← x + v."
+  - front: "Tuned heavy-ball rate on a quadratic"
+    back: "About (√(κ) - 1)/(√(κ) + 1) per step, versus (κ - 1)/(κ + 1) for GD."
+  - front: "Why standardize features before gradient descent"
+    back: "It makes the Hessian XᵀX better conditioned (smaller κ), so GD needs far fewer steps."
+  - front: "Bold driver step-size rule"
+    back: "After an accepted step (loss did not rise) multiply η by about 1.1; after a rejected step undo it and halve η. Accepted losses never increase."
+  - front: "Preconditioned gradient descent"
+    back: "x ← x − ηP⁻¹∇f(x). On a quadratic the speed is set by κ(P⁻¹A); P = diag(A) is the Jacobi choice and P = A is Newton's method."

@@ -1,0 +1,61 @@
+# Placement check for Part 15. Take it before reading the part. `answer` is the 0-based index.
+# 11 or more right (of 14): read 15.14 to 15.16 anyway, then take checkpoint.yaml. Fewer: read the part.
+# Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 8
+# and treat 7 or more right as a pass.
+quiz:
+  - q: "A store keeps n = 3 copies of each item. Which write quorum w and read quorum r guarantee that a read sees the latest acknowledged write?"
+    choices: ["w = 1, r = 2", "w = 2, r = 1", "w = 2, r = 2", "w = 1, r = 1"]
+    answer: 2
+    why: "The read set and the write set must overlap in at least one copy, which holds when w + r > n: 2 + 2 = 4 > 3, while 1 + 2 = 3 can miss. Chapter 15.5."
+  - q: "A table is range-partitioned by timestamp, and nearly all writes are for the current hour. What is the main problem?"
+    choices: ["Range scans become impossible", "All writes hit one partition, a hot spot", "Keys can no longer be sorted", "Each partition needs more replicas"]
+    answer: 1
+    why: "Sequential keys put every new write into the newest range, so one node does the work while the others idle. Hashing the key or prefixing it with another field spreads the load, at the cost of range scans. Chapter 15.6."
+  - q: "(Deep track) Two doctors on call each check that two doctors are on call, then each takes themselves off call in a separate row. Both transactions commit under snapshot isolation. Which anomaly is this?"
+    choices: ["Write skew", "Dirty read", "Lost update", "Dirty write"]
+    answer: 0
+    why: "Each transaction read data the other changed and wrote a different row, so first-committer-wins sees no conflict. Only serializable execution, or locking what the check read, prevents it. Chapter 15.7."
+  - q: "(Deep track) What separates linearizability from serializability?"
+    choices: ["They are the same guarantee under two names", "Linearizability needs a lock service, serializability a global clock", "Linearizability orders whole transactions, serializability single objects", "Linearizability is a recency guarantee for one object, serializability orders transactions"]
+    answer: 3
+    why: "Linearizability makes a single register behave as if there were one copy and a completed write is visible to everyone after it. Serializability says transactions behave as if run in some serial order, with no promise about real time. Chapter 15.8."
+  - q: "(Deep track) What does \"exactly-once\" mean for a stream processor in practice?"
+    choices: ["Every message crosses the network exactly one time", "The effect of each event happens once, even if it is processed again", "The broker never stores a message twice", "All events are processed in one global order"]
+    answer: 1
+    why: "Events can be redelivered after a failure; the effect is made once by idempotent writes or by committing state and offset together. A side effect outside the system is repeated unless it is idempotent. Chapter 15.10."
+  - q: "A service handles 2,000 requests per second with a mean time in the system of 50 ms. About how many requests are in flight on average?"
+    choices: ["2,000", "40,000", "10", "100"]
+    answer: 3
+    why: "Little's law: L = lambda x W = 2,000 x 0.05 = 100, for any stable system whatever the arrival pattern. Chapter 15.11."
+  - q: "Which rate limiter stores a timestamp for every allowed request and so enforces \"at most L in any window of W seconds\" exactly?"
+    choices: ["Fixed window counter", "Token bucket", "Sliding window log", "Leaky bucket"]
+    answer: 2
+    why: "It counts the stored timestamps inside the last W seconds. A fixed window can let 2L through around a boundary, and a token bucket allows capacity plus refill over the window. Chapter 15.13."
+  - q: "A recommender is retrained every day on clicks for items it chose to show. Which problem grows over time?"
+    choices: ["Vanishing gradients", "Label leakage from the test set", "Overfitting to the validation set", "A degenerate feedback loop"]
+    answer: 3
+    why: "Its predictions decide what users see, what they see decides the feedback, and the feedback trains the next model, so items it never shows are never learned about. Exploration and logged propensities break the loop. Chapter 15.14."
+  - q: "Why must a hashed feature use a fixed hash function instead of Python's built-in hash() on strings?"
+    choices: ["The built-in string hash changes between processes", "The built-in string hash is too slow at scale", "The built-in string hash returns values that are too small", "The built-in string hash collides far more often"]
+    answer: 0
+    why: "String hashing is salted per process, so the same category would land in different buckets in training and in serving. Chapter 15.15."
+  - q: "After each tool result, the model decides which tool to call next or whether to answer. Which pattern is this?"
+    choices: ["Prompt chaining", "Routing", "ReAct", "Sectioning"]
+    answer: 2
+    why: "In ReAct the model chooses the next action after every observation. In a chain or a router, code fixes the path, and sectioning runs fixed subtasks in parallel. Chapter 15.16."
+  - q: "(Deep track) A lock holder checks that its lease is still valid and then writes, but a long garbage-collection pause lets the lease expire and another client take it first. What makes the late write safe to refuse?"
+    choices: ["A fencing token that the storage compares with the highest token it has seen", "Checking the lease again just before the write", "A clock synchronised to within a millisecond", "A longer lease"]
+    answer: 0
+    why: "A pause can fall between any check and the write, so only the resource can refuse the stale request, by rejecting a lower token than one it has accepted. Chapter 15.17."
+  - q: "A network must output the 90th percentile of delivery time, not its mean. Which training loss does that?"
+    choices: ["Mean squared error on the delivery time", "Pinball (quantile) loss at level 0.9", "Mean absolute error on the delivery time", "Cross-entropy over two delivery classes"]
+    answer: 1
+    why: "Pinball loss weights under-prediction by 0.9 and over-prediction by 0.1, so its minimiser is the 0.9 quantile. Squared error gives the mean and absolute error the median. Chapter 15.20."
+  - q: "(Deep track) A running variance is kept as the sum of squares minus the square of the sum, divided by n. Why can this go wrong for values near a large constant?"
+    choices: ["It needs a second pass over all of the stored data", "It only works when every single value is an integer", "It cannot be updated when one new value arrives later", "Subtracting two nearly equal large numbers loses precision"]
+    answer: 3
+    why: "The cancellation destroys the significant digits, and the result can even be negative. Welford's update keeps the mean and the sum of squared deviations instead, and two such summaries can be merged. Chapter 15.21."
+  - q: "(Deep track) A new model version changes the format of its output. Which release is safest for existing clients?"
+    choices: ["Replace the model behind the old endpoint", "Ask every client to update on the release day", "Serve it on a new endpoint and keep the old one", "Return both formats mixed in one response"]
+    answer: 2
+    why: "A change that breaks the contract needs a new version number or endpoint so that old clients keep working while new ones migrate. Chapter 15.22."

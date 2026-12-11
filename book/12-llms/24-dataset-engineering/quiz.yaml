@@ -1,0 +1,55 @@
+# Self-check for chapter 12.24. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Two documents have shingle sets with Jaccard similarity 0.6. What is the probability that a single random hash function gives them the same minimum?"
+    choices: ["0.36", "0.4", "0.6", "0.8"]
+    answer: 2
+    why: "The smallest hash over the union is equally likely to fall on any element of the union, and the two minima coincide exactly when it falls in the intersection. That probability is the Jaccard similarity, so the share of agreeing signature positions estimates it."
+  - q: "An LSH index uses 16 bands of 8 rows. What happens if you move to 32 bands of 4 rows, keeping the signature length?"
+    choices: ["The threshold rises, so fewer pairs become candidates", "The threshold falls, so more pairs become candidates, including less similar ones", "Nothing changes, since the signature is the same", "Only exact duplicates are found"]
+    answer: 1
+    why: "The threshold is about (1/b)^(1/r): 0.71 for 16 x 8 and 0.42 for 32 x 4. Fewer rows per band means a band matches more easily, so lower-similarity pairs are caught, at the cost of more false candidates to verify."
+  - q: "You deduplicate your fine-tuning data by exact string match and the benchmark score still seems inflated. What is the most likely cause?"
+    choices: ["Near-copies of test items, with small edits, survive exact matching", "Exact match removes too much data", "The tokenizer is case-sensitive", "The model is too small"]
+    answer: 0
+    why: "Near-duplicates with changed whitespace, punctuation or a few words are much more common than exact copies. Shingles with MinHash and LSH find them, and the check must include the train and test split against each other."
+  - q: "Self-Instruct rejects a new instruction whose ROUGE-L similarity to the pool is above a threshold. What does this protect against?"
+    choices: ["Instructions that are too short to be answered", "Instructions that contain personal data", "Teacher answers that are wrong", "A pool that fills with near-copies of its seeds, which adds data but no variety"]
+    answer: 3
+    why: "A teacher often rewords what it was shown. Without the filter our pool grew to 204 members with a diversity of 0.05; with it, 34 members and 0.37. Wrong answers are a separate problem handled by verification."
+  - q: "You fit a Gaussian to 10 samples, sample 10 from the fit, refit, and repeat for ten generations without any new real data. What do you see?"
+    choices: ["The spread tends to shrink, and the tails vanish first", "The mean drifts but the spread stays about the same", "The fit converges to the true distribution", "The spread grows because of sampling noise"]
+    answer: 0
+    why: "The maximum-likelihood variance is biased low by (n-1)/n each generation and rare values are rarely resampled, so the errors compound: the mean fitted std fell from 0.93 to 0.41. Mixing in fresh real data every generation stops the decline."
+  - q: "A fine-tuned model trained mostly on a stronger model's answers sounds fluent and confident but fails fact checks. Which term describes the risk?"
+    choices: ["Data contamination", "Overfitting to the validation set", "Superficial imitation: it learned the style, not the knowledge", "Prompt injection"]
+    answer: 2
+    why: "Fine-tuning on another model's outputs teaches format and tone easily, while the facts a model knows come from pretraining. Evaluate on tasks and facts, not on how the answer reads."
+  - q: "A learning curve fitted as a power law on 25, 50 and 100 examples predicts a loss of 1.6 at 400 examples, and the real value is 0.47. What is the lesson?"
+    choices: ["Power laws never apply to fine-tuning", "The model should have been trained for fewer steps", "The test set was too small", "The curve changes shape once the format is learned, so extrapolate only from sizes near the one you care about"]
+    answer: 3
+    why: "Early on the model is learning the format and may even overfit, so the curve is flatter than it later becomes. A fit is a diagnostic: add one more measured point before committing a large annotation budget."
+  - q: "Three annotators with accuracy 0.95, 0.6 and 0.6 label binary items independently, and you take the majority. How does the result compare with the best annotator alone?"
+    choices: ["It is better, because three opinions always beat one", "It is about the same", "It is worse, because the two weaker annotators outvote the strong one too often", "It cannot be computed without kappa"]
+    answer: 2
+    why: "Enumerating the eight outcomes gives a majority accuracy of 0.816 against 0.95. A majority helps when the annotators are comparably good and above 0.5. Kappa measures their agreement; it is not needed for this calculation."
+cards:
+  - front: "Data-centric view"
+    back: "Hold the model and training code fixed and improve the data. Cheap to start, and often more effective than another model."
+  - front: "Qualities of good fine-tuning data"
+    back: "Relevant, aligned with the desired behaviour, consistent, well formatted, unique, compliant (licensed, no personal data)."
+  - front: "MinHash"
+    back: "For a random hash, P(two sets have the same minimum) = Jaccard. A signature of n minima estimates it with std sqrt(J(1-J)/n)."
+  - front: "LSH banding"
+    back: "n = b x r signature values. A pair is a candidate with probability 1 - (1 - s^r)^b; threshold about (1/b)^(1/r)."
+  - front: "Three kinds of duplication"
+    back: "Whole-document (exact hash), cross-document near-duplicates (MinHash), intra-document repeats (repeated n-grams)."
+  - front: "Self-Instruct"
+    back: "A teacher proposes instructions from a few seeds; a similarity filter (ROUGE-L) rejects near-copies; then answers are generated and verified."
+  - front: "Instruction back-translation"
+    back: "Start from good outputs, generate candidate instructions, score them, and keep only the confident ones."
+  - front: "Model collapse"
+    back: "Refitting on a model's own samples loses rare events and shrinks the spread over generations. Fresh real data in every round prevents it."
+  - front: "Superficial imitation"
+    back: "A model trained on a stronger model's answers can copy the style without the knowledge. Evaluate on facts and tasks."
+  - front: "Logs as data"
+    back: "Thumbs-up becomes an SFT example; a user edit becomes an SFT example and a preference pair; thumbs-down without edit goes to review. Mask personal data first."

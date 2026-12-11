@@ -1,0 +1,94 @@
+# Self-check for chapter 12.18. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A KV cache is added to a decoder. Compared with recomputing the whole prefix at each step, what changes in the logits?"
+    choices: ["They differ because the softmax is computed over fewer keys", "Nothing, up to rounding", "They change only when the batch size is above 1", "They improve, because the cache removes noise"]
+    answer: 1
+    why: "The logits are mathematically identical and only the work per token drops. With a causal mask, the keys and values of earlier positions depend only on tokens up to them, so they never change when later tokens arrive. Storing them is exact; only floating-point rounding can differ."
+  - q: "During generation with a cache, the new token at step t is given position 0 instead of position t. What do you see?"
+    choices: ["An error, because shapes no longer match", "Shapes are fine but the logits drift from the uncached model", "Nothing: positions do not matter once keys are cached", "Only the first token is wrong"]
+    answer: 1
+    why: "The cache is not the problem; the position embedding (or rotary angle) of the new token is an input to q, k and v. A wrong position gives plausible shapes and wrong numbers, so compare cached and uncached logits in a test."
+  - q: "A model with 32 layers, 32 KV heads of width 128 and 16-bit numbers stores a KV cache. How many bytes per token?"
+    choices: ["32 · 32 · 128 · 2 = 262,144", "2 · 32 · 128 · 2 = 16,384", "2 · 32 · 32 · 128 · 2 = 524,288", "2 · 32 · 32 · 128 = 262,144"]
+    answer: 2
+    why: "524,288 bytes is 512 KiB. KV bytes per token = 2 (keys and values) · n_layers · n_kv · d_h · bytes per number. Dropping the factor 2 or the head count, or forgetting that 16-bit means 2 bytes, gives the wrong choices."
+  - q: "Symmetric absmax int8 quantization of a weight row uses s = max|w| / 127. One weight in the row is 100 times larger than the rest. What happens to the others?"
+    choices: ["Most of them round to a few codes near 0, so their relative error is large", "Nothing; the scale adapts to each weight", "They are rounded up and become larger", "The outlier is clipped and the rest are exact"]
+    answer: 0
+    why: "The scale is set by the largest magnitude, so the step size s is big compared with the small weights, which land on 0 or ±1. Per-channel or per-group scales confine an outlier's damage."
+  - q: "Why does weight-only quantization speed up decoding at batch size 1?"
+    choices: ["The int8 multiply-accumulate units are faster than the fp16 ones", "It reduces the number of layers that run", "It lets the KV cache be skipped", "Fewer bytes are read per token"]
+    answer: 3
+    why: "Decoding is memory-bound: each token reads all weights once, so fewer bytes per weight means less time. Time per token is at least model bytes divided by memory bandwidth. Halving the bytes nearly halves that bound, even though the weights are dequantized before the multiply."
+  - q: "In speculative decoding a draft token x is rejected. From which distribution is the replacement sampled?"
+    choices: ["The target p", "The draft q", "Uniform over the vocabulary", "The normalised residual max(0, p − q)"]
+    answer: 3
+    why: "The accepted draws contribute min(p, q); the residual supplies exactly the missing max(0, p − q), so the total is p. Resampling from p would over-weight tokens the draft already proposes."
+  - q: "What does speculative decoding do to the quality of the generated text relative to sampling from the target alone?"
+    choices: ["It lowers it slightly, in exchange for speed", "It raises it, because two models vote", "It leaves the output distribution exactly unchanged", "It changes it only for greedy decoding"]
+    answer: 2
+    why: "Every emitted token, accepted or resampled, is a draw from the target distribution p. It is a pure speed-up, and with greedy decoding the output is also identical."
+  - q: "Why does NF4 place its 16 levels at quantiles of a normal distribution instead of evenly spaced?"
+    choices: ["Normal weights are mostly small, so levels are denser near zero and each level is used about equally often", "It makes the arithmetic faster than integer math", "It guarantees no rounding error for weights near zero", "It removes the need for per-block scales"]
+    answer: 0
+    why: "Bell-shaped weights crowd around zero. Equal-probability levels spend more resolution where the weights are, so the expected squared error is lower than with uniform spacing. Scales are still needed to map each block into [-1, 1]."
+  - q: "NF4 with blocks of 64 and a float32 scale per block costs how many bits per weight, and how much does double quantization (8-bit scales, groups of 256 scales) save?"
+    choices: ["4.0, and nothing to save", "4.5, saving about 0.37 bits", "5.0, saving about 1 bit", "8.5, saving about 4 bits"]
+    answer: 1
+    why: "Four bits of code plus 32/64 = 0.5 bits of scale gives 4.5. Storing the scale in 8 bits costs 8/64 plus a small second-level cost, 4.127 in total."
+  - q: "A block of 64 weights contains one value ten times larger than the others. With absmax block scaling, what happens to the other 63?"
+    choices: ["They are stored exactly, since only the outlier is scaled", "They are clipped to the outlier's size", "They are squeezed into few levels near zero and lose resolution", "The block is skipped and kept in float32"]
+    answer: 2
+    why: "The scale is set by the largest magnitude, so the other values occupy only a small part of [-1, 1] and map to the few levels around zero. Smaller blocks confine this damage."
+
+  - q: "A file is described as 4-bit, in blocks of 32 weights with one fp16 scale per block. How many bits per weight does it really use?"
+    choices: ["4.0", "4.25", "4.5", "5.0"]
+    answer: 2
+    why: "Each block holds 32 codes of 4 bits (128 bits) and one 16-bit scale: 144 bits for 32 weights, which is 4.5 bits per weight. The scales are the overhead that nominal bit widths leave out."
+  - q: "You have memory for a 4-bit version of a big model or an 8-bit version of a model half its size. What does the chapter's experiment suggest?"
+    choices: ["Always take the smaller 8-bit model", "At 4 bits the big model is better; at 2 bits it collapses below the small one", "Both give identical loss when the bytes match", "Quantization never changes loss, so take the bigger model at any bit width"]
+    answer: 1
+    why: "The big model squeezed to 4 bits kept its loss close to the full-precision one and beat the byte-matched small model. At 2 bits its loss rose sharply and lost to the small one. The break-point depends on the model and method."
+  - q: "Prompt-lookup decoding drafts tokens by copying from the prompt. On which task does it help most?"
+    choices: ["Open-ended story writing from a one-line prompt", "Editing a long given passage with a few changes", "Answering a question from memory", "Translating into a language not in the prompt"]
+    answer: 1
+    why: "The draft is useful only when the output repeats long stretches of the context, as in editing. Its output equals greedy decoding in every case, but on tasks with nothing to copy it saves no passes."
+  - q: "In a Medusa-style candidate tree, which nodes may a given node attend to?"
+    choices: ["All nodes at the same depth", "Every node that comes earlier in the list", "Itself and its ancestors only", "Only its direct parent"]
+    answer: 2
+    why: "Each branch must see exactly the causal history that branch would have as a plain sequence, so a node sees itself and its ancestors. Seeing other branches would mix candidate futures that cannot all be true."
+  - q: "A server reserves the maximum sequence length for every request at admission. Which problem does a paged KV cache fix?"
+    choices: ["Attention becoming quadratic in length", "Wasted reserved memory, and free memory split into pieces too small to use", "Keys and values needing more bits than weights", "The model forgetting early tokens"]
+    answer: 1
+    why: "Blocks are allocated as the sequence grows and found through a block table, so almost nothing is reserved unused and any free block can serve any request. It does not change the attention computation."
+cards:
+  - front: "KV cache"
+    back: "Stored keys and values of all earlier positions, so each new token computes its own q, k, v once and attends over the cache. Logits are identical to full recomputation."
+  - front: "KV cache size formula"
+    back: "2 · n_layers · n_kv · d_h · T · B · bytes per number (the 2 is keys and values)."
+  - front: "MQA and GQA"
+    back: "Multi-query attention shares one key-value head across all query heads; grouped-query attention shares each among a group. Both shrink the KV cache."
+  - front: "Symmetric absmax quantization"
+    back: "s = max|w| / (2^(b−1) − 1), code = round(w / s), reconstruction code · s with error at most s / 2."
+  - front: "Why per-channel or per-group scales"
+    back: "One outlier sets the scale for the whole group and flattens its small weights to 0; smaller groups confine the damage."
+  - front: "Why decoding is memory-bound"
+    back: "Each generated token reads all weights once, so time per token is at least model bytes divided by memory bandwidth at batch size 1."
+  - front: "Speculative decoding acceptance rule"
+    back: "Accept draft x with probability min(1, p(x)/q(x)); on rejection sample from the residual max(0, p − q) normalised. Output follows p exactly."
+  - front: "Expected tokens per target pass"
+    back: "(1 − α^(γ+1)) / (1 − α) with acceptance rate α = Σ min(p, q) and γ drafted tokens."
+  - front: "GGUF"
+    back: "llama.cpp's single-file model format: quantized tensors plus metadata (hyper-parameters, tokenizer), so one file is enough to run the model."
+  - front: "Q4_K_M"
+    back: "A 4-bit K-quant mix: 256-weight superblocks with quantized block scales, with some sensitive tensors kept at a higher precision (_M = medium)."
+  - front: "Ternary weights (BitNet b1.58)"
+    back: "Each weight becomes -g, 0 or +g with g = mean|W|: log2(3) = 1.58 bits per weight. Trained with the rounding in the forward pass (straight-through gradient); rounding after training hurts."
+  - front: "Prompt-lookup drafting"
+    back: "Draft by copying the tokens that followed the last earlier occurrence of the current suffix in the context; verify in one target pass. Output equals greedy; helps when output copies the prompt."
+  - front: "Jacobi decoding"
+    back: "Guess k tokens, recompute all in parallel from prefix plus guesses, repeat to a fixed point. Entry i is right after i+1 passes, so at most k+1 passes; equals greedy."
+  - front: "Tree attention mask"
+    back: "In a tree of candidate continuations a node attends to itself and its ancestors; each branch is causal; position id = depth."
+  - front: "PagedAttention"
+    back: "KV cache cut into fixed blocks; a per-request block table maps positions to blocks, allocated as the sequence grows. Removes reserved waste and external fragmentation."

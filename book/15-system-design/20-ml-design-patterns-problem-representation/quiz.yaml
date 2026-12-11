@@ -1,0 +1,71 @@
+# Self-check for chapter 15.20. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A target is either about +10 or about -10 for the same input, with equal chance. A network trained with squared error predicts about 0. Why?"
+    choices: ["The network is too small to represent two values", "Squared error needs more epochs on bimodal data", "Squared error is minimised by the conditional mean, which lies between the modes", "The target must be standardised first"]
+    answer: 2
+    why: "The prediction that minimises expected squared error is E[y | x], the mean of the two modes. More capacity or more epochs only get closer to it. A softmax over bins puts mass on both modes instead."
+  - q: "You turn a regression target into K bins and read the probability-weighted mean of the bin centres. Beyond which point do narrower bins stop helping?"
+    choices: ["When the bin width is about the size of the noise in the target", "When K exceeds the number of features", "Never: narrower bins always lower the error", "When every bin holds exactly one training row"]
+    answer: 0
+    why: "Below the noise level there is nothing left to resolve, while each bin gets fewer rows. The error flattens at the noise floor; the extra outputs only cost data."
+  - q: "What does the pinball loss at tau = 0.9 reward?"
+    choices: ["A prediction that targets exceed 90% of the time", "A prediction equal to the mean of the targets", "A prediction with the smallest absolute error", "A prediction that targets exceed 10% of the time"]
+    answer: 3
+    why: "Its minimiser is the 0.9-quantile: 90% of targets lie below it and 10% above. Under-prediction is charged 0.9 per unit and over-prediction 0.1, so the optimum sits high."
+  - q: "A ranking model is trained on clicks and chooses sensational items that viewers abandon. What is the first thing to change?"
+    choices: ["The learning rate", "The label, toward the outcome you want, such as watch time", "The number of trees", "The threshold on the click probability"]
+    answer: 1
+    why: "The model optimises exactly what it is given. A proxy label that moves the real goal the wrong way cannot be fixed by tuning; the target must change."
+  - q: "Soft parameter sharing adds lambda times the squared difference of two networks' weights to the loss. What happens as lambda grows without bound?"
+    choices: ["The two networks become independent", "The training loss goes to zero", "The shared part of the model is frozen", "The two networks become the same function, and tasks that differ lose accuracy"]
+    answer: 3
+    why: "A huge penalty forces corresponding weights to be equal, so one function must serve both tasks. When they differ, the error rises; lambda is a hyperparameter between independent and fully shared."
+  - q: "In a multilabel tagger, the tag 'election' appears only on articles that also carry 'politics'. What does a fixed 0.5 threshold do to 'election', and what is better?"
+    choices: ["It over-predicts the tag; raise the threshold for all tags", "It misses many true cases of the rare tag; tune a threshold per tag on validation data", "Nothing: sigmoids are calibrated for every tag", "It makes the tag probabilities sum to 1"]
+    answer: 1
+    why: "A rare tag seldom reaches 0.5, so recall collapses. Per-tag thresholds fitted on validation data raise macro-F1. The probabilities do not sum to 1, since each tag has its own sigmoid."
+  - q: "A two-stage cascade routes orders to a regular or a gift model. How should the second-stage models be trained?"
+    choices: ["On the rows routed by cross-fitted predictions of the first stage, and judged end to end", "On the true segment labels only, since they are cleaner", "On all rows pooled, ignoring the segment", "On the training rows routed by the first stage's in-sample predictions"]
+    answer: 0
+    why: "At serving time the second stage meets the first stage's mistakes, so it should see them in training. In-sample predictions would be too good; cross-fitted ones have the same error rate as new data."
+  - q: "10% of rows are always A, 10% always B, and 80% get a fair coin flip. What is the best possible binary accuracy?"
+    choices: ["0.8", "0.9", "0.6", "1.0"]
+    answer: 2
+    why: "0.1 + 0.1 + 0.8 x 0.5 = 0.6. No model can beat a coin on the 80%. A neutral class for that group makes the labels learnable."
+  - q: "Raters split 50/50 on contested items; other items get unanimous votes that the model cannot predict. Why prefer a neutral class to weighting rows by agreement?"
+    choices: ["Weighting removes the contested rows from the data set", "Both kinds of item give an output near 0.5 under weighting; only a neutral class tells them apart", "A neutral class needs fewer labels", "Weighting is not supported for logistic regression"]
+    answer: 1
+    why: "A model trained with agreement weights outputs about 0.5 for both a contested item and an unpredictable one. With a neutral class the contested item gets high neutral probability while the unpredictable one gets a split between A and B."
+  - q: "A binary classifier's last-layer bias is set to ln(p / (1 - p)), with p the positive rate. What is its loss before any training step?"
+    choices: ["ln 2", "Zero", "p", "The entropy of the labels, -p ln p - (1-p) ln (1-p)"]
+    answer: 3
+    why: "The network then predicts the constant p, whose cross-entropy on labels with rate p is H(p). Starting at ln 2 wastes the first steps learning the base rate."
+  - q: "A hurdle model for zero-inflated rainfall has a lower mean absolute error than one squared-error regressor, but a higher RMSE. Why?"
+    choices: ["The hurdle model is trained on fewer rows", "The RMSE is computed incorrectly for zeros", "Routing to exactly 0 suits absolute error, while the single model aims at the conditional mean, which suits squared error", "A classifier always raises squared error"]
+    answer: 2
+    why: "The conditional mean minimises squared error; a hard 0-or-amount decision is closer to the median and wins on absolute error, but a wrongly routed day costs the full amount in squared error."
+cards:
+  - front: "Reframing pattern"
+    back: "Recast the output: regression as classification over bins (a softmax gives a histogram, and covers several modes) or a classification as a regression of a position."
+  - front: "Lower bound on the RMSE of a squared-error model"
+    back: "sqrt(E[Var(y | x)]): squared error learns the conditional mean and leaves the conditional variance."
+  - front: "Pinball loss for level tau"
+    back: "tau (y - q) if y >= q, else (1 - tau)(q - y). Minimised at the tau-quantile; at 0.5 it is half the absolute error."
+  - front: "Label bias"
+    back: "The training label is a proxy that can move the real goal the wrong way (clicks against watch time). Change the label to the outcome you want."
+  - front: "Soft parameter sharing"
+    back: "Two networks, one per task, tied by lambda times the squared difference of their weights. Lambda 0 is independent; very large lambda is one shared function."
+  - front: "Multilabel network"
+    back: "One logit per tag, BCEWithLogitsLoss, independent sigmoids (rows do not sum to 1). Tune a threshold per tag; report macro-F1."
+  - front: "Cascade training rule"
+    back: "Train later stages on the earlier stage's cross-fitted predictions and judge the pair end to end. If the condition is a known input, use one model with it as a feature."
+  - front: "Hurdle model"
+    back: "Classifier for zero / non-zero, then a regressor for the amount. E[y|x] = p(x) E[y | x, y > 0]; hard routing is best for absolute error, p times amount for squared error."
+  - front: "Neutral Class pattern"
+    back: "Add a third class for the arbitrary region or the contested items. It lifts the accuracy cap of a binary label and separates 'raters disagree' from 'unpredictable'."
+  - front: "Output-bias initialisation for imbalance"
+    back: "b0 = ln(p / (1 - p)), so the first prediction is the base rate and the starting loss is the label entropy H(p), not ln 2."
+  - front: "Balanced bagging"
+    back: "K models, each on all minority rows and a different majority slice of equal size; average the scores. Uses most of the majority data without an imbalanced fit."
+  - front: "Bayesian model averaging weights"
+    back: "p(M | D) proportional to p(D | M) p(M); with equal priors approximately exp(-BIC / 2), normalised."

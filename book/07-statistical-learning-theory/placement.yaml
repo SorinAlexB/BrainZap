@@ -1,0 +1,53 @@
+# Placement check for Part 7. Take it before reading the part. `answer` is the 0-based index.
+# Prerequisites (not tested here): Part 2 linear algebra and calculus, Part 3 probability, MLE, Bayes and KL, Part 6 bias and variance.
+# 10 or more right of 12 (and at least 3 of the 4 EM questions): skip 7.5, read only the Deep chapters whose questions you missed, then take checkpoint.yaml.
+# Fewer: read the part, Core chapter 7.5 first. The `why` of each question names the chapter that covers it.
+quiz:
+  - q: "Two components of a Gaussian mixture, with weights 0.25 and 0.75, have the same density at a point x. What is the responsibility of the first component at x?"
+    choices: ["0.5, since the densities are equal", "0.75, since the second weight is larger", "0.25, the weight of the first component", "1.0, since the first density is not smaller"]
+    answer: 2
+    why: "r_1 = pi_1 N_1(x) / (pi_1 N_1(x) + pi_2 N_2(x)); equal densities cancel, leaving pi_1 / (pi_1 + pi_2) = 0.25. Chapter 7.5 (EM and Gaussian mixture models)."
+  - q: "In the M-step, component 2 has responsibilities 0.5, 0.5 and 0 for the points 1, 2 and 6. What is its new mean?"
+    choices: ["1.5, the responsibility-weighted average", "3.0, the plain average of the three points", "0.5, the weighted sum divided by the point count", "2.0, the average of the two points it claims"]
+    answer: 0
+    why: "mu = sum_n r_n x_n / sum_n r_n = (0.5 * 1 + 0.5 * 2) / 1 = 1.5. Dividing by N would be wrong: the denominator is the effective count N_k. Chapter 7.5 (EM and Gaussian mixture models)."
+  - q: "What does EM guarantee for the log-likelihood of a Gaussian mixture from one iteration to the next?"
+    choices: ["It rises until it reaches the global maximum", "It rises in the E-step and falls slightly in the M-step", "It rises or stays equal in the E-step, and falls in the M-step", "It never decreases, but the limit may be a local optimum"]
+    answer: 3
+    why: "Each iteration maximizes a lower bound that touches the likelihood at the current parameters, so the likelihood never decreases; different starts can end at different local optima. Chapter 7.5 (EM and Gaussian mixture models)."
+  - q: "A fitted Gaussian mixture has one component with variance near 1e-10 centered exactly on one training point, and a huge log-likelihood. What is the likely cause?"
+    choices: ["The data were not standardized before fitting", "The likelihood is unbounded at degenerate spikes", "EM ran too many iterations and overfit the weights", "The E-step used the wrong prior weights for that component"]
+    answer: 1
+    why: "A component N(x | x_n, sigma^2) contributes -1/2 log sigma^2 to the log-likelihood, which grows without bound as sigma goes to 0. A variance floor (reg_covar) or a prior removes it. Chapter 7.5 (EM and Gaussian mixture models)."
+  - q: "A finite class has |H| = 1000 hypotheses and the target is in it. How many examples suffice for error at most 0.1 with probability at least 0.95?"
+    choices: ["10, one per decade of |H|", "100, from (ln|H| + ln(1/delta))/eps", "1,000, one per hypothesis", "2,120, from the agnostic bound"]
+    answer: 1
+    why: "(ln 1000 + ln 20)/0.1 = 99.03, so 100. The sample size grows with ln|H|, not |H|, and the agnostic bound 2 ln(2|H|/delta)/eps^2 = 2,120 is needed only when no hypothesis is perfect. Chapter 7.1 (PAC learning)."
+  - q: "What is the VC dimension of the class of intervals 1[a <= x <= b] on the real line?"
+    choices: ["1, the same as thresholds", "3, one point per interval end plus one", "2, since three points labelled 1, 0, 1 fail", "Infinite, since a and b are real numbers"]
+    answer: 2
+    why: "Any two points are shattered, but with three points the labelling 1, 0, 1 would need an interval that skips the middle one. Two real parameters do not mean infinite capacity. Chapter 7.2 (VC dimension and generalization)."
+  - q: "A custom similarity gives the Gram matrix [[1, 2], [2, 1]] on two points. Is it a valid kernel?"
+    choices: ["Yes, since it is symmetric and has positive entries", "Yes, since the diagonal entries equal 1", "No, since a kernel value cannot exceed 1", "No, since its eigenvalues are 3 and -1"]
+    answer: 3
+    why: "A kernel's Gram matrix is positive semi-definite, and this one has a negative eigenvalue. Symmetry and positive entries are not enough, and kernels such as the polynomial kernel can exceed 1. Chapter 7.3 (Kernels and RKHS)."
+  - q: "In the network A -> B <- C you observe B. What is true of A and C?"
+    choices: ["They are dependent in general, because observing a collider opens the path", "They stay independent, because they have no common parent", "They become independent, because B screens them off", "They remain as they were, because B is a child of both"]
+    answer: 0
+    why: "A and C are independent marginally, but conditioning on the collider B (or a descendant) makes them dependent: explaining away. Chains and forks behave the other way. Chapter 7.4 (Probabilistic graphical models)."
+  - q: "What is the cost of the forward algorithm for an HMM with K states and a sequence of length T?"
+    choices: ["O(K^T), one term per state path", "O(T K), one pass over states", "O(T K^2), a vector-matrix product per step", "O(T^2 K), one pass per earlier step"]
+    answer: 2
+    why: "Each step multiplies the previous alpha vector by the K x K transition matrix, so T K^2 in total, against K^T for summing over every path. Chapter 7.6 (Hidden Markov models)."
+  - q: "You add more training inputs near a test point x* to a GP with fixed hyperparameters. What happens to the posterior variance at x*?"
+    choices: ["It may rise if the new y values disagree with the old", "It does not rise, whatever the new y values are", "It stays fixed, since the prior variance is fixed", "It falls only if the new y values agree with the old"]
+    answer: 1
+    why: "The posterior covariance K** - K*^T (K + sn2 I)^-1 K* contains no y, and conditioning on more inputs cannot add variance. Chapter 7.7 (Gaussian processes)."
+  - q: "Random-walk Metropolis is at x = 1 with unnormalized target p~(1) = 0.2 and proposes x' = 2 with p~(2) = 0.1. What is the acceptance probability?"
+    choices: ["0.1, the target value at the proposal", "1.0, since the normalizer is unknown", "0.05, the product of the two values", "0.5, the ratio p~(x') / p~(x)"]
+    answer: 3
+    why: "The proposal is symmetric, so the acceptance probability is min(1, p~(x') / p~(x)) = 0.5; the unknown normalizing constant cancels in the ratio. Chapter 7.8 (Markov chain Monte Carlo)."
+  - q: "A variational fit has ELBO -105.2 and the true log evidence is log p(x) = -100.0. What is KL(q || p(z | x))?"
+    choices: ["5.2, the gap log p(x) - ELBO", "105.2, the absolute value of the ELBO", "0, since the ELBO is a lower bound", "-5.2, since the ELBO lies below log p(x)"]
+    answer: 0
+    why: "log p(x) = ELBO + KL(q || p(z | x)), so KL = -100.0 - (-105.2) = 5.2. KL is never negative, and it is zero only when q equals the posterior. Chapter 7.9 (Variational inference)."

@@ -1,0 +1,71 @@
+# Self-check for chapter 16.6. `answer` is the 0-based index of the right choice.
+# Facts are as of November 2026 (AI Act as amended by Regulation (EU) 2026/1744); dates may change again.
+quiz:
+  - q: "A US start-up with no EU office sells a CV-ranking tool to a German employer. Can the EU AI Act apply to it?"
+    choices: ["No, the Act covers only providers established in the EU", "Only if the start-up has an EU representative office", "Only if the tool is built on a general-purpose model", "Yes, if the tool is placed on the EU market"]
+    answer: 3
+    why: "The Act reaches systems whose output is used in the Union. Article 2 gives the Act extraterritorial reach: it applies to providers placing AI systems on the EU market regardless of where they are established, and to third-country providers and deployers when the output is used in the Union."
+  - q: "How does the AI Act decide the tier of a system?"
+    choices: ["Mainly by the intended use, for example employment or credit scoring", "By the model architecture, for example deep networks are high-risk", "By the size of the training set", "By whether the code is open source"]
+    answer: 0
+    why: "The Act regulates by use. The same classifier is minimal-risk as a spam filter and high-risk when it ranks job applicants. Compute matters only for the separate general-purpose model track."
+  - q: "Which of these is a prohibited practice under Article 5, apart from narrow exceptions?"
+    choices: ["A recommender system for videos", "Social scoring that leads to detrimental treatment", "A chatbot that tells users it is an AI", "A credit-scoring model"]
+    answer: 1
+    why: "Social scoring is prohibited. Credit scoring is high-risk, not prohibited. A recommender and a disclosed chatbot are minimal-risk or subject only to transparency duties."
+  - q: "A provider documents that its Annex III employment system only does a narrow preparatory task, and claims the Article 6(3) exemption. The system profiles applicants. What follows?"
+    choices: ["The exemption applies, since the task is narrow", "The system becomes a prohibited practice", "The exemption is unavailable and the system is high-risk", "The exemption applies only for small companies"]
+    answer: 2
+    why: "A system that profiles natural persons is always high-risk in an Annex III area. Article 6(3) excludes systems that profile natural persons from the exemption. Ranking applicants is profiling."
+  - q: "As of November 2026, from when do the AI Act's Annex III high-risk obligations apply, after Regulation (EU) 2026/1744?"
+    choices: ["2 August 2026, as originally written", "2 August 2027, one year later", "2 December 2027", "2 August 2028"]
+    answer: 2
+    why: "The Act entered into force on 1 August 2024. Regulation (EU) 2026/1744 moved Annex III high-risk from 2 August 2026 to 2 December 2027 and Annex I product-safety high-risk from 2 August 2027 to 2 August 2028. The prohibitions and AI literacy applied from 2 February 2025. Dates can change again, so check the Official Journal."
+  - q: "Under the AI Act's presumption, what makes a general-purpose model one with systemic risk?"
+    choices: ["It has more than one billion parameters", "It is released under an open licence", "It has more than a million users", "Training compute above 10^25 FLOPs"]
+    answer: 3
+    why: "Article 51(2) presumes high-impact capabilities, and so systemic risk, above 10^25 FLOPs of training compute. The Commission can also designate models, and the threshold can be amended."
+  - q: "A team replaces names with random codes and keeps a table linking codes to names in a locked drawer. Under the GDPR this data is:"
+    choices: ["Anonymous, because the names are gone", "Pseudonymised, and still personal data", "Outside the GDPR if the drawer is locked", "Special-category data under Article 9"]
+    answer: 1
+    why: "Re-identification is possible with the additional information in the drawer. Pseudonymisation reduces risk but the data remains personal data when the person can be identified with additional information (Art. 4(5), Recital 26). Only truly anonymous data is out of scope."
+  - q: "A company with EUR 2 billion worldwide turnover commits a prohibited-practice infringement. What is the AI Act ceiling on the fine?"
+    choices: ["EUR 140 million", "EUR 35 million", "EUR 70 million", "EUR 200 million"]
+    answer: 0
+    why: "The ceiling is the higher of EUR 35 million and 7% of worldwide annual turnover. 7% of EUR 2 billion is EUR 140 million. It is a ceiling, not a typical fine."
+  - q: "A dataset is 1-anonymous on (ZIP, age, sex). What does that mean?"
+    choices: ["Every record is shared by at least one other person", "The data satisfies differential privacy with epsilon 1", "The data is anonymous under the GDPR", "At least one person is unique on those columns"]
+    answer: 3
+    why: "k is the smallest group size. k = 1 means some combination appears once, so a person with those attributes can be singled out. k-anonymity is a quick audit, not epsilon-DP and not the GDPR test."
+  - q: "The 2019 EU Ethics Guidelines for Trustworthy AI and the AI Act are often confused. What is the main difference?"
+    choices: ["The guidelines are voluntary principles; the Act sets binding duties with penalties", "The guidelines apply only to the US", "The guidelines are binding; the Act is optional", "They are the same document"]
+    answer: 0
+    why: "The High-Level Expert Group's guidelines (seven requirements for lawful, ethical, robust AI) have no legal force; the AI Act turns part of that vocabulary into obligations for high-risk systems and others."
+
+cards:
+  - front: "EU AI Act: legal reference and key dates"
+    back: "Regulation (EU) 2024/1689; in force 1 Aug 2024; prohibitions and AI literacy from 2 Feb 2025; GPAI from 2 Aug 2025; Art. 50 transparency from 2 Aug 2026. As amended by Regulation (EU) 2026/1744 (in force 27 Jul 2026): Annex III high-risk from 2 Dec 2027, Annex I from 2 Aug 2028, two new prohibitions from 2 Dec 2026 (as of Nov 2026)."
+  - front: "AI Act risk tiers"
+    back: "Prohibited (Art. 5), high-risk (Art. 6, Annexes I and III), transparency duties (Art. 50), minimal risk; plus a separate track for general-purpose AI models."
+  - front: "AI Act regulates by ..."
+    back: "Intended use (what the system is used for), not by architecture; GPAI models are the exception, with a compute-based presumption of systemic risk."
+  - front: "High-risk provider duties (headline list)"
+    back: "Risk management (Art. 9), data governance (10), technical documentation (11), logging (12), instructions (13), human oversight (14), accuracy/robustness/cybersecurity (15), quality management (17), conformity assessment, CE marking, registration, post-market monitoring."
+  - front: "GPAI systemic-risk presumption"
+    back: "Training compute above 10^25 FLOPs (Art. 51(2)); extra duties include adversarial testing, systemic-risk mitigation, incident reporting, cybersecurity."
+  - front: "AI Act fine ceilings (Art. 99)"
+    back: "Higher of fixed amount or % of worldwide turnover: EUR 35M / 7% prohibited practices; EUR 15M / 3% other obligations; EUR 7.5M / 1% incorrect information. SMEs: the lower of the two."
+  - front: "Pseudonymised vs anonymous data (GDPR)"
+    back: "Pseudonymised data is still personal data if re-identification is possible with additional information. Anonymous data (no identification by means reasonably likely to be used) is outside the GDPR."
+  - front: "Right to an explanation: CJEU C-203/22 (27 Feb 2025)"
+    back: "Dun & Bradstreet Austria: under GDPR Art. 15(1)(h) the person gets an explanation of the procedure and principles actually applied, in concise intelligible form; trade secrets are balanced case by case by the authority or court."
+  - front: "GDPR Art. 22"
+    back: "Right not to be subject to a decision based solely on automated processing with legal or similarly significant effects, with exceptions and safeguards (human intervention, contest the decision)."
+  - front: "GDPR fine ceilings (Art. 83)"
+    back: "Up to EUR 20M or 4% of worldwide annual turnover (most serious); up to EUR 10M or 2% (others)."
+  - front: "k-anonymity"
+    back: "Every combination of quasi-identifier values is shared by at least k records. k = 1 means someone is unique. Weak against homogeneity and linkage attacks."
+  - front: "Why date-stamp regulatory facts"
+    back: "Regulations are amended and phased in; state the date and the primary source, and check for later changes."
+  - front: "2019 EU Ethics Guidelines for Trustworthy AI"
+    back: "Voluntary framework from the High-Level Expert Group on AI: lawful, ethical and robust AI, with seven requirements (oversight, robustness, privacy, transparency, fairness, well-being, accountability)."

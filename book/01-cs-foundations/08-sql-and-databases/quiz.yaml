@@ -1,0 +1,55 @@
+# Self-check for chapter 1.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A table has 100 rows; 20 have NULL in the column score. What does SELECT COUNT(*), COUNT(score) FROM t return?"
+    choices: ["100, 100", "80, 80", "100, 20", "100, 80"]
+    answer: 3
+    why: "COUNT(*) counts rows. COUNT(column) and the other aggregates (SUM, AVG, MIN, MAX) skip NULLs. So AVG(score) divides by 80, not 100."
+  - q: "WHERE country <> 'UK' is run on a table where some rows have country NULL. Which rows are returned?"
+    choices: ["Only rows with a known country other than UK", "All rows except UK ones, including the NULL rows", "Only the NULL rows", "An error is raised"]
+    answer: 0
+    why: "NULL <> 'UK' is unknown, and WHERE keeps only rows where the condition is true. Handle NULL explicitly with IS NULL, COALESCE, or IS DISTINCT FROM."
+  - q: "Why can't you write WHERE SUM(amount) > 100 to keep customers who spent more than 100?"
+    choices: ["SUM is not allowed in SQL", "WHERE runs before GROUP BY, when no groups or sums exist yet; use HAVING", "You must use a window function", "WHERE only accepts columns from the first table"]
+    answer: 1
+    why: "Logical order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. HAVING filters groups after aggregation."
+  - q: "Each customer has several orders and several support tickets. You LEFT JOIN customers to both tables and SUM the order amounts. What goes wrong?"
+    choices: ["Nothing", "Customers without tickets disappear", "Each order row is repeated once per ticket, so sums are inflated", "SQL refuses to join three tables"]
+    answer: 2
+    why: "Two one-to-many joins on the same key multiply: 4 orders x 2 tickets = 8 rows. Aggregate orders and tickets separately, then join the per-customer results."
+  - q: "What does an INNER JOIN between customers and orders do with a customer who has no orders?"
+    choices: ["Drops the customer from the result", "Keeps the customer with NULL order columns", "Raises an error", "Keeps the customer with zeros"]
+    answer: 0
+    why: "An inner join keeps only matching pairs. A LEFT JOIN keeps unmatched left rows with NULLs in the right table's columns."
+  - q: "SELECT name FROM customers WHERE id NOT IN (SELECT customer_id FROM blocked) returns no rows, although most customers are not blocked. What is the likely cause?"
+    choices: ["The blocked table is empty", "The subquery returns at least one NULL, so NOT IN is never true", "NOT IN is not supported by SQLite", "The ids are stored as text"]
+    answer: 1
+    why: "x NOT IN (a, NULL) means x <> a AND x <> NULL, and x <> NULL is unknown. Use NOT EXISTS, which is NULL-safe. (An empty subquery would make NOT IN true for every row.)"
+  - q: "How does SUM(amount) OVER (PARTITION BY customer_id ORDER BY order_date) differ from SUM(amount) ... GROUP BY customer_id?"
+    choices: ["They return the same thing", "The window version is always faster", "GROUP BY sorts, the window does not", "The window version keeps every order row and gives a running total per customer; GROUP BY returns one row per customer"]
+    answer: 3
+    why: "Window functions compute over a partition without collapsing it. With ORDER BY, the default frame runs from the start of the partition to the current row (and any rows tied with it), giving a running total."
+  - q: "A query filtering orders by customer_id is slow on 100 million rows, and EXPLAIN QUERY PLAN shows SCAN orders. What is the usual fix?"
+    choices: ["Add LIMIT", "Use SELECT * instead of named columns", "Create an index on orders(customer_id)", "Run the query twice"]
+    answer: 2
+    why: "Without an index the database reads every row. A B-tree index finds matching rows in O(log n) plus the output, and the plan changes to SEARCH ... USING INDEX."
+  - q: "Table a has the rows 1, 2, 2 and table b has the rows 2, 3. How many rows do `SELECT x FROM a UNION SELECT x FROM b` and `SELECT x FROM a UNION ALL SELECT x FROM b` return?"
+    choices: ["5 and 5", "3 and 3", "5 and 3", "3 and 5"]
+    answer: 3
+    why: "UNION removes duplicates and leaves {1, 2, 3}: 3 rows. UNION ALL keeps every row: 3 + 2 = 5 rows. UNION ALL is also cheaper because it skips the de-duplication."
+cards:
+  - front: "Primary key vs. foreign key"
+    back: "Primary key: unique, non-NULL row identifier of a table. Foreign key: a column whose values must exist as a key in another table."
+  - front: "Logical evaluation order of a SELECT"
+    back: "FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT."
+  - front: "INNER JOIN vs. LEFT JOIN"
+    back: "INNER: only matching pairs. LEFT: matching pairs plus each unmatched left row once, with NULLs on the right."
+  - front: "Correct test for missing values in SQL"
+    back: "x IS NULL / x IS NOT NULL. Comparisons such as x = NULL are always unknown."
+  - front: "NULL-safe alternative to NOT IN (subquery)"
+    back: "NOT EXISTS (SELECT 1 FROM ... WHERE ...)."
+  - front: "Window function syntax"
+    back: "f(...) OVER (PARTITION BY group ORDER BY key [frame]); keeps every row, unlike GROUP BY."
+  - front: "Why use ? or :name placeholders"
+    back: "Values are passed separately from the SQL text, which prevents SQL injection and quoting bugs."
+  - front: "Join fan-out"
+    back: "Joining two one-to-many relations on the same key multiplies rows (m x n per key) and inflates sums and counts."

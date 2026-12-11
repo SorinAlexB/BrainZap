@@ -1,0 +1,41 @@
+# Self-check for chapter 7.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You compute the Gram matrix of a custom similarity on 200 points and find an eigenvalue of -3.2. What follows?"
+    choices: ["It may still be a kernel; the next 200 points could fix it", "It is a kernel, but the similarity needs rescaling first", "It is not a kernel, since a Gram matrix must be PSD", "It is a kernel only on the 200 points, not on new data"]
+    answer: 2
+    why: "If k(x,z) = <phi(x), phi(z)> then c^T K c = ||sum c_i phi(x_i)||^2 >= 0 for every finite set of points. A single Gram matrix with a clearly negative eigenvalue (not round-off) is a counterexample, and rescaling by a positive constant cannot change its sign."
+  - q: "Why is the RBF kernel a valid kernel?"
+    choices: ["It is symmetric and positive-valued, and that suffices", "It is a product f(x) exp(2 gamma x.z) f(z), built from kernel closure rules", "It is bounded by 1 and tends to 0 with distance", "It is a decreasing function of the distance ||x - z||"]
+    answer: 1
+    why: "exp(-gamma ||x - z||^2) = f(x) exp(2 gamma x.z) f(z) with f(x) = exp(-gamma ||x||^2), and exp of a kernel times f(x) f(z) is a kernel. Symmetry, positive values, boundedness and decay are not enough: [[1, 2], [2, 1]] is symmetric and positive-valued but has eigenvalue -1."
+  - q: "What does the reproducing property <f, k(., x)> = f(x) imply for an RBF-kernel RKHS, where k(x, x) = 1?"
+    choices: ["|f(x)| <= ||f||_H for every x", "Every f in the space is a polynomial", "The sup norm of f equals ||f||_H", "f(x) = k(x, x) for every f"]
+    answer: 0
+    why: "Cauchy-Schwarz gives |f(x)| = |<f, k(., x)>| <= ||f|| ||k(., x)|| = ||f|| sqrt(k(x, x)) = ||f||. The sup norm can be strictly smaller than ||f||_H."
+  - q: "In the proof of the representer theorem, why can the component of f orthogonal to span{k(., x_i)} be dropped?"
+    choices: ["It is zero for every f in the RKHS", "It is only needed for non-convex losses", "It adds to the norm but leaves the loss unchanged", "It is too costly to compute for large n"]
+    answer: 2
+    why: "f_perp(x_i) = <f_perp, k(., x_i)> = 0, so the data term is unchanged, while ||f||^2 = ||f_V||^2 + ||f_perp||^2 can only grow. The component is not zero in general, and convexity of the loss is not needed."
+  - q: "Kernel ridge regression with the linear kernel on n = 1,000 points with d = 10 features. Compared with ordinary ridge regression it gives:"
+    choices: ["Different predictions, usually better, since it is nonparametric", "The same predictions, from a 1000 x 1000 system instead of 10 x 10", "The same predictions, from a 10 x 10 system instead of 1000 x 1000", "Predictions that differ only in the intercept term"]
+    answer: 1
+    why: "X^T (X X^T + lam I)^{-1} = (X^T X + lam I)^{-1} X^T, so the predictions are identical. The dual form solves an n x n system and pays off only when d is large or infinite."
+  - q: "Why does a KRR implementation solve (K + lam I) alpha = y with Cholesky instead of computing inv(K) y?"
+    choices: ["Cholesky returns a different solution with lower training error", "K is badly conditioned, while K + lam I is well-conditioned", "NumPy has no routine for inverting a symmetric matrix", "Cholesky turns K into a valid PSD kernel matrix"]
+    answer: 1
+    why: "Smooth kernels have rapidly decaying eigenvalues (smallest about 1e-5, sometimes 0), so inv(K) is unstable or undefined. Adding lam I lifts them away from zero, and Cholesky exploits symmetry and positive definiteness. K is already PSD; Cholesky does not change it."
+cards:
+  - front: "Kernel (definition)"
+    back: "A function k(x, z) = <phi(x), phi(z)> for some feature map phi into a Hilbert space."
+  - front: "Characterization of kernels"
+    back: "k is a kernel iff it is symmetric and every Gram matrix K_ij = k(x_i, x_j) is positive semi-definite."
+  - front: "Reproducing property"
+    back: "<f, k(., x)>_H = f(x) for every f in the RKHS; in particular <k(., x), k(., z)> = k(x, z)."
+  - front: "Representer theorem"
+    back: "Minimizers of L(f(x_1), ..., f(x_n)) + Omega(||f||_H), Omega strictly increasing, have the form f = sum_i alpha_i k(., x_i)."
+  - front: "Kernel ridge regression solution"
+    back: "alpha = (K + lam I)^{-1} y; f(x) = sum_i alpha_i k(x, x_i)."
+  - front: "RKHS norm of f = sum_i alpha_i k(., x_i)"
+    back: "||f||_H^2 = alpha^T K alpha."
+  - front: "Closure rules for kernels"
+    back: "c k1 (c > 0), k1 + k2, k1 * k2, f(x) k1 f(z), polynomials with non-negative coefficients in k1, exp(k1)."

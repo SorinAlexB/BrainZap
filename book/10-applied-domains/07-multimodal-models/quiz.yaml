@@ -1,0 +1,87 @@
+# Self-check for chapter 10.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A label depends only on whether the image and the text agree. Which model can do better than chance?"
+    choices: ["Logistic regression on the concatenated features", "Logistic regression on the outer product of the two features", "Average of a logistic regression on the image and one on the text", "Any model that sees the image alone"]
+    answer: 1
+    why: "Concatenation and averaging both compute a sum of a function of the image and a function of the text, which cannot express agreement. The outer product contains the products x_i y_j, which a linear model can use. Neither modality alone carries information."
+  - q: "In a batch of N pairs, all similarity logits are equal. What is the symmetric InfoNCE loss?"
+    choices: ["0", "N", "1 / N", "log N"]
+    answer: 3
+    why: "Each softmax is uniform over N options, so each row and column loss is -log(1/N) = log N."
+  - q: "For the image-to-text half of the InfoNCE loss, the gradient with respect to logit s_ij is"
+    choices: ["softmax(s_i)_j * s_ij", "[i = j] / N", "(softmax(s_i)_j - [i = j]) / N", "-s_ij / N"]
+    answer: 2
+    why: "d/ds_ij of -s_ii + log sum_k exp(s_ik) is softmax_ij - [i = j], and the mean over N rows divides by N. Wrong texts with high probability are pushed down most."
+  - q: "InfoNCE with N - 1 negatives gives a lower bound on mutual information that can never exceed"
+    choices: ["log N", "1", "N", "the embedding dimension"]
+    answer: 0
+    why: "I >= log N - L and L >= 0, so the bound is at most log N. To certify high mutual information you need many negatives, one reason for very large contrastive batches."
+  - q: "How does CLIP-style zero-shot classification pick a class?"
+    choices: ["It picks the class whose prompt embedding is most similar to the image", "It trains a new linear classifier on the image embeddings", "It looks up the nearest training image and copies its label", "It fine-tunes the text encoder on the new class labels"]
+    answer: 0
+    why: "No class-specific training takes place: class names are embedded as text in the shared space."
+  - q: "Why does Flamingo-style gated cross-attention multiply the attention output by tanh(g) with g initialised to 0?"
+    choices: ["To keep the attention weights small so training is numerically stable", "To normalise the attention weights across the image tokens", "So the layer starts as the identity", "To make the layer symmetric between text and image tokens"]
+    answer: 2
+    why: "tanh(0) = 0 makes the layer the identity at initialisation, so the frozen language model's behaviour is unchanged at the start of training and image influence is introduced gradually. The gate itself has a nonzero gradient, so it can open as training proceeds."
+  - q: "In the patch toy task, a model averages the patch features before fusing them with the question. Why can it not answer reliably?"
+    choices: ["Averaging adds too much noise to the features", "It discards which patch has which colour", "The question embedding is too small to carry the patch index", "Averaging pushes the features towards negative values"]
+    answer: 1
+    why: "The question about patch k cannot be answered. The mean is the same for any rearrangement of the patches. The model knows which colours are present but not where, so it can only guess among them."
+  - q: "What do the projector (LLaVA), the resampler (Flamingo) and the Q-Former (BLIP-2) have in common?"
+    choices: ["All train the whole language model from scratch", "All replace the vision encoder with a learned one", "All remove the need for text input entirely", "All are small trainable adapters between image features and the language model"]
+    answer: 3
+    why: "They connect a vision encoder and a language model that are typically pretrained and mostly frozen; the adapter is the part trained first."
+  - q: "A Perceiver has M latents and reads N inputs. How do the cost of its input cross-attention and its output size depend on N?"
+    choices: ["Quadratic in N, output size N", "Linear in N, output size independent of N", "Independent of N, output size N", "Linear in N, output size N"]
+    answer: 1
+    why: "Each of the M latents attends to the N inputs, so the cross-attention products cost M * N (times the width), linear in N. The output is the M latent vectors whatever N is. The self-attention among latents does not depend on N at all."
+  - q: "In Perceiver IO, how many outputs can the model produce?"
+    choices: ["Exactly M, one per latent", "Exactly N, one per input", "Any number: one per output query that cross-attends to the latents", "Only one, a class label"]
+    answer: 2
+    why: "The decoder takes a set of output queries, one per desired output, and each reads the latent array by cross-attention, so the number of outputs is the number of queries."
+  - q: "Which description fits ViLBERT?"
+    choices: ["A single stream over concatenated image and text tokens", "Two streams (image and text) joined by co-attention layers where each side's queries attend to the other side", "A text decoder fed one image embedding as a prefix", "A diffusion model conditioned on CLIP"]
+    answer: 1
+    why: "ViLBERT keeps separate Transformers for regions and words and exchanges information only in co-attentional layers, in which keys and values come from the other modality. A prefix of image tokens is the LLaVA recipe, and a single stream is VideoBERT's."
+
+  - q: "A gallery's captions name the colour in only half of the pictures. You search it with a text query for 'red boat'. Why can a shared image-text embedding find more matches than BM25 over the captions?"
+    choices: ["BM25 cannot handle two-word queries", "The embedding compares the query with the pictures themselves, so it does not depend on what the caption chose to mention", "Embeddings always return exactly the top ten results", "Captions are never written in the same language as queries"]
+    answer: 1
+    why: "Caption search can only find what the captions say. A pictures-and-text embedding space covers the content of the image, including details the caption left out, which in the chapter raised recall within the top 30 from 0.65 to 1.0."
+  - q: "A text model scores 0.90 on validation but 0.67 on a fresh test set. Shuffling which rows contain one token costs 0.16 accuracy on validation, and every other token costs about 0.01. What is the most likely explanation?"
+    choices: ["The validation set is too small to trust", "Embedding bags always overfit to a single token", "The token leaks the label in the training and validation data but not in the test data", "Permutation importance is only valid for linear models"]
+    answer: 2
+    why: "One input that outweighs all the rest, and a drop that appears only on data where the relationship has changed, is the signature of a leak or shortcut. Remove the input and refit to see the honest score."
+  - q: "Price has its best outcomes in the middle of its range. Which representation lets a linear head capture that?"
+    choices: ["Quantile buckets with one learned weight per bucket", "The price as a single standardized number", "The price multiplied by 1,000", "Dropping the price and keeping the text"]
+    answer: 0
+    why: "A single weight can only express a rising or falling trend. A weight per bucket can rise and then fall, so a peak in the middle is just a pattern of bucket weights."
+
+cards:
+  - front: "Why does a linear model on concatenated features fail at 'do these agree?'"
+    back: "It computes w.x + v.y, a sum of a function of x and a function of y, so it cannot represent interactions. Add an outer product, MLP or attention."
+  - front: "Symmetric InfoNCE (CLIP) loss"
+    back: "Average of row and column cross-entropies of the N x N matrix s_ij = scale * cos(image_i, text_j), with the diagonal as correct answers."
+  - front: "Value of the InfoNCE loss when all logits are equal"
+    back: "log N."
+  - front: "Gradient of the row loss with respect to logit s_ij"
+    back: "(softmax(s_i)_j - [i = j]) / N: raises the match, lowers wrong options in proportion to their probability."
+  - front: "Mutual-information bound from InfoNCE"
+    back: "I(x; y) >= log N - L (van den Oord et al. 2018); can never exceed log N."
+  - front: "Sigmoid (SigLIP) loss"
+    back: "-(1/N) sum_ij log sigmoid(z_ij (t cos_ij + b)), z = +1 on the diagonal and -1 elsewhere: an independent binary decision per pair."
+  - front: "Zero-shot classification with CLIP"
+    back: "Embed one text prompt per class; predict the class whose text embedding is most similar to the image embedding. No classifier training."
+  - front: "Prefix-token VLM (LLaVA)"
+    back: "Vision encoder -> projector -> image tokens placed before the text tokens of a language model; ordinary self-attention fuses them."
+  - front: "Gated cross-attention (Flamingo)"
+    back: "Frozen LM layers get extra cross-attention to image tokens, scaled by tanh(g) with g starting at 0 so the LM starts unchanged."
+  - front: "Query resampler / Q-Former"
+    back: "K learned query vectors cross-attend to image features and output exactly K tokens, a fixed-size bottleneck for the language model."
+  - front: "Multimodal retrieval"
+    back: "Embed text queries and pictures in one space (two-tower, CLIP-style) and search the pictures directly; caption search only finds what captions say. Fuse the two only if both are decent."
+  - front: "Permutation importance"
+    back: "Shuffle one input across the rows of held-out data and measure the metric lost; a very large loss for one input is a prompt to check for a leak."
+  - front: "Ablating a representation"
+    back: "Switch one view of the row off (words, statistics, buckets), refit, and compare; it tells what the representation is worth, not which value the model leans on."

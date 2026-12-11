@@ -1,0 +1,47 @@
+# Self-check for chapter 4.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A* uses f(n) = g(n) + h(n). What do g and h measure?"
+    choices: ["g: the estimated cost to the goal; h: the cost paid so far", "g: the cost of the path so far; h: the estimated cost from n to a goal", "g: the depth of n; h: the number of children of n", "g and h are two heuristics that A* averages"]
+    answer: 1
+    why: "g is known exactly from the path built so far; h is the heuristic guess of what remains. f estimates the cost of the best solution through n."
+  - q: "Why is Manhattan distance admissible for the 8-puzzle?"
+    choices: ["It counts the tiles that are out of place in the position", "It is computed faster than the true remaining cost", "Tiles may slide diagonally, so real paths are shorter", "Each move shifts one tile one square, lowering the total by at most 1"]
+    answer: 3
+    why: "If each move lowers h by at most 1 and the goal has h = 0, any solution needs at least h moves. That is h <= h*."
+  - q: "Heuristic h2 dominates h1 (h2 >= h1 everywhere) and both are admissible. Which should A* use?"
+    choices: ["h2, because A* expands no more nodes with it, ties aside", "h1, because a smaller estimate is the safer one", "The sum h1 + h2, which dominates both", "Neither, because both give the same expansions"]
+    answer: 0
+    why: "A* must expand every node with f < C*; a larger admissible h makes fewer nodes satisfy that. In the chapter, h2 expanded about 9 times fewer nodes than h1 at depth 20."
+  - q: "Greedy best-first search with f = h found a 38-second route where A* found a 22-second one. What is the cause?"
+    choices: ["The heuristic overestimates the cost of crossing the mud", "Greedy search tests the goal when generated, not removed", "Greedy search ignores the cost paid, so it wades through mud", "Greedy search needs a larger frontier to stay optimal"]
+    answer: 2
+    why: "The same admissible Manhattan heuristic was used. Greedy search orders only by h, so it is neither optimal nor aware of mud."
+  - q: "You multiply an admissible heuristic by w = 2 (weighted A*). What can you still guarantee?"
+    choices: ["Exactly the optimal solution, as before", "No guarantee on the cost at all", "A solution costing at most 2 times the optimal", "At most half as many node expansions as plain A*"]
+    answer: 2
+    why: "Weighted A* with an admissible h returns a cost <= w*C*. It usually expands fewer nodes, but that is not guaranteed (it expanded more on one puzzle in exercise 4)."
+  - q: "A heuristic is admissible but not consistent. What can go wrong in an A* that never reopens a state once it has been expanded?"
+    choices: ["It may expand a state by a costlier path first and never improve it", "It may loop forever on cycles, since states are never reopened", "It may overestimate the cost of states it expands", "Nothing, because admissibility alone guarantees optimal results"]
+    answer: 0
+    why: "Consistency guarantees that the first expansion of a state uses its cheapest path. Without it, an A* that refuses to reopen can lock in a worse path. Reopening restores optimality."
+  - q: "Where do good admissible heuristics often come from?"
+    choices: ["Averages of solution costs over many random runs", "The exact cost of a relaxed problem with some rules removed", "The number of states the search has expanded so far", "BFS run from every state at search time"]
+    answer: 1
+    why: "Removing rules only adds actions, so the relaxed optimum never exceeds the real one. Manhattan distance is the exact cost if tiles could slide onto occupied squares."
+cards:
+  - front: "Admissible heuristic"
+    back: "h(n) <= h*(n) for every n: it never overestimates the true cost to a goal."
+  - front: "Consistent (monotone) heuristic"
+    back: "h(n) <= c(n, a, n') + h(n') for every action, and h(goal) = 0. Implies admissible."
+  - front: "A* priority"
+    back: "f(n) = g(n) + h(n): cost so far plus estimated cost to go. Expand the smallest f."
+  - front: "Optimality condition for A*"
+    back: "Admissible h (with reopening), or consistent h (no reopening needed). Stop when a goal is taken off the frontier."
+  - front: "Manhattan distance heuristic for the 8-puzzle"
+    back: "Sum over tiles of row distance plus column distance to the tile's goal square. Consistent and admissible."
+  - front: "Effective branching factor b*"
+    back: "The b* with N + 1 = 1 + b* + ... + (b*)^d for N expanded nodes and solution depth d. Near 1 means a strong heuristic."
+  - front: "Weighted A* guarantee"
+    back: "With f = g + w*h, w >= 1, and admissible h, the solution costs at most w times the optimum."
+  - front: "Who published A*, and when?"
+    back: "Hart, Nilsson and Raphael, Stanford Research Institute, 1968 (for the robot Shakey)."

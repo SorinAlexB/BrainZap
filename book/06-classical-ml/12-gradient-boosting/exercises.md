@@ -1,0 +1,9 @@
+# Exercises: 6.12 Gradient boosting
+
+Solutions are in [`solutions/gboost_solutions.py`](solutions/gboost_solutions.py) and are checked by the tests in [`tests/test_gboost.py`](tests/test_gboost.py). Try each one before you look.
+
+1. **Easy: derive the absolute-loss booster.** For L(y, F) = |y − F|, derive the pseudo-residual, the best constant F_0, and the best leaf value. Explain in one sentence why this loss is less sensitive to outliers than squared loss.
+2. **Easy: shrinkage by hand.** Redo Step 1 of the chapter with learning rate 1. What are the predictions and the SSE after the first stump? Why do practitioners still prefer a smaller learning rate? What kind of model do depth-1 trees produce?
+3. **Medium: the Newton leaf value.** Write `newton_leaf_value(y, f)` that returns the log-loss leaf value Σ(y − p)/Σ p(1 − p) for the rows of one leaf, where f holds their current log-odds. Check on a small example that adding it lowers the log-loss of those rows, and compare it with the exact minimizer found by a grid search.
+4. **Medium: least absolute deviation boosting.** Implement `GradientBoostingAbsoluteScratch` with `fit` and `predict`, following your derivation in Exercise 1. Train it and `GradientBoostingRegressorScratch` on data where 10 training targets have 200 added to them, and compare test mean absolute error. Then check your model against `GradientBoostingRegressor(loss="absolute_error")`. (Hint: if they disagree slightly, look at how you take the median of an even number of values.)
+5. **Hard: early stopping with patience.** Write `early_stopping_rounds(val_losses, patience)` that scans a validation-loss curve in order, stops after `patience` consecutive rounds without a new minimum, and returns the number of trees to keep (1-based). Apply it to the `learning_rate=1.0` curve from Step 3 and compare with the true minimum of the full curve. Why can a too-small patience stop too early?

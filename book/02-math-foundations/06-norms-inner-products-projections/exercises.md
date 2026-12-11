@@ -1,0 +1,9 @@
+# Exercises: 2.6 Norms, inner products, and projections
+
+Solutions are in [`solutions/projections_solutions.py`](solutions/projections_solutions.py) and are checked by the tests.
+
+1. **Easy: norm inequalities.** For **x** = (1, −2, 2) compute ‖**x**‖₁, ‖**x**‖₂ and ‖**x**‖∞ by hand. Then prove ‖**x**‖₁ ≤ √n ‖**x**‖₂ for any **x** ∈ ℝⁿ by applying Cauchy–Schwarz to **x** and the vector of signs (±1). When is it an equality?
+2. **Easy: two projections by hand.** Project **b** = (1, 2, 3) (a) onto the line through **a** = (1, 0, 1) and (b) onto the plane spanned by **a**₁ = (1, 0, 1) and **a**₂ = (0, 1, 0). Check that each error vector is orthogonal to the line or plane. Why can you add the two one-dimensional projections in (b)?
+3. **Medium: the complementary projector.** Show that P = A(AᵀA)⁻¹Aᵀ satisfies P² = P and Pᵀ = P, and that I − P is also a projector whose range is orthogonal to the range of P. Implement `complement_projector(A)` returning I − P and check that every vector splits as **b** = P**b** + (I − P)**b** with the two parts orthogonal.
+4. **Medium: polynomial fitting.** Write `polyfit_qr(x, y, degree)` that fits y ≈ w₀ + w₁x + … + w_d x^d by building the matrix with columns 1, x, …, x^d and calling `lstsq_qr`. Compare with `np.polyfit` (which returns coefficients highest power first).
+5. **Hard: why not the normal equations?** Fit polynomials of degree 4, 8 and 10 to 100 points in [0, 1] with known coefficients (all ones) plus noise of size 10⁻⁶. Write `compare_solvers(degree)` that returns the distance from `np.linalg.lstsq`'s answer for four methods: the normal equations, Gram–Schmidt with Qᵀ**b** formed from the computed Q, `lstsq_qr` (which treats **b** as an extra column), and `np.linalg.lstsq` itself (0). Also return cond(A) and cond(AᵀA). What relation do you see between the two condition numbers, and which methods track the library?

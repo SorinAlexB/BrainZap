@@ -1,0 +1,9 @@
+# Exercises: 9.8 Generative adversarial networks
+
+Solutions are in [`solutions/gan_solutions.py`](solutions/gan_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: an optimal discriminator in closed form.** Let p_data = N(0, 1) and p_g = N(s, 1). Show that D*(x) = σ(s²/2 − s·x), where σ is the sigmoid. Write `dstar_shifted_gaussians(x, s)` and check it against `optimal_discriminator` from the chapter.
+2. **Easy: point masses.** For p_data = δ₀ and p_g = δ_θ, compute JSD(p_data‖p_g) and W1(p_data, p_g) as functions of θ. Write `point_mass_divergences(theta)` returning `(jsd, w1)`. Explain in one sentence why one of them is useless as a training signal.
+3. **Medium: saturation, by hand.** Write `generator_logit_grads(logit)` that returns the derivatives, with respect to the discriminator logit ℓ, of the minimax loss log(1 − σ(ℓ)) and of the non-saturating loss −log σ(ℓ), derived by hand (no autograd). At what logit are they equal?
+4. **Medium: Fréchet distance.** FID is the Fréchet distance between two Gaussians N(μ₁, Σ₁) and N(μ₂, Σ₂): ‖μ₁ − μ₂‖² + tr(Σ₁ + Σ₂ − 2(Σ₁Σ₂)^{1/2}). Write `frechet_distance(mu1, cov1, mu2, cov2)` with `scipy.linalg.sqrtm`. Check that in 1-D it reduces to (μ₁ − μ₂)² + (σ₁ − σ₂)², and that it is 0 for identical Gaussians.
+5. **Hard: watch a GAN collapse.** Let the data be N(3, 0.5²), the generator G(z) = a·z + b with z ~ N(0, 1) (two parameters), and the discriminator logit w₀ + w₁x + w₂x², a family that contains the optimal discriminator for any pair of Gaussians. Write `train_linear_gan(lr, steps, seed)` that alternates one Adam step on D and one on G (non-saturating loss, batch 512, β₁ = 0.5, a = 1 and b = 0 and w = 0 at the start) and returns the final (a, b). With lr = 0.002 and 4,000 steps, report what happens to b and to a. The equilibrium a = ±0.5, b = 3 exists and the model can represent it. Why does training not find it? Use the argument from "Why training is hard".

@@ -1,0 +1,61 @@
+# Self-check for chapter 17.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You must sample k items uniformly from a stream of unknown length in one pass. In reservoir sampling, for the i-th item (0-based, i >= k) you draw j uniformly from which range?"
+    choices: ["0..k", "0..i", "0..k-1", "0..n where n is the final length"]
+    answer: 1
+    why: "Draw j from 0..i and replace slot j if j < k. The new item then enters with probability k/(i+1), which keeps every item at probability k/(i+1). Drawing from 0..k is the classic mistake: every new item then enters with the fixed probability k/(k+1), which does not shrink as the stream grows, so late items are over-represented. The final length is unknown, so it cannot be used."
+  - q: "To find the k most frequent items among u distinct items with k much smaller than u, which approach is asymptotically better than sorting all counts?"
+    choices: ["Nested loops over the counts, k times", "Sorting the counts twice to be safe", "Binary search on the sorted counts", "Counting, then a size-k heap"]
+    answer: 3
+    why: "A size-k heap costs O(u log k): it processes each of the u counts in O(log k). Sorting costs O(u log u). Nested loops cost O(u k), which is worse for large k."
+  - q: "You halve the minimum detectable lift in an A/B test, keeping alpha and power fixed. The required sample per group roughly:"
+    choices: ["quadruples", "halves", "stays the same", "doubles"]
+    answer: 0
+    why: "n scales with 1 / (lift squared). Halving the lift quadruples n."
+  - q: "On average, which pattern takes fewer fair-coin tosses to appear for the first time: HT or HH?"
+    choices: ["HH, because it is the simpler pattern", "They are equal, because each has probability 1/4 at every position", "HT", "HH, because it can overlap itself"]
+    answer: 2
+    why: "HT takes about 4 tosses against 6 for HH. Equal probability per position does not mean equal waiting time. HH overlaps itself, so occurrences clump and the first one takes 6 tosses on average; HT takes 4."
+  - q: "For 'the employees with the second-highest salary in each department', tied salaries should share a rank and rank 2 should be the second distinct salary. Which window function?"
+    choices: ["ROW_NUMBER", "RANK", "DENSE_RANK", "NTILE"]
+    answer: 2
+    why: "DENSE_RANK gives ties the same rank without skipping the next one. RANK would skip rank 2 after a tie for first; ROW_NUMBER splits ties arbitrarily."
+  - q: "Which README opening is strongest for a portfolio project?"
+    choices: ["A list of the tech stack and libraries used", "Question, result with uncertainty, how to rerun", "A long description of the model architecture", "Screenshots of the best notebook cells"]
+    answer: 1
+    why: "Readers want the question, the answer with its evidence, and a way to check it. Tools and architecture follow once there is something to evaluate."
+  - q: "In an interview you notice that your solution handles the example but you are unsure about edge cases. What is the best move?"
+    choices: ["Test edge cases aloud and fix what breaks", "Submit it and hope the edge cases are rare", "Rewrite the solution from scratch to be safe", "Ask the interviewer whether the answer is right"]
+    answer: 0
+    why: "Testing your own code and checking edge cases aloud is part of what is evaluated. Interviewers care how you find and fix problems."
+  - q: "A classmate says the chapter's role map is the official definition of each job. What is the right response?"
+    choices: ["It follows the official occupational classification, so titles mean the same everywhere", "Only the research role varies between organisations", "Job descriptions are always wrong, so the map is better", "It is a simplification"]
+    answer: 3
+    why: "Titles and duties vary, so read real job descriptions and match their verbs to skills. The same title can mean different work at different organisations, so use the map as a starting point and check against real descriptions."
+  - q: "Why plan a project as weekly milestones that each end in a demo, with tasks of about four hours?"
+    choices: ["It makes the project finish sooner than the sum of its tasks", "Demos are required by employers", "A thin end-to-end version runs early, so integration problems surface while they are cheap, and small tasks make progress visible", "Four hours is the longest a person can focus"]
+    answer: 2
+    why: "Pipelines that never run end to end hide mismatches (a column the API does not send) until the end; a weekly demo and small cards expose them early. The schedule does not shorten the work. Step 9."
+cards:
+  - front: "Reservoir sampling (Algorithm R, Waterman via Vitter 1985)"
+    back: "Keep the first k items; for item i >= k draw j in 0..i and replace slot j if j < k. Every item ends in the sample with probability k/n. Drawing j from 0..k instead over-represents late items."
+  - front: "Top-k frequent with a heap"
+    back: "Count in O(n), keep a heap of size k over the u distinct items: O(u log k)."
+  - front: "A/B sample size per group"
+    back: "n = (z_(1-a/2) sqrt(2 pbar (1-pbar)) + z_power sqrt(p1(1-p1) + p2(1-p2)))^2 / (p2-p1)^2; 10% to 12% at alpha 0.05, power 0.8 needs 3841 per group."
+  - front: "Why halving the lift quadruples the sample"
+    back: "n is proportional to 1 / (p2 - p1)^2."
+  - front: "Expected tosses to HH vs HT"
+    back: "6 vs 4. HH overlaps itself so occurrences clump; a miss on HH loses all progress, a miss on HT leaves you holding an H."
+  - front: "DENSE_RANK vs RANK vs ROW_NUMBER"
+    back: "DENSE_RANK: ties share a rank, no gaps. RANK: ties share a rank, then skips. ROW_NUMBER: unique numbers, ties broken arbitrarily."
+  - front: "Coding interview routine"
+    back: "Restate, ask about edge cases, work an example, brute force and its cost, improve, code, test, state time and space complexity."
+  - front: "ML design template"
+    back: "Goal and users, metric, data and labels, baseline, model, training and serving, evaluation, monitoring and feedback loops, failure modes."
+  - front: "What makes a portfolio project strong"
+    back: "A real question, a baseline, variance, error analysis, a one-command rerun, tests, honest limitations, no secrets."
+  - front: "First-fit scheduling of tasks into weeks"
+    back: "Order tasks so dependencies come first, then put each in the earliest week that is not before its dependencies' weeks and still has room."
+  - front: "Why split tasks to about 4 hours?"
+    back: "Progress becomes visible daily and one task cannot hide a week of trouble; long tasks become ordered chains of parts."

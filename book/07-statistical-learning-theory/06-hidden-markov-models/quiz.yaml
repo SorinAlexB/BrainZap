@@ -1,0 +1,41 @@
+# Self-check for chapter 7.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What does the forward variable alpha_t(i) represent?"
+    choices: ["p(x_{1:t}, z_t = i)", "p(z_t = i | x_{1:T})", "p(x_{t+1:T} | z_t = i)", "The probability of the best path ending in state i"]
+    answer: 0
+    why: "alpha is the joint probability of the observations so far and the current state. The smoothing posterior needs beta too; beta is the backward quantity; the best-path score is Viterbi's delta."
+  - q: "An HMM has K = 4 states and a sequence has T = 100 observations. Roughly how many operations does the forward algorithm need, compared with enumeration?"
+    choices: ["About T K = 400 for the forward pass, and K^T for enumeration", "About K^T for the forward pass, and T K for enumeration", "About T^2 K for the forward pass, and K^T for enumeration", "About T K^2 = 1,600 for the forward pass, and T K^T for enumeration"]
+    answer: 3
+    why: "Each step is a vector-matrix product of cost K^2, so T K^2 in total. Enumeration sums over all K^T paths, each costing O(T)."
+  - q: "Your unscaled forward pass returns exactly 0 for a 1,000-step sequence. What is the fix?"
+    choices: ["Switch to float32, which has a wider exponent range", "Normalize alpha at every step and accumulate log c_t", "Add a small constant to every entry of A", "Truncate the sequence to the last 100 steps"]
+    answer: 1
+    why: "alpha_t is a product of t probabilities and underflows. Scaling keeps a filtering distribution and log p(x) = sum_t log c_t (log space with log-sum-exp also works); float32 underflows even sooner."
+  - q: "Why can posterior decoding (argmax_i gamma_t(i) at each t) return an impossible state sequence?"
+    choices: ["gamma is computed from the forward pass alone, which ignores the future", "The backward pass assumes transitions are symmetric", "Each position is maximized separately, so consecutive choices may be linked by a zero transition", "It is an approximation to Viterbi that sometimes picks the wrong end state"]
+    answer: 2
+    why: "Per-position argmaxes maximize the expected number of correct positions, not the probability of the joint path. Viterbi maximizes the joint path probability and only uses allowed transitions. gamma uses both forward and backward passes."
+  - q: "In Baum-Welch, the update A_ij = sum_t xi_t(i, j) / sum_{t<T} gamma_t(i) is:"
+    choices: ["A gradient step on the log-likelihood with respect to A_ij", "The count of i -> j transitions along the Viterbi path, divided by visits to i", "The expected number of i -> j transitions over the expected number of departures from i", "The posterior mean of A_ij under a Dirichlet prior"]
+    answer: 2
+    why: "It is the MLE you would use with observed states, with counts replaced by posterior expected counts from forward-backward: the M-step of EM. Using the Viterbi path instead gives a different algorithm (Viterbi training)."
+  - q: "Baum-Welch fitted parameters give a higher log-likelihood on the training sequence than the true parameters. What does this mean?"
+    choices: ["The forward pass overcounts, so the fitted likelihood is inflated", "Baum-Welch has overfit because EM has no stopping rule, so the result is invalid", "The scaling constants c_t were accumulated wrongly in the log-likelihood", "This is normal, since the MLE fits the sample, noise included"]
+    answer: 3
+    why: "Maximum likelihood maximizes the likelihood of the observed data, so it typically beats the true parameters on that data; more data would bring the fitted parameters closer to the truth."
+cards:
+  - front: "HMM joint distribution"
+    back: "p(z, x) = pi_{z_1} B_{z_1}(x_1) prod_{t>=2} A_{z_{t-1} z_t} B_{z_t}(x_t)."
+  - front: "Forward recursion"
+    back: "alpha_t(j) = B_j(x_t) sum_i alpha_{t-1}(i) A_ij; p(x) = sum_i alpha_T(i). Cost O(T K^2)."
+  - front: "Backward recursion"
+    back: "beta_t(i) = sum_j A_ij B_j(x_{t+1}) beta_{t+1}(j), beta_T = 1."
+  - front: "Smoothing posterior gamma_t(i)"
+    back: "p(z_t = i | x_{1:T}) = alpha_t(i) beta_t(i) / p(x)."
+  - front: "Viterbi recursion"
+    back: "delta_t(j) = log B_j(x_t) + max_i [delta_{t-1}(i) + log A_ij], with back-pointers; gives argmax_z p(z, x)."
+  - front: "Scaled forward pass"
+    back: "c_t = p(x_t | x_{1:t-1}); alpha_hat_t = p(z_t | x_{1:t}); log p(x) = sum_t log c_t."
+  - front: "Baum-Welch"
+    back: "EM for HMMs: forward-backward gives expected counts (gamma, xi); M-step normalizes them into pi, A, B."

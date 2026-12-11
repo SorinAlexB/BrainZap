@@ -1,0 +1,9 @@
+# Exercises: 3.9 Estimation: MLE and MAP
+
+Solutions are in [`solutions/mle_map_solutions.py`](solutions/mle_map_solutions.py) and are checked by the tests. Derivations are in the module docstring. Try each one before you look.
+
+1. **Easy: Poisson MLE.** Counts x₁, …, xₙ are Poisson(λ), with p(x | λ) = λˣe⁻λ/x!. Derive the MLE of λ by hand and check it is a maximum. Write `poisson_mle(x)`.
+2. **Easy: exponential MLE.** Waiting times are exponential with density λe⁻λˣ for x ≥ 0. Derive the MLE of λ and write `exponential_mle(x)`. Check it against `scipy.stats.expon.fit(x, floc=0)`, which returns the scale 1/λ.
+3. **Medium: smoothing click-through rates.** An ad shown n times was clicked k times. You believe ads click at about rate r, and you trust that belief as much as m views of data. Write the Beta prior that encodes this (a − 1 = m·r, b − 1 = m·(1 − r)), show that the MAP equals (k + m·r)/(n + m), and write `smoothed_rate(k, n, prior_rate, prior_strength)`. What does it return for an ad with no views?
+4. **Medium: a Laplace prior gives exact zeros.** Let σ² be known and put a Laplace prior on the Gaussian mean, p(μ) ∝ exp(−|μ|/s). Derive the MAP and show it equals sign(x̄)·max(|x̄| − σ²/(n·s), 0). Write `laplace_prior_mean_map(x, sigma2, s)`. Explain in one sentence why this is the reason the lasso produces sparse models and ridge does not.
+5. **Hard: logistic regression is Bernoulli MLE.** In logistic regression P(y = 1 | x) = 1/(1 + e^(−wᵀx)). Show that the gradient of the log-likelihood is Xᵀ(y − p), where p is the vector of predicted probabilities. Write `logistic_map(X, y, tau2=None)` that runs gradient ascent on the log-likelihood, plus the Gaussian log-prior −‖w‖²/(2τ²) when `tau2` is given. Show that it matches `sklearn.linear_model.LogisticRegression(C=np.inf)` with no prior, and `LogisticRegression(C=tau2, fit_intercept=False)` with a prior. Which prior variance does scikit-learn's `C` correspond to, and why?

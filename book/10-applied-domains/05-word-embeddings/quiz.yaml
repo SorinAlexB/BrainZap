@@ -1,0 +1,59 @@
+# Self-check for chapter 10.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why do one-hot or TF-IDF vectors fail to show that 'hotel' and 'motel' are related?"
+    choices: ["Each word is its own axis, so two different words always have orthogonal vectors", "Their vectors are too long to compare", "TF-IDF down-weights rare words", "They ignore word frequency"]
+    answer: 0
+    why: "Distinct one-hot vectors have dot product 0 whatever the words mean. Length and weighting are not the issue: any word-per-axis representation has no notion of similarity between words."
+  - q: "In skip-gram with negative sampling, what replaces the softmax over the whole vocabulary?"
+    choices: ["A softmax over only the k + 1 sampled words", "Hierarchical clustering of the vocabulary into word groups", "A binary logistic regression, real pair against noise pairs", "A least-squares fit to the log co-occurrence counts"]
+    answer: 2
+    why: "The model asks whether a (word, context) pair is real or one of k noise pairs. Each real pair should score high, σ(u_c · v_w) → 1, and each noise pair low. Cost per step drops from O(n d) to O(k d). (Hierarchical softmax is a different trick from the same papers; least squares is GloVe.)"
+  - q: "All of U is zero and V is random. What is the SGNS loss of one pair with k = 5 negatives?"
+    choices: ["0", "6 log 2 ≈ 4.16", "log 2", "It is undefined"]
+    answer: 1
+    why: "Every score is 0, σ(0) = 1/2, and each of the 1 + k terms is −log(1/2) = log 2."
+  - q: "word2vec draws negatives with probability proportional to count^(3/4) instead of count. What is the effect?"
+    choices: ["Frequent words are sampled more often than their frequency", "Every word is sampled equally", "Only words outside the window are sampled", "Rare words are sampled more often than their frequency, frequent ones less"]
+    answer: 3
+    why: "A power below 1 flattens the distribution: in the chapter 'the' is 12.5% of tokens but 7.3% of negatives. Uniform sampling would be power 0."
+  - q: "Levy and Goldberg showed that at its optimum SGNS sets u_c · v_w to what (with unigram noise)?"
+    choices: ["The co-occurrence count", "PMI(w, c) − log k", "The cosine similarity of w and c", "log P(c | w)"]
+    answer: 1
+    why: "Setting the derivative of the expected loss to zero gives e^x = #(w,c) / (k #(w) P_n(c)), so x = PMI − log k. With the 3/4 noise distribution P(c) is replaced by P_n(c)."
+  - q: "What does GloVe's weighting function f(X_ij) do?"
+    choices: ["Down-weights rare pairs and caps the weight of frequent ones at 1", "Gives zero weight to pairs seen more than x_max times, since they carry no information", "Normalizes each row of X to sum to 1 before the fit", "Turns counts into PPMI values before the fit"]
+    answer: 0
+    why: "Rare pairs are noisy, so they get small weight, and very frequent ones are capped. f(x) = (x / x_max)^0.75 below x_max and 1 above. Zero counts are skipped entirely, which also avoids log 0."
+  - q: "Your analogy code returns 'king' for king − man + woman. What is most likely wrong?"
+    choices: ["The embeddings are untrained", "It uses cosine instead of the dot product", "It does not exclude the three question words from the candidates", "The window is too small"]
+    answer: 2
+    why: "b − a + c is usually closest to b itself. 3CosAdd, as used in the benchmarks, excludes a, b and c."
+  - q: "Which problem do static word embeddings like word2vec NOT solve?"
+    choices: ["Similar words getting similar vectors in the space", "Representing a word in 100 numbers instead of 100,000", "Learning useful structure from unlabeled text alone", "Giving one word's different senses different vectors"]
+    answer: 3
+    why: "Think of 'river bank' versus 'savings bank'. Each word gets one vector, a blend of its senses. Contextual embeddings from Transformers give a different vector in each sentence."
+  - q: "In item2vec, what should the context window cover when each training 'sentence' is a playlist?"
+    choices: ["Exactly two songs on each side of the centre song", "The whole playlist, since order carries no meaning", "Only the song immediately before the centre song", "Only songs from the same genre as the centre song"]
+    answer: 1
+    why: "A playlist is a set of items consumed together, so every pair in it is a positive. A small window would make the result depend on an arbitrary order, and genre labels are not given to the model."
+cards:
+  - front: "Distributional hypothesis"
+    back: "Words that occur in similar contexts tend to have similar meanings (Harris 1954; Firth 1957: 'you shall know a word by the company it keeps')."
+  - front: "SGNS loss for one pair (w, c) with negatives n_1..n_k"
+    back: "−log σ(u_c · v_w) − Σ_i log σ(−u_{n_i} · v_w)"
+  - front: "Gradient of the SGNS loss with respect to v_w"
+    back: "(σ(u_c·v_w) − 1) u_c + Σ_i σ(u_{n_i}·v_w) u_{n_i}"
+  - front: "word2vec noise distribution"
+    back: "P_n(w) proportional to count(w)^(3/4)."
+  - front: "word2vec subsampling rule (paper)"
+    back: "Drop each occurrence of w with probability 1 − sqrt(t / f(w)); t ≈ 1e-5 on large corpora."
+  - front: "What SGNS implicitly factorizes (Levy and Goldberg 2014)"
+    back: "The shifted PMI matrix: u_c · v_w → log[#(w,c) / (#(w) P_n(c))] − log k."
+  - front: "GloVe objective"
+    back: "Σ over X_ij > 0 of f(X_ij) (w_i · w̃_j + b_i + b̃_j − log X_ij)², with f(x) = min(1, (x/100)^0.75)."
+  - front: "PPMI"
+    back: "max(0, log[P(w,c) / (P(w) P(c))]): PMI with negative and undefined (unseen) values set to 0."
+  - front: "3CosAdd analogy rule"
+    back: "For a : b :: c : ?, return argmax over d not in {a, b, c} of cos(d, b̂ − â + ĉ)."
+  - front: "item2vec"
+    back: "Skip-gram with negative sampling on sessions of items (playlists, baskets) with a whole-session window; gives one vector per item for candidate generation."

@@ -1,0 +1,61 @@
+# Self-check for chapter 12.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can a byte-level BPE tokenizer encode any string without an 'unknown' token?"
+    choices: ["It was trained on text in every language", "Its vocabulary always holds all 256 byte values", "It maps unknown words to the nearest known word", "It uses a special <unk> id for rare characters"]
+    answer: 1
+    why: "Every string is a sequence of UTF-8 bytes, and merges are added on top of the 256 bytes without removing them, so the worst case is one token per byte. There is no <unk>; coverage does not depend on the training data."
+  - q: "During BPE training, which pair is merged next?"
+    choices: ["The pair that would make the longest new token", "The pair that appears in the most distinct words", "A random pair, weighted by frequency", "The most frequent adjacent pair right now"]
+    answer: 3
+    why: "Counts are taken over the current (already merged) segmentation, weighted by how often each chunk occurs. Length and distinct-word counts are not the criterion."
+  - q: "What is pre-tokenization for?"
+    choices: ["Keeping merges from crossing word, number and punctuation boundaries", "Lower-casing the text so that case variants share tokens", "Removing stop words so the vocabulary is smaller", "Converting text to bytes before any other step"]
+    answer: 0
+    why: "Without it, BPE wastes merges on pairs like a word ending glued to punctuation. Byte conversion happens after splitting; BPE tokenizers do not remove words or change case."
+  - q: "Decoding a single token prints U+FFFD, but decoding the whole sequence gives the right text. What happened?"
+    choices: ["The tokenizer's merge table is corrupted", "The token is a special token that has no text", "The token holds only part of a multi-byte character", "The model generated an id outside the vocabulary"]
+    answer: 2
+    why: "A merge can contain part of a character (for example one of the two bytes of 'é'). Only the concatenated bytes form valid UTF-8."
+  - q: "A tokenizer trained mostly on English text is used on Chinese. What do you expect?"
+    choices: ["An error, since the vocabulary has no Chinese characters", "More tokens per character, up to about 3 per character", "Fewer tokens per character than English text needs", "The same number of tokens per character as English"]
+    answer: 1
+    why: "Few merges were learned for those byte sequences, so encoding falls back toward single bytes. Most Chinese characters are 3 UTF-8 bytes."
+  - q: "You keep only the first k merges of a BPE tokenizer trained with many more. What do you get?"
+    choices: ["A broken tokenizer, because later merges depend on earlier ones", "A tokenizer whose first merge differs from the original", "The tokenizer trained for k merges on the same data", "The same segmentation as the full tokenizer"]
+    answer: 2
+    why: "Training is greedy and sequential: merge i depends only on merges 1..i-1. Truncating the list is the same as stopping training early."
+  - q: "Why should untrusted user text be encoded with special tokens disabled?"
+    choices: ["Special tokens are stripped by the model anyway, so it only saves ids", "Special tokens are not valid UTF-8 and break decoding", "Encoding without them improves the compression ratio", "A user could write the literal special-token string"]
+    answer: 3
+    why: "Special tokens carry control meaning for the model. If the encoder turns the literal string into the special id, a user can inject document or role boundaries, which is an injection hole."
+  - q: "Why do some LLM tokenizers split every digit into its own token?"
+    choices: ["Digit pieces line up by place value, which helps arithmetic", "Single digits always cost fewer tokens than numbers", "Numbers never appear often enough to earn a merge", "Digits are not valid UTF-8 and cannot be merged"]
+    answer: 0
+    why: "With ordinary merges, '1000' and '1001' can be cut at different places, so the model sees no consistent place value. One token per digit costs more tokens, not fewer, and digits are ordinary ASCII that merges can combine."
+  - q: "What does a code-aware pre-tokenizer change compared with the GPT-2-style split?"
+    choices: ["It removes all whitespace before training the merges", "It lowercases identifiers so that variants share tokens", "It keeps a run of spaces or tabs as one chunk that can become a single token", "It converts tabs to four spaces so indentation is uniform"]
+    answer: 2
+    why: "The baseline glues one space to the following word, so indentation is split into a space run plus a word with a leading space. Keeping the run whole lets 'return' be the same token at any depth. Dropping whitespace or changing case would destroy information that code needs."
+  - q: "A tokenizer needs 24 tokens for a sentence that takes 8 tokens in English, and a provider bills per token. What do you expect for the same content?"
+    choices: ["The same bill, because price depends on meaning not length", "Three times the bill and a larger share of the context window", "Three times the bill but the same use of the context window", "A bill that depends only on the number of characters"]
+    answer: 1
+    why: "Price and context limits are both counted in tokens, so a 3x token ratio is a 3x bill and 3x the window used. Latency grows less than 3x because part of it does not depend on the token count."
+cards:
+  - front: "BPE training loop"
+    back: "Start from 256 byte tokens; repeat: count adjacent pairs, merge the most frequent into a new id, record the merge."
+  - front: "How BPE encodes a new chunk"
+    back: "Start from its bytes; repeatedly merge the adjacent pair with the lowest merge rank; stop when no pair is in the merge list."
+  - front: "GPT-2 vocabulary size"
+    back: "50,257 = 256 bytes + 50,000 merges + 1 special token (<|endoftext|>)."
+  - front: "UTF-8 byte lengths"
+    back: "ASCII 1 byte, most accented Latin letters 2, most CJK characters 3, most emoji 4."
+  - front: "Special token"
+    back: "An extra id (e.g. <|endoftext|>) inserted by code to mark boundaries; never produced by merges."
+  - front: "WordPiece vs. BPE"
+    back: "WordPiece (BERT) picks merges by a likelihood-based score rather than raw pair frequency and marks word-internal pieces with ##."
+  - front: "Byte fallback versus tokenization-free"
+    back: "Byte fallback keeps a subword vocabulary and drops rare text to bytes (GPT-2). Tokenization-free models (ByT5, CANINE) read bytes or characters directly, with no merges and much longer sequences."
+  - front: "Why split digits into single tokens?"
+    back: "Pieces then align by place value for every number, at the cost of more tokens per number."
+  - front: "Why do some languages cost more per request?"
+    back: "Their text is under-represented in tokenizer training, so fewer merges apply and the same content takes more tokens; cost and context use scale with the token ratio."

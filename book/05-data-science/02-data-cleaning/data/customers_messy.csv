@@ -1,0 +1,211 @@
+customer_id,name,email,country,signup_date,age,income,plan,churned
+13,  Kofi Novak ,kofi.novak13@example.com,pt,05 Sep 2023,52,"$58,100.00",BASIC,0
+81,Nuno Silva,nuno.silva81@example.com,España,28 Jul 2023,50,"23,400 EUR",PRO,Y
+34,  Sara Moreau ,sara.moreau34@example.com, spain,23 Jul 2023,30,38300,Basic ,N
+6,ana ruiz,ana.ruiz6@example.com,Spain,2022/03/11,31,68400,BASIC,TRUE
+189,BEN DUBOIS,BEN.DUBOIS189@EXAMPLE.COM,FRANCE,2023-03-27,41,"$30,200.00",BASIC,False
+84,  Goran Dubois ,goran.dubois84@example.com,portugal ,23 May 2022,37,"$38,500.00",BASIC,N
+117,OLGA SILVA,olga.silva117@example.com, spain,2023-02-22,41,"$28,800.00",Basic ,no
+123,  Uma Martin ,uma.martin123@example.com,FR,2022-02-10,41,,Pro ,false
+91,Goran Silva,goran.silva91@example.com,Portugal,2022-03-05,39,"$20,600.00",Basic ,False
+155,  Goran Dubois ,goran.dubois155@example.com,pt,2023/08/08,31,"31,400 EUR",Premium ,no
+46,Nuno Moreau,nuno.moreau46@example.com,España,22 Jul 2023,58,33500,pro,1
+157,Marta Dubois,marta.dubois157@example.com,España,2022-11-25,31,"22,000 EUR",pro,no
+53,  Jun Garcia ,jun.garcia53@example.com,FRANCE,2022/01/20,35,"15,200 EUR",pro,False
+191,Rui Silva,rui.silva191@example.com,FRANCE,2023-10-06,unknown,"$44,500.00",basic,N
+97,  Ana Santos ,ana.santos97@example.com,PT,15 Jun 2023,37,"$30,400.00",Basic ,0
+87,  Kofi Moreau ,,PRT,2022/01/21,29,"28,100 EUR",basic,no
+195,kofi dubois,kofi.dubois195@example.com,FR,2023/02/12,52,"29,600 EUR",PRO,TRUE
+38,Farah Ruiz,farah.ruiz38@example.com,FR,2023/04/06,32,"28,100 EUR",BASIC,0
+67,lea silva,LEA.SILVA67@EXAMPLE.COM,es,20 Aug 2022,24,"$71,900.00",pro,0
+19,  Lea Ruiz ,lea.ruiz19@example.com,FRA,19 Nov 2023,38,"$35,200.00",Basic ,True
+171,Farah Ruiz,FARAH.RUIZ171@EXAMPLE.COM,portugal ,2023/09/25,31,41800,Pro ,no
+16,  Olga Moreau ,olga.moreau16@example.com,PRT,2023/08/30,30,"$28,500.00",BASIC,0
+8,  Ana Moreau ,ANA.MOREAU8@EXAMPLE.COM,Portugal,2022/01/04,18,28100,Basic ,no
+56,UMA GARCIA,uma.garcia56@example.com,portugal ,2023-07-10,41,13900,pro,no
+93,FARAH MOREAU,farah.moreau93@example.com,PRT,2023/09/30,53,"$19,100.00",basic,no
+135,PIA DUBOIS,PIA.DUBOIS135@EXAMPLE.COM,PRT,2022-10-20,-1,"26,300 EUR",pro,False
+126,ben martin,ben.martin126@example.com,pt,2022-05-25,31,"$24,700.00",Basic ,N
+125,Tomas Lopez,tomas.lopez125@example.com,Spain,2023-06-22,36,"$71,000.00",BASIC,no
+159,ANA MOREAU,ana.moreau159@example.com,pt,2022/05/05,-1,,Pro ,no
+186,ANA DUBOIS,ana.dubois186@example.com,fr,03 Feb 2023,25,"$16,200.00",BASIC,TRUE
+76,Sara Novak,sara.novak76@example.com,France,29 Jul 2022,55,"26,800 EUR",PRO,Y
+150,  Jun Ruiz ,jun.ruiz150@example.com,FR,2022-02-19,40,32600,pro,N
+139,Marta Costa,marta.costa139@example.com,PT,2022-04-19,38,"$31,100.00",BASIC,TRUE
+72,GORAN MARTIN,goran.martin72@example.com,FR,2023-01-15,34,,pro,TRUE
+188,SARA SILVA,SARA.SILVA188@EXAMPLE.COM,PRT,2023-03-24,53,27100,PRO,False
+146,IVO LOPEZ,ivo.lopez146@example.com,portugal ,2023/02/07,42,32900,pro,yes
+177,dara dubois,dara.dubois177@example.com,portugal ,2022-08-16,30,"35,600 EUR",BASIC,TRUE
+119,pia martin,pia.martin119@example.com,PT,2023/04/09,40,"31,500 EUR",BASIC,false
+17,MARTA NOVAK,MARTA.NOVAK17@EXAMPLE.COM,fr,2022-12-27,52,35100,Pro ,false
+136,TOMAS RUIZ,TOMAS.RUIZ136@EXAMPLE.COM,FRANCE,27 Mar 2022,48,"$22,000.00",Basic ,0
+192,UMA DUBOIS,uma.dubois192@example.com,es,2022/10/07,42,"25,900 EUR",basic,no
+23,nuno dubois,nuno.dubois23@example.com,pt,2023/03/23,35,"$29,100.00",basic,no
+105,PIA COSTA,pia.costa105@example.com,Spain,20 May 2022,38,"20,400 EUR",basic,Y
+142,  Marta Lopez ,marta.lopez142@example.com,ES,2022-06-08,45,25600,Basic ,TRUE
+5,GORAN RUIZ,goran.ruiz5@example.com,es,2023-12-20,40,20300,Basic ,Y
+75,Olga Ruiz,olga.ruiz75@example.com,FRA,2023-03-24,40,35400,basic,N
+137,  Ana Novak ,ana.novak137@example.com,España,18 Dec 2023,30,"25,900 EUR",Pro ,Y
+45,ana ruiz,ana.ruiz45@example.com,FRANCE,16 Jul 2022,34,"$27,700.00",Basic ,False
+64,Hana Dubois,HANA.DUBOIS64@EXAMPLE.COM,PT,2023-03-25,32,,PRO,False
+109,nuno dubois,nuno.dubois109@example.com,FR,2022/09/28,27,"$26,200.00",premium,no
+27,lea lopez,LEA.LOPEZ27@EXAMPLE.COM,portugal ,2023-01-27,52,"28,100 EUR",basic,0
+102,pia silva,PIA.SILVA102@EXAMPLE.COM,Spain,2023-06-04,45,"24,600 EUR",BASIC,N
+167,eli costa,ELI.COSTA167@EXAMPLE.COM,Spain,2023-08-05,49,"37,000 EUR",Pro ,TRUE
+199,HANA DUBOIS,HANA.DUBOIS199@EXAMPLE.COM,portugal ,2022/06/03,,36800,Basic ,True
+9,Dara Moreau,dara.moreau9@example.com,Portugal,2023-11-14,36,28700,Basic ,N
+41,ivo novak,ivo.novak41@example.com,portugal ,11 Mar 2022,37,"$75,600.00",pro,N
+110,  Goran Garcia ,goran.garcia110@example.com,PT,25 Feb 2023,21,"20,600 EUR",pro,1
+127,marta martin,marta.martin127@example.com,PRT,2022-05-19,-1,"$41,500.00",BASIC,0
+130,  Farah Santos ,farah.santos130@example.com,Portugal,2023/07/30,25,"$22,600.00",Basic ,True
+111,LEA MOREAU,lea.moreau111@example.com,PT,06 Mar 2023,,18400,Pro ,TRUE
+77,BEN SANTOS,BEN.SANTOS77@EXAMPLE.COM,France,2022-12-02,36,85200,BASIC,false
+108,ben novak,ben.novak108@example.com,FRA,27 Sep 2022,38,20200,basic,N
+77,ben santos,ben.santos77@example.com,France,2022-12-02,36,85200,BASIC,false
+62,nuno dubois,NUNO.DUBOIS62@EXAMPLE.COM,PT,2022/10/30,39,"27,500 EUR",BASIC,0
+25,hana moreau,hana.moreau25@example.com,FRA,2023-09-19,32,"$57,700.00",Pro ,false
+31,RUI COSTA,rui.costa31@example.com,ES,2022/11/26,19,"$42,100.00",PRO,yes
+61,RUI RUIZ,rui.ruiz61@example.com,ES,2022/05/08,N/A,"$46,100.00",pro,0
+57,Hana Costa,hana.costa57@example.com,FRANCE,2023-09-01,N/A,"25,100 EUR",basic,True
+154,Marta Novak,MARTA.NOVAK154@EXAMPLE.COM,España,23 Aug 2023,241,"41,400 EUR",BASIC,False
+90,hana martin,hana.martin90@example.com,pt,2023/01/23,34,"42,300 EUR",basic,Y
+20,  Tomas Santos ,tomas.santos20@example.com, spain,2023/03/05,43,24700,PRO,no
+158,TOMAS MOREAU,TOMAS.MOREAU158@EXAMPLE.COM,fr,2022/08/03,18,"47,200 EUR",basic,0
+131,tomas silva,tomas.silva131@example.com,fr,2022-05-11,43,,basic,0
+55,rui garcia,rui.garcia55@example.com,Portugal,2022/08/17,52,41300,BASIC,no
+169,BEN SILVA,ben.silva169@example.com,FRA,23 Mar 2023,46,"28,700 EUR",basic,N
+52,HANA GARCIA,hana.garcia52@example.com,pt,2023-01-27,19,"$20,400.00",BASIC,False
+183,  Nuno Santos ,NUNO.SANTOS183@EXAMPLE.COM,FRA,2023-01-06,36,"$28,100.00",Basic ,1
+144,Tomas Moreau,tomas.moreau144@example.com,España,24 Feb 2022,38,"48,700 EUR",pro,True
+107,  Ben Garcia ,,España,17 Jul 2022,45,,BASIC,no
+140,chen dubois,chen.dubois140@example.com,ES,19 Aug 2023,19,32600,basic,1
+112,  Dara Santos ,DARA.SANTOS112@EXAMPLE.COM,PT,16 Feb 2023,39,"$34,400.00",Basic ,N
+184,uma dubois,uma.dubois184@example.com,Portugal,10 Aug 2022,40,28000,pro,0
+98,BEN MARTIN,BEN.MARTIN98@EXAMPLE.COM,France,08 Jul 2022,29,"$27,800.00",basic,false
+151,Ana Garcia,ana.garcia151@example.com,FR,26 Jun 2023,52,"$21,000.00",Basic ,0
+15,Uma Costa,UMA.COSTA15@EXAMPLE.COM,pt,2022-09-30,19,"10,600 EUR",Basic ,False
+28,ANA SILVA,ANA.SILVA28@EXAMPLE.COM,Portugal,2023-02-24,27,13200,BASIC,TRUE
+113,Sara Novak,sara.novak113@example.com,España,2022/02/17,25,"$23,600.00",BASIC,N
+190,uma moreau,uma.moreau190@example.com,es,2023/03/22,39,29300,basic,no
+21,FARAH COSTA,farah.costa21@example.com,France,21 Jul 2023,46,"$31,200.00",basic,no
+47,Kofi Costa,kofi.costa47@example.com,ES,18 May 2022,47,18800,basic,True
+174,  Olga Lopez ,OLGA.LOPEZ174@EXAMPLE.COM,España,2023-02-12,46,14600,Pro ,no
+154,MARTA NOVAK,MARTA.NOVAK154@EXAMPLE.COM,España,23 Aug 2023,241,"41,400 EUR",BASIC,False
+145,IVO SANTOS,IVO.SANTOS145@EXAMPLE.COM, spain,2023/02/11,52,21900,BASIC,false
+63,  Olga Ruiz ,olga.ruiz63@example.com,Spain,2022-09-13,47,"$40,600.00",BASIC,0
+3,KOFI LOPEZ,kofi.lopez3@example.com,España,08 Sep 2022,29,"23,000 EUR",Premium ,no
+60,Nuno Garcia,nuno.garcia60@example.com,ES,2023-04-02,39,17100,PREMIUM,false
+197,Hana Santos,hana.santos197@example.com,Spain,2022-05-12,47,"$44,400.00",Basic ,False
+161,  RUI NOVAK ,RUI.NOVAK161@EXAMPLE.COM,fr,2023/06/12,37,"$89,500.00",basic,False
+44,chen martin,chen.martin44@example.com,PT,15 Jun 2022,42,"24,100 EUR",BASIC,N
+11,Marta Martin,marta.martin11@example.com,Portugal,23 Jan 2023,23,"30,500 EUR",BASIC,N
+165,ivo dubois,ivo.dubois165@example.com,portugal ,2023-05-01,53,"39,200 EUR",PRO,False
+74,JUN RUIZ,jun.ruiz74@example.com, spain,2022-12-04,34,"54,700 EUR",BASIC,0
+191,RUI SILVA,RUI.SILVA191@EXAMPLE.COM,FRANCE,2023-10-06,unknown,"$44,500.00",basic,N
+46,NUNO MOREAU,NUNO.MOREAU46@EXAMPLE.COM,España,22 Jul 2023,58,33500,pro,1
+187,Chen Lopez,chen.lopez187@example.com,Portugal,2023/12/23,26,"26,700 EUR",Basic ,0
+153,  Tomas Garcia ,tomas.garcia153@example.com,España,2023-06-03,32,"$21,700.00",PRO,false
+99,  Hana Ruiz ,hana.ruiz99@example.com,es,2022-08-21,28,"32,000 EUR",basic,True
+4,farah garcia,farah.garcia4@example.com,Portugal,2023-11-16,40,"14,200 EUR",Basic ,false
+94,Eli Silva,eli.silva94@example.com,PRT,2022-12-22,24,"$15,100.00",basic,0
+124,DARA MARTIN,dara.martin124@example.com,PT,2022/02/05,unknown,35300,BASIC,false
+163,ivo moreau,ivo.moreau163@example.com,portugal ,2023/12/29,32,,pro,N
+196,  UMA SANTOS ,UMA.SANTOS196@EXAMPLE.COM,Portugal,2023/12/21,40,"36,200 EUR",BASIC,1
+51,PIA GARCIA,pia.garcia51@example.com,pt,03 Jan 2023,25,"19,300 EUR",pro,false
+114,Jun Moreau,JUN.MOREAU114@EXAMPLE.COM,portugal ,2023-11-15,23,"$43,700.00",Pro ,false
+1,sara garcia,SARA.GARCIA1@EXAMPLE.COM,pt,2023-11-03,53,"40,800 EUR",premium,no
+95,  Olga Dubois ,OLGA.DUBOIS95@EXAMPLE.COM,Portugal,24 Jul 2023,36,"$19,500.00",Pro ,false
+138,HANA RUIZ,hana.ruiz138@example.com, spain,05 Jan 2023,19,"$24,100.00",BASIC,N
+96,MARTA RUIZ,marta.ruiz96@example.com,ES,14 Dec 2022,42,"62,300 EUR",Pro ,false
+65,  Sara Santos ,,pt,27 Jun 2023,42,,Pro ,false
+147,Jun Silva,jun.silva147@example.com,Portugal,08 Feb 2022,44,,BASIC,N
+42,Ana Lopez,ana.lopez42@example.com,FRANCE,2023/01/21,54,"$21,300.00",Basic ,Y
+70,KOFI GARCIA,kofi.garcia70@example.com,pt,20 Jun 2023,18,,basic,no
+50,  Marta Garcia ,marta.garcia50@example.com,FRANCE,26 Feb 2023,42,"$25,400.00",BASIC,yes
+49,farah santos,farah.santos49@example.com,pt,2022/06/07,21,"17,000 EUR",PREMIUM,false
+86,Lea Ruiz,lea.ruiz86@example.com,ES,2023-12-11,27,,Pro ,Y
+14,MARTA MARTIN,MARTA.MARTIN14@EXAMPLE.COM, spain,2022-07-13,43,"$40,700.00",pro,0
+14,Marta Martin,marta.martin14@example.com, spain,2022-07-13,43,"$40,700.00",pro,0
+156,Uma Moreau,uma.moreau156@example.com,PT,2022/10/18,-1,"$33,500.00",PREMIUM,False
+24,ANA SILVA,ana.silva24@example.com,pt,2023/06/08,40,"27,800 EUR",Basic ,N
+79,  Kofi Novak ,,FR,04 Jan 2023,53,"$33,000.00",pro,N
+101,IVO COSTA,IVO.COSTA101@EXAMPLE.COM,fr,2022-11-28,27,"$24,100.00",BASIC,false
+132,NUNO LOPEZ,nuno.lopez132@example.com,pt,2023/03/19,55,"$35,600.00",BASIC,N
+170,Ivo Santos,ivo.santos170@example.com,Portugal,2023-04-11,30,"33,500 EUR",Pro ,false
+86,LEA RUIZ,LEA.RUIZ86@EXAMPLE.COM,ES,2023-12-11,27,,Pro ,Y
+7,Ben Costa,ben.costa7@example.com,FR,17 Apr 2022,51,"$59,000.00",Basic ,True
+69,RUI MARTIN,RUI.MARTIN69@EXAMPLE.COM,Portugal,09 Aug 2023,34,"$42,500.00",pro,false
+85,olga silva,olga.silva85@example.com,France,2022-09-30,50,"$11,400.00",Basic ,False
+122,Ivo Lopez,ivo.lopez122@example.com,PT,2023-10-16,33,39800,Pro ,yes
+160,Jun Santos,jun.santos160@example.com,Portugal,2022/07/22,24,"48,400 EUR",BASIC,yes
+179,  Chen Santos ,CHEN.SANTOS179@EXAMPLE.COM,ES,2022-08-19,36,,Basic ,no
+161,  Rui Novak ,rui.novak161@example.com,fr,2023/06/12,37,"$89,500.00",basic,False
+92,SARA MOREAU,sara.moreau92@example.com,pt,2023/09/07,30,,PRO,0
+180,OLGA DUBOIS,olga.dubois180@example.com,portugal ,09 Mar 2023,51,51000,Premium ,N
+12,  Tomas Dubois ,tomas.dubois12@example.com,PT,2023/12/25,42,18300,basic,0
+120,ben silva,ben.silva120@example.com,fr,2023/10/03,47,32800,Basic ,no
+103,goran costa,goran.costa103@example.com,PRT,2023-07-25,21,,BASIC,0
+36,kofi silva,kofi.silva36@example.com,es,2023-10-11,35,"$29,100.00",BASIC,false
+58,nuno costa,nuno.costa58@example.com,pt,22 Mar 2022,25,"$24,300.00",pro,0
+66,Chen Ruiz,chen.ruiz66@example.com,portugal ,22 May 2023,43,"14,500 EUR",basic,N
+2,  Marta Martin ,MARTA.MARTIN2@EXAMPLE.COM,Portugal,28 May 2022,38,42100,PRO,False
+121,lea martin,lea.martin121@example.com,es,09 Nov 2023,23,,BASIC,no
+49,FARAH SANTOS,FARAH.SANTOS49@EXAMPLE.COM,pt,2022/06/07,21,"17,000 EUR",PREMIUM,false
+43,  Ana Garcia ,ana.garcia43@example.com,France,2023/12/22,45,,PRO,0
+106,SARA SILVA,sara.silva106@example.com,France,2023/05/10,24,"36,600 EUR",PREMIUM,0
+133,sara moreau,,España,2023/04/06,58,"56,200 EUR",basic,N
+182,Tomas Costa,tomas.costa182@example.com,PT,2022-09-06,42,26600,PRO,1
+18,  Kofi Silva ,kofi.silva18@example.com,portugal ,07 May 2022,241,"$40,800.00",pro,false
+39,jun novak,JUN.NOVAK39@EXAMPLE.COM,PRT,14 Apr 2022,58,,PRO,1
+134,  Dara Garcia ,DARA.GARCIA134@EXAMPLE.COM,PRT,2022/05/20,39,"18,600 EUR",BASIC,0
+54,UMA RUIZ,uma.ruiz54@example.com,España,06 May 2023,41,,basic,no
+162,Pia Ruiz,PIA.RUIZ162@EXAMPLE.COM,es,2022-09-21,54,32100,PRO,1
+129,Sara Novak,sara.novak129@example.com,PRT,2022/02/13,18,36500,pro,0
+35,  Ana Garcia ,ana.garcia35@example.com,pt,2022/03/23,30,"40,700 EUR",PRO,false
+29,pia silva,PIA.SILVA29@EXAMPLE.COM,es,2023-05-04,59,"$41,900.00",PRO,no
+115,Sara Santos,sara.santos115@example.com,Spain,2023-09-15,35,"$32,400.00",BASIC,0
+164,JUN GARCIA,jun.garcia164@example.com,portugal ,2023-02-26,32,"31,100 EUR",basic,1
+152,Ivo Ruiz,IVO.RUIZ152@EXAMPLE.COM,PT,2023/07/19,37,"33,200 EUR",Basic ,0
+32,dara dubois,dara.dubois32@example.com,PRT,2023/09/04,36,,Pro ,yes
+172,OLGA COSTA,olga.costa172@example.com,PRT,2023-05-09,245,,BASIC,false
+128,Lea Moreau,lea.moreau128@example.com,ES,10 Apr 2023,29,"27,300 EUR",Basic ,Y
+185,  Sara Santos ,sara.santos185@example.com,FR,2022/06/08,42,"$29,700.00",Basic ,True
+33,BEN RUIZ,ben.ruiz33@example.com,España,2022-07-22,42,"40,100 EUR",basic,false
+168,PIA NOVAK,pia.novak168@example.com,PRT,2022-09-17,34,"44,200 EUR",Basic ,N
+143,PIA DUBOIS,pia.dubois143@example.com,Spain,2022/09/05,22,35800,Basic ,False
+181,uma santos,uma.santos181@example.com,PRT,2022/12/30,27,32100,BASIC,false
+148,  Uma Costa ,uma.costa148@example.com,es,2022/05/21,48,40600,PREMIUM,false
+30,Olga Santos,olga.santos30@example.com,PRT,2023-12-19,unknown,"$47,700.00",Pro ,no
+178,chen dubois,,pt,2023-04-01,50,"$34,300.00",Pro ,false
+100,  Rui Ruiz ,rui.ruiz100@example.com,FR,2022-04-24,43,"$25,100.00",basic,True
+83,Farah Garcia,farah.garcia83@example.com,FRANCE,2022-05-08,46,,basic,1
+176,TOMAS MOREAU,TOMAS.MOREAU176@EXAMPLE.COM,es,10 Oct 2022,19,34200,Basic ,0
+80,hana lopez,hana.lopez80@example.com,FRANCE,2023-05-23,44,30100,PRO,false
+116,pia costa,pia.costa116@example.com,portugal ,11 Oct 2022,63,"39,600 EUR",basic,false
+149,Dara Garcia,DARA.GARCIA149@EXAMPLE.COM,PT,2022/11/28,57,"$31,900.00",Basic ,no
+195,KOFI DUBOIS,KOFI.DUBOIS195@EXAMPLE.COM,FR,2023/02/12,52,"29,600 EUR",PRO,TRUE
+73,ivo martin,ivo.martin73@example.com,pt,2023/03/01,29,"23,600 EUR",pro,0
+78,TOMAS MOREAU,TOMAS.MOREAU78@EXAMPLE.COM,PRT,2022-06-17,43,"28,600 EUR",Basic ,False
+26,SARA SANTOS,sara.santos26@example.com,ES,2023/12/17,37,21500,Basic ,True
+166,KOFI COSTA,KOFI.COSTA166@EXAMPLE.COM,PRT,2023/01/21,44,"38,700 EUR",BASIC,false
+82,lea dubois,lea.dubois82@example.com,es,2023-05-23,33,"$41,700.00",Basic ,0
+198,sara moreau,sara.moreau198@example.com,PT,09 Nov 2022,31,"39,700 EUR",pro,no
+175,  Tomas Ruiz ,tomas.ruiz175@example.com, spain,10 Feb 2022,64,"$26,400.00",basic,N
+200,  Rui Dubois ,rui.dubois200@example.com,PRT,2023/09/08,42,30100,Basic ,no
+40,ivo silva,IVO.SILVA40@EXAMPLE.COM,FRANCE,2022-09-18,41,,Basic ,false
+194,  Chen Silva ,chen.silva194@example.com,FRANCE,2023-02-18,27,41900,BASIC,0
+59,uma santos,uma.santos59@example.com,España,2022-08-04,38,,Pro ,no
+141,kofi novak,kofi.novak141@example.com,PRT,2023/06/24,34,"$32,300.00",BASIC,True
+89,pia ruiz,PIA.RUIZ89@EXAMPLE.COM,Spain,2022-08-03,36,"$43,100.00",basic,0
+71,Hana Martin,hana.martin71@example.com,España,2023/07/30,49,,premium,no
+88,  Goran Costa ,goran.costa88@example.com,Spain,2023-05-05,52,"19,000 EUR",Basic ,True
+37,  Ben Martin ,ben.martin37@example.com,pt,2022/09/06,46,,Basic ,no
+22,rui novak,rui.novak22@example.com,pt,01 Dec 2023,30,"37,500 EUR",Pro ,N
+10,Rui Garcia,rui.garcia10@example.com, spain,24 Aug 2022,,52400,Basic ,False
+104,  Eli Lopez ,eli.lopez104@example.com,España,2023-09-09,32,52000,basic,0
+196,  Uma Santos ,uma.santos196@example.com,Portugal,2023/12/21,40,"36,200 EUR",BASIC,1
+68,olga dubois,olga.dubois68@example.com,Portugal,2023/03/04,40,"$58,200.00",Premium ,Y
+193,Hana Martin,hana.martin193@example.com,Spain,2022-11-06,25,"$27,000.00",Basic ,0
+118,eli ruiz,eli.ruiz118@example.com,pt,2022-05-01,46,"24,700 EUR",BASIC,no
+48,  Marta Dubois ,MARTA.DUBOIS48@EXAMPLE.COM,France,2022/05/05,36,"29,000 EUR",basic,no
+173,  Olga Novak ,olga.novak173@example.com,portugal ,2023/03/13,31,"$22,500.00",Basic ,Y

@@ -1,0 +1,43 @@
+# Self-check for chapter 0.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You open a new terminal, cd into BrainZap and run `python -m pytest book/00-start-here`. It fails with `No module named 'numpy'`, although you installed the requirements yesterday. What is the most likely cause?"
+    choices: ["numpy was uninstalled overnight", "The virtual environment is not activated in this terminal", "requirements.txt has the wrong numpy version", "pytest cannot find numpy without a GPU"]
+    answer: 1
+    why: "Activation lasts only for the terminal where you ran it. Without it, `python` is a different interpreter that does not have the packages. Run the activate command again."
+  - q: "Why does the book pin exact versions such as `numpy==2.5.5` instead of just `numpy`?"
+    choices: ["So that every reader gets the same behaviour and the printed outputs in the chapters match", "Older versions are faster", "pip cannot install a package without a version", "Newer versions are not allowed on PyPI"]
+    answer: 0
+    why: "Defaults, function names and even random number streams can change between versions. Pinning makes the code and the expected outputs reproducible."
+  - q: "You installed PyTorch from the CPU index, so `pip show torch` reports `2.15.0+cpu`. requirements.txt says `torch==2.15.0`. What happens when you run `pip install -r requirements.txt`?"
+    choices: ["pip replaces it with the CUDA build", "pip reports a conflict and stops", "pip installs both builds side by side", "pip treats the requirement as satisfied and keeps the CPU build"]
+    answer: 3
+    why: "`+cpu` is a local version label. Under PEP 440 a specifier without a local label ignores the candidate's local label, so 2.15.0+cpu satisfies ==2.15.0."
+  - q: "Jupyter says `No module named 'sklearn'`, but `python -c \"import sklearn\"` works in your activated terminal. What should you check first?"
+    choices: ["Reinstall scikit-learn with the --force flag", "Whether your notebook file is too large", "`sys.executable` inside the notebook: the kernel is probably a different Python", "Rename sklearn to scikit-learn in the import"]
+    answer: 2
+    why: "The notebook kernel and the terminal are running different interpreters. Pick or register the `.venv` kernel. The import name really is `sklearn`; only the install name is scikit-learn."
+  - q: "Which sequence records your exercise file on your own branch?"
+    choices: ["git commit, then git add, then git switch -c my-work", "git clone, then git commit", "git add file, then git push, then git commit", "git switch -c my-work, then git add file, then git commit -m \"msg\""]
+    answer: 3
+    why: "Create and move to the branch, stage the file with add, then commit the staged snapshot. commit records only what was added; push uploads commits to a server and is optional here."
+  - q: "Should the `.venv` folder be committed to git?"
+    choices: ["No: it is large, specific to your machine, and rebuilt from requirements.txt", "Yes, so others do not need to install anything", "Only on Windows", "Yes, but only the bin folder"]
+    answer: 0
+    why: "A virtual environment contains machine-specific paths and binaries. The shareable description of it is requirements.txt; the book's .gitignore excludes .venv/."
+cards:
+  - front: "Create and activate a venv (macOS/Linux)"
+    back: "python3.13 -m venv .venv, then source .venv/bin/activate"
+  - front: "Activate a venv in Windows PowerShell"
+    back: ".venv\\Scripts\\Activate.ps1"
+  - front: "Install the book's packages"
+    back: "python -m pip install -r requirements.txt (inside the activated venv)"
+  - front: "Why `python -m pip` instead of `pip`"
+    back: "It runs the pip that belongs to the active `python`, so packages go into that interpreter."
+  - front: "How to see which Python a notebook runs"
+    back: "import sys; print(sys.executable)"
+  - front: "git: create a branch and switch to it"
+    back: "git switch -c <name> (older git: git checkout -b <name>)"
+  - front: "Check that the book works on your machine"
+    back: "python tools/check_all.py book/00-start-here (whole book: no argument)"
+  - front: "PEP 440 local version label"
+    back: "The part after '+', e.g. 2.15.0+cpu. A specifier like ==2.15.0 ignores it."

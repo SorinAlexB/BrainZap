@@ -1,0 +1,9 @@
+# Exercises: 14.10 Governance and the model lifecycle
+
+Solutions are in [`solutions/governance_solutions.py`](solutions/governance_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: how complete is the card?** Write `card_completeness(card)` returning the share of required card fields (from `REQUIRED_SECTIONS`) that are present and non-empty, between 0 and 1. A card missing one whole section with two required fields should lose exactly those two fields. Why is a score a poor substitute for a pass/fail gate?
+2. **Medium: classify the tampering.** Write `find_tampering(entries)` returning the 1-based position of the first bad entry and a reason (`sequence gap`, `hash mismatch` or `chain break`), or `None`. Construct one example of each reason by editing a copy of a small log. Which of the three can an attacker who can write the whole file hide by recomputing hashes?
+3. **Medium: a dataset is recalled.** Write `dataset_recall_report(registry, data_digest)` returning, for every model version trained on that data, the required action: pull or retrain (production, deprecated), block (registered, staging, archived) or document (retired), plus the consumers to notify for the serving ones.
+4. **Hard: truncation.** Write `truncate_and_check(log, k, anchored_head)` that deletes the last k entries of an audit log and returns whether plain verification passes and whether verification against the anchored head passes. Explain why the first can pass, and where you would store the anchor so that the people who write the log cannot also change it.
+5. **Hard: audit the auditors' rules.** Write `separation_of_duties_violations(entries)` that scans an audit log's entries for any actor who approved (a successful `approve` entry, not `approve.denied`) a version they themselves registered. Why scan the log even though the registry already refuses such approvals?

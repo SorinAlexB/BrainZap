@@ -1,0 +1,75 @@
+# Self-check for chapter 6.12. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In gradient boosting with squared loss 0.5*(y - F)^2, what does each new tree fit?"
+    choices: ["The original targets y", "The squared residuals (y - F)^2", "Bootstrap samples of y", "The residuals y - F of the current ensemble"]
+    answer: 3
+    why: "The negative gradient of 0.5*(y - F)^2 with respect to F is y - F, the ordinary residual. Fitting bootstrap samples of y is bagging, not boosting."
+  - q: "For binary log-loss with F the log-odds and p = sigmoid(F), what are the pseudo-residuals?"
+    choices: ["y - F", "y - p", "log(p) - y", "p(1 - p)"]
+    answer: 1
+    why: "L = log(1 + e^F) - y*F, so dL/dF = p - y and the negative gradient is y - p. p(1 - p) is the second derivative, used in the leaf's Newton step."
+  - q: "You halve the learning rate of a well-tuned gradient boosting model. What usually happens to the best number of trees on a validation set?"
+    choices: ["It roughly doubles", "It roughly halves", "It stays the same", "It does not matter, more trees never hurt"]
+    answer: 0
+    why: "Each tree now moves the predictions about half as far, so about twice as many steps are needed. Unlike random forests, boosting does overfit with too many trees."
+  - q: "Why do boosted trees typically use shallow trees (depth 2 to 8) while random forests use deep ones?"
+    choices: ["The gradient is not defined at the leaves of deep trees", "Deep trees cannot be fit to pseudo-residuals at all", "Boosting reduces bias step by step; forests average away variance", "Shallow trees are always more accurate than deep trees"]
+    answer: 2
+    why: "Boosting starts from a high-bias model and corrects it step by step, so each step should be small and low-variance. Bagging averages independent high-variance trees, which only helps if the trees are flexible."
+  - q: "What is F_0, the starting prediction, for log-loss boosting on a training set with 30% positives?"
+    choices: ["0.3", "0", "0.5", "log(0.3 / 0.7), about -0.85"]
+    answer: 3
+    why: "F is a log-odds, and the constant minimizing log-loss makes sigmoid(F_0) equal the base rate 0.3, so F_0 = log(0.3/0.7) = -0.847. Choosing 0.3 confuses probability with log-odds."
+  - q: "Your boosted model's training loss keeps decreasing up to 2,000 trees. What can you conclude about how many trees to use?"
+    choices: ["Use 2,000 trees or more", "Use fewer than 100 trees", "Nothing about the best tree count", "The learning rate is far too small"]
+    answer: 2
+    why: "Choose the number of trees with validation loss, not training loss. Training loss falls almost monotonically in boosting because each tree is a descent step on it. Overfitting only shows up on held-out data."
+  - q: "What is the main reason histogram-based gradient boosting (HistGradientBoosting, LightGBM) is fast on large datasets?"
+    choices: ["It bins each feature into at most a few hundred values", "It fits far fewer trees than the classic algorithm", "It trains the trees in parallel and averages them", "It skips the gradient computation for most rows"]
+    answer: 0
+    why: "Split search scans bins instead of every distinct value. Binning (max_bins=255 in scikit-learn) caps the number of candidate thresholds per feature. The trees are still built in sequence; averaging parallel trees is bagging."
+  - q: "In AdaBoost a stump has weighted error 0.5. What vote does it get?"
+    choices: ["The largest vote, since it is balanced", "A negative vote of 0.5", "Zero, since it is no better than a coin flip", "A vote of exactly 1"]
+    answer: 2
+    why: "alpha = 0.5 ln((1 - 0.5)/0.5) = 0.5 ln 1 = 0, so a learner at chance adds nothing; errors below one half earn a positive vote that grows as the error falls."
+  - q: "After an AdaBoost round, what happens to the weights of the rows the new stump misclassified?"
+    choices: ["They shrink, so the next stump ignores them", "They grow, and together they carry half of the total weight", "They are reset to 1/n", "They are removed from the data set"]
+    answer: 1
+    why: "Each wrong row's weight is multiplied by e^alpha, which is larger than one when the error is under one half; after normalising, the wrong rows together hold exactly half the weight, forcing the next stump to focus on them."
+  - q: "Which statement about overfitting as the number of trees grows is true?"
+    choices: ["Forests never overfit from more trees; boosting can, so it needs early stopping", "Boosting never overfits from more rounds; forests need early stopping", "Both overfit once the number of trees passes the number of features", "Neither overfits as long as the trees are deep enough"]
+    answer: 0
+    why: "Averaging independent trees only lowers variance, so adding trees to a forest or a bagged ensemble converges to a limit. Boosting fits the residual round after round, so late trees can start fitting noise and the rounds must be tuned."
+
+  - q: "In stacking, why is the blender trained on out-of-fold predictions of the base models rather than their predictions on the rows they were fitted on?"
+    choices: ["Out-of-fold predictions are cheaper to compute", "Base models are too accurate on their own training rows, so the blender would learn to trust the most overfit model", "The blender needs predictions of exactly the same size as the test set", "Fitted rows give predictions that are all equal"]
+    answer: 1
+    why: "A flexible model predicts its own training rows almost perfectly, so on those rows it looks better than it really is. A blender fitted on such predictions over-weights it. Out-of-fold predictions imitate the situation at prediction time: the model has not seen the row."
+  - q: "A soft vote and a stack both combine logistic regression, kNN, a forest and boosted trees. On data where the weak members still capture different parts of the signal, what usually happens?"
+    choices: ["The vote wins, since equal weights are the least biased", "They tie exactly, because both average probabilities", "The stack wins, because the blender learns unequal weights from out-of-fold predictions", "Neither can beat the best single model"]
+    answer: 2
+    why: "A vote gives every model the same weight, so weak members drag the result down. The blender learns how much to trust each model on held-out predictions, and may still win by combining models that make different errors. Stacks are not guaranteed to win, which is why you compare them on held-out data."
+  - q: "A credit model predicts a lower default risk for an applicant at debt ratio 2.5 than at 2.0, with everything else equal, because few training applicants had such high debt. What does `monotonic_cst=[1, ...]` on the debt column do?"
+    choices: ["Forces the predicted risk to never fall as debt rises", "Removes the debt column", "Makes the model linear in debt", "Lowers the learning rate"]
+    answer: 0
+    why: "The constraint stops the trees from using splits that would let the prediction fall as the column rises, so the dip in the sparse region cannot appear. It does not make the model linear."
+
+cards:
+  - front: "Pseudo-residual in gradient boosting"
+    back: "r_i = -dL(y_i, F)/dF evaluated at the current prediction F_{m-1}(x_i); each tree is fit to these."
+  - front: "Gradient boosting update rule"
+    back: "F_m(x) = F_{m-1}(x) + nu * h_m(x), with h_m a tree fit to the pseudo-residuals and nu the learning rate."
+  - front: "Squared-loss boosting: F_0, residual, leaf value"
+    back: "F_0 = mean(y); r = y - F; leaf value = mean residual in the leaf."
+  - front: "Log-loss boosting: F_0, residual, leaf value"
+    back: "F_0 = log(ybar/(1 - ybar)); r = y - p; leaf value = sum(y - p) / sum(p(1 - p)) (one Newton step)."
+  - front: "Learning rate vs number of trees in boosting"
+    back: "They trade off: smaller learning rate needs proportionally more trees and usually generalizes better. Pick the number of trees by early stopping on validation data."
+  - front: "Stochastic gradient boosting"
+    back: "Each tree is fit on a random fraction (subsample < 1) of the rows; adds randomness that reduces variance and speeds training (Friedman 2002)."
+  - front: "What tree depth controls in boosting"
+    back: "The order of feature interactions: depth 1 (stumps) gives an additive model; depth d allows interactions among up to d features."
+  - front: "AdaBoost update"
+    back: "alpha = 0.5 ln((1-eps)/eps); w_i <- w_i exp(-alpha y_i h(x_i)), renormalised. It is forward stagewise additive modelling with exponential loss."
+  - front: "Monotonic constraint"
+    back: "A rule that the prediction must not fall (or rise) as a feature increases; in HistGradientBoosting, monotonic_cst with +1, -1 or 0 per column."

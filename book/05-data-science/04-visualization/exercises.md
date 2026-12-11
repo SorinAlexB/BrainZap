@@ -1,0 +1,9 @@
+# Exercises: 5.4 Visualization that tells the truth
+
+Solutions are in [`solutions/visualization_solutions.py`](solutions/visualization_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: a truncated axis.** Revenue grew from 120 to 150. A bar chart draws it with the value axis starting at 100. Compute the lie factor by hand, then write `truncated_lie_factor(first, second, axis_start)` and check your answer.
+2. **Easy: pick the form.** Which chart would you use, and which visual quantity does it encode the values with? (a) A model's validation loss after each of 50 epochs. (b) The accuracy of 6 models on one test set. (c) The joint distribution of 100,000 (height, weight) pairs. (d) The share of 3 classes in a dataset.
+3. **Medium: replace a dual axis.** Write `index_to_100(values)` that rescales a positive series so its first value is 100 (each value becomes 100 × value / first). Use it to put monthly revenue (in millions) and active users (in thousands) on one honest axis. Explain what the indexed chart can and cannot show.
+4. **Medium: Scott's rule.** Scott's rule sets the bin width to h = (24√π / n)^(1/3) · s, about 3.49 · s · n^(−1/3), where s is the standard deviation. Write `scott_bins(x)` returning ⌈(max − min)/h⌉ and compare it with `np.histogram_bin_edges(x, bins="scott")` on normal and on heavy-tailed data. Why does it give fewer bins than Freedman–Diaconis on heavy-tailed data?
+5. **Hard: audit diverging colormaps.** A good diverging colormap has its lightest color at the midpoint, lightness falling steadily toward both ends, and roughly equal lightness at equal distances from the midpoint. Write `diverging_ok(name, n=21, tol=10)` that samples matplotlib colormap `name` at n points and checks all three (max at the center sample, monotone on each half, and |L*(t) − L*(1 − t)| ≤ tol). Which of `RdBu`, `coolwarm`, `PuOr`, `seismic`, `bwr`, `jet` pass?

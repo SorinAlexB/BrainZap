@@ -1,0 +1,43 @@
+# Placement check for Part 13. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps named in the `why` lines and take checkpoint.yaml. Fewer: read the part.
+quiz:
+  - q: "Prompts A and B are scored on the same 100 items. 8 items only A gets right and 3 items only B gets right. Which items carry the information about which prompt is better?"
+    choices: ["All 100 items equally", "The 11 where they disagree", "The items both get right", "The items both get wrong"]
+    answer: 1
+    why: "The data are paired, and under 'no difference' only the discordant items can favour one side (McNemar's test). Items both prompts get right or wrong cancel out. Chapter 13.1."
+  - q: "A provider guarantees that replies follow your JSON Schema exactly. What can still be wrong with a reply?"
+    choices: ["A value may be wrong though valid", "A required key may be missing", "The JSON may fail to parse", "A string may sit where an integer belongs"]
+    answer: 0
+    why: "Schema-constrained decoding guarantees the format, not the truth. Only comparison with labelled answers measures correctness. Chapter 13.2."
+  - q: "Stored vectors and the query are all scaled to unit length. Which choice ranks documents exactly like cosine similarity?"
+    choices: ["Largest Euclidean distance first", "Number of shared words", "Smallest Euclidean distance first", "Vector length"]
+    answer: 2
+    why: "For unit vectors ||a - b||^2 = 2 - 2 cos(a, b), so the smallest distance is the largest cosine. Chapter 13.3."
+  - q: "A RAG answer is wrong, although the chunk holding the answer was ranked first and placed in the prompt. Where is the error?"
+    choices: ["In chunking", "In the index", "In retrieval", "In generation"]
+    answer: 3
+    why: "The evidence reached the model and it still answered wrongly, so fix the prompt, the model or the context order, not the retriever. Chapter 13.4."
+  - q: "The model's tool call fails argument validation. What should the executor do?"
+    choices: ["Return an error the model can read", "Run the tool anyway with those arguments", "End the whole run and report failure", "Repeat the same call until it passes"]
+    answer: 0
+    why: "An error result naming the field and the problem lets the model send a corrected call; the executor never lets a bad call crash the loop. Chapter 13.6."
+  - q: "An agent resends its whole history at every step. Over n steps its total input tokens grow roughly like:"
+    choices: ["log n", "n", "n squared", "a constant"]
+    answer: 2
+    why: "Step k carries everything added in steps 1 to k - 1, so the total contains n(n - 1)/2 terms. Chapter 13.7."
+  - q: "A memory store holds 'my budget is 500' and later 'my budget is now 300'. Both match the question equally. What separates them?"
+    choices: ["The length of the text", "Alphabetical order of text", "A lower idf score", "A recency term in the score"]
+    answer: 3
+    why: "Relevance alone cannot tell a fact from its replacement; a recency term (decay ** age) prefers the newer one. Chapter 13.8."
+  - q: "A client sends a JSON-RPC 2.0 message with no id to an MCP server. What does the server send back?"
+    choices: ["An empty result", "An error", "Nothing", "The server capabilities"]
+    answer: 2
+    why: "A message without an id is a notification, and JSON-RPC forbids replying to notifications. Chapter 13.9."
+  - q: "Which defence still limits the damage of a prompt injection when the model is fooled?"
+    choices: ["A system prompt that says to ignore page text", "Approval gates on side-effect tools", "Wrapping untrusted text in tags", "A filter that catches 99% of attacks"]
+    answer: 1
+    why: "Prompts, delimiters and filters reduce the chance of success but can be bypassed; a capability limit outside the model bounds what a success can do. Chapter 13.12."
+  - q: "You compare two prompt versions on the same 200 questions. Which interval answers 'is v2 better?'"
+    choices: ["Two separate intervals, checking overlap", "A paired bootstrap of the per-question differences", "An interval on v1's accuracy only", "The accuracy of v2 with no interval"]
+    answer: 1
+    why: "Both versions face the same questions, so their errors are correlated; the paired interval removes the shared difficulty and is narrower and correct. Chapter 13.13."

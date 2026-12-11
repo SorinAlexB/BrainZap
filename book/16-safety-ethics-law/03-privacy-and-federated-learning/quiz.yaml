@@ -1,0 +1,87 @@
+# Self-check for chapter 16.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What does (epsilon, delta)-differential privacy of an algorithm M promise?"
+    choices: ["No attacker can learn anything about any person", "Each record is replaced by a noisy copy before training", "The test accuracy is within epsilon of a non-private model", "One person changes any output probability by at most e^epsilon, plus delta"]
+    answer: 3
+    why: "The probabilities are compared on neighbouring datasets. DP bounds how much one person's record can change the output distribution. It does not say nothing is learned about people in general (a model may still learn that smokers get cancer), and it says nothing directly about accuracy."
+  - q: "A counting query (sensitivity 1) is released with Laplace noise of scale 2. Which epsilon does that give?"
+    choices: ["0.5", "1", "2", "4"]
+    answer: 0
+    why: "The scale is sensitivity / epsilon, so epsilon = 1 / 2 = 0.5. Larger scale means more noise and a smaller epsilon."
+  - q: "Why does the Gaussian mechanism need a delta, when the Laplace mechanism does not?"
+    choices: ["Gaussian noise is always smaller than Laplace noise", "Its privacy loss is unbounded, so it can exceed epsilon", "It can only protect counting queries", "Delta is the sampling rate of the batch"]
+    answer: 1
+    why: "With small probability the log-ratio exceeds epsilon. For Laplace noise the density ratio is bounded by e^epsilon everywhere. For Gaussian noise the log-ratio is itself Gaussian, so it can be large, and delta accounts for that tail."
+  - q: "In DP-SGD, what is the purpose of clipping each per-example gradient to norm C?"
+    choices: ["To prevent exploding gradients, as in RNN training", "To make each optimiser step faster", "To bound each example's influence on the sum", "To make the clipped gradients unbiased"]
+    answer: 2
+    why: "Noise of size sigma*C can then hide any one example. Noise can only hide a contribution whose size is known. Clipping fixes the sensitivity at C. It also biases the gradient, and it is not mainly about exploding gradients, although it has that side effect."
+  - q: "You clip the average gradient of a batch to norm C instead of clipping each example's gradient, then add noise sigma*C. Is the result DP-SGD with that sigma?"
+    choices: ["No, the sensitivity is not C", "Yes, since clipping the average also bounds the sensitivity at C", "Yes, as long as sigma is at least 1", "No, because the noise must be Laplace"]
+    answer: 0
+    why: "One example can still dominate the unclipped sum of per-example terms. The guarantee needs a bound on how much adding or removing one example changes what you release. Per-example clipping gives that bound. Clipping the average after the fact does not bound each example's contribution to the quantity you noise, so the accounting does not apply."
+  - q: "Training a DP-SGD model at epsilon = 8 is claimed to be 'strongly private'. For pure DP, what is the worst-case cap on a membership attacker's advantage (TPR minus FPR)?"
+    choices: ["About 0.001", "About 0.46", "About 0.999", "About 0.9"]
+    answer: 2
+    why: "The cap is tanh(epsilon / 2) = (e^eps - 1) / (e^eps + 1). At epsilon = 8 this is about 0.999, so the guarantee says almost nothing in the worst case. Real attacks are usually weaker, but the guarantee is the worst case."
+  - q: "A loss-threshold membership attack has AUC 0.5 on your model. What can you conclude?"
+    choices: ["The model satisfies differential privacy", "This one attack fails, but others may succeed", "No attack can succeed against it", "The training set was not private"]
+    answer: 1
+    why: "A failed attack is evidence, not a proof. Only a DP guarantee bounds every attacker. Stronger attacks that calibrate per example (Carlini et al., 2022) can beat loss thresholds."
+  - q: "FedAvg runs one epoch of full-batch gradient descent on every client, then averages the results weighted by client size n_k. How does it relate to centralized training?"
+    choices: ["It equals centralized training only for equal client sizes", "It is always worse than centralized training by a fixed factor", "It equals one centralized gradient step on the pooled data", "It is unrelated to centralized training"]
+    answer: 2
+    why: "The n_k-weighted average of the client gradients is the pooled gradient, so with E = 1 and full batches FedAvg is gradient descent (FedSGD). Unequal sizes are handled by the weights."
+  - q: "Federated learning keeps raw data on devices. What does that guarantee about privacy?"
+    choices: ["Full differential privacy", "Protection from membership inference on the final model", "That the server cannot see any gradient", "No formal guarantee by itself"]
+    answer: 3
+    why: "Updates can leak information, so secure aggregation and DP are added for guarantees. Updates are functions of local data. Gradient inversion work shows they can reveal examples, and the final model can still be attacked. DP and secure aggregation provide the actual protections."
+  - q: "A canary secret has 100,000 possible values and the model ranks the true one 100th. What is its exposure?"
+    choices: ["About 10 bits, since log2(100,000 / 100) is close to 10", "100 bits, equal to the rank", "About 6.6 bits, the log2 of the rank", "0 bits, because the secret is not first"]
+    answer: 0
+    why: "Exposure is log2 of the number of candidates minus log2 of the rank, here 16.6 minus 6.6. It is 0 for a secret ranked like a random guess and 16.6 when the secret is the single top choice."
+  - q: "Why does deduplicating the training data lower the risk of verbatim extraction?"
+    choices: ["It makes the training loss on ordinary text larger", "Fewer copies of a sequence mean the model fits it less strongly, so its rank among candidates is worse", "It adds noise to every gradient so no record is learned exactly", "It removes the need to filter personal data"]
+    answer: 1
+    why: "Memorisation grows with the number of times a sequence is seen. Deduplication cuts that number, but it gives no formal bound, and a large model can still memorise a single occurrence."
+  - q: "A retention job deletes raw events older than 90 days but first stores anonymous daily page counts. What principle does this serve?"
+    choices: ["Differential privacy of the stored counts", "Purpose limitation, because the counts are used for the original purpose", "Storage limitation: identifiable data is kept no longer than necessary while the aggregates stay useful", "Data portability"]
+    answer: 2
+    why: "Per-user records are a liability once their purpose is served; anonymous aggregates keep the analytic value. The counts are not differentially private by themselves, and portability concerns giving data back to the person."
+  - q: "A released table is made 25-anonymous on ZIP, age and sex, and a linkage attack on those columns finds no unique match. What can still go wrong?"
+    choices: ["Nothing, k-anonymity is equivalent to differential privacy", "The attacker's side information on other columns, or a group whose members all share one diagnosis, still reveals sensitive facts", "The table is no longer a table", "Retention rules no longer apply"]
+    answer: 1
+    why: "k-anonymity only blocks matching on the chosen quasi-identifiers. If all 25 people in a group have the same diagnosis, membership alone discloses it, and a different linking column may single people out. Differential privacy bounds what any output reveals regardless of side information."
+cards:
+  - front: "Differential privacy, definition"
+    back: "M is (epsilon, delta)-DP if for all neighbouring D, D' and all output sets S: P[M(D) in S] <= e^epsilon * P[M(D') in S] + delta."
+  - front: "Laplace mechanism calibration"
+    back: "Add Laplace noise with scale b = Delta_1 / epsilon, where Delta_1 is the L1 sensitivity. This is epsilon-DP."
+  - front: "Why Gaussian noise needs delta"
+    back: "Its privacy loss is Gaussian and unbounded, so a small-probability tail can exceed epsilon; pure epsilon-DP is impossible."
+  - front: "Post-processing property"
+    back: "Any computation on a DP output that does not touch the data again is at least as private; no extra privacy cost."
+  - front: "Basic composition"
+    back: "Running mechanisms with (eps_i, delta_i) on the same data is (sum eps_i, sum delta_i)-DP."
+  - front: "DP-SGD step"
+    back: "Poisson-sample a lot, clip each per-example gradient to norm C, sum, add N(0, sigma^2 C^2) per coordinate, divide by the expected lot size, step."
+  - front: "Why DP-SGD needs an accountant"
+    back: "Privacy loss accumulates over steps and is amplified by subsampling; RDP or similar accounting converts steps, q and sigma into (epsilon, delta)."
+  - front: "Cap on membership-inference advantage under epsilon-DP"
+    back: "TPR - FPR <= (e^eps - 1) / (e^eps + 1) = tanh(eps / 2)."
+  - front: "Loss-threshold membership inference"
+    back: "Guess 'member' when the model's loss on an example is small; works because models fit training data better (Yeom et al., 2018)."
+  - front: "FederatedAveraging update"
+    back: "Each chosen client runs E local epochs from the global weights; the server sets w = sum_k (n_k / n) w_k."
+  - front: "FedSGD equivalence"
+    back: "With E = 1 and one full-batch step per client, n_k-weighted averaging equals one gradient step on the pooled data."
+  - front: "Does federated learning guarantee privacy?"
+    back: "No. Updates can leak data; add secure aggregation and differential privacy for actual guarantees."
+  - front: "Exposure (Carlini et al.)"
+    back: "log2(number of candidate secrets) - log2(rank of the true secret under the model). 0 means no more likely than a random guess; the maximum means the secret is the model's top choice."
+  - front: "What drives training-data memorisation"
+    back: "More copies of the sequence, more parameters, and longer prompts. Deduplication helps, filtering personal data helps, and only differential privacy gives a bound."
+  - front: "k-anonymity"
+    back: "Every combination of quasi-identifier values in a released table is shared by at least k rows; weaker than differential privacy."
+  - front: "Storage limitation (GDPR Art. 5(1)(e))"
+    back: "Keep data in identifiable form no longer than necessary for the purpose; implemented by deletion or aggregation on a schedule."

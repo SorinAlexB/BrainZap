@@ -1,0 +1,9 @@
+# Exercises: 5.6 Experiment design and A/B testing
+
+Solutions are in [`solutions/ab_testing_solutions.py`](solutions/ab_testing_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: a sample size by hand.** Baseline conversion is 20% and you want 90% power to detect 22% at α = 0.05 (two-sided). Compute the users per group with the formula of this chapter (z₀.₉₇₅ = 1.960, z₀.₉ = 1.282), then check with `sample_size_two_proportions`.
+2. **Easy: Lehr's rule.** Revenue per user has standard deviation 50 in both groups. Use n ≈ 16 s²/δ² to estimate the users per group needed to detect a difference of 2 in mean revenue, and explain where the 16 comes from.
+3. **Medium: the minimum detectable effect.** Traffic is fixed: you can get n users per group. Write `minimum_detectable_lift(p1, n, alpha=0.05, power=0.8)` that returns the smallest δ > 0 such that a test of p1 against p1 + δ reaches the requested power, by bisection on `power_two_proportions`. Check that `sample_size_two_proportions(p1, p1 + δ)` gives back about n.
+4. **Medium: many metrics.** An experiment reports p-values for 6 metrics. Write `holm(pvalues, alpha=0.05)` implementing the Holm step-down procedure (sort ascending; reject the k-th smallest while p₍ₖ₎ ≤ α/(m − k + 1) for k = 1, 2, ...; stop at the first failure) and compare with `statsmodels.stats.multitest.multipletests(method="holm")`.
+5. **Hard: find Pocock's boundary yourself.** With K equally spaced looks at a normally distributed statistic, the z-statistic at look k is Z_k = (W₁ + ... + W_k)/√k for independent standard normal W's. Write `peeking_false_positive_rate(nominal_alpha, looks, n_sims, seed)` and `pocock_nominal_alpha(looks)` that finds by bisection the nominal per-look level giving an overall false positive rate of 0.05. Check you get about 0.0294 for 2 looks and 0.0158 for 5.

@@ -1,0 +1,67 @@
+# Self-check for chapter 15.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A profile stores a person's jobs as a nested list. Which relationship does the embedding represent well?"
+    choices: ["One-to-many, where the children belong to the parent", "Many-to-many", "Many-to-one, shared by many parents", "Recursive, of unknown depth"]
+    answer: 0
+    why: "Jobs belong to one person and are loaded with them, so embedding gives locality. Many-to-one and many-to-many data is shared between records, so embedding copies it or forces application-side joins."
+  - q: "Every document stores the city name as text. The country is renamed. What does that cost?"
+    choices: ["One write, as in a relational table", "Nothing, documents are schemaless", "Rewriting every document that contains the old name", "A schema migration of the whole database"]
+    answer: 2
+    why: "Denormalised copies must each be updated; with one row per place in a relational table only that row changes. Schemaless does not remove the copies."
+  - q: "Why does 'who lives anywhere inside Europe' need a recursive query in a normalised relational schema?"
+    choices: ["SQL cannot filter on strings", "Foreign keys cannot point to the same table", "Joins are only allowed once per query", "The number of levels between a city and a continent is not fixed"]
+    answer: 3
+    why: "A city may sit under a region, a country and a continent, or directly under a country. A fixed chain of joins covers one depth only; WITH RECURSIVE repeats until nothing new is found."
+  - q: "What does 'declarative' buy a query language such as SQL over a loop in application code?"
+    choices: ["It always runs faster than any loop", "The engine may switch to a new index without the query changing", "It guarantees the data is normalised", "It removes the need for a schema"]
+    answer: 1
+    why: "A declarative query states the result, not the steps, so the optimiser can choose the plan. It is not always faster than hand-written code, and it says nothing about normalisation."
+  - q: "A recursive query follows friendships, which are stored in both directions. What can go wrong without UNION or a depth limit?"
+    choices: ["It returns too few rows", "It becomes schema-on-read", "It returns the rows in a random order", "It cycles forever, because A reaches B reaches A"]
+    answer: 3
+    why: "With cycles every step finds new paths back to old vertices. UNION drops rows already seen, and a hop counter bounds the depth."
+  - q: "What does schema-on-read mean for a document store?"
+    choices: ["The structure is assumed by the code that reads the data", "There is no structure at all", "The database enforces the structure when a document is written", "Schemas are read from a separate catalog on every query"]
+    answer: 0
+    why: "The check moves from write time to read time, like dynamic versus static typing. The structure still exists; the reading code must handle every shape that is stored."
+  - q: "In a property graph, what makes it easy to follow a chain of unknown length such as friends of friends of friends?"
+    choices: ["Edges can have properties", "A traversal can follow edges as many times as needed", "Graphs have no schema", "Vertices have unique ids"]
+    answer: 1
+    why: "Traversal is the native operation, with no fixed number of joins. Edge properties and ids exist in other models too, and having no fixed schema is not what makes traversal easy."
+  - q: "In the network (CODASYL) model a record can have several parents. Why did that make applications fragile?"
+    choices: ["A query had to be code that followed stored access paths, so it broke when the layout changed", "Records could not be updated once written", "Every query needed a full scan of all records", "The model could not represent one-to-many relationships"]
+    answer: 0
+    why: "Without an optimiser, the programmer chose the route to each record by hand and the route was part of the program. The relational model moved that choice to the engine, so a new index changes the plan and not the query."
+  - q: "A map function is called once per document and, besides emitting pairs, adds one to a global counter and reads another collection. What is wrong with it?"
+    choices: ["Nothing, as long as it runs fast", "It is not pure, so rerunning it after a failure or on another machine can change the result", "It must emit exactly one pair per document", "Map functions may only read integers"]
+    answer: 1
+    why: "MapReduce frameworks rerun tasks after failures and place them anywhere. That is safe only if a task depends on nothing but its input and has no side effects. Emitting any number of pairs, including none, is allowed."
+  - q: "Datalog's semi-naive evaluation derives the same facts as naive evaluation. What does it save?"
+    choices: ["Memory for the base facts, which are discarded after round one", "The final round, which derives nothing", "The recursion, since rules are applied only once", "Re-joining combinations of old facts that earlier rounds already tried"]
+    answer: 3
+    why: "After the first round, any new fact must use at least one fact that was new in the previous round. Joins of only old facts cannot produce anything new, so skipping them keeps the answer and cuts the work, more so for long chains."
+cards:
+  - front: "Normalisation"
+    back: "Storing each fact once and referring to it by id, so a change is made in one place. Costs a join at read time."
+  - front: "Denormalisation"
+    back: "Copying data into the records that use it. Reads become simpler and faster; updates must touch every copy."
+  - front: "Impedance mismatch"
+    back: "The awkward translation between objects in application code and rows in tables. Documents reduce it for self-contained records."
+  - front: "Schema-on-read vs schema-on-write"
+    back: "Document stores check structure when data is read, relational stores when it is written. Both have a schema; the check happens at a different time."
+  - front: "Declarative vs imperative query"
+    back: "Declarative says what result you want and lets the engine choose how; imperative spells out the steps."
+  - front: "Property graph"
+    back: "Vertices and edges, each with properties; an edge has a label, a tail and a head. Any vertex can link to any other."
+  - front: "WITH RECURSIVE"
+    back: "A SQL common table expression that refers to itself, to follow paths or hierarchies of unknown depth. Use UNION or a depth counter to stop on cycles."
+  - front: "Data locality"
+    back: "Storing the data a query needs together (an embedded document) so one read gets it all."
+  - front: "Polyglot persistence"
+    back: "Using several data stores side by side, each for what it does best, and keeping them in step through a log of changes."
+  - front: "Cypher pattern -[:WITHIN*0..]->"
+    back: "Follow WITHIN edges zero or more times; a SQL equivalent needs a recursive query."
+  - front: "Triple store: subject, predicate, object"
+    back: "Every fact is a three-part statement; a plain-value object makes the predicate a property, an entity object makes it an edge."
+  - front: "Datalog fixpoint"
+    back: "Apply all rules to the known facts repeatedly until a round derives nothing new."

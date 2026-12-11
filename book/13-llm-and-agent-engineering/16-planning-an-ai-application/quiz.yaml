@@ -1,0 +1,49 @@
+# Self-check for chapter 13.16. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A pilot assistant had 38 of 40 suggestions accepted. The bar for acting alone is 90 percent acceptance. What do you do?"
+    choices: ["Promote it, since 95 percent is above the bar", "Keep it at the current stage and collect more reviews, since the lower end of the interval is well below 90 percent", "Promote it only for the half of requests it handled best", "Retrain the model before measuring anything else"]
+    answer: 1
+    why: "With 40 cases the 95 percent Wilson interval for 95 percent observed acceptance runs from about 84 to 99 percent. Promote when the lower bound clears the bar; more reviews narrow the interval at little cost."
+  - q: "Each round of work fixes a fifth of the remaining errors. Starting at 90 percent accuracy, how does the cost of going to 95 percent compare with going from 80 to 90 percent?"
+    choices: ["About twice as many rounds", "About half as many rounds", "The same number of rounds, since each halves the error", "It cannot be compared without the test set"]
+    answer: 2
+    why: "Both halve the error (20 to 10 percent, 10 to 5 percent), and with a constant fix fraction each halving takes the same number of rounds, 4 here. The next point of accuracy is always more expensive; and a real fix rate falls, so the true cost is higher."
+  - q: "A support bot answers questions about last month's price list, which the model never saw, with confident wrong prices. Which tool addresses this failure most directly?"
+    choices: ["Retrieve the current price list and answer from it", "Fine-tune on a few hundred examples of the price questions", "Ask for a lower sampling temperature", "Add a longer system prompt about being accurate"]
+    answer: 0
+    why: "The failure is missing, changing information, which retrieval supplies at request time and can update instantly. Fine-tuning teaches facts slowly and unreliably, and they go stale. Lower temperature and a stern prompt cannot add a fact the model does not have."
+  - q: "A bot gives correct answers in rambling sentences when the product needs one word. Retrieval of more documents does not help. Why?"
+    choices: ["The retriever is not accurate enough", "The documents are in the wrong language", "The context window is too small", "It is a behaviour failure, not an information failure, so examples in the prompt or fine-tuning for format are the tools"]
+    answer: 3
+    why: "The model knew the content and presented it in the wrong form. In the 2 by 2 table of the chapter, retrieval raised the information questions from 0.00 to 0.90 and left the format questions at 0.00; only the format fix moved them."
+  - q: "Which statement about the Crawl-Walk-Run ladder is right?"
+    choices: ["Run means the human reviews every output", "You move up only when measured quality supports the next stage, and a human can always take over", "Walk means the AI acts on everything with no review", "The stage is fixed by the product category"]
+    answer: 1
+    why: "Crawl means the AI suggests and a human decides, walk means the AI acts on lower-risk cases under review, and run means it acts alone within its remit. Moving up is a decision based on evidence, and the ability to step back is part of the design."
+  - q: "A product whose whole value is a prompt over a public model has what weakness?"
+    choices: ["It cannot be evaluated", "It must be fine-tuned before it can launch", "It is easy to copy, so lasting advantage has to come from data, distribution or the surrounding system", "It cannot use retrieval"]
+    answer: 2
+    why: "Technology that anyone can call is quickly copied. A durable position comes from data that improves with use, existing distribution to users, or a hard-to-copy system around the model."
+  - q: "You are choosing a base model for fine-tuning and want the lowest serving cost. What does the progression path suggest?"
+    choices: ["Start with the strongest model to check the task is feasible, then try smaller ones while quality holds", "Start with the smallest model and move up until it works", "Always pick the model with the most parameters", "Generate data with a small model and train a large one"]
+    answer: 0
+    why: "Starting strong tells you whether the task can be done at all and gives a quality ceiling; each smaller model is then measured against it. The distillation path is the other route: a strong model writes verified training data for a small one."
+cards:
+  - front: "AI engineering vs ML engineering"
+    back: "Starts from a strong existing model rather than from data; larger models; open-ended outputs that are harder to evaluate."
+  - front: "Three layers of the AI stack"
+    back: "Application (prompts, interface, evaluation), model development (fine-tuning, data, optimisation), infrastructure (serving, compute, monitoring)."
+  - front: "Role of AI in a product"
+    back: "Critical or complementary; reactive or proactive; dynamic (personalised) or static. Critical, proactive and dynamic uses need the most evaluation."
+  - front: "Crawl, walk, run"
+    back: "AI suggests and a human decides; AI acts on low-risk cases under review; AI acts alone. Promote on the lower bound of an interval."
+  - front: "Last mile"
+    back: "If each round fixes a fraction f of remaining errors, e_k = e0 (1-f)^k: each halving of the error costs the same rounds, so each point costs more."
+  - front: "Information vs behaviour failure"
+    back: "Missing or changing facts: retrieval. Wrong format, tone or procedure: examples or fine-tuning. Diagnose before choosing."
+  - front: "Prompt, RAG or fine-tune order"
+    back: "Prompt, then examples, then retrieval for information, then fine-tuning for behaviour. Fine-tune last: it adds data work and a model to maintain."
+  - front: "Progression vs distillation path"
+    back: "Progression: strongest model first, then go smaller while quality holds. Distillation: a strong model writes verified data for a small one."
+  - front: "Defensibility of an AI product"
+    back: "Technology is easy to copy; data that compounds with use, distribution and system design last longer."

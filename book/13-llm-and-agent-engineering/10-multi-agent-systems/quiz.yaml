@@ -1,0 +1,45 @@
+# Self-check for chapter 13.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Five instances of the same model, same prompt, same retrieved documents, each about 70% accurate, vote on yes/no questions. What majority accuracy should you expect?"
+    choices: ["About 84%", "Close to 70%", "Exactly 100%", "Below 50%"]
+    answer: 1
+    why: "The 84% figure assumes independent errors. Copies with the same inputs tend to fail together because their errors are highly correlated, so the vote adds little over one agent."
+  - q: "A pipeline has 8 steps, each 95% reliable and independent. What is the end-to-end success rate?"
+    choices: ["95%", "About 40%", "About 66%", "76%"]
+    answer: 2
+    why: "0.95^8 = 0.663. Reliabilities multiply along a chain."
+  - q: "What does the orchestrator-workers pattern buy you compared with one agent doing everything?"
+    choices: ["Fewer total tokens", "No need to check outputs", "A smarter underlying model", "Isolated contexts and parallelism"]
+    answer: 3
+    why: "Multi-agent systems usually spend more tokens in total. The gains are small, isolated worker contexts and the option to run workers in parallel."
+  - q: "In a debate where every agent only ever moves toward the current majority, what happens to the majority vote's accuracy over rounds?"
+    choices: ["It stays the same", "It rises toward 100%", "It falls to 50%", "It oscillates"]
+    answer: 0
+    why: "Moving toward the majority never changes which side is the majority, so consensus forms around the initial majority, right or wrong, and individual agents converge to its accuracy."
+  - q: "Two support agents keep handing a mixed refund-and-crash request back and forth. Which guard fixes the symptom directly?"
+    choices: ["A larger context for each agent", "A higher sampling temperature", "Adding a third mediating agent", "A handoff cap with a fallback"]
+    answer: 3
+    why: "A handoff cap turns an infinite loop into a bounded failure you can route to a fallback (a human or a generalist). Fixing the routing rules is the cure."
+  - q: "A worker reports a confident number that is not in its source document, and the final report repeats it. Which family of failure is this, in the terms used in this chapter?"
+    choices: ["Specification and design", "Inter-agent misalignment", "Tokenization", "Verification and termination"]
+    answer: 3
+    why: "The orchestrator accepted a worker's output without checking it against a contract or the source."
+  - q: "Independent voters have accuracies 0.9, 0.6, 0.6, 0.6, 0.6. Which aggregation is best?"
+    choices: ["Unweighted majority of all five", "Log-odds weighted vote", "Random choice among agents", "Following the agents that agree most"]
+    answer: 1
+    why: "Unweighted majority gives about 0.786, worse than the best agent alone. Log-odds weights (log(p/(1-p))) are optimal for independent voters and here amount to following the 0.9 agent, whose weight 2.197 exceeds the four others' combined 1.62."
+cards:
+  - front: "Three common LLM multi-agent patterns"
+    back: "Orchestrator-workers, debate/voting, handoffs."
+  - front: "Success probability of a chain of n independent steps with success p"
+    back: "p^n (0.95^10 is about 0.60)."
+  - front: "Condorcet jury theorem"
+    back: "If n independent voters are each right with probability p > 0.5, the majority's accuracy rises toward 1 as n grows."
+  - front: "Why voting over copies of one model helps less than the binomial predicts"
+    back: "Their errors are correlated; the binomial formula assumes independence."
+  - front: "Handoff (multi-agent)"
+    back: "One agent passes ownership of the conversation, usually with its history, to another agent better suited to the request."
+  - front: "Three guards for any multi-agent system"
+    back: "Verify each agent's output against a contract; cap rounds, handoffs and budget; log every inter-agent message."
+  - front: "Optimal weights for independent binary voters with accuracies p_i"
+    back: "w_i = log(p_i / (1 - p_i)) (Nitzan and Paroush, 1982)."

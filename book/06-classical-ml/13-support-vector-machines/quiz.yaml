@@ -1,0 +1,102 @@
+# Self-check for chapter 6.13. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A linear SVM has weight vector w with ||w|| = 0.5. How wide is the strip between f(x) = -1 and f(x) = +1?"
+    choices: ["0.5", "1", "2", "4"]
+    answer: 3
+    why: "The width is 2/||w|| = 2/0.5 = 4. The distance from the boundary to either edge is 1/||w|| = 2."
+  - q: "A training point has functional margin y*f(x) = 1.7 in a soft-margin SVM. What is its hinge loss and its dual variable alpha?"
+    choices: ["Loss 0.7, alpha = C", "Loss 0, alpha = C", "Loss 0, alpha = 0", "Loss -0.7, alpha between 0 and C"]
+    answer: 2
+    why: "Hinge loss max(0, 1 - 1.7) = 0, and complementary slackness forces alpha = 0 for points strictly outside the margin. Such points do not affect the solution."
+  - q: "You increase C in a soft-margin SVM. What typically happens?"
+    choices: ["The margin narrows and the model can overfit", "The margin widens and more points become support vectors", "The margin stays put and only the intercept moves", "The kernel becomes smoother and the model simpler"]
+    answer: 0
+    why: "Violations get more expensive. C multiplies the total hinge loss. Larger C means the optimizer accepts a smaller margin to reduce violations: lower bias, higher variance."
+  - q: "Why can SVMs use kernels at all?"
+    choices: ["The hinge loss is convex", "The support vectors are sparse", "The primal problem has no constraints", "The data enter the dual only through inner products"]
+    answer: 3
+    why: "In the dual and in the decision function the data appear only as inner products x_i . x_j. Replacing every inner product by K(x, z) = phi(x).phi(z) is exactly training in feature space. Sparsity and convexity are nice properties, but not what makes the trick possible."
+  - q: "An RBF SVM gets 100% training accuracy and 80% test accuracy, and almost every training point is a support vector. What should you try first?"
+    choices: ["Increase gamma to widen each influence", "Decrease gamma to smooth the boundary", "Remove feature scaling to keep raw distances", "Switch to a degree-10 polynomial kernel"]
+    answer: 1
+    why: "Large gamma makes each support vector's influence very local, so the boundary wraps individual points: overfitting. A smaller gamma gives a smoother boundary; smaller C also regularizes."
+  - q: "Which statement about scikit-learn's LinearSVC default settings is true?"
+    choices: ["It uses the RBF kernel by default", "It uses squared hinge loss and penalizes the intercept", "It is identical to SVC(kernel='linear')", "It outputs calibrated probabilities directly"]
+    answer: 1
+    why: "LinearSVC defaults to loss='squared_hinge' and treats the intercept as a regularized weight (intercept_scaling), so it differs slightly from SVC(kernel='linear'), which solves the standard hinge-loss problem."
+  - q: "In the SVM dual, a point has alpha = C. Where can it be?"
+    choices: ["Inside the margin or misclassified", "Only exactly on the margin", "Only outside the margin on the correct side", "Anywhere, since alpha says nothing about position"]
+    answer: 0
+    why: "That means y*f(x) <= 1. alpha = C means the slack may be positive: the point is on or inside the margin, possibly on the wrong side. Points exactly on the margin usually have 0 < alpha < C."
+  - q: "Why can the margin constraint be fixed to yᵢ(w·xᵢ + b) ≥ 1 without losing generality?"
+    choices: ["Every data set has margin exactly 1", "The dual only exists for margin 1", "Rescaling w and b by the same positive factor leaves the hyperplane unchanged, so the scale can be chosen to make the closest point's value 1", "A margin above 1 is never feasible"]
+    answer: 2
+    why: "The decision boundary and the signs of f depend only on the direction of (w, b). Fixing the closest point to value 1 spends the scale freedom, and the margin then equals 1/‖w‖. The actual margin of a data set is not 1."
+  - q: "The unit-norm form of the margin problem (maximize r subject to yᵢ(w·xᵢ + b) ≥ r and ‖w‖ = 1) becomes minimize ½‖w′‖² after rescaling by:"
+    choices: ["w′ = r·w", "w′ = w/r, with ‖w′‖ = 1/r", "w′ = w/‖w‖²", "w′ = w − r"]
+    answer: 1
+    why: "Dividing by r turns the constraints into yᵢ(w′·xᵢ + b′) ≥ 1 and the norm into 1/r, so maximizing r minimizes ‖w′‖. Multiplying by r would make the constraint scale worse."
+  - q: "How is the hinge loss related to the zero-one loss?"
+    choices: ["It is a convex lower bound", "They are equal for correctly classified points", "It is a smooth approximation that is never above it", "It is a convex upper bound"]
+    answer: 3
+    why: "max(0, 1 − m) is at least 1 whenever m ≤ 0, so it dominates the zero-one loss everywhere, and it is convex, which the zero-one loss is not. That is why minimizing it is tractable."
+  - q: "In the convex-hull view of the hard-margin SVM, the maximum-margin hyperplane is:"
+    choices: ["The perpendicular bisector of the segment between the closest points of the two hulls", "The line through the two class means", "The line through the farthest points of the hulls", "Any line that separates the hulls"]
+    answer: 0
+    why: "The dual finds the closest pair of points p₊, p₋ in the two hulls, and w is proportional to p₊ − p₋ with margin half their distance. The class means are not the closest points."
+  - q: "What do the box constraints αᵢ ≤ C of the soft-margin dual correspond to in the convex-hull picture?"
+    choices: ["Using the hulls of only the support vectors", "Reduced convex hulls, with each point's weight capped", "Moving the hulls closer together", "Replacing the hulls by balls"]
+    answer: 1
+    why: "Capping the weights at U = C/s stops any single point from dominating a hull's extreme corner, which shrinks the hulls so they can be disjoint even for overlapping classes."
+  - q: "For a linear kernel with 50 features and 2,000,000 training points, which solve is the natural fit?"
+    choices: ["A dual QP with a 2,000,000 × 2,000,000 Gram matrix", "SMO on an RBF kernel", "An explicit eigendecomposition of the Gram matrix", "A primal method in the 51 variables, such as LinearSVC"]
+    answer: 3
+    why: "The dual needs the n × n Gram matrix, which is far too large here, while the primal cost scales with the number of features. The dual is the right choice when kernels or d ≫ n are involved."
+  - q: "A dataset has K = 5 classes. How many binary SVMs does one-versus-one training fit, and how many does one-versus-rest fit?"
+    choices: ["5 pairwise models, and 10 one-against-rest models", "20 pairwise models, and 5 one-against-rest models", "10 pairwise models, and 5 one-against-rest models", "10 pairwise models, and 10 one-against-rest models"]
+    answer: 2
+    why: "Pairs of classes number K(K - 1)/2 = 10, and one-versus-rest needs one model per class. Twenty counts ordered pairs, which would train each pair twice with the labels swapped."
+  - q: "Why does the hinge loss let a well-classified point drop out of the fit, while the logistic loss does not?"
+    choices: ["Hinge loss is not convex, so the optimizer ignores flat regions", "Hinge loss is exactly zero once the margin reaches 1, while logistic loss stays positive", "Logistic loss grows faster than hinge loss on the wrong side of the boundary", "Hinge loss is applied only to points inside the margin by construction of the data"]
+    answer: 1
+    why: "A point with margin at least 1 contributes zero loss and zero subgradient, so it can be removed without changing the solution; that is why only support vectors matter. Logistic loss is positive for every finite margin, so every point keeps a small pull."
+  - q: "In support vector regression with the epsilon-insensitive loss, what happens as epsilon grows?"
+    choices: ["More points become support vectors because the tube covers more of them", "The fit follows the data more closely because the tube is wider", "The regularization weight C is reduced to zero automatically", "More residuals cost nothing, so fewer points are support vectors and the fit gets smoother"]
+    answer: 3
+    why: "Only points on or outside the tube have a nonzero dual variable. A wider tube leaves more points inside it, so they drop out, and with a tube wider than every residual the fit becomes flat."
+  - q: "With n = 60 samples and p = 2,000 features, a linear SVM reaches training accuracy 1.0. What should you conclude?"
+    choices: ["Nothing yet, since separable data are expected when p exceeds n; check held-out accuracy", "The classes are truly separable and the model will generalize well", "C is too large and must be reduced until training accuracy drops", "The kernel is wrong and an RBF kernel should be used instead"]
+    answer: 0
+    why: "With more features than rows, almost any labeling is linearly separable, so perfect training accuracy carries no information about generalization. Reducing C does not change this much once the data are separable with a wide margin."
+
+cards:
+  - front: "Soft-margin SVM primal (hinge form)"
+    back: "minimize 0.5*||w||^2 + C * sum_i max(0, 1 - y_i (w.x_i + b))"
+  - front: "SVM dual problem"
+    back: "maximize sum alpha_i - 0.5 * sum_ij alpha_i alpha_j y_i y_j K(x_i, x_j), subject to 0 <= alpha_i <= C and sum alpha_i y_i = 0."
+  - front: "SVM decision function from the dual"
+    back: "f(x) = sum over support vectors of alpha_i y_i K(x_i, x) + b"
+  - front: "Support vector"
+    back: "A training point with alpha_i > 0: on the margin (0 < alpha < C) or inside it / misclassified (alpha = C). Only these determine the classifier."
+  - front: "RBF kernel and its gamma"
+    back: "K(x, z) = exp(-gamma ||x - z||^2). Large gamma: very local influence, wiggly boundary (overfit risk). Small gamma: nearly linear boundary."
+  - front: "Margin width of a linear SVM"
+    back: "2 / ||w|| between the hyperplanes f = -1 and f = +1."
+  - front: "Valid kernel (positive semidefinite kernel)"
+    back: "A symmetric K whose kernel matrix on any finite set of points is positive semidefinite; then K(x, z) = phi(x).phi(z) for some feature map phi."
+  - front: "Distance to a hyperplane"
+    back: "r = f(x)/‖w‖: x = x′ + r·w/‖w‖ with x′ on the hyperplane, and f(x′) = 0; w is orthogonal to the hyperplane."
+  - front: "Why the SVM margin is 1/‖w‖"
+    back: "The scale of (w, b) is free, so fix yᵢ f(xᵢ) = 1 for the closest points; maximizing r = 1/‖w‖ is minimizing ½‖w‖²."
+  - front: "SVM dual as closest points"
+    back: "Hard margin: closest pair between the two class convex hulls; w ∝ p₊ − p₋, margin = half the distance. Soft margin: reduced hulls (weights ≤ C/s)."
+  - front: "SVM as a standard-form QP"
+    back: "Primal in z = (w, b, ξ) with Q = blockdiag(I, 0, 0); dual in α with Q = (yyᵀ)∘K, 0 ≤ α ≤ C, yᵀα = 0. Primal for d ≪ n linear, dual for kernels."
+  - front: "One-versus-one multi-class SVM"
+    back: "Fit K(K-1)/2 pairwise classifiers and predict the class with the most votes. SVC uses it internally."
+  - front: "One-versus-rest multi-class SVM"
+    back: "Fit K classifiers (one class against the rest) and predict the class with the largest decision value. LinearSVC uses it."
+  - front: "Loss plus penalty form"
+    back: "minimize sum_i L(y_i, f(x_i)) + lambda P(beta): squared error with an L2 or L1 penalty gives ridge or lasso, log loss gives logistic regression, hinge loss gives the SVM."
+  - front: "Epsilon-insensitive loss (SVR)"
+    back: "max(0, |y - f(x)| - eps): residuals inside the tube of half-width eps cost nothing; only points on or outside it are support vectors."

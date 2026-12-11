@@ -1,0 +1,39 @@
+# Self-check for chapter 12.22. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In Augmented SBERT, what limits the usefulness of the silver pairs?"
+    choices: ["The size of the unlabelled text pool, since silver pairs are limited to a few thousand", "The cosine-similarity loss, which cannot use soft labels", "The quality of the cross-encoder that labels them and how the pairs are sampled", "The bi-encoder, which cannot learn from labels it did not produce"]
+    answer: 2
+    why: "Silver labels come from the cross-encoder, so a weak teacher adds noise, and random pairs are mostly unrelated and teach little about near cases. The pool can be made large, and the cosine loss takes any graded label."
+  - q: "TSDAE passes the corrupted sentence through the encoder and gives the decoder only one pooled vector. Why is that restriction important?"
+    choices: ["It forces the sentence vector to carry the content needed to rebuild the sentence", "It makes the decoder faster to train than a full-sequence decoder", "It stops the decoder from using the position embeddings", "It lets the encoder run without deleting any tokens"]
+    answer: 0
+    why: "If the decoder could attend to all encoder token outputs, it could rebuild the sentence without the vector carrying much. A single vector is the only channel, so it has to summarise the meaning. Speed and positions are not the reason."
+  - q: "About how many tokens does TSDAE delete from each input sentence, and what must never be deleted entirely?"
+    choices: ["About 15 percent, and the [CLS] token", "About 60 percent, and at least one ordinary token must remain", "About 90 percent, and all words of the first clause", "About 30 percent, and every noun"]
+    answer: 1
+    why: "The paper's setting deletes about 60 percent of the tokens, which is heavy enough that the encoder must compress. An input with no ordinary token would carry no information to reconstruct from, so one is always kept."
+  - q: "SimCSE uses the same sentence encoded twice as a positive pair. What would happen if dropout were switched off in both passes?"
+    choices: ["The model would learn paraphrases more quickly", "The two views would be identical and the positive pair would carry no learning signal", "The loss would be undefined because of division by zero", "The negatives would become false negatives"]
+    answer: 1
+    why: "Dropout is the only source of difference between the two views. Without it both embeddings coincide, the positive similarity is always 1, and the loss can be reduced only by spreading sentences apart, not by learning anything from the text."
+  - q: "A toy SimCSE run at temperature 0.05 lowers STS correlation below the raw encoder, yet its training loss is small. What is the best explanation?"
+    choices: ["The training loss is not computed correctly", "The test set is too small to measure the correlation", "Distinguishing a sentence from its dropout twin is easy, and it makes paraphrases distinct without teaching that they are close", "The learning rate is too high for any contrastive loss"]
+    answer: 2
+    why: "The task of matching a sentence with its own noisy copy can be solved by making every sentence distinct, including paraphrases of each other, so a low loss does not imply that similar meanings are close."
+  - q: "You adapt an encoder to a new domain with an unsupervised objective on target text, then fine-tune it with labelled pairs from another domain. Why can the combination beat either step alone?"
+    choices: ["The unsupervised step labels the target data for the supervised step", "The supervised step removes the need for any target text at test time", "Fine-tuning always fixes the vocabulary of the target domain", "The first step teaches the target domain's words and usage and the second teaches the task"]
+    answer: 3
+    why: "Adaptive pretraining brings the target vocabulary and contexts into the encoder, and supervised pairs teach the similarity task. The unsupervised step creates no labels and the supervised one does not teach unseen words."
+cards:
+  - front: "Augmented SBERT"
+    back: "Train a cross-encoder on a small gold set, label sampled sentence pairs with it (silver), then train the bi-encoder on gold plus silver."
+  - front: "Semantic-search sampling"
+    back: "Choosing candidate pairs by pairing each sentence with its nearest neighbours under an embedding model, so pairs are informative instead of mostly unrelated."
+  - front: "TSDAE"
+    back: "Delete about 60 percent of the tokens, pool the corrupted sentence into one vector, and have a decoder that sees only that vector rebuild the original; tie encoder embeddings and decoder output layer."
+  - front: "SimCSE (unsupervised)"
+    back: "Encode each sentence twice with dropout on; the two views are the positive pair and the rest of the batch are negatives."
+  - front: "Adaptive pretraining"
+    back: "Continue an unsupervised objective (MLM or TSDAE) on target-domain text before supervised fine-tuning."
+  - front: "GPL (generative pseudo labelling)"
+    back: "Generate queries for target passages, label (query, passage) pairs with a cross-encoder, train the retriever on the margin of the labels."

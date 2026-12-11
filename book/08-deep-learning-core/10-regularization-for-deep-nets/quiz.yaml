@@ -1,0 +1,63 @@
+# Self-check for chapter 8.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Inverted dropout with drop rate p = 0.2 is applied to an activation x. What are the possible outputs and the expected output?"
+    choices: ["0 or x; expected value 0.8 x", "0 or 0.8 x; expected value 0.64 x", "x always; expected value x", "0 or 1.25 x; expected value x"]
+    answer: 3
+    why: "Survivors (probability 0.8) are scaled by 1/(1 - p) = 1.25, so E[out] = 0.8 * 1.25 x = x. Evaluation mode can then be the identity."
+  - q: "After training with dropout you forget to call model.eval() and run the test set. What do you observe?"
+    choices: ["Nothing; dropout is only active when gradients are on", "Predictions are noisy between repeated calls", "The model is more accurate, since dropout is a regularizer", "A runtime error about the mask"]
+    answer: 1
+    why: "The same input gives different outputs. In training mode dropout still draws random masks, so the same input gives different outputs and the average accuracy is lower. Regularizers are for training only."
+  - q: "For plain SGD with learning rate eta, adding the penalty (lambda/2)|w|^2 to the loss is equivalent to which update?"
+    choices: ["w <- (1 - eta lambda) w - eta g", "w <- w - eta g, then clip |w|", "w <- w - eta g / lambda", "w <- (1 - lambda) w - g"]
+    answer: 0
+    why: "The penalty adds lambda w to the gradient, so w - eta (g + lambda w) = (1 - eta lambda) w - eta g: every step shrinks the weights, hence the name weight decay."
+  - q: "Why is Adam with an L2 penalty not the same as AdamW with the same coefficient?"
+    choices: ["AdamW uses a different learning rate", "AdamW has no momentum", "With L2, Adam rescales the decay per weight", "L2 only applies to biases"]
+    answer: 2
+    why: "The term lambda*w is divided by Adam's running gradient scale, while AdamW shrinks all weights by the same factor outside the adaptive step. Adaptive scaling makes the effective L2 shrink smaller for weights with large gradients. Decoupled decay applies (1 - eta lambda) directly, which is what 'weight decay lambda' is supposed to mean."
+  - q: "Which parameters are usually exempted from weight decay?"
+    choices: ["The first layer's weights", "All weights whose gradient is small", "The output layer's weights only", "Biases and normalization scale and shift parameters"]
+    answer: 3
+    why: "Biases and the gamma and beta of normalization layers are few and do not drive overfitting; shrinking gamma toward 0 changes what the layer computes."
+  - q: "Early stopping with patience 5 halts training at epoch 30, and the best validation loss was at epoch 25. Which weights should you use?"
+    choices: ["The weights from epoch 30, the last ones", "The average of epochs 25 to 30", "The weights saved at epoch 25", "Retrain with patience 1"]
+    answer: 2
+    why: "The last weights are patience epochs past the optimum. Keep a copy of the best state and restore it."
+  - q: "You train a digit classifier on 28x28 images and add random horizontal flips as augmentation. What goes wrong?"
+    choices: ["Flips can change labels or make invalid digits", "Nothing; flips are always safe", "Flips only work on colour images", "Augmentation cannot be applied to digits"]
+    answer: 0
+    why: "The invariance taught is wrong. Augmentations must preserve the label and resemble real variation. A flipped 2 or 5 is not a valid digit, and the pair 6 and 9 relate by rotation, not flipping; choose shifts and small rotations instead."
+  - q: "With label smoothing eps = 0.1 and K = 10 classes, what is the target for the true class and for each other class?"
+    choices: ["1.0 and 0.0", "0.91 and 0.01", "0.9 and 0.1", "0.9 and 0.0111"]
+    answer: 1
+    why: "t = (1 - eps) onehot + eps/K: the true class gets 0.9 + 0.01 = 0.91 and each of the 9 others 0.01; they sum to 1."
+  - q: "You implement Monte Carlo dropout by calling model.train() before the T prediction passes. The network contains batch norm. What goes wrong?"
+    choices: ["Nothing; model.train() only turns dropout on", "Batch norm uses batch statistics and overwrites its running averages, so the model itself changes; only the dropout modules should be put in training mode", "Dropout is switched off by model.train()", "The softmax outputs no longer sum to 1"]
+    answer: 1
+    why: "Training mode affects every layer that behaves differently between training and evaluation. For batch norm that means normalizing with the current batch and updating the stored averages."
+  - q: "Compared with one deterministic pass, what does averaging 100 MC dropout passes typically do on a small, over-confident classifier?"
+    choices: ["Raises accuracy by many points and leaves calibration unchanged", "Leaves accuracy roughly the same but lowers the negative log-likelihood and calibration error", "Lowers accuracy but raises confidence", "Makes the predictions deterministic"]
+    answer: 1
+    why: "Averaging softmax outputs of many thinned networks softens over-confident probabilities. The predicted class rarely changes, so accuracy stays about the same while log-loss and calibration improve."
+  - q: "After a max-norm step with r = 2, what happens to a unit whose incoming weight vector has norm 0.5?"
+    choices: ["It is scaled up to norm 2", "It is left unchanged", "It is set to zero", "It is rescaled to norm 0.5 * 2"]
+    answer: 1
+    why: "Max-norm is a projection onto the ball of radius r. Vectors already inside the ball are their own projection; only longer vectors are shrunk, keeping their direction."
+cards:
+  - front: "Inverted dropout"
+    back: "Zero each activation with probability p, multiply survivors by 1/(1 - p); then E[out] = x and evaluation mode is the identity."
+  - front: "Variance of inverted dropout output"
+    back: "Var = x^2 p / (1 - p) for a fixed activation x."
+  - front: "Backward pass of dropout"
+    back: "Multiply the upstream gradient by the same scaled mask m/(1 - p) used in the forward pass."
+  - front: "Weight decay update"
+    back: "w <- (1 - eta lambda) w - eta g. Equals an L2 penalty (lambda/2)|w|^2 for SGD."
+  - front: "L2 vs decoupled weight decay in Adam"
+    back: "Adam(weight_decay) adds lambda w to the gradient (then rescaled); AdamW shrinks w by (1 - eta lambda) outside the adaptive step."
+  - front: "Early stopping"
+    back: "Stop after `patience` epochs without validation-loss improvement and restore the best weights."
+  - front: "Label smoothing target"
+    back: "t = (1 - eps) onehot(y) + eps/K; gradient wrt logits is softmax - t."
+  - front: "Rule for data augmentation"
+    back: "Label-preserving transforms that resemble real test-time variation, applied to training data only."

@@ -1,0 +1,43 @@
+# Placement check for Part 11. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: read the Deep chapters you have not worked with, then take checkpoint.yaml. Fewer: read the part.
+quiz:
+  - q: "Arms have means 0.4, 0.7 and 0.9. In a run the agent pulls the 0.4 arm 10 times and the 0.7 arm 20 times (all other pulls go to the best arm). What is its pseudo-regret?"
+    choices: ["3", "6", "9", "12"]
+    answer: 2
+    why: "Regret is the sum of gap times pulls: 0.5 x 10 + 0.2 x 20 = 5 + 4 = 9. Pseudo-regret uses the true means, so reward noise does not enter. 11.1."
+  - q: "A chain has states s1, s2 and then a terminal state. Leaving s1 pays 2 and leaving s2 pays 4, with gamma = 0.5 and one action per state. What is v(s1)?"
+    choices: ["6", "5", "4", "3"]
+    answer: 2
+    why: "v(s2) = 4 and v(s1) = 2 + 0.5 x v(s2) = 4. The Bellman equation writes each value in terms of the next one. 11.2."
+  - q: "gamma = 0.9. In state s, action a1 pays 1 and ends the episode; action a2 pays 0 and moves to s' with current value estimate 3. What does one value-iteration sweep set v(s) to?"
+    choices: ["1", "2.7", "3", "3.7"]
+    answer: 1
+    why: "v(s) = max(1, 0 + 0.9 x 3) = max(1, 2.7) = 2.7: the sweep applies the Bellman optimality equation with the current estimates. 11.3."
+  - q: "V(s) = 1, the agent receives r = 0.5 and moves to s' with V(s') = 2, gamma = 0.9. What is the TD error?"
+    choices: ["1.3", "1.5", "2.3", "0.5"]
+    answer: 0
+    why: "delta = r + gamma V(s') - V(s) = 0.5 + 1.8 - 1 = 1.3. 11.4."
+  - q: "After a step with r = 0, gamma = 0.5, the agent is in s' with Q(s', .) = [1, 3] and then actually takes action 0. What are the Q-learning and SARSA targets?"
+    choices: ["0.5 and 1.5", "1.5 and 0.5", "1.5 and 1.5", "0.5 and 0.5"]
+    answer: 1
+    why: "Q-learning uses the max: 0 + 0.5 x 3 = 1.5. SARSA uses the action actually taken: 0 + 0.5 x 1 = 0.5. 11.5."
+  - q: "A softmax policy has probabilities (0.5, 0.3, 0.2) and the agent takes action 1 (the second). What is the gradient of log pi(a) with respect to the logits?"
+    choices: ["(-0.5, 0.7, -0.2)", "(0.5, 0.3, 0.2)", "(0, 1, 0)", "(-0.5, -0.3, -0.2)"]
+    answer: 0
+    why: "The score of a softmax policy is one_hot(a) - pi = (0, 1, 0) - (0.5, 0.3, 0.2). 11.6."
+  - q: "A DQN episode is stopped by a 500-step time limit while the state is not terminal. What should be stored as the done flag for the last transition?"
+    choices: ["0, so the target still bootstraps", "1, since the episode ended", "The last reward", "Either, it makes no difference"]
+    answer: 0
+    why: "A time limit is a truncation, not a terminal state: the future return is not zero, so the target must still bootstrap. 11.5."
+  - q: "In PPO, epsilon = 0.2, the advantage A is negative and the ratio pi_new / pi_old is 0.5. What is the gradient of the clipped objective min(r A, clip(r, 0.8, 1.2) A) with respect to r?"
+    choices: ["A", "-A", "0.8 A", "0"]
+    answer: 3
+    why: "For A < 0, 0.8 A is smaller than 0.5 A, so the clipped term is chosen and it does not depend on r. 11.7."
+  - q: "A neural dynamics model has a tiny one-step prediction error. What can happen when you plan 50 steps ahead by feeding its predictions back in?"
+    choices: ["The error stays tiny, since it is the same model", "The error averages out over the 50 steps", "The error can grow geometrically and reach states the model never saw", "The planner cannot use the model at all"]
+    answer: 2
+    why: "Each prediction is the next input, so errors compound, especially for unstable dynamics. 11.8."
+  - q: "A fixed log of transitions never contains action 'left' in some states. Why can fitted Q iteration still give 'left' a large value there?"
+    choices: ["The reward for 'left' was logged as large", "The discount factor is too small", "Fitted Q iteration is on-policy", "Q is unconstrained at unlogged actions, and the max picks the largest guess"]
+    answer: 3
+    why: "The loss only constrains Q at logged state-action pairs; values elsewhere are extrapolation that the max operator selects and bootstraps. 11.9."

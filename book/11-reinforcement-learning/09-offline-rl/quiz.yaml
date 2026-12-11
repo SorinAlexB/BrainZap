@@ -1,0 +1,59 @@
+# Self-check for chapter 11.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What defines the offline (batch) RL setting?"
+    choices: ["The agent learns from a fixed dataset and never interacts", "The agent learns without rewards", "The agent uses a model of the environment", "The agent acts greedily"]
+    answer: 0
+    why: "In offline RL the dataset comes from some behaviour policy and no new data can be collected. That removes the usual correction mechanism of trying an action and observing its true outcome."
+  - q: "Why can plain Q-learning on a fixed dataset overestimate values?"
+    choices: ["The dataset has too few rewards", "Q-learning is on-policy, so old data are biased", "Discounting is too strong", "The max in the target queries Q at actions absent from the data"]
+    answer: 3
+    why: "The target contains max_a' Q(s', a'), and the network's values at actions that may not appear in the data are unconstrained guesses, where the max picks the largest. The loss only constrains Q at logged state-action pairs. Values elsewhere are extrapolation, and bootstrapping propagates an optimistic guess to the pairs that lead to it. Online, the agent would try the action and see the truth."
+  - q: "Adding ten times more logged transitions from the same behaviour policy that never takes action 'left'. Does extrapolation error at 'left' go away?"
+    choices: ["Yes, more data always reduces it", "No: the new data contain no information about 'left'; only coverage of that action would help", "Yes, but only with a larger network", "Yes, if the learning rate is lowered"]
+    answer: 1
+    why: "The unsupported action has no training signal, however many transitions are added for the supported ones. The issue is coverage, not dataset size."
+  - q: "A behaviour-cloned policy makes a mistake with probability eps per step in states the expert visits. Why does its cost over horizon T grow roughly like eps * T^2 and not eps * T?"
+    choices: ["Mistakes are more likely later in the episode", "The expert's actions are random", "An early mistake is paid for at every later step", "Behaviour cloning uses a discount factor"]
+    answer: 2
+    why: "After an error the agent is in states unlike the training data and keeps making errors. If the first mistake happens by step t with probability about eps * t, and all later steps are then bad, the expected cost sums to about eps * T * (T + 1) / 2."
+  - q: "On a dataset collected by a random policy, behaviour cloning is poor but fitted Q iteration can be good. Why?"
+    choices: ["BC copies the logged actions, while FQI uses the rewards", "FQI is unbiased because it uses all transitions, BC only the actions", "BC needs a model of the environment", "BC needs more parameters"]
+    answer: 0
+    why: "BC cannot beat the policy that produced the data and ignores rewards. FQI can find the good actions if the data cover them; wide coverage also limits extrapolation error."
+  - q: "What does the CQL(H) penalty log sum_a exp Q(s, a) - Q(s, a_D) equal if the Q-values are read as classifier logits?"
+    choices: ["The entropy of the policy", "The Bellman error", "The cross-entropy of the logged action: -log softmax(Q)[a_D]", "The advantage"]
+    answer: 2
+    why: "log softmax(Q)[a] = Q(s, a) - log sum_b exp Q(s, b). Its negative is the penalty, so CQL(H) adds a behaviour-cloning-style loss on the Q-values."
+  - q: "In the one-state analysis of CQL the minimiser is Q_a = y_a - alpha (mu_a / pibeta_a - 1). What happens to an action that mu favours more than the data do?"
+    choices: ["Its value is raised above the Bellman target", "Its value is pushed below the Bellman target", "It is unchanged", "It becomes the policy's only action"]
+    answer: 1
+    why: "mu_a / pibeta_a > 1 makes the correction negative: the penalty lowers values that the policy-sampling distribution likes more than the data support."
+  - q: "You increase the CQL coefficient alpha far beyond what is needed. What do you expect on a dataset with good coverage?"
+    choices: ["The policy keeps improving", "The learned policy moves toward the behaviour policy", "The Bellman error vanishes", "Q-values become larger overall"]
+    answer: 1
+    why: "The penalty becomes the dominant term, so it behaves like behaviour cloning on Q. On our grid with random data, large alpha made the greedy policy nearly as bad as the random behaviour, and Q-values then reflect how often actions were logged more than how good they are."
+  - q: "What is the relation between the offline RL setting and RLHF or DPO for language models?"
+    choices: ["DPO is offline RL with a learned dynamics model", "RLHF is exactly CQL", "DPO needs an online simulator", "Both learn from fixed data, and a KL penalty plays a conservative role"]
+    answer: 3
+    why: "DPO trains on a fixed preference dataset, and the reward model of RLHF is fitted to fixed comparisons. The KL term to the reference policy limits how far the policy moves from where the data (and the reward model) are reliable. The analogy is structural; the algorithms differ."
+cards:
+  - front: "Offline RL"
+    back: "Learn a policy from a fixed dataset of logged transitions, with no further interaction with the environment."
+  - front: "Behaviour policy"
+    back: "The policy that generated the logged data (often written beta)."
+  - front: "Extrapolation error"
+    back: "Q-values at state-actions the data never contain are unconstrained guesses; the max in the Bellman target selects the largest error and bootstraps it into other values."
+  - front: "Behaviour cloning"
+    back: "Supervised learning of the logged action from the state. Ignores rewards, can at best match the behaviour, and compounds errors with the horizon."
+  - front: "Compounding error of BC"
+    back: "If each step goes wrong with probability eps and the agent is then lost, expected cost over T steps is sum_t (1 - (1 - eps)^t), about eps T^2 / 2."
+  - front: "Fitted Q iteration"
+    back: "Repeat: build targets r + gamma (1 - done) max_a' Q_k(s', a') on the logged data, then regress a new Q on them. With a table it is value iteration on the empirical model."
+  - front: "CQL(H) loss (discrete actions)"
+    back: "Bellman error + alpha * mean( logsumexp_a Q(s, a) - Q(s, a_data) ): push down all Q-values (more for large ones), push up the logged action."
+  - front: "CQL penalty as cross-entropy"
+    back: "logsumexp_a Q(s, a) - Q(s, a_D) = cross-entropy of softmax(Q) with label a_D: a behaviour-cloning loss on Q-values."
+  - front: "Cost of conservatism"
+    back: "Too large an alpha makes Q reflect data frequency rather than reward, and the policy collapses toward the behaviour policy."
+  - front: "Other offline remedies"
+    back: "BCQ restricts the max to actions likely under the behaviour; IQL fits values using only logged actions (expectile regression)."

@@ -1,0 +1,94 @@
+# Self-check for chapter 6.14. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why does Lloyd's k-means algorithm always terminate?"
+    choices: ["The inertia is convex in the centers", "k-means++ seeding guarantees convergence", "The centers are always data points", "Each step cannot increase the inertia"]
+    answer: 3
+    why: "There are only finitely many assignments, and each step cannot increase the inertia. The assign step and the mean-update step each minimize the inertia over one block of variables, so it never increases, and it can only visit finitely many assignments. The objective is not convex, which is why the result is only a local minimum."
+  - q: "k-means with k = 2 is run on two interlocking crescent shapes. What do you expect?"
+    choices: ["It recovers both crescents", "It labels the crescents as noise", "It cuts both crescents with a line", "It fails to converge on non-convex shapes"]
+    answer: 2
+    why: "The plane is split by a straight line. Nearest-center assignment makes the boundary the perpendicular bisector of the two centers, so k-means clusters are convex. DBSCAN or single linkage can follow the crescents."
+  - q: "In k-means++ seeding, how is each new center chosen?"
+    choices: ["The point farthest from all current centers", "At random with probability proportional to the squared distance to the nearest current center", "Uniformly at random", "The mean of the remaining points"]
+    answer: 1
+    why: "D(x)^2 sampling favours uncovered regions but stays random, so an isolated outlier is not always picked, unlike the deterministic farthest-point rule."
+  - q: "Inertia decreases from k = 4 to k = 5. Is k = 5 therefore better?"
+    choices: ["Not necessarily", "Yes, lower inertia always means a better clustering", "No, inertia should increase with k", "Only if the silhouette also decreases"]
+    answer: 0
+    why: "Inertia always decreases (or stays equal) as k grows, reaching 0 at k = n. More centers can always fit at least as well, so inertia alone cannot choose k. Look for an elbow, the silhouette, stability, or usefulness."
+  - q: "In DBSCAN with min_samples = 5, a point has 3 neighbours within eps (itself included) and one of them is a core point. What is it?"
+    choices: ["A border point, assigned to that core point's cluster", "A core point", "Noise", "Its own cluster"]
+    answer: 0
+    why: "It is not core (3 < 5) but lies within eps of a core point, which makes it a border point. Only points that are neither core nor near a core point are noise."
+  - q: "Which linkage tends to produce long chain-like clusters and can merge two groups through a few bridging points?"
+    choices: ["Complete", "Single", "Ward", "Average"]
+    answer: 1
+    why: "Single linkage uses the minimum pairwise distance, so one close pair is enough to merge two clusters. That follows curved shapes but also chains through noise."
+  - q: "A point has silhouette s = -0.4. What does that suggest?"
+    choices: ["It is well clustered", "It is noise", "It is nearer another cluster than its own", "The clustering has too many clusters"]
+    answer: 2
+    why: "s = (b - a)/max(a, b) is negative exactly when a > b: the mean distance to its own cluster exceeds the mean distance to the nearest other cluster."
+  - q: "k-means ran on standardized features. How do you report the cluster centres to a business reader?"
+    choices: ["Apply the scaler's inverse transform to the centres, so they are in original units", "Report the standardized centres directly, since they are exact", "Divide each centre by the cluster size", "Re-run k-means on the raw data and hope the clusters match"]
+    answer: 0
+    why: "The centres live in standard-deviation units; mapping them back through the scaler gives values in dollars, years and so on, and for k-means they equal the raw per-cluster means."
+  - q: "Why can k-means not be run directly on a Gower distance matrix?"
+    choices: ["Gower distances can be negative", "It needs coordinates to average into centres, and a distance matrix has none", "Gower distance only works with two clusters", "k-means requires categorical features only"]
+    answer: 1
+    why: "k-means recomputes each centre as the mean of its members' coordinates; a precomputed matrix gives only pairwise distances, so use hierarchical clustering, DBSCAN or k-medoids instead."
+  - q: "Two leaves sit side by side at the bottom of a dendrogram. What does that tell you about their similarity?"
+    choices: ["Nothing by itself: read the height at which their branches first join", "They are the most similar pair of observations in the data set", "They are more similar than any two leaves that are far apart in the drawing", "They belong to the same cluster at every cut height"]
+    answer: 0
+    why: "Branches can be swapped at every merge without changing the tree, so horizontal neighbourhood is an accident of the drawing. The fusion height is the dissimilarity at which the two leaves first fall into one cluster."
+  - q: "What is an inversion in a dendrogram, and which linkage can produce one?"
+    choices: ["A merge at a lower height than an earlier merge it contains, possible with centroid linkage", "A merge at a higher height than the next one, possible with single linkage", "Two clusters of equal size joined at the same height, possible with Ward linkage", "A leaf placed between two others, possible with complete linkage"]
+    answer: 0
+    why: "After merging, the centroid of the new cluster can lie closer to a third cluster than the two merged clusters were to each other. Single, complete, average and Ward linkage have the property that merge heights never decrease."
+  - q: "You cluster shoppers' basket counts and want groups with the same preferences regardless of how much they buy. Which dissimilarity fits?"
+    choices: ["Euclidean distance between the raw count vectors", "Manhattan distance between the raw count vectors", "One minus the correlation between two shoppers' count profiles", "Euclidean distance after dividing every profile by the grand mean"]
+    answer: 2
+    why: "Correlation is unchanged when a profile is multiplied by a constant, so a heavy and a light shopper with the same shape are close. Euclidean and Manhattan distances grow with volume, and a single grand mean does not rescale each shopper separately."
+  - q: "Subsample stability gives a mean ARI of 0.98 at k = 2 and 0.97 at k = 3 on the same data. What is the safest reading?"
+    choices: ["k = 2 is correct because it has the highest stability", "Neither is valid because stability must be exactly 1", "k = 3 is correct because larger k always explains more", "Both are stable, so choose between them using other evidence such as the silhouette and domain knowledge"]
+    answer: 3
+    why: "Stability is necessary rather than sufficient: a coarse clustering can be stable simply because the data have a clear top-level split. A difference of 0.01 is within noise, and stability does not say which level of structure you care about."
+
+  - q: "Elkan's algorithm and Lloyd's algorithm start from the same centers. What differs in their results?"
+    choices: ["Elkan converges to a slightly worse local minimum, in exchange for speed", "Nothing: the labels and centers are identical, and Elkan only skips distance computations the triangle inequality rules out", "Elkan ignores points near the boundary between clusters", "Elkan updates centers from random batches instead of all points"]
+    answer: 1
+    why: "Elkan's bounds only skip comparisons that cannot change a point's nearest center, so the output is exactly Lloyd's. Mini-batch k-means is the variant that trades exactness for speed."
+  - q: "You can afford 50 labels on 1,200 unlabelled digit images. Which choice usually gives the best classifier?"
+    choices: ["Label 50 random images, because random sampling is unbiased", "Cluster into 50 groups and label the image nearest each center, then also spread each label over its cluster", "Label the 50 images with the largest pixel values", "Label the 50 images farthest from every cluster center"]
+    answer: 1
+    why: "Random sampling can miss digit styles and repeat others. One representative per cluster covers every region, and cluster propagation turns 50 labels into a large, mostly correct training set. Outliers (the farthest images) are the least typical, so they are the worst picks."
+  - q: "Two interleaved half-moons are clustered with k-means (k = 2) and with spectral clustering. Why does spectral clustering separate them while k-means does not?"
+    choices: ["Spectral clustering uses more clusters internally", "k-means is random and happened to fail", "Spectral clustering works on a similarity graph, so points joined by a chain of near neighbours stay together even if the shape is curved; k-means cuts by distance to a center", "Spectral clustering removes the noise before clustering"]
+    answer: 2
+    why: "k-means assigns each point to the nearest center, which produces convex, round cells and slices each moon. Spectral clustering embeds points with eigenvectors of a graph Laplacian built from local similarities, where each moon is a connected piece."
+cards:
+  - front: "k-means objective (inertia)"
+    back: "J = sum_i ||x_i - mu_c(i)||^2, the within-cluster sum of squared distances."
+  - front: "Lloyd's algorithm"
+    back: "Repeat: assign each point to its nearest center; move each center to the mean of its points. Converges to a local minimum."
+  - front: "k-means++ seeding"
+    back: "First center uniform from the data; each next center sampled with probability proportional to D(x)^2, the squared distance to the nearest chosen center."
+  - front: "DBSCAN core, border, noise"
+    back: "Core: >= min_samples points within eps (itself included). Border: within eps of a core point but not core. Noise: neither."
+  - front: "Silhouette of a point"
+    back: "s = (b - a)/max(a, b); a = mean distance to own cluster, b = smallest mean distance to another cluster. Range [-1, 1]."
+  - front: "Ward linkage"
+    back: "Merge the pair of clusters whose union least increases the total within-cluster sum of squares; gives compact, k-means-like clusters."
+  - front: "Adjusted Rand index"
+    back: "Agreement between two partitions, invariant to label names: 1 = identical, about 0 = random."
+  - front: "Gower's distance"
+    back: "Mean over features of |xi - xj| / range (numeric) or 0/1 mismatch (categorical), optionally weighted; values in [0, 1]. Works with any distance-matrix clusterer."
+  - front: "Tiny cluster warning"
+    back: "A cluster with 1-2% of the rows is often outliers that took a whole k-means centre; check sizes before naming clusters."
+  - front: "How to read a dendrogram"
+    back: "By the height at which two leaves first join. Horizontal neighbours in the drawing can be swapped and mean nothing."
+  - front: "Inversion (centroid linkage)"
+    back: "A merge happening at a lower height than an earlier merge it contains; centroid and median linkage can do this, single, complete, average and Ward cannot."
+  - front: "Correlation-based dissimilarity"
+    back: "d = 1 - corr(x_i, x_j) over the features: clusters by profile shape and ignores each observation's overall level and scale."
+  - front: "Subsample stability of a clustering"
+    back: "Cluster many random 80% subsamples and average the adjusted Rand index against the full-data clustering; a high value is necessary, not sufficient, for a real k."

@@ -1,0 +1,61 @@
+# Self-check for chapter 16.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In an attention-only transformer with no layer norm, why is direct logit attribution exact?"
+    choices: ["The stream is a plain sum of components, and logits are linear in it", "Each attention pattern sums to 1", "The unembedding matrix is orthogonal", "It is not exact, only a first-order approximation"]
+    answer: 0
+    why: "The residual stream is the embedding plus each head's output. Everything is added to the stream and nothing is normalised, so logits = (sum of components) times W_U, which splits into one term per component. With layer norm or MLPs the split holds only approximately."
+  - q: "A linear probe decodes a property from layer L with 100% accuracy. What does that show?"
+    choices: ["That the model uses the property in later layers", "That the property is linearly decodable at layer L", "That layer L computed the property", "That the property is causally responsible for the output"]
+    answer: 1
+    why: "Decodability is not use. The information may have arrived from an earlier layer, or be present and ignored. Interventions such as patching or ablation test use."
+  - q: "In the chapter's model, the probe for the preceding key at a value position is at chance at the input (resid_pre.0) and perfect after layer 0. What does this locate?"
+    choices: ["Where the model stores the answer", "That the probe is overfitting", "Where the key information first appears", "That layer 1 is unnecessary"]
+    answer: 2
+    why: "At the input the vector has no key information, so chance is guaranteed. A jump after layer 0 says layer 0 wrote the information, consistent with a head there having copied it. It does not by itself show that layer 1 reads it; patching does."
+  - q: "You patch one head's output from the clean run into the corrupted run and the logit difference is 0% restored. What should you conclude?"
+    choices: ["The head is unimportant for the behaviour", "The head is broken or has a bug", "The corrupted prompt must be invalid", "Nothing here separates the two runs at that position"]
+    answer: 3
+    why: "The head may still matter in other ways, or another component may back it up. A zero result is specific: nothing that differs between these two prompts passes through this activation. A head can be essential yet identical in both runs, or have a backup that takes over."
+  - q: "What is the difference between denoising and noising patches?"
+    choices: ["Denoising tests necessity; noising tests sufficiency", "Denoising removes noise from the input; noising adds it", "Noising is only used for linear probes", "Denoising tests sufficiency; noising tests necessity"]
+    answer: 3
+    why: "Denoising patches clean activations into a corrupted run, which tests sufficiency; noising patches corrupted activations into a clean run, which tests necessity. The two directions answer different questions and can disagree when components are redundant, so report which you ran."
+  - q: "Why can zero ablation overstate a head's importance?"
+    choices: ["Zero ablation is always larger than mean ablation", "Zero ablation also removes the residual stream", "Zero is off-distribution for downstream components", "It does not; zero ablation is the unbiased choice"]
+    answer: 2
+    why: "Downstream components can fail for reasons unrelated to the head's normal function. Replacing an output with zeros creates an off-distribution state. Mean ablation keeps the typical value and removes only input-dependent variation."
+  - q: "In the toy model of superposition, what makes it possible to store more features than hidden dimensions?"
+    choices: ["The feature directions are orthogonal", "The features are sparse", "A larger learning rate", "The ReLU makes the weights negative"]
+    answer: 1
+    why: "Interference between overlapping directions is rarely triggered. If features seldom co-occur, non-orthogonal directions rarely interfere, and the ReLU output with a bias can clean up small interference. With dense features, the model only keeps about m dimensions' worth of features, with no interference."
+  - q: "A sparse autoencoder with a very weak L1 penalty reconstructs hidden vectors almost perfectly. Did it find the true features?"
+    choices: ["Not necessarily, many dictionaries reconstruct well", "Yes, low reconstruction error means the features match", "Yes, as long as the dictionary is over-complete", "No, because SAEs cannot reconstruct well"]
+    answer: 0
+    why: "In our toy test the weak-penalty dictionaries recovered only a few true features. Reconstruction alone does not select the true directions; the sparsity penalty does. Too weak a penalty gives mixtures of features."
+  - q: "Why do SAE decoder columns get normalised to unit norm?"
+    choices: ["To speed up training of the encoder", "To stop latents shrinking while the decoder grows", "To make the encoder weights orthogonal", "It is a convention with no real effect"]
+    answer: 1
+    why: "The L1 penalty is on latent magnitudes. Without a norm constraint, scaling latents down and decoder columns up lowers the penalty without changing the reconstruction."
+cards:
+  - front: "Residual stream decomposition"
+    back: "In a transformer, the final residual = embeddings + sum of every head's (and MLP's) output; logits = that sum times W_U."
+  - front: "QK vs OV circuit of a head"
+    back: "QK (Wq Wk^T) decides where a head looks; OV (Wv Wo) decides what it writes into the stream."
+  - front: "Logit lens"
+    back: "Apply the final unembedding to an intermediate residual stream to see what the model would predict at that point."
+  - front: "Direct logit attribution"
+    back: "Project each component's output onto the direction W_U[:, correct] - W_U[:, rival]; the terms add up to the logit difference (exactly without layer norm). Counts only direct effects."
+  - front: "What a linear probe shows and does not show"
+    back: "Shows that a property is linearly decodable at a layer; does not show that the model uses it."
+  - front: "Activation patching: restored fraction"
+    back: "(LD_patched - LD_corrupt) / (LD_clean - LD_corrupt) for the logit difference LD between clean and corrupt answers; 0 = no effect, 1 = full restoration."
+  - front: "Denoising vs noising"
+    back: "Denoising: clean activation into a corrupted run (sufficiency). Noising: corrupted activation into a clean run (necessity)."
+  - front: "Why zero ablation misleads"
+    back: "Zeros are off-distribution; downstream parts may break for unrelated reasons. Mean or resample ablation is gentler."
+  - front: "Superposition"
+    back: "Storing more than m sparse features in m dimensions using non-orthogonal directions, tolerating rare interference."
+  - front: "Sparse autoencoder objective"
+    back: "Minimise reconstruction error of activations plus lambda times the L1 norm of latent activations, over an over-complete dictionary with unit-norm decoder columns."
+  - front: "SAE trade-off"
+    back: "Stronger sparsity penalty gives cleaner features but larger reconstruction error (shrinkage); real models have no ground truth to check recovery."

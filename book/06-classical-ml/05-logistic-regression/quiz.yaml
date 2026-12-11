@@ -1,0 +1,74 @@
+# Self-check for chapter 6.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What is the gradient of the summed log-loss of logistic regression with respect to w?"
+    choices: ["X^T (y - p) p (1 - p)", "X^T (p - y)", "X^T X w - X^T y", "sum_i p_i (1 - p_i) x_i"]
+    answer: 1
+    why: "d loss_i / d z_i = p_i - y_i and d z_i / d w = x_i. The p(1-p) factor from the sigmoid's derivative cancels against the log; it appears in the Hessian, not the gradient."
+  - q: "A coefficient of a standardized feature is 0.7. What does a one-standard-deviation increase in that feature do, other features fixed?"
+    choices: ["Adds 0.7 to the probability", "Multiplies the probability by 0.7", "Adds 70 percentage points", "Multiplies the odds by about 2"]
+    answer: 3
+    why: "The log-odds rise by 0.7, so the odds are multiplied by e^0.7, about 2.01. The change in probability depends on where you start."
+  - q: "In scikit-learn, what does LogisticRegression(C=0.01) mean compared with C=100?"
+    choices: ["Weaker regularization", "A different loss function", "Stronger regularization", "Fewer iterations"]
+    answer: 2
+    why: "The objective is 0.5 ||w||^2 + C * sum of log-losses, so a small C makes the penalty relatively large."
+  - q: "Your training data are perfectly separable by a hyperplane and you fit without a penalty. What happens?"
+    choices: ["The weights grow without bound", "The fit converges to the maximum-margin weights", "The loss gets stuck at log 2", "Newton's method converges in one step"]
+    answer: 0
+    why: "Scaling a separating w up always lowers the loss toward 0, so no finite minimizer exists. Only the direction converges. Adding an L2 penalty restores a unique finite solution."
+  - q: "Why compute the log-loss as logaddexp(0, z) - y*z instead of -log(sigmoid(z))?"
+    choices: ["It is a different loss function", "It is faster to differentiate", "It avoids log(0) for large |z|", "It removes the need for an intercept"]
+    answer: 2
+    why: "For large |z|, sigmoid(z) rounds to exactly 0 or 1 and the log becomes infinite. The two are equal in exact arithmetic, but in floating point sigmoid(-800) is 0 and -log(0) is infinite; the logaddexp form returns 800."
+  - q: "Why is the logistic-regression negative log-likelihood convex?"
+    choices: ["The sigmoid is convex", "It is a quadratic function", "The data are standardized", "Its Hessian is positive semidefinite"]
+    answer: 3
+    why: "The Hessian is X^T diag(p(1-p)) X. All weights p(1-p) are positive, so v^T H v = sum_i p_i(1-p_i)(x_i^T v)^2 >= 0. The sigmoid itself is neither convex nor concave."
+  - q: "Newton's method for logistic regression is also called iteratively reweighted least squares because..."
+    choices: ["It refits on resampled data", "Each step is a weighted least-squares solve", "It reweights the classes by frequency", "It runs least squares on the labels"]
+    answer: 1
+    why: "The weights are p(1-p) and the working response is z. Rearranging theta - H^{-1} g gives (X^T S X) theta_new = X^T S z with z = X theta + S^{-1}(y - p)."
+  - q: "A logistic regression weight is 0.69 for a feature measured in years. What is the best reading?"
+    choices: ["Each extra year roughly doubles the odds of the outcome", "Each extra year adds 69 percentage points to the probability", "Each extra year multiplies the probability by 0.69", "The feature explains 69% of the deviance"]
+    answer: 0
+    why: "The weight is a change in log-odds, and e^0.69 is about 2, so the odds double per unit; the probability itself changes by an amount that depends on where you start."
+  - q: "Adding two features lowers the deviance from 410.0 to 402.0. How is this judged?"
+    choices: ["Compare 8.0 with a chi-square distribution on 2 degrees of freedom", "Compare 8.0 with a chi-square distribution on 402 degrees of freedom", "Divide 8.0 by 410.0 and call it accuracy", "Any drop at all proves the new features matter"]
+    answer: 0
+    why: "Under the null that both new weights are zero, the deviance drop is approximately chi-square with as many degrees of freedom as parameters added; adding features always lowers D a little, so the drop must be compared with that reference."
+  - q: "You code three unordered classes as 1, 2, 3 and fit linear regression, then rank the predictions. What goes wrong?"
+    choices: ["The model must assume class 2 sits between 1 and 3 with equal gaps, so a different coding gives different predictions", "The fit is impossible because the response has only three distinct values", "The predictions are all exactly 2, the mean of the codes", "The coefficients are biased towards zero by the intercept"]
+    answer: 0
+    why: "The numeric codes impose an order and equal spacing that the classes do not have, so recoding the same classes changes the fit. Models with one score per class avoid the problem."
+  - q: "A binary group has coefficient +0.98 alone but -0.94 after adding a risk score x to the logistic regression. What explains the sign flip?"
+    choices: ["The second fit has a coding error, since coefficients cannot change sign", "The group is correlated with x, and x drives the outcome, so the first number mixes both", "Adding a predictor always flips the sign of the earlier coefficients", "Logistic regression cannot handle binary predictors together with numeric ones"]
+    answer: 1
+    why: "Group members have higher x and the outcome rises with x, which makes the group look riskier alone. At fixed x the group effect is negative. The two coefficients are marginal and conditional effects."
+  - q: "You refit a three-class model with a different baseline category. What stays the same?"
+    choices: ["The coefficient vectors", "The sign of every coefficient", "The fitted probabilities and the log-odds between any two classes", "The standard errors of the intercepts"]
+    answer: 2
+    why: "Baseline coding only re-expresses the same softmax scores as differences against a reference class. The coefficients are differences, so they change; the probabilities do not."
+
+cards:
+  - front: "Logistic regression model"
+    back: "P(y=1 | x) = sigmoid(w^T x + b); the log-odds are linear in x."
+  - front: "Derivative of the sigmoid"
+    back: "sigmoid'(z) = sigmoid(z) * (1 - sigmoid(z))."
+  - front: "Log-loss written in terms of the logit z"
+    back: "log(1 + e^z) - y z."
+  - front: "Gradient and Hessian of the logistic NLL"
+    back: "Gradient X^T (p - y); Hessian X^T diag(p(1-p)) X."
+  - front: "scikit-learn LogisticRegression objective (L2)"
+    back: "0.5 ||w||^2 + C * sum_i logloss_i; intercept not penalized (lbfgs); C = inf means no penalty."
+  - front: "Effect of perfectly separable data on unpenalized logistic regression"
+    back: "The MLE does not exist: weights diverge while the loss approaches 0."
+  - front: "Softmax regression gradient for class k"
+    back: "sum_i (p_ik - [y_i = k]) x_i: predicted probability minus one-hot truth."
+  - front: "Odds ratio and deviance in logistic regression"
+    back: "exp(w_j) multiplies the odds per one-unit rise in feature j. Deviance D = -2 log L; a drop in D after adding k parameters is about chi-square with k df (likelihood-ratio test)."
+  - front: "Why not linear regression for classification"
+    back: "Fitted values leave [0, 1], noise is not constant, and coding K > 2 classes as numbers imposes an order and equal gaps. For two classes the OLS direction equals the LDA direction."
+  - front: "Marginal versus conditional effect in logistic regression"
+    back: "A coefficient in a model with other predictors is the effect at fixed values of the others; omitting a confounder can change its size and even its sign."
+  - front: "Baseline-category coding of multinomial logistic regression"
+    back: "K - 1 log-odds against a reference class, with coefficients w_k - w_baseline. They change with the baseline; probabilities and pairwise log-odds do not."

@@ -1,0 +1,77 @@
+# Checkpoint for Part 9. Take it from memory after the part. `answer` is the 0-based index.
+# Fast track (Core chapters only): answer the 13 questions not marked "(Deep track)"; 11 or more right: go on.
+# Whole part (Full track): answer all 18; 15 or more right: go on.
+# Fewer: reread the chapters named in the `why` of the questions you missed.
+quiz:
+  - q: "A 5x5 convolution with stride 1 and padding 2 is applied to a 28x28 image. What is the output height and width?"
+    choices: ["28x28", "26x26", "24x24", "30x30"]
+    answer: 0
+    why: "(28 + 4 - 5)/1 + 1 = 28: 'same' padding. 9.1."
+  - q: "A 3x3 convolution maps 3 input channels to 16 output channels, with biases. How many parameters?"
+    choices: ["432", "448", "144", "48"]
+    answer: 1
+    why: "3*3*3*16 = 432 weights plus 16 biases. 9.1."
+  - q: "In a residual block y = F(x) + x, why does the skip connection help gradients?"
+    choices: ["It reduces the number of parameters", "It adds an identity term to dy/dx", "It removes the nonlinearity", "It normalizes the activations"]
+    answer: 1
+    why: "dy/dx = dF/dx + 1, so the gradient flows through the identity even when F's gradient is small. 9.2."
+  - q: "A vanilla RNN has input size 50 and hidden size 128 with one bias vector. How many parameters?"
+    choices: ["6,400", "22,912", "91,648", "16,384"]
+    answer: 1
+    why: "50*128 + 128*128 + 128 = 6,400 + 16,384 + 128. 9.3."
+  - q: "Why do LSTMs handle long-range dependencies better than plain RNNs?"
+    choices: ["Their gates use ReLU, which does not saturate", "They remove the hidden state", "They have more parameters", "The cell has an additive path scaled by gates"]
+    answer: 3
+    why: "The cell update c_t = f_t * c_{t-1} + i_t * g_t is additive, so gradients are scaled by the forget gate instead of being squashed through a matrix at every step. 9.3."
+  - q: "In scaled dot-product attention with d_k = 64, by what factor are the scores QK^T divided?"
+    choices: ["64", "4096", "8", "1/8"]
+    answer: 2
+    why: "sqrt(64) = 8. Without it the score variance grows with d_k and softmax saturates. 9.4."
+  - q: "A Transformer uses sinusoidal positional encodings for 50 positions and 16 dimensions. How many parameters do they have?"
+    choices: ["50 x 16 = 800", "16", "0", "50"]
+    answer: 2
+    why: "The encoding is a fixed function of position, so nothing is learned (a learned position embedding would have 800 parameters). Without it, attention cannot tell token order, because it is permutation-equivariant. 9.5."
+  - q: "A multi-head attention block with d_model = 512 and 8 heads (no biases) has how many parameters?"
+    choices: ["262,144", "524,288", "8,388,608", "1,048,576"]
+    answer: 3
+    why: "The Q, K, V and output projections are each 512x512: 4 * 512^2, independent of the head count. 9.5."
+  - q: "An embedding layer has a vocabulary of 10,000 and dimension 300. How many parameters?"
+    choices: ["30,000", "10,000", "3,000,000", "300"]
+    answer: 2
+    why: "One 300-vector per token: 10,000 * 300. 9.6."
+  - q: "What does the KL term in the VAE loss do?"
+    choices: ["Improves reconstruction quality", "Pulls the encoder's distribution toward the prior N(0, I)", "Makes the decoder deterministic", "Shrinks the latent dimension"]
+    answer: 1
+    why: "Loss = reconstruction + KL(q(z|x) || p(z)); the KL term regularizes the posterior toward the prior so that prior samples decode to something sensible. 9.7."
+  - q: "For a 1-D latent with mu = 1 and sigma^2 = 1, the VAE KL to N(0, 1) is 0.5(mu^2 + sigma^2 - 1 - ln sigma^2). What is it?"
+    choices: ["0.5", "0", "2", "1"]
+    answer: 0
+    why: "0.5(1 + 1 - 1 - 0) = 0.5. 9.7."
+  - q: "(Deep track) At a point x, p_data(x) = 0.2 and p_g(x) = 0.6. What does the optimal GAN discriminator output there?"
+    choices: ["0.75", "0.33", "0.2", "0.25"]
+    answer: 3
+    why: "D*(x) = p_data / (p_data + p_g) = 0.2 / 0.8 = 0.25: the share of the density at x that comes from the data. 9.8."
+  - q: "(Deep track) An affine coupling layer scales three coordinates by exp(s) with s = (0.1, -0.3, 0.5) and then shifts them. What is log|det J|?"
+    choices: ["0.3", "0.3 plus the sum of the shifts", "exp(0.3) = 1.35", "0.9"]
+    answer: 0
+    why: "The Jacobian is triangular with diagonal entries exp(s_i) on the transformed half and 1 on the kept half, so log|det J| = sum of s = 0.1 - 0.3 + 0.5 = 0.3; the shift does not enter. 9.9."
+  - q: "In a diffusion model the noisy sample is x_t = sqrt(abar) x_0 + sqrt(1 - abar) eps with abar = 0.64. What are the two coefficients, and what does the network usually learn to predict?"
+    choices: ["0.6 and 0.8; the noise eps", "0.64 and 0.36; the noise eps", "0.8 and 0.2; the noise eps", "0.8 and 0.6; the noise eps"]
+    answer: 3
+    why: "sqrt(0.64) = 0.8 and sqrt(0.36) = 0.6 keep the variance at 1. The common objective is the MSE between predicted and true noise. 9.10."
+  - q: "(Deep track) A flow-matching model on straight paths is sampled with one Euler step from t = 0 using the exact marginal velocity. Where do all samples land?"
+    choices: ["On a random training point", "On the data distribution", "On the data mean E[x1]", "On the starting noise"]
+    answer: 2
+    why: "At t = 0 the point is independent of x1, so v*(x, 0) = E[x1] - x and x + v*(x, 0) = E[x1]. The paths of the marginal flow are curved, so one step collapses to the mean. 9.11."
+  - q: "(Deep track) Two nodes have neighbour features {1, 1} and {1, 1, 1, 1}. Which aggregation tells them apart?"
+    choices: ["Mean", "Sum", "Max", "Mean or max"]
+    answer: 1
+    why: "Sum gives 2 and 4; mean gives 1 and 1; max gives 1 and 1. Sum keeps the count of identical neighbours, which is why GIN uses it. 9.12."
+  - q: "(Deep track) Why is zero-order-hold discretization stable for every step size when A has negative eigenvalues?"
+    choices: ["Delta is always kept below 1", "B-bar cancels the growth of A-bar", "A-bar = 1 + delta A stays inside the unit circle", "A-bar = exp(delta A) has modulus below 1"]
+    answer: 3
+    why: "The eigenvalues of exp(delta A) are exp(delta lambda), with modulus exp(delta Re lambda) < 1 for every delta > 0. Forward Euler, 1 + delta lambda, is the form that can leave the unit circle. 9.13."
+  - q: "Which pipeline keeps the test set honest?"
+    choices: ["Training-set statistics; test set used once, at the end", "All-image statistics; test set checked every epoch", "Test-set statistics; validation set used once", "Validation statistics; test set used for early stopping"]
+    answer: 0
+    why: "Fit every statistic (mean, standard deviation) on the training set only and use the validation set for decisions; the test set is evaluated once, because every choice made after seeing it leaks information from it. 9.14."

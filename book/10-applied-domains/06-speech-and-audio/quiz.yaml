@@ -1,0 +1,55 @@
+# Self-check for chapter 10.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A 6,000 Hz tone is sampled at 8,000 Hz. At what frequency does it appear in the FFT?"
+    choices: ["6,000 Hz", "4,000 Hz", "It is removed", "2,000 Hz"]
+    answer: 3
+    why: "The Nyquist frequency is 4,000 Hz. 6,000 aliases to |6000 - 8000| = 2000 Hz. Real systems low-pass filter before sampling to avoid this."
+  - q: "You change n_fft from 256 to 1,024 at sr = 16,000. What happens?"
+    choices: ["Bins 4x farther apart, frames 4x shorter", "Bins 4x closer, frames 4x longer", "Nothing changes except the compute cost", "Frequency resolution gets worse, time resolution better"]
+    answer: 1
+    why: "Bins go from 62.5 Hz to 15.6 Hz apart and frames from 16 ms to 64 ms. Bin spacing is sr/n_fft and frame length is n_fft/sr. Their product is 1, so finer frequency resolution means coarser time resolution."
+  - q: "Why multiply each frame by a Hann window before the FFT?"
+    choices: ["To make the transform invertible", "To remove noise", "To reduce spectral leakage caused by cutting the signal abruptly", "To convert to the mel scale"]
+    answer: 2
+    why: "A rectangular cut smears a tone that is not exactly on a bin across the whole spectrum. A smooth window lowers far-away leakage, at the cost of a slightly wider peak."
+  - q: "What does the mel scale do?"
+    choices: ["Bands uniform in Hz, matching the linear spacing of FFT bins", "Bands roughly linear below 1 kHz, logarithmic above", "It converts amplitude to decibels to match perceived loudness", "It removes the pitch so only the vowel quality remains"]
+    answer: 1
+    why: "This matches the finer low-frequency resolution of hearing: mel(f) = 2595 log10(1 + f/700). Mel filters are narrow at low frequencies and wide at high frequencies. The decibel-like compression comes from the separate log taken on the energies."
+  - q: "MFCCs are obtained from a log-mel frame by"
+    choices: ["A DCT-II along the frequency axis, keeping the first coefficients", "Taking the FFT again", "Averaging over time", "Sorting the bands by energy"]
+    answer: 0
+    why: "The DCT expresses the log-mel curve in smooth-to-rough cosines; the first coefficients capture the spectral envelope, and discarding the rest drops fine ripple such as pitch harmonics."
+  - q: "In CTC, how many frames does the label sequence (a, a) need at minimum?"
+    choices: ["3", "2", "4", "It depends on the alphabet size"]
+    answer: 0
+    why: "Two equal adjacent labels must be separated by a blank, otherwise they collapse into one: the shortest valid path is a, blank, a, so T >= L + (number of adjacent repeats) = 3."
+  - q: "What does the CTC loss compute?"
+    choices: ["The loss of the single most probable alignment of frames to labels", "The negative log of the total probability of all valid alignments", "The edit distance between the prediction and the reference text", "The cross-entropy between a true frame-level alignment and the prediction"]
+    answer: 1
+    why: "The sum runs over all frame-level paths that collapse to the target, each the product of its per-frame probabilities. CTC marginalizes over alignments with a dynamic program instead of requiring frame labels. The best path is only one term of the sum; edit distance is an evaluation metric, not the loss."
+  - q: "Your hand-written CTC loss gives NaN gradients for some utterances. A likely cause is"
+    choices: ["The learning rate is too small, so updates underflow", "The blank index is 0, which collides with the padding value used in the targets", "Using a GRU instead of an LSTM in the encoder", "-inf log-probabilities passed through logsumexp, or targets longer than the frames"]
+    answer: 3
+    why: "logsumexp over all -inf entries has an undefined gradient; impossible alignments (target too long for the frames) give an infinite loss. Use a finite log-zero, or zero_infinity in torch.nn.CTCLoss, and check lengths."
+cards:
+  - front: "Nyquist frequency"
+    back: "sr / 2: the highest frequency a signal sampled at sr Hz can represent. A tone at f aliases to |f - sr*round(f/sr)|."
+  - front: "Spacing of FFT bins and duration of a frame"
+    back: "Bins are sr / n_fft Hz apart; a frame lasts n_fft / sr seconds. The product is 1."
+  - front: "Spectral leakage and the window"
+    back: "Cutting a frame abruptly smears a tone across bins. A Hann window w[m] = 0.5 - 0.5 cos(2 pi m / n) reduces far-away leakage."
+  - front: "Mel scale formula (HTK)"
+    back: "mel(f) = 2595 log10(1 + f / 700); about linear below 1 kHz, logarithmic above."
+  - front: "Steps from waveform to log-mel spectrogram"
+    back: "Frame and window, FFT, power |X|^2, multiply by the mel filterbank, take the log."
+  - front: "MFCC"
+    back: "The first ~13 coefficients of a DCT-II of each log-mel frame; they describe the spectral envelope."
+  - front: "CTC collapse map B"
+    back: "Merge repeated symbols, then remove blanks: B(a a blank a b b) = (a a b)."
+  - front: "CTC probability of a label sequence"
+    back: "p(l|x) = sum over all paths pi with B(pi) = l of the product over frames of y_t(pi_t), computed by a forward DP in O(T L)."
+  - front: "Why does CTC need a blank between repeated labels?"
+    back: "Without it, consecutive equal labels would merge in the collapse; the blank separates them, so T >= L + number of adjacent repeats."
+  - front: "Best-path CTC decoding"
+    back: "Take the argmax class in every frame and collapse. It is cheap but not always the most probable label sequence."

@@ -1,0 +1,92 @@
+# Self-check for chapter 8.11. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A 10-class network with a correct softmax cross-entropy loss and a sensible initialization is evaluated before any training. About what loss do you expect?"
+    choices: ["0, because the weights are random but unbiased", "ln 10, about 2.3", "10", "0.1"]
+    answer: 1
+    why: "Near-uniform predictions give the true class probability 1/10, and -ln(1/10) = ln 10 = 2.303. A much larger value means over-confident random logits; a loss of 0 is impossible before learning."
+  - q: "You cannot drive the loss on one batch of 16 examples to nearly 0 with a 64-unit network. What is the most useful conclusion?"
+    choices: ["A wiring bug or a learning rate far off", "The model needs regularization", "You need more training data", "Validation accuracy will be fine anyway"]
+    answer: 0
+    why: "The suspects are loss, labels, optimizer and shapes. A network with thousands of parameters can memorize 16 examples, so failure points to a bug or a bad learning rate. Regularization and more data are about generalization, which this test does not involve."
+  - q: "In a learning-rate range test the smoothed loss is lowest at lr = 0.3 and explodes at 1.0. A common rule of thumb for the training rate is:"
+    choices: ["1.0, the largest rate that did not yet fail", "0.3, the lowest-loss point", "10^-5, the smallest rate in the sweep", "About 0.03"]
+    answer: 3
+    why: "That is a factor of 10 below the lowest-loss point. The minimum of the sweep is already close to instability, because the loss in the sweep reflects a rate that was still rising. Backing off by about 10 gives a stable rate in the right range."
+  - q: "What does linear warmup do in the schedule used in this chapter, with W warmup steps and base rate b?"
+    choices: ["Keeps the rate at b and lowers it after W steps", "Starts at b and doubles it every W steps", "Raises the rate from b/W to b over W steps", "Applies cosine decay for the first W steps"]
+    answer: 2
+    why: "The rate at step t is b (t + 1) / W for t < W, which is b/W at the first step and b at step W - 1, the last warmup step. It guards against large early updates when gradient and optimizer statistics are unreliable."
+  - q: "Training loss 0.01, validation loss 0.60, and validation loss started to rise after step 200. The best reading is:"
+    choices: ["Underfitting: use a bigger model", "Learning rate too small", "A bug in the loss function", "Overfitting"]
+    answer: 3
+    why: "Consider more data, regularization or early stopping. A tiny training loss with a much larger validation loss that rises is the overfitting signature. Underfitting would show a high training loss too; a loss bug would show up in the overfit-one-batch test."
+  - q: "You forget `optimizer.zero_grad()` in a training loop. What do you most likely observe in the logged global gradient norm?"
+    choices: ["It stays exactly 0", "It grows steadily", "It becomes NaN at the first step", "Nothing changes; PyTorch resets gradients automatically"]
+    answer: 1
+    why: "Gradients accumulate across steps. `backward()` adds into `.grad`; without a reset the gradient is a growing sum of past gradients, so its norm climbs and the effective step size grows."
+  - q: "Validation accuracy fluctuates between evaluations of the same trained network with dropout, and the same image gets different outputs on two calls. The likely bug:"
+    choices: ["The learning rate is too high", "Cross-entropy was given probabilities", "Evaluation is running with the model in train mode", "The data were not shuffled"]
+    answer: 2
+    why: "Dropout is random in train mode. `model.eval()` (with `torch.no_grad()`) makes the forward pass deterministic. The other bugs affect training, not repeatability of a forward pass."
+  - q: "Gradient clipping to norm c rescales the gradient when its norm exceeds c. What happens to its direction?"
+    choices: ["It is unchanged; only the length is capped", "It is changed towards the largest coordinate", "It is set to zero for the largest layer", "It is rotated randomly"]
+    answer: 0
+    why: "Clipping multiplies the whole gradient by min(1, c/(norm + eps)), a scalar, so the direction is kept. Clipping each coordinate separately would change the direction, but that is a different method."
+  - q: "A regression model outputs shape (n, 1), the targets have shape (n,), and `mse_loss` gives only a warning. What happens?"
+    choices: ["It raises an error and stops", "They broadcast to (n, n)", "Predictions and targets are compared elementwise as intended", "The loss is silently halved"]
+    answer: 1
+    why: "The model learns roughly the mean of the targets. Broadcasting pairs every prediction with every target. The best prediction for that loss is the target mean, so the model ignores its input; the loss equals the variance of the targets."
+  - q: "A one-hidden-layer MLP and a CV-tuned lasso reach about the same test error on a 442-row table with 10 numeric features. Which do you deploy?"
+    choices: ["The lasso: equal accuracy with fewer parameters, simpler to fit and to explain", "The MLP: neural networks are more accurate than linear models in general", "The MLP, because it can still improve with more epochs", "Neither: equal error means both models are overfitting"]
+    answer: 0
+    why: "When held-out performance is similar, the simpler model wins on cost, stability and interpretability. The claim that networks are generally more accurate is false on small tabular data, and early stopping already fixed the epoch."
+  - q: "Which situation most favours a deep network over a linear model?"
+    choices: ["A table of 300 rows where the coefficients must be explained to a regulator", "A dataset with ten well-understood numeric columns and a roughly linear target", "Millions of labelled images, where useful features are not given in advance", "A task where prediction speed on a phone matters more than accuracy"]
+    answer: 2
+    why: "Networks earn their cost when there is enough data to fit many parameters and the inputs are raw signals whose features must be learned. A small interpretable table is the opposite case."
+
+  - q: "Your validation loss has not improved for more than `patience` epochs under a plateau schedule with factor 0.1. What happens?"
+    choices: ["Training stops", "The learning rate is multiplied by 0.1 and the count of bad epochs restarts", "The learning rate is multiplied by 10", "The batch size is doubled"]
+    answer: 1
+    why: "Performance scheduling reacts to the run: a stall of more than `patience` epochs cuts the rate by `factor`, then counting starts again (after any cooldown)."
+  - q: "In cosine annealing with warm restarts, what is T_mult?"
+    choices: ["The factor by which the maximum learning rate shrinks at each restart", "The factor by which each cycle is longer than the previous one", "The number of restarts", "The momentum multiplier"]
+    answer: 1
+    why: "With T_0 steps in the first cycle and T_mult = 2 the cycles last T_0, 2 T_0, 4 T_0 and so on; the rate jumps back to its maximum at the start of each."
+  - q: "At an equal parameter budget, you compare one wide hidden layer with five narrow ones on an image-pixel vector with no hierarchical structure. What is the likely result?"
+    choices: ["The deep network always wins", "The shallow, wide network often does as well or better, since each deep layer is narrower", "They are mathematically identical", "Neither can be trained"]
+    answer: 1
+    why: "Depth helps when the target is a composition of simpler functions. For a flat problem like digit pixels, a fixed budget spread over more layers just makes each layer smaller."
+  - q: "In Bayesian optimization with a Gaussian-process surrogate, which candidate has the largest expected improvement, all else equal?"
+    choices: ["The one with the lowest predicted mean", "One with a high predicted mean or a large predictive standard deviation, i.e. promising or unexplored", "The one closest to the previous trial", "The one with zero predictive variance"]
+    answer: 1
+    why: "EI = (mu - f*) Phi(z) + sigma phi(z) grows with both the predicted mean and the predictive spread, which balances exploiting good regions and exploring uncertain ones."
+  - q: "What does a median pruner do?"
+    choices: ["Stops a trial whose intermediate score is below the median of finished trials at the same epoch", "Stops every trial after the median number of epochs", "Removes the median hyperparameter value from the search space", "Averages the weights of trials"]
+    answer: 0
+    why: "It uses the score so far as a cheap stand-in for the final score, so clearly bad trials stop early and compute goes to promising ones."
+cards:
+  - front: "Cross-entropy of a uniform prediction over K classes"
+    back: "ln K (2.303 for K = 10). A correctly initialized classifier starts near it."
+  - front: "Overfit-one-batch test: what should happen, and what does failure mean?"
+    back: "Loss goes to about 0 and accuracy to 100% on one small batch. Failure points to a wiring bug (loss inputs, shapes, optimizer) or a learning rate far off, not to a modelling problem."
+  - front: "Learning-rate range test"
+    back: "Raise the rate geometrically every mini-batch from a tiny value, record the smoothed loss, and take the rate at the lowest loss divided by about 10."
+  - front: "Linear warmup then cosine decay: formulas"
+    back: "lr = base (t + 1)/W for t < W; then lr = min + (base - min)(1 + cos(pi p))/2 with p = (t - W)/(T - W)."
+  - front: "Global gradient norm clipping rule"
+    back: "g <- g * min(1, c / (norm + eps)): the direction is kept, the length is capped at c."
+  - front: "Update ratio and its healthy value"
+    back: "lr * ||grad|| / ||weights|| per weight matrix; around 1e-3 is a typical healthy value (rule of thumb)."
+  - front: "Symptom of a forgotten zero_grad()"
+    back: "The gradient norm grows step after step, because backward() accumulates into .grad."
+  - front: "Symptom of evaluating in train mode with dropout"
+    back: "The same input gives different outputs on two calls, and validation accuracy is lower and noisy. Use model.eval() and torch.no_grad()."
+  - front: "Symptom of softmax before F.cross_entropy"
+    back: "The loss cannot fall below log(1 + (K-1)/e) (1.46 for K = 10), because cross_entropy already applies log-softmax to its input."
+  - front: "Symptom of shape (n, 1) predictions against shape (n,) targets in MSE"
+    back: "They broadcast to (n, n); the model learns about the target mean and the loss equals the target variance."
+  - front: "Train loss low, validation loss high and rising"
+    back: "Overfitting: get more data, add regularization, or stop early."
+  - front: "When is a deep network worth it?"
+    back: "Large n, unstructured inputs (images, text, audio), interpretation not the goal. For small tabular data a lasso or boosted trees usually ties it at lower cost (Occam's razor)."
