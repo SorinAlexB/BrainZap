@@ -8,8 +8,9 @@ line that ends with "(varies)"; if the "Expected output" line says values
 vary and no line is marked that way, numbers are not compared in that block.
 When it says "first line" or "first N lines", only that many lines are compared.
 
-Digits are compared exactly only on a CPU with AVX-512, the kind the outputs were
-produced on. PyTorch, NumPy and BLAS pick different routines on CPUs without it, so
+Digits are compared exactly only on an Intel CPU with AVX-512, the kind the outputs
+were produced on. PyTorch, NumPy and BLAS pick different routines on CPUs without
+AVX-512 and on AMD CPUs (OpenBLAS and oneDNN have kernels per vendor), so
 the last digits differ, and in training runs that amplify them so can the words a
 model samples or the verdict an experiment reaches. On such a CPU every block
 still runs and must print as many lines as its pasted output, but the lines
@@ -90,12 +91,14 @@ def norm(s: str, vary_all: bool) -> list[str]:
     return res
 
 
-def cpu_has_avx512() -> bool:
-    """True on a CPU that takes the same math routines the pasted outputs came from."""
+def reference_cpu() -> bool:
+    """True on a CPU that takes the same math routines the pasted outputs came from:
+    Intel with AVX-512. GitHub's runners are a mix of these and AMD EPYC machines."""
     try:
-        return " avx512f" in Path("/proc/cpuinfo").read_text()
+        info = Path("/proc/cpuinfo").read_text()
     except OSError:          # not Linux: we cannot tell, so do not demand exact digits
         return False
+    return "GenuineIntel" in info and " avx512f" in info
 
 
 EXACT_DIGITS = True
@@ -146,9 +149,9 @@ def run_file(readme: Path) -> bool:
 
 def main(argv: list[str]) -> int:
     global EXACT_DIGITS
-    EXACT_DIGITS = ("--exact-digits" in argv or cpu_has_avx512()) and "--loose-digits" not in argv
+    EXACT_DIGITS = ("--exact-digits" in argv or reference_cpu()) and "--loose-digits" not in argv
     if not EXACT_DIGITS:
-        print("run_markdown: this CPU has no AVX-512, so pasted outputs are checked for "
+        print("run_markdown: not an Intel CPU with AVX-512, so pasted outputs are checked for "
               "line count only (every block still runs)")
     argv = [a for a in argv if not a.startswith("--")]
     files = [Path(a).resolve() for a in argv] or [c / "README.md" for c in chapters()]
