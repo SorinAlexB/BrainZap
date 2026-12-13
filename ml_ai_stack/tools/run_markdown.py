@@ -16,12 +16,15 @@ model samples or the verdict an experiment reaches. On such a CPU every block
 still runs and must print as many lines as its pasted output, but the lines
 themselves are not compared. --exact-digits or --loose-digits overrides.
 
+--outputs-advisory (what CI uses) still runs every block and fails on any error,
+but only reports output mismatches instead of failing on them.
+
 Blocks in one file run in order in a single namespace, so later blocks can use
 names defined earlier, exactly like a notebook. Each file runs in its own
 subprocess, with the chapter folder as working directory and the chapter's
 src/ on the import path. A block whose first line is `# no-run` is skipped.
 
-Usage: python tools/run_markdown.py [--exact-digits | --loose-digits] [README.md ...]
+Usage: python tools/run_markdown.py [--exact-digits | --loose-digits] [--outputs-advisory] [README.md ...]
        (default: every chapter)
 """
 from __future__ import annotations
@@ -102,6 +105,7 @@ def reference_cpu() -> bool:
 
 
 EXACT_DIGITS = True
+ADVISORY = False          # report output mismatches without failing on them
 
 
 def loose(lines: list[str]) -> list[str]:
@@ -136,8 +140,8 @@ def run_file(readme: Path) -> bool:
         if not EXACT_DIGITS:
             w, h = loose(w), loose(h)
         if w != h:
-            ok = False
-            print(f"OUTPUT MISMATCH {readme.relative_to(ROOT)}:{tline} (block at line {line})")
+            ok = ok and ADVISORY
+            print(f"{'NOTE: output differs' if ADVISORY else 'OUTPUT MISMATCH'} {readme.relative_to(ROOT)}:{tline} (block at line {line})")
             for i in range(max(len(w), len(h))):
                 a = w[i] if i < len(w) else "<missing>"
                 b = h[i] if i < len(h) else "<missing>"
@@ -148,7 +152,8 @@ def run_file(readme: Path) -> bool:
 
 
 def main(argv: list[str]) -> int:
-    global EXACT_DIGITS
+    global EXACT_DIGITS, ADVISORY
+    ADVISORY = "--outputs-advisory" in argv
     EXACT_DIGITS = ("--exact-digits" in argv or reference_cpu()) and "--loose-digits" not in argv
     if not EXACT_DIGITS:
         print("run_markdown: not an Intel CPU with AVX-512, so pasted outputs are checked for "

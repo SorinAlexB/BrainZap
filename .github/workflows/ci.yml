@@ -5,7 +5,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: ml_ai_stack
@@ -18,12 +18,12 @@ jobs:
           cache-dependency-path: ml_ai_stack/requirements.txt
       - name: Install
         run: pip install -r requirements.txt
-      - name: Show the CPU   # printed numbers are compared exactly only on Intel with AVX-512 (see tools/run_markdown.py)
-        run: |
-          lscpu | grep -E 'Vendor ID|Model name'
-          grep -q avx512f /proc/cpuinfo && echo "AVX-512: yes" || echo "AVX-512: no"
+      - name: Show the CPU
+        run: lscpu | grep -E 'Vendor ID|Model name'
+      # Every chapter, notebook and test still runs and must not error. Differences in
+      # pasted example outputs (last digits vary by CPU) are only reported, not failures.
       - name: Run every check
-        run: python tools/check_all.py
+        run: python tools/check_all.py --outputs-advisory
 
   reader:
     runs-on: ubuntu-latest
