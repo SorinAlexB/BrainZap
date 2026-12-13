@@ -18,6 +18,10 @@ jobs:
           cache-dependency-path: ml_ai_stack/requirements.txt
       - name: Install
         run: pip install -r requirements.txt
+      - name: Show the CPU   # printed numbers are compared exactly only with AVX-512 (see tools/run_markdown.py)
+        run: |
+          lscpu | grep 'Model name'
+          grep -q avx512f /proc/cpuinfo && echo "AVX-512: yes" || echo "AVX-512: no"
       - name: Run every check
         run: python tools/check_all.py
 

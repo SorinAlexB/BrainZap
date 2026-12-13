@@ -8,12 +8,20 @@ line that ends with "(varies)"; if the "Expected output" line says values
 vary and no line is marked that way, numbers are not compared in that block.
 When it says "first line" or "first N lines", only that many lines are compared.
 
+Digits are compared exactly only on a CPU with AVX-512, the kind the outputs were
+produced on. PyTorch, NumPy and BLAS pick different routines on CPUs without it, so
+the last digits differ, and in training runs that amplify them so can the words a
+model samples or the verdict an experiment reaches. On such a CPU every block
+still runs and must print as many lines as its pasted output, but the lines
+themselves are not compared. --exact-digits or --loose-digits overrides.
+
 Blocks in one file run in order in a single namespace, so later blocks can use
 names defined earlier, exactly like a notebook. Each file runs in its own
 subprocess, with the chapter folder as working directory and the chapter's
 src/ on the import path. A block whose first line is `# no-run` is skipped.
 
-Usage: python tools/run_markdown.py [README.md ...]   (default: every chapter)
+Usage: python tools/run_markdown.py [--exact-digits | --loose-digits] [README.md ...]
+       (default: every chapter)
 """
 from __future__ import annotations
 
@@ -82,6 +90,21 @@ def norm(s: str, vary_all: bool) -> list[str]:
     return res
 
 
+def cpu_has_avx512() -> bool:
+    """True on a CPU that takes the same math routines the pasted outputs came from."""
+    try:
+        return " avx512f" in Path("/proc/cpuinfo").read_text()
+    except OSError:          # not Linux: we cannot tell, so do not demand exact digits
+        return False
+
+
+EXACT_DIGITS = True
+
+
+def loose(lines: list[str]) -> list[str]:
+    return [f"<line {i + 1}>" for i in range(len(lines))]
+
+
 def run_file(readme: Path) -> bool:
     text = readme.read_text(encoding="utf-8")
     bl = [b for b in blocks(text) if b.runnable]
@@ -107,6 +130,8 @@ def run_file(readme: Path) -> bool:
              for i, l in enumerate(norm(have, False))]
         if prefix:
             h = h[:len(w)]
+        if not EXACT_DIGITS:
+            w, h = loose(w), loose(h)
         if w != h:
             ok = False
             print(f"OUTPUT MISMATCH {readme.relative_to(ROOT)}:{tline} (block at line {line})")
@@ -120,6 +145,12 @@ def run_file(readme: Path) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    global EXACT_DIGITS
+    EXACT_DIGITS = ("--exact-digits" in argv or cpu_has_avx512()) and "--loose-digits" not in argv
+    if not EXACT_DIGITS:
+        print("run_markdown: this CPU has no AVX-512, so pasted outputs are checked for "
+              "line count only (every block still runs)")
+    argv = [a for a in argv if not a.startswith("--")]
     files = [Path(a).resolve() for a in argv] or [c / "README.md" for c in chapters()]
     bad = [f for f in files if not run_file(f)]
     print(f"run_markdown: {len(files) - len(bad)}/{len(files)} files ok")

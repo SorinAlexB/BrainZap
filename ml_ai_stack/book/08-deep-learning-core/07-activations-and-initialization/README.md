@@ -245,7 +245,8 @@ for init in ["small", "default", "xavier", "he"]:
     history = train_sgd(model, X_tr, y_tr, epochs=15, lr=0.01, momentum=0.9)
     with torch.no_grad():
         acc = (model(X_te).argmax(1) == y_te).float().mean().item()
-    print(f"{init:>8}: train loss by epoch {np.round(history[::2], 3)}  test acc {acc:.3f}")
+    losses = np.array2string(np.round(history[::2], 3), suppress_small=True)  # never switch to 1e-03 style
+    print(f"{init:>8}: train loss by epoch {losses}  test acc {acc:.3f}")
 ```
 
 Expected output (PyTorch 2.15 on CPU; other versions may differ in the last digits):
