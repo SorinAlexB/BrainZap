@@ -14,3 +14,17 @@ export const IconLogout = () => <svg {...s}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 
 export const Bolt = (p: { className?: string }) => (
   <svg className={p.className} viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="19" stroke="currentColor" strokeOpacity=".35" /><path d="M22.5 8 13 22h6l-2 10 10-15h-6l1.5-9z" fill="#e8a05a" /></svg>
 );
+
+/** Gold-foil monogram: a bolt inside a fine ring. Gradient ids are per-instance so several can share a page. */
+export const Monogram = ({ id = "m" }: { id?: string }) => (
+  <svg viewBox="0 0 40 40" fill="none" aria-hidden>
+    <defs>
+      <linearGradient id={`g-${id}`} x1="8" y1="4" x2="32" y2="36" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stopColor="#f6e2b0" /><stop offset=".45" stopColor="#d4b06a" /><stop offset=".7" stopColor="#a8823f" /><stop offset="1" stopColor="#ecd398" />
+      </linearGradient>
+    </defs>
+    <path d="M23 4 11 22h7.5L16 36l13-19h-7.5L23 4z" fill={`url(#g-${id})`} />
+  </svg>
+);
+
+export const Crest = ({ id }: { id?: string }) => <span className="crest"><Monogram id={id} /></span>;

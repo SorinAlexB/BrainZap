@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { LogoutButton, ThemeToggle } from "@/components/Chrome";
 import { ContinueReading, Toc } from "@/components/Toc";
 import { getStack } from "@/lib/content";
+import { Crest } from "@/components/Icons";
 import { currentSession } from "@/lib/request";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function StackPage({ params }: { params: Promise<{ stack: s
   return (
     <>
       <header className="topbar">
-        <Link href="/" className="brand"><img src="/icon.svg" alt="" />Library</Link>
+        <Link href="/" className="brand"><Crest id="brand" /><span>BrainZap<small>Back to library</small></span></Link>
         <span className="spacer" />
         <ThemeToggle />
         <LogoutButton />
@@ -24,7 +25,7 @@ export default async function StackPage({ params }: { params: Promise<{ stack: s
         <div className="spread">
           <div className="cover-flap" aria-hidden />
           <section className="leaf left">
-            <div className="kicker">BrainZap stack</div>
+            <div className="eyebrow">BrainZap stack</div>
             <h1>{stack.title}</h1>
             <p className="lede">{stack.blurb}</p>
             <div className="stats">

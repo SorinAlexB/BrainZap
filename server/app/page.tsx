@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton, ThemeToggle } from "@/components/Chrome";
-import { Bolt } from "@/components/Icons";
+import { Crest, Monogram } from "@/components/Icons";
 import { listStacks } from "@/lib/content";
 import { currentSession } from "@/lib/request";
 
@@ -13,15 +13,15 @@ export default async function Library() {
   return (
     <>
       <header className="topbar">
-        <Link href="/" className="brand"><img src="/icon.svg" alt="" />BrainZap</Link>
+        <Link href="/" className="brand"><Crest id="brand" /><span>BrainZap<small>Private library</small></span></Link>
         <span className="spacer" />
         <ThemeToggle />
         <LogoutButton />
       </header>
       <main className="library">
-        <div className="ui faint" style={{ fontSize: 12, letterSpacing: ".18em", textTransform: "uppercase" }}>Your library</div>
-        <h1>Pick a stack and start reading.</h1>
-        <p className="muted" style={{ fontSize: 18, maxWidth: 640, lineHeight: 1.6 }}>
+        <div className="eyebrow">Your library</div>
+        <h1>Pick a stack.<br /><em className="gold-text">Start reading.</em></h1>
+        <p className="lede">
           Each stack opens like a book. A study companion sits beside every page, already familiar with the chapter you&apos;re on.
         </p>
         <div className="shelf">
@@ -32,8 +32,8 @@ export default async function Library() {
                 <div className="cover">
                   <span className="kicker">BrainZap stack</span>
                   <h2>{s.title}</h2>
-                  <span style={{ fontSize: 14, opacity: .85, lineHeight: 1.4 }}>{s.subtitle}</span>
-                  <Bolt className="bolt" />
+                  <span className="sub">{s.subtitle}</span>
+                  <span className="seal"><Monogram id={`seal-${s.id}`} /></span>
                   <span className="meta">{s.partCount} parts · {s.chapterCount} chapters</span>
                 </div>
                 <div className="pages" />
@@ -42,6 +42,11 @@ export default async function Library() {
             </Link>
           ))}
           {!stacks.length && <p className="muted ui">No stacks found. Run <code>npm run build</code> (or <code>npm run dev</code>) to pack them.</p>}
+        </div>
+        <div className="lib-foot">
+          <span><i />Owner-only access</span>
+          <span><i />Keys sealed per session</span>
+          <span><i />Companion on every page</span>
         </div>
       </main>
     </>
