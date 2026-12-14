@@ -18,6 +18,7 @@ It is built for **one owner**. Nobody else can sign in, read the book through it
 | --- | --- | --- |
 | Claude (API key) | local and Vercel | An Anthropic API key, either kept in the server environment (`ANTHROPIC_API_KEY`) or pasted for this session only |
 | ChatGPT (API key) | local and Vercel | An OpenAI API key, the same way (`OPENAI_API_KEY`) |
+| OpenRouter (API key) | local and Vercel | An [OpenRouter](https://openrouter.ai) key, the same way (`OPENROUTER_API_KEY`). One key reaches models from many vendors; pick one with `OPENROUTER_MODEL` |
 | Claude subscription | local only | The official `claude` CLI, already signed in to your Claude account on this computer |
 | ChatGPT subscription | local only | The official `codex` CLI, already signed in with your ChatGPT account on this computer |
 
@@ -27,7 +28,7 @@ It is built for **one owner**. Nobody else can sign in, read the book through it
 
 - **Owner login.** A passphrase, stored only as an scrypt hash, plus an authenticator-app code (TOTP). The code is optional locally and required on Vercel. A code can't be used twice. Failed attempts are throttled per IP and globally, and every failure gets the same message and timing.
 - **Sessions.** An HMAC-signed, `HttpOnly`, `SameSite=Strict` cookie that lasts 12 hours by default. On HTTPS it is also `Secure` with a `__Host-` prefix. Every page and API route checks it, not only the proxy. Changing `SESSION_VERSION` (or `SESSION_SECRET`) signs out every session at once.
-- **Pasted API keys ("temporary" keys).** A key you paste is sealed with AES-256-GCM into an `HttpOnly` cookie. The cookie is bound to your session id, expires with the session, and is deleted when you sign out. The browser's JavaScript never sees the key again, the server never writes it to disk or logs, and the cookie is useless with any other session. For a permanent key, set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` in the server environment instead.
+- **Pasted API keys ("temporary" keys).** A key you paste is sealed with AES-256-GCM into an `HttpOnly` cookie. The cookie is bound to your session id, expires with the session, and is deleted when you sign out. The browser's JavaScript never sees the key again, the server never writes it to disk or logs, and the cookie is useless with any other session. For a permanent key, set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `OPENROUTER_API_KEY` in the server environment instead.
 - **Requests.** State-changing requests must come from the same origin (`Origin` / `Sec-Fetch-Site` checks on top of SameSite).
 - **Browser hardening.** A strict per-request nonce CSP: no third-party scripts, and no remote images, because a markdown image can leak data and some chapters contain exactly such injection examples. `frame-ancestors 'none'`, `nosniff`, `no-referrer`, HSTS on HTTPS, and `noindex`.
 - **Local server.** It listens on `127.0.0.1` only and answers only to `localhost` / `127.0.0.1` host names, which blocks DNS-rebinding pages.
@@ -60,7 +61,7 @@ codex login       # with your ChatGPT account
    cd server && npm install && npm run setup -- --vercel
    ```
 2. In Vercel, import this repository as a new project and set **Root Directory** to `server`. The framework is detected as Next.js. Leave "Include files outside the root directory" on: the build reads `../ml_ai_stack`.
-3. Under **Settings → Environment Variables**, add `OWNER_PASSWORD_HASH`, `SESSION_SECRET` and `OWNER_TOTP_SECRET` for **Production** only, and mark them **Sensitive**. Optionally add `ANTHROPIC_API_KEY` and/or `OPENAI_API_KEY`. Without them, paste a key in the companion each session.
+3. Under **Settings → Environment Variables**, add `OWNER_PASSWORD_HASH`, `SESSION_SECRET` and `OWNER_TOTP_SECRET` for **Production** only, and mark them **Sensitive**. Optionally add `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and/or `OPENROUTER_API_KEY`, also marked **Sensitive**. Without them, paste a key in the companion each session.
 4. Deploy. If a variable is missing, the app refuses all sign-ins and the login page says what's missing.
 
 Notes:
@@ -70,7 +71,7 @@ Notes:
 
 ## Configuration
 
-See [`.env.example`](.env.example) for every variable. The defaults are `ANTHROPIC_MODEL=claude-opus-5-5` at `ANTHROPIC_EFFORT=medium`, and `OPENAI_MODEL=gpt-5`.
+See [`.env.example`](.env.example) for every variable. The defaults are `ANTHROPIC_MODEL=claude-opus-5-5` at `ANTHROPIC_EFFORT=medium`, `OPENAI_MODEL=gpt-5`, and `OPENROUTER_MODEL=openrouter/auto` (OpenRouter picks a model per request).
 
 ## How it works
 

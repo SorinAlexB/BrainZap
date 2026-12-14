@@ -24,6 +24,8 @@ export const config = {
   anthropicModel: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
   anthropicEffort: (process.env.ANTHROPIC_EFFORT || "medium") as "low" | "medium" | "high" | "xhigh" | "max",
   openaiModel: process.env.OPENAI_MODEL || "gpt-5",
+  /** Any model id from openrouter.ai/models; the default lets OpenRouter pick per request. */
+  openrouterModel: process.env.OPENROUTER_MODEL || "openrouter/auto",
   /** Subscription sign-in runs the official `claude` / `codex` CLIs on this machine. Local only. */
   localSubscriptions: process.env.ENABLE_LOCAL_SUBSCRIPTIONS === "1" && !isVercel,
 };

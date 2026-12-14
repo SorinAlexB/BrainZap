@@ -1,5 +1,5 @@
-// The assistant's four back ends. Each one yields plain text chunks.
-//  - anthropic / openai: an API key, from the server environment or pasted for this session.
+// The assistant's back ends. Each one yields plain text chunks.
+//  - anthropic / openai / openrouter: an API key, from the server environment or pasted for this session.
 //  - claude-subscription / chatgpt-subscription: the official `claude` and `codex` command-line
 //    tools on THIS computer, already signed in to your own account. Local only: the app never
 //    sees or stores your subscription credentials, it just runs the tool you signed in to.
@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { config } from "./config";
 
-export type ProviderId = "anthropic" | "openai" | "claude-subscription" | "chatgpt-subscription";
+export type ProviderId = "anthropic" | "openai" | "openrouter" | "claude-subscription" | "chatgpt-subscription";
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
 export class ProviderError extends Error {
@@ -64,6 +64,38 @@ export async function* streamOpenAI(apiKey: string, system: string, turns: ChatT
     if (e instanceof OpenAI.AuthenticationError) throw new ProviderError("OpenAI rejected the API key.", 401);
     if (e instanceof OpenAI.RateLimitError) throw new ProviderError("OpenAI rate limit reached. Try again in a minute.", 429);
     if (e instanceof OpenAI.APIError) throw new ProviderError(`OpenAI API error ${e.status ?? ""}: ${e.message}`.slice(0, 300));
+    throw e;
+  }
+}
+
+// OpenRouter speaks the OpenAI Chat Completions API, so the OpenAI SDK talks to it
+// with a different base URL. One key reaches many vendors' models (OPENROUTER_MODEL).
+export async function* streamOpenRouter(apiKey: string, system: string, turns: ChatTurn[], signal: AbortSignal) {
+  const client = new OpenAI({
+    apiKey,
+    baseURL: "https://openrouter.ai/api/v1",
+    maxRetries: 2,
+    defaultHeaders: { "X-Title": "BrainZap reader" },
+  });
+  try {
+    const stream = await client.chat.completions.create(
+      { model: config.openrouterModel, messages: [{ role: "system", content: system }, ...turns], stream: true },
+      { signal },
+    );
+    let finish: string | null = null;
+    for await (const chunk of stream) {
+      const choice = chunk.choices?.[0];
+      if (choice?.delta?.content) yield choice.delta.content;
+      if (choice?.finish_reason) finish = choice.finish_reason;
+    }
+    if (finish === "length") yield "\n\n*(Reply cut off at the length limit.)*";
+  } catch (e) {
+    if (e instanceof OpenAI.AuthenticationError) throw new ProviderError("OpenRouter rejected the API key.", 401);
+    if (e instanceof OpenAI.RateLimitError) throw new ProviderError("OpenRouter rate limit reached. Try again in a minute.", 429);
+    if (e instanceof OpenAI.APIError) {
+      if (e.status === 402) throw new ProviderError("OpenRouter says the account is out of credit.", 402);
+      throw new ProviderError(`OpenRouter API error ${e.status ?? ""}: ${e.message}`.slice(0, 300));
+    }
     throw e;
   }
 }

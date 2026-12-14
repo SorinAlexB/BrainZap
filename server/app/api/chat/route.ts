@@ -1,7 +1,7 @@
 import { getChapter, getStack, getTutorGuide } from "@/lib/content";
 import { sessionKeys } from "@/lib/keys";
 import {
-  ProviderError, streamAnthropic, streamChatGPTSubscription, streamClaudeSubscription, streamOpenAI,
+  ProviderError, streamAnthropic, streamChatGPTSubscription, streamClaudeSubscription, streamOpenAI, streamOpenRouter,
   type ChatTurn, type ProviderId,
 } from "@/lib/providers";
 import { currentSession, sameOrigin } from "@/lib/request";
@@ -56,6 +56,12 @@ export async function POST(req: Request) {
       const key = process.env.OPENAI_API_KEY || keys.openai;
       if (!key) return err("No OpenAI API key. Add one in the assistant settings.", 400);
       gen = streamOpenAI(key, system, turns, signal);
+      break;
+    }
+    case "openrouter": {
+      const key = process.env.OPENROUTER_API_KEY || keys.openrouter;
+      if (!key) return err("No OpenRouter API key. Add one in the assistant settings.", 400);
+      gen = streamOpenRouter(key, system, turns, signal);
       break;
     }
     case "claude-subscription": gen = streamClaudeSubscription(system, turns, signal); break;
