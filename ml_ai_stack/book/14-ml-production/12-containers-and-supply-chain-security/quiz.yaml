@@ -1,0 +1,51 @@
+# Self-check for chapter 14.12. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A Dockerfile copies the whole source tree and then runs pip install. After a one-line code change, what is rebuilt?"
+    choices: ["Only the last layer", "Nothing, because layers are cached", "Only the base image", "The copy and the install, because the copy layer's input changed"]
+    answer: 3
+    why: "A changed layer gives every later layer a new parent id, so the install re-runs. Copy the dependency list, install, then copy the code. Step 1."
+  - q: "A RUN step downloads a 500 MB file and the next RUN step deletes it. What happens to the image size?"
+    choices: ["It returns to its earlier size", "It stays about 500 MB larger, since the first layer still contains the file", "It shrinks by half", "The build fails"]
+    answer: 1
+    why: "Layers only add; a later deletion hides the file in the running container but the layer that wrote it is still shipped. Do both in one RUN, or use a multi-stage build."
+  - q: "Why should a release deploy an image by digest rather than by the tag prod?"
+    choices: ["Digests are shorter", "Tags are encrypted", "A tag can be moved to a different image, a digest names exactly one", "Registries only store digests"]
+    answer: 2
+    why: "The tag follows whatever the owner pushes next, so the tested image and the deployed image can differ. A digest is a hash of the content."
+  - q: "A secret was committed, then removed in the next commit. What else must be done?"
+    choices: ["Nothing, it is gone", "Rotate it: it remains in history and in every clone", "Rename the file", "Add it to the allowlist"]
+    answer: 1
+    why: "Version control keeps history, so the old value is recoverable. Issue a new secret and revoke the old one."
+  - q: "An entropy-based scanner flags a 32-character random identifier that is not a secret. What is this called and how do teams handle it?"
+    choices: ["A false negative; lower the threshold", "A true positive; delete the file", "A false positive; add it to a reviewed allowlist", "A hash collision; rebuild the image"]
+    answer: 2
+    why: "High entropy suggests a secret but cannot prove it. A reviewed allowlist (with a reason) keeps the scanner useful instead of ignored."
+  - q: "A request to /predict arrives with no Authorization header. A second arrives with the wrong token. Which statuses fit the chapter's server?"
+    choices: ["403 then 401", "401 then 403", "401 for both", "200 then 403"]
+    answer: 1
+    why: "401 says the caller is not identified (and names the scheme in WWW-Authenticate); 403 says the presented token is not accepted."
+  - q: "Why compare tokens with hmac.compare_digest instead of ==?"
+    choices: ["It is faster", "It hashes the token for storage", "It accepts either case", "Its running time does not reveal how many leading characters matched"]
+    answer: 3
+    why: "An ordinary comparison stops at the first difference, so timing leaks the length of the matching prefix."
+  - q: "A scanner found nothing when you built the image. A month later the same image fails the gate. What most likely changed?"
+    choices: ["The advisory database", "The image digest", "The base image layers", "The Dockerfile"]
+    answer: 0
+    why: "New vulnerabilities are published after a package ships, so rescan deployed images and rebuild on a schedule."
+cards:
+  - front: "Image layer"
+    back: "A read-only set of file changes named by a hash of its content and its parent; layers stack to form an image."
+  - front: "Why order Dockerfile steps from rarely to often changing?"
+    back: "The first changed layer invalidates all later ones, so dependencies go first and code last."
+  - front: "Tag versus digest"
+    back: "A tag is a movable label; a digest is a content hash naming one image forever. Deploy by digest."
+  - front: "Multi-stage build"
+    back: "Build in one stage with compilers and caches, copy only the finished artifacts into a small final stage."
+  - front: "Severity gate"
+    back: "A rule that fails the build when a scan finds anything at or above a chosen severity."
+  - front: "Secret scanner methods"
+    back: "Patterns for known shapes (cloud keys, private-key headers) plus entropy for random-looking strings; allowlist false positives."
+  - front: "401 versus 403"
+    back: "401: no valid identity presented; 403: identity or token presented but not allowed."
+  - front: "Least privilege"
+    back: "Give each job only the permissions it uses; a leaked credential then costs little."

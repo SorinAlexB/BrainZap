@@ -1,0 +1,53 @@
+# Self-check for chapter 13.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A RAG answer is wrong, and the chunk containing the answer was ranked first and placed in the prompt. What kind of error is it?"
+    choices: ["Retrieval error", "Chunking error", "Indexing error", "Generation error"]
+    answer: 3
+    why: "The evidence reached the model and it still answered wrongly. Fix the prompt, the model or the context order, not the retriever."
+  - q: "The first relevant chunk is ranked 1st for half the questions and 4th for the other half. What is MRR?"
+    choices: ["0.5", "0.625", "0.75", "2.5"]
+    answer: 1
+    why: "MRR = mean of 1/rank = (1 + 0.25) / 2 = 0.625."
+  - q: "Your eval set has only answerable questions. Which failure can it not detect?"
+    choices: ["Low recall@k", "Slow retrieval", "A model that answers when it should abstain", "Wrong citations on correct answers"]
+    answer: 2
+    why: "The always-guessing reader had the same accuracy as the honest one on answerable questions. Only unanswerable questions measure abstention."
+  - q: "An answer cites [2], and every word of it appears in source [2], but it does not answer the question. It is:"
+    choices: ["Unfaithful and incorrect", "Faithful and correct", "Not checkable", "Faithful but not an answer"]
+    answer: 3
+    why: "Faithfulness asks whether claims are supported by the cited sources, not whether they answer the question. Measure correctness or answer relevance separately."
+  - q: "Adding 15 words of overlap to 40-word windows moved recall@1 from 0.78 to 0.63 while hit@1 rose from 0.80 to 0.85. Why can recall@1 fall?"
+    choices: ["The retriever got worse", "Overlap removes text from chunks", "hit@1 is computed wrongly", "One answer now sits in two chunks"]
+    answer: 3
+    why: "recall@k divides by the number of relevant chunks. With duplicated text, one hit out of two relevant chunks is recall 0.5 even though the answer is in the prompt; hit@k is the more useful number for RAG."
+  - q: "Why number the sources in the prompt as [1], [2], ...?"
+    choices: ["It tells the model which source is most relevant", "Models require numbered sources to answer", "It makes each claim's source checkable", "It improves the retriever's ranking"]
+    answer: 2
+    why: "The model can cite, and your code can check which source supports each claim: an invented '$3.00' citing [1] was caught because [1] did not contain it. Numbers carry no relevance ranking."
+  - q: "Chunks of 20 words gave much lower hit@3 than paragraphs. The most likely reason is:"
+    choices: ["Small chunks are slower to search", "Fixed windows cut sentences apart", "TF-IDF cannot handle short texts", "There are too few chunks"]
+    answer: 1
+    why: "The question's words and the answer phrase end up in different fragments, so the fragment with the answer no longer matches the question."
+  - q: "An answer states a correct fact and cites the wrong source from the prompt. Which pair of scores results?"
+    choices: ["High faithfulness to the context, low citation recall", "Low faithfulness to the context, high citation recall", "Low faithfulness and low citation recall, since both ignore the context", "High faithfulness and high citation recall, because the fact is correct"]
+    answer: 0
+    why: "Faithfulness checks the claims against the whole retrieved context, where the fact is present. Citation recall checks each statement against the sources it cites, which do not support it. Correctness alone does not make a citation valid."
+  - q: "A document-level index stores only the first 20 words of each document. What does it fail at?"
+    choices: ["Finding the document when the question is about its general topic", "Finding facts that appear later in the document", "Matching the exact title of a document", "Producing vectors of unit length"]
+    answer: 1
+    why: "A lead-only vector describes what the document starts with, so a fact from the middle or end contributes nothing to it and the document ranks low for questions about that fact. The topic and title are in the lead, and normalisation does not depend on length."
+cards:
+  - front: "Retrieval-augmented generation (RAG)"
+    back: "Retrieve chunks relevant to the question from an index, paste them into the prompt as numbered sources, and generate a cited answer (name from Lewis et al. 2020)."
+  - front: "hit@k vs recall@k"
+    back: "hit@k: at least one relevant chunk in the top k. recall@k: share of all relevant chunks in the top k. With duplicate chunks they differ."
+  - front: "Mean reciprocal rank"
+    back: "Average over queries of 1 / rank of the first relevant result (0 if none)."
+  - front: "Faithfulness (groundedness)"
+    back: "Every claim in the answer is supported by the sources it cites. Not the same as correctness."
+  - front: "Retrieval error vs generation error"
+    back: "Retrieval error: no relevant chunk reached the prompt. Generation error: it did, and the answer is still wrong."
+  - front: "Lost in the middle"
+    back: "Models use information at the start and end of a long context better than in the middle (Liu et al. 2024). Put the best sources first."
+  - front: "Citation recall and citation precision"
+    back: "Recall: share of statements fully supported by the sources they cite. Precision: share of citations that are relevant (support the statement alone, or are needed together with others)."

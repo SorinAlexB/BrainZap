@@ -1,0 +1,56 @@
+# Self-check for chapter 12.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Writing P(x1..xT) as the product of P(x_t | x_<t) over t is..."
+    choices: ["an approximation that holds only for n-gram models", "exact only if the symbols are independent", "true only for character-level models", "exact for any distribution, by the chain rule"]
+    answer: 3
+    why: "The chain rule factorises any joint distribution this way. The n-gram (Markov) assumption is the approximation that truncates the context; independence would drop the context entirely."
+  - q: "A character model has validation cross-entropy ln 62 nats per character on a 62-symbol vocabulary. What does that say?"
+    choices: ["It is a perfect model", "Its perplexity is ln 62, about 4.1", "It does no better than uniform guessing", "It has overfit the training text"]
+    answer: 2
+    why: "Perplexity is e^H = e^(ln 62) = 62, the perplexity of the uniform model. This is also what an untrained model's first loss should look like."
+  - q: "As n grows from 1 to 6, the training perplexity of a character n-gram keeps falling but the validation perplexity rises after n = 4. Why?"
+    choices: ["Long contexts are rarely repeated, so the model memorises training contexts and has little evidence for new ones", "The smoothing constant is too small for short contexts, so short contexts are scored badly", "Validation text uses different characters from the training text, so long contexts do not apply", "Perplexity cannot be compared across different values of n on the same text"]
+    answer: 0
+    why: "The number of distinct contexts explodes with n, so each is seen only a few times. That is overfitting caused by sparsity. The vocabulary is shared, and perplexities on the same text and vocabulary are comparable."
+  - q: "With add-k smoothing, why does the denominator contain k*V?"
+    choices: ["Because k pseudo-counts must also be added to count(h) for every unseen history", "So that the probabilities over all V symbols sum to 1", "So that long contexts are penalised more than short ones", "So that the estimate is unbiased for rare symbols"]
+    answer: 1
+    why: "Adding k to each of V numerators adds kV in total; dividing by count(h) + kV keeps it a distribution. k itself is the tuned hyperparameter, not the kV term. The estimate is biased toward uniform, not unbiased."
+  - q: "Model A has 1.2 nats per character; model B, with a subword tokenizer, has 3.0 nats per token on the same text. What should you do to compare them?"
+    choices: ["Pick A, since 1.2 is smaller than 3.0", "Pick B, since its tokens carry more information", "Conclude they cannot be compared at all", "Divide each model's total nats by the number of characters"]
+    answer: 3
+    why: "Per-token losses depend on how much text a token covers. Normalising the total log-likelihood by the same unit (characters or bytes) makes them comparable."
+  - q: "You fit a V x V table of logits with gradient descent on full-batch bigram cross-entropy. What do the softmaxed rows converge to?"
+    choices: ["The count-based (maximum-likelihood) bigram probabilities", "Uniform distributions, because gradient descent starts there", "The add-1 smoothed bigram probabilities", "The unigram frequencies of the characters"]
+    answer: 0
+    why: "Each row is an independent softmax regression whose cross-entropy is minimised at the empirical conditional frequencies N[a,b] / sum_b N[a,b]. Add-1 smoothing would need an extra prior or penalty, and gradient descent never reaches zero probabilities exactly, only approaches them."
+  - q: "Why did a neural MLP language model with an 8-character context not suffer the n-gram explosion?"
+    choices: ["It looks at fewer characters than a 4-gram", "Its parameters are shared across all contexts", "It uses a larger smoothing constant than the n-gram", "It only predicts the most frequent characters"]
+    answer: 1
+    why: "The MLP computes probabilities with one shared function; similar contexts produce similar embeddings and predictions. Its size is set by layer widths, not by the number of distinct contexts."
+  - q: "In stateful training of a recurrent language model, why is the hidden state detached before it is passed to the next batch?"
+    choices: ["So the state is not reused", "To make the state smaller", "Without detaching, the gradient would flow back through all earlier batches and the graph would grow without bound", "To reset the state to zero"]
+    answer: 2
+    why: "The value of the state is carried over, which is the point, but detaching cuts the autograd graph so backpropagation stops at the chunk border (truncated BPTT). Detaching keeps the numbers and drops the history of how they were computed; it does not reset or shrink the state."
+  - q: "A stateful batcher splits a text into B streams. What must hold between consecutive batches?"
+    choices: ["Row i of batch b + 1 starts where row i of batch b ended", "Rows are shuffled between batches", "Every batch starts at a random position", "All rows hold the same text"]
+    answer: 0
+    why: "The carried hidden state is only meaningful if the next chunk continues the same text stream. Shuffling or random starts would feed the state of one text into an unrelated one."
+  - q: "An untrained character-level language model over 62 characters is evaluated. About what cross-entropy (nats) do you expect?"
+    choices: ["0", "Close to ln 62, about 4.13", "About 62", "About 1"]
+    answer: 1
+    why: "Near-uniform predictions give exp(loss) near the vocabulary size, so loss near ln 62. A loss far from it at the first step points to a bug, for example a missing softmax or wrong targets."
+
+cards:
+  - front: "Chain rule for a language model"
+    back: "P(x1..xT) = product over t of P(x_t | x_<t). Exact; next-token prediction is enough to model text."
+  - front: "n-gram (Markov) assumption"
+    back: "P(x_t | x_<t) is approximated by P(x_t | the previous n-1 symbols)."
+  - front: "Add-k smoothing formula"
+    back: "P(c | h) = (count(h, c) + k) / (count(h) + k*V)."
+  - front: "Perplexity"
+    back: "exp of the average negative log-likelihood per symbol on held-out text (2^H if H is in bits). Uniform model: PPL = V."
+  - front: "Expected first loss of an untrained language model"
+    back: "About ln V nats, the cross-entropy of a uniform prediction over V symbols."
+  - front: "Bengio et al. 2003 neural LM"
+    back: "Embed the previous k words, concatenate, one tanh hidden layer, softmax over the vocabulary; trained on cross-entropy."

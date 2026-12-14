@@ -1,0 +1,47 @@
+# Self-check for chapter 3.14. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What is the entropy of a fair 8-sided die, in bits?"
+    choices: ["1", "3", "8", "0.125"]
+    answer: 1
+    why: "Uniform over K outcomes has entropy log2 K = log2 8 = 3 bits: three yes/no questions identify the face."
+  - q: "Which statement about KL(p || q) is true?"
+    choices: ["It is symmetric in p and q", "It is always finite", "It is never negative and is zero only when p = q", "It equals H(p) - H(p, q)"]
+    answer: 2
+    why: "Gibbs' inequality (from Jensen) gives KL >= 0 with equality iff p = q. It is not symmetric, is infinite when q(x) = 0 where p(x) > 0, and equals H(p, q) - H(p)."
+  - q: "A binary classifier reports a mean log loss of 0.693 nats on a balanced test set. What does that suggest?"
+    choices: ["It is nearly perfect", "It is predicting about 50/50 for everything: 0.693 = ln 2", "It has 69.3% accuracy", "It is overconfident"]
+    answer: 1
+    why: "-ln(0.5) = 0.693. A model that always outputs 0.5 has exactly this loss, which equals the entropy of balanced labels."
+  - q: "Why does minimizing cross-entropy loss give the maximum likelihood estimate?"
+    choices: ["Mean log loss is -1/n times the log-likelihood, so minimizing one maximizes the other", "It does not; they are unrelated", "Cross-entropy is a type of prior", "Because cross-entropy is symmetric"]
+    answer: 0
+    why: "Average of -log q_theta(y_i | x_i) is exactly the negative average log-likelihood. Equivalently it minimizes KL(empirical data || model)."
+  - q: "You pass softmax probabilities into torch.nn.functional.cross_entropy. What happens?"
+    choices: ["Nothing different: it detects probabilities", "It raises an error", "It computes KL divergence instead", "Softmax gets applied twice, so the loss and gradients are wrong though training may still run"]
+    answer: 3
+    why: "F.cross_entropy expects raw logits and applies log-softmax itself. Probabilities in [0, 1] are treated as logits, squashing the predictions."
+  - q: "Mutual information I(X; Y) = 0. What can you conclude?"
+    choices: ["X and Y are uncorrelated but may be dependent", "X and Y are independent", "X determines Y", "H(X) = 0"]
+    answer: 1
+    why: "I(X; Y) = KL(p(x, y) || p(x) p(y)), which is zero only when the joint equals the product of marginals. Zero correlation is weaker: it rules out only linear dependence."
+  - q: "Fitting a single Gaussian q to a two-peaked p by minimizing KL(q || p) (reverse KL) tends to give what?"
+    choices: ["A Gaussian locked onto one peak", "A wide Gaussian covering both peaks", "The mixture itself", "A Gaussian at the trough between peaks with tiny variance"]
+    answer: 0
+    why: "Reverse KL averages log(q/p) over q, so q is heavily penalized for mass where p is small, such as between the peaks. It is mode-seeking. Forward KL is mass-covering."
+cards:
+  - front: "Entropy H(p)"
+    back: "-sum p(x) log p(x): average surprisal; minimum average code length; max log K for uniform."
+  - front: "Cross-entropy H(p, q)"
+    back: "-sum p(x) log q(x): average code length when data come from p but the code is built for q. Always >= H(p)."
+  - front: "KL divergence"
+    back: "KL(p||q) = sum p log(p/q) = H(p, q) - H(p) >= 0; zero iff p = q; asymmetric; infinite if q = 0 where p > 0."
+  - front: "Log loss and MLE"
+    back: "Mean log loss = -(1/n) * log-likelihood. Minimizing it is maximum likelihood, i.e. minimizing KL(data || model)."
+  - front: "Perplexity"
+    back: "exp(average cross-entropy in nats) per token; a uniform model over V tokens has perplexity V."
+  - front: "Mutual information"
+    back: "I(X;Y) = H(X) - H(X|Y) = KL(p(x,y) || p(x)p(y)). Symmetric, >= 0, zero iff independent."
+  - front: "Bits vs nats"
+    back: "log base 2 gives bits, natural log gives nats; 1 nat = 1/ln 2 = 1.443 bits. ML libraries use nats."
+  - front: "PyTorch conventions for cross_entropy and kl_div"
+    back: "F.cross_entropy(logits, labels) takes raw logits. F.kl_div(log_q, p) takes log-probabilities first and computes KL(p || q)."

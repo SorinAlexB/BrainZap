@@ -1,0 +1,9 @@
+# Exercises: 0.3 Your first model in an hour
+
+Solutions are in [`solutions/first_model_solutions.py`](solutions/first_model_solutions.py) and are checked by the tests. Use the same split as the chapter (`test_size=0.25, random_state=0, stratify=y`). Try each one before you look.
+
+1. **Easy: a baseline that looks good.** Turn the task into a yes/no question: "is this picture a 0?" (`y == 0`). Write `zero_vs_rest(X_train, y_train, X_test, y_test)` returning the accuracy of the majority baseline and of the nearest-neighbour model on that task. Why is the baseline so much higher than in the chapter, and what does that tell you about reading an accuracy number?
+2. **Easy: testing on the training set.** Write `train_accuracy_1nn(X_train, y_train)`: the accuracy of the nearest-neighbour model when you predict the training pictures themselves. Predict the answer before you run it, and explain it.
+3. **Medium: k neighbours.** Write `k_nearest_predict(X_train, y_train, X_new, k)`: find the `k` closest training pictures and return the label that appears most often among them; break ties in favour of the smallest label. Check that your predictions equal `KNeighborsClassifier(n_neighbors=k)` for k = 1, 3, 5 and 7.
+4. **Medium: which digit is hardest?** Write `per_class_accuracy(cm)` that takes a confusion matrix and returns, for each true digit, the fraction predicted correctly. Which digit is hardest on the chapter's split?
+5. **Hard: does more data help?** Write `learning_curve_points(X_train, y_train, X_test, y_test, sizes, seed=0)`: shuffle the training set with `np.random.default_rng(seed)`, and for each `n` in `sizes` train on the first `n` pictures only and return the test accuracy. Try `sizes = [10, 50, 100, 200, 400, 800, 1347]`. Describe the shape of the curve. Is a small dip between two neighbouring sizes a sign that more data hurts?

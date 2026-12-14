@@ -1,0 +1,98 @@
+# Self-check for chapter 6.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "On a data set with 2% positives, a model reaches 98% accuracy. What can you conclude?"
+    choices: ["The model is excellent", "The model has 98% recall", "Nothing yet", "The model has 98% precision"]
+    answer: 2
+    why: "Predicting 'negative' for everyone also scores 98%. Accuracy must be compared with the majority-class baseline. On rare positives the baseline is already high, so look at the confusion matrix, precision and recall instead."
+  - q: "A screening test has 90% recall and a 5% false-positive rate. The condition affects 1% of people. The test's precision is closest to:"
+    choices: ["90%", "95%", "50%", "15%"]
+    answer: 3
+    why: "Precision = 0.9*0.01 / (0.9*0.01 + 0.05*0.99) = 0.009 / 0.0585 = 0.154. Recall and FPR do not depend on prevalence; precision does."
+  - q: "With calibrated probabilities, a false alarm costs 1 and a miss costs 4. Above which probability should you flag a case?"
+    choices: ["0.5", "0.25", "0.2", "0.8"]
+    answer: 2
+    why: "Flag when p*c_FN > (1 - p)*c_FP, that is p > c_FP / (c_FP + c_FN) = 1/5. 0.25 is the cost ratio 1/4, not the threshold."
+  - q: "You replace a model's scores s by s^3 (s can be negative). What happens to ROC-AUC?"
+    choices: ["It is unchanged", "It increases", "It becomes 1 - AUC", "It cannot be computed"]
+    answer: 0
+    why: "Cubing is strictly increasing, so it keeps the ranking. ROC-AUC depends only on the order of the scores. Any strictly increasing transformation preserves the order. Negating the scores, a decreasing map, gives 1 - AUC."
+  - q: "Model A has better ROC-AUC, model B better log-loss and Brier score. Which statement is most likely true?"
+    choices: ["B ranks cases better; A is better calibrated", "A is better calibrated than B", "The metrics came from different data", "A ranks better; B is better calibrated"]
+    answer: 3
+    why: "AUC measures ranking only. Log-loss and Brier are proper scoring rules that also reward calibration, as the class-weighted model in the chapter shows."
+  - q: "A model gives random scores on a problem with 3% positives. Its average precision is about:"
+    choices: ["0.5", "0.03", "0", "0.97"]
+    answer: 1
+    why: "With random scores, precision at every threshold is about the base rate, so AP is about the prevalence. A random model's ROC-AUC is about 0.5."
+  - q: "For a single-label multiclass problem, which average of precision equals accuracy?"
+    choices: ["Macro", "Weighted", "Micro", "None of them"]
+    answer: 2
+    why: "Micro pools TP and FP over all classes. Every prediction is a TP for one class or an FP for another, so the pooled precision is (correct predictions) / (all predictions)."
+  - q: "Why do log-loss and the Brier score count as proper scoring rules, while ECE does not?"
+    choices: ["They are bounded between 0 and 1", "They are minimized in expectation by the true probability", "They are differentiable in the predictions", "ECE requires choosing a threshold"]
+    answer: 1
+    why: "ECE can be near zero for a useless model that always predicts the base rate. A constant prediction equal to the prevalence is perfectly calibrated (ECE near 0) but carries no information. Proper scores still penalize it compared with a sharper honest model."
+  - q: "The base rate of a positive outcome is 40%. What is the highest possible top-decile lift?"
+    choices: ["2.5", "10", "4", "40"]
+    answer: 0
+    why: "Even with every top-decile case positive, the rate in that slice cannot exceed 100%, so the lift cannot exceed 1 divided by the base rate of 0.4, which is 2.5."
+  - q: "A team has budget to contact exactly 500 people each month. Which rule fits?"
+    choices: ["Contact the 500 highest-scoring people, whatever the score values", "Contact everyone whose probability exceeds 0.5", "Contact 500 people chosen at random", "Contact everyone whose score is above the average"]
+    answer: 0
+    why: "A budget cut-off sorts by score and takes as many as can be afforded; a fixed threshold would contact too many or too few whenever the score distribution moves."
+  - q: "A photo model predicts 5 tags per image. On a test set, per-tag accuracy is 95% for every tag, and the tags are independent. About what is the subset accuracy (all 5 tags right)?"
+    choices: ["95%, the same as each tag", "About 77%, because 0.95 raised to the fifth power is the chance that all five are right", "About 99%, because errors cancel across tags", "25%, one fifth of 95%"]
+    answer: 1
+    why: "For independent tags, every one must be right at once: 0.95^5 is about 0.77. Subset accuracy is never above the accuracy of any single label, and it drops quickly as labels are added; Hamming loss (here 5%) does not."
+  - q: "In a classifier chain, label B is predicted using the predicted value of label A as an extra feature. When does reordering to B-then-A help or hurt?"
+    choices: ["Order never matters, since both labels see the same inputs", "It matters only for tree models", "It matters: the chain helps only where a later label depends on an earlier one, so the wrong order can remove the benefit", "It matters only at training time, because test predictions ignore the chain"]
+    answer: 2
+    why: "Each link receives the earlier labels (true ones when training, predicted ones at test time). If B depends on A, putting A first lets B use it; the reverse order gives A no useful information from B. Order is therefore a hyperparameter."
+  - q: "A team builds a gradient-boosted model and, as its benchmark, fits a linear regression on the same features. Why is this a weak benchmark?"
+    choices: ["A linear model cannot be fitted to tabular data", "It shares the model's data and feature choices and cannot be explained in one sentence", "Linear models always score higher than boosted trees", "It needs a test set while the heuristic does not"]
+    answer: 1
+    why: "A benchmark should be independent of the model's machinery and simple enough to state in a sentence, such as the training median or a rate per unit. A fitted linear model has neither property."
+  - q: "On a skewed target, a lookup table of group means has a higher MAE than the overall median. What is the most likely reason?"
+    choices: ["The groups carry no information about the target in this data, and a mean is a worse absolute-error guess than a median for a skewed target", "A lookup table always overfits", "MAE can only be computed for medians", "The groups were sorted before the split"]
+    answer: 0
+    why: "The median minimizes absolute error; the mean minimizes squared error. When the groups explain little, replacing the median by group means can cost more than the grouping gains."
+  - q: "Overall, a model beats its benchmark. What further check does the chapter recommend?"
+    choices: ["Refit the benchmark until it loses", "Compare model and benchmark within each stratum, looking for a slice where the model is worse", "Report only the best stratum", "Stop, because an overall win is sufficient"]
+    answer: 1
+    why: "Averages hide weak slices. A per-stratum table, with counts, shows where the model needs work or where the simple rule should stay in charge."
+  - q: "A scorecard has AUC 0.80. What is its Gini coefficient?"
+    choices: ["0.20", "0.60", "0.80", "0.64"]
+    answer: 1
+    why: "Gini = 2 * AUC - 1 = 0.60. It is the same ranking information on a scale where 0 is random and 1 is perfect."
+  - q: "What does the KS statistic of a credit score measure?"
+    choices: ["The calibration error of the probabilities", "The largest gap between the cumulative score distributions of bads and goods", "The default rate at the best cut-off", "The area under the precision-recall curve"]
+    answer: 1
+    why: "KS is the maximum vertical distance between the two empirical score CDFs. It depends only on the ranking, not on calibration or the base rate."
+
+cards:
+  - front: "Precision"
+    back: "TP/(TP+FP): the fraction of flagged cases that are real."
+  - front: "Recall"
+    back: "TP/(TP+FN): the fraction of real cases that are flagged."
+  - front: "F1 score"
+    back: "The harmonic mean of precision and recall, 2PR/(P+R). It is high only when both are high."
+  - front: "Cost-optimal threshold for calibrated probabilities"
+    back: "Flag when p > c_FP / (c_FP + c_FN)."
+  - front: "Probabilistic meaning of ROC-AUC"
+    back: "P(score of a random positive > score of a random negative) + half the probability of a tie (the Mann-Whitney statistic)."
+  - front: "Average precision of a random scorer"
+    back: "About the prevalence of the positive class, not 0.5."
+  - front: "Brier score"
+    back: "Mean of (p_i - y_i)^2: the squared error of predicted probabilities. A proper scoring rule, between 0 and 1."
+  - front: "Reliability table"
+    back: "Bin predictions by predicted probability and compare each bin's mean prediction with its observed fraction of positives."
+  - front: "Lift and uplift"
+    back: "Lift = positive rate in a score slice / overall rate. Uplift = treated rate minus control rate in a slice (needs randomised treatment) and measures the change caused by the contact."
+  - front: "Heuristic benchmark"
+    back: "A one-sentence rule built from training data only (median, rate per unit, base rate, persistence); the model must beat it, and it must not itself be a fitted model."
+  - front: "Per-stratum comparison"
+    back: "Score model and benchmark in each slice that matters, with counts; a ratio of model error to benchmark error above 1 marks a slice where the model is worse."
+  - front: "Gini coefficient (credit scoring)"
+    back: "2 * AUC - 1: 0 for a random ranking, 1 for a perfect one."
+  - front: "KS statistic (credit scoring)"
+    back: "Largest gap between the cumulative score distributions of bads and goods; the score where it occurs is a natural cut-off."

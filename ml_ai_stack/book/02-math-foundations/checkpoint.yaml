@@ -1,0 +1,51 @@
+# Checkpoint for Part 2. Take it from memory after the part. `answer` is the 0-based index.
+# 10 or more right: go on. Fewer: reread the chapters named in each `why`.
+quiz:
+  - q: "You check a hand-written gradient with the central difference (f(x + h) − f(x − h))/(2h) in float64 on a smooth, well-scaled function. Which h gives the best accuracy?"
+    choices: ["h = 10⁻⁵", "h = 10⁻¹", "h = 10⁻¹²", "h = 10⁻¹⁶"]
+    answer: 0
+    why: "Truncation error shrinks like h² while rounding error grows like ε/h, so the total is smallest near h ≈ ε^(1/3) ≈ 10⁻⁵. At h = 10⁻¹² the subtraction cancels almost every digit, and at 10⁻¹⁶ the two function values are identical. 2.9, 2.17."
+  - q: "The square matrix A has determinant 0. What can you say about Ax = b?"
+    choices: ["It always has no solution", "It does not have a unique solution: either none or infinitely many", "It always has infinitely many solutions", "It has exactly one solution for every b"]
+    answer: 1
+    why: "det A = 0 means A is singular, not invertible, so the solution is never unique; whether one exists depends on b. 2.4."
+  - q: "What is the orthogonal projection of (5, 1) onto the direction (2, 1)?"
+    choices: ["(11, 5.5)", "(5, 1)", "(2, 1)", "(4.4, 2.2)"]
+    answer: 3
+    why: "proj = ((u·v)/(u·u)) u = (11/5)(2, 1) = (4.4, 2.2). 2.6."
+  - q: "What are the eigenvalues of [[2, 3], [1, 4]]?"
+    choices: ["2 and 4", "3 and 2", "1 and 5", "6 and 5"]
+    answer: 2
+    why: "Trace 6 = sum of eigenvalues and determinant 8 − 3 = 5 = product, so 1 and 5. 2.7."
+  - q: "What does the spectral theorem promise for a real symmetric matrix?"
+    choices: ["It has no repeated eigenvalue", "All eigenvalues are positive", "Real eigenvalues and orthogonal eigenvectors", "It is always invertible"]
+    answer: 2
+    why: "A = QΛQᵀ with Q orthogonal and Λ real; positivity and invertibility are extra conditions. 2.7."
+  - q: "A 5×4 matrix has singular values 6, 3, 0, 0. What is its rank?"
+    choices: ["9", "5", "2", "4"]
+    answer: 2
+    why: "The rank equals the number of nonzero singular values. 2.8."
+  - q: "What is the gradient of f(x, y) = x² y + y³ at (1, 2)?"
+    choices: ["(13, 4)", "(4, 13)", "(4, 12)", "(2, 3)"]
+    answer: 1
+    why: "df/dx = 2xy = 4 and df/dy = x² + 3y² = 1 + 12 = 13. 2.10."
+  - q: "f maps ℝ³ to ℝ². What is the shape of its Jacobian?"
+    choices: ["2×3", "3×3", "2×2", "3×2"]
+    answer: 0
+    why: "The Jacobian has one row per output and one column per input. 2.11."
+  - q: "Gradient descent with learning rate 1.0 on f(x) = x² starts at x = 3. What happens?"
+    choices: ["It reaches 0 in one step", "It converges smoothly to 0", "It diverges to infinity", "It bounces between 3 and -3 and never converges"]
+    answer: 3
+    why: "x_new = x - 1.0 * 2x = -x, so the iterates alternate. A step size above 1 would diverge; below 1 converges. 2.15."
+  - q: "Why is log(sum(exp(x))) computed as m + log(sum(exp(x − m))) with m = max(x)?"
+    choices: ["Subtracting the maximum avoids overflow without changing the result", "It makes the result smaller", "It is faster", "exp(x − m) is always an integer"]
+    answer: 0
+    why: "exp(1000) overflows in float64, but exp(x − m) ≤ 1. The identity is exact. 2.17."
+  - q: "What is the integral of 2x from 0 to 3?"
+    choices: ["3", "9", "18", "6"]
+    answer: 1
+    why: "An antiderivative is x², so 9 - 0 = 9. 2.14."
+  - q: "Solving Ax = b in float64 with condition number κ(A) = 10⁸: about how many correct digits can you expect in x?"
+    choices: ["About 16", "About 8", "About 2", "None"]
+    answer: 1
+    why: "Double precision carries about 16 digits and a solve can lose about log₁₀ κ = 8 of them, leaving about 8. A better algorithm cannot fix an ill-conditioned problem. 2.4, 2.17."

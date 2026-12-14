@@ -1,0 +1,45 @@
+# Self-check for chapter 5.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You halve the bandwidth of a kernel density estimate. What happens to the estimate?"
+    choices: ["It gets smoother, with more bias", "It follows the data more closely, with more variance", "It integrates to a smaller area", "It changes only near the edges"]
+    answer: 1
+    why: "Narrower bumps track individual points: less bias, more variance, and possibly spurious modes. The area stays 1 for any bandwidth, and the effect is everywhere, not only near the edges."
+  - q: "Which statement about the choice of kernel versus bandwidth is closest to the truth?"
+    choices: ["The kernel matters far more than the bandwidth", "The bandwidth matters far more than the kernel", "Both matter equally, so tune both", "Neither matters if n is above 100"]
+    answer: 1
+    why: "Gaussian and Epanechnikov kernels give nearly identical curves for the same effective width, while changing h can merge or split modes."
+  - q: "A KDE of waiting times, which cannot be negative, puts 10% of its mass below zero. What is a sensible fix?"
+    choices: ["Increase the bandwidth until the mass is gone", "Delete the points closest to zero", "Reflect the data about zero or work on a log scale", "Switch to a count-scale histogram"]
+    answer: 2
+    why: "Reflection folds the spilled mass back into x >= 0 and a log transform removes the boundary. A larger bandwidth makes the leak worse."
+  - q: "A scatter plot of 2 million points is a solid blob. Which change shows where the data is dense?"
+    choices: ["Make the markers larger", "Plot a log scale on both axes", "Colour the points by row number", "Count points in hexagonal cells and colour by count, with a log colour scale"]
+    answer: 3
+    why: "Binned counts turn overplotting into a density map whose cost depends on the number of cells. Larger markers make the blob more solid."
+  - q: "Two groups have the same box plot. What can a violin plot show that the box plot hides?"
+    choices: ["The sample size of each group", "The shape of each group, such as two modes or a spike at zero", "The exact median of each group", "Whether the groups differ significantly"]
+    answer: 1
+    why: "A violin draws each group's mirrored density, so modes and spikes are visible. Medians are in the box plot already, and neither plot tests significance."
+  - q: "Why fix a correlation heat map's colour limits at -1 and +1 with a diverging map?"
+    choices: ["It makes the plot smaller", "So the same colour always means the same correlation, with a neutral colour at zero", "Because matplotlib requires it", "To make weak correlations look strong"]
+    answer: 1
+    why: "Default limits stretch the colours to the data range, so two plots disagree on what a colour means. A diverging map with a neutral centre shows sign and size at once."
+  - q: "A pooled scatter of revenue against ad spend shows almost no relation, but the data come from three regions. What should you try?"
+    choices: ["Facet by region with shared axes", "Increase the bandwidth of a KDE", "Drop two regions", "Log-transform revenue"]
+    answer: 0
+    why: "Opposite relations in different groups can cancel in the pooled picture. One panel per region with shared axes lets the group-specific slopes show."
+cards:
+  - front: "Kernel density estimate"
+    back: "f(x) = 1/(n h) sum K((x - x_i)/h): a sum of kernel bumps of width h; integrates to 1."
+  - front: "Silverman's bandwidth rule"
+    back: "h = 0.9 min(s, IQR/1.34) n^(-1/5)."
+  - front: "Bandwidth trade-off"
+    back: "Small h: low bias, high variance, spurious modes. Large h: high bias, hides modes."
+  - front: "Boundary fix for positive data"
+    back: "Reflect the data about 0 (add the KDE of -x) or use a log scale."
+  - front: "Violin plot"
+    back: "A mirrored KDE per group; shows modes and spikes that a box plot hides."
+  - front: "Facets (small multiples)"
+    back: "One panel per level of a conditioning variable, with shared axes so panels compare directly."
+  - front: "Correlation heat map"
+    back: "Diverging colormap centred on 0 with limits fixed at -1 and +1; annotate the values."

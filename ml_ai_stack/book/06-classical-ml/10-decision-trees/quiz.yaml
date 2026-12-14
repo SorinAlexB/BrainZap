@@ -1,0 +1,51 @@
+# Self-check for chapter 6.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A node holds 30 points of class A and 10 of class B. What is its Gini impurity?"
+    choices: ["0.25", "0.375", "0.5", "0.811"]
+    answer: 1
+    why: "p = (0.75, 0.25), so 1 - (0.75^2 + 0.25^2) = 1 - 0.625 = 0.375, which is also 2p(1-p). 0.811 is the entropy in bits, and 0.25 is the misclassification error."
+  - q: "A feature has 100 distinct values at a node. How many thresholds does CART need to try for it?"
+    choices: ["99", "1", "100", "Infinitely many, so it samples them"]
+    answer: 0
+    why: "Any threshold between two consecutive distinct values gives the same partition, so only the 99 gaps matter; CART uses their midpoints. Random thresholds are what Extra-Trees and isolation forests use."
+  - q: "Two candidate splits make the same number of training mistakes, but one of them produces a pure child. Which criterion can tell them apart?"
+    choices: ["Misclassification error only", "Gini or entropy", "None of them", "Only the number of points in each child"]
+    answer: 1
+    why: "Gini and entropy are strictly concave, so they reward the purer split; misclassification error is the same for both by construction. That is why trees are grown with Gini or entropy."
+  - q: "What does a regression tree predict in a leaf, and which impurity does it use?"
+    choices: ["The median, with absolute error", "The mean, with variance", "A linear fit, with R^2", "The mode, with Gini impurity"]
+    answer: 1
+    why: "The leaf predicts the mean of its targets, and the impurity is the variance (squared error). For squared error the best constant is the mean, and the node impurity is the variance of its targets. Splits are chosen by variance reduction."
+  - q: "You standardize every feature before fitting a decision tree. What changes?"
+    choices: ["The splits and the accuracy improve", "The tree becomes much deeper", "Only the threshold values", "Nothing can be fit until you one-hot encode"]
+    answer: 2
+    why: "The thresholds change, but the partition of the data and the predictions stay the same. A split only uses the order of a feature's values, which any increasing transformation keeps. Unlike kNN or SVMs, trees need no scaling."
+  - q: "In cost-complexity pruning, what does increasing alpha do?"
+    choices: ["Grows a deeper tree", "Switches the criterion from Gini to entropy", "Removes features of low importance", "Charges more per leaf"]
+    answer: 3
+    why: "The selected subtree gets smaller. The objective is R(T) + alpha * |leaves(T)|. At alpha = 0 the full tree wins; larger alpha collapses the weakest links first, ending with the root alone."
+  - q: "An internal node t has R(t) = 0.05 as a single leaf, and its subtree has 4 leaves with total R(T_t) = 0.02. What is its weakest-link value g(t)?"
+    choices: ["0.03", "0.01", "0.0075", "0.0125"]
+    answer: 1
+    why: "g(t) = (R(t) - R(T_t)) / (|leaves| - 1) = 0.03 / 3 = 0.01: the impurity saved per extra leaf. The subtree is collapsed once alpha >= 0.01."
+  - q: "Refitting a full tree on bootstrap resamples gives a different root feature each time. What does that show?"
+    choices: ["The data are corrupted", "The tree has high bias", "Trees have high variance", "The trees are being pruned"]
+    answer: 2
+    why: "Small changes in the data change the greedy split choices and everything below them. Greedy, hierarchical splitting makes trees unstable. This variance is what bagging and random forests average away."
+cards:
+  - front: "Gini impurity of a node with class proportions p_k"
+    back: "1 - sum_k p_k^2: the probability that two points drawn at random (with replacement) have different labels. For two classes, 2p(1-p)."
+  - front: "Entropy impurity (in bits)"
+    back: "-sum_k p_k log2 p_k; 0 for a pure node, 1 bit for a 50/50 two-class node."
+  - front: "Impurity decrease of a split"
+    back: "I(parent) - (n_L/n) I(left) - (n_R/n) I(right). With entropy it is the information gain."
+  - front: "Which thresholds does CART try for one feature?"
+    back: "The midpoints between consecutive distinct sorted values; every threshold in a gap gives the same partition."
+  - front: "Cost-complexity criterion"
+    back: "R_alpha(T) = R(T) + alpha * |leaves(T)|, with R(T) the total weighted leaf impurity; alpha chosen by cross-validation."
+  - front: "Weakest-link value g(t)"
+    back: "(R(t) - R(T_t)) / (|leaves(T_t)| - 1): impurity saved per extra leaf by keeping t's subtree. Collapse the node with the smallest g first."
+  - front: "Mean decrease in impurity (MDI) importance"
+    back: "Sum over a feature's splits of the impurity decrease weighted by the fraction of samples reaching the node, normalized to sum to 1. Computed on training data; biased toward features with many values."
+  - front: "Why is finding the best decision tree done greedily?"
+    back: "Building an optimal binary decision tree is NP-complete (Hyafil and Rivest 1976), so CART picks the best split one node at a time."

@@ -1,0 +1,49 @@
+# Self-check for chapter 3.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You observe 0 successes in 4 Bernoulli trials. What are the MLE and the MAP with a Beta(2, 2) prior?"
+    choices: ["MLE 0, MAP 0", "MLE 1/6, MAP 0", "MLE 0, MAP 1/6", "MLE 0.5, MAP 0.5"]
+    answer: 2
+    why: "MLE is k/n = 0/4 = 0. MAP is (k + a - 1)/(n + a + b - 2) = (0 + 1)/(4 + 2) = 1/6. The prior adds one pseudo-success and one pseudo-failure."
+  - q: "Why do we maximize the log-likelihood instead of the likelihood?"
+    choices: ["The log-likelihood has a different maximizer that is more accurate", "Log is increasing, so the maximizer is the same, and sums of logs are easier to differentiate and do not underflow", "The likelihood is not defined for continuous data", "The log turns the likelihood into a probability distribution over the parameter"]
+    answer: 1
+    why: "A monotone transform keeps the argmax. Products of many probabilities underflow to 0 in floating point; sums of logs do not."
+  - q: "The Gaussian MLE of the variance divides by n. What is its expected value for samples of size n?"
+    choices: ["sigma^2", "n sigma^2 / (n - 1)", "sigma^2 / n", "(n - 1) sigma^2 / n"]
+    answer: 3
+    why: "The MLE underestimates the variance on average by the factor (n - 1)/n, because the deviations are measured from the sample mean, which is fitted to the same data. Dividing by n - 1 removes the bias."
+  - q: "Linear regression with Gaussian noise variance sigma^2 and prior w ~ N(0, tau^2 I). The MAP estimate is ridge regression with which lambda (penalty lambda * |w|^2 added to the sum of squared errors)?"
+    choices: ["lambda = sigma^2 / tau^2", "lambda = tau^2 / sigma^2", "lambda = sigma^2 * tau^2", "lambda = 1 / tau^2"]
+    answer: 0
+    why: "The negative log-posterior is |y - Xw|^2/(2 sigma^2) + |w|^2/(2 tau^2). Multiplying by 2 sigma^2 gives |y - Xw|^2 + (sigma^2/tau^2)|w|^2. A tighter prior (small tau^2) means a bigger penalty."
+  - q: "You have one million observations and a mild prior. How do MAP and MLE compare?"
+    choices: ["MAP equals the prior mean", "MAP is always more accurate", "They are nearly identical: the likelihood term grows with n while the prior term stays fixed", "MLE is undefined for large n"]
+    answer: 2
+    why: "The log-likelihood is a sum of n terms; the log-prior is one term. With lots of data the prior's pull becomes negligible."
+  - q: "Which loss is the negative log-likelihood of a Bernoulli model for binary labels?"
+    choices: ["Binary cross-entropy (log loss)", "Mean squared error", "Hinge loss", "Mean absolute error"]
+    answer: 0
+    why: "-log p(y | p) = -[y log p + (1 - y) log(1 - p)], which is binary cross-entropy. Mean squared error is the Gaussian negative log-likelihood (up to constants); mean absolute error is the Laplace one."
+  - q: "A statement says 'the likelihood L(theta) is the probability that theta is the true parameter.' What is wrong with it?"
+    choices: ["Nothing", "L(theta) is the probability of theta given a prior", "L(theta) is only defined for discrete theta", "L(theta) is the probability of the observed data given theta; it is not a distribution over theta and need not integrate to 1"]
+    answer: 3
+    why: "Turning p(data | theta) into p(theta | data) needs a prior and Bayes' rule. That is what MAP and full Bayesian inference do."
+cards:
+  - front: "Likelihood L(theta) for i.i.d. data"
+    back: "L(theta) = product over i of p(x_i | theta): a function of theta with the data held fixed. Not a distribution over theta."
+  - front: "Bernoulli MLE of p from k ones in n trials"
+    back: "p_hat = k / n."
+  - front: "Gaussian MLE of mu and sigma^2"
+    back: "mu_hat = sample mean; sigma2_hat = (1/n) sum (x_i - x_bar)^2 (divides by n, biased by (n-1)/n)."
+  - front: "MAP estimate definition"
+    back: "argmax over theta of [log-likelihood + log-prior]; the posterior mode."
+  - front: "Bernoulli MAP with Beta(a, b) prior"
+    back: "(k + a - 1) / (n + a + b - 2), for a, b > 1. The prior adds a - 1 and b - 1 pseudo-counts."
+  - front: "Laplace smoothing as MAP"
+    back: "(k + 1)/(n + 2): the Bernoulli MAP under a Beta(2, 2) prior."
+  - front: "Ridge regression as MAP"
+    back: "Gaussian noise sigma^2 plus prior w ~ N(0, tau^2 I) gives |y - Xw|^2 + lambda |w|^2 with lambda = sigma^2 / tau^2 (scikit-learn and chapter 6.4 call this penalty alpha)."
+  - front: "Prior that gives the lasso (L1 penalty)"
+    back: "A Laplace (double-exponential) prior, density proportional to exp(-|w| / s)."
+  - front: "Invariance property of the MLE"
+    back: "If theta_hat is the MLE of theta and g is one-to-one, then g(theta_hat) is the MLE of g(theta). MAP does not have this property."

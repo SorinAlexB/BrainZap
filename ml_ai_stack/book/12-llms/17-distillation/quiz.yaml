@@ -1,0 +1,49 @@
+# Self-check for chapter 12.17. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why do we divide the teacher's logits by a temperature T > 1 before the softmax when distilling?"
+    choices: ["To make the student's predictions less confident at test time", "To flatten the teacher's distribution", "To make the teacher more accurate on hard inputs", "To avoid overflow in exp"]
+    answer: 1
+    why: "Flattening makes the small probabilities of the wrong classes visible to the loss. A confident teacher puts 0.999 on one class; the other probabilities are too small to influence training. Higher T makes their ranking visible."
+  - q: "With the soft loss KL(softmax(v/T) ‖ softmax(z/T)), why is it multiplied by T²?"
+    choices: ["To keep the soft gradient's scale independent of T", "To convert the KL from bits to nats", "To make the loss positive for any teacher", "To match the teacher's number of parameters"]
+    answer: 0
+    why: "The gradient of the soft term shrinks like 1/T² at high T. The gradient is (q − p)/T, which at large T is about (z − v)/(K T²). Multiplying the loss by T² removes that dependence on T."
+  - q: "For a fixed teacher, how do the gradients of KL(p ‖ q) and of the cross-entropy H(p, q) with respect to the student's logits compare?"
+    choices: ["The cross-entropy gradient is larger by H(p)", "The KL gradient is the cross-entropy gradient divided by T", "They have opposite signs", "They are identical"]
+    answer: 3
+    why: "H(p, q) = H(p) + KL(p ‖ q) and H(p) does not depend on the student. The two losses differ by the teacher's entropy, a constant for the student, so their gradients coincide. Only the reported values differ."
+  - q: "At very high temperature, what does the distillation gradient approximate?"
+    choices: ["The hard-label gradient", "Zero, with no learning signal at all", "Matching the logits: it is proportional to z − v (for zero-mean logits)", "Maximising the student's entropy"]
+    answer: 2
+    why: "Expanding exp(x/T) to first order gives q_i − p_i ≈ (z_i − v_i)/(K T), so the gradient is (z_i − v_i)/(K T²): logit matching (Ba and Caruana 2014)."
+  - q: "In the digits experiment of the chapter, the student trained only on the teacher's outputs (no true labels) reached about the same accuracy as one trained on all true labels. What does that show?"
+    choices: ["The teacher is always better than the true labels", "A good teacher's outputs can replace labels", "Temperature has no effect on any task", "A student never needs labels, whatever the teacher"]
+    answer: 1
+    why: "The teacher's outputs can replace labels on inputs that nobody labelled, when the teacher is good enough. The transfer set had no labels; the student learned from the teacher's distributions. This holds only as far as the teacher is accurate, and the best temperature there was 1, not the highest."
+  - q: "By the chain rule, the KL between two autoregressive models over whole sequences equals the sum over positions of per-position KLs, with prefixes drawn from which distribution?"
+    choices: ["The training data", "The student", "The uniform distribution", "The teacher"]
+    answer: 3
+    why: "KL(p_T ‖ p_S) is an expectation under p_T, so the prefixes y_<t are teacher samples. Token-level distillation on data prefixes uses a different expectation."
+  - q: "A student is trained on the teacher's greedy (arg-max) generations and then used to sample text. What is the most likely result?"
+    choices: ["A distribution sharper and less diverse than the teacher's, with poor likelihood on real text", "Samples as diverse as the teacher's", "A student that beats the teacher", "No change relative to training on real text"]
+    answer: 0
+    why: "Greedy text covers only the teacher's mode. In the chapter's experiment the student's entropy was far lower and its cross-entropy on real text much worse, although it followed the teacher's greedy path best."
+cards:
+  - front: "Hinton distillation loss"
+    back: "α·T²·KL(softmax(v/T) ‖ softmax(z/T)) + (1 − α)·CE(y, softmax(z)); v teacher logits, z student logits."
+  - front: "Gradient of the soft term"
+    back: "∂KL/∂z_i = (q_i − p_i)/T; at high T about (z_i − v_i)/(K·T²), i.e. logit matching."
+  - front: "Why T²?"
+    back: "It cancels the 1/T² shrinkage of the soft gradient so T can change without rebalancing against the hard loss."
+  - front: "KL vs cross-entropy to the teacher"
+    back: "H(p, q) = H(p) + KL(p ‖ q); same gradient for the student, values differ by the teacher's entropy."
+  - front: "Dark knowledge"
+    back: "The teacher's probabilities on wrong classes, which say how classes relate; hidden at T = 1 for a confident teacher."
+  - front: "Sequence-level KL, chain rule"
+    back: "KL(p_T ‖ p_S) = E over y ~ p_T of Σ_t KL(p_T(·|y_<t) ‖ p_S(·|y_<t)); prefixes come from the teacher."
+  - front: "Sequence-level distillation (Kim and Rush 2016)"
+    back: "Train the student on the teacher's generated outputs (beam search in the paper) instead of the data's targets."
+  - front: "Greedy-text distillation: cost"
+    back: "The student matches the teacher's mode but loses diversity and likelihood on real text."
+  - front: "Limit of distillation"
+    back: "The student's capacity and the teacher's quality bound the result; distillation does not create capacity."

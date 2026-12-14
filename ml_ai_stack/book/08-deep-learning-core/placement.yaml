@@ -1,0 +1,43 @@
+# Placement check for Part 8. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right: skim the gaps (each `why` names the chapter) and take checkpoint.yaml. Fewer: read the part.
+quiz:
+  - q: "In the backward pass of Z = A W + b for a batch, with dZ of shape (N, 4), which expression gives db?"
+    choices: ["dZ.sum(axis=1)", "dZ.sum(axis=0)", "dZ.mean(axis=1)", "dZ[0]"]
+    answer: 1
+    why: "b is added to every row of the batch, so its gradient is the sum of dZ over the batch axis, shape (4,). 8.3."
+  - q: "In a hand-written autograd engine, why does each backward rule use += on the gradients of its inputs?"
+    choices: ["To save memory", "To keep gradients positive", "To scale by the batch size", "To sum contributions from all uses"]
+    answer: 3
+    why: "A value used twice (as in x * x) receives one contribution per use, and the chain rule adds them. With = the second would overwrite the first. 8.4."
+  - q: "A network with dropout gives different outputs for the same input on two calls inside torch.no_grad(). What is missing?"
+    choices: ["model.eval()", "optimizer.zero_grad()", "A lower learning rate", "loss.backward()"]
+    answer: 0
+    why: "no_grad only stops graph recording. eval() switches dropout (and batch norm) to their inference behaviour. 8.5."
+  - q: "Why prefer nn.BCEWithLogitsLoss on raw logits over a sigmoid followed by nn.BCELoss?"
+    choices: ["It reaches a different optimum", "It accepts soft labels only", "It is numerically stable", "It avoids the bias term"]
+    answer: 2
+    why: "The fused form max(z, 0) - y z + ln(1 + e^-|z|) never takes the log of a saturated sigmoid, which can be 0 or 1 in floating point. The optimum is the same. 8.6."
+  - q: "Which weight variance keeps the second moment of a ReLU layer's signal constant, for fan-in n?"
+    choices: ["1/n", "2/n", "4/n", "1/(2n)"]
+    answer: 1
+    why: "ReLU keeps half the second moment of a symmetric input, so Var(w) = 2/n compensates (He initialization). 8.7."
+  - q: "A 10-layer ReLU MLP with PyTorch's default nn.Linear initialization sits at loss ln 10 from the first epoch. What is the cause?"
+    choices: ["Cross-entropy is wrong for 10 classes", "ReLU has no gradient at 0", "Weights start too large", "The signal shrinks at every layer"]
+    answer: 3
+    why: "The default variance 1/(3 n_in) times ReLU's factor 1/2 multiplies the second moment by 1/6 per layer, so almost nothing reaches the output. He initialization fixes it. 8.7."
+  - q: "How does torch.optim.Adam(params, weight_decay=0.01) differ from torch.optim.AdamW(params, weight_decay=0.01)?"
+    choices: ["It adds L2 to the gradient", "It ignores weight_decay", "It decays only the biases", "It uses a larger default learning rate"]
+    answer: 0
+    why: "Adam's term lambda * w passes through the division by sqrt(v_hat), so weights with large gradients decay less. AdamW shrinks by (1 - lr lambda) outside the adaptive step. 8.8."
+  - q: "For an (N, D) activation matrix, over which axes do batch norm and layer norm compute their statistics?"
+    choices: ["Both over axis 0", "Both over axis 1", "Batch norm over axis 0, layer norm over axis 1", "Batch norm over axis 1, layer norm over axis 0"]
+    answer: 2
+    why: "Batch norm uses one mean and variance per feature across the N examples; layer norm uses one per example across its D features. 8.9."
+  - q: "With label smoothing eps = 0.1 and K = 4 classes, what is the target probability of the true class?"
+    choices: ["1.0", "0.9", "0.925", "0.975"]
+    answer: 2
+    why: "t = (1 - eps) onehot + eps / K gives 0.9 + 0.1/4 = 0.925 for the true class and 0.025 for each other class. 8.10 (the derivation is in 8.6)."
+  - q: "A correctly initialized 5-class classifier is evaluated on its first batch, before any training. About what cross-entropy do you expect?"
+    choices: ["0", "5", "0.2", "1.61"]
+    answer: 3
+    why: "Near-uniform predictions give the true class probability 1/5, and -ln(1/5) = ln 5 = 1.61. A very different value points to a bug. 8.11."

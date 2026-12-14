@@ -1,0 +1,8 @@
+# Exercises: 15.18 Data warehouses, star schemas and data cubes
+
+Solutions are in [`solutions/analytics_solutions.py`](solutions/analytics_solutions.py) and are checked by the tests. Try each one before you look. They use the code in [`src/`](src/).
+
+1. **Easy: a question the date dimension already answers.** Write `add_weekend_query(con)` returning units per category on weekends, using `dim_date.is_weekend`. Then add a view `revenue_by_customer_region` (`add_region_dimension`) that joins through `dim_customer`. Which tables changed? Which did not, and why is that the point of a dimension?
+2. **Easy: a customer moves.** A customer changes region, and last year's sales must still be reported under the old region. Write `scd2_apply(history, key, new_attrs, effective)` and `scd2_as_of(history, key, when)` for a type-2 slowly changing dimension (close the old row, append a new one). Why does overwriting the dimension row give the wrong history?
+3. **Medium: how big is the cube?** Write `cube_cells(dim_sizes, rollups)` for the number of cells of a cube over dimensions of the given sizes, with and without stored roll-ups. For date (366), product (40), store (6) and customer (200), compare with the 5,893 fact rows and say which dimensions you would keep.
+4. **Medium: pick the sort key.** Write `best_sort_key(columns, candidates)` that sorts the fact columns by each candidate key and returns the key with the fewest runs in total. Try `["date_key"]`, `["product_key"]`, `["date_key", "product_key"]`, `["store_key", "date_key"]`. Why is this a poor stand-in for looking at the actual queries?

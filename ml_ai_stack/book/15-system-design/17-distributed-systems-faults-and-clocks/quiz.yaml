@@ -1,0 +1,59 @@
+# Self-check for chapter 15.17. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A client calls a remote service and gets no response before its deadline. What can it conclude?"
+    choices: ["The service has crashed", "The request was lost", "Nothing certain: the request, the service or the response may be the problem, and the work may or may not have been done", "The network is partitioned"]
+    answer: 2
+    why: "Six causes (request lost or delayed, remote crashed or paused, response lost or delayed) give the same observation. In the simulation about two thirds of timeouts hid requests that had in fact been executed, so retries need idempotent operations."
+  - q: "Why does a fixed timeout copied from another system tend to be wrong?"
+    choices: ["Timeouts must be a power of two", "Delay depends on load and topology, and grows sharply as utilisation nears saturation", "Clocks cannot measure intervals shorter than a second", "TCP forbids timeouts"]
+    answer: 1
+    why: "Queueing delay grows roughly like 1 / (1 - utilisation). A value tuned for one load either misfires or reacts slowly at another, which is why adaptive detectors measure the recent distribution."
+  - q: "What does a phi accrual failure detector output?"
+    choices: ["A suspicion level that rises with the silence, from which the application picks a threshold", "A yes or no answer with a fixed timeout", "The exact time the peer crashed", "The clock offset of the peer"]
+    answer: 0
+    why: "Phi is minus log10 of the probability that a healthy peer would be silent this long, given the recent heartbeat gaps. The silence it tolerates adapts to the observed mean and spread."
+  - q: "Which clock should a program use to measure how long a task took on one machine?"
+    choices: ["The time-of-day clock, because it is synchronised by NTP", "The monotonic clock, because it never goes backwards", "Either, they are identical", "A logical clock"]
+    answer: 1
+    why: "The time-of-day clock can be stepped backwards or forwards by corrections. The monotonic clock only moves forward, so differences of its readings are safe durations."
+  - q: "A client's NTP exchange has an outbound trip 20 ms longer than the return trip. How wrong is the offset estimate?"
+    choices: ["It is exact", "About 10 ms, and no timestamp reveals it", "About 20 ms, and the delay field shows it", "It is always zero after averaging"]
+    answer: 1
+    why: "The estimate assumes symmetric paths, so it is off by half the asymmetry. The error is bounded by half the measured round trip but cannot be seen in the four timestamps."
+  - q: "Node B's clock is 50 ms behind node A's. A client writes to A, then, 20 ms later, writes to B having seen the first write. What does last-write-wins on wall-clock time do?"
+    choices: ["Keeps the later write", "Keeps both", "Rejects the second write with an error", "Silently keeps the earlier write, because its timestamp is larger"]
+    answer: 3
+    why: "B stamps the second write with a time earlier than A's stamp for the first, so the causally later write loses and no error is raised. A Lamport stamp derived from the counter the client has seen keeps causal order."
+  - q: "What does commit wait achieve in a database using clock intervals?"
+    choices: ["It makes the clocks synchronised", "It guarantees any transaction starting after a commit gets a larger timestamp, at a cost of about the interval's width", "It removes the need for replication", "It lets transactions commit faster"]
+    answer: 1
+    why: "The commit timestamp is the latest bound of the interval, and the commit is reported once the earliest bound has passed it. The wait is roughly twice the uncertainty, which is why the uncertainty is kept small."
+  - q: "A lock holder checks that its lease is valid and then writes, but the write is rejected by the storage with a fencing token check. What happened?"
+    choices: ["The storage clock was wrong", "The holder was paused past the lease, a newer token was issued, and the storage refused the lower one", "The network lost the write", "The lock service crashed"]
+    answer: 1
+    why: "A pause between the check and the write can outlast the lease. Only the resource can reject the stale request safely, by remembering the highest token it has seen."
+  - q: "How many processes does oral-message Byzantine agreement need to tolerate one traitor?"
+    choices: ["2", "3", "4", "5 and an authority"]
+    answer: 2
+    why: "The bound is n >= 3f + 1. With three processes a traitor can make a loyal lieutenant disagree with the loyal commander; with four, one extra round of relaying lets loyal lieutenants outvote the liar."
+  - q: "What is the difference between a safety and a liveness property?"
+    choices: ["Safety must hold in every execution, liveness is allowed to depend on timing assumptions holding eventually", "Safety is about speed, liveness about correctness", "They are the same for crash-stop nodes", "Liveness must hold even when the network never delivers"]
+    answer: 0
+    why: "Safety (nothing bad happens, such as two leaders with the same token) is required always; liveness (something good eventually happens) is only promised when the system behaves, for example in a partially synchronous model."
+cards:
+  - front: "Six ways a call fails"
+    back: "Request lost or delayed, remote crashed or paused, response lost or delayed. The client sees one thing: no answer."
+  - front: "Phi accrual detector"
+    back: "Models recent heartbeat gaps as normal and reports -log10 of the chance a healthy peer would be silent this long. The application chooses the threshold."
+  - front: "Monotonic vs time-of-day clock"
+    back: "Monotonic never goes backwards: use for durations and timeouts. Time-of-day is stepped by NTP and is the only one meaningful across machines, with unknown error."
+  - front: "NTP offset estimate"
+    back: "((t2 - t1) + (t3 - t4)) / 2; exact only if the outbound and return trips took equal time. Error is bounded by half the round trip."
+  - front: "Last-write-wins hazard"
+    back: "With skewed clocks a causally later write can carry a smaller timestamp and be silently dropped. Lamport stamps or version vectors preserve causality."
+  - front: "Fencing token"
+    back: "A number that increases with every lock or lease grant. The protected resource rejects any request with a lower token than it has seen."
+  - front: "Commit wait"
+    back: "Choose the commit timestamp as the latest bound of the clock interval and wait until the earliest bound passes it: later transactions then get larger timestamps. Costs about twice the uncertainty."
+  - front: "Byzantine agreement bound"
+    back: "With oral messages, n >= 3f + 1 processes are needed to tolerate f traitors."

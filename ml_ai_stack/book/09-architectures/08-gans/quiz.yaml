@@ -1,0 +1,60 @@
+# Self-check for chapter 9.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "At some point x, p_data(x) = 0.3 and p_g(x) = 0.1. What does the optimal discriminator output there?"
+    choices: ["0.25", "0.75", "0.3", "1.0"]
+    answer: 1
+    why: "D*(x) = p_data / (p_data + p_g) = 0.3 / 0.4 = 0.75. It is the share of the density at x that comes from the data, not the data density itself."
+  - q: "With the optimal discriminator plugged in, what does the original GAN generator minimise?"
+    choices: ["-log 4 + 2 * JSD(p_data || p_g)", "KL(p_data || p_g)", "The Wasserstein-1 distance", "The mean squared error between samples and data"]
+    answer: 0
+    why: "Substituting D* gives -log 4 + 2 JSD. Maximum likelihood would be KL(p_data || p_g); the Wasserstein distance belongs to WGAN."
+  - q: "Early in training the discriminator rejects fakes with logit -6. Why is the non-saturating loss -log D(G(z)) preferred over log(1 - D(G(z)))?"
+    choices: ["A different optimum with sharper samples", "It makes the discriminator converge faster", "A gradient near -1, not -0.0025", "It is the only form writable with softplus"]
+    answer: 2
+    why: "Both losses share the same fixed point; the difference is the gradient size when D is confident. d/dl log(1 - sigmoid(l)) = -sigmoid(l), about -0.0025 at l = -6, which vanishes as l goes to -infinity, while -log sigmoid(l) has slope near -1."
+  - q: "Your GAN's samples all land on two of the eight modes, and every few hundred steps they jump to two different modes. What is this?"
+    choices: ["Overfitting of the discriminator", "Vanishing gradients from the minimax loss", "Training has converged", "Mode collapse"]
+    answer: 3
+    why: "Mode collapse: the generator chases whatever region the current discriminator rates most real. Against a fixed D the generator's best response is a point mass at argmax D; only D's pressure keeps G spread out, so if D lags, G collapses and then hops."
+  - q: "Real and generated distributions have disjoint supports. Which quantity still changes smoothly as the generator moves toward the data?"
+    choices: ["The Jensen-Shannon divergence", "KL(p_data || p_g)", "The Wasserstein-1 distance", "None of them"]
+    answer: 2
+    why: "With disjoint supports JSD is stuck at log 2 and KL is infinite. W1 is the transport cost, which shrinks with the distance between the supports."
+  - q: "What does the gradient penalty in WGAN-GP enforce, and how strictly?"
+    choices: ["The critic outputs a probability, exactly", "Critic gradient norm near 1 between samples, softly", "Every critic weight lies in [-0.01, 0.01], exactly", "The generator is 1-Lipschitz"]
+    answer: 1
+    why: "The penalty lambda * (||grad f|| - 1)^2 is evaluated on interpolates between real and fake points. It is soft, so the critic can be slightly more than 1-Lipschitz; weight clipping to a small box is the original WGAN method."
+  - q: "During training the generator loss falls steadily. What can you conclude about sample quality?"
+    choices: ["Sample quality is improving", "Nothing on its own; check samples and FID", "The discriminator has overfit", "Mode collapse has been avoided"]
+    answer: 1
+    why: "GAN losses describe the current state of the game, measured against a moving opponent. A falling generator loss can mean the discriminator got worse, so judge samples and a metric such as MMD or FID."
+  - q: "What does a minibatch standard deviation layer add to the discriminator?"
+    choices: ["The per-feature standard deviation across the batch, averaged to one extra feature", "A normalisation of each sample by its own standard deviation", "A penalty on the generator's weights", "A second discriminator that sees only the noise"]
+    answer: 0
+    why: "The discriminator normally scores each sample alone; this one number summarises how varied the whole batch is, so a batch of near-identical fakes (standard deviation near zero) can be recognised as fake. It is computed across samples, not within one."
+  - q: "After adaptive instance normalization with style (s, b), what are the mean and standard deviation of a channel of one sample?"
+    choices: ["The input's own mean and std", "Mean 0 and std 1", "Mean s and std b", "Mean b and std s"]
+    answer: 3
+    why: "AdaIN first removes the channel's own mean and scale, then applies scale s and bias b, so the output has standard deviation s and mean b whatever the input had. Mean 0 and std 1 is plain instance norm."
+  - q: "Which of these is part of the DCGAN recipe?"
+    choices: ["Max pooling in the discriminator", "A dense hidden layer after the noise", "Batch norm on the generator output", "Strided convolutions instead of pooling, ReLU in G, LeakyReLU in D"]
+    answer: 3
+    why: "DCGAN lets both nets learn their own resampling with strided and transposed convolutions, avoids dense hidden layers, and uses batch norm everywhere except the generator output and discriminator input. A tanh output follows the generator's last layer."
+
+cards:
+  - front: "GAN value function"
+    back: "V(D, G) = E_data[log D(x)] + E_z[log(1 - D(G(z)))]; D maximises, G minimises."
+  - front: "Optimal discriminator for a fixed generator"
+    back: "D*(x) = p_data(x) / (p_data(x) + p_g(x)); its logit is log p_data(x) - log p_g(x)."
+  - front: "GAN objective at the optimal discriminator"
+    back: "-log 4 + 2 * JSD(p_data || p_g), minimised (value -log 4) exactly when p_g = p_data."
+  - front: "Non-saturating generator loss"
+    back: "Minimise -E[log D(G(z))] instead of E[log(1 - D(G(z)))]: same fixed point, strong gradient when D rejects fakes."
+  - front: "Mode collapse"
+    back: "The generator covers only a few modes of the data, because against a fixed discriminator its best response is a point mass where D is highest."
+  - front: "Kantorovich-Rubinstein dual of W1"
+    back: "W1(P, Q) = sup over 1-Lipschitz f of E_P f - E_Q f."
+  - front: "WGAN-GP penalty"
+    back: "lambda * E[(||grad f(x_hat)|| - 1)^2] on random interpolates x_hat between real and fake samples; lambda = 10 in the paper."
+  - front: "FID"
+    back: "Frechet distance between Gaussians fitted to Inception features of real and generated images: ||mu1 - mu2||^2 + tr(S1 + S2 - 2 (S1 S2)^(1/2))."

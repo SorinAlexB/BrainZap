@@ -1,0 +1,10 @@
+# Exercises: 17.4 The frontier as of 2026
+
+Written answers and code are in [`solutions/frontier_solutions.py`](solutions/frontier_solutions.py); the code is checked by the tests. Try each one first.
+
+1. **Easy: audit a training run.** A hypothetical model has 7 billion parameters and was trained on 1 trillion tokens. Compute its training FLOPs with `train_flops` and its tokens per parameter. How does that compare with the rule of thumb of about 20, and why might a team train this way on purpose?
+2. **Easy (written): three bins.** Put each in the bin established, contested or unknown, and justify in a sentence: (a) loss falls as a power law with training compute in the studied ranges; (b) a system will do X by a particular year; (c) a benchmark gain comes from reasoning and not from memorised test items.
+3. **Medium: how many sequences fit?** Write `max_batch_size(memory_gb, n_params, layers, kv_heads, head_dim, seq_len)` that returns the largest batch whose KV cache fits in the memory left after the 16-bit weights are stored. For an 80 GB accelerator and the 7B shape of Step 2, how many 4,096-token sequences fit? What happens at 10 GB?
+4. **Medium: check the estimator.** Write `pass_at_k_check(p, n, k)` that simulates many problems, each with true per-sample success probability p, draws n samples per problem, applies `pass_at_k`, and compares the average with the true value 1 − (1 − p)^k. Why is this estimator preferred to the plug-in 1 − (1 − c/n)^k?
+5. **Hard: voting on a mixed-difficulty set.** Using `majority_vote_mixed`, find per-question probabilities (for example two groups) for which voting over 15 samples raises overall accuracy, and others for which it lowers it. State the condition in terms of the probabilities.
+6. **Hard (written): interrogate an announcement.** Pick a recent claim about a model from a lab blog post. Using the checks of 17.2 and this chapter, list what you would need to see (budget, samples, baselines, leakage controls, independent reproduction) before moving it from "contested" to "established". Date your note.

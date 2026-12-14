@@ -1,0 +1,90 @@
+# Self-check for chapter 6.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You run 5-fold CV on 1,000 rows. How many rows does each model train on, and how many times is each row scored?"
+    choices: ["1,000 rows; each row is scored 5 times", "200 rows; each row is scored once", "800 rows; each row is scored 4 times", "800 rows; each row is scored once"]
+    answer: 3
+    why: "Each round trains on the other 4 folds (800 rows) and scores the held-out fold. Every row is in exactly one test fold, so it is scored once, by a model that never saw it. It is in the training set 4 times."
+  - q: "Why is k-fold CV slightly pessimistic about the model you finally train on all the data?"
+    choices: ["The test folds are too small", "The fold scores are correlated", "Each model trains on less data", "It uses the wrong loss"]
+    answer: 2
+    why: "Each CV model trains on only (k-1)/k of the data, and models usually improve with more data. CV estimates the error of the procedure trained on about n(k-1)/k rows. The final model sees all n rows, so it is usually a little better. Larger k shrinks the gap; LOOCV almost removes it."
+  - q: "You select the 100 features most correlated with the label using all rows, then run 5-fold CV. What is wrong?"
+    choices: ["The test folds influenced the features", "Nothing: feature selection uses no model", "You should have used 10 folds", "Correlation works only for regression"]
+    answer: 0
+    why: "The CV score is optimistic, possibly wildly so. Selection is a data-dependent step and part of the model. Done on all rows, it picks features that fit the test rows' noise. Put it in a Pipeline so it is redone in each training fold."
+  - q: "A grid search tried 200 settings and the best one has a CV accuracy of 0.91. What is the best description of 0.91?"
+    choices: ["An unbiased estimate of the tuned accuracy", "It is biased upward", "It is biased downward, since CV is pessimistic", "It equals the future test accuracy"]
+    answer: 1
+    why: "It is the maximum of 200 noisy scores. Even if all settings were equally good, the best of 200 noisy estimates would exceed their true value. Report a held-out test score or nested CV. CV's small pessimism (training on (k-1)/k of the data) is swamped by the selection optimism when you try many candidates."
+  - q: "In nested CV the inner search chooses different hyperparameters in different outer folds. What does that mean?"
+    choices: ["The procedure is broken, so start over", "You must average the hyperparameters", "Nothing is wrong; it assesses the procedure", "Use the setting from the first outer fold"]
+    answer: 2
+    why: "Nested CV evaluates the procedure 'tune then refit', not one fixed setting. Each outer fold reruns the whole tuning procedure. Its score estimates how well that procedure generalizes. Unstable choices often mean the candidates are nearly tied."
+  - q: "Only one of four hyperparameters really matters. With a budget of 16 trials, why does random search usually beat a 2 x 2 x 2 x 2 grid?"
+    choices: ["The grid tries only 2 values of the knob that matters", "Random search uses a smarter optimizer", "Random trials are cheaper to run", "Grids cannot handle continuous parameters"]
+    answer: 0
+    why: "Random search tries 16 distinct values of it. In a grid, the other knobs waste trials by repeating the same values of the one that matters. Random sampling gives each trial a new value on every axis (Bergstra and Bengio 2012)."
+  - q: "A data set has several rows per patient. Which split gives an honest estimate of performance on new patients?"
+    choices: ["Shuffled KFold", "GroupKFold with patient as the group", "StratifiedKFold", "LeaveOneOut"]
+    answer: 1
+    why: "With plain or stratified folds, rows of the same patient appear in train and test, so the model can recognize the patient instead of generalizing. GroupKFold keeps each patient in a single fold."
+  - q: "Two settings have CV MSE 2958 and 2983, each with an SE of about 180. What should you conclude?"
+    choices: ["The first is clearly better", "The second is better because it is more regularized", "The SE is wrong", "They are tied within noise; prefer the simpler one (the one-standard-error rule)"]
+    answer: 3
+    why: "A difference of 25 is a small fraction of one SE. The one-SE rule picks the simplest model within one SE of the best, trading an invisible loss for stability."
+  - q: "You try 300 feature subsets and report the best CV accuracy of 71%. What does target shuffling check?"
+    choices: ["Whether the best of a search this large often reaches 71% on permuted labels", "Whether the folds were stratified", "Whether any feature has a missing value", "Whether the model needs more regularization"]
+    answer: 0
+    why: "Shuffling the labels and repeating the whole search shows how high the best-of-300 score climbs by luck alone, which is the right yardstick for the reported 71%."
+  - q: "Why must the entire search be repeated on every shuffled copy of y, not just the final model?"
+    choices: ["The selection step is where the optimism comes from, so a null that skips it is too low", "Shuffling is cheaper when the search is included", "The final model cannot be refit on shuffled labels", "Cross-validation does not work on a single model"]
+    answer: 0
+    why: "Taking the maximum over many candidates is what inflates the score; a null built from one pre-chosen model omits that step and would make an ordinary lucky winner look significant."
+  - q: "Compared with 10-fold CV, a single 50/50 validation split gives an estimate of test error that is:"
+    choices: ["Biased low and about equally variable", "Unbiased and less variable, since the half is large", "Biased upward, because it trains on half the data, and much more variable", "Equal in bias and variance when the split is stratified"]
+    answer: 2
+    why: "Fitting on half the data gives a worse model than fitting on all of it, so the error is overstated, and one random split makes the number swing from sample to sample. Averaging k folds uses more data per fit and smooths the swings."
+  - q: "Why does LOOCV not have lower variance than 10-fold CV, even though it averages n error terms?"
+    choices: ["Its n training sets differ by one row each, so the n error terms are highly correlated and averaging them removes little variance", "It uses fewer rows for fitting than 10-fold CV, so its fits are noisier", "Its error terms are always independent, which maximizes the variance", "It has the largest bias of all CV variants"]
+    answer: 0
+    why: "The n fitted models are nearly identical, so the n held-out errors move together. The average of strongly correlated numbers keeps most of the variance of a single one."
+
+  - q: "Training error is 4%, train-dev error (held-out rows from the same data source) is 5%, and dev error (rows from production) is 19%. Where should you spend effort?"
+    choices: ["On regularization, because the model overfits", "On a bigger model, because the training error is too high", "On making the training data resemble production, because the gap appears only when the data source changes", "Nowhere: the dev error is just noise from a small set"]
+    answer: 2
+    why: "Train and train-dev agree, so the model generalizes within its own data source. The jump appears only on production rows: a data mismatch. More regularization or capacity treats problems that this pattern does not show."
+  - q: "Successive halving starts 27 configurations on a small budget b with eta = 3. What does the schedule look like, and what does it cost?"
+    choices: ["27 configurations at b, then 9 at 3b, then 3 at 9b, then 1 at 27b: every round costs the same, 27b", "27 configurations at b, then 24 at 2b, then 21 at 3b: the cost grows each round", "27 configurations at b, then 9 at b, then 3 at b: the budget never changes", "27 configurations at 27b, because every candidate must see the full data once"]
+    answer: 0
+    why: "Each round keeps the best third and triples the budget, so the product of survivors and budget stays at 27b. Four rounds cost about four full-budget fits (when 27b is the full data), yet 27 configurations are explored."
+  - q: "AutoML is often described as CASH. What do the letters stand for, and what is searched?"
+    choices: ["Cross-validated accuracy and score history: only the folds are searched", "Combined algorithm selection and hyperparameter optimisation: the model family and its settings are searched together", "Cost-aware sequential halving: only the training budget is searched", "Calibration and scaling heuristics: only the preprocessing is searched"]
+    answer: 1
+    why: "CASH adds one discrete choice, which algorithm, on top of the hyperparameter search of this chapter, and each candidate is scored by cross-validation. Step 12."
+  - q: "A cost-frugal AutoML search starts every family at its cheapest configuration. Why?"
+    choices: ["Cheap models are always the most accurate", "Cross-validation cannot score expensive models", "The cheapest configuration is guaranteed to be optimal", "Costly configurations are then tried only for families that have shown they are worth it, so the budget buys more looks at the good families"]
+    answer: 3
+    why: "The cheap start gives every family a first score at little cost; later trials go where the gain per unit cost is highest. A family that looks poor after one cheap trial should still get a few more before it is dropped. Step 12."
+cards:
+  - front: "k-fold cross-validation"
+    back: "Split the rows into k folds; train on k-1, score the held-out fold; repeat k times so every row is scored once; average."
+  - front: "Rough standard error of a k-fold CV estimate"
+    back: "s / sqrt(k), with s the standard deviation of the k fold scores. Only a yardstick: fold scores are correlated, and no unbiased variance estimator exists."
+  - front: "LOOCV shortcut for least squares"
+    back: "LOOCV = mean(((y_i - yhat_i) / (1 - h_i))^2), with h_i the leverage (diagonal of the hat matrix), from a single fit."
+  - front: "Stratified k-fold"
+    back: "Folds whose class proportions match the whole data set (class counts differ by at most one between folds)."
+  - front: "Nested cross-validation"
+    back: "An outer CV loop whose every training part runs a full inner tuning CV; the outer scores estimate the error of 'tune, then refit'."
+  - front: "One-standard-error rule"
+    back: "Choose the simplest model whose CV score is within one standard error of the best score."
+  - front: "Chance that t random-search trials hit the best fraction q of the space"
+    back: "1 - (1 - q)^t; for q = 0.05 and t = 60 it is about 0.95."
+  - front: "Target shuffling"
+    back: "Permute y, rerun the whole search and record the best score; repeat. The real best score must sit far above this null (vast search effect)."
+  - front: "Bias and variance of CV estimators of test error"
+    back: "Validation split: biased upward (trains on half) and very variable. k-fold: small upward bias, lower variance. LOOCV: least bias, but its n fits are highly correlated, so its variance is not smaller than 10-fold's."
+  - front: "CASH"
+    back: "Combined algorithm selection and hyperparameter optimisation: choose the model family and its settings to minimise cross-validated error (Thornton et al. 2013)."
+  - front: "Cost-frugal AutoML search (the FLAML idea)"
+    back: "Start each family at its cheapest configuration and spend trials where the recent gain per unit cost is highest, so expensive models are tried only when they pay."

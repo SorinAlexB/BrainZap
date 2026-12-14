@@ -1,0 +1,10 @@
+# Exercises: 3.7 Law of large numbers and the central limit theorem
+
+Solutions are in [`solutions/lln_clt_solutions.py`](solutions/lln_clt_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: how big a test set?** A classifier's accuracy is about 0.9. How many independent test examples do you need so that the standard error of the measured accuracy is at most 0.01? So that a 95% CLT interval has half-width at most 0.01?
+2. **Easy: Chebyshev versus the CLT.** For the average of n fair dice, find the smallest n with P(|X̄n − 3.5| ≥ 0.1) ≤ 0.05 (a) guaranteed by Chebyshev and (b) according to the normal approximation. Check (b) by simulation. Why is (a) so much larger?
+3. **Medium: an old normal generator.** Before Box–Muller was common, programmers approximated a standard normal by U1 + ... + U12 − 6 with independent uniforms. Explain why its mean is 0 and its variance exactly 1. Measure its KS distance to N(0, 1) with 200,000 samples, and compare P(|Z| > 3) with the normal value. Where does the approximation fail, and why?
+4. **Medium: mini-batch gradients.** For a fixed dataset of n = 10,000 points (xi, yi) and the loss L(w) = mean of (w·xi − yi)², the full gradient is the mean of 2(w·xi − yi)xi. Show by simulation that the gradient on a random mini-batch of size B (drawn with replacement) is unbiased and that its variance times B is roughly constant across B = 8, 32, 128, 512.
+5. **Hard: finite mean, infinite variance.** Sample from a Pareto distribution with minimum 1 and shape α = 1.5, whose mean is α/(α − 1) = 3 but whose variance is infinite. Show that the running mean still drifts toward 3 (the LLN needs only a finite mean), but that the "95%" interval X̄ ± 1.96·s/√n covers 3 far less often than 95% even at n = 1,000.
+6. **Hard: Berry–Esseen for coin flips.** For Bernoulli(p), show that ρ = E|X − p|³ = p(1 − p)(p² + (1 − p)²). For p = 0.1 and n = 100, compute the Berry–Esseen bound and the exact value of sup_z |P(Zn ≤ z) − Φ(z)| from the binomial CDF. (The supremum is attained at a jump of the staircase: check both sides of each jump.)

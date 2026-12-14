@@ -1,0 +1,47 @@
+# Self-check for chapter 3.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A disease affects 1% of people. A test has sensitivity 90% and specificity 91%. Someone tests positive. Roughly what is P(sick | positive)?"
+    choices: ["90%", "91%", "9%", "1%"]
+    answer: 2
+    why: "Per 10,000 people: 90 true positives and 891 false positives, so 90/981 = 10/109, about 9%. 90% is P(positive | sick), the reverse conditional."
+  - q: "The same test is used in a clinic where half the patients are sick. What happens to P(sick | positive)?"
+    choices: ["It stays about 9%, the test has not changed", "It rises to exactly 90%", "It rises to about 91%", "It falls, because more people are sick"]
+    answer: 2
+    why: "Prior odds 1:1 times LR+ = 10 gives posterior odds 10:1, a probability of 10/11, about 0.91. Sensitivity and specificity are fixed; the predictive value depends on the base rate."
+  - q: "Events A and B are disjoint and each has probability 0.3. Are they independent?"
+    choices: ["Yes, disjoint events never affect each other", "No: P(A and B) = 0 but P(A)P(B) = 0.09", "Only if they are also exhaustive", "It cannot be determined"]
+    answer: 1
+    why: "Independence means P(A and B) = P(A)P(B). Disjoint events with positive probability are strongly dependent: if A happens, B cannot."
+  - q: "In Monty Hall the host knows where the car is and always opens a goat door. Why does switching win 2/3 of the time?"
+    choices: ["Your first pick is wrong with probability 2/3, and then the host is forced to leave the car closed", "Two doors remain, so it is 1/2 either way", "The host prefers to open the door next to the car", "Because 1/3 + 1/3 = 2/3 is the probability the host lies"]
+    answer: 0
+    why: "If your pick is a goat (probability 2/3) the only unopened unpicked door hides the car. The 1/2 intuition ignores that the host's choice depends on where the car is."
+  - q: "You update a prior with two positive results from two different tests and multiply the odds by each test's LR+. What assumption makes this valid?"
+    choices: ["The tests are independent", "The two tests have the same sensitivity", "The prior is 50%", "The tests are conditionally independent given the true disease status"]
+    answer: 3
+    why: "Multiplying likelihoods requires P(both + | status) = P(+1 | status) P(+2 | status). The tests are NOT unconditionally independent: both are more likely positive in sick people."
+  - q: "A classifier has 99% recall on a fraud class that is 0.1% of transactions. What can you conclude about its precision?"
+    choices: ["It is at least 99%", "It equals the recall", "Nothing without the false-positive rate; with rare classes it can be very low", "It is 0.1%"]
+    answer: 2
+    why: "Precision is P(fraud | flagged), which depends on the base rate and the false-positive rate. Even a 1% false-positive rate gives precision around 9% at a 0.1% base rate."
+  - q: "Which expression is the evidence (denominator) in Bayes' rule for hypotheses H1..Hn?"
+    choices: ["P(E | H1)", "sum over j of P(E | Hj) P(Hj)", "sum over j of P(Hj | E)", "P(H1) P(E)"]
+    answer: 1
+    why: "The law of total probability expands P(E) over the partition. The posteriors P(Hj | E) sum to 1, which is why the denominator is the normaliser."
+cards:
+  - front: "Definition of P(A | B)"
+    back: "P(A and B) / P(B), for P(B) > 0."
+  - front: "Law of total probability"
+    back: "P(E) = sum_i P(E | H_i) P(H_i) for a partition H_1..H_n."
+  - front: "Bayes' rule"
+    back: "P(H | E) = P(E | H) P(H) / P(E): posterior = likelihood x prior / evidence."
+  - front: "Odds form of Bayes' rule"
+    back: "Posterior odds = prior odds x likelihood ratio, LR = P(E | H) / P(E | not H)."
+  - front: "Sensitivity and specificity"
+    back: "Sensitivity = P(test + | sick) (recall). Specificity = P(test - | healthy)."
+  - front: "Independence of A and B"
+    back: "P(A and B) = P(A) P(B); equivalently P(A | B) = P(A) when P(B) > 0."
+  - front: "Base-rate fallacy"
+    back: "Treating P(E | H) as if it were P(H | E), ignoring the prior P(H)."
+  - front: "Monty Hall answer (knowing host, 3 doors)"
+    back: "Switching wins with probability 2/3; staying wins with 1/3."

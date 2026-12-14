@@ -1,0 +1,43 @@
+# Self-check for chapter 13.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A provider guarantees schema-constrained output. Which check do you still need?"
+    choices: ["A JSON syntax check", "A comparison of values with labelled answers", "None, the output is guaranteed correct", "A check that the output is not empty"]
+    answer: 1
+    why: "Constrained decoding guarantees the format, not the truth. The chapter's wrong-but-valid date passes any schema; only labelled examples catch it. (Keeping your own validator is also wise, since providers support only a subset of JSON Schema.)"
+  - q: "Your validator uses `isinstance(value, int)` for integer fields. Which document does it wrongly accept?"
+    choices: ["{\"n\": 3}", "{\"n\": \"3\"}", "{\"n\": true}", "{\"n\": 3.5}"]
+    answer: 2
+    why: "In Python bool is a subclass of int, so isinstance(True, int) is True. JSON Schema says true is a boolean, not an integer. ('3' is rejected and 3.5 is not an int.)"
+  - q: "The repair loop fixes a syntax error and the next reply then fails on a type error. What does this show?"
+    choices: ["The model got worse", "The validator is buggy", "Errors come in layers", "You should drop the type check"]
+    answer: 2
+    why: "You cannot validate types in text that does not parse, so later checks only run once earlier ones pass. Each fix can reveal the next problem, so allow more than one repair; a cap of two or three attempts is common."
+  - q: "Why does `re.search(r'\\{.*\\}', reply)` fail as a JSON extractor?"
+    choices: ["Regular expressions cannot match braces", "It is too slow on long replies", "It only works on arrays", "It does not track strings or object boundaries"]
+    answer: 3
+    why: "Greedy .* spans from the first { to the last }, across separate objects, and it does not know a brace inside quotes is not structure. A bracket scanner that tracks strings gets both right."
+  - q: "In constrained decoding, what happens to the score of a token that would make the output impossible to complete validly?"
+    choices: ["It is halved", "It is masked to minus infinity", "It is kept and the output is fixed afterwards", "It is removed from the tokenizer"]
+    answer: 1
+    why: "Masking invalid tokens at every step, before choosing, makes invalid output impossible while the model still chooses among the valid continuations."
+  - q: "One email says the meeting is 'next Friday' and the model never produces a YYYY-MM-DD date. What should the pipeline do after the attempt cap?"
+    choices: ["Retry until a date appears", "Store 'next Friday' anyway", "Return a clean failure and count it", "Drop the date field from the schema"]
+    answer: 2
+    why: "Some inputs cannot be fixed with feedback because information is missing. Fail cleanly, measure how often it happens, and fix the cause, for example by supplying the missing context (today's date) in the prompt."
+  - q: "You want the model to reason before giving a structured answer. Where should the reasoning field go in the schema?"
+    choices: ["After the answer fields", "In a separate request", "It does not matter", "Before the answer fields"]
+    answer: 3
+    why: "Models generate left to right. A reasoning field placed first is written before the answer is committed; placed last it can only rationalise an answer already given."
+cards:
+  - front: "JSON Schema"
+    back: "A JSON vocabulary of keywords (type, properties, required, enum, items, pattern, minimum, ...) describing which JSON documents are valid. Current draft: 2020-12."
+  - front: "Repair loop for structured output"
+    back: "Call the model, extract and validate; on failure append the reply and a user turn listing the exact errors, retry up to a cap, then fail cleanly."
+  - front: "Constrained decoding"
+    back: "At each step, mask (score -inf) every token that would leave the set of valid prefixes defined by a regex, grammar or schema, then choose among the rest."
+  - front: "JSON mode vs schema-constrained output"
+    back: "JSON mode guarantees parseable JSON only. Schema-constrained output guarantees validity against a schema (for the supported keywords). Neither guarantees correct values."
+  - front: "Integer vs boolean in JSON Schema"
+    back: "true/false are booleans, never integers; 1.0 counts as an integer. Python's isinstance(True, int) is True, so check bool first."
+  - front: "Two metrics for structured extraction"
+    back: "Validity rate (can code use it?) and accuracy against labels (is it right?). Also report calls per item for cost."

@@ -1,0 +1,110 @@
+# Self-check for chapter 5.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You standardize every column of the full dataset, then split into train and test. What is the problem?"
+    choices: ["None: standardization has no parameters to learn", "Standardization must come after the model is trained", "The test set will end up with mean exactly 0", "Test rows influenced the mean and SD used for training"]
+    answer: 3
+    why: "Every learned statistic must come from training rows only. Fit the scaler on the training split (or inside a pipeline) and apply it unchanged to the rest."
+  - q: "A category has 2 training rows with targets 1 and 3; the overall mean is 10. With m = 2, what is its target encoding?"
+    choices: ["2", "6", "10", "4"]
+    answer: 1
+    why: "(n_c * mean_c + m * overall) / (n_c + m) = (2 * 2 + 2 * 10) / 4 = 24 / 4 = 6."
+  - q: "Naive target encoding of a 400-level ID with no real signal gives train R2 of 0.27 and test R2 of -0.23. What fixes it?"
+    choices: ["More trees in the model", "Cross-fitting: encode each fold with the other folds' statistics", "Standardizing the encoded column", "One-hot encoding the encoded column"]
+    answer: 1
+    why: "Rare levels encode their own targets, which the model memorizes. Cross-fitting ensures no row's encoding uses its own target."
+  - q: "Why encode month as (sin(2 pi m / 12), cos(2 pi m / 12)) instead of the number 1 to 12?"
+    choices: ["It uses fewer columns than a one-hot encoding", "Trigonometric features are always better than numbers", "December and January become neighbours on the circle", "It removes the need to scale the other features"]
+    answer: 2
+    why: "As a number, 12 and 1 are maximally far apart. On the unit circle consecutive months are equally spaced, and a*cos(theta - theta0) is a linear combination of cos and sin."
+  - q: "You hash a category with `hash(value) % 1024` in Python. Production predictions are garbage although offline results were fine. Why?"
+    choices: ["Python's string hash is randomized per process, so training and serving columns differ", "1024 buckets is too few for any category set", "Hashing cannot be used for categorical features", "The modulo operation loses too much information"]
+    answer: 0
+    why: "String hashing is salted per process unless PYTHONHASHSEED is fixed. Use a stable hash such as MurmurHash3 (what FeatureHasher uses) or hashlib."
+  - q: "Which model's predictions are unchanged if you standardize a feature?"
+    choices: ["A decision tree", "Ridge regression", "k-nearest neighbors", "Lasso"]
+    answer: 0
+    why: "Tree splits depend only on the order of a feature's values. Ridge and lasso penalties and k-NN distances all depend on the feature's scale."
+  - q: "y = a XOR b for two binary features. A linear model on one-hot a and b gets about 50% accuracy. What helps?"
+    choices: ["Standardizing a and b", "Target encoding a and b separately", "Collecting much more data", "A feature cross: one-hot of the pair (a, b)"]
+    answer: 3
+    why: "XOR is not linearly separable in a and b. The cross creates one column per (a, b) pair, which makes it trivially separable."
+  - q: "You refit a regression with a different baseline level for a factor. What changes?"
+    choices: ["The fitted values and the R-squared", "Nothing at all", "The coefficients and their p-values, but not the fitted values", "Only the intercept"]
+    answer: 2
+    why: "The columns span the same space whatever the baseline, so predictions and R-squared are identical. Each coefficient now measures the difference from the new baseline, so the coefficients, their standard errors and p-values all change."
+  - q: "With sum (deviation) coding, what does the intercept estimate when the group sizes are unequal?"
+    choices: ["The mean of the baseline level", "The unweighted average of the level means", "The overall mean of all rows", "Zero, by construction"]
+    answer: 1
+    why: "Each coefficient is a deviation of a level mean from the average of the level means, and the deviations sum to zero, so the intercept is that unweighted average. It equals the overall row mean only for balanced groups."
+  - q: "A postcode column has 500 levels and about 4 rows each. Which approach respects cross-validation?"
+    choices: ["Group postcodes by median residual using all the data, then cross-validate the grouped model", "Group postcodes by median residual using only each training fold, then apply the map to the test fold", "One-hot encode all 500 levels, since more columns never hurt a linear model", "Drop postcodes that appear fewer than 5 times and keep the rest"]
+    answer: 1
+    why: "The grouping uses the outcome, so computing it on all rows lets test-fold information leak into the features and flatters the score. Doing it per training fold keeps the test fold unseen."
+  - q: "Your custom transformer's `__init__` stores `self.n_clusters = n_clusters`, and `fit` creates `self.kmeans_`. Why is the trailing underscore on `kmeans_` part of the contract?"
+    choices: ["Python requires it for attributes set outside `__init__`", "It makes the attribute private so `get_params` hides it", "It marks a value learned from data that exists only after `fit`, so `clone` and `check_is_fitted` can tell it from a parameter", "It tells `GridSearchCV` to include the attribute in the search"]
+    answer: 2
+    why: "Parameters (set in `__init__`, read by `get_params`) are what you choose; trailing-underscore attributes are what `fit` learned. `clone` copies only the parameters, so a clone starts unfitted, and `check_is_fitted` looks for the learned attributes."
+  - q: "You fit a regressor on log(rent) and report exp(prediction). On a skewed target, how does the average of these back-transformed predictions compare with the average actual rent?"
+    choices: ["Typically below it, because exp(mean of log y) is a geometric mean, closer to the median than the mean", "Equal, because exp is the exact inverse of log", "Above it, because exp magnifies every error", "Unrelated, because the log fit changes the model's bias at random"]
+    answer: 0
+    why: "The model estimates the mean of log y. Because exp is convex, exp(E[log y]) <= E[y] (Jensen), so the back-transformed average falls short unless you apply a smearing correction. Exact inversion holds for each number, not for averages."
+  - q: "You hash 350 values into 100,000 buckets. About how likely is it that at least two of them share a bucket?"
+    choices: ["Under 0.1%, because there are far more buckets than values", "About 46%, by the birthday problem", "Exactly 0.35%, one in every 1,000 buckets", "100%, because every hash function collides"]
+    answer: 1
+    why: "The chance that no pair collides is the product of (1 - i/B) over i below n. For n = 350 and B = 100,000 that is about 0.54, so some collision is nearly a coin flip. What matters is who collides, not whether anyone does."
+  - q: "A numeric column is lognormal, and 1% of its rows are recorded 1,000 times too large. Which pipeline step copes best?"
+    choices: ["Standardizing the raw column, because the SD adapts to the spread", "Min-max scaling, because it bounds the result in [0, 1]", "A rank-based quantile transform, or clipping at training quantiles and then a log", "Dropping the scaler, because a linear model does not care about scale"]
+    answer: 2
+    why: "A few extreme rows set the SD and the range, so plain standardizing or min-max squeezes every ordinary value into a sliver. Ranks ignore distances, and clipping removes the extremes before the log straightens the rest."
+  - q: "A target is the sum of effects of which tags are on a row, and rows hold 0 to 6 tags. Which feature from the list column carries the signal?"
+    choices: ["The number of tags on the row", "A multi-hot vector over the training vocabulary", "The longest tag's character count", "The first tag in the list, as a number"]
+    answer: 1
+    why: "The effect depends on which tags are present, so the model needs one column per tag. A count discards the identities, and the positive and negative effects cancel in it."
+  - q: "Two features have scales of 1 and 1,000. Why does plain gradient descent on least squares converge slowly, and what does standardizing change?"
+    choices: ["The step is limited by the steep direction, so the flat one crawls; scaling fixes the ratio", "Large numbers overflow in floating point, and standardizing makes them fit again", "Gradient descent ignores large-scale features, and standardizing restores their weight", "The loss has many local minima, and standardizing removes all but one of them"]
+    answer: 0
+    why: "The largest stable step is set by the largest eigenvalue of X'X/n, while progress along the smallest eigen-direction is set by the smallest. A huge ratio (condition number) means slow progress; standardizing brings it close to 1."
+  - q: "A column holds zeros and some negative values, and is strongly right-skewed. Which transform can straighten it?"
+    choices: ["Box-Cox, which needs strictly positive values", "The plain logarithm of every value", "Yeo-Johnson, which accepts zero and negative values", "Min-max scaling, which removes skew"]
+    answer: 2
+    why: "Box-Cox and the log are defined only for positive values. Yeo-Johnson extends the power-transform idea to all real values; min-max scaling is linear and leaves the skew unchanged."
+  - q: "You rank 2,000 columns by correlation with the target on all 100 rows, keep the best 10, then cross-validate a model on those 10. The score is 0.81 although the labels are random. What went wrong?"
+    choices: ["The model is too complex", "The held-out rows helped choose the columns", "Cross-validation needs more folds", "The columns were not standardized"]
+    answer: 1
+    why: "The ranking uses labels, so it is part of the model and must be learned inside each training fold. Ranking on all rows lets the test rows vote, and with 2,000 candidates some noise columns always look related to the target."
+  - q: "Accuracy is flat from 8 to 40 kept features, but prediction churn after a retrain doubles. Which choice does the chapter support?"
+    choices: ["Keep all 40 since accuracy is not worse", "Keep about 8: the extra columns cost compute, monitoring and decision stability for no gain", "Keep 1 feature to minimise churn", "Choose the number by test accuracy on the final test set"]
+    answer: 1
+    why: "Each feature is a running cost (computed at every prediction, monitored, maintained, possibly a privacy question) and here also moves more decisions when the model is retrained. Pick the knee, the smallest set within a small tolerance of the best."
+
+cards:
+  - front: "The fit/transform contract"
+    back: "fit learns parameters from training rows only; transform applies them unchanged to any rows. Breaking it leaks test information."
+  - front: "m-estimate target encoding"
+    back: "enc(c) = (n_c * mean_c + m * global_mean) / (n_c + m): shrinks rare categories toward the global mean."
+  - front: "Cross-fitting a target encoder"
+    back: "Split training rows into K folds and encode each fold with statistics from the other K - 1 folds, so no row sees its own target."
+  - front: "Hashing trick"
+    back: "Map a category to column |h(v)| mod B with a stable hash (optionally signed). Fixed width, no vocabulary, but collisions."
+  - front: "Probability a level collides under hashing"
+    back: "1 - (1 - 1/B)^(k - 1) for k levels in B buckets with a uniform hash."
+  - front: "Cyclical encoding"
+    back: "t -> (sin(2 pi t / P), cos(2 pi t / P)): places periodic values on the unit circle so the ends of the cycle are neighbors."
+  - front: "Dummy variable trap"
+    back: "k one-hot columns sum to 1, duplicating the intercept of an unregularized linear model; drop one column or regularize."
+  - front: "Treatment (reference) coding"
+    back: "Indicator per non-baseline level; intercept = baseline mean, coefficients = level mean minus baseline mean. Changing the baseline changes coefficients, not predictions."
+  - front: "Sum (deviation) coding"
+    back: "Columns +1 for the level, -1 for the last level; coefficients are deviations from the average of the level means (the intercept)."
+  - front: "Consolidating a factor with many levels"
+    back: "Fit without the factor, take the median residual per level, cut the levels into about 5 quantile groups by it, refit with the group as the factor (inside each training fold)."
+  - front: "Birthday problem for hashing"
+    back: "P(some collision among n values in B buckets) = 1 - prod_{i<n}(1 - i/B). 350 values in 100,000 buckets: about 0.46."
+  - front: "Winsorizing"
+    back: "Clip a feature to training-set quantiles (for example 1% and 99%) so a few extreme rows cannot set the scale."
+  - front: "Box-Cox and Yeo-Johnson"
+    back: "Power transforms with a learned exponent lambda that makes a skewed feature close to bell-shaped; Yeo-Johnson also accepts zero and negative values."
+  - front: "Filter vs model-based feature selection"
+    back: "A filter scores each column alone against the target (correlation, mutual information); a model-based method keeps the columns a fitted model uses (forest importances, lasso). Both learn from labels, so do them inside each training fold."
+  - front: "Cost of a feature"
+    back: "Compute at every prediction, monitoring for drift, maintenance when the source changes, and possibly a privacy question. Keep a feature only if what it adds is worth that."

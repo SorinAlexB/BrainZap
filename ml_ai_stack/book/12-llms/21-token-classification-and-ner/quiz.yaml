@@ -1,0 +1,39 @@
+# Self-check for chapter 12.21. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model labels every token O on a corpus where about half of the tokens are O. What do you expect?"
+    choices: ["Entity F1 of 0.5, because half the tags are right", "Entity F1 of 0, and token accuracy near 0.5", "Entity F1 near 0.5 and token accuracy near 0", "Both metrics near 0.25"]
+    answer: 1
+    why: "No entity span is predicted, so exact-match precision, recall and F1 are all 0, while the O tokens still count as correct tags in token accuracy."
+  - q: "A word is split into three pieces and tagged B-ORG. Which labelling is the common alignment when every piece is labelled?"
+    choices: ["B-ORG, B-ORG, B-ORG", "B-ORG, I-ORG, I-ORG", "B-ORG, O, O", "I-ORG, I-ORG, I-ORG"]
+    answer: 1
+    why: "The first piece keeps the word's tag and the pieces that continue the word get the matching I- tag. Three B- tags would claim three separate entities, O would split the word off the entity, and a sequence starting with I- is invalid."
+  - q: "What does the label -100 do in a PyTorch token-classification loss?"
+    choices: ["It marks the tag O", "It is replaced by the most common tag", "The position is skipped by the cross-entropy", "It marks an entity that the model should predict as a new type"]
+    answer: 2
+    why: "With ignore_index=-100 the loss and its gradient skip those positions. We use it for [CLS], [SEP], padding and, optionally, later subword pieces."
+  - q: "Which sequence is invalid under the IOB2 scheme?"
+    choices: ["B-LOC I-LOC O", "O B-PER B-PER", "B-ORG I-ORG I-ORG", "B-PER I-LOC O"]
+    answer: 3
+    why: "An I- tag must follow a B- or I- tag of the same type. I-LOC after B-PER breaks that rule. Two B-PER tags in a row are valid and mean two adjacent entities."
+  - q: "A predicted entity has the right type and one word too few. How does exact-match entity F1 score it?"
+    choices: ["As a half-correct entity", "As correct, because most words match", "As both a false positive and a false negative", "As a false negative only"]
+    answer: 2
+    why: "The predicted span does not equal any gold span, so it adds to the predicted count without a true positive, and the gold entity stays unmatched."
+  - q: "Constrained Viterbi decoding is applied on top of the same per-token probabilities. What does it guarantee?"
+    choices: ["A higher F1 on every dataset", "The output contains no tag transition that the IOB2 grammar forbids", "That every entity is found", "That the probabilities are calibrated"]
+    answer: 1
+    why: "Viterbi picks the highest-scoring sequence among those the transition mask allows, so invalid sequences cannot be returned. Better F1 is common but not guaranteed, and it does not change what the model detects."
+cards:
+  - front: "BIO (IOB2) tagging"
+    back: "B-TYPE starts an entity, I-TYPE continues it, O is outside; an I- tag may follow only B- or I- of the same type."
+  - front: "Subword label alignment"
+    back: "First piece gets the word's tag, later pieces get I-TYPE (or -100), and [CLS], [SEP] and padding get -100."
+  - front: "Entity-level F1"
+    back: "A predicted entity counts only if its start, end and type all match a gold entity; precision = TP/predicted, recall = TP/gold."
+  - front: "Why token accuracy misleads in NER"
+    back: "Most tokens are O, so predicting O everywhere gives high accuracy and an entity F1 of zero."
+  - front: "Constrained Viterbi for tagging"
+    back: "Dynamic programming over tag sequences with a transition mask that forbids O -> I-X, B-X -> I-Y and a sequence starting with I-."
+  - front: "ignore_index=-100"
+    back: "Positions with this label are skipped by the cross-entropy loss."

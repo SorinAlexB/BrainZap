@@ -1,0 +1,68 @@
+# Self-check for chapter 9.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can a linear autoencoder with a k-dimensional code not reconstruct better than PCA with k components?"
+    choices: ["PCA uses more training data", "PCA is the best rank-k linear reconstruction", "Linear autoencoders cannot use gradient descent", "PCA also uses nonlinear features"]
+    answer: 1
+    why: "Both produce a map x -> W2 W1 x of rank at most k. PCA's projection minimizes squared error over all such maps (Eckart-Young), so the linear autoencoder can at best tie it."
+  - q: "What does the identity log p(x) = ELBO(q) + KL(q(z) || p(z | x)) imply?"
+    choices: ["The ELBO is at most log p(x), with equality when q is the posterior", "The ELBO is always above log p(x)", "The ELBO equals log p(x) for every q", "The KL term is negative when q is poor"]
+    answer: 0
+    why: "KL is nonnegative, so ELBO = log p(x) - KL <= log p(x). The gap is zero only when q is the true posterior."
+  - q: "For q = N(mu, sigma^2) and p = N(0, 1) in one dimension, which is the KL divergence?"
+    choices: ["(mu^2 + sigma^2) / 2", "0.5 * (mu^2 - sigma^2 + 1 + log sigma^2)", "0.5 * (mu^2 + sigma^2 - 1 - log sigma^2)", "mu^2 + log sigma"]
+    answer: 2
+    why: "The closed form 0.5 * (mu^2 + sigma^2 - 1 - log sigma^2) is zero at mu = 0, sigma = 1, as a KL between identical distributions must be. (mu^2 + sigma^2) / 2 is 0.5 there."
+  - q: "What does the reparameterization trick change about training a VAE?"
+    choices: ["It writes z = mu + sigma * eps, so gradients reach mu and sigma", "It makes the decoder deterministic", "It removes the need for the KL term", "It makes the encoder output a single point"]
+    answer: 0
+    why: "The randomness is moved into eps ~ N(0, I), which does not depend on the parameters, so z is a differentiable function of mu and sigma. The distribution of z is unchanged, the decoder and the KL term are untouched."
+  - q: "Compared with the score-function (REINFORCE) estimator, the reparameterized gradient estimator for a Gaussian is"
+    choices: ["biased but lower variance", "unbiased with the same variance", "only usable for discrete z", "unbiased and usually lower variance"]
+    answer: 3
+    why: "Both are unbiased. Differentiating through the sample uses the slope of f and typically has far less noise, but it needs f to be differentiable and z to be reparameterizable; the score-function rule works for any f and for discrete z, at the price of high variance."
+  - q: "A VAE is trained with a very large decoder standard deviation sigma. What is the likely outcome?"
+    choices: ["Perfect reconstructions", "The KL term becomes negative", "Posterior collapse: KL near zero, one average image", "Faster convergence with the same optimum"]
+    answer: 2
+    why: "A large sigma makes squared error cheap relative to the KL, so the optimum switches latent dimensions off: the encoder returns the prior (KL goes to zero) and the decoder can only produce roughly the same average image for every x. KL is never negative."
+  - q: "You sample z from N(0, I) and decode with a plain autoencoder (no KL term) and get noise-like images. What is the most likely reason?"
+    choices: ["The decoder is too small", "Real-image codes do not fill the prior's region", "The learning rate was too high", "Autoencoders cannot reconstruct images"]
+    answer: 1
+    why: "The autoencoder only constrains codes of training images, so a random z falls where the decoder was never trained. The VAE's KL term pulls every encoding toward N(0, I), which makes prior samples meaningful."
+  - q: "Inside a VAE training loop you draw z with torch.normal(mu, std) (a non-reparameterized draw). What happens?"
+    choices: ["An error is raised", "Training is unchanged", "The decoder stops training", "The encoder gets no reconstruction gradient"]
+    answer: 3
+    why: "The sample is a constant as far as autograd is concerned, so no gradient reaches mu and std through the reconstruction term. No error is raised, which is why it is a silent bug."
+  - q: "In a tied-weight autoencoder the decoder uses the transpose of the encoder matrix. What does this change?"
+    choices: ["The latent size must double", "The decoder bias is dropped", "The weight matrix gets gradient only from the encoder", "The parameter count about halves, and the matrix is trained by both uses"]
+    answer: 3
+    why: "One matrix serves both directions, so its gradient is the sum of the encoder and decoder contributions and the weight count falls by roughly half. Each side keeps its own bias, and the latent size is free."
+  - q: "You score anomalies by the reconstruction error of a model fitted only on normal data. Which statement is correct?"
+    choices: ["A rank-k PCA gives the squared distance to the principal subspace, a strong baseline to beat", "The error is meaningful only for a variational model", "A larger code always improves detection", "Anomalies must be present in training"]
+    answer: 0
+    why: "PCA's score is the squared length of the part of x outside the subspace. A flexible network can reconstruct anomalies too, so a larger code can hurt, and the fit needs normal data only. On the digits task PCA matched or beat the autoencoder."
+  - q: "Why does the Gumbel-max trick sample correctly from a categorical distribution?"
+    choices: ["It sharpens the probabilities with a temperature", "The argmax of logits plus independent Gumbel noise is distributed as softmax(logits)", "It removes the need for logits", "It averages many one-hot draws"]
+    answer: 1
+    why: "Adding independent Gumbel noise to each logit and taking the argmax picks index i with probability exp(l_i) / sum exp(l_j), which a chi-square test on many draws confirms. The temperature belongs to the softmax relaxation, not to the exact trick."
+  - q: "A VQ-VAE codebook of 64 entries has only 53 in use after training. Which fix does the chapter measure to help?"
+    choices: ["Lower the learning rate", "Remove the commitment loss", "Re-initialize unused codes to encoder outputs", "Shrink the latent dimension"]
+    answer: 2
+    why: "Dead codes receive no gradient because no input is nearest to them, so they stay dead. Moving them onto live encoder outputs brought all 64 into use and lowered the error. Dropping the commitment loss would let encoder outputs drift."
+
+cards:
+  - front: "ELBO identity"
+    back: "log p(x) = E_q[log p(x, z) - log q(z)] + KL(q(z) || p(z | x)). The first term is the ELBO; since KL >= 0, ELBO <= log p(x)."
+  - front: "ELBO in the form used to train a VAE"
+    back: "E_{z~q(z|x)}[log p(x | z)] - KL(q(z | x) || p(z)): reconstruction term minus a regularizer toward the prior."
+  - front: "KL(N(mu, sigma^2) || N(0, 1)), one dimension"
+    back: "0.5 * (mu^2 + sigma^2 - 1 - log sigma^2). Zero only at mu = 0, sigma = 1. For a diagonal Gaussian, sum over dimensions."
+  - front: "Reparameterization trick"
+    back: "Write z = mu + sigma * eps with eps ~ N(0, I). z has the right distribution and is differentiable in mu and sigma, so backpropagation works through the sampling step."
+  - front: "Why the encoder outputs log sigma^2 and not sigma"
+    back: "Any real number is a valid log-variance, so exp() keeps the variance positive with no constraint; the KL also contains log sigma^2."
+  - front: "Gaussian decoder with fixed sigma: reconstruction loss"
+    back: "-log p(x | z) = |x - x_hat|^2 / (2 sigma^2) + (D/2) log(2 pi sigma^2). Squared error scaled by 1/(2 sigma^2), plus a constant."
+  - front: "Posterior collapse"
+    back: "The encoder outputs the prior for (nearly) every input, the KL goes to zero, and the decoder ignores the code. It happens when the KL weight is large relative to the reconstruction term."
+  - front: "Linear autoencoder versus PCA"
+    back: "A linear autoencoder learns the same subspace as PCA (Baldi and Hornik 1989); PCA's rank-k projection is the best linear reconstruction."

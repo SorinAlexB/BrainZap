@@ -1,0 +1,75 @@
+# Self-check for chapter 12.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model has 7 billion parameters and is trained on 2 trillion tokens. About how many training FLOPs is that, using C = 6ND?"
+    choices: ["8.4 x 10^22", "1.4 x 10^22", "2.8 x 10^21", "8.4 x 10^24"]
+    answer: 0
+    why: "6 x 7e9 x 2e12 = 8.4e22. The factor 6 is 2 (forward) + 4 (backward) FLOPs per parameter per token."
+  - q: "Why is the backward pass counted as about twice the forward pass in C = 6ND?"
+    choices: ["It runs twice as many layers as the forward pass", "Gradients are stored in double precision", "The optimizer step is the expensive part", "Each matrix needs two products, each as costly as the forward one"]
+    answer: 3
+    why: "For each weight matrix the backward pass needs one product for the gradient with respect to the input and one for the gradient with respect to the weights. Forward is one matrix product per layer (2N FLOPs per token), backward is two (4N). The optimizer update is cheap, element-wise work that C = 6ND ignores."
+  - q: "In our FLOP count of a tiny model, 6N x tokens is well below the measured total. What is the main reason?"
+    choices: ["PyTorch counts some operations twice", "Attention scores and the output layer, which matter when d is small", "The embedding lookup is an expensive matrix product", "Biases cost as many FLOPs as the weights"]
+    answer: 1
+    why: "The weight matrices give exactly 6 x (matrix-multiply weights) x tokens. The extra cost is attention (grows like T x d per layer) and the output layer V x d, which the 'N = non-embedding parameters' count leaves out. Both matter at d = 16 and little for a model like GPT-3."
+  - q: "A power law L = a x^(-alpha) is plotted on log-log axes. What do you see, and what does alpha mean?"
+    choices: ["A parabola; alpha is its curvature", "A straight line; alpha is its intercept", "A straight line; alpha is minus its slope", "An exponential curve; alpha is the rate"]
+    answer: 2
+    why: "log L = log a - alpha log x. The slope is -alpha and the intercept is log a."
+  - q: "You fit a power law to losses of five small models and extrapolate two orders of magnitude beyond the largest. What is the biggest risk?"
+    choices: ["The floor and curvature are not identified, so the prediction can be far off", "The fitted line has the wrong sign for the slope", "Loss does not depend on model size at all", "Log-log fits cannot be computed with so few points"]
+    answer: 0
+    why: "The prediction can be far off even if the fit inside the data looks good. In the chapter, floors from 0 to 1.5 fit the four points almost equally well but disagree by more than half a nat at a billion parameters."
+  - q: "Kaplan et al. (2020) and Hoffmann et al. (2022) disagree about the compute-optimal split. What do they say?"
+    choices: ["Kaplan: tokens should grow faster than parameters. Hoffmann: the model grows faster", "Kaplan: grow the model much faster than the data. Hoffmann: grow both about equally", "Both: spend extra compute on data only", "Both: spend extra compute on model size only"]
+    answer: 1
+    why: "Kaplan's N_opt grows like C^0.73. Following it led to very large, under-trained models such as Gopher (280B parameters, 300B tokens). Chinchilla (70B parameters, 1.4T tokens) used the same budget with the Hoffmann split."
+  - q: "Setting D = C/(6N) in L = E + A/N^a + B/D^b and minimising over N gives N_opt that scales as which power of C?"
+    choices: ["a/(a+b)", "1/2 always", "a + b", "b/(a+b)"]
+    answer: 3
+    why: "dL/dN = 0 gives N^(a+b) proportional to C^b, so N_opt ~ C^(b/(a+b)) and D_opt ~ C^(a/(a+b)). The exponents sum to 1 and are equal only when a = b."
+  - q: "Why is 'about 20 tokens per parameter' not always the right target for a model you will deploy widely?"
+    choices: ["More tokens per parameter always make a model worse", "Beyond 20 tokens per parameter the loss starts to rise", "It minimises training cost; serving cost favours a smaller model", "Training tokens are free, so more is always better"]
+    answer: 2
+    why: "The Chinchilla analysis counts only training FLOPs. A smaller model trained on more tokens costs more to train but less to serve, because inference cost scales with N for every request, so a deployed model is often trained far beyond the training-optimal ratio."
+  - q: "What goes wrong if you compare training runs of different lengths, each stopped partway through the same long cosine schedule?"
+    choices: ["Nothing, since the loss is the same at equal steps", "The short runs end at a high learning rate and look worse", "The long runs diverge once the learning rate is low", "The long runs look worse because they decay the learning rate too early"]
+    answer: 1
+    why: "Short runs stopped mid-schedule end with the learning rate still high and look worse than an annealed short run would, so the comparison measures the schedule. Hoffmann et al. stress that the schedule length must match the number of training steps of each run."
+  - q: "Two documents are packed into one training row separated by an end-of-text token. What goes wrong with a plain causal mask and continuing positions?"
+    choices: ["The second document trains on its own tokens twice", "The loss at the end-of-text token becomes undefined", "The second document attends to the first and sees a false position offset", "The first document can attend to tokens of the second"]
+    answer: 2
+    why: "A causal mask only hides the future, so the second document still sees the first, and its first token sits at a position greater than 0 even though a real prompt starts at 0. The first document cannot see the second under any causal mask, and the loss stays defined."
+  - q: "You tuned the learning rate on a width-32 network, then widen to 256 under standard parametrisation with Adam. What typically happens?"
+    choices: ["The best rate stays the same, because width does not change the loss surface", "The best rate drifts lower, so the old value can become unstable", "The best rate grows with width, because bigger nets need bigger steps", "Learning rate stops mattering once the net is wide enough"]
+    answer: 1
+    why: "Under SP each hidden unit sums more inputs as width grows, so a fixed rate produces larger activation changes. muP rescales the hidden-layer rate and the output so the best rate stays put, which is what lets labs tune small and train large."
+  - q: "Public text is estimated at 3e14 tokens. About how many parameters can a compute-optimal model (20 tokens per parameter) have if each token is seen once?"
+    choices: ["About 1.5e13", "About 6e15", "About 3e14", "About 1.5e11"]
+    answer: 0
+    why: "N = D / 20 = 3e14 / 20 = 1.5e13. The estimate itself is uncertain by an order of magnitude, and repeating data or training past 20 tokens per parameter changes the figure."
+cards:
+  - front: "Training compute rule"
+    back: "C ~ 6 N D FLOPs: 2N per token forward plus 4N backward, N weights in matrix multiplies, D training tokens."
+  - front: "What 6ND ignores"
+    back: "Attention scores (cost grows like n_layers x T x d per token), the embedding lookup, and element-wise operations; they matter when d is small relative to T."
+  - front: "Power law on log-log axes"
+    back: "L = a x^(-alpha) is a straight line with slope -alpha. Constant local slope is the test."
+  - front: "Chinchilla loss formula"
+    back: "L(N, D) = E + A/N^alpha + B/D^beta, with E the irreducible loss. Published fit: E=1.69, A=406.4, B=410.7, alpha=0.34, beta=0.28."
+  - front: "Compute-optimal allocation"
+    back: "Minimise L(N, D) with 6ND = C: N_opt^(alpha+beta) = (alpha A / (beta B)) (C/6)^beta, so N_opt ~ C^(beta/(alpha+beta)) and D_opt ~ C^(alpha/(alpha+beta))."
+  - front: "Kaplan vs Hoffmann"
+    back: "Kaplan et al. 2020: N_opt ~ C^0.73, grow the model faster. Hoffmann et al. 2022: parameters and tokens grow about equally, roughly 20 tokens per parameter."
+  - front: "Chinchilla vs Gopher"
+    back: "Same compute budget: Chinchilla 70B parameters on 1.4T tokens beat Gopher, 280B parameters on 300B tokens."
+  - front: "Standard pretraining recipe"
+    back: "Deduped, filtered, packed data; AdamW with weight decay on matrices only; linear warmup then cosine decay to 10% sized to the run; gradient-norm clipping at 1.0."
+  - front: "Packing"
+    back: "Concatenate documents with an end-of-text token and cut into fixed blocks, so no padding is computed."
+  - front: "Packing without cross-contamination"
+    back: "Use a block-diagonal causal mask (same document AND j <= i) and position ids that restart at 0 after each end-of-text token."
+  - front: "Hyperparameter transfer (muP)"
+    back: "A parametrisation (Yang et al. 2022) where the best learning rate does not change with width, so tune a small model and reuse it. For Adam: hidden-layer rate / (width/base), readout zero-init, output times base/width."
+  - front: "Inverse scaling"
+    back: "Tasks where accuracy falls as models grow (McKenzie et al. 2023), mostly tasks that reward memorised text or tasks with a strong prior the prompt asks to override."

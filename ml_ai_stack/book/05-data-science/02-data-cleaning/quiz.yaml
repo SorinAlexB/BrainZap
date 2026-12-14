@@ -1,0 +1,49 @@
+# Self-check for chapter 5.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "High earners leave the income field blank more often than others. Which mechanism is this?"
+    choices: ["MCAR", "MNAR", "MAR", "Not missing data at all"]
+    answer: 1
+    why: "The probability of being missing depends on the missing value itself, which is MNAR. It would be MAR only if an observed column fully explained the missingness."
+  - q: "20% of a column is missing (MCAR) and you fill the gaps with the observed mean. What happens to the column's variance?"
+    choices: ["It stays the same as before", "It grows by about 20%", "It drops to zero for that column", "It shrinks to about 80% of the original"]
+    answer: 3
+    why: "The filled values add no squared deviation but count in the denominator, so variance is about (1 - m) times the observed variance, here 0.8."
+  - q: "You compute the median of a column on the full dataset, impute with it, then split into train and test. What is wrong?"
+    choices: ["Nothing: the median is robust, so leakage is impossible", "The median cannot be used for imputation at all", "Test rows shaped a statistic used on training rows: leakage", "You should have used the mode for numeric columns"]
+    answer: 2
+    why: "Every cleaning statistic must be fit on training rows only and then applied to the rest. Robustness to outliers does not prevent leakage."
+  - q: "Tukey's fences flag 6 high incomes in a right-skewed income column. What should you do first?"
+    choices: ["Check whether they break a domain rule, and plot the distribution", "Delete them at once, since they are outliers", "Replace them with the median of the column", "Lower k from 1.5 to 1.0 to flag them all"]
+    answer: 0
+    why: "Outlier rules find unusual values, not wrong ones. Tukey's fences assume rough symmetry; for skewed data many flagged values are real and stop being extreme on the log scale."
+  - q: "pd.to_numeric(s, errors='coerce') returns 40 NaN where the raw column had 5 blanks. What is the most likely cause?"
+    choices: ["A bug in the pandas parser", "35 values use a format the parser cannot read, e.g. '45 EUR'", "The column was MNAR from the start", "Coercion always drops 10% of the values"]
+    answer: 1
+    why: "Coercion silently turns unparseable strings into NaN. Count missing values before and after every parse to catch formats you did not handle."
+  - q: "Why does the modified z-score use the median and MAD instead of the mean and standard deviation?"
+    choices: ["Outliers would inflate the mean and SD and hide themselves", "They are faster to compute on large columns", "The median is always equal to the mean", "MAD is an unbiased estimate of the variance"]
+    answer: 0
+    why: "Extreme values pull the mean and blow up the standard deviation, which shrinks their own z-scores. Median and MAD are barely affected by a few extremes."
+  - q: "The value '03/04/2023' appears in a date column. What is the safe way to parse it?"
+    choices: ["Call pd.to_datetime(format='mixed')", "Assume US order, as pandas does", "Drop the column from the table", "Use the format documented by the source, e.g. '%d/%m/%Y'"]
+    answer: 3
+    why: "Day-first and month-first readings are both valid; no parser can tell them apart from the string. Get the format from the source and pass it explicitly."
+  - q: "You fill blanks in `income` with kNN imputation on columns that are unrelated to income. Compared with median filling, what should you expect?"
+    choices: ["A much lower error, because kNN is a model", "The same rows imputed from fewer neighbours, so a much higher error", "About the same error, because neighbours carry no information about the blank", "Zero error on the rows that were filled"]
+    answer: 2
+    why: "kNN averages the values of rows that look alike on the other columns. If those columns say nothing about income, the neighbours are an arbitrary sample and their mean is no better than the overall median. Model-based imputation helps only when columns are related."
+cards:
+  - front: "MCAR"
+    back: "Missing completely at random: whether a value is missing does not depend on any data, observed or not."
+  - front: "MAR"
+    back: "Missing at random: missingness depends only on observed columns, so conditioning on them (e.g. imputing per group) can remove bias."
+  - front: "MNAR"
+    back: "Missing not at random: missingness depends on the missing value itself. Observed data alone cannot fully correct it."
+  - front: "Tukey's fences"
+    back: "Flag x outside [Q1 - 1.5*IQR, Q3 + 1.5*IQR], where IQR = Q3 - Q1."
+  - front: "Modified z-score"
+    back: "M = 0.6745 * (x - median) / MAD with MAD = median(|x - median|); flag |M| > 3.5 (Iglewicz and Hoaglin)."
+  - front: "Missing indicator"
+    back: "An extra 0/1 column marking where a value was imputed, so the model can still use the fact that it was missing."
+  - front: "Order of cleaning steps"
+    back: "Profile, parse types, standardize categories, apply domain rules, deduplicate, handle missing values, handle outliers."

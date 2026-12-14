@@ -1,0 +1,85 @@
+# Self-check for chapter 14.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model's inputs have the same distribution as in training, but the relationship between inputs and the outcome has reversed. Which kind of drift is this and which monitor can see it?"
+    choices: ["Covariate shift; a KS test on each feature", "Concept drift; a comparison with outcomes", "Label shift; PSI on the predictions", "No drift, because P(x) is unchanged"]
+    answer: 1
+    why: "Concept drift is a change in P(y given x). Every input test compares P(x) and stays quiet, so only quality metrics computed from labels, or a proxy for them, can see it. Unchanged P(x) does not mean no drift."
+  - q: "PSI is computed as the sum over bins of (a - e) * ln(a / e). Which statement about it is true?"
+    choices: ["It equals KL(a||e) + KL(e||a)", "It is asymmetric, like KL", "It can be negative when a share falls", "It is a p-value"]
+    answer: 0
+    why: "(a - e) and ln(a/e) always have the same sign, so each term is at least 0, and splitting the product gives the sum of both KL directions. That is why it is symmetric and never negative, and why swapping the samples leaves it unchanged. It is a distance-like score, not a probability."
+  - q: "Two windows of 200 rows each come from the same distribution. About what PSI (10 bins) do you expect on average?"
+    choices: ["Exactly 0", "About 0.9", "About 0.09", "About 0.01"]
+    answer: 2
+    why: "The noise floor is about (B - 1)(1/n + 1/m) = 9 * 2/200 = 0.09, so a fixed 0.1 threshold would almost always be near an alarm with windows that small."
+  - q: "With 100,000 rows in each sample, a two-sample KS test gives p = 1e-9 for a feature whose mean moved by 0.02 standard deviations. What is the best conclusion?"
+    choices: ["The model must be retrained now", "The test is broken", "The p-value should be 0, so there is a bug", "The change is real but tiny"]
+    answer: 3
+    why: "Large samples detect negligible differences. The p-value measures evidence of a change, not its size, so look at D or PSI and at the model's quality before acting. Alert on an effect size and confirm with outcome metrics."
+  - q: "You monitor 20 independent features with a KS test at the 5% level each, and nothing has changed. About how often does at least one feature fire in a window?"
+    choices: ["About 64%", "5%", "About 36%", "100%"]
+    answer: 0
+    why: "1 - 0.95^20 is about 0.64. Correct the level (Bonferroni divides it by 20) or alert on the fraction of drifted features."
+  - q: "The KL divergence between a reference histogram and a new histogram is infinite. What is the most likely cause?"
+    choices: ["The means are very far apart", "The new window has fewer rows", "The reference has an empty bin where the new data has mass", "KL is always infinite for histograms"]
+    answer: 2
+    why: "KL(p||q) sums p ln(p/q), which is infinite when q = 0 and p > 0. Use PSI with a probability floor, or Jensen-Shannon, which compares each histogram with their average and is at most ln 2."
+  - q: "After a marketing campaign, PSI on 'age' is 0.9 but the model's accuracy on newly labelled data went up. What does this show?"
+    choices: ["The PSI computation is wrong", "Accuracy cannot change under covariate shift", "The model should be retrained immediately", "Input drift is not model damage"]
+    answer: 3
+    why: "Drift measures that the inputs moved, not that the model got worse; the shifted inputs may be easier and fall farther from the decision boundary. Use outcome metrics to decide whether to act."
+  - q: "Why must PSI bin edges come from the reference sample and not be recomputed on each new window?"
+    choices: ["It saves time", "Edges fitted on each window hide the shift", "Quantiles are undefined for small windows", "New windows may have fewer rows"]
+    answer: 1
+    why: "If the edges are the new window's own quantiles, the new shares are always about 10% each, whatever the data look like, so every window looks like a uniform histogram. The comparison needs a fixed yardstick."
+  - q: "A batch job's request counter reads 5,200 now and 5,000 a minute ago. A teammate wants an alert when the counter exceeds 5,100. What is wrong with the rule?"
+    choices: ["Counters cannot be alerted on", "A counter only grows, so any fixed level is eventually exceeded; the rate (increase per window) is the quantity that says something about now", "The threshold must be a power of two", "The counter should be a gauge"]
+    answer: 1
+    why: "Alert on the increase per window or a ratio such as nulls per row, never on a running total. Step 8."
+  - q: "A nightly job silently starts writing a 100 MB table instead of 2.8 GB. CPU and memory graphs look normal. Which rule catches it without knowing the right table size in advance?"
+    choices: ["CPU above 90%", "Memory above 24 GB", "Output size dropped by more than 50% since the last run", "Latency p99 above 1 second"]
+    answer: 2
+    why: "Resource metrics do not move when a job does the wrong amount of work; a rate-of-change rule on the output gauge fires at the moment of the shift. Step 8."
+  - q: "A challenger and a champion are scored on the same 100 live requests. Why does the paired test usually detect a small gain that an A/B split of the same 100 requests misses?"
+    choices: ["Paired tests use a more lenient significance level", "Pairing cancels the difficulty the two models share", "The A/B split needs the champion to be retired", "Shadow mode gives the challenger more data"]
+    answer: 1
+    why: "Each request is hard or easy for both models, so the per-request difference removes that shared part and leaves only the model difference. In an A/B split the arms contain different requests, and the spread in difficulty between them swamps a small gain. The level is the same in both tests."
+  - q: "Investigators label only transactions the model flagged. What recall does the labelled data show for the model, whatever the true recall is?"
+    choices: ["The true recall", "Recall of 1.0, because every labelled fraud was flagged", "Recall of 0.5, the chance level", "Precision times the flagged share"]
+    answer: 1
+    why: "Frauds the model misses are never investigated, so they are not in the labelled set; every fraud there was flagged. A uniform random audit of unflagged rows with known probability, with inverse-probability weights, estimates the true recall."
+  - q: "A group's share of customers rises from 30% to 60% while the relation between inputs and target is unchanged. What importance weight does a training row of that group get, and what does retraining with it do?"
+    choices: ["0.5; it matches the model to the old mix", "2; it matches the model to the new mix", "1.8; it adds the 30-point gain", "2; it fixes a changed rule as well"]
+    answer: 1
+    why: "The weight is the new share over the training share, 0.60 / 0.30 = 2. Weighted fitting targets the new input distribution, which is right when P(y given x) is stable. It cannot repair a rule that itself changed."
+cards:
+  - front: "Covariate shift"
+    back: "P(x) changes while P(y given x) stays the same."
+  - front: "Label shift (prior shift)"
+    back: "P(y) changes while P(x given y) stays the same."
+  - front: "Concept drift"
+    back: "P(y given x) changes, so the same input now deserves a different prediction. Input tests may not see it."
+  - front: "PSI formula"
+    back: "Sum over bins of (a_i - e_i) * ln(a_i / e_i), with e the reference share and a the new share; equals KL(a||e) + KL(e||a)."
+  - front: "PSI rule of thumb"
+    back: "Below 0.1 stable, 0.1 to 0.25 moderate, above 0.25 large. A convention from credit scoring, not a test."
+  - front: "Expected PSI with no drift"
+    back: "About (B - 1)(1/n + 1/m) for B bins and sample sizes n and m."
+  - front: "KS statistic"
+    back: "The largest vertical gap between the two empirical CDFs; no binning needed."
+  - front: "Jensen-Shannon divergence"
+    back: "0.5 KL(p||m) + 0.5 KL(q||m) with m = (p + q)/2: symmetric, finite, at most ln 2."
+  - front: "Why does KL fail on empty bins?"
+    back: "KL(p||q) is infinite when q_i = 0 and p_i > 0, because ln(p_i / 0) diverges."
+  - front: "Counter, gauge, histogram"
+    back: "Counter: only increases, report per-window increase. Gauge: a level that rises and falls. Histogram: counts of durations in buckets; percentiles estimated from them."
+  - front: "Why require N consecutive windows before an alert fires?"
+    back: "A single noisy window would page people for nothing; N consecutive windows trades a small delay for fewer false alarms."
+  - front: "Champion/challenger in shadow mode"
+    back: "The challenger scores the same live requests as the champion, its answers are logged and never used or acted on; per-request losses are paired when outcomes arrive. Cannot judge outcomes that depend on what was shown."
+  - front: "Selective labels and Horvitz-Thompson"
+    back: "If labels exist only for flagged cases, recall looks like 1. Label a uniform random audit sample with known inclusion probability pi and weight each labelled row by 1/pi to get unbiased totals."
+  - front: "Importance weights for covariate shift"
+    back: "w(x) = p_new(x) / p_train(x); with a domain classifier c(x): (c / (1 - c)) * (n_ref / n_new). Valid when P(y|x) is unchanged; check the effective sample size (sum w)^2 / sum w^2."
+  - front: "Characteristic stability index (CSI)"
+    back: "PSI applied to each input characteristic, next to the PSI of the score; compute it inside customer segments, since a total can hide a moved segment."

@@ -1,0 +1,56 @@
+# Self-check for chapter 10.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A ViT uses 16x16 patches on 224x224 RGB images. How many input tokens, including [CLS], and what is the length of one flattened patch?"
+    choices: ["196 tokens, 256 numbers", "197 tokens, 768 numbers", "225 tokens, 768 numbers", "50 tokens, 3072 numbers"]
+    answer: 1
+    why: "(224/16)^2 = 196 patches plus one [CLS] token = 197. Each patch has 16*16*3 = 768 values."
+  - q: "Why does a ViT trained from scratch on a small dataset usually lose to a CNN?"
+    choices: ["Attention cannot represent local patterns at all", "ViTs have too few parameters to fit small datasets", "Splitting into patches throws information away", "ViT lacks the CNN's built-in locality and translation equivariance"]
+    answer: 3
+    why: "The ViT has to learn locality and translation structure from data. The CNN's assumptions are a strong prior that helps with little data. With enough pretraining data the ViT learns them and the gap reverses, as Dosovitskiy et al. showed."
+  - q: "In CLIP's loss with a batch of N pairs, what is the loss of a model whose similarities are all equal?"
+    choices: ["log N", "0", "1", "N"]
+    answer: 0
+    why: "Every row and column softmax is uniform, so each cross-entropy term is -log(1/N) = log N."
+  - q: "What is the role of the learned temperature (scale) in CLIP?"
+    choices: ["It normalises the embeddings to unit length", "It sets the effective batch size of the loss", "It stretches the cosine similarities so the softmax can be confident", "It weights the image loss against the text loss"]
+    answer: 2
+    why: "The cosines lie in [-1, 1]. Without a large scale, logits in [-1, 1] give nearly uniform probabilities even for perfectly aligned embeddings. CLIP learns the scale, starting at 1/0.07 and clipping it at 100."
+  - q: "How does CLIP classify an image zero-shot into K classes?"
+    choices: ["It embeds one text prompt per class and picks the class whose prompt embedding has the highest cosine similarity with the image embedding", "It fine-tunes a new head on a few labelled examples", "It generates a caption and searches for a class name", "It clusters images into K groups"]
+    answer: 0
+    why: "No classifier is trained; the text encoder turns class names into weights on the fly."
+  - q: "Your tiny CLIP's training loss stops around 1.9 and will not go lower, although zero-shot accuracy is high. The batch has 64 pairs from 10 classes. Most likely reason?"
+    choices: ["The learning rate is too high, so the loss oscillates", "Same-class captions in the batch act as false negatives", "The temperature is too large, so the softmax saturates and gradients vanish", "The model is underfitting and needs more layers"]
+    answer: 1
+    why: "An image cannot single out its own caption among same-class ones, so these false negatives put a floor under the loss. With about 6 same-class captions per image, even a perfect model spreads probability over them, giving a floor near the average log of that count."
+  - q: "What is the extra [DIST] token in DeiT trained to predict?"
+    choices: ["The class chosen by the teacher CNN for the same augmented image", "The position of each patch", "The mean of all patch tokens", "The true label, as [CLS] does"]
+    answer: 0
+    why: "With hard-label distillation the distillation token has its own head and cross-entropy against the teacher's argmax, while [CLS] is trained on the true label. That is how a convolutional teacher's habits reach the ViT."
+  - q: "In Swin, windows of M x M tokens on a map of n tokens give attention matrices of total size"
+    choices: ["n^2", "n * log n", "n * M^2", "M^4"]
+    answer: 2
+    why: "Each of the n queries attends to the M^2 tokens of its window, so the pairs number n * M^2, linear in n for a fixed window. Global attention has n^2 pairs."
+  - q: "Why does Swin shift the window grid by half a window in every second block?"
+    choices: ["To reduce the number of parameters", "To make windows overlap in memory", "To let tokens near a window border exchange information with the neighbouring window", "To avoid the cyclic roll"]
+    answer: 2
+    why: "Within fixed windows a token never sees a token across the border. Shifting the grid puts old borders in the middle of new windows, and the mask keeps the wrapped cells from attending to each other. The roll is how the shift is implemented, not something it avoids."
+  - q: "PVT's spatial-reduction attention with reduction R makes the attention matrix of an n-token map"
+    choices: ["n x n, unchanged", "n x (n / R^2)", "(n / R) x (n / R)", "n x R"]
+    answer: 1
+    why: "Queries stay at n tokens, while keys and values come from a map reduced by R along each side, so n / R^2 tokens. The cost of the attention products drops by R^2."
+
+cards:
+  - front: "ViT input sequence"
+    back: "[CLS] token followed by one linear embedding per image patch, plus learned position embeddings."
+  - front: "Patch embedding as a convolution"
+    back: "A Conv2d with kernel size = stride = patch size, followed by flattening the spatial grid into tokens."
+  - front: "CLIP loss"
+    back: "Symmetric cross-entropy over the N x N matrix scale * cos(image_i, text_j), with targets on the diagonal (image->text rows and text->image columns)."
+  - front: "InfoNCE"
+    back: "A contrastive loss: cross-entropy for picking the one positive example among N candidates (1 positive, N-1 negatives). Its value for an uninformative model is log N."
+  - front: "Zero-shot classification with CLIP"
+    back: "Embed a prompt such as 'a photo of a {class}' for each class; predict the class whose text embedding is most similar to the image embedding."
+  - front: "ViT-B/16 size"
+    back: "12 layers, width 768, 12 heads, MLP 3072, about 86 million parameters, 16x16 patches."

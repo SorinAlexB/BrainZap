@@ -1,0 +1,59 @@
+# Self-check for chapter 8.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A dense layer has fan-in 512 and is followed by ReLU. Which weight standard deviation keeps the forward signal's second moment constant?"
+    choices: ["1/512", "sqrt(1/512)", "sqrt(2/512)", "2/512"]
+    answer: 2
+    why: "He initialization: Var(w) = 2/n_in, so std = sqrt(2/512) = 0.0625. The 2 compensates for ReLU zeroing half of a symmetric input. 2/512 is the variance, not the standard deviation."
+  - q: "Why does the variance derivation use E[h^2] of the layer's input rather than Var(h)?"
+    choices: ["ReLU outputs do not have zero mean", "They are always equal", "E[h^2] is easier to estimate", "Because the biases are zero"]
+    answer: 0
+    why: "Var(z) = n_in Var(w) E[h^2] holds for zero-mean independent weights even when h has nonzero mean. E[(h w)^2] = E[h^2] E[w^2] when w has mean 0 and is independent of h. ReLU outputs have a positive mean, so Var(h) < E[h^2], and using Var(h) would get the factor wrong."
+  - q: "A 10-layer ReLU MLP with PyTorch's default nn.Linear init sits at loss ln 10 from the first epoch. What is the most likely cause?"
+    choices: ["The learning rate is too high", "The default init shrinks the signal at every layer", "Cross-entropy is the wrong loss", "ReLU units cannot learn digits"]
+    answer: 1
+    why: "The default variance 1/(3 n_in) multiplies the ReLU signal's second moment by 1/6 per layer. n_in * 1/(3 n_in) * 1/2 = 1/6 per layer; after 10 layers the input signal is about 8,000 times smaller in rms, and so are the gradients reaching early layers. He init fixes it."
+  - q: "All weights of a hidden layer are initialized to 0.5 (biases 0). What happens during training?"
+    choices: ["Training is slower but works", "The loss is nan", "The units diverge from each other after the first step", "All hidden units stay identical forever"]
+    answer: 3
+    why: "The layer acts like one unit. Identical units compute identical outputs and receive identical gradients, so the update keeps them identical. Random initialization is what breaks the symmetry."
+  - q: "Why do deep networks of sigmoid hidden units train poorly even with Glorot initialization?"
+    choices: ["Sigmoid is not differentiable", "Glorot's variance is too large, so units start saturated", "Glorot initialization is only for ReLU", "Its slope is at most 1/4, so gradients shrink at every layer"]
+    answer: 3
+    why: "The slope is near 0 when saturated, and the outputs are not centred at 0. E[sigma'(z)^2] is about 0.045 for z ~ N(0,1): each layer cuts gradient variance roughly 20-fold. Glorot initialization was designed for this regime but cannot remove the small slope."
+  - q: "A ReLU unit has a large negative bias after a huge update, so its pre-activation is negative for every training example. What gradient do its incoming weights receive?"
+    choices: ["A large one, pushing the bias back up", "A random one", "Exactly 0, so it can never recover by gradient descent", "The same as the other units"]
+    answer: 2
+    why: "ReLU's slope is 0 for z < 0, so dL/dz = 0 for every example and all its weight gradients are 0. Leaky ReLU, ELU, GELU and SiLU keep a nonzero slope there."
+  - q: "For which activation does a single weight scale keep BOTH the forward and backward variance exactly constant in a deep square network?"
+    choices: ["ReLU with Var(w) = 2/n", "tanh with gain 5/3", "sigmoid with gain 1", "GELU with Var(w) = 1/n"]
+    answer: 0
+    why: "ReLU is positively homogeneous: E[relu(z)^2] = E[z^2]/2 and E[relu'(z)^2] = 1/2 for any scale, so 2/n gives factor 1 in both passes. For tanh the factors depend on the signal level, and no single gain makes both exactly 1."
+  - q: "Which set of conditions does a self-normalizing SELU network need?"
+    choices: ["He-normal weights, batch norm after each layer, standard dropout", "Standardized inputs, LeCun-normal weights, a plain stack of dense layers and alpha dropout if dropout is used", "Any initialization, because SELU normalizes everything by itself", "Zero-mean weights and sigmoid output units"]
+    answer: 1
+    why: "The fixed point at mean 0 and variance 1 comes from the choice of lambda and alpha together with weight variance 1/n_in and standardized inputs. Skip connections, batch norm or ordinary dropout change the moments and break the guarantee."
+  - q: "A PReLU layer has one learnable slope a. For which inputs does a receive gradient?"
+    choices: ["Only inputs z > 0", "Only inputs z <= 0, where the gradient is z times the upstream gradient", "All inputs equally", "None, because a is not differentiable"]
+    answer: 1
+    why: "PReLU is a z for z <= 0 and z otherwise, so its derivative with respect to a is z on the negative side and 0 on the positive side."
+  - q: "How does RReLU behave at evaluation time?"
+    choices: ["It draws a new random slope for every call, as in training", "It uses a fixed slope equal to the mean of the training range", "It behaves like ReLU with slope 0", "It learns the slope on the test set"]
+    answer: 1
+    why: "Like dropout, RReLU randomizes only in training. At test time it uses the average slope so that predictions are deterministic."
+cards:
+  - front: "Variance of a pre-activation z = sum_i h_i w_i at initialization"
+    back: "Var(z) = n_in * Var(w) * E[h^2], for independent zero-mean weights."
+  - front: "Glorot (Xavier) initialization variance"
+    back: "Var(w) = 2 / (n_in + n_out); uniform version U(-a, a) with a = sqrt(6 / (n_in + n_out))."
+  - front: "He (Kaiming) initialization variance"
+    back: "Var(w) = 2 / n_in for ReLU (fan_in mode); 2 / n_out in fan_out mode."
+  - front: "E[relu(z)^2] for symmetric zero-mean z"
+    back: "E[z^2] / 2: ReLU keeps exactly half of the second moment."
+  - front: "PyTorch nn.Linear default weight init"
+    back: "U(-1/sqrt(n_in), 1/sqrt(n_in)), i.e. kaiming_uniform_ with a = sqrt(5); variance 1/(3 n_in)."
+  - front: "GELU and SiLU definitions"
+    back: "GELU(z) = z * Phi(z) (Phi = standard normal CDF). SiLU (Swish) = z * sigmoid(z)."
+  - front: "Uniform distribution with a given standard deviation s"
+    back: "U(-a, a) with a = sqrt(3) * s, since Var = a^2 / 3."
+  - front: "Why initialize weights randomly"
+    back: "To break symmetry: identical weights give identical units and identical gradients forever."

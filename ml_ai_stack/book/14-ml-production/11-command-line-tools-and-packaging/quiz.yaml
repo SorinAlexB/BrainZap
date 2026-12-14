@@ -1,0 +1,51 @@
+# Self-check for chapter 14.11. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A nightly script prints an error message and then ends normally. Why will a CI job that runs it still report success?"
+    choices: ["CI ignores printed text", "The script returned exit code 0", "Errors must go to stdout", "CI only checks the file size"]
+    answer: 1
+    why: "A shell, cron and CI decide success from the exit code alone. A tool that fails must return non-zero (1 for a failed run, 2 for a usage error), whatever it prints."
+  - q: "Which output belongs on stderr?"
+    choices: ["The prediction another program will parse", "The JSON result requested with --json", "An explanation of why the model file was not found", "The list of rows to process"]
+    answer: 2
+    why: "Results go to stdout so they can be piped; messages for a person go to stderr so they never corrupt the data stream."
+  - q: "A prediction script builds a new StandardScaler and fits it on the single input row before predicting. What does every prediction turn out to be?"
+    choices: ["The model's intercept, whatever the input", "A random value", "An error is raised", "The correct answer, scaled"]
+    answer: 0
+    why: "One row has zero spread, so the scaled input is always 0 and the model outputs its intercept. Save the fitted scaler with the model (one pipeline) so prediction cannot refit it. Step 2."
+  - q: "In pyproject.toml, what does mltool = \"mltool.cli:main\" under [project.scripts] declare?"
+    choices: ["A file to copy into the environment", "A test that must pass before install", "A required dependency", "A command that imports mltool.cli and calls main"]
+    answer: 3
+    why: "An entry point names module and function. The installer generates an executable that imports the module, calls the function and exits with its return value."
+  - q: "Why does main(argv) return an integer instead of calling sys.exit itself?"
+    choices: ["Tests can call it and check the code without a subprocess", "sys.exit is deprecated", "Integers print faster", "argparse forbids sys.exit"]
+    answer: 0
+    why: "Returning the code keeps main a plain function: tests call it with a list, and the generated launcher does the sys.exit."
+  - q: "A client calls a model endpoint and gets a 503, then a 401 on another run. Which may an automatic caller retry?"
+    choices: ["Both", "Neither", "Only the 401", "Only the 503, since the same request may succeed later"]
+    answer: 3
+    why: "A 5xx or a timeout can be transient; a 401 means the credentials are wrong and a retry fails the same way. Step 5."
+  - q: "Where should a serverless handler load its model?"
+    choices: ["Inside the handler on every call", "Lazily at module level, once per instance", "In a new thread per request", "In the event dictionary"]
+    answer: 1
+    why: "Instances are reused, so a module-level cache pays the load once (the cold start) and warm calls reuse it."
+  - q: "A CSV written with DataFrame.to_csv() and read back gains a column. What is it and which lint check reports it?"
+    choices: ["A duplicate header, an error", "A mixed-type column, an error", "An index column named Unnamed: 0, a warning", "An all-null column, an error"]
+    answer: 2
+    why: "to_csv writes the row index with an empty name; reading it back names it Unnamed: 0. Each round trip adds one. Step 3."
+cards:
+  - front: "Exit code convention"
+    back: "0 success, 1 the command ran and something failed, 2 a usage error (argparse uses 2)."
+  - front: "stdout versus stderr"
+    back: "stdout carries the result for the next program; stderr carries messages for people."
+  - front: "Thin command line, thick library"
+    back: "Logic in importable functions, the command line only parses, calls, prints and returns a code."
+  - front: "Entry point"
+    back: "A string 'package.module:function' in pyproject.toml; installing generates a command that calls it."
+  - front: "Editable install"
+    back: "pip install -e . links the source folder into the environment so edits apply without reinstalling."
+  - front: "Refit-scaler bug"
+    back: "Fitting a new scaler on the prediction input makes every input 0 and every prediction the intercept; save the scaler with the model."
+  - front: "Cold start versus warm call"
+    back: "The first call in a new function instance pays for imports and model loading; later calls reuse them."
+  - front: "Which HTTP failures may be retried?"
+    back: "Timeouts and 5xx (maybe transient); not 4xx such as 401, which fail identically."

@@ -1,0 +1,41 @@
+# Self-check for chapter 0.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You have 6 hours a week and want to reach LLM chapters as soon as possible without gaps in what you need. Which track fits?"
+    choices: ["The Full track, reading every chapter in order", "Only the chapters whose titles mention LLMs", "The Fast track: Core chapters only, Deep chapters later if you want them", "Only the quizzes, skipping the chapters"]
+    answer: 2
+    why: "Core chapters form a complete path and never require a Deep chapter. Jumping straight to LLM chapters skips prerequisites such as gradients and probability that those chapters build on."
+  - q: "A quiz.yaml question has choices [\"A\", \"B\", \"C\", \"D\"] and `answer: 2`. Which choice is correct?"
+    choices: ["A", "B", "C", "D"]
+    answer: 2
+    why: "Indexes start at 0, so index 2 is the third choice, C. Picking B is the usual off-by-one mistake of counting from 1."
+  - q: "You reread a chapter twice and it felt easy the second time. According to the retrieval-practice research, what would most likely help you remember it a week from now?"
+    choices: ["Closing the book and answering the quiz from memory", "A third reread", "Highlighting the key sentences", "Watching a video on the same topic"]
+    answer: 0
+    why: "Roediger and Karpicke (2006) found that taking recall tests beat restudying on a one-week test, even though restudying felt better and did better on a test five minutes later. Fluency while rereading is a poor guide to long-term memory."
+  - q: "In the Leitner scheduler of this chapter, a card in box 3 (next gap 8 days) is answered wrongly. What happens?"
+    choices: ["It stays in box 3", "It moves down to box 2", "It is deleted", "It goes back to box 0 and is due again tomorrow"]
+    answer: 3
+    why: "A miss sends the card back to box 0, whose interval is 1 day. Moving down only one box is a gentler variant some people use, but not the rule implemented here."
+  - q: "You score 9 out of 10 on a part's placement check. What does the book suggest?"
+    choices: ["Read the whole part anyway, from the first chapter", "Skim the chapters behind the question you missed, then take the part's checkpoint", "Skip the part and its checkpoint entirely", "Retake the placement check until you get 10"]
+    answer: 1
+    why: "A high placement score means you probably know the part. Close the specific gap you showed, then confirm with the checkpoint before moving on. Retaking the same questions only measures memory of those questions."
+  - q: "Why does each chapter show one fully worked example before giving you exercises?"
+    choices: ["To make the chapter longer", "Studying worked examples helps beginners learn to solve similar problems faster than solving problems unaided from the start", "Because exercises are optional", "Worked examples replace the need for practice"]
+    answer: 1
+    why: "This is the worked-example effect (Sweller and Cooper, 1985). The help is then faded: partly worked examples, then exercises you solve alone. Examples support practice; they do not replace it."
+cards:
+  - front: "Fast track vs. Full track"
+    back: "Fast track: Core chapters only, a complete path. Full track: Core plus Deep chapters (theory, proofs, less common methods)."
+  - front: "What a part's placement check is for"
+    back: "A short test before a part. A high score (about 80% or more) means skip ahead: close any gaps it shows, then take the part's checkpoint."
+  - front: "Retrieval practice"
+    back: "Recalling information from memory (for example answering a quiz with the book closed). It improves long-term retention more than rereading (Roediger and Karpicke, 2006)."
+  - front: "Spaced repetition"
+    back: "Reviewing material at growing intervals instead of all at once. Rated high utility, with practice testing, by Dunlosky et al. (2013)."
+  - front: "Leitner box rule (as implemented in 0.1)"
+    back: "Correct: move the card up one box, so the next gap is longer. Wrong: back to box 0, due again tomorrow."
+  - front: "quiz.yaml `answer` field"
+    back: "The 0-based index of the correct choice: 0 is the first choice."
+  - front: "Worked-example effect"
+    back: "Beginners learn to solve problems better by studying worked examples first than by solving the same problems unaided (Sweller and Cooper, 1985)."

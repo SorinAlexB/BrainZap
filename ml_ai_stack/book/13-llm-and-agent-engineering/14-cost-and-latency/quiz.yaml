@@ -1,0 +1,73 @@
+# Self-check for chapter 13.14. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "An agent resends its whole history at every step. How does the total number of input tokens grow with the number of steps n?"
+    choices: ["Linearly in n", "Logarithmically in n", "Quadratically in n", "It stays constant"]
+    answer: 2
+    why: "Request i sends S + i·s + (i − 1)·o tokens, so the sum over n steps contains n(n + 1)/2 and n(n − 1)/2 terms: quadratic."
+  - q: "Anthropic's default cache charges 1.25× the input price to write a prefix and 0.1× to read it. For one request that never reuses its prefix, caching:"
+    choices: ["Costs 25% more on the cached part", "Saves 90% of the input cost", "Has no effect on cost", "Doubles the output cost"]
+    answer: 0
+    why: "The prefix is written (1.25×) and never read, so it saves nothing. Caching pays when the prefix is reused: with these multipliers, from the second request on."
+  - q: "A prompt starts with the current timestamp, then the long fixed instructions. What is the effect on prompt caching?"
+    choices: ["None, the instructions are cached anyway", "Every request misses the cache", "Only the first request of the day misses", "Only the timestamp is recomputed"]
+    answer: 1
+    why: "Caching matches exact prefixes; a changing first token breaks every match. Put stable content first and variable content last."
+  - q: "Which statement about TTFT and TPOT is correct?"
+    choices: ["A long prompt mostly raises TPOT per token", "TTFT does not depend on prompt length at all", "TPOT is the time before the first token appears", "Prompt length drives TTFT, answer length decode"]
+    answer: 3
+    why: "Prefill processes the input in parallel and sets the time to first token; decode produces the output one token at a time, TPOT apart, so a long answer mostly raises total time."
+  - q: "Why report p95 and p99 latency instead of the mean?"
+    choices: ["The tail is what slow-path users feel", "Percentiles are cheaper to compute", "The mean always equals the median", "Providers only publish percentiles"]
+    answer: 0
+    why: "A few slow requests drag the mean up, and latency distributions have long right tails: the unluckiest users experience them. In the chapter's sample, p99 was four times the median."
+  - q: "A service handles 20 requests per second, each taking 6 s in the system on average. About how many requests are in flight?"
+    choices: ["About 3", "About 26", "About 120", "About 6"]
+    answer: 2
+    why: "Little's law: L = λW = 20 × 6 = 120."
+  - q: "A semantic cache with threshold 0.8 answers 'How do I reset my router?' with the stored answer to 'How do I reset my password?'. What is this and how do you detect it?"
+    choices: ["A cache miss; log every request made", "A designed behaviour of semantic caches", "An eviction; check the cache size limit", "A false hit; measure on labelled pairs"]
+    answer: 3
+    why: "The two questions are close in word space. The threshold trades hit rate against wrong answers, so evaluate the cache on labelled pairs of same and different questions and measure its precision and recall."
+  - q: "A rented GPU replica costs a fixed 2,000 dollars a month and an API costs 0.50 dollars per million tokens. What is the monthly volume at which one always-on replica breaks even, if the replica can serve it?"
+    choices: ["4,000 million tokens", "1,000 million tokens", "250 million tokens", "40 million tokens"]
+    answer: 0
+    why: "Break-even volume is the fixed monthly cost divided by the API price per million tokens: 2,000 / 0.50 = 4,000 million tokens. Below that volume the API is cheaper; above it the replica is, as long as it has the capacity."
+  - q: "An engineer says self-hosting a 7B model is free because the weights are free to download. Which cost is she leaving out?"
+    choices: ["The tokenizer licence", "GPU rental or purchase, plus the work of serving and monitoring the model", "The cost of the model weights in the model card", "Nothing: open weights remove all serving costs"]
+    answer: 1
+    why: "Open weights remove the per-token fee to a provider, not the cost of the hardware that runs them or of the operations around it. Both are fixed costs paid whether or not requests arrive."
+  - q: "A serving team doubles the batch size and throughput rises 40 percent, but fewer users are happy. Which number would have shown the problem?"
+    choices: ["Goodput: requests per second that meet both the TTFT and TPOT objectives", "Mean latency of the cheapest request", "Tokens per second of the whole server", "The number of GPUs used"]
+    answer: 0
+    why: "Throughput counts all requests served; goodput counts only the ones fast enough to count. A bigger batch slows every decode step, so the TPOT objective can be missed by nearly everyone while throughput still rises."
+  - q: "On a shared server, a request with a 30,000-token prompt arrives while many users are streaming answers. What do the streaming users see?"
+    choices: ["Nothing: prefill and decode never interact", "A pause in their tokens while the prefill runs, which raises their TPOT", "A faster first token, since the GPU is warm", "Their requests are moved to another model"]
+    answer: 1
+    why: "Prefill and decode share the worker, and a long prefill occupies it. Disaggregation puts them on different instances, and chunked prefill splits the long prefill into pieces interleaved with decode steps."
+cards:
+  - front: "Token cost formula"
+    back: "cost = (input · p_in + output · p_out) / 10⁶, plus cache writes and reads at their own multipliers."
+  - front: "Agent loop input tokens over n steps"
+    back: "n·S + s·n(n + 1)/2 + o·n(n − 1)/2: quadratic in n."
+  - front: "TTFT and TPOT"
+    back: "Time to first token (prefill, grows with input length) and time per output token (decode)."
+  - front: "Little's law"
+    back: "L = λ · W: requests in flight = arrival rate × time in system."
+  - front: "Why percentiles"
+    back: "Latency has a long right tail; p95 and p99 show what slow requests feel like, the mean hides it."
+  - front: "Cascade cost"
+    back: "c_small + e · c_large, with e the escalation probability; cheaper than always-large when e < 1 − c_small/c_large."
+  - front: "Prompt-cache layout rule"
+    back: "Stable content first, variable content last; caching matches exact prefixes."
+  - front: "Semantic cache risk"
+    back: "False hits: similar-looking but different questions get the stored answer. Evaluate on labelled pairs."
+  - front: "Batch API"
+    back: "Asynchronous requests, results within hours, about half price at major providers (as of 2025-2026)."
+  - front: "Break-even volume for self-hosting"
+    back: "Fixed monthly cost of the replica divided by the API price per million tokens, valid while the volume fits the replica's capacity."
+  - front: "Memory to serve a model"
+    back: "Weights (parameters x bytes per weight: 2 at fp16, 1 at int8, 0.5 at 4-bit) plus a KV cache that grows with context and concurrent requests."
+  - front: "Goodput"
+    back: "Requests per second that meet both the TTFT and TPOT objectives. Throughput rises with batch size; goodput peaks and then falls."
+  - front: "Prefill/decode disaggregation"
+    back: "Separate instances for prefill (compute-bound) and decode (memory-bound), with a KV-cache transfer between them. Removes the decode stall; the prefill:decode ratio has to be tuned to the workload."

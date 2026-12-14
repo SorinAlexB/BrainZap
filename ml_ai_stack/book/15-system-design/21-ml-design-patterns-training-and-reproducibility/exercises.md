@@ -1,0 +1,10 @@
+# Exercises: 15.21 ML design patterns: training and reproducibility
+
+Solutions are in [`solutions/mlpat_repro_solutions.py`](solutions/mlpat_repro_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: count a run in examples.** Write `expected_checkpoints(total_examples, ckpt_every)` and `steps_for(total_examples, batch_size)`. For 250,000 examples, a checkpoint every 25,000 and batches of 96, how many of each? Then say what changes if the data set doubles in size.
+2. **Easy: is the map chaotic?** Write `lyapunov_logistic(r)`, the average of `ln |r (1 − 2x)|` along an orbit after a burn-in. Check that at r = 2.8 it is close to `ln 0.8` and at r = 3.9 it is positive. What does the value predict about training a surrogate of the 20th iterate?
+3. **Medium: the two-modulus bug.** Write `sampled_and_train_share(hashes, a, b, train_below)`. Show that for a = 70, b = 10 the training share is 1.0, and find a pair (a, b) with a *coprime* b for which it is close to `train_below / b`. Why does coprimality matter?
+4. **Medium: build a bridge.** Write `bridge_vector(counts, candidates)`, the distribution over the candidate new categories from the new-data counts of every category. For counts `debit 20, credit 30, gift 5` and candidates debit and credit, what does an old `card` become? Why is gift excluded?
+5. **Hard: variance by merging.** Write `merged_variance(parts)` that computes the sample variance of the concatenation of several arrays using one Welford accumulator per part and the merge rule, never concatenating them. Check it against `np.var(..., ddof=1)` on unequal parts. Why is this the right shape for a distributed or windowed job?
+6. **Hard: how bad are running sums?** Write `naive_error(offset)`, the absolute error of the running-sums variance on standard normal data shifted by `offset`. Plot or tabulate it for offsets from 1 to 10⁹ and find where it passes 1% of the true variance. Compare with the estimate `10⁻¹⁶ · offset²` from the chapter.

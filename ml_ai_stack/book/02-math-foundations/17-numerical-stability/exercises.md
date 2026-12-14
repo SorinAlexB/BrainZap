@@ -1,0 +1,9 @@
+# Exercises: 2.17 Numerical stability in practice
+
+Solutions are in [`solutions/numerics_stability_solutions.py`](solutions/numerics_stability_solutions.py) and are checked by the tests. Helpers are in [`src/numerics_stability.py`](src/numerics_stability.py).
+
+1. **Easy: 1 − cos x.** Compute 1 − cos x for x = 10⁻⁸ directly and with the identity 1 − cos x = 2 sin²(x/2). Which is right, and why? (Use the Taylor series 1 − cos x ≈ x²/2 to check.) Implement `one_minus_cos(x)`.
+2. **Easy: the quadratic formula.** The roots of x² + 10⁸x + 1 = 0 are about −10⁸ and −10⁻⁸. Show that the textbook formula (−b + √(b² − 4ac))/(2a) gets the small root badly wrong, and fix it with q = −(b + sign(b)√(b² − 4ac))/2, roots q/a and c/q. Implement `stable_quadratic_roots(a, b, c)` for real roots.
+3. **Medium: Welford's online variance.** Data often arrive one value at a time. Welford's method keeps the count n, the running mean m and the running sum of squared deviations M₂, updating with δ = x − m, m ← m + δ/n, M₂ ← M₂ + δ(x − m). Implement `welford_variance(xs)` (population variance M₂/n) and show it is accurate on data with mean 10⁹ where E[x²] − E[x]² fails.
+4. **Medium: cross-entropy from logits.** Implement `cross_entropy_from_logits(Z, labels)` for a batch of logits Z (n × k) and integer labels, using log-softmax. Check it against `torch.nn.functional.cross_entropy` for logits as large as 10⁴, where the softmax-then-log route returns inf.
+5. **Hard: log-determinants without overflow.** For a symmetric positive definite matrix A = LLᵀ (Cholesky), det A = Π Lᵢᵢ², so log det A = 2 Σ log Lᵢᵢ. Implement `logdet_cholesky(A)` and show that `np.log(np.linalg.det(A))` overflows for A = 10 I of size 400 while yours returns 400 log 10. Compare with `np.linalg.slogdet`. Gaussian log-likelihoods in Part 3 need exactly this.

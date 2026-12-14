@@ -1,0 +1,10 @@
+# Exercises: 3.11 Hypothesis testing and p-values
+
+Solutions are in [`solutions/hypothesis_tests_solutions.py`](solutions/hypothesis_tests_solutions.py) and are checked by the tests. Written answers are in the module docstring. Try each one before you look.
+
+1. **Easy: how fast false positives pile up.** Write `fwer_independent(m, alpha)` for the chance of at least one false positive among m independent true nulls. For α = 0.05, what is the smallest m at which a false positive is more likely than not?
+2. **Easy: ASA principles.** True or false, with a reason: (a) p = 0.01 means there is a 1% chance the null hypothesis is true. (b) A smaller p-value always means a bigger effect. (c) p = 0.01 means data this extreme would be rare if the null model were true. (d) p = 0.2 shows the treatment has no effect.
+3. **Medium: is the die fair?** A die is rolled 120 times with counts 18, 22, 16, 25, 9, 30. Write `chi2_goodness_of_fit(observed, probs)` returning the Pearson statistic and p-value with k − 1 degrees of freedom, and check it against `scipy.stats.chisquare`. What do you conclude at α = 0.05?
+4. **Medium: permute any statistic.** Generalize the permutation test to `permutation_test_stat(x, y, statistic)` and use it to test a difference in medians on skewed data, where the t-test's normality assumption is doubtful.
+5. **Hard: Holm's procedure.** Holm's step-down method sorts the p-values and compares the i-th smallest (i = 1, 2, …) with α/(m − i + 1), rejecting until the first comparison fails. Write `holm(pvalues, alpha)`, check it against `statsmodels.stats.multitest.multipletests(method="holm")`, and argue why it rejects every hypothesis Bonferroni rejects.
+6. **Hard: the winner's curse.** Write `significant_effect_inflation(d, n)` that simulates many two-group experiments with true effect d and returns the power and the average estimated effect among the experiments that came out significant (in the right direction). Run it for d = 0.3 with n = 20 and with n = 400 per group. Explain why published effects from small studies tend to be too large.

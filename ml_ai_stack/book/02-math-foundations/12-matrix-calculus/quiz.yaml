@@ -1,0 +1,71 @@
+# Self-check for chapter 2.12. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You have reduced a differential to df = tr(B dX). In this book's layout, what is the gradient of f with respect to X?"
+    choices: ["B", "tr(B)", "BᵀB", "Bᵀ"]
+    answer: 3
+    why: "The pairing rule is df = tr(Gᵀ dX) with G the gradient, so Gᵀ = B and G = Bᵀ. Answering B is exactly the layout confusion the chapter warns about."
+  - q: "A is a 3 x 3 matrix that is not symmetric. What is the gradient of xᵀA x?"
+    choices: ["2 A x", "(A + Aᵀ) x", "A x", "2 Aᵀx"]
+    answer: 1
+    why: "df = dxᵀA x + xᵀA dx = xᵀ (Aᵀ + A) dx. Only for symmetric A does it reduce to 2 A x."
+  - q: "What is the gradient of log|det X| with respect to an invertible X?"
+    choices: ["X⁻¹ transposed", "det(X) X⁻¹", "Xᵀ", "1 / det(X)"]
+    answer: 0
+    why: "Jacobi's formula gives d log|det X| = tr(X⁻¹ dX), so the gradient is (X⁻¹)ᵀ. The adjugate det(X) X⁻ᵀ is the gradient of det X itself, not of its log."
+  - q: "For logits z and a one-hot label y, what is the gradient of the softmax cross-entropy loss with respect to z?"
+    choices: ["y − softmax(z)", "-y / softmax(z)", "softmax(z) − y", "softmax(z) (1 - softmax(z))"]
+    answer: 2
+    why: "L = -y.z + logsumexp(z), and the gradient of logsumexp is softmax. -y / p is the gradient with respect to the probabilities p, not the logits."
+  - q: "In Y = XWᵀ + b with upstream gradient G = dL/dY, what is dL/dW?"
+    choices: ["XᵀG", "GᵀX", "G W", "WᵀG"]
+    answer: 1
+    why: "W has shape (dₒᵤₜ, dᵢₙ), and GᵀX is (dₒᵤₜ, n)(n, dᵢₙ). XᵀG has the transposed shape (dᵢₙ, dₒᵤₜ), which is the answer for the other layout Y = X W."
+  - q: "Which trace manipulation is NOT valid in general?"
+    choices: ["tr(ABC) = tr(BAC)", "tr(ABC) = tr(CAB)", "tr(A) = tr(Aᵀ)", "tr(A + B) = tr(A) + tr(B)"]
+    answer: 0
+    why: "Only cyclic rotations preserve the trace. Swapping two factors changes the product, and in general its trace."
+  - q: "Setting the gradient of ‖Xw − y‖² + lam ‖w‖² to zero gives which equation?"
+    choices: ["XᵀX w = Xᵀy", "(XᵀX + lam I) w = Xᵀy", "(XXᵀ + lam I) w = y", "X w = y"]
+    answer: 1
+    why: "The gradient is 2 Xᵀ (Xw − y) + 2 lam w. The first choice drops the penalty; the third has the wrong shapes for a tall X."
+  - q: "F maps a 3×4 matrix X to a 2×5 matrix. What is the shape of the full derivative tensor ∂F/∂X in the (output)+(input) layout?"
+    choices: ["(2, 5)", "(2, 5, 3, 4)", "(3, 4)", "(10, 12) only, flattening is mandatory"]
+    answer: 1
+    why: "One index per output entry and one per input entry gives (2, 5, 3, 4). Flattening both sides gives a 10 × 12 Jacobian with the same 120 numbers, but it is an optional view, not the only form."
+  - q: "For f(A) = Ax with fixed x, what is ∂(Ax)ᵢ/∂Aⱼₖ?"
+    choices: ["δᵢⱼ xₖ", "δⱼₖ xᵢ", "xᵢ xₖ", "Aᵢⱼ"]
+    answer: 0
+    why: "(Ax)ᵢ = Σₖ Aᵢₖ xₖ involves only row i of A, and in that row entry k is multiplied by xₖ; other rows do not affect output i."
+  - q: "Why does PyTorch not build the full Jacobian tensor of a matrix function during backpropagation?"
+    choices: ["Tensors cannot be differentiated", "The loss is a scalar, so only the upstream gradient contracted with the tensor is needed, and that can be computed directly", "Jacobians are always zero", "It stores them but only for the last layer"]
+    answer: 1
+    why: "The tensor can be huge (10¹² entries for a 1000×1000 square), but the quantity needed, Σ Gᵢⱼ ∂Fᵢⱼ/∂Xₖₗ, is a vector-Jacobian product computed with ordinary matrix products."
+  - q: "What is the gradient of det X for an invertible X (same-shape layout)?"
+    choices: ["X⁻¹", "det(X) X⁻ᵀ", "X⁻ᵀ", "det(X) X"]
+    answer: 1
+    why: "d det X = det X · tr(X⁻¹ dX), so the gradient is det X times X⁻ᵀ. Dividing by det X gives the gradient X⁻ᵀ of log|det X|."
+cards:
+  - front: "Gradient layout used in this book (and by PyTorch .grad)"
+    back: "grad_X f has the same shape as X: entry (i, j) is df / dX[i, j]."
+  - front: "Reading a gradient from a differential"
+    back: "If df = tr(B dX) then grad_X f = Bᵀ."
+  - front: "Three trace rules"
+    back: "sum Gᵢⱼ Hᵢⱼ = tr(GᵀH); tr(M) = tr(Mᵀ); tr(ABC) = tr(CAB) (cyclic only)."
+  - front: "d(X⁻¹)"
+    back: "-X⁻¹ dX X⁻¹"
+  - front: "Gradient of ‖Ax − b‖²"
+    back: "2 Aᵀ (Ax − b); zero gives the normal equations AᵀA x = Aᵀb."
+  - front: "Gradient of aᵀX b with respect to X"
+    back: "a bᵀ"
+  - front: "Gradient of log|det X|"
+    back: "X⁻ᵀ (X⁻¹ for symmetric X)."
+  - front: "Linear layer Y = XWᵀ + b backward pass"
+    back: "dX = G W, dW = GᵀX, db = column sums of G, where G = dL/dY."
+  - front: "Derivative of F(X) with matrix output and matrix input"
+    back: "A tensor of shape (output shape)+(input shape) with entries ∂Fᵢⱼ/∂Xₖₗ; flattened, an mn×pq Jacobian."
+  - front: "∂(Ax)ᵢ/∂Aⱼₖ"
+    back: "δᵢⱼ xₖ (flattened row-major: I ⊗ xᵀ)."
+  - front: "Gradient of (x − As)ᵀW(x − As), W symmetric"
+    back: "−2 AᵀW(x − As) in the same-shape layout; as a row it is −2(x − As)ᵀWA."
+  - front: "d det X"
+    back: "det X · tr(X⁻¹ dX), so ∇ det X = det X · X⁻ᵀ."

@@ -1,0 +1,64 @@
+# Self-check for chapter 14.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model card shows accuracy 0.97, but the registry recorded 0.95 for that version. What does the chapter's workflow do about it?"
+    choices: ["Nothing; cards are informal documents", "Blocks promotion", "Overwrites the registry with the card's number", "Averages the two"]
+    answer: 1
+    why: "The numbers in the card must equal the registered metrics. Cards written by hand drift from the evaluation, so generating the quantitative section from the registry and checking equality removes the possibility of a flattering typo."
+  - q: "Why does the policy forbid the author of a model version from approving its promotion to production?"
+    choices: ["Separation of duties", "Authors are not trusted with credentials", "It speeds up the review", "Authors lack the approver role by definition"]
+    answer: 0
+    why: "This is the four-eyes principle: review is only meaningful if someone other than the builder looks. A person can hold both roles in the user table (as the demo user erin does); the rule is what stops them approving their own work."
+  - q: "In a hash-chained audit log, an attacker changes the actor in entry 5 of 20 but leaves everything else alone. Verification reports"
+    choices: ["Nothing, because only the last hash is checked", "Entry 6", "Entry 5", "Entry 20"]
+    answer: 2
+    why: "Entry 5's content no longer matches its stored hash, so entry 5 is reported first. Recomputing that hash would break entry 6's prev link, so the attacker would have to rewrite every later entry."
+  - q: "An attacker deletes the last three entries of the audit log. Plain chain verification passes. What detects it?"
+    choices: ["A longer hash function such as SHA-512", "Sorting the entries by time", "Nothing can detect it", "An anchored head hash kept elsewhere"]
+    answer: 3
+    why: "A prefix of a valid chain is a valid chain, and a longer hash does not change that. Only an external record of the expected head (or of the entry count), kept where the log's writers cannot edit it, shows that something is missing."
+  - q: "Production needs two approvals. The first approver approves, then approves again. What should happen?"
+    choices: ["The second approval counts, giving two", "The second is denied and logged", "The request is applied after one approval", "The request is closed"]
+    answer: 1
+    why: "Counting the same person twice defeats the two-person rule, so the approvals must come from distinct people. The registry refuses and writes an approve.denied entry."
+  - q: "Why is an emergency rollback allowed with a single approval, and what limits that shortcut?"
+    choices: ["Rollbacks are always safe, so no approvals are needed", "Emergency approvers have no restrictions", "Waiting for two approvals is itself a risk; it is narrow and logged", "Because a rollback needs no gates"]
+    answer: 2
+    why: "Waiting for two approvals during an incident is itself a risk. The path is restricted to returning to a previously approved version, needs a reason and is flagged in the audit log for later review, so it is narrow and visible."
+  - q: "A training dataset must be withdrawn. Which feature of the lineage record lets you find affected models quickly?"
+    choices: ["The data digest stored with every version", "The model's name", "The author's email", "The model card's date"]
+    answer: 0
+    why: "Indexing versions by the data digest turns 'which models used this data?' into a lookup. Without it you search code and notebooks by hand."
+  - q: "Why is a version in the 'deprecated' stage still servable but a 'retired' one is not?"
+    choices: ["Deprecation is a synonym of retirement", "Retired models are deleted", "Deprecated models are not documented", "Deprecated: no new consumers; retired: switched off"]
+    answer: 3
+    why: "Deprecated means announced for removal: existing consumers may keep using it until the date, but no new consumers are accepted. Retired means switched off, with the record kept. The two-step process gives consumers time to migrate, and retirement is allowed only after the announced date and when no consumers remain."
+  - q: "A customer asks you to erase their email address. A column `email_domain` is derived from `email`, and `churn_risk` from other columns only. With column-level lineage, which question do you ask?"
+    choices: ["Which raw columns does churn_risk depend on?", "Which derived columns use email, directly or through others?", "Which model has the highest accuracy?", "Which column has the most missing values?"]
+    answer: 1
+    why: "The forward query (what uses this column) lists the features to remove or rebuild; the backward query lists what a feature needs. Here only email_domain uses email."
+  - q: "Which ALCOA property does the hash chain of an audit log support most directly?"
+    choices: ["Legible", "Original: the first record cannot be silently changed", "Contemporaneous", "Attributable"]
+    answer: 1
+    why: "Changing any past entry breaks the chain and `verify` reports it, so the original record is preserved; corrections must be new entries. The `actor` field is attributable, the clock at write time is contemporaneous."
+
+cards:
+  - front: "Sections of a model card (Mitchell et al. 2019)"
+    back: "Model details, intended use (and out of scope), factors, metrics, evaluation data, training data, quantitative analyses (disaggregated), ethical considerations, caveats and recommendations."
+  - front: "Datasheet for a dataset (Gebru et al. 2021)"
+    back: "A structured document of why the data was created, what it contains, how it was collected and labelled, recommended and discouraged uses, and maintenance."
+  - front: "Separation of duties"
+    back: "The author or requester of a change cannot approve it, and approvals must come from distinct people holding the right role."
+  - front: "Hash-chained audit entry"
+    back: "hash = SHA-256 of the entry's canonical JSON including prev, where prev is the previous entry's hash; edits, deletions and reordering break the chain."
+  - front: "Limit of a hash chain and the fix"
+    back: "A truncated or fully recomputed chain still verifies; store the head hash outside the log writers' control and compare."
+  - front: "Why index lineage by data digest"
+    back: "To answer which model versions were trained on a dataset that must be withdrawn, and what action each needs by stage."
+  - front: "Staged retirement"
+    back: "Announce date and replacement, deprecate (no new consumers), migrate consumers, retire after the date with no consumers; keep the record."
+  - front: "Matching governance to risk (Treveil et al. 2020)"
+    back: "Weigh the audience of the model, the lifetime of the model and its outcomes, and the impact of the outcomes; scale the controls accordingly."
+  - front: "Column-level lineage"
+    back: "For each derived column, its source columns and operation; lets you ask which raw columns a feature depends on (backward) and which features use a column (forward)."
+  - front: "ALCOA"
+    back: "Attributable, Legible, Contemporaneous, Original, Accurate: properties of a trustworthy record, mapped here to the audit log's actor, readable JSON, write-time clock, hash chain and checks."

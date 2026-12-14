@@ -1,0 +1,52 @@
+# Checkpoint for Part 4. Take it from memory after the part. `answer` is the 0-based index.
+# Questions 1-5 cover the Core chapters (4.1, 4.2); questions 6-12 cover one Deep chapter each (4.3-4.9).
+# Fast track (Core only): 4 or more of questions 1-5. Whole part: 10 or more of 12. Otherwise reread the chapters named in each `why`.
+quiz:
+  - q: "Every edge of a graph costs 1. Which uninformed search is guaranteed to return a path with the fewest steps?"
+    choices: ["Depth-first search", "Greedy best-first search", "Breadth-first search", "A random walk"]
+    answer: 2
+    why: "BFS expands in order of depth, so the first time it reaches the goal the path is shortest. DFS may find a longer path first. 4.1."
+  - q: "Compare BFS and depth-first search memory use for branching factor b and depth d."
+    choices: ["BFS stores O(d); DFS stores O(b^d)", "BFS stores O(b^d) nodes; DFS stores O(b d)", "Both store O(d)", "Both store O(b^d)"]
+    answer: 1
+    why: "BFS must hold a whole level; DFS holds one path and its siblings. 4.1."
+  - q: "What does iterative deepening do?"
+    choices: ["Uses a heuristic to prune nodes", "Runs BFS from both ends", "Doubles the branching factor each step", "Runs depth-limited DFS with growing limits"]
+    answer: 3
+    why: "It gets BFS's optimality (equal step costs) with DFS's memory; the repeated shallow work is cheap because most nodes are at the deepest level. 4.1."
+  - q: "What does it mean for a heuristic to be admissible?"
+    choices: ["It never overestimates the true remaining cost", "It equals the true cost everywhere", "It is zero at every non-goal node", "It never underestimates the true cost"]
+    answer: 0
+    why: "Admissibility is what makes A* with tree search return an optimal path (graph search with a closed set needs consistency). 4.2."
+  - q: "Which statement about Dijkstra's algorithm and A* is right?"
+    choices: ["Dijkstra uses a heuristic and A* does not", "Dijkstra is A* with h(n) = 0", "A* is Dijkstra with negative weights", "They are unrelated algorithms"]
+    answer: 1
+    why: "With h = 0 the priority is g(n), which is exactly Dijkstra's ordering. 4.2."
+  - q: "(Deep track) Alpha-beta search at a MIN node finds that its running value has dropped to alpha or below. What follows?"
+    choices: ["Its remaining children can be skipped", "The whole search is restarted with a wider window", "Its value is set to alpha", "The node is evaluated again at greater depth"]
+    answer: 0
+    why: "MAX already has an option worth alpha elsewhere, so it will never allow play to reach this node, and the exact value no longer matters. 4.3."
+  - q: "(Deep track) After an MCTS run the root children have mean rewards 0.62 over 10 visits, 0.58 over 400 visits and 0.40 over 90 visits. Which move does MCTS usually play?"
+    choices: ["The first, with the highest mean", "The third, with the lowest mean", "The second, with the most visits", "A random one, weighted by visits"]
+    answer: 2
+    why: "Visit counts are more robust than means, which can rest on a few lucky rollouts. 4.4."
+  - q: "(Deep track) A CSP's constraint graph is a tree, with n variables and domains of size d. What can be done?"
+    choices: ["It can be solved in O(n d^2) time without backtracking", "It is NP-hard, as is every CSP", "It needs forward checking to terminate", "It is solved by AC-3 in O(d^n) time"]
+    answer: 0
+    why: "Make the tree arc consistent from the leaves toward the root, then assign from the root down; no backtracking is needed. 4.5."
+  - q: "(Deep track) Which statement is equivalent to KB entails alpha?"
+    choices: ["KB and alpha are both satisfiable", "KB and ~alpha together are unsatisfiable", "KB implies ~alpha", "KB or ~alpha is a tautology"]
+    answer: 1
+    why: "alpha is true in every model of KB exactly when KB & ~alpha has no model; resolution refutation derives the empty clause from it. 4.6."
+  - q: "(Deep track) Which of h_max and h_add is admissible in classical planning?"
+    choices: ["Only h_add", "Both of them", "Only h_max", "Neither of them"]
+    answer: 2
+    why: "h_max takes the cost of the hardest goal fact and never overestimates; h_add sums fact costs and double-counts shared actions. 4.7."
+  - q: "(Deep track) Two rules support the same hypothesis with certainty-factor contributions 0.5 and 0.5. What is the combined factor?"
+    choices: ["0.5", "1.0", "0.25", "0.75"]
+    answer: 3
+    why: "x + y(1 - x) = 0.5 + 0.5 * 0.5 = 0.75: each piece of evidence closes a fraction of the remaining gap to 1. 4.8."
+  - q: "(Deep track) A tournament of size k = 2 draws two of 10 distinct individuals with replacement. What is the probability that the best one wins?"
+    choices: ["0.19", "0.2", "0.1", "0.5"]
+    answer: 0
+    why: "The best wins if it appears at least once: 1 - 0.9^2 = 0.19. 0.2 is k/N, the common slip; 0.1 is a uniform pick. 4.9."

@@ -1,0 +1,45 @@
+# Self-check for chapter 2.14. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What is the integral of 2x from 1 to 3?"
+    choices: ["4", "8", "9", "6"]
+    answer: 1
+    why: "x² is an antiderivative, so the answer is 3² - 1² = 9 - 1 = 8. Answering 9 forgets to subtract F(a)."
+  - q: "You double the number of pieces in a trapezoid-rule integral of a smooth function. Roughly how does the error change?"
+    choices: ["It quarters", "It halves", "It is divided by 16", "It does not change"]
+    answer: 0
+    why: "The trapezoid error is proportional to h². Halving h divides it by 4. Halving is the rate of one-sided Riemann sums; 16 is Simpson's rule."
+  - q: "A Monte Carlo estimate with 10,000 samples has standard error 0.02. How many samples give standard error 0.002?"
+    choices: ["100,000", "1,000,000", "20,000", "10,000,000"]
+    answer: 1
+    why: "The standard error is proportional to 1/√(N). Dividing it by 10 needs 100 times more samples."
+  - q: "Why is Monte Carlo preferred to a grid rule for a 50-dimensional integral?"
+    choices: ["It is exact", "Grids cannot integrate smooth functions", "Its error rate 1/√(N) does not depend on dimension, while a grid needs m⁵⁰ points", "Random numbers are cheaper than grid points"]
+    answer: 2
+    why: "Even 2 points per axis is 2⁵⁰, about 10¹⁵, evaluations for a grid. Monte Carlo is not exact; its error shrinks slowly but the same way in any dimension."
+  - q: "You average f at 1,000 uniform random points on [0, 4] and get 2.5. What is the Monte Carlo estimate of the integral of f over [0, 4]?"
+    choices: ["2.5", "0.625", "10", "2500"]
+    answer: 2
+    why: "The integral equals volume times average value: 4 x 2.5 = 10. Forgetting the volume factor is a common slip."
+  - q: "What does the fundamental theorem of calculus say about A(x) = integral of f(t) from a to x, for continuous f?"
+    choices: ["A(x) = f'(x)", "A'(x) = f(x)", "A'(x) = f(a)", "A(x) is always 0"]
+    answer: 1
+    why: "Moving x by h adds a strip of area about f(x) h, so the area function's derivative is f. That is why integrals can be computed with antiderivatives."
+  - q: "What is the integral of sin(x) from 0 to 2 π?"
+    choices: ["4", "2", "2 π", "0"]
+    answer: 3
+    why: "The integral is signed area: the positive hump on (0, π) cancels the negative one on (π, 2 π). 4 is the integral of |sin x|."
+cards:
+  - front: "Riemann sum"
+    back: "sum of f(cᵢ) * h over n pieces of width h; the integral is its limit as n → infinity."
+  - front: "Fundamental theorem of calculus (two parts)"
+    back: "d/dx integralₐˣ f = f(x); integralₐᵇ f = F(b) − F(a) for any antiderivative F."
+  - front: "Error rates: one-sided Riemann, midpoint, trapezoid, Simpson"
+    back: "O(1/n), O(1/n²), O(1/n²), O(1/n⁴) for smooth functions."
+  - front: "Composite midpoint rule error"
+    back: "(b − a) h² f''(ξ) / 24; the trapezoid rule's is -(b − a) h² f''(ξ) / 12."
+  - front: "Monte Carlo integral over a region of volume V"
+    back: "V times the mean of f at N uniform samples; standard error V σ_f / √(N)."
+  - front: "Curse of dimensionality for grid integration"
+    back: "m points per axis in d dimensions is mᵈ evaluations."
+  - front: "Gaussian integral"
+    back: "integral of e^(-x²/2) over the real line = √(2 π)."

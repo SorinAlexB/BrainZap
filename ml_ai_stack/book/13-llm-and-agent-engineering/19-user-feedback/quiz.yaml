@@ -1,0 +1,45 @@
+# Self-check for chapter 13.19. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "About 4 percent of conversations carry a thumb, and the mean quality of those conversations is below average. What does that say about a dashboard built on thumbs?"
+    choices: ["It describes the users who chose to press, who skew towards the unhappy, not the typical user", "It is accurate, because few data points are enough", "It overstates quality, because happy users press more", "It is useless, because thumbs never correlate with quality"]
+    answer: 0
+    why: "Feedback that users choose to give comes from a self-selected group. Thumbs correlate with quality a little, but the sample is rare and skewed, so use them as one signal among several."
+  - q: "Why combine many weak implicit signals instead of waiting for a strong one?"
+    choices: ["Each weak signal is secretly accurate", "Combining always reaches an AUROC of 1.0", "The signals fail in the same conversations, so they average out", "The signals miss different conversations, so a combined model ranks better than any single one"]
+    answer: 3
+    why: "In the chapter's simulation single signals had AUROCs between 0.51 and 0.67 and the logistic combination reached 0.76. Gains come from signals being wrong in different places, not from any one being right."
+  - q: "A user regenerates an answer twice and keeps the third. How can that be used?"
+    choices: ["As a preference pair: the final answer chosen, the first rejected, for DPO-style training after filtering", "As proof that the first answer was factually wrong", "As a reason to delete the conversation", "As a thumbs up for the first answer"]
+    answer: 0
+    why: "Regeneration and edits show which of two answers the user preferred, and cost no labelling. The user is a noisy annotator with biases such as a taste for longer answers, so filter and mix the pairs with other data."
+  - q: "Where is the best moment to ask for feedback if you want to hear about failures?"
+    choices: ["At the start of every conversation", "After the system detects a probable failure, or when its own confidence is low", "After every successful answer, to balance the data", "Only once a month, by email"]
+    answer: 1
+    why: "In the simulation the failure-triggered prompt heard 32 failures per 100 prompts against 2.3 at the start, and rarely reached satisfied users. Keep a small random sample to calibrate what the detector misses."
+  - q: "Your star ratings rose from 3.3 to 4.0 after you changed the rating widget, with no model change. What is a likely explanation?"
+    choices: ["The model got better by 0.7 stars", "Raters became more lenient or the interface changed what 5 stars means, so the level is not comparable", "Users stopped giving feedback", "Stars are measured on a log scale"]
+    answer: 1
+    why: "A shift of about 0.8 stars of leniency produced exactly this change in the simulation, with no change in quality. Compare ratings only with the same raters and the same interface."
+  - q: "In a side-by-side test, model A is always shown on the right and wins 40 percent of votes. Voters favour the left slot. What should you do before concluding that B is better?"
+    choices: ["Repeat the test with the same layout and more votes", "Switch to a larger model", "Randomise which model is on which side, so that the position bias averages out", "Remove all votes from the left slot"]
+    answer: 2
+    why: "A fixed side adds the position bias to one model only, so a true 50 percent looked like 40 in the chapter. Randomising the sides cancels it in expectation; more votes with the same layout only make the biased number more precise."
+  - q: "Voters in a pairwise comparison pick the longer answer more often even when quality is equal. How do you account for it?"
+    choices: ["Ignore it, longer is better", "Truncate every answer to the same number of words and call it fair", "Report only the votes where the shorter answer won", "Include the length difference in the model of the votes, or compare answers of similar length"]
+    answer: 3
+    why: "The fitted length coefficient was nearly as large as the quality coefficient. Controlling for length separates the effect of quality from the effect of verbosity, so you do not train a model to ramble."
+cards:
+  - front: "Explicit vs implicit feedback"
+    back: "Explicit: what users say when asked (thumbs, stars, comments, votes); clean but rare and self-selected. Implicit: what they do (corrections, regenerations, early exit); plentiful but ambiguous."
+  - front: "Conversational feedback signals"
+    back: "Corrections, complaints (repetition, wrong, too long, tone), thanks, rephrasing, regeneration, edits, leaving after one exchange."
+  - front: "AUROC of a signal"
+    back: "The probability that a random good conversation scores above a random bad one; 0.5 is chance. Flip signals whose sign is reversed."
+  - front: "Preference pairs from behaviour"
+    back: "Prompt, chosen (the kept answer), rejected (the earlier one), as DPO expects. Free to collect, but from worse conversations and with user biases."
+  - front: "When to ask for feedback"
+    back: "After a detected failure or at low model confidence, not from everyone at the start; keep a random sample to calibrate."
+  - front: "Leniency, position and length bias"
+    back: "Raters score high, favour one slot, and like longer answers. Defences: compare like with like, randomise sides, control for length."
+  - front: "Privacy of feedback data"
+    back: "Say what is collected, allow opt-out from training, mask personal data, keep retention short, and record which feedback trained which model."

@@ -1,0 +1,70 @@
+# Self-check for chapter 6.20. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A fully grown tree is fit on training data containing a pure-noise column. Permutation importance of that column, computed on the training rows, will most likely be"
+    choices: ["Exactly zero, because the column is noise", "Negative, because shuffling helps the fit", "Equal to the importance of the real features", "Clearly positive"]
+    answer: 3
+    why: "The tree memorized noise that the shuffle disturbs. It used the noise column for splits that fit training noise, so shuffling it hurts the training predictions. On held-out rows that dependence is gone and the importance is near zero. Use held-out data."
+  - q: "Column B is an almost exact copy of column A, and the model uses both. Why does single-column permutation importance understate each of them?"
+    choices: ["Permutation importance ignores correlated columns by design", "Shuffling a column changes the loss by a fixed amount", "The other copy still carries the information", "The loss is measured only on the training set"]
+    answer: 2
+    why: "When one column is shuffled the error grows less than if both were lost. The surviving copy carries the information. Shuffling both columns together (a group) shows what the pair is worth."
+  - q: "The partial dependence curve of feature a is flat. What can you conclude?"
+    choices: ["Only that the average effect is flat", "The model does not use a", "a has no effect on any individual prediction", "a is uncorrelated with the target"]
+    answer: 0
+    why: "Individual effects may still be large and cancel, so check ICE curves. PD is the average of the ICE curves. In y = a*b with b = +1 or -1 the effects have opposite signs and average to zero, yet a matters for every row."
+  - q: "What is the Shapley value of a feature, in words?"
+    choices: ["Its coefficient in the best linear approximation of the model", "Its marginal contribution to the prediction, averaged over all orderings in which features can be added", "The drop in accuracy when the feature is removed and the model retrained", "The share of the splits that use the feature"]
+    answer: 1
+    why: "phi_j averages v(S plus j) - v(S) over orderings (equivalently, subsets with the weights |S|!(d-|S|-1)!/d!). It needs no retraining."
+  - q: "For one prediction f(x) with background average v(empty), the Shapley values phi_1..phi_d satisfy which identity?"
+    choices: ["The sum of the phi_j equals f(x) itself", "Each phi_j lies between 0 and 1", "The sum of the phi_j equals f(x) minus the background average", "The phi_j always sum to zero"]
+    answer: 2
+    why: "This is efficiency: the contributions fully share out the gap between this prediction and the average prediction."
+  - q: "For f(a, b) = a*b, x = (1, 4) and the single background row (0, 0), what are the Shapley values?"
+    choices: ["(2, 2)", "(4, 0)", "(1, 4)", "(0, 0)"]
+    answer: 0
+    why: "v(empty) = v({a}) = v({b}) = 0 and v({a, b}) = 4, so each feature adds 0 when first and 4 when second: (0 + 4) / 2 = 2 each. The interaction is split equally."
+  - q: "Why is exact Shapley computation impractical for 50 features, and what is the standard workaround?"
+    choices: ["50 retrained models; use a smaller model", "2^50 coalitions; sample orderings or use TreeSHAP", "The weights are undefined above 20 features; drop features", "It needs labels that are missing here; impute them"]
+    answer: 1
+    why: "The subset formula runs over all 2^d coalitions. Averaging marginal contributions over randomly sampled orderings gives unbiased estimates whose error shrinks like 1/sqrt(n_orderings); TreeSHAP is exact and polynomial for tree models."
+  - q: "A bank finds that a model leans heavily on a feature and concludes that changing that feature for a customer will change the real outcome by the same amount. What is wrong?"
+    choices: ["Nothing: importance measures causal effect", "Importance can only be negative for harmful features", "Shapley values are only valid for linear models", "It is a property of the model, not a causal effect"]
+    answer: 3
+    why: "The model may use the feature as a proxy for something else. These methods explain the fitted model, not the world. Causal claims need a causal design, not an importance score."
+  - q: "Integrated gradients with a black baseline give attributions summing to 9.90 for one image. What does that number equal?"
+    choices: ["The model's predicted probability for the class", "The logit at the image minus the logit at the baseline, when the path integral is computed accurately", "The number of non-zero pixels", "The gradient at the image, summed over pixels"]
+    answer: 1
+    why: "Completeness: integrating the gradient along the path from baseline to input recovers the change in the output between the two ends. Gradient times input has no such guarantee."
+  - q: "The same image is explained against an all-white baseline and against the training-mean image. Why do the attribution maps and totals differ?"
+    choices: ["One of the two baselines must be a bug", "Integrated gradients are random, so every run differs", "Each baseline poses a different question, and the totals equal the output at the image minus the output at that baseline", "The totals differ only because of rounding"]
+    answer: 2
+    why: "An attribution explains a difference from a reference. Against white the model starts from a very low score for the class; against the mean image it starts from a high one, so there is more or less to explain and it is spread differently."
+  - q: "A counterfactual search returns no change that flips a loan decision once income may rise by at most 10 and age is fixed. What is the right way to report this?"
+    choices: ["Raise the allowed income change until something flips", "Change the age as well, since it is the cheapest feature", "Report that no allowed change flips the decision, and say which limits caused it", "Report the largest change tried as the counterfactual"]
+    answer: 2
+    why: "The constraints are part of the question. Relaxing them silently, or moving an immutable feature, gives advice nobody can follow. An honest 'none within these limits' is itself useful."
+
+cards:
+  - front: "Permutation importance"
+    back: "Increase in held-out loss when one feature column is shuffled. Model-agnostic, in loss units; report the spread over repeats."
+  - front: "Why group correlated features in permutation importance?"
+    back: "Shuffling one of two near-duplicates leaves the other to carry the information, so each looks less important than the pair is. Shuffle the group together."
+  - front: "ICE curve"
+    back: "Individual conditional expectation: one row's prediction as a single feature is moved over a grid, everything else held fixed."
+  - front: "Partial dependence"
+    back: "The average of the ICE curves over the data. It can be flat when opposite individual effects cancel, so plot ICE too."
+  - front: "Shapley value (feature attribution)"
+    back: "A feature's marginal contribution v(S plus j) - v(S), averaged over all orderings of the features. Needs 2^d coalition values."
+  - front: "Efficiency property"
+    back: "The Shapley values of a prediction sum to f(x) minus the average prediction on the background."
+  - front: "Shapley value of a linear model"
+    back: "phi_j = w_j * (x_j - mean of feature j over the background)."
+  - front: "Background in SHAP"
+    back: "The reference sample whose average prediction is the baseline; explanations are relative to it, and how absent features are filled (independently or conditionally) changes values for correlated features."
+  - front: "Do importance or SHAP values show causation?"
+    back: "No. They describe how the model uses features; a feature can matter to the model only as a proxy."
+  - front: "Integrated gradients completeness"
+    back: "The attributions sum to f(x) - f(baseline) when the path integral is accurate; check the sum and increase the steps until the gap is small."
+  - front: "Counterfactual explanation"
+    back: "The smallest allowed change to the input that flips the decision, found with bounds and immutable features, and re-checked by predicting again; it can be 'none exists'."

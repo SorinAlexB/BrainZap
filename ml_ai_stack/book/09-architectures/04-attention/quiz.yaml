@@ -1,0 +1,60 @@
+# Self-check for chapter 9.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Queries and keys have independent entries with mean 0 and variance 1, and d_k = 256. What is the standard deviation of a raw score q . k?"
+    choices: ["1", "16", "256", "0.0625"]
+    answer: 1
+    why: "The variance of a sum of 256 independent unit-variance products is 256, so the standard deviation is sqrt(256) = 16. Dividing by sqrt(d_k) brings it back to 1."
+  - q: "What goes wrong if you drop the 1/sqrt(d_k) scaling in a model with large heads?"
+    choices: ["Nothing, the softmax normalizes anyway", "The softmax saturates and its gradient vanishes", "The weights no longer sum to 1", "The attention matrix is no longer square"]
+    answer: 1
+    why: "Large scores push the softmax toward one-hot. The output still sums to 1, but its Jacobian diag(p) - p p^T is near zero when p is nearly one-hot, so learning stalls. Without scaling, the weights are not the problem; their gradient is."
+  - q: "In a causal self-attention layer over 5 tokens, which keys can query 3 (0-based) attend to?"
+    choices: ["Key 3 only", "Keys 0 to 2 only", "Keys 0 to 3", "All five keys"]
+    answer: 2
+    why: "The causal mask allows keys j <= i, including the token itself."
+  - q: "You pass attn_mask=causal_mask (True on and below the diagonal) to nn.MultiheadAttention. What happens?"
+    choices: ["Inverted: tokens see only later tokens, last row blocked", "Correct causal attention", "An error is raised", "The mask is silently ignored"]
+    answer: 0
+    why: "nn.MultiheadAttention's boolean mask means True = blocked, the opposite of scaled_dot_product_attention. With True on and below the diagonal, row i may attend only to keys j > i, so row 0 sees keys 1 to T-1 and the last row has nothing to attend to (its weights are NaN). Pass ~mask, or use is_causal."
+  - q: "Doubling the context length of a Transformer multiplies the attention-score computation by about:"
+    choices: ["2", "8", "It stays the same", "4"]
+    answer: 3
+    why: "Q K^T has T^2 entries, so the cost is 2 * T^2 * d per head: doubling T gives four times the work."
+  - q: "The score matrix of one attention head over T = 4096 tokens, stored in float32, takes about:"
+    choices: ["16 KiB", "16 MiB", "1 GiB", "64 MiB"]
+    answer: 3
+    why: "T^2 = 16,777,216 scores at 4 bytes each is 67,108,864 bytes = 64 MiB per head per sequence. It grows with T^2, which is why long contexts need memory-efficient attention."
+  - q: "Compared with single-head attention of width E, multi-head attention with h heads of width E/h has:"
+    choices: ["h times the parameters, one pattern", "The same parameters, h patterns", "Fewer parameters, one pattern", "h times the compute, h patterns"]
+    answer: 1
+    why: "The h projections of size E/h together form one E x E matrix each for Q, K, V, so parameters and compute stay about the same; each head attends independently and W_o mixes them. The gain is h separate attention patterns."
+
+  - q: "In Bahdanau attention for an RNN decoder, what is the context vector at output step i?"
+    choices: ["The decoder's previous hidden state", "A weighted sum of all encoder states, with weights from a softmax over additive scores against the previous decoder state", "The encoder's final hidden state", "The average of all encoder states"]
+    answer: 1
+    why: "Each step recomputes where to look: the previous decoder state is scored against every encoder state, the scores are normalized with a softmax over input positions, and the weighted sum of encoder states is the context."
+  - q: "A GRU encoder-decoder without attention is trained to reverse sequences. What happens to whole-sequence accuracy as the sequences get longer?"
+    choices: ["It stays the same, because GRUs have no memory limit", "It falls sharply, because the whole input must be squeezed into one fixed-size vector", "It rises, because longer sequences carry more information", "It becomes exactly 0.5"]
+    answer: 1
+    why: "The decoder sees the input only through the encoder's final state. A vector of fixed size holds a few items well and many items badly, so errors multiply over positions; attention removes the bottleneck."
+  - q: "For the sequence-reversal task, what should the alignment matrix of a trained attention model look like?"
+    choices: ["Concentrated on the diagonal", "Spread uniformly over all positions", "Concentrated on the anti-diagonal: the first output reads the last input, and so on", "Concentrated in the first column"]
+    answer: 2
+    why: "Output position i copies input position T-1-i, so row i of the alignment puts its weight there (possibly blurred or shifted by one when the encoder is unidirectional)."
+cards:
+  - front: "Scaled dot-product attention"
+    back: "softmax(Q K^T / sqrt(d_k)) V, softmax over keys (each row sums to 1)."
+  - front: "Why divide scores by sqrt(d_k)"
+    back: "q . k of d_k unit-variance terms has variance d_k; dividing by sqrt(d_k) restores variance 1 so the softmax does not saturate."
+  - front: "Causal mask"
+    back: "Query i may attend only to keys j <= i; blocked scores are set to -infinity before the softmax."
+  - front: "Mask convention: F.scaled_dot_product_attention vs nn.MultiheadAttention (boolean)"
+    back: "SDPA: True = may attend. nn.MultiheadAttention attn_mask and key_padding_mask: True = blocked."
+  - front: "Multi-head attention"
+    back: "Concat(head_1..head_h) W_o with head_j = Attention(X W_q^j, X W_k^j, X W_v^j), each head of width E/h."
+  - front: "Cost of self-attention over T tokens with head size d"
+    back: "About 2 T^2 d multiply-adds per head; T^2 weights if stored explicitly."
+  - front: "Self-attention vs cross-attention"
+    back: "Self: Q, K, V from the same sequence. Cross: Q from one sequence (decoder), K and V from another (encoder)."
+  - front: "Who introduced attention for neural machine translation"
+    back: "Bahdanau, Cho and Bengio (ICLR 2015), with additive scores w^T tanh(W_q q + W_k k)."

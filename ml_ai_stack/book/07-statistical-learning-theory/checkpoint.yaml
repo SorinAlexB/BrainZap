@@ -1,0 +1,77 @@
+# Checkpoint for Part 7. Take it from memory after the part. `answer` is the 0-based index.
+# Fast track: 7 of the 8 Core questions (7.5, the first eight) is a pass; then go on to Part 8.
+# Full track: also at least 8 of the 10 "(Deep track)" questions (the last ten, one per Deep chapter).
+# Otherwise reread the chapters named in the `why` of the questions you missed.
+quiz:
+  - q: "A two-component 1-D Gaussian mixture has weights (0.5, 0.5), means (0, 2) and variances (1, 1). What is the responsibility of component 1 for x = 0?"
+    choices: ["1.0", "About 0.88", "About 0.12", "0.5"]
+    answer: 1
+    why: "The densities are proportional to exp(0) = 1 and exp(-2) = 0.135, so r = 1/1.135 = 0.881. Chapter 7.5."
+  - q: "In the M-step, three points 0, 1, 4 have responsibilities 1, 1, 0 for component 1. What is its new mean?"
+    choices: ["1.67, the plain mean of the three points", "1.0, the weighted sum without dividing", "0.0, the point with the largest responsibility", "0.5, the responsibility-weighted mean"]
+    answer: 3
+    why: "mu = sum(r x)/sum(r) = (0 + 1 + 0)/2 = 0.5. Chapter 7.5."
+  - q: "What does EM guarantee for the log-likelihood?"
+    choices: ["It rises until it reaches the global maximum", "It rises in the E-step and may fall in the M-step", "It never decreases, but the limit may be a local optimum", "It decreases at first and then settles at a maximum"]
+    answer: 2
+    why: "Each iteration maximizes a lower bound that touches the likelihood at the current parameters, so the likelihood cannot go down; different starts can end at different local optima. Chapter 7.5."
+  - q: "Why can the likelihood of a Gaussian mixture become unbounded?"
+    choices: ["A component can shrink onto one data point, so its density diverges", "The mixing weights can exceed 1 when components overlap", "The E-step can return negative responsibilities for outliers", "Unnormalized data leave the scale of the density free"]
+    answer: 0
+    why: "A component N(x | x_n, sigma^2) contributes -1/2 log sigma^2, which grows without bound as sigma goes to 0. Fix it with a variance floor (reg_covar) or a prior on the covariances; restarts only help avoid runs that drift into a spike. Chapter 7.5."
+  - q: "K-means is the limiting case of a Gaussian mixture when:"
+    choices: ["The data are one-dimensional and the variances are equal", "All mixing weights but one are driven to zero", "K = 1, so every point shares one component", "Covariances are equal and spherical and shrink toward zero"]
+    answer: 3
+    why: "Responsibilities become 0/1 and the M-step becomes the cluster mean. Chapter 7.5 and 6.14."
+  - q: "How should the number of components K be chosen?"
+    choices: ["The K with the highest training log-likelihood", "K = 2, since two components suffice for most data", "The K that minimizes BIC or maximizes held-out log-likelihood", "The K at which EM needs the fewest iterations"]
+    answer: 2
+    why: "The training log-likelihood never decreases as K grows (nested models), so it always favors the largest K. BIC penalizes the free parameters; held-out likelihood measures generalization directly. Chapter 7.5."
+  - q: "BIC = p ln n - 2 ln L. With p = 8 parameters, n = 1000 and ln L = -1500, what is BIC (nearest integer)?"
+    choices: ["3055", "3000", "2945", "1555"]
+    answer: 0
+    why: "8 * 6.908 + 3000 = 3055.3. Lower BIC is better. Chapter 7.5."
+  - q: "How many free parameters does a 3-component Gaussian mixture in 2-D with full covariances have?"
+    choices: ["20", "17", "18", "15"]
+    answer: 1
+    why: "Means 3*2 = 6, covariances 3*3 = 9, weights 3 - 1 = 2: total 17. Chapter 7.5."
+  - q: "(Deep track) For a finite class, halving eps changes the agnostic sufficient sample size by about what factor?"
+    choices: ["About 2, as in the realizable case", "About 8, since three doublings are needed", "About 4, since m grows like 1/eps^2", "About 1.4, since m grows like 1/sqrt(eps)"]
+    answer: 2
+    why: "The agnostic bound is m >= 2 ln(2|H|/delta)/eps^2, so halving eps multiplies it by 4; the realizable bound grows like 1/eps and doubles. Chapter 7.1."
+  - q: "(Deep track) What is the VC dimension of half-spaces 1[w.x + b > 0] in R^10?"
+    choices: ["11, one more than the dimension", "10, the dimension of the input", "20, two per input dimension", "Infinite, since w is continuous"]
+    answer: 0
+    why: "Half-spaces in R^d have VC dimension d + 1, equal to the number of parameters (w and b) here; having continuous parameters does not by itself make the dimension infinite. Chapter 7.2."
+  - q: "(Deep track) Kernel ridge regression minimizes over an infinite-dimensional RKHS. How many free coefficients does its solution have for n training points?"
+    choices: ["d, one per input feature", "Infinitely many, one per basis function", "n^2, one per entry of the Gram matrix", "n, one per training point"]
+    answer: 3
+    why: "By the representer theorem the minimizer is f = sum_i alpha_i k(., x_i), a combination of n kernel functions; the orthogonal part is dropped because it only adds to the norm. Chapter 7.3."
+  - q: "(Deep track) A Bayesian network has 10 binary variables, each with at most 3 parents. What is the maximum number of free parameters?"
+    choices: ["1,023, as for the full joint", "80, from at most 8 parent states each", "30, one per parent link", "100, one per ordered pair of variables"]
+    answer: 1
+    why: "Each variable has at most 2^3 = 8 parent configurations and one free number per configuration, so at most 10 * 8 = 80, against 2^10 - 1 = 1,023 for the full joint. Chapter 7.4."
+  - q: "(Deep track) What does the Viterbi algorithm return for an HMM?"
+    choices: ["The most probable state at each position, chosen separately", "The distribution of the last hidden state given all the data", "The single most probable joint sequence of hidden states", "The likelihood p(x) summed over all state paths"]
+    answer: 2
+    why: "Viterbi replaces the sums of the forward algorithm by maxima and traces back one best path. Choosing each position's most probable state separately is posterior decoding, and the summed likelihood is the forward algorithm's output. Chapter 7.6."
+  - q: "(Deep track) For an exact Gaussian process, doubling the number of training points multiplies the cost of the Cholesky factorization by about:"
+    choices: ["8, since the cost grows like n^3", "2, since the cost grows like n", "4, since the cost grows like n^2", "1, since the factor is computed once for any n"]
+    answer: 0
+    why: "Factorizing an n x n matrix costs about n^3/3 flops, so doubling n multiplies the cost by 2^3 = 8 (and the memory by 4). Chapter 7.7."
+  - q: "(Deep track) A random-walk Metropolis chain on an AR(1)-like target has autocorrelations rho^t with rho = 0.9. About what is the effective sample size of 10,000 draws?"
+    choices: ["About 9,000, since 10% of the draws are lost", "About 1,000, since one draw in ten is independent", "About 5,300, from N / (1 + rho)", "About 530, from N (1 - rho) / (1 + rho)"]
+    answer: 3
+    why: "tau = 1 + 2 sum_t rho^t = (1 + rho)/(1 - rho) = 19, so ESS = N / tau = 10,000 / 19, about 526. Chapter 7.8."
+  - q: "(Deep track) A mean-field Gaussian q is fitted by minimizing KL(q || p) to a Gaussian posterior with unit variances and correlation 0.9. What marginal variance does q get?"
+    choices: ["1.0, since mean-field recovers the marginals", "0.19, which is 1 - rho^2", "0.9, the correlation", "0.81, which is rho^2"]
+    answer: 1
+    why: "The mean-field optimum has variance 1/Lambda_ii, where Lambda is the precision matrix; here Lambda_ii = 1/(1 - rho^2), so the variance is 1 - rho^2 = 0.19, well below the true 1. Chapter 7.9."
+  - q: "(Deep track) In Bayesian linear regression with Gaussian prior and noise variance sigma^2, how does the predictive variance for a noisy observation at a new input behave as you add more and more training data?"
+    choices: ["It tends to 0, since the model becomes certain", "It tends to sigma^2 plus the prior variance", "It grows, because there are more weights to estimate", "It tends to sigma^2, because the parameter uncertainty shrinks but the noise stays"]
+    answer: 3
+    why: "The predictive variance is phi^T S_N phi + sigma^2. The posterior covariance S_N shrinks as data arrive, while the observation noise sigma^2 is irreducible. Chapter 7.10."
+  - q: "(Deep track) Probabilistic PCA with M components is fitted by maximum likelihood to data whose sample covariance has eigenvalues 5, 2, 0.4 and 0.2, with M = 2. What is the estimated noise variance?"
+    choices: ["0.2, the smallest eigenvalue", "0.3, the mean of the discarded eigenvalues", "0.6, their sum", "1.9, the mean of all four eigenvalues"]
+    answer: 1
+    why: "The ML noise variance is the average of the D - M discarded eigenvalues, (0.4 + 0.2)/2 = 0.3. The sum overcounts and the smallest eigenvalue alone ignores one direction. Chapter 7.11."

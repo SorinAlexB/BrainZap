@@ -1,0 +1,71 @@
+# Self-check for chapter 13.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In BM25, what does the parameter b control?"
+    choices: ["How fast term-frequency contribution saturates", "The weight of rare terms", "How strongly long chunks are penalised", "The number of chunks returned"]
+    answer: 2
+    why: "b scales the length normalisation (1 − b + b·|d|/avgdl), and b = 0 ignores length. The saturation speed is k1, and the weight of rare terms is the idf."
+  - q: "A term appears 3 times in chunk A and once in chunk B (same length). Under BM25 with k1 = 1.2, chunk A's contribution for this term is:"
+    choices: ["Three times chunk B's contribution", "The same as chunk B's contribution", "Smaller than chunk B's contribution", "Larger than B's, under three times"]
+    answer: 3
+    why: "The term-frequency factor f(k1+1)/(f + k1·norm) grows with f but levels off at k1 + 1. In the chapter's toy, three occurrences gave 0.724 against 0.577 for one occurrence with a shorter chunk."
+  - q: "Why does reciprocal rank fusion use ranks instead of scores?"
+    choices: ["Ranks are more accurate than scores", "Ranks are faster to compute", "The log in RRF forbids using scores", "Scores live on incomparable scales"]
+    answer: 3
+    why: "BM25 scores are unbounded and cosine similarities lie in [−1, 1]. RRF sums 1/(k + rank) and needs no calibration between them."
+  - q: "On the chapter's 30 queries, fusing BM25 with the character n-gram retriever gave hit@1 of 0.733, while the character retriever alone gave 0.9. What is the right conclusion?"
+    choices: ["Fusion always lowers hit@1 on every corpus", "Equal weights can lose to the stronger retriever", "The character retriever always beats BM25", "RRF must have a bug in its implementation"]
+    answer: 1
+    why: "Equal weighting dilutes the stronger retriever, so measure before adding components. The conclusion is about this corpus and these queries; a different corpus (exact codes, long documents) can reverse it."
+  - q: "Why must a trained reranker be evaluated by cross-validation over queries rather than over (query, chunk) pairs?"
+    choices: ["There are too few pairs", "Cross-validation over pairs cannot be computed", "The same query leaks across folds", "It makes no difference to the estimate"]
+    answer: 2
+    why: "Candidates for the same query share features and the relevant chunk. A fold boundary that cuts through a query lets the model see that query while training and overstates the score."
+  - q: "A reranker reorders the top 10 results of the first stage. When the answer is never in the top 10, its effect on hit@3 is:"
+    choices: ["It retrieves the answer from the full index", "None, it only reorders the shortlist", "It always lowers hit@3 below the first stage", "It raises hit@10 to 1 through reranking"]
+    answer: 1
+    why: "Rerankers do not retrieve. Check the first stage's recall at the shortlist depth before tuning the reranker."
+  - q: "With one relevant item at rank 2 among the top 3, what is nDCG@3 (binary relevance)?"
+    choices: ["0.631", "0.5", "0.333", "1"]
+    answer: 0
+    why: "DCG = 1/log2(2 + 1) = 0.631 and the ideal DCG with the item at rank 1 is 1/log2(2) = 1, so nDCG = 0.631."
+  - q: "Two systems each retrieve the single relevant chunk inside their top 3, one at rank 1 and one at rank 3. What do precision@3 and average precision say?"
+    choices: ["Both are equal for precision@3, and average precision ranks the first system higher", "Both are equal for precision@3 and for average precision", "Precision@3 prefers the first system, average precision treats them alike", "Precision@3 and average precision both prefer the second system"]
+    answer: 0
+    why: "Precision@3 counts relevant items in the top 3 and ignores their order, so both score 1/3. Average precision averages precision at the rank of each relevant item: 1 at rank 1, but 1/3 at rank 3."
+  - q: "A question needs a list of entities from one document and then a fact about each entity from other documents. Which retrieval pattern is required?"
+    choices: ["Routing to the right index", "Query expansion with synonyms", "Multi-hop retrieval", "A larger chunk size"]
+    answer: 2
+    why: "The second set of queries depends on the answer to the first, so no single query can contain it. Routing chooses between indexes, synonyms rephrase a known need, and bigger chunks do not reveal names that appear in another document."
+  - q: "Why does an inverted index make BM25 search fast on a large collection?"
+    choices: ["A query reads only the postings lists of its own terms, so chunks with none of them are never touched", "It compresses each chunk into a short vector of fixed size", "It removes the need to compute idf at all", "It approximates the scores and so can ignore low-ranked chunks"]
+    answer: 0
+    why: "Chunks that contain no query term have BM25 score zero, so skipping them changes nothing. The scores are exactly those of the dense scorer, only the work is proportional to the lists read."
+  - q: "A text-to-SQL system returns queries that all run without errors. Why is that not enough to call it accurate?"
+    choices: ["Running queries are always slower than reference queries", "A query can run and still return the wrong rows, so compare the returned rows with those of a reference query", "SQL strings must match the reference character by character", "Queries that run are never read-only"]
+    answer: 1
+    why: "In the chapter `paid = 'no'` ran without error and returned the wrong count. Execution accuracy compares result sets, which also accepts a correct query written differently, such as COUNT(1) for COUNT(*)."
+cards:
+  - front: "BM25 score of a term"
+    back: "idf · f(k1 + 1) / (f + k1(1 − b + b|d|/avgdl)); k1 sets saturation, b sets length normalisation."
+  - front: "Lucene idf"
+    back: "ln(1 + (N − n + 0.5)/(n + 0.5)); never negative."
+  - front: "Reciprocal rank fusion"
+    back: "score(d) = Σ over rankings of 1/(k + rank), k = 60 in the original paper; uses ranks only."
+  - front: "Bi-encoder versus cross-encoder"
+    back: "A bi-encoder embeds query and chunk separately (precomputable, fast); a cross-encoder reads them together (more accurate, slow, used on a shortlist)."
+  - front: "nDCG@k"
+    back: "DCG@k / ideal DCG@k, with DCG = Σ rel_i / log2(i + 1)."
+  - front: "Why cross-validate a reranker by query"
+    back: "Pairs from one query must not be split between train and test."
+  - front: "Contextual chunk headers"
+    back: "Prefix each chunk with its title or document context so that the chunk is understandable and findable on its own."
+  - front: "Why rewrite follow-up questions"
+    back: "A bare follow-up like 'And on buses?' retrieves poorly; make it standalone before retrieval."
+  - front: "HyDE"
+    back: "Have an LLM write a hypothetical answer and retrieve with that text (Gao et al. 2023)."
+  - front: "Average precision (AP) and MAP"
+    back: "AP of a query = mean of precision@i at the ranks i of the relevant items, divided by the number of relevant items; MAP is the mean of AP over queries."
+  - front: "Inverted index"
+    back: "For each term, a postings list of (chunk, term frequency); a query reads only the lists of its terms, so BM25 touches only chunks that contain one."
+  - front: "Text-to-SQL pipeline"
+    back: "Select relevant tables by retrieving their descriptions, have the model write SQL, run it under a read-only guard with limits, answer from the rows, score by execution accuracy."

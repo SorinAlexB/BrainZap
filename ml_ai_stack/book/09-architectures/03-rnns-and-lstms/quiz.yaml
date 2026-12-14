@@ -1,0 +1,84 @@
+# Self-check for chapter 9.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "An RNN processes a sequence of length 50. How many separate copies of the recurrent weight matrix W_hh are learned?"
+    choices: ["50, one per time step", "1, shared across all steps", "49, one per transition between steps", "One per hidden unit"]
+    answer: 1
+    why: "The same cell is applied at every step. In BPTT, W_hh receives one gradient contribution per step, and these are summed."
+  - q: "Why does the gradient of a vanilla RNN tend to vanish over long gaps?"
+    choices: ["A product of many Jacobians whose size is below 1", "tanh outputs are bounded", "The learning rate is too small", "The loss is averaged over time"]
+    answer: 0
+    why: "The gradient is a product of Jacobians diag(1 - h^2) W_hh, one per step. Repeated multiplication by factors below 1 gives exponential decay; above 1, explosion. Bounded outputs and the averaging of the loss do not make the product shrink."
+  - q: "Within one LSTM step, what is the Jacobian of c_t with respect to c_{t-1}?"
+    choices: ["W_hh, the recurrent weight matrix", "diag(1 - c_t^2), the tanh derivative", "diag(f_t), the forget gate", "The identity matrix"]
+    answer: 2
+    why: "c_t = f * c_{t-1} + i * g, and the gates depend on x_t and h_{t-1}, not c_{t-1}. So the direct path scales the gradient by f only."
+  - q: "A default-initialized LSTM stays at chance on a long memory task that it can represent. Which change is most likely to help first?"
+    choices: ["Switch to a vanilla RNN", "Remove gradient clipping", "Use a smaller hidden size", "Set the forget-gate bias to about 1 or 2"]
+    answer: 3
+    why: "With bias 0 the forget gate starts at sigmoid(0) = 0.5, so memory and gradient decay like 0.5^T. A positive bias starts f near 1 and keeps the gradient path open. A vanilla RNN has no such path, and clipping or a smaller state do not create one."
+  - q: "What is the right fix for exploding gradients in an RNN?"
+    choices: ["Clip the gradient norm before the step", "Raise the learning rate", "Use sigmoid instead of tanh", "Add more layers to the network"]
+    answer: 0
+    why: "Clipping caps the step size when the gradient spikes, keeping the direction. It does nothing for vanishing gradients, which need architectural fixes."
+  - q: "You pad two sequences to length 10 (one really has length 4) and read h_n from nn.LSTM without packing. What is h_n for the short sequence?"
+    choices: ["Its state after step 4", "All zeros", "An error is raised", "Its state after 6 more padding steps"]
+    answer: 3
+    why: "Without packing the LSTM runs on the padding too. pack_padded_sequence makes it stop at each sequence's true length."
+  - q: "How does a GRU differ from an LSTM?"
+    choices: ["It has no gates", "It cannot be trained with BPTT", "Two gates (reset, update) and no separate cell", "It uses ReLU instead of tanh"]
+    answer: 2
+    why: "A GRU merges cell and hidden state and interpolates h_t = (1 - z) n + z h_{t-1}; with 3 weight blocks instead of 4 it has 3/4 of an LSTM's parameters. It is still a gated, differentiable recurrent cell trained with BPTT."
+  - q: "Why does a bag-of-words logistic regression fail on reviews like 'not bad' while an LSTM can succeed?"
+    choices: ["Logistic regression cannot use more than one feature per review", "Counts ignore word order, so one weight per word cannot flip the effect of a following word", "Bag-of-words discards rare words, and 'not' is rare", "The LSTM has more parameters, which always improves accuracy"]
+    answer: 1
+    why: "A bag-of-words model scores each word independently, so 'not' can only add a fixed amount and cannot reverse the word after it. Logistic regression handles many features, and parameter count alone does not make a model order-aware."
+  - q: "Why are padded reviews passed to the LSTM with pack_padded_sequence?"
+    choices: ["So the last hidden state is taken at each review's true last word, not after the padding", "So that reviews of the same length are grouped into larger batches", "So the padding tokens receive a larger gradient", "So the embedding layer can be skipped for short reviews"]
+    answer: 0
+    why: "Without packing, the LSTM keeps updating its state on padding tokens, and the final state would reflect padding rather than the end of the review. Packing makes each sequence stop at its real length."
+  - q: "On a noisy daily series, the 'yesterday' forecast has a negative test R-squared. What does that mean?"
+    choices: ["It has a bug, since R-squared cannot be negative", "It predicts the right direction but the wrong size", "It does worse than predicting the test-set mean for every day", "It is overfitting the training data"]
+    answer: 2
+    why: "R-squared compares the squared error with that of the constant mean forecast. When yesterday's value is a noisy guess for tomorrow, its error exceeds the variance of the series, so the ratio goes below zero. There is no fitting involved in the naive rule."
+  - q: "A tanh RNN and a least-squares AR model reach the same test R-squared on a series generated by a linear process. What is the sensible conclusion?"
+    choices: ["The RNN is broken, because a network must beat a linear model", "The window is too short, and a longer one will make the RNN win", "Both are overfitting the training windows equally", "The data contain no nonlinear structure, so the simpler AR model is the better choice"]
+    answer: 3
+    why: "A nonlinearity only helps if the data have nonlinear structure. Here least squares reaches the optimum in closed form, so the equal score says the simpler model is enough. A longer window could help neither model if the process only has two lags."
+
+  - q: "Why can a bidirectional RNN not be used to forecast the next value of a series?"
+    choices: ["It has twice as many parameters to train", "At prediction time the backward direction would need the future values that are being predicted", "Its two directions cannot be concatenated", "It only works on text"]
+    answer: 1
+    why: "The backward half at step t has read inputs t+1 and later. For tagging a complete sentence that is fine, but forecasting or generating means those inputs do not exist yet."
+  - q: "In a sequence-to-sequence forecaster trained with a target of shape (N, T, H), what is read at inference time to forecast H steps ahead?"
+    choices: ["The output at the first position", "The mean over all positions", "The output at the last position", "The output at a random position"]
+    answer: 2
+    why: "Each position t is trained to predict the next H values after t. Only the last position has seen the whole available history, so its output is the forecast."
+  - q: "A WaveNet-style stack uses kernel size 2 and dilations 1, 2, 4, 8, 16. How many past inputs can one output depend on?"
+    choices: ["5", "16", "32", "31 plus the future ones"]
+    answer: 2
+    why: "The receptive field is 1 plus the sum of (kernel - 1) times each dilation: 1 + (1 + 2 + 4 + 8 + 16) = 32 = 2^5. Causal padding means none of them is in the future."
+  - q: "Layer normalization is applied to the gate pre-activations of an LSTM instead of batch normalization mainly because"
+    choices: ["it needs no statistics over the batch, so it works with batch size 1 and gives the same computation at every time step", "it is cheaper than batch normalization", "it removes the need for the forget gate", "it makes the cell stateless"]
+    answer: 0
+    why: "Layer norm uses statistics of the units within one example, so it works at any batch size and needs no running averages that would differ between time steps."
+cards:
+  - front: "Elman RNN update (PyTorch layout)"
+    back: "h_t = tanh(x_t W_ih^T + b_ih + h_{t-1} W_hh^T + b_hh)"
+  - front: "LSTM equations"
+    back: "i, f, o = sigmoid(...), g = tanh(...); c_t = f*c_{t-1} + i*g; h_t = o*tanh(c_t)."
+  - front: "PyTorch LSTM gate order"
+    back: "i, f, g, o (input, forget, cell candidate, output), stacked in W_ih of shape (4H, I)."
+  - front: "GRU update (PyTorch form)"
+    back: "r, z = sigmoid(...); n = tanh(W_in x + b_in + r*(W_hn h + b_hn)); h_t = (1 - z)*n + z*h_{t-1}."
+  - front: "Backpropagation through time"
+    back: "Backprop on the unrolled network; shared weights sum gradient contributions from every step."
+  - front: "Who added the forget gate to the LSTM"
+    back: "Gers, Schmidhuber and Cummins (2000); the 1997 LSTM had no forget gate."
+  - front: "Why pack padded sequences"
+    back: "So the RNN stops at each sequence's true length and the final state is not computed on padding."
+  - front: "Why pack padded sequences for an RNN?"
+    back: "pack_padded_sequence makes each sequence stop at its true length, so the final hidden state comes from the last real token and not from the padding."
+  - front: "Bag-of-words limitation"
+    back: "Counts ignore order: one weight per word cannot make 'not' reverse the next word. A sequence model such as an LSTM can."
+  - front: "Forecasting as a table (lag windows)"
+    back: "Slide a window of L past steps over the series: the inputs are the L lagged values, the target is the next value. Split train and test in time order."

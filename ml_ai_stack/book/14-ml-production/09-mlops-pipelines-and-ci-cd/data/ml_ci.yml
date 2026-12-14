@@ -1,0 +1,57 @@
+name: model-ci
+
+on:
+  pull_request:
+    paths: ["src/**", "tests/**", "configs/**", "requirements.txt"]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"        # Mondays 03:00 UTC: retrain on fresh data
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Unit and data tests
+        run: pytest -q tests/
+
+  train-and-gate:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore pipeline cache
+        uses: actions/cache@v4
+        with:
+          path: .pipeline_cache
+          key: pipeline-${{ hashFiles('src/**', 'configs/**') }}
+          restore-keys: pipeline-
+      - name: Train on the CI sample
+        run: python run_pipeline.py --config configs/ci.yaml --out metrics.json
+      - name: Quality gate against the production baseline
+        run: python gate.py --candidate metrics.json --baseline baselines/production.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-metrics
+          path: metrics.json

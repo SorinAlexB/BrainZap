@@ -1,0 +1,67 @@
+# Self-check for chapter 13.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "All stored vectors and queries are normalised to unit length. Which statement is true?"
+    choices: ["All three give one ranking", "Only cosine similarity gives a valid ranking", "Euclidean distance reverses the cosine order", "Dot product is meaningless for unit vectors"]
+    answer: 0
+    why: "For unit vectors ||a - b||^2 = 2 - 2 cos(a, b), and a.b = cos(a, b). Smallest distance, largest dot product and largest cosine are the same item."
+  - q: "A TF-IDF search for 'How do I bake a cake?' returns a sauce recipe with score 0.0. What happened?"
+    choices: ["TF-IDF found the semantically closest document", "The idf of 'cake' is negative", "The vectors were not normalised", "No document shares a term with the query"]
+    answer: 3
+    why: "Sparse vectors only overlap on shared terms. With no overlap every cosine is 0, every score ties, and the 'top' hit is just the first by index. Check scores, not just ranks."
+  - q: "Why do dense embeddings put 'bake' near 'simmer' even if the two never share a sentence?"
+    choices: ["They have similar spellings", "Both appear with the same other words", "The SVD sorts words alphabetically", "A dictionary of synonyms is built in"]
+    answer: 1
+    why: "The distributional hypothesis: words in similar contexts get similar representations, so their co-occurrence rows and vectors are similar. Shared neighbours, not direct co-occurrence, drive the similarity."
+  - q: "An IVF index with nprobe = 1 scans under 1% of the vectors, yet recall@10 is only 0.76. What is the most likely cause?"
+    choices: ["The index has a bug in its lists", "k-means has not converged fully", "True neighbours sit under other centroids", "The queries are not unit length"]
+    answer: 2
+    why: "Each vector is filed under its nearest centroid, and a query's nearest centroid is not always its neighbours'. Scanning more lists (higher nprobe) recovers them at more cost. Queries drawn around different centres than the base would give a much lower, misleading recall."
+  - q: "How should you evaluate an approximate nearest neighbour index?"
+    choices: ["Queries per second", "Recall@k against exact search, plus speed", "The number of clusters it uses", "Recall using stored vectors as queries"]
+    answer: 1
+    why: "Any index can be made fast by scanning less. Recall against the exact answer on held-out queries says what the speed costs; stored vectors as queries inflate recall because they find themselves."
+  - q: "With N = 1,000,000 vectors and nprobe = 16, roughly what nlist minimises nlist + nprobe * N / nlist?"
+    choices: ["100", "1,000", "4,000", "1,000,000"]
+    answer: 2
+    why: "The minimum is at nlist = sqrt(nprobe * N) = sqrt(16,000,000) = 4,000."
+  - q: "You upgrade your embedding model. What must you do with the vectors already in the index?"
+    choices: ["Nothing, old vectors still match", "Normalise them again", "Re-embed only the new documents", "Re-embed the whole collection"]
+    answer: 3
+    why: "Different models (or versions) produce vectors in unrelated spaces; comparing a new query vector with old document vectors is meaningless."
+  - q: "A zero-shot classifier built from label embeddings returns almost chance accuracy when the labels are only the class names. What is the most likely cause?"
+    choices: ["Cosine similarity cannot compare a word with a document", "The embedder represents those class names poorly, so the label vectors carry no information", "Zero-shot classification needs at least one labelled example per class", "The documents are too short to be embedded"]
+    answer: 1
+    why: "The prediction is only as good as the label vectors: a name the embedder does not know (or one that is ambiguous) gives a useless vector, which is why descriptions in the model's own vocabulary work better. Cosine works fine between texts of any length, and zero-shot means no labelled examples are needed."
+  - q: "Only 2 percent of the stored vectors match a metadata filter. What happens with post-filtering of the top 10?"
+    choices: ["It returns exactly 10 results, because filtering is exact", "It returns the 10 best matches, because the index orders by metadata first", "It returns about the same results as pre-filtering at lower cost", "It returns far fewer than 10 results, often none"]
+    answer: 3
+    why: "The search picks the 10 nearest vectors regardless of metadata and then discards the non-matching ones, so only about 2 percent of 10 survive. Pre-filtering restricts the candidates before ranking and can return a full k."
+  - q: "Product quantization stores 8 bytes per vector instead of 256. Why is a re-ranking pass with exact vectors usually added?"
+    choices: ["The codes alone find only a third of the true neighbours, but a shortlist of 100 holds most", "The codes cannot be compared with a query unless they are decoded to full vectors first", "Re-ranking makes the stored index smaller than the codes alone would be", "Exact vectors are needed to build the codebooks again at every query"]
+    answer: 0
+    why: "In the chapter the codes alone gave a recall@10 of 0.35 and re-ranking the best 100 with the exact vectors gave 0.85. Cheap scores over everything followed by exact scores over a short list is the standard two-stage design."
+  - q: "Two unit vectors are 1.0 radian apart. What is the chance that one random hyperplane puts them on the same side?"
+    choices: ["0.5 for every pair of vectors", "cos(1.0), about 0.54", "1 - 1.0 / pi, about 0.68", "1.0 / pi, about 0.32"]
+    answer: 2
+    why: "The hyperplane separates the pair only when its trace falls between them, with probability theta / pi. They agree with probability 1 - theta / pi, which is what makes the signature a similarity-preserving hash."
+cards:
+  - front: "Cosine similarity"
+    back: "cos(a, b) = a.b / (||a|| ||b||). For unit vectors it equals the dot product, and ||a - b||^2 = 2 - 2cos(a, b)."
+  - front: "Smoothed idf (scikit-learn default)"
+    back: "idf(t) = ln((1 + N) / (1 + df(t))) + 1; tf-idf vectors are then L2-normalised."
+  - front: "PPMI"
+    back: "max(0, log P(w,c) / (P(w) P(c))): how much more often two words co-occur than independence predicts. Its SVD gives dense word vectors."
+  - front: "recall@k of an ANN index"
+    back: "Mean over queries of |approx top-k ∩ exact top-k| / k, with exact results from brute force."
+  - front: "IVF index"
+    back: "Cluster vectors with k-means into nlist inverted lists; at query time scan only the nprobe lists with the nearest centroids. Cost ≈ nlist + nprobe·N/nlist."
+  - front: "HNSW"
+    back: "Hierarchical Navigable Small World graph (Malkov and Yashunin): greedy best-first search over neighbour links, with sparse upper layers for long jumps. Parameters: M links per node, ef candidate list size."
+  - front: "Post-filtering versus pre-filtering in a vector index"
+    back: "Post-filtering drops non-matching results after the vector search and can return fewer than k; pre-filtering searches only the matching vectors and returns k when k exist."
+  - front: "Random-hyperplane LSH"
+    back: "Hash = signs of random projections; agree on one bit with probability 1 - theta/pi. More bits per table make buckets precise, more tables raise recall."
+  - front: "Navigable small-world graph"
+    back: "Link each vector to its nearest neighbours; search greedily with a beam of ef candidates. HNSW adds sparse upper layers to find a good entry point."
+  - front: "Product quantization"
+    back: "Split a vector into m pieces, replace each with the index of its nearest centroid (m bytes), score by summing m table lookups of the exact query; re-rank a shortlist exactly."

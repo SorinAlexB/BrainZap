@@ -1,0 +1,45 @@
+# Self-check for chapter 2.19. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What does the minimax inequality max_y min_x φ(x, y) ≤ min_x max_y φ(x, y) say about a game?"
+    choices: ["Moving second can only help, so the player who picks y after seeing x does at least as well", "The two sides are always equal", "Moving first is always an advantage for the minimizer", "It holds only if φ is convex in x"]
+    answer: 0
+    why: "The right side is the value when the maximizer sees x before choosing y, the left side when the minimizer sees y first. The proof needs no convexity, and equality is a special property (a saddle point), not guaranteed."
+  - q: "Which is true of the Lagrange dual function q(λ) = min_x ℒ(x, λ)?"
+    choices: ["It is convex in λ only if the primal is convex", "It is concave in λ for every problem", "It equals the primal optimum for all λ", "It is concave only for linear programs"]
+    answer: 1
+    why: "q is a pointwise minimum of functions that are affine in λ, which is concave regardless of f and g. Strong duality (no gap) is a separate property that needs convexity plus a qualification."
+  - q: "The LP min cᵀx subject to Ax ≤ b has dual:"
+    choices: ["min bᵀλ subject to Aᵀλ = c, λ ≥ 0", "max cᵀλ subject to Aλ ≤ b", "max −bᵀλ subject to Aλ = −c, λ free", "max −bᵀλ subject to Aᵀλ = −c, λ ≥ 0"]
+    answer: 3
+    why: "Minimizing the Lagrangian (c + Aᵀλ)ᵀx − bᵀλ over free x gives −∞ unless c + Aᵀλ = 0, so the dual maximizes −bᵀλ subject to that equation and λ ≥ 0."
+  - q: "At optimal primal and dual solutions of an LP, a constraint that is strictly slack (aᵢᵀx < bᵢ) has multiplier:"
+    choices: ["Positive", "Zero", "Negative", "Equal to the objective value"]
+    answer: 1
+    why: "Complementary slackness: λᵢ(aᵢᵀx − bᵢ) = 0. Positive prices go only to tight constraints, and λ ≥ 0 rules out negative values."
+  - q: "For the QP min ½xᵀQx + cᵀx s.t. Ax ≤ b with Q ≻ 0, how is the primal solution recovered from the optimal dual λ?"
+    choices: ["x = Q⁻¹(c + Aᵀλ)", "x = −(c + Aᵀλ)", "x = −Q⁻¹(c + Aᵀλ)", "x = Qλ"]
+    answer: 2
+    why: "Stationarity of the Lagrangian gives Qx + c + Aᵀλ = 0. The sign matters: dropping the minus sign gives the point on the wrong side of the minimum."
+  - q: "What is the convex conjugate of f(x) = ½‖x‖²?"
+    choices: ["‖s‖²", "½‖s‖²", "−½‖s‖²", "‖s‖"]
+    answer: 1
+    why: "sup_x (sᵀx − ½‖x‖²) is attained at x = s and equals ½‖s‖²: the function is its own conjugate."
+  - q: "For which f does f** = f hold?"
+    choices: ["Every function", "Every differentiable function", "Closed convex functions", "Every even function"]
+    answer: 2
+    why: "The biconjugate is the largest closed convex function below f. For non-convex f (such as a double well) it is the convex envelope, which is strictly smaller somewhere."
+cards:
+  - front: "Weak duality"
+    back: "d* ≤ p*: the best dual value never exceeds the primal optimum, for every problem. It follows from max min ≤ min max."
+  - front: "Dual of min cᵀx s.t. Ax ≤ b"
+    back: "max −bᵀλ s.t. Aᵀλ = −c, λ ≥ 0. Strong duality holds when the primal has an optimum."
+  - front: "Complementary slackness"
+    back: "λᵢ(aᵢᵀx − bᵢ) = 0: a positive multiplier means its constraint is tight."
+  - front: "Dual of a QP with Q ≻ 0"
+    back: "max over λ ≥ 0 of −½(c + Aᵀλ)ᵀQ⁻¹(c + Aᵀλ) − bᵀλ; primal x = −Q⁻¹(c + Aᵀλ)."
+  - front: "Convex conjugate"
+    back: "f*(s) = sup_x (sᵀx − f(x)); always convex. Fenchel–Young: f(x) + f*(s) ≥ sᵀx."
+  - front: "Conjugate of negative entropy on the simplex"
+    back: "Log-sum-exp: f*(s) = log Σ exp(sᵢ), attained at x = softmax(s)."
+  - front: "Kernel form of ridge regression"
+    back: "w = Xᵀ(λI + XXᵀ)⁻¹y, from the Fenchel dual: it needs the n×n Gram matrix XXᵀ."

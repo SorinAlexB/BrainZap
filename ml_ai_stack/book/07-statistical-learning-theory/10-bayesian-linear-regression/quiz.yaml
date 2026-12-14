@@ -1,0 +1,41 @@
+# Self-check for chapter 7.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "With prior w ~ N(0, S₀) and noise variance σ², the posterior precision S_N⁻¹ is:"
+    choices: ["S₀⁻¹ + σ⁻² ΦᵀΦ", "S₀⁻¹ · σ⁻² ΦᵀΦ", "S₀ + σ² ΦᵀΦ", "(S₀ + σ²I)⁻¹"]
+    answer: 0
+    why: "Completing the square gives a quadratic in w whose coefficient is the sum of the prior precision and the data precision σ⁻²ΦᵀΦ. Information adds; it does not multiply."
+  - q: "The MAP estimate under the prior w ~ N(0, τ²I) and noise variance σ² equals ridge regression with penalty:"
+    choices: ["λ = τ²/σ²", "λ = σ²τ²", "λ = 1/(σ²τ²)", "λ = σ²/τ²"]
+    answer: 3
+    why: "The posterior mean is (ΦᵀΦ + (σ²/τ²)I)⁻¹Φᵀy. A tighter prior (smaller τ²) or noisier data (larger σ²) means more shrinkage."
+  - q: "Which statement about the predictive variance φ*ᵀS_Nφ* + σ² is right?"
+    choices: ["Both terms vanish as the data set grows", "The parameter term never depends on φ*", "The noise term grows away from the data", "The parameter term can approach 0 with more data, the noise term cannot"]
+    answer: 3
+    why: "More data concentrate the posterior, so the first term can shrink toward zero, but the observation noise stays however much data you collect. The first term does depend on where φ* lies."
+  - q: "Updating the Gaussian posterior one observation at a time, compared with the batch update on the same data, gives:"
+    choices: ["A wider posterior", "A posterior biased toward early data", "The identical posterior", "A different posterior unless the data are ordered by size"]
+    answer: 2
+    why: "Each observation adds σ⁻²φφᵀ to the precision and σ⁻²φy to the precision-weighted mean, and addition is order independent."
+  - q: "The marginal likelihood of y in Bayesian linear regression is:"
+    choices: ["N(y | Φm₀, ΦS₀Φᵀ + σ²I)", "N(y | Φm_N, σ²I)", "N(y | Φm₀, σ²I)", "N(y | 0, S₀)"]
+    answer: 0
+    why: "y = Φw + ε is linear in the independent Gaussians w and ε, so it is Gaussian with the prior-predictive mean and with covariance equal to the prior function covariance plus noise. Using m_N or dropping the prior covariance misses the integration over w."
+  - q: "Why does the log-evidence of polynomial models eventually fall as the degree grows past the true one, though the best-fit likelihood keeps rising?"
+    choices: ["Higher-degree fits are numerically unstable", "The data are noisy, so every fit is wrong", "The prior spreads over many functions the data do not need, which lowers the average fit", "The evidence is computed on held-out data"]
+    answer: 2
+    why: "The evidence averages the fit over the prior, so extra flexibility that the data do not use lowers it. The effect is the automatic Occam factor, not instability or a hold-out."
+  - q: "Bayesian linear regression with prior N(0, S₀) is a Gaussian process with kernel:"
+    choices: ["k(x, x′) = φ(x)ᵀφ(x′)", "k(x, x′) = φ(x)ᵀ S₀ φ(x′)", "k(x, x′) = S₀ exp(−‖x − x′‖²)", "k(x, x′) = φ(x)ᵀ S₀⁻¹ φ(x′)"]
+    answer: 1
+    why: "Cov[φ(x)ᵀw, φ(x′)ᵀw] = φ(x)ᵀS₀φ(x′). The inverse S₀⁻¹ is the prior precision, not the covariance, and dropping S₀ would ignore the prior."
+cards:
+  - front: "Posterior of Bayesian linear regression"
+    back: "S_N = (S₀⁻¹ + σ⁻²ΦᵀΦ)⁻¹, m_N = S_N(S₀⁻¹m₀ + σ⁻²Φᵀy): precisions add."
+  - front: "MAP and ridge"
+    back: "With prior N(0, τ²I) the MAP weights are ridge regression with λ = σ²/τ²."
+  - front: "Predictive distribution"
+    back: "N(φ*ᵀm_N, φ*ᵀS_Nφ* + σ²): parameter uncertainty grows away from the data, noise stays."
+  - front: "Marginal likelihood of the linear model"
+    back: "p(y) = N(y | Φm₀, ΦS₀Φᵀ + σ²I); compute with a Cholesky factor, never an explicit inverse."
+  - front: "Bayesian linear regression as a GP"
+    back: "Kernel k(x, x′) = φ(x)ᵀS₀φ(x′); function-space solve is N × N, weight-space is p × p."

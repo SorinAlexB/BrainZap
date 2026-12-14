@@ -1,0 +1,9 @@
+# Exercises: 6.4 Regularization: ridge, lasso, elastic net
+
+Solutions are in [`solutions/regularization_solutions.py`](solutions/regularization_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: ridge with a duplicated column.** Derive the ridge solution (XᵀX + αI)⁻¹Xᵀy from the gradient. Then append a copy of the BMI column to the standardized diabetes features and fit ridge with α = 1 (`ridge_duplicate_split`). Least squares had no unique answer here; what does ridge do with the two copies, and why?
+2. **Easy: the orthonormal case.** Suppose the centred columns of X are orthogonal with ‖xⱼ‖² = n, so XᵀX = nI. Show that the lasso solution is wⱼ = S(xⱼᵀy/n, α) and the `Ridge` solution is xⱼᵀy/(n + α). Implement `orthonormal_solutions(X, y, alpha)` and check it against `lasso_cd` and `ridge_closed_form` on such an X (make one with a QR decomposition).
+3. **Medium: the grouping effect.** Build y = x₁ + x₂ + noise where x₂ is x₁ plus tiny noise, plus three pure-noise features. Compare the lasso (α = 0.1) with the elastic net (α = 0.1, l1_ratio = 0.2) in `grouping_demo`. How does each one split the weight between x₁ and x₂?
+4. **Medium: how many parameters is ridge using?** The effective degrees of freedom of ridge are df(α) = Σⱼ dⱼ²/(dⱼ² + α), where dⱼ are the singular values of the centred X. Write `ridge_df(X, alpha)`. What is df(0)? Show that df decreases as α grows, and find roughly which α gives df = 5 on the diabetes data.
+5. **Hard: a second lasso solver.** Proximal gradient descent (ISTA) takes a gradient step on the smooth part (1/2n)‖y − Xw‖² with step size 1/L, where L is the largest eigenvalue of XᵀX/n, then applies soft-thresholding with threshold α/L. Implement `lasso_ista(X, y, alpha, n_iter)` and show it reaches the coordinate-descent solution on the diabetes data. Which one needs less work per unit of progress here?

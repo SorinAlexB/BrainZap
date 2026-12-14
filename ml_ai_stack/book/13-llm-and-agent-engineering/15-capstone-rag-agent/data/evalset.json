@@ -1,0 +1,386 @@
+[
+ {
+  "id": "q01",
+  "split": "dev",
+  "kind": "unanswerable",
+  "q": "Is there a lifetime license?",
+  "answer": null,
+  "value": null,
+  "docs": []
+ },
+ {
+  "id": "q02",
+  "split": "test",
+  "kind": "calc",
+  "q": "What does one Plus seat cost per month for a verified student?",
+  "answer": null,
+  "value": 2.4,
+  "docs": [
+   "plans",
+   "students"
+  ]
+ },
+ {
+  "id": "q03",
+  "split": "test",
+  "kind": "fact",
+  "q": "Which encryption protects notes at rest?",
+  "answer": "AES-256",
+  "value": null,
+  "docs": [
+   "security"
+  ]
+ },
+ {
+  "id": "q04",
+  "split": "dev",
+  "kind": "fact",
+  "q": "What is the largest attachment on the Plus plan?",
+  "answer": "100 MB",
+  "value": null,
+  "docs": [
+   "storage"
+  ]
+ },
+ {
+  "id": "q05",
+  "split": "test",
+  "kind": "unanswerable",
+  "q": "Who is the CEO of Quillpad?",
+  "answer": null,
+  "value": null,
+  "docs": []
+ },
+ {
+  "id": "q06",
+  "split": "test",
+  "kind": "calc",
+  "q": "What do 4 seats on the Team plan cost for a year with annual billing?",
+  "answer": null,
+  "value": 345.6,
+  "docs": [
+   "plans",
+   "billing"
+  ]
+ },
+ {
+  "id": "q07",
+  "split": "dev",
+  "kind": "fact",
+  "q": "When does a share link expire by default?",
+  "answer": "7 days",
+  "value": null,
+  "docs": [
+   "sharing"
+  ]
+ },
+ {
+  "id": "q08",
+  "split": "test",
+  "kind": "calc",
+  "q": "What do 20 seats on the Plus plan cost for a year with annual billing?",
+  "answer": null,
+  "value": 768.0,
+  "docs": [
+   "plans",
+   "billing"
+  ]
+ },
+ {
+  "id": "q09",
+  "split": "test",
+  "kind": "fact",
+  "q": "How many webhooks can a workspace register?",
+  "answer": "20 webhooks",
+  "value": null,
+  "docs": [
+   "api"
+  ]
+ },
+ {
+  "id": "q10",
+  "split": "dev",
+  "kind": "fact",
+  "q": "How long do deleted notes stay in the trash?",
+  "answer": "30 days",
+  "value": null,
+  "docs": [
+   "export"
+  ]
+ },
+ {
+  "id": "q11",
+  "split": "test",
+  "kind": "unanswerable",
+  "q": "Does Quillpad have a Linux app?",
+  "answer": null,
+  "value": null,
+  "docs": []
+ },
+ {
+  "id": "q12",
+  "split": "test",
+  "kind": "calc",
+  "q": "What do 10 seats on the Team plan cost for a year with annual billing?",
+  "answer": null,
+  "value": 864.0,
+  "docs": [
+   "plans",
+   "billing"
+  ]
+ },
+ {
+  "id": "q13",
+  "split": "dev",
+  "kind": "unanswerable",
+  "q": "Can I pay with cryptocurrency?",
+  "answer": null,
+  "value": null,
+  "docs": []
+ },
+ {
+  "id": "q14",
+  "split": "test",
+  "kind": "fact",
+  "q": "How fast does Team support reply?",
+  "answer": "8 business hours",
+  "value": null,
+  "docs": [
+   "support"
+  ]
+ },
+ {
+  "id": "q15",
+  "split": "test",
+  "kind": "fact",
+  "q": "How much does the Plus plan cost per seat per month?",
+  "answer": "$4",
+  "value": null,
+  "docs": [
+   "plans"
+  ]
+ },
+ {
+  "id": "q16",
+  "split": "dev",
+  "kind": "fact",
+  "q": "How many guest viewers can a workspace invite for free?",
+  "answer": "10 guest viewers",
+  "value": null,
+  "docs": [
+   "sharing"
+  ]
+ },
+ {
+  "id": "q17",
+  "split": "test",
+  "kind": "unanswerable",
+  "q": "Does Quillpad offer voice transcription?",
+  "answer": null,
+  "value": null,
+  "docs": []
+ },
+ {
+  "id": "q18",
+  "split": "test",
+  "kind": "fact",
+  "q": "How long does version history last on the Team plan?",
+  "answer": "365 days",
+  "value": null,
+  "docs": [
+   "sync"
+  ]
+ },
+ {
+  "id": "q19",
+  "split": "dev",
+  "kind": "calc",
+  "q": "What do 5 seats on the Plus plan cost per month?",
+  "answer": null,
+  "value": 20.0,
+  "docs": [
+   "plans"
+  ]
+ },
+ {
+  "id": "q20",
+  "split": "test",
+  "kind": "unanswerable",
+  "q": "How many users does Quillpad have?",
+  "answer": null,
+  "value": null,
+  "docs": []
+ },
+ {
+  "id": "q21",
+  "split": "test",
+  "kind": "fact",
+  "q": "How many API requests per minute does the Team plan allow?",
+  "answer": "600",
+  "value": null,
+  "docs": [
+   "api"
+  ]
+ },
+ {
+  "id": "q22",
+  "split": "dev",
+  "kind": "fact",
+  "q": "How many seats does Enterprise need at least?",
+  "answer": "100 seats",
+  "value": null,
+  "docs": [
+   "plans"
+  ]
+ },
+ {
+  "id": "q23",
+  "split": "test",
+  "kind": "unanswerable",
+  "q": "What is the maximum length of a note in words?",
+  "answer": null,
+  "value": null,
+  "docs": []
+ },
+ {
+  "id": "q24",
+  "split": "test",
+  "kind": "fact",
+  "q": "How many devices can the Free plan sync?",
+  "answer": "5 devices",
+  "value": null,
+  "docs": [
+   "sync"
+  ]
+ },
+ {
+  "id": "q25",
+  "split": "dev",
+  "kind": "fact",
+  "q": "What is the maximum number of notes in one import?",
+  "answer": "5,000 notes",
+  "value": null,
+  "docs": [
+   "import"
+  ]
+ },
+ {
+  "id": "q26",
+  "split": "test",
+  "kind": "fact",
+  "q": "What is the minimum number of seats for the Team plan?",
+  "answer": "3 seats",
+  "value": null,
+  "docs": [
+   "plans"
+  ]
+ },
+ {
+  "id": "q27",
+  "split": "test",
+  "kind": "fact",
+  "q": "What discount do registered nonprofits get?",
+  "answer": "30%",
+  "value": null,
+  "docs": [
+   "students"
+  ]
+ },
+ {
+  "id": "q28",
+  "split": "dev",
+  "kind": "fact",
+  "q": "Which plan offers single sign-on?",
+  "answer": "Enterprise",
+  "value": null,
+  "docs": [
+   "security"
+  ]
+ },
+ {
+  "id": "q29",
+  "split": "test",
+  "kind": "unanswerable",
+  "q": "In which cities does Quillpad have offices?",
+  "answer": null,
+  "value": null,
+  "docs": []
+ },
+ {
+  "id": "q30",
+  "split": "test",
+  "kind": "fact",
+  "q": "Which Android version is the oldest supported?",
+  "answer": "Android 10",
+  "value": null,
+  "docs": [
+   "apps"
+  ]
+ },
+ {
+  "id": "q31",
+  "split": "dev",
+  "kind": "calc",
+  "q": "How much total storage do 12 Plus seats get in GB?",
+  "answer": null,
+  "value": 240.0,
+  "docs": [
+   "storage"
+  ]
+ },
+ {
+  "id": "q32",
+  "split": "test",
+  "kind": "fact",
+  "q": "How much storage does the Free plan include?",
+  "answer": "1 GB",
+  "value": null,
+  "docs": [
+   "storage"
+  ]
+ },
+ {
+  "id": "q33",
+  "split": "test",
+  "kind": "fact",
+  "q": "How long do I have to ask for a refund after my first payment?",
+  "answer": "14 days",
+  "value": null,
+  "docs": [
+   "billing"
+  ]
+ },
+ {
+  "id": "q34",
+  "split": "dev",
+  "kind": "calc",
+  "q": "How much total storage do 8 Team seats get in GB?",
+  "answer": null,
+  "value": 800.0,
+  "docs": [
+   "storage"
+  ]
+ },
+ {
+  "id": "q35",
+  "split": "test",
+  "kind": "fact",
+  "q": "How many members can a Team workspace have?",
+  "answer": "200 members",
+  "value": null,
+  "docs": [
+   "sharing"
+  ]
+ },
+ {
+  "id": "q36",
+  "split": "test",
+  "kind": "calc",
+  "q": "What do 10 seats on the Team plan cost per month?",
+  "answer": null,
+  "value": 90.0,
+  "docs": [
+   "plans"
+  ]
+ }
+]

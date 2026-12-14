@@ -1,0 +1,83 @@
+# Self-check for chapter 15.22. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A serving object exports `default`, `logits` and `explain`. The explain path is expensive. Who pays for it?"
+    choices: ["Every caller, since all signatures share one request", "Only the callers that ask for logits", "Only the callers that ask for the explain signature", "The training job"]
+    answer: 2
+    why: "A named signature is chosen per request, so the cost of the expensive path falls only on the callers that select it. That is why it must not be folded into the default."
+  - q: "When is a library in the caller's process a better way to ship a model than a network service?"
+    choices: ["When latency matters and the caller can load the model, since there is no network hop", "When many clients in different languages must share it", "When the model needs special hardware", "When it must be updated in one place without touching clients"]
+    answer: 0
+    why: "The in-process call avoids serialisation and a round trip. The other three favour a service: language reach, hardware that callers lack, and central updates."
+  - q: "Eight shards of a batch job finish in a random order and the collector joins by position. What is the main danger?"
+    choices: ["The job crashes with a shape error", "The scores are rounded", "The shards are scored twice", "Most rows silently get another row's score, with no error"]
+    answer: 3
+    why: "The concatenation has the right shape and a plausible distribution, so nothing fails; only rows whose shard happened to finish in place are right. A key passed through each worker makes the join independent of order."
+  - q: "Each shard sends only its own top 10 to a merger. Why is the merged top 10 the global top 10?"
+    choices: ["Shards are always sorted", "An item in the global top 10 must be in the top 10 of its own shard", "Scores are normalised across shards", "Ten items per shard are always enough to cover 90% of the data"]
+    answer: 1
+    why: "If an item were not in its shard's top 10, ten better items would exist in that shard and it could not be in the global top 10."
+  - q: "Ground truth arrives two weeks late. How should the weekly accuracy of the most recent weeks be computed?"
+    choices: ["Count predictions without a label as wrong", "Count predictions without a label as right", "Wait until all labels arrive and report nothing meanwhile", "Join predictions to the labels that have arrived and leave the rest out of the metric"]
+    answer: 3
+    why: "An inner join by id drops predictions still waiting for a label. Counting them as wrong or right would bias the metric; those weeks are reported later, when their labels exist."
+  - q: "A retraining trigger fires whenever weekly accuracy drops 0.02 below baseline, with a weekly noise sd of 0.017. What happens?"
+    choices: ["It never fires", "It fires on noise in most years with no drift", "It fires only when the model is truly worse", "It fires exactly once a year"]
+    answer: 1
+    why: "A tolerance of about one standard deviation is crossed by chance in a large share of weeks. A tolerance of a few standard deviations is quiet but slower to react."
+  - q: "A discount offered to predicted churners lowers their churn. Why can't you judge the model by the churn of the flagged customers?"
+    choices: ["Their outcome was changed by the action the model triggered, so the observed rate understates the model's hits", "The model's predictions are biased by the discount", "Churn labels arrive too late", "Flagged customers are a random sample"]
+    answer: 0
+    why: "The label reflects the treated world. A randomly held-out control group is flagged but not treated, so its churn rate estimates what would have happened without the action."
+  - q: "In a two-phase system only events the gate sends reach the cloud and get logged outcomes. How do you measure the gate's recall?"
+    choices: ["Use the cloud model's logged predictions", "Raise the gate threshold and compare", "Send a small random share of all events to labelling regardless of the gate", "It cannot be measured"]
+    answer: 2
+    why: "Events dropped by the gate never produce an outcome, so logs of sent events cannot show misses. A random sample that bypasses the gate gives an unbiased estimate."
+  - q: "A new model version adds a third label to the output. What should you do?"
+    choices: ["Deploy it on the same endpoint and tell clients", "Deploy it as a new model on a new endpoint", "Keep the old endpoint but return the old labels only", "Rename the old labels"]
+    answer: 1
+    why: "A client that switches on the label set will meet an unknown value. A changed label set is a changed contract, so the old clients stay on the old endpoint."
+  - q: "A device queues requests while offline and has cached answers. What must happen on reconnect?"
+    choices: ["All requests are dropped", "Each request is sent twice for safety", "Only the last request is sent", "Each queued request is replayed once, and already cached keys are not sent again"]
+    answer: 3
+    why: "Replaying once, in order, keeps the cost and the results predictable. Keys that were answered meanwhile come from the cache."
+  - q: "A system assigns a senior agent to every ticket the model scores above 0.7. A month later, those tickets escalate far less than predicted. What is the right reading?"
+    choices: ["The model is badly miscalibrated and must be retrained", "The action changed the outcome, so compare by action", "The labels for those tickets are wrong", "Senior agents are making the model overfit"]
+    answer: 1
+    why: "Outcomes after the action describe a world the system changed. Compare predicted and observed rates only among rows where nothing was done, or keep a random control group, instead of scoring the model on outcomes that its own action altered."
+  - q: "Labels arrive 30 days after each prediction. The team retrains daily rather than weekly. What does that change for the model's training data?"
+    choices: ["It sees outcomes up to yesterday", "It sees only about 3 days fresher data, still 30 days or more behind", "It sees the newest 30 days without labels", "Nothing at all, since the schedule is irrelevant"]
+    answer: 1
+    why: "Only outcomes up to 30 days old exist, so each retraining uses data at least that stale; going from weekly to daily shortens the average age by about 3 days. The lag, not the schedule, sets the floor."
+  - q: "Two runs of online learning see the same rows in a different order. What is the likely result?"
+    choices: ["The same model, since the data are the same", "Different models, so the stream and its order must be logged", "An error, as partial_fit needs a fixed order", "The same model after normalising the weights"]
+    answer: 1
+    why: "Stochastic updates depend on the order and on all earlier updates, so different orders give different weights. Replaying the same order with the same seed reproduces a past model exactly; a full retraining does not depend on row order."
+cards:
+  - front: "Serving signature"
+    back: "A named entry point of an exported model (default, logits, explain). The caller chooses one; unknown names are an error; expensive paths are opt-in."
+  - front: "Library versus microservice"
+    back: "Library: no network hop, caller must load it. Service: adds a round trip, but any language, central updates, independent scaling and hardware."
+  - front: "Keyed Predictions pattern"
+    back: "Pass a key from each input through the model to its output, so batch results are joined by key. A positional join of out-of-order shards is silently wrong."
+  - front: "Distributed top-k"
+    back: "Each shard sends its own top k; the top k of the union is the global top k, because a global winner must win its own shard."
+  - front: "Continued Model Evaluation"
+    back: "Log each prediction with id, model version and time; join late labels by id; track a metric per version per week; trigger retraining when it falls below baseline minus a tolerance."
+  - front: "Trigger tolerance"
+    back: "Set it a few standard deviations of the weekly metric below baseline: sd = sqrt(a(1-a)/n). Tight is early but noisy; loose is quiet but late."
+  - front: "Retraining interval from a decay curve"
+    back: "Train on month 0, score the frozen model on each later month, and read off when the tolerated drop is first exceeded."
+  - front: "Intervention hides the ground truth"
+    back: "If the model's action changes the outcome, observed labels understate its hits. A random control group, flagged but untreated, estimates the untreated rate."
+  - front: "Two-Phase Predictions"
+    back: "A cheap gate on the device sends candidates to a heavy cloud model. End-to-end recall = P(gate sends | event) x cloud recall; cost per event = c_device + sent fraction x c_cloud."
+  - front: "Gate evaluation"
+    back: "Estimate the gate's recall from a random sample of all events sent for labelling regardless of the gate, since logs of sent events never show its misses."
+  - front: "New version or new endpoint"
+    back: "Compare input and output names and types and the label set. Same contract: new version, same endpoint. Changed contract: new model, new endpoint."
+  - front: "System action in the prediction log"
+    back: "What the system did with the prediction (block, warn, assign, show). Outcomes after an action describe a changed world, so evaluate by action or keep a random control group."
+  - front: "Hash-based input sampling"
+    back: "Store the input only if a hash of the request id falls below the rate: deterministic, identical on every server, and a uniform sample, so sample estimates are unbiased."
+  - front: "Ground-truth lag vs retraining cadence"
+    back: "A model can learn only from outcomes at least L days old, so retraining much more often than L adds little; cut the lag or monitor inputs. Also retrain at least about yearly to keep the pipeline and skills alive."

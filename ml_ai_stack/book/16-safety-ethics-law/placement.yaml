@@ -1,0 +1,45 @@
+# Placement check for Part 16. Take it before reading the part. `answer` is the 0-based index.
+# 8 or more right (of 10): read 16.1 and 16.2 for the measurement details anyway, then take checkpoint.yaml. Fewer: read the part.
+# Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 7
+# and treat 6 or more right as a pass.
+quiz:
+  - q: "An FGSM attack at eps = 0.1 leaves a model with 70% accuracy, and a 20-step PGD attack at the same budget leaves 30%. What is the best statement about the model's true robust accuracy?"
+    choices: ["About 70%, the figure from the standard attack", "About 50%, the midpoint of the two attacks", "At most about 30% at this budget", "Exactly 30%, since PGD is the strongest attack"]
+    answer: 2
+    why: "Every attack gives an upper bound on robust accuracy, so the stronger attack sets the tighter bound, and an even stronger attack could lower it further. Chapter 16.1."
+  - q: "A defence makes gradient attacks fail completely, yet adversarial examples crafted on a different undefended model fool it often. What does this point to?"
+    choices: ["Gradient masking", "True robustness", "Source-model overfitting", "A too-large step size"]
+    answer: 0
+    why: "A black-box transfer attack beating a white-box attack shows the gradients are uninformative, not that the vulnerability is gone. Chapter 16.1."
+  - q: "Group A has 60 of 120 applicants selected and group B has 18 of 90. What is the impact ratio (lower selection rate divided by higher)?"
+    choices: ["0.30", "0.40", "0.60", "2.50"]
+    answer: 1
+    why: "The selection rates are 0.5 and 0.2, so the ratio is 0.2 / 0.5 = 0.4, far below the four-fifths threshold of 0.8 (the difference would be 0.3). Chapter 16.2."
+  - q: "Two groups have different base rates, and a classifier has equal PPV and equal TPR in both. What follows for the false positive rates?"
+    choices: ["They are equal too", "They are both zero", "They equal the base rates", "They differ across groups"]
+    answer: 3
+    why: "FPR = p/(1-p) * (1-PPV)/PPV * TPR, so with PPV and TPR fixed the FPR scales with the base-rate odds. Chapter 16.2."
+  - q: "A lender removes the protected attribute from its model's features. What is true afterwards?"
+    choices: ["Equalized odds is now guaranteed", "Demographic parity is now guaranteed", "Group disparities can remain", "Proxy features no longer carry group information"]
+    answer: 2
+    why: "Features such as postcode can encode the attribute, so disparities can persist, and without the attribute you can no longer measure them. Chapter 16.2."
+  - q: "A Bradley-Terry reward model has 100 added to every reward. What happens to the predicted preference probabilities?"
+    choices: ["They do not change", "They all move toward 1", "They all move toward 0.5", "They reverse direction"]
+    answer: 0
+    why: "Probabilities depend only on reward differences, and a common shift cancels. Chapter 16.5."
+  - q: "A safety evaluation runs 200 independent prompts and sees 0 failures. About what failure rate is still consistent with that at 95% confidence?"
+    choices: ["Exactly 0%", "About 0.5%", "About 5%", "About 1.5%"]
+    answer: 3
+    why: "The rule of three gives about 3/n = 3/200 = 1.5%. A clean finite test cannot show the absence of failures. Chapter 16.5."
+  - q: "(Deep track) A counting query with sensitivity 1 is released with Laplace noise of scale 4. Which epsilon does that give?"
+    choices: ["4", "0.25", "2", "0.5"]
+    answer: 1
+    why: "The Laplace scale is sensitivity / epsilon, so epsilon = 1 / 4 = 0.25. Chapter 16.3."
+  - q: "(Deep track) Patching one attention head's output from a clean run into a corrupted run restores 0% of the logit difference. What follows?"
+    choices: ["The head is useless for the task", "The head must be redundant", "Nothing separates the runs through this head", "The head contains a bug"]
+    answer: 2
+    why: "A zero result says nothing that differs between these two prompts passes through that activation; the head may still matter elsewhere or be backed up. Chapter 16.4."
+  - q: "(Deep track) A company uses a standard image classifier to rank job applicants in the EU. What mainly decides its tier under the EU AI Act?"
+    choices: ["The intended use, here employment", "The network architecture", "The size of the training set", "Whether the code is open source"]
+    answer: 0
+    why: "The Act regulates by use: the same classifier is minimal-risk as a spam filter and high-risk when ranking job applicants. Chapter 16.6."

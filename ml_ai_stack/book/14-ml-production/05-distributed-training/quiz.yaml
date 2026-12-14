@@ -1,0 +1,95 @@
+# Self-check for chapter 14.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Four workers each compute the mean-loss gradient on 16 examples and average the four gradients. Compared with one worker on all 64 examples, the update is"
+    choices: ["Four times smaller", "Different, because averaging loses information", "The same only with the learning rate divided by 4", "The same, up to rounding"]
+    answer: 3
+    why: "The mean over 64 examples is the average of the four shard means when shards are equal and the loss is a mean over independent examples. Averaging does not lose information here and no extra learning-rate change is needed for equivalence."
+  - q: "Which model change makes data-parallel training with per-worker batches NOT equal to large-batch training on one worker?"
+    choices: ["Using Adam instead of SGD", "Using bfloat16", "A BatchNorm layer in training mode", "Gradient clipping"]
+    answer: 2
+    why: "BatchNorm computes mean and variance over the examples in its local batch, so an example's output depends on which shard it is in. Adam still sees the same averaged gradient, and clipping applies to that averaged gradient."
+  - q: "In a ring all-reduce over P workers with an N-byte buffer, how many bytes does each worker send?"
+    choices: ["N", "2 (P - 1) / P * N", "(P - 1) N", "N / P"]
+    answer: 1
+    why: "Reduce-scatter and all-gather each take P - 1 steps of N/P bytes. The total tends to 2N as P grows, which is why the ring scales."
+  - q: "Mixed-precision Adam on a 1-billion-parameter model uses about how much memory for weights, gradients and optimizer state on each GPU of plain data parallelism?"
+    choices: ["16 GB", "4 GB", "8 GB", "112 GB"]
+    answer: 0
+    why: "2 (half-precision weights) + 2 (gradients) + 12 (fp32 master weights, momentum, variance) = 16 bytes per parameter."
+  - q: "ZeRO stage 1 shards which part of the training state across the data-parallel ranks?"
+    choices: ["The weights", "The optimizer state", "The gradients", "The activations"]
+    answer: 1
+    why: "Stage 1 shards optimizer state (master weights, momentum, variance), stage 2 adds gradients, stage 3 adds the weights. Activations are not part of ZeRO's model-state sharding."
+  - q: "A pipeline has 8 stages and 8 micro-batches per step. What fraction of the time is the bubble (equal stage times)?"
+    choices: ["1/8", "7/8", "0", "7/15"]
+    answer: 3
+    why: "(p - 1) / (m + p - 1) = 7 / 15, about 47 percent. Increasing m is what shrinks it."
+  - q: "In tensor-parallel MLP Y = GELU(XA)B, why is A split by columns and B by rows?"
+    choices: ["Row splits of A give smaller messages", "Rows are faster in memory", "GELU is elementwise, so the column blocks are independent", "No communication is needed at all"]
+    answer: 2
+    why: "Each rank applies GELU to its own columns without communication, and one all-reduce sums the partial outputs. Splitting A by rows would need the summed pre-activation before GELU, since GELU(a + b) is not GELU(a) + GELU(b)."
+  - q: "You move from 1 GPU with batch 32 to 8 GPUs with batch 32 each using plain data parallelism. What is true?"
+    choices: ["The global batch is 256", "The effective batch stays 32", "Training is exactly 8 times faster per epoch", "Each GPU needs 8 times less memory"]
+    answer: 0
+    why: "The global batch grows to 256, which changes the optimization, so consider scaling the learning rate and warming it up. Data parallelism replicates the model, so memory per GPU does not fall, and communication prevents a perfect 8x speed-up."
+  - q: "With activation checkpointing, what is stored during the forward pass and what happens in backward?"
+    choices: ["Only the inputs of each segment; the segment's forward is recomputed in backward", "Only the gradients; activations are never needed", "Every activation, but in 16-bit precision", "Only the weights; activations are sent to another GPU"]
+    answer: 0
+    why: "Checkpointing trades compute for memory: segment inputs are kept, the interior activations are dropped and recomputed when backward reaches that segment, giving the same gradients."
+  - q: "A network of 100 layers is split into k equal checkpointed segments, all layers equal in size. Which k minimises the peak stored layers, k + 100 / k?"
+    choices: ["1", "5", "10", "100"]
+    answer: 2
+    why: "k + n/k is smallest where the two terms balance, at k = √n = 10, giving 20 layer-sized units instead of 100."
+  - q: "About how much extra compute does checkpointing every block cost per training step, when backward costs twice a forward?"
+    choices: ["None, recomputation is free", "About one third more: one extra forward pass on top of 1 + 2", "Double", "About 5% more"]
+    answer: 1
+    why: "A normal step is 1 (forward) + 2 (backward) = 3 units; recomputing the forward adds 1, so 4/3 of the original."
+
+  - q: "You serve a model on one GPU and add seven identical replicas behind a shared queue. What happens to a single request that arrives when the system is idle?"
+    choices: ["It is served just as fast as before; replicas mainly cut waiting time and raise capacity", "It is served about eight times faster, since eight GPUs work on it", "It is slower, because the replicas must synchronise first", "It is served faster only if the model is also sharded"]
+    answer: 0
+    why: "A replica handles a whole request alone, so an idle system gives the same service time as before. The gain is capacity and shorter queues under load; speeding up one request needs the model itself to be split."
+  - q: "In ring attention, why can the key-value chunks be processed in any order and still give the exact full-attention result?"
+    choices: ["Each device approximates the softmax, and the errors average out", "Every device first receives the full score matrix from a coordinator", "Partial results carry a running maximum, sum and output, and are merged by rescaling to the larger maximum", "The softmax is replaced by a sum that needs no normalisation"]
+    answer: 2
+    why: "Online softmax keeps enough per-row state, the maximum, the exponential sum and the unnormalised output, to combine two partial results exactly, so the order of arrival does not change the answer."
+  - q: "Asynchronous SGD applies gradients computed on weights tau updates old. What is the main consequence for the learning rate?"
+    choices: ["It can be raised, because stale gradients are smaller", "The largest stable rate shrinks as tau grows", "It no longer matters, because the server averages the updates", "It must equal the number of workers"]
+    answer: 1
+    why: "A delayed gradient points where the weights were, not where they are. For a quadratic the stability limit is 2 sin(pi / (2(2 tau + 1))) divided by the curvature, which falls quickly with tau."
+  - q: "You multiply the batch size by 4 and also multiply the learning rate by 4 (the linear scaling rule). When does the rule stop working?"
+    choices: ["Never, it is exact for every model", "When the batch is so large that there are very few steps per epoch and the scaled rate is unstable for the network", "Only when warmup is turned on", "Only on a single device"]
+    answer: 1
+    why: "The rule assumes k small steps would have followed about the same direction. At very large batches progress per epoch is limited by the number of updates, and the scaled rate can exceed what the network tolerates."
+  - q: "A training loop spends 54% of its wall-clock time waiting for the next batch. Which change is most likely to help?"
+    choices: ["A larger accelerator", "Loader workers and a prefetch queue so loading overlaps the accelerator step", "A smaller model", "A lower learning rate"]
+    answer: 1
+    why: "The accelerator is idle while the loop loads. Overlapping loading with the step hides it; caching decoded items removes it after the first epoch. A bigger accelerator would only wait more."
+
+cards:
+  - front: "Why gradient averaging equals large-batch SGD"
+    back: "The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average."
+  - front: "Ring all-reduce traffic"
+    back: "Each worker sends 2(P-1)/P * N bytes (reduce-scatter then all-gather), tending to 2N; time = 2(P-1)*latency + 2(P-1)/P * N / bandwidth."
+  - front: "Bytes per parameter in mixed-precision Adam"
+    back: "2 (fp16 weights) + 2 (fp16 gradients) + 12 (fp32 master weights, momentum, variance) = 16."
+  - front: "ZeRO stages in bytes per parameter (Nd ranks, K = 12)"
+    back: "Stage 1: 4 + 12/Nd. Stage 2: 2 + 14/Nd. Stage 3 (FSDP): 16/Nd. Activations not included."
+  - front: "Pipeline bubble fraction"
+    back: "(p - 1) / (m + p - 1) for p stages and m micro-batches with equal stage times."
+  - front: "1F1B versus GPipe schedule"
+    back: "Same bubble and total time; 1F1B starts backward passes early so it stores at most p micro-batches of activations instead of m."
+  - front: "Tensor-parallel MLP split"
+    back: "First matrix by columns, second by rows: each rank computes GELU(X A_r) B_r; one all-reduce sums the partial outputs."
+  - front: "Why BatchNorm breaks data-parallel equivalence"
+    back: "Its statistics are computed on the local shard, so outputs depend on the shard; use SyncBatchNorm or a per-example norm."
+  - front: "Replicas versus tensor parallelism for serving"
+    back: "Replicas: capacity grows linearly, queueing falls, but one request keeps the full service time. Tensor parallelism: one request gets faster until communication outweighs the saving."
+  - front: "Ring attention in one line"
+    back: "Split queries and keys/values across devices, pass KV chunks around a ring, merge partial (max, sum, output) states with online softmax; equals full attention exactly and never builds the n x n matrix on one device."
+  - front: "Stale gradient"
+    back: "A gradient computed on weights tau updates old, as in asynchronous SGD; it forces a smaller learning rate as tau grows."
+  - front: "Linear scaling rule"
+    back: "When the batch is multiplied by k, multiply the learning rate by k (with warmup for large networks); it fails at very large batches."
+  - front: "Data-wait fraction"
+    back: "The share of wall-clock time a training loop spends waiting for the next batch; hide it with workers, prefetching and caching."

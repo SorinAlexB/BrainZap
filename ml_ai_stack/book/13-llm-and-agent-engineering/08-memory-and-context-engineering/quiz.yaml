@@ -1,0 +1,59 @@
+# Self-check for chapter 13.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model has a 4,096-token window. You reserve 500 tokens for the reply, the system prompt takes 200 and the tool definitions 1,800. How many tokens are left for the conversation?"
+    choices: ["1,596", "2,096", "3,596", "4,096"]
+    answer: 0
+    why: "4,096 - 500 - 200 - 1,800 = 1,596. Tool definitions are resent on every call, so they count in full each time; 2,096 forgets the 500-token reply reserve, and 3,596 forgets both fixed parts."
+  - q: "A long chat is cut with a plain sliding window. Which information is lost first?"
+    choices: ["The newest messages", "The messages the model finds least important", "Random messages", "The oldest messages, including the first goal"]
+    answer: 3
+    why: "A sliding window is first in, first out: it keeps the longest suffix that fits. It does not look at content, so importance plays no role."
+  - q: "A summary says 'budget 500'. Later the user says 'my budget is now 300'. The next summary lists both numbers. What went wrong?"
+    choices: ["Nothing, summaries should keep all facts", "It appended instead of replacing", "The window was too large", "Summaries cannot contain numbers"]
+    answer: 1
+    why: "A summary is a state, not a log. Appending the new value left a stale one next to it; keeping both makes the model choose between them, and it may pick the stale one."
+  - q: "Retrieval scoring uses only TF-IDF relevance. The store holds 'My budget is 500 dollars.' and 'My budget is now 300 dollars.' The question is 'What is my budget?'. What is the problem?"
+    choices: ["Neither sentence matches the question", "Relevance cannot tell old from new", "TF-IDF cannot see numbers", "Retrieval always returns the oldest memory"]
+    answer: 1
+    why: "The two sentences share the same words with the question, so their relevance is nearly equal. A recency term (or storing facts by slot) is needed to separate them."
+  - q: "A memory store uses recency = decay ** age with decay = 0.5 per turn. What is the recency of a memory that is 3 turns old?"
+    choices: ["0.5", "0.25", "0.125", "0.0"]
+    answer: 2
+    why: "0.5 ** 3 = 0.125. The half-life of decay 0.5 is one turn; for decay 0.99 it is about 69 turns."
+  - q: "An agent's web-search tool returns a 30,000-character page on every step. What is the better design?"
+    choices: ["Append it to the history so nothing is lost", "Delete it and tell the model nothing", "Offload it, keep a handle and preview", "Switch to a larger window and change nothing else"]
+    answer: 2
+    why: "The page is resent on every later step, so it keeps costing tokens and crowding out the task. Offloading keeps the full text readable on demand through a tool. Deleting without a trace removes information the agent may need; a bigger window only delays the problem and raises cost."
+  - q: "What does a scratchpad give an agent that the message history does not?"
+    choices: ["Notes re-inserted on every step", "Unlimited size", "Faster model calls", "A guarantee that the notes are correct"]
+    answer: 0
+    why: "The scratchpad is kept outside the message list and rendered into every prompt, so trimming or summarising the history cannot delete the notes. It still needs its own size cap, and its contents are only as correct as what the agent wrote."
+  - q: "Liu et al. (2024) found that models often use information in the middle of a long context less reliably than at the start or end. What follows for context construction?"
+    choices: ["Put key items at the ends, keep context short", "Never use contexts over 1,000 tokens", "Always put the question first", "Sort items alphabetically"]
+    answer: 0
+    why: "It is a tendency seen on particular models and tasks, not a law, but it justifies ordering by relevance toward the ends, as `order_for_attention` does."
+  - q: "A memory store holds 'lives in Paris' (day 3) and 'is visiting Lyon for a week' (day 30). The user asks where they live. Which policy gets this wrong?"
+    choices: ["Keeping both facts with dates and reading the wording", "Asking the user which one is current", "Keeping the latest fact only, which replaces Paris with the temporary Lyon", "Keeping the oldest fact only"]
+    answer: 2
+    why: "Newest-wins treats every later statement as a change of state. A temporary statement then overwrites the standing fact, and the older value that was still true is gone for good."
+cards:
+  - front: "Space available for conversation in a context window"
+    back: "window - reserve_output - fixed, where fixed is the system prompt plus tool definitions, resent on every call."
+  - front: "Sliding-window truncation: what does it forget?"
+    back: "The oldest content first, including a goal or fact stated once at the start."
+  - front: "Rolling summary memory"
+    back: "Keep recent turns verbatim; fold the oldest into a running summary. Lossy, costs a model call per fold, and can keep stale facts."
+  - front: "Memory score in Park et al. (2023)"
+    back: "A weighted sum of relevance, recency and importance, each min-max scaled to [0, 1]."
+  - front: "Recency with exponential decay"
+    back: "recency = decay ** age. The half-life is ln(0.5) / ln(decay) turns."
+  - front: "Why combine recency with relevance in retrieval?"
+    back: "An old fact and its replacement look equally relevant to a question; recency separates them."
+  - front: "Offloading a large tool result"
+    back: "Store it outside the context, show a preview and a handle, and give the agent a tool to read more on demand."
+  - front: "Scratchpad"
+    back: "Short notes the agent writes for itself, kept outside the history and re-inserted into every prompt, with a size cap."
+  - front: "Lost in the middle (Liu et al. 2024)"
+    back: "Models tend to use information at the start and end of a long context better than in the middle."
+  - front: "Conflicting memories"
+    back: "Facts that contradict across time. Policies: newest wins (cheap, loses history, fooled by temporary statements), keep both with dates, or ask the user (exact, interrupts). Store date and source with every fact."

@@ -1,0 +1,57 @@
+# Self-check for chapter 15.19. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You change how a feature is computed. What is the safest way to roll it out when the features are derived from a log?"
+    choices: ["Overwrite the stored feature table in place", "Build the new view beside the old from the same log, route a growing share of reads to it, and keep the old one until satisfied", "Stop the pipeline until the new code is ready", "Run the new code only for new events"]
+    answer: 1
+    why: "Each view is a function of the log, so the new one can be built by replay without touching the old, and rollback is a routing change."
+  - q: "What does subscribing to a service's changes buy you compared with calling it on every request?"
+    choices: ["Fresher data", "No need to store anything", "Stronger consistency", "Local, fast reads that keep working during an outage, with staleness bounded by the update interval and delivery delay"]
+    answer: 3
+    why: "The local table never fails and costs almost nothing to read. The price is staleness and storage, so use it where a few seconds of staleness is acceptable."
+  - q: "When does doing no work at write time (a scan at read time) become the cheapest design?"
+    choices: ["When reads are very rare compared with writes", "When reads are very frequent", "Never", "Whenever the data is small enough to fit on disk"]
+    answer: 0
+    why: "A scan costs the size of the data per read, an index costs per-write work. With very few reads, the scan's cost is paid rarely and the index's cost is never recovered."
+  - q: "A client retries a transfer after a timeout on a new connection. Why does the database's own transaction handling not prevent a double transfer?"
+    choices: ["Each retry is a separate valid transaction, and the database cannot know the application repeated the request", "Transactions cannot be retried", "The database ignores timeouts", "The network deletes the duplicate"]
+    answer: 0
+    why: "Layers suppress duplicates only within their own scope. An end-to-end operation id and a uniqueness constraint where the effect is recorded make the repeat a no-op."
+  - q: "How can a username be unique without a distributed transaction?"
+    choices: ["Check a shared set, then write", "Ask every partition to vote", "Route every claim for a name to the same log partition, where one processor accepts the first", "Use random names"]
+    answer: 2
+    why: "One orderer per name settles every conflict for that name, whatever other partitions do. A check then write by several workers can accept two claims."
+  - q: "In the multi-partition transfer, a crash leaves duplicate debit events in a log. Why is no balance wrong?"
+    choices: ["Duplicates are impossible", "Account processors apply each (request id, leg) once, recording the id with the change atomically", "The router retries until it succeeds", "The log deduplicates itself"]
+    answer: 1
+    why: "Idempotent application keyed by request id and leg makes replays harmless. What is lost is isolation: a reader may briefly see the money in neither account."
+  - q: "What is the difference between timeliness and integrity?"
+    choices: ["They are two names for consistency", "Integrity is about speed", "Timeliness is only for streams", "Timeliness is seeing up-to-date data; integrity is absence of corruption and violated constraints, and a lagging derived view can keep integrity"]
+    answer: 3
+    why: "A view that lags behind the log but is always a correct prefix is late, not wrong. Coordination mostly buys timeliness; integrity is the property to protect."
+  - q: "A shop checks a displayed stock figure that is five orders old and accepts the order if it is positive. What happens with 20 units and 100 orders?"
+    choices: ["Exactly 20 are accepted", "None are accepted", "About 25 are accepted, five oversold, unless a single processor decides against the real count", "All 100 are accepted"]
+    answer: 2
+    why: "Each unit of lag lets one more order through. Deciding against the authoritative count in one place keeps integrity while the displayed figure lags."
+  - q: "How many hash comparisons does a Merkle tree need to find one corrupted row among a million?"
+    choices: ["About 1,000,000", "About 1,000", "About 40 (roughly twice the tree height of 20)", "Exactly one"]
+    answer: 2
+    why: "Following the differing child at each level costs a couple of comparisons per level, and the height is log2 of the number of rows."
+  - q: "Why is auditing only backups that have never been restored a weak check?"
+    choices: ["Backups are always correct", "A backup that cannot be restored, or derived data that does not match a recomputation, is found only by actually doing it", "Restores are illegal", "Audits slow the system down"]
+    answer: 1
+    why: "Trust but verify: recompute derived data from the log and compare, and restore backups on a schedule. An untested check is a hope."
+cards:
+  - front: "Gradual migration of a derived view"
+    back: "Build the new view from the same log beside the old one, route an increasing share of reads to it by a hash of the user, roll back by routing."
+  - front: "Subscribe vs query"
+    back: "Subscribe: local reads, no failures from the owner's outage, staleness bounded by interval + delay. Query: fresh, but latency and failures per request."
+  - front: "End-to-end duplicate suppression"
+    back: "The client generates an operation id carried to where the effect is recorded; a primary-key constraint on that id in the same transaction makes a repeat a no-op."
+  - front: "Uniqueness through a log"
+    back: "Route every request for the same key to one partition; one processor accepts the first and rejects the rest. No distributed transaction needed."
+  - front: "Multi-partition request without atomic commit"
+    back: "Log the request with an id, derive one event per partition, apply each idempotently by (request id, leg). Replay repairs crashes; isolation is lost."
+  - front: "Timeliness vs integrity"
+    back: "A lagging view is late, not wrong. Keep integrity strict (decide at one orderer) and let timeliness be eventual, or apologise for rare violations by choice."
+  - front: "Merkle tree audit"
+    back: "Hash rows, then pairs of hashes up to a root. Equal roots mean equal data; follow differing children down to find the bad row in O(log n) comparisons."

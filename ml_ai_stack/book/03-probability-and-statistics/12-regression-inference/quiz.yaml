@@ -1,0 +1,88 @@
+# Self-check for chapter 3.12. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Under y = X beta + eps with eps ~ N(0, sigma^2 I), what is Cov(beta_hat) for least squares?"
+    choices: ["sigma^2 (X'X)^-1", "sigma^2 X'X", "(X'X)^-1 X' y", "sigma^2 I"]
+    answer: 0
+    why: "beta_hat - beta = (X'X)^-1 X' eps, and Cov(A eps) = A (sigma^2 I) A' = sigma^2 (X'X)^-1."
+  - q: "Why is sigma^2 estimated by RSS / (n - p) and not RSS / n?"
+    choices: ["To make the estimate larger for safety", "Because p is the p-value", "RSS / n is undefined", "Fitting p coefficients makes residuals smaller than the true errors; dividing by n - p makes the estimate unbiased"]
+    answer: 3
+    why: "The residuals live in an (n - p)-dimensional space after projecting out the p fitted directions, so E[RSS] = (n - p) sigma^2."
+  - q: "In a model with 10 features, the coefficient on feature A has p = 0.6. What does that mean?"
+    choices: ["A is unrelated to y", "Given the other nine features, the data cannot distinguish A's coefficient from 0", "A should be removed from every model", "A has a 60% chance of having no effect"]
+    answer: 1
+    why: "Each coefficient test is conditional on the rest of the model. A may be strongly related to y but redundant with correlated features."
+  - q: "Residuals fan out as fitted values grow. What happens to classical standard errors?"
+    choices: ["Nothing: least squares is still unbiased, so they are fine", "They become exactly zero", "They can be badly wrong; use heteroscedasticity-consistent (sandwich) standard errors", "The coefficients become biased"]
+    answer: 2
+    why: "Unbiasedness of beta_hat survives, but Cov(beta_hat) = sigma^2 (X'X)^-1 assumes constant variance. The sandwich estimator does not."
+  - q: "A feature has VIF = 25. What does that tell you?"
+    choices: ["Its coefficient is 25 times larger than it should be", "It explains 25% of the variance in y", "Its coefficient's variance is about 25 times what it would be if it were uncorrelated with the other features", "It has 25 missing values"]
+    answer: 2
+    why: "VIF_j = 1 / (1 - R_j^2) where R_j^2 is from regressing feature j on the others. R_j^2 = 0.96 gives VIF = 25; the standard error is inflated by sqrt(25) = 5."
+  - q: "At the same input x0, which interval is wider and why?"
+    choices: ["The prediction interval for a new observation, because it adds the noise variance sigma^2", "The confidence interval for the mean response, because it uses more data", "They are always equal", "It depends on R^2 only"]
+    answer: 0
+    why: "Var(new y - y_hat) = sigma^2 (1 + x0'(X'X)^-1 x0), versus sigma^2 x0'(X'X)^-1 x0 for the mean. The extra sigma^2 never goes away as n grows."
+  - q: "Which statement about adding columns to a linear regression is correct?"
+    choices: ["Adjusted criteria such as BIC can rise when a useless column is added, but R-squared never falls", "R-squared falls when a column is irrelevant", "AIC and BIC always choose the same model", "Cp is smallest for the model with the most columns"]
+    answer: 0
+    why: "R-squared (and RSS) can only improve with extra columns, so they cannot detect useless ones. BIC and AIC add a penalty per parameter. BIC penalises more once n is at least 8, so the two can disagree."
+  - q: "In y = b0 + b1 x1 + b2 x2 + b12 x1 x2, what does b1 mean?"
+    choices: ["The average slope of x1 over all values of x2", "The effect of x1 after removing x2 from the model", "The slope of x1 when x2 equals zero", "The change in b12 per unit of x1"]
+    answer: 2
+    why: "The slope of x1 is b1 + b12 x2, so b1 alone is its value at x2 = 0. Centering x2 makes that the slope at the average x2 and changes b1 but not b12."
+  - q: "You fit a regression on houses of 80 to 200 square metres and predict a 600 square metre house. The 95% prediction interval is only slightly wider than inside the data. What should you conclude?"
+    choices: ["The prediction is reliable, as the interval is narrow", "The interval ignores that the linear relation may fail out there, so the prediction is unsupported", "The bootstrap would give a much wider interval, so use it instead", "A larger sample inside the range fixes the extrapolation"]
+    answer: 1
+    why: "Intervals assume the model form holds. Neither the analytic nor the bootstrap interval can see a curve outside the data, so only the x range of the data is supported."
+  - q: "Why are p-values from a stepwise-selected model too optimistic?"
+    choices: ["Stepwise fits use too few degrees of freedom to estimate the noise", "The selected columns are always the largest effects, so the coefficients are biased upward by definition", "Stepwise search always keeps correlated columns together", "They ignore the search: the columns that survived were picked because they looked good on this data"]
+    answer: 3
+    why: "Choosing the best-looking columns from many candidates and then testing them as if they were chosen in advance overstates significance, which pure-noise data shows: some noise columns still look significant."
+  - q: "A team wants to know whether raising a price changes sales (explanation) and another wants next week's sales (prediction). Which habit is correct?"
+    choices: ["Both should select columns by R-squared on the training set", "The predictive team may keep proxy columns that confuse any single coefficient; the explanatory team must think about confounding", "The explanatory team should drop collinear columns only if they hurt test error", "Both should interpret every coefficient as a causal effect"]
+    answer: 1
+    why: "Prediction is judged on out-of-sample error, so proxies and collinear columns are fine if they help. Explanation needs an unbiased coefficient, which depends on causal assumptions and confounders."
+  - q: "You test whether three added columns improve a regression. Which statistic compares the two fits correctly?"
+    choices: ["The drop in RSS per added column divided by the big model's residual variance", "The largest of the three individual t statistics, compared to a t distribution", "The drop in R-squared, compared to zero without any distribution", "The ratio of the two models' RSS values with one degree of freedom"]
+    answer: 0
+    why: "The partial F statistic divides the RSS reduction per extra column by the noise estimate of the big model and has q and n - p degrees of freedom under the null. Picking the largest of several t statistics ignores that the maximum of three tests is often large by chance."
+  - q: "A model contains x1*x2 but not x1. After you shift x2 by a constant, what happens?"
+    choices: ["Both this model and the one with x1 keep identical fitted values", "The fit of the model without x1 changes, since it forces x1's slope to zero at the new origin", "Only the coefficient on x1*x2 changes", "The fitted values of the model with x1 change instead"]
+    answer: 1
+    why: "Shifting x2 turns x1*x2 into x1*x2 plus a multiple of x1, which the model without a main effect for x1 cannot represent. The model that keeps x1 spans the same columns before and after, so its fit is unchanged."
+
+cards:
+  - front: "Least-squares estimator and its covariance"
+    back: "beta_hat = (X'X)^-1 X' y; Cov(beta_hat) = sigma^2 (X'X)^-1 under homoscedastic independent errors."
+  - front: "Standard error of a regression coefficient"
+    back: "se_j = sqrt(sigma_hat^2 [(X'X)^-1]_jj) with sigma_hat^2 = RSS / (n - p)."
+  - front: "t-statistic and CI for a coefficient"
+    back: "t_j = beta_hat_j / se_j with n - p df; 95% CI beta_hat_j +- t_(0.975, n-p) se_j."
+  - front: "Variance of the slope in simple regression"
+    back: "sigma^2 / sum (x_i - x_bar)^2: more noise hurts, more spread in x helps."
+  - front: "Overall F-test in regression"
+    back: "F = ((TSS - RSS)/(p - 1)) / (RSS/(n - p)); tests all slopes = 0. With one predictor F = t^2."
+  - front: "Sandwich (HC0) covariance"
+    back: "(X'X)^-1 X' diag(e_i^2) X (X'X)^-1; valid under heteroscedasticity (White 1980). HC1 multiplies by n/(n - p)."
+  - front: "Variance inflation factor"
+    back: "VIF_j = 1 / (1 - R_j^2), R_j^2 from regressing feature j on the other features. Above 5-10 signals collinearity."
+  - front: "AIC, BIC for a Gaussian linear model"
+    back: "AIC = n ln(RSS/n) + 2p; BIC = n ln(RSS/n) + p ln n; lower is better. AICc adds 2p(p+1)/(n-p-1)."
+  - front: "Mallows' Cp"
+    back: "Cp = RSS/sigma2_full - n + 2p; about p for a model with no bias."
+  - front: "Why stepwise p-values mislead"
+    back: "The columns were chosen because they looked good on this data, so tests treat them as pre-specified and overstate significance."
+  - front: "Meaning of b1 in y = b0 + b1 x1 + b2 x2 + b12 x1 x2"
+    back: "The slope of x1 when x2 = 0. The slope at x2 is b1 + b12 x2; centering changes b1 and b2 but not b12."
+  - front: "Bootstrap prediction interval for regression"
+    back: "Resample cases, refit, predict at the new x, add a residual drawn at random; take percentiles of the results."
+  - front: "Danger of extrapolation"
+    back: "Predictions and intervals assume the fitted relation holds; outside the training x range they can be nonsense (even negative) while intervals stay narrow."
+  - front: "Partial (nested-model) F-test"
+    back: "F = ((RSS_small - RSS_big)/q) / (RSS_big/(n - p_big)); F(q, n - p_big) under the null that q extra coefficients are 0. With q = 1, F = t^2."
+  - front: "Why one F-test instead of many t-tests"
+    back: "With m null predictors about 5% of m t-tests are significant at 5% by chance; the F-test is a single test with a 5% false-alarm rate."
+  - front: "Hierarchy principle"
+    back: "Keep main effects when their interaction is in the model: dropping one makes the fit depend on the arbitrary zero point of the other variable."

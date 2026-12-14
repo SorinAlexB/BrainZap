@@ -1,0 +1,41 @@
+# Self-check for chapter 7.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You find three collinear points that half-planes in the plane cannot shatter. What can you conclude about the VC dimension of half-planes?"
+    choices: ["It is at most 2, since a set of size 3 fails", "It is exactly 2, since the smallest failing size is 3", "Nothing about the upper bound; one failing set proves nothing", "It is infinite, since collinear points break the class"]
+    answer: 2
+    why: "VCdim(H) >= d needs one shattered set of size d. A failure on one particular set says nothing; an upper bound requires that every set of size d + 1 fails. Here a triangle is shattered, so the VC dimension is at least 3."
+  - q: "A class has VC dimension 5. What does Sauer-Shelah say about the number of labellings it can produce on 100 points?"
+    choices: ["Exactly 2^100 labellings, since 100 is larger than 5", "At most 100 * 5 labellings, one per point and dimension", "At least 2^5 labellings, since some 5 points are shattered", "At most a sum of binomials C(100, i) for i up to 5, polynomial in m"]
+    answer: 3
+    why: "Sauer-Shelah bounds the growth function by sum_{i<=d} C(m, i) <= (em/d)^d, polynomial in m and far below 2^100. A lower bound of 2^5 is true but is not what the lemma states."
+  - q: "Which statement about the class {x -> 1[sin(theta x) > 0]} is true?"
+    choices: ["Its VC dimension is 1, because it has one parameter", "Its VC dimension is infinite, so it is not PAC learnable", "It is PAC learnable, because one parameter limits capacity", "Its VC dimension is 2, because sine has two sign changes per period"]
+    answer: 1
+    why: "Points 10^-i can be given any labels by a suitable theta, so arbitrarily large sets are shattered. By the fundamental theorem, infinite VC dimension means no PAC guarantee. Parameter count is not capacity."
+  - q: "In the VC bound L_D(h) <= L_S(h) + sqrt(2d ln(em/d)/m) + sqrt(ln(1/delta)/(2m)), which h does the guarantee cover?"
+    choices: ["Only the h with the smallest training error", "Only an h fixed before seeing the data", "Every h in H at once, including one picked after seeing the data", "Only h with zero training error, as in the realizable case"]
+    answer: 2
+    why: "It is a uniform bound: with probability 1 - delta it holds for all h at once, which is why it applies to whatever h the algorithm picks from S."
+  - q: "A ResNet with 25 million parameters reaches 95% test accuracy on 50,000 images, yet its VC bound is vacuous. What is the right reading?"
+    choices: ["The reported test accuracy must be inflated by leakage", "VC theory is wrong, because it predicts failure here", "The network must have a small VC dimension after training", "The bound is a worst case over the class and every distribution"]
+    answer: 3
+    why: "The bound cannot see what the training algorithm and the data make likely. Zhang et al. (2017) showed such networks can fit random labels, so class-only bounds must be large; explaining their generalization needs data- or algorithm-dependent tools."
+  - q: "For agnostic learning of a class with VC dimension d, how does the sample complexity scale?"
+    choices: ["Theta(2^d / eps), exponential in d", "Theta(d^2 / eps), quadratic in d", "Theta((d + ln(1/delta)) / eps^2)", "Theta(ln d / eps), logarithmic in d"]
+    answer: 2
+    why: "The fundamental theorem gives matching upper and lower bounds C1 (d + ln(1/delta))/eps^2 <= m <= C2 (d + ln(1/delta))/eps^2 in the agnostic case."
+cards:
+  - front: "H shatters a set C"
+    back: "H realizes all 2^|C| labellings of C."
+  - front: "VC dimension"
+    back: "The size of the largest set H shatters (infinite if arbitrarily large sets are shattered)."
+  - front: "Growth function tau_H(m)"
+    back: "The maximum number of distinct labellings H produces on any m points."
+  - front: "Sauer-Shelah lemma"
+    back: "If VCdim(H) = d then tau_H(m) <= sum_{i=0}^{d} C(m, i) <= (em/d)^d for m >= d."
+  - front: "VC dimension of half-spaces in R^d (with bias)"
+    back: "d + 1."
+  - front: "VC generalization bound (one form)"
+    back: "With prob. 1 - delta, for all h: L_D(h) <= L_S(h) + sqrt(2d ln(em/d)/m) + sqrt(ln(1/delta)/(2m))."
+  - front: "Fundamental theorem of statistical learning (binary, 0-1 loss)"
+    back: "Finite VC dimension <=> uniform convergence <=> PAC learnable <=> agnostic PAC learnable by ERM."

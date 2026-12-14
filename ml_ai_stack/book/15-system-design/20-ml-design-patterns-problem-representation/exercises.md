@@ -1,0 +1,10 @@
+# Exercises: 15.20 ML design patterns: problem representation
+
+Solutions are in [`solutions/mlpat_problem_solutions.py`](solutions/mlpat_problem_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: coverage of a band.** Write `quantile_coverage(y, lo, hi)`, the share of targets strictly between a lower and an upper prediction. Why is the expected coverage of a band made from the true 10% and 90% quantiles exactly 0.8, whatever the distribution of y? What would a coverage of 0.6 on test data tell you?
+2. **Easy: where to start the bias.** Write `bias_init(rate)` and `starting_loss(rate, bias)`. For a positive rate of 0.001, compute the starting loss with the bias at 0 and at `bias_init`. By what factor does the second shrink the first?
+3. **Medium: the mean against the route.** Write `hurdle_predictions(p_wet, amount_if_wet, rule)` with the two rules "mean" (`p · amount`) and "route" (the amount if p > 0.5, else 0). For `p = [0.3, 0.8]` and an amount of 10 on both, compute both outputs. Which rule is better for squared error, which for absolute error, and why does the chapter's hurdle table show exactly that split?
+4. **Medium: downsample and reweight.** Write `weighted_class_ratio(keep, n_pos, n_neg)`: keep a share `keep` of the negatives, give each kept negative the weight `1 / keep`, and return the weighted positive-to-negative ratio. Show that it equals the original ratio. Then explain why the *unweighted* downsample needs the prior correction of 15.15 and the weighted one does not.
+5. **Hard: model averaging.** Write `bma_weights(bics)` returning normalised `exp(−BIC / 2)` weights. For BICs 100, 102 and 110 compute the weights. Why subtract the smallest BIC first, and what would the weights be if the BICs were 1000, 1002 and 1010?
+6. **Hard: the spring.** Write `max_param_gap(lam)`, the largest absolute difference between corresponding weights of the two networks of a soft-shared pair after training. Show that it shrinks as λ grows from 0 to 100. Does a gap near zero mean the pair is as good as hard sharing? Use the chapter's tasks, where the second differs from the first by `0.5 x₀`, to answer.

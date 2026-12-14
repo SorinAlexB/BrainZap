@@ -1,0 +1,53 @@
+# Self-check for chapter 14.13. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A vendor pitches an AIOps product. How does AIOps relate to MLOps?"
+    choices: ["It applies ML to IT operations data, a separate topic", "It automates the lifecycle of ML models", "It is MLOps for rule-based models only", "It manages data quality and metadata"]
+    answer: 0
+    why: "AIOps uses ML to help run IT systems, for example by grouping alerts. MLOps standardises the lifecycle of models, ModelOps does the same for any decision model including rules, and DataOps concerns data quality and metadata."
+  - q: "A model scores probability 4 and impact 3 for decay, and probability 2 and impact 5 for a bad single prediction. With the chapter's thresholds, which tier?"
+    choices: ["Light, because both probabilities are below 5", "Strict, because the sum of all scores is above 15", "Standard, because the worst severity is 12", "Standard, because the average severity is 11"]
+    answer: 2
+    why: "Severity is probability times impact: 12 for decay and 10 for the bad prediction. The worst kind sets the tier, and 12 lies between 7 and 14, so standard. Averaging would let a harmless kind hide a dangerous one."
+  - q: "Why does the chapter put models in tiers instead of applying the strictest process to every model?"
+    choices: ["Regulators forbid strict processes for small models", "A heavy process on trivial work gets bypassed", "Strict measures cannot be checked by code", "Light models never fail in production"]
+    answer: 1
+    why: "When every one-off analysis needs two signatures and a fairness test, people route around the process, and the models that matter go unseen too. Matching the measures to the risk keeps the process used."
+  - q: "A RACI matrix has two roles marked A for the activity 'deploy'. What is wrong?"
+    choices: ["Nothing, accountability should be shared", "Each may assume the other will act", "The consulted roles are too many", "Deploy needs an informed role"]
+    answer: 1
+    why: "The rule is exactly one accountable owner per activity. With two, each can believe the other answers for the result. Shared work belongs in several R cells, with a single A."
+  - q: "In a RACI matrix, the data scientist is R for building and also A for validating. Which principle does this break?"
+    choices: ["Separation of duties", "Least privilege for data access", "Consulted-before-informed ordering", "Segregation of environments"]
+    answer: 0
+    why: "Validation is only meaningful when someone other than the builder does it, the four-eyes idea of chapter 14.10 applied to roles. The matrix check flags this even when the registry rules would stop a single approval."
+  - q: "Which KPI would reveal a model that went to production around the approval process?"
+    choices: ["Median days from request to approval", "Production models with no approved transition in the log", "Share of models with an up-to-date card", "First-pass approval rate"]
+    answer: 1
+    why: "The first, third and fourth KPIs are computed over models that went through the process, so a model that skipped it is invisible to them. Comparing the inventory with the log of approved transitions finds the ones that did not."
+  - q: "A manager replaces a team of clerks who made decisions with a model that makes the same decisions. Who is now accountable for each outcome?"
+    choices: ["The model, as the decision maker", "The data scientist who trained it", "The vendor of the training library", "The manager who owns the process"]
+    answer: 3
+    why: "Automation moves accountability up: the person who answers for the process answers for what the model does in it. A model cannot be held accountable, and the builder is responsible for quality, not for the business decision it serves."
+  - q: "Why does the evidence check list only some measures of the policy as checkable?"
+    choices: ["Judgements such as explainability need people", "Code cannot read model records", "Most measures are optional in every tier", "Reviewers dislike automated checks"]
+    answer: 0
+    why: "A program can verify that a check was recorded as passed or that two distinct approvers exist, but whether an explanation is good enough is a judgement. Claiming otherwise turns the checklist into theatre."
+cards:
+  - front: "ModelOps vs MLOps vs AIOps vs DataOps"
+    back: "MLOps: lifecycle of ML models. ModelOps: the same for any decision model, rules included. AIOps: ML applied to IT operations. DataOps: data quality and metadata so data is ready for business use."
+  - front: "Operationalization"
+    back: "Getting a model into production and measuring it against its business goal. MLOps adds keeping it there."
+  - front: "Four risk kinds to assess per model"
+    back: "The model is unavailable; a single prediction is bad; accuracy or fairness decays; the skills to maintain it are lost."
+  - front: "Severity and tier"
+    back: "Severity = probability x impact (each 1 to 5). The worst risk kind sets the tier; measures scale with the tier."
+  - front: "Three amplifiers of model risk"
+    back: "Broad use, a fast-changing environment, and interactions with other models."
+  - front: "RACI"
+    back: "Responsible, Accountable, Consulted, Informed. Exactly one A and at least one R per activity; validators and approvers must not be the builders."
+  - front: "No shadow IT (governance)"
+    back: "Every model that influences a decision is in a central inventory; a model nobody registered cannot be governed."
+  - front: "Intentionality and accountability"
+    back: "Models should be designed and behave as the organisation intends, and a named owner answers for their outcomes. Automating a decision moves accountability up the hierarchy."
+  - front: "A KPI that shows a process was bypassed"
+    back: "Production models with no approved transition in the audit log."

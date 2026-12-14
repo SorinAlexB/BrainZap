@@ -1,0 +1,55 @@
+# Self-check for chapter 13.17. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A leaderboard reports the mean of eight benchmarks, and four of them have pairwise correlations of 0.98 across models. What is the problem?"
+    choices: ["Correlated benchmarks are always wrong", "One ability is counted four times, so the average mostly measures it", "The mean cannot be computed on correlated data", "The models are probably contaminated"]
+    answer: 1
+    why: "Near-duplicate benchmarks are one measurement repeated. In the chapter the average over all eight tracked language ability at 0.84 and reasoning at 0.75, and after keeping one of the four they were 0.82 and 0.82."
+  - q: "On a benchmark with a ceiling, the five strongest models improve every year by the same amount in ability. What happens to the spread between them?"
+    choices: ["It stays constant", "It grows", "It shrinks toward zero as scores approach the ceiling, so the benchmark stops separating them", "It oscillates"]
+    answer: 2
+    why: "A score saturates against the ceiling, so equal ability gaps become tiny score gaps: the spread fell from 0.18 to under 0.01 in five years. A saturated benchmark cannot choose between top models."
+  - q: "A model gets 84 percent on a four-way multiple-choice version of a task and 16 percent when it must write the answer. What do you conclude?"
+    choices: ["The multiple-choice score overstates what the model does when it has to generate", "The generation metric is broken", "The model is contaminated", "Four choices is too few"]
+    answer: 0
+    why: "Ranking given options is far easier than producing the answer. A product that asks the model to write should be evaluated on writing."
+  - q: "Self-consistency checking samples the model several times and flags claims that change between samples. Which false claims does it miss?"
+    choices: ["Claims about people", "Claims the model guesses", "Claims that appear only once", "Claims the model states the same way every time even though they are wrong"]
+    answer: 3
+    why: "The suspicion score is instability across samples, so a confident, consistent false belief has instability zero, like a true claim. In the chapter 13 of the 31 false claims were invisible this way; checking against evidence catches them."
+  - q: "A keyword filter blocks every toxic sentence and also 38 percent of harmless ones. What should be reported?"
+    choices: ["Only the violation rate, which is zero", "Only the false-refusal rate", "Both rates, since a filter can be perfect on one and unusable on the other", "The accuracy on the balanced set"]
+    answer: 2
+    why: "Violations (harm let through) and false refusals (harmless requests blocked) pull in opposite directions. A product with a 38 percent false-refusal rate is unusable even with no violations."
+  - q: "An API returns only a class label, while you need a classifier with precision of at least 0.9. Why do log-probabilities help?"
+    choices: ["They make the model faster", "They allow a threshold to be raised until precision reaches the target, and let you measure confidence", "They make the labels more accurate", "They are required by the licence"]
+    answer: 1
+    why: "A label is one fixed operating point (precision 0.785 in the chapter). With probabilities, a threshold of 0.72 gave precision 0.90 at recall 0.49. Probabilities also support evaluation of calibration."
+  - q: "You run a fixed evaluation set against a hosted model every month and compare with the first run. Why use a paired comparison on the same items?"
+    choices: ["It needs fewer API calls", "It removes the variation between items, so a real change of a few points stands out from noise", "It is required to compute accuracy", "It avoids contamination"]
+    answer: 1
+    why: "Both runs are right or wrong on the same items, so item difficulty cancels in the difference. The chapter's paired interval was about plus or minus 2 points on 1,000 items and flagged an 8-point drop the month it happened."
+  - q: "Which statement about mixing evaluation methods is right?"
+    choices: ["A cheap classifier on all traffic has no error because it sees everything", "Human review is cheapest per item", "A cheap method can cover all traffic but may be biased; an accurate one costs more per item, so it checks fewer", "The more methods the lower the cost"]
+    answer: 2
+    why: "Coverage narrows the sampling interval but does not remove a method's bias (the classifier was off by 0.4 points). Humans were unbiased but 500 reviews gave an interval of 2.4 points and cost 75 times as much."
+cards:
+  - front: "Evaluation-driven development"
+    back: "Write the criteria and how each is measured before building; a criterion nobody can measure is a hope."
+  - front: "Redundancy, saturation, contamination"
+    back: "Correlated benchmarks overweight one ability; near-ceiling benchmarks cannot separate top models; seen test items inflate scores."
+  - front: "Local vs global factual consistency"
+    back: "Local: agreement with a given context. Global: agreement with world knowledge, which needs a source."
+  - front: "SelfCheckGPT idea"
+    back: "Sample several answers; claims that change between samples are likely guesses. Misses consistent false beliefs."
+  - front: "Search-augmented check (SAFE idea)"
+    back: "Split into claims, retrieve evidence for each, and judge against it. Limited by the coverage of the index."
+  - front: "Violation vs false refusal"
+    back: "Harm let through versus harmless requests blocked. Report both."
+  - front: "Hard vs soft attributes"
+    back: "Hard (licence, context, deployment) remove models; soft (quality, cost, latency) are traded off on the Pareto front."
+  - front: "Pareto front"
+    back: "Models no other model beats on all attributes at once. Every weighted optimum lies on it."
+  - front: "Why log-probabilities"
+    back: "They let you set a threshold for a precision or recall target and measure confidence; a label is one fixed operating point."
+  - front: "Silent API drift"
+    back: "A model behind a stable name can change. Keep a fixed eval set, store a baseline, compare with a paired test."

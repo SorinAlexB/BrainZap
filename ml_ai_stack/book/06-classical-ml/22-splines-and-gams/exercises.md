@@ -1,0 +1,10 @@
+# Exercises: 6.22 Polynomial regression, splines, and GAMs
+
+Solutions are in [`solutions/splines_gams_solutions.py`](solutions/splines_gams_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: count the parameters.** How many coefficients (intercept included) does a cubic spline with K interior knots have in the truncated power basis? How many does a natural cubic spline with K knots (the two boundary knots included) have? Why does the natural spline spend fewer? (Written answer, in the solutions file's docstring.)
+2. **Easy: polynomial edges.** Fit least-squares polynomials of degree 2, 4, ..., 20 to the function 1/(1 + 25x²) sampled at 21 equally spaced points on [−1, 1]. Write `edge_error(degree)` returning the largest error over a fine grid, and describe how it behaves as the degree grows past 10. Why does adding flexibility make the fit worse?
+3. **Medium: a piecewise-linear basis.** Write `hinge_basis(x, knots)` giving the columns x and (x − k)₊ for each knot. Show that the least-squares fit equals the fit from degree-1 B-splines on the same knots, and say where the fitted function has kinks.
+4. **Medium: PRESS for the degree.** Use the leave-one-out residual e_i/(1 − h_ii) from [3.18](../../03-probability-and-statistics/18-regression-diagnostics/README.md) to choose the polynomial degree with one fit per degree instead of n refits. Write `press_choose_degree(x, y, max_degree)` and test it on cubic data with noise.
+5. **Hard: a Poisson P-spline.** Extend the penalized IRLS of the logistic GAM to counts with a log link: working weight μ and working response η + (y − μ)/μ. Write `poisson_pspline(x, y, n_basis, lam)` and recover a planted log-rate 1 + 0.8 sin x from Poisson counts.
+6. **Hard: backfitting and correlated features.** Count the backfitting sweeps needed when the two predictors have correlation ρ = 0, 0.5, 0.95. Write `backfit_iterations(rho)`. Explain why the loop slows down and why the joint penalized solve does not care.

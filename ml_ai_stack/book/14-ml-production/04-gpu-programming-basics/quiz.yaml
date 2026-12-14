@@ -1,0 +1,76 @@
+# Self-check for chapter 14.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A kernel does 2 FLOP per element and moves 12 bytes per element on a device whose ridge point is 200 FLOP/byte. What limits it?"
+    choices: ["Compute, because the device has too few FLOP/s", "Compute, because 2 FLOP per element is cheap", "Memory bandwidth", "The number of warps"]
+    answer: 2
+    why: "Intensity is 2/12 = 1/6 FLOP/byte, far left of the ridge, so the time is bytes divided by bandwidth. Faster arithmetic would change nothing; moving fewer bytes would. Cheap arithmetic is the reason the kernel is not compute-bound, not a reason it is."
+  - q: "Why is generating one token at a time (batch size 1) with a large language model usually memory-bandwidth-bound?"
+    choices: ["The attention softmax is slow", "Every weight is read once for about 2 FLOPs", "GPUs are poor at matrix-vector products", "The vocabulary is large"]
+    answer: 1
+    why: "A matrix-vector product reuses nothing, so intensity is about 1 FLOP/byte. Time per token is at least the bytes of weights over the bandwidth, which is why quantization and batching speed up serving."
+  - q: "In CUDA, thread t of block b in a 1-D launch with blockDim.x = 256 handles which element of a vector?"
+    choices: ["t", "b + t", "b * t", "b * 256 + t"]
+    answer: 3
+    why: "The global index is blockIdx.x * blockDim.x + threadIdx.x. Threads in different blocks have the same threadIdx.x but different block offsets."
+  - q: "The 32 threads of a warp read 32 consecutive float32 values. A second kernel has each thread read element 32 * t. How do their memory costs compare?"
+    choices: ["The same", "The second is faster, because its reads are spread out", "The second moves about 8 times more bytes", "The second needs shared memory"]
+    answer: 2
+    why: "Consecutive reads share 4 sectors of 32 bytes. Strided reads put every thread in its own sector, 32 sectors for 128 useful bytes."
+  - q: "Tiling a matmul with T x T tiles in shared memory reduces global loads by a factor of about"
+    choices: ["T", "T squared", "log T", "1, it only changes speed"]
+    answer: 0
+    why: "Naive loads 2n^3 values; tiled loads 2n^3 / T, because every loaded element is reused T times by the block."
+  - q: "Fusing three elementwise operations on one tensor into a single kernel reduces global memory traffic by about"
+    choices: ["1x, nothing changes", "9x", "Nothing, fusion only helps compute-bound kernels", "3x"]
+    answer: 3
+    why: "Unfused, each stage reads and writes the tensor: 3 reads and 3 writes. Fused, intermediates stay in registers: one read and one write. The gain applies to memory-bound chains."
+  - q: "A running sum of 1.0s is kept in float16. Where does it stop growing?"
+    choices: ["At 65504", "At 2048", "It never stops", "At 1024"]
+    answer: 1
+    why: "float16 has 11 bits of precision: above 2^11 = 2048 the spacing is 2, so adding 1 is a tie that rounds to even and the sum stays. 65504 is the overflow limit, a different matter."
+  - q: "Why does float16 training usually need loss scaling while bfloat16 training usually does not?"
+    choices: ["float16 has a narrower exponent range", "bfloat16 has more mantissa bits", "bfloat16 is computed in float32", "float16 cannot represent negative numbers"]
+    answer: 0
+    why: "float16's smallest subnormal is about 6e-8 while bfloat16 reaches about 1e-40, so small gradients underflow in float16. bfloat16 has fewer precision bits (8 versus 11), so more precision is the wrong reason."
+  - q: "What is the largest finite value of FP8 E4M3 as used in deep learning, and why is it so much smaller than E5M2's?"
+    choices: ["448: a 4-bit exponent reaches 2^8, and only one fraction pattern of the top binade is NaN", "448: the format reserves its whole top exponent code for infinities", "57,344, the same as E5M2, because both have 8 bits", "65,504, as in float16, because both are floating-point"]
+    answer: 0
+    why: "Largest value (1 + 6/8) * 2^8 = 448: the 4-bit exponent reaches 2^8 and the top binade stays usable. E5M2 has a 5-bit exponent and reaches (2 - 2^-2) * 2^15 = 57,344; the bits are spent on range or on precision, not both."
+  - q: "A 7B model in fp16 generates 100 tokens/s at batch 1 on a device with 2 TB/s of bandwidth. What is its MBU?"
+    choices: ["0.007", "0.7", "7.0", "0.07"]
+    answer: 1
+    why: "Each token reads all weights once: 7e9 * 2 bytes * 100 = 1.4 TB/s, over 2 TB/s gives 0.7. The MFU of the same run is tiny, because decoding at batch 1 does about 1 FLOP per byte."
+  - q: "On an output-stationary systolic array of n x n cells, how many cycles does one n x n by n x n tile take, counting the fill and drain?"
+    choices: ["n", "n squared", "3n - 2", "2n"]
+    answer: 2
+    why: "The last cell, in the far corner, meets its last pair at cycle 3n - 3 counting from zero, because pairs reach cell (i, j) at cycle i + j + k with k up to n - 1. That is 3n - 2 cycles in total."
+  - q: "Why does a fixed-function matrix unit do more arithmetic per watt than a general-purpose core, and what does it give up?"
+    choices: ["It uses fewer multiplications for the same product, and gives up accuracy", "Each value fetched is reused by a whole row or column of cells and there is no instruction overhead, but it handles irregular work poorly", "It runs at a much higher clock rate, but only for float64", "It stores the matrices in registers, but cannot be tiled"]
+    answer: 1
+    why: "The array does exactly the same n cubed multiply-accumulates; the saving comes from data reuse and a data path with no fetch and decode. The price is flexibility: sparse, branching or tiny workloads leave most cells idle."
+
+cards:
+  - front: "Arithmetic intensity"
+    back: "FLOP performed divided by bytes moved to and from main memory (FLOP/byte)."
+  - front: "Roofline bound"
+    back: "time >= max(F / peak_FLOPs, B / bandwidth); attainable FLOP/s = min(peak, bandwidth x intensity)."
+  - front: "Ridge point"
+    back: "peak FLOP/s divided by bandwidth: the intensity above which a kernel can be compute-bound (about 200 for the chapter's A100 figures)."
+  - front: "Global thread index in 1-D CUDA"
+    back: "i = blockIdx.x * blockDim.x + threadIdx.x, usually guarded by if (i < n)."
+  - front: "Warp"
+    back: "A group of 32 threads that execute one instruction together; divergent branches inside a warp run one after the other."
+  - front: "Global-load reduction from tiling with T x T tiles"
+    back: "2n^3 loads become 2n^3 / T, because each loaded element is reused T times from shared memory."
+  - front: "Why fuse kernels"
+    back: "Each unfused stage writes and re-reads its tensor from global memory; fusing s memory-bound stages cuts traffic by up to s."
+  - front: "float16 vs bfloat16"
+    back: "float16: 5 exponent, 10 mantissa bits, max 65504, needs loss scaling. bfloat16: 8 exponent, 7 mantissa bits, float32 range, coarser."
+  - front: "Mixed precision recipe"
+    back: "Compute in 16 bits, accumulate in fp32, keep fp32 master weights, and (float16) scale the loss dynamically, skipping steps with inf/NaN."
+  - front: "MFU and MBU"
+    back: "MFU = FLOPs the model needs per second / peak FLOP/s (about 2 FLOP per parameter per token, 6 for training). MBU = bytes of weights read per second / peak bandwidth. Training: MFU. Decoding: MBU."
+  - front: "TF32 and FP8"
+    back: "TF32: float32 range, 10 fraction bits, accumulate in float32. FP8 E4M3 (max 448, weights and activations) and E5M2 (max 57,344, gradients) need per-tensor scaling."
+  - front: "Systolic array tile"
+    back: "An n x n grid of multiply-accumulate cells finishes an n x n by n x n product in 3n - 2 cycles with exactly n^3 multiply-accumulates; about 1/3 of the cells are busy on average without back-to-back tiles."

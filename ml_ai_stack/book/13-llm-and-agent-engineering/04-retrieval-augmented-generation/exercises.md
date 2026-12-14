@@ -1,0 +1,9 @@
+# Exercises: 13.4 Retrieval-augmented generation
+
+Solutions are in [`solutions/rag_pipeline_solutions.py`](solutions/rag_pipeline_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: metrics by hand.** A retriever returns five chunks whose relevance is `[False, True, False, True, False]`, and there are two relevant chunks in total. Compute recall@1, recall@3, hit@3 and the reciprocal rank by hand, then write `rank_metrics(flags, k)` and check. What is MRR for a retriever that always ranks the first relevant chunk third?
+2. **Easy: how many chunks?** Write `k_curve(reader, retriever, items, ks)` that returns answer accuracy and mean context words for each k in `ks` (use a large word budget so the budget does not interfere). For paragraph chunks and k = 1, 2, 3, 5, 10, where does accuracy change, and which question does a large k rescue? What does it cost?
+3. **Medium: sentence windows.** Write `chunk_by_sentences(doc, n, overlap)` that groups n consecutive sentences per chunk with the given sentence overlap, never splitting a sentence. Add it to the chunking table of Step 7. Does it beat fixed word windows of similar length? Why?
+4. **Medium: check the citations.** Write `check_citations(answer, messages, item)` that returns the citation numbers that point at no source (for example `[7]` when only three sources were given) and, for answerable questions, the share of valid citations whose source contains the gold answer. Run it over all answers of the pipeline.
+5. **Hard: fix the retrieval error.** The dog question fails because TF-IDF treats "dogs" and "dog" as different terms. Write a small suffix stemmer `light_stem` and a `StemmedTfidfRetriever` that uses it as the tokenizer. Measure hit@1, MRR and answer accuracy before and after. Explain why recall@1 can now be below hit@1 (look for an answer phrase that appears in two chunks).

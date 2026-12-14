@@ -1,0 +1,51 @@
+# Self-check for chapter 6.21. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why is the test set used only once, at the end?"
+    choices: ["Each look makes it part of model selection", "It is too small to be used more than once", "Scikit-learn forbids reusing a test set", "Predicting a test set makes models overfit it"]
+    answer: 0
+    why: "Every look that influences a decision turns the test set into a validation set, so its score stops being an unbiased estimate. If you change features, models or thresholds after seeing test scores, the test set has served as a validation set and its score is optimistic. Cross-validation on training data does the choosing."
+  - q: "A missing-value imputer (fill with the median) is fitted on the whole dataset before cross-validation. What is the problem?"
+    choices: ["Medians cannot be computed with missing values", "Imputation should be done only at prediction time", "Validation rows influenced their own fill value", "The imputer must be fitted on the test set instead"]
+    answer: 2
+    why: "Each validation fold influenced the median used to fill itself, which leaks information from validation rows into training. Any step that learns from data (medians, scalers, encoders, feature selection) must be fitted on the training folds only. Putting it inside a Pipeline does this automatically. The leak from a median is small, but with feature selection it can be large."
+  - q: "Missing a churner costs 3 units and a retention offer costs 1. For well-calibrated probabilities, which threshold minimizes expected cost?"
+    choices: ["0.5", "0.75", "0.25", "0.33"]
+    answer: 2
+    why: "Flag when p * c_FN >= (1 - p) * c_FP, that is p >= c_FP / (c_FN + c_FP) = 1/4. The costlier miss pushes the threshold below 0.5."
+  - q: "Why compare every model with a dummy classifier and a flag-everybody or flag-nobody rule?"
+    choices: ["To make the final model look better", "To know what no information achieves", "Because cross-validation requires a dummy model", "To pick the hyperparameters of the real model"]
+    answer: 1
+    why: "A score such as AUC 0.78 or a cost of 0.47 can then be judged against business-relevant floors. A score means nothing without a floor. A model that cannot beat a trivial rule on the actual decision cost has no value, whatever its AUC."
+  - q: "Error analysis on out-of-fold predictions shows that one small slice of 120 customers is badly under-predicted. What is the right next step?"
+    choices: ["Train a separate model on that slice and report the gain on the test set", "Ignore it, since 120 rows is too few to matter", "Remove those rows from the data as noise", "Treat it as a hypothesis to test by CV"]
+    answer: 3
+    why: "Add a feature that could explain it and keep it only if cross-validation improves. One small slice is suggestive, not proof, and it was found by searching many slices. The way to confirm is a held-out check: does a feature built from the hypothesis improve cross-validated scores?"
+  - q: "Cross-validation gives a tuned model's score as 0.781, the best of 15 random settings. Why should you not report 0.781 as the model's expected performance?"
+    choices: ["Random search always overestimates by exactly 0.01", "The score is computed on training data", "AUC cannot be tuned by search", "Selection biases the best score upward"]
+    answer: 3
+    why: "Use nested cross-validation or the sealed test set for an honest number. Choosing the maximum of noisy estimates picks partly lucky settings. The test set, touched once, was not part of the selection."
+  - q: "On this table a tuned gradient-boosting model does not beat a plain logistic regression. What is the most likely reason?"
+    choices: ["Gradient boosting cannot handle missing values", "The signal is mostly additive in the logit", "Logistic regression always beats boosting on tables", "The test set is too small to rank models"]
+    answer: 1
+    why: "A linear model captures an additive signal with fewer parameters; trees need more data to approximate it. The data were generated from a mostly linear-in-the-logit rule with two interactions. Model families win when their assumptions match the signal. Always check a simple model first."
+  - q: "The final test cost is 0.471 with a 95% bootstrap interval of 0.411 to 0.524, and the cross-validated cost was 0.438. How do you read this?"
+    choices: ["They agree within test-set noise", "The model is broken because 0.471 is not equal to 0.438", "Re-tune the threshold on the test set to reach 0.438", "The bootstrap interval is wrong because it is so wide"]
+    answer: 0
+    why: "Report the test value with its interval. 0.438 lies inside the interval. Small test sets give wide intervals. Adjusting anything now would turn the test set into a validation set."
+cards:
+  - front: "Why seal a test set?"
+    back: "Choices made after looking at it make its score optimistic. Decide features, models, hyperparameters and threshold using training data and cross-validation; score the test set once."
+  - front: "Why put preprocessing inside a Pipeline?"
+    back: "Learned steps (imputation, scaling, encoding, feature selection) are then refit on training folds only during cross-validation, so validation rows cannot leak into them."
+  - front: "Cost-optimal threshold for a calibrated probability"
+    back: "p >= c_FP / (c_FN + c_FP). With c_FN = 3 and c_FP = 1 it is 0.25."
+  - front: "Out-of-fold predictions"
+    back: "Each training row is predicted by a model fitted on the other folds; used for error analysis and for choosing a threshold without touching the test set."
+  - front: "Baselines for a classification project"
+    back: "A dummy model (prior), the trivial decision rules (flag nobody, flag everybody) and a simple model such as logistic regression, scored on the same folds."
+  - front: "Paired fold comparison"
+    back: "Score two models on identical folds and look at the per-fold differences; their spread is a better scale for a gain than the spread of either score."
+  - front: "Optimism of the best of many"
+    back: "The maximum of many noisy CV scores is biased upward. Report performance from nested CV or a sealed test set."
+  - front: "Slice-level error analysis"
+    back: "Compare actual rate with mean predicted score by group on out-of-fold data; a gap is a hypothesis to test with a new feature, especially for small groups."

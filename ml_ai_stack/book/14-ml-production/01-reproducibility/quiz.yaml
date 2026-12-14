@@ -1,0 +1,45 @@
+# Self-check for chapter 14.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You call torch.manual_seed(0) right after building the model, then train. Two runs give different final weights. Why?"
+    choices: ["Seeds only affect dropout", "SGD is inherently nondeterministic", "The initial weights were drawn before seeding", "PyTorch ignores seeds on the CPU"]
+    answer: 2
+    why: "Weight initialisation consumes random numbers when the layers are constructed, from whatever state the generator was in. Seed first, then build. SGD itself is deterministic given the same batches and the same arithmetic, and the seed affects every random draw, not only dropout."
+  - q: "Two training runs print the same validation loss to 4 decimals. What can you conclude?"
+    choices: ["The weights are identical", "The runs are repeatable", "Nothing changed in the environment", "Very little about the weights"]
+    answer: 3
+    why: "Losses can agree to 4 decimals while weights differ in many places. Compare a SHA-256 fingerprint of the weight bytes to test bit-identity."
+  - q: "Why can the same reduction on a GPU give slightly different results from run to run?"
+    choices: ["GPUs use lower precision at random", "Addition order varies and addition is not associative", "CUDA reseeds its generator on every launch", "Memory errors flip bits in the sum"]
+    answer: 1
+    why: "Rounding after each addition makes (a+b)+c differ from a+(b+c) in the last bits, and atomic adds finish in a timing-dependent order. Nothing is random in the hardware itself, and no seed is involved."
+  - q: "A vocabulary built with list(set(tokens)) gives different token ids in each new Python process. What is the cause?"
+    choices: ["Randomised string hashing changes set order", "The tokenizer uses an unseeded generator", "A NumPy seed is missing in the script", "Sets are ordered by insertion time"]
+    answer: 0
+    why: "Python salts str hashes per process unless PYTHONHASHSEED is set, so set iteration order changes. sorted(set(tokens)) is the robust fix. NumPy seeds play no part, and a set has no insertion order to rely on."
+  - q: "You add 5,000 new rows and rerun train_test_split(df, random_state=0). What happens to the old rows?"
+    choices: ["They keep their split", "Only the new rows are assigned", "An error is raised for the new size", "Many switch sides, so test rows can leak"]
+    answer: 3
+    why: "The permutation depends on the number of rows, so old rows can move between train and test, and yesterday's test rows can end up in training. Hash-based splitting on a stable entity ID keeps every existing row on its side."
+  - q: "Your new model beats the baseline by 0.4 points with seed 0. What should you do before claiming an improvement?"
+    choices: ["Nothing, because the run is repeatable", "Report the mean of the two runs", "Compare the gap to the seed-to-seed spread", "Report the better of the two runs"]
+    answer: 2
+    why: "Repeatability says the number can be regenerated, not that it is robust. Run both configurations with several seeds and compare the difference with the spread across seeds, which can easily exceed 0.4 points."
+  - q: "Which setting makes PyTorch raise an error instead of silently using a nondeterministic kernel?"
+    choices: ["torch.use_deterministic_algorithms(True)", "torch.manual_seed(0)", "torch.backends.cudnn.benchmark = True", "torch.set_num_threads(1)"]
+    answer: 0
+    why: "use_deterministic_algorithms(True) picks deterministic implementations and errors for ops that have none. benchmark=True does the opposite: it lets cuDNN pick algorithms by timing. Seeding and thread counts do not change which kernels run."
+cards:
+  - front: "Repeatable vs reproducible vs replicable (this book's usage)"
+    back: "Repeatable: same code, data, machine, bit-identical. Reproducible: same code and data on another setup, equal up to tiny float differences. Replicable: new implementation or data, same conclusion."
+  - front: "Python, NumPy and PyTorch seeding calls"
+    back: "random.seed(s); np.random.seed(s) or rng = np.random.default_rng(s); torch.manual_seed(s) (seeds CPU and all CUDA devices)."
+  - front: "Three PyTorch GPU determinism settings"
+    back: "torch.use_deterministic_algorithms(True); torch.backends.cudnn.benchmark = False; env CUBLAS_WORKSPACE_CONFIG=:4096:8 before CUDA starts."
+  - front: "Why order of summation matters"
+    back: "Each float operation rounds, so addition is not associative; a different order (threads, kernels, versions) changes the last bits."
+  - front: "How to test bit-identical weights"
+    back: "Hash the raw bytes of every tensor in the state_dict (sorted by name) with SHA-256 and compare digests."
+  - front: "Repeatable Splitting pattern"
+    back: "Assign each record to train or test from a hash of a stable entity ID, so splits survive new data and groups stay together."
+  - front: "Minimum environment record for a run"
+    back: "Code commit, data version, Python and package versions, seeds, relevant env vars (PYTHONHASHSEED, CUBLAS_WORKSPACE_CONFIG, thread counts), hardware class."

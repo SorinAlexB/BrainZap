@@ -1,0 +1,9 @@
+# Exercises: 13.19 User feedback
+
+Solutions are in [`solutions/feedback_solutions.py`](solutions/feedback_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: the cost of a fixed side.** A model A truly wins a share `w` of comparisons and voters add `b` to the chance of choosing the left answer. Write `expected_measured_win_rate(w, b, randomise)` and check it against `side_by_side` for w = 0.55 and b = 0.08. Why does randomising the side remove the bias on average but not the noise?
+2. **Easy: who presses the thumb.** Write `thumbs_selection(convs)` returning the mean quality of thumbed conversations, the mean quality of all conversations, and the share of conversations with a thumb. If you estimated the quality of the product as the share of positive thumbs, by how much would you be off?
+3. **Medium: which conversations give pairs.** Write `pair_sources(convs)` that splits the conversations that yield a preference pair into low quality (below 0.4), middle and high (above 0.7), and returns the share of pairs from each. What does the split say about what a model trained only on these pairs would learn?
+4. **Medium: estimating a rater's leniency.** Give 300 conversations with a known quality to a rater of unknown leniency. Write `estimate_leniency(convs, stars)` as the mean of the stars minus the stars an unbiased rater would give on average, and check it for a true leniency of 0.4. Why does the estimate come out a little low, and for which end of the scale?
+5. **Hard: what is a 30 percent longer answer worth.** Using the fitted length coefficient from `length_bias_fit`, write `length_advantage(coef, ratio)` giving the probability that the longer answer wins at equal quality when it is `ratio` times as long (the length difference in the fit is on the log scale). Compare it with the simulated value, and say how you would choose between two models when one writes much longer answers.

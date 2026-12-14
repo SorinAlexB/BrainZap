@@ -1,0 +1,9 @@
+# Exercises: 13.18 AI application architecture and observability
+
+Solutions are in [`solutions/stack_solutions.py`](solutions/stack_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: expected calls.** An attempt is valid with probability 0.7 and you allow three sequential tries. Show that the expected number of calls is (1 − 0.3³) / 0.7, compute it, and compare it with `simulate_retries`. What is the probability that the user ends up with no valid output?
+2. **Easy: self time.** A trace has a root `request` of 3.0 s with children `retrieve` (0.4 s), `generate` (2.0 s, which itself contains a `tool` call of 0.7 s) and `check` (0.2 s). Give the self time of every span and name the slowest by self time. Why is the root not the answer even though it is the longest?
+3. **Medium: a cost report.** Write `cost_report(log)` that takes a gateway log and returns, per key, the number of served calls, the total cost, the number of fallbacks (calls whose first provider failed) and the number of blocked calls. Check it on the log of step 1.
+4. **Medium: a rolling alert.** Write `first_drift_window(reference, stream, window, alpha=0.01, min_median_shift=0.05)` that cuts a stream of output lengths into consecutive windows and returns the index of the first window whose KS p-value is below `alpha` *and* whose median differs from the reference median by at least `min_median_shift` (as a fraction). Why does the second condition exist?
+5. **Hard: what is a second worth?** Parallel retries give a lower latency and a higher cost than sequential ones. Write `break_even_seconds_value(d_latency, d_calls, cost_per_call)`: the value of one second of latency, in dollars, at which the two policies cost the same. Using the numbers from step 2 of the chapter and a call cost of $0.004, say when you would choose parallel retries.

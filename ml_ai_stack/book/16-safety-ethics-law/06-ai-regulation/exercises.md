@@ -1,0 +1,10 @@
+# Exercises: 16.6 AI regulation and the EU AI Act
+
+Solutions are in [`solutions/regulation_solutions.py`](solutions/regulation_solutions.py): the code is checked by the tests and the written answers are in its docstring. These exercises are about the structure of the rules, not legal advice.
+
+1. **Easy: classify.** Use `classify` to find the tier of (a) a bank's customer-service chatbot, (b) a CV-ranking tool, (c) a spam filter, (d) a system that scores employees' moods from their voices at work. Write `classify_examples()` returning the four tiers in a dictionary, and say what changes for (a) if the bank also uses it to decide credit limits.
+2. **Easy (written): is a hash anonymous?** A team replaces user IDs with SHA-256 hashes and keeps age, ZIP code and sex. They say the data is anonymous and so outside the GDPR. Explain why that does not follow.
+3. **Medium: how coarse is coarse enough?** Write `smallest_generalisation(rows, k)` that searches a grid of ZIP prefix lengths (5 to 1) and age bands (1, 5, 10, 20) and returns the least coarse pair for which the table is k-anonymous on (zip, age, sex), or None. Run it on the synthetic population of the chapter with k = 5 and k = 50.
+4. **Medium: fine ceilings.** Write `fine_ceilings(turnover_eur)` returning the AI Act ceiling for prohibited practices and the GDPR ceiling for the most serious infringements. For which turnovers is the percentage, rather than the fixed amount, the binding ceiling under each Regulation?
+5. **Hard: what applies when?** Write `applicable_obligations(on: date)` listing which groups of AI Act obligations apply on a given date, using `APPLICATION_DATES`. Then explain in two sentences why a function like this must carry a date stamp and a pointer to the primary source.
+6. **Hard (written): a compliance plan.** A start-up sells a CV-screening product to employers in the EU. Using the duties listed in the chapter, write a one-page plan that maps each duty to an artefact or test (a model card, a bias report, a robustness test, a log), and list two GDPR duties that apply in addition to the AI Act.

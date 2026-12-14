@@ -1,0 +1,54 @@
+# Self-check for chapter 9.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "To train the decoder to output the target y_1 y_2 y_3, what is it fed as input?"
+    choices: ["BOS y_1 y_2", "y_1 y_2 y_3", "y_2 y_3 EOS", "Only BOS, and its own predictions are appended during training"]
+    answer: 0
+    why: "Teacher forcing feeds the target shifted right with BOS in front, so position i predicts y_i having seen only BOS and y_1..y_{i-1}. Feeding the unshifted target lets each position copy its own answer."
+  - q: "Your encoder-decoder reaches near-zero training loss within a few hundred steps but greedy generation produces garbage. What is the most likely bug?"
+    choices: ["The learning rate is too small", "No causal mask in decoder self-attention", "The encoder has too few layers", "Layer norm is applied after the residual add"]
+    answer: 1
+    why: "Without the causal mask, position i sees y_i in the (shifted) input at position i+1 and copies it, so training loss collapses. At generation time that future token does not exist yet. A small learning rate would slow training, not make it near-zero, and post-LN is a valid layout."
+  - q: "Which line is a pre-LN residual block?"
+    choices: ["x = LN(x + f(x))", "x = LN(f(x))", "x = f(x + LN(x))", "x = x + f(LN(x))"]
+    answer: 3
+    why: "Pre-LN normalizes the input of the sublayer and leaves the residual path untouched, plus a final LN after the stack. LN(x + f(x)) is the paper's post-LN form."
+  - q: "You double the number of heads in a layer from 4 to 8 while keeping d_model = 64. How does its parameter count change?"
+    choices: ["It doubles", "It halves", "It stays the same", "It grows by 4 times d_model"]
+    answer: 2
+    why: "The Q, K, V and output projections are still E x E matrices; heads only split them into slices of width E/h. Attention costs 4E^2 + 4E either way."
+  - q: "For sinusoidal encodings, the dot product PE[p] . PE[p + k] depends on:"
+    choices: ["p only", "k only", "both p and k", "neither: it is always d/2"]
+    answer: 1
+    why: "Each (sin, cos) pair contributes sin(p w)sin((p+k) w) + cos(p w)cos((p+k) w) = cos(k w), which does not involve p. It equals d/2 only at k = 0."
+  - q: "In a decoder layer's cross-attention, where do the queries, keys and values come from?"
+    choices: ["All three from the encoder output", "Queries from the encoder, keys and values from the decoder", "Queries from the decoder, keys and values from the encoder", "All three from the decoder"]
+    answer: 2
+    why: "Each target position asks a question (query) and looks it up in the source memory (keys and values). This is how output position i finds source position 7 - i in the reversal task."
+  - q: "Without positional encodings, the chapter's model learns digit reversal only to about 21% token accuracy. Why not to 10%, the chance level?"
+    choices: ["Causal masking gives some position information", "The embeddings secretly encode position", "Layer norm adds position information", "Greedy decoding corrects errors"]
+    answer: 0
+    why: "Attention over an unordered bag of digits still reveals which digits are present, and the number of visible tokens under a causal mask gives the decoder weak position information, so a position can count how many tokens precede it. The encoder, without a mask, has none."
+  - q: "Why does greedy_decode call the decoder once per generated token instead of once for the whole output?"
+    choices: ["To save memory", "The encoder must be rerun for each token", "PyTorch cannot run the decoder on several positions", "The next input is the previous prediction"]
+    answer: 3
+    why: "During training the correct previous tokens are known (teacher forcing); during generation each new input token is the model's own previous prediction, which does not exist until the previous step has run. The encoder output is computed once and reused."
+
+cards:
+  - front: "Encoder layer (post-LN, Vaswani et al. 2017)"
+    back: "H = LN(X + MHA(X, X, X)); Y = LN(H + FFN(H))."
+  - front: "Decoder layer sublayers, in order"
+    back: "Causal self-attention, cross-attention (queries from decoder, keys/values from encoder memory), position-wise FFN; each with residual and layer norm."
+  - front: "Position-wise feed-forward network"
+    back: "FFN(x) = W_2 ReLU(W_1 x + b_1) + b_2, the same MLP applied at every position; base model d_ff = 4 d_model = 2048."
+  - front: "Sinusoidal positional encoding"
+    back: "PE[pos, 2i] = sin(pos / 10000^(2i/d)), PE[pos, 2i+1] = cos(pos / 10000^(2i/d))."
+  - front: "Teacher forcing"
+    back: "Train the decoder on the true previous tokens (target shifted right, BOS first), predicting all positions in one parallel pass."
+  - front: "Post-LN vs pre-LN"
+    back: "Post-LN: x = LN(x + f(x)) (original). Pre-LN: x = x + f(LN(x)) plus a final LN; more stable for deep stacks, needs less warmup."
+  - front: "Parameters of one multi-head attention block of width E"
+    back: "4E^2 + 4E (Q, K, V and output matrices with biases), independent of the number of heads."
+  - front: "Transformer base model sizes"
+    back: "d_model 512, 8 heads, d_ff 2048, 6 encoder + 6 decoder layers, about 65 million parameters."
+  - front: "Paper's learning-rate schedule"
+    back: "lr = d_model^-0.5 * min(step^-0.5, step * warmup^-1.5): linear warmup for 4000 steps, then 1/sqrt(step) decay."

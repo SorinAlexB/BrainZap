@@ -1,0 +1,45 @@
+# Self-check for chapter 10.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A collection has n = 3 documents and a term appears in all 3. With scikit-learn's default smoothed IDF, what is its idf?"
+    choices: ["0", "ln 3", "1", "ln 4"]
+    answer: 2
+    why: "ln((1 + 3)/(1 + 3)) + 1 = 0 + 1 = 1. The unsmoothed textbook formula log(n/df) would give 0; scikit-learn adds 1 outside the log so such terms are not erased."
+  - q: "Why are TF-IDF rows scaled to unit length before computing similarities?"
+    choices: ["So that the weights become probabilities that sum to 1", "So that long documents do not look similar to everything", "Because multinomial naive Bayes cannot take other inputs", "To remove stop words and other very common terms"]
+    answer: 1
+    why: "Unit rows also turn cosine into a dot product. Without normalisation, the dot product grows with document length. With unit rows, v_i . v_j is exactly the cosine of the angle between the documents."
+  - q: "Unsmoothed (alpha = 0) multinomial naive Bayes sees a test review containing a word that never occurred in negative training reviews. What happens?"
+    choices: ["The word is ignored, since it has no negative count", "The model predicts negative, since the word is unseen there", "Nothing, because the word is rare in the training data", "P(negative | review) becomes exactly 0"]
+    answer: 3
+    why: "The probability is 0 whatever the other words say. theta_neg,t = 0 so log P(review | neg) = -inf. A word seen in neither class is dropped from the vocabulary, but one seen only in the other class vetoes this class. Additive smoothing prevents this."
+  - q: "'dog bites man' and 'man bites dog' have identical vectors. Which representation are you using?"
+    choices: ["A bag of unigrams", "A bigram model", "Character n-grams with padding", "A recurrent network"]
+    answer: 0
+    why: "A bag of words keeps only counts. Bigrams ('dog bites' versus 'man bites') would tell the two apart."
+  - q: "You fit TfidfVectorizer on train and test documents together, then train a classifier on the training rows only. What is wrong?"
+    choices: ["Nothing, the labels were not used", "TF-IDF cannot be computed on test data", "The vectors will have different lengths for train and test rows, so the classifier fails", "The vocabulary and IDF contain test-set information"]
+    answer: 3
+    why: "The test score is optimistic. Unsupervised preprocessing fitted on test data is still leakage. Fit on training data only, or use a Pipeline inside cross-validation."
+  - q: "Adding bigrams to a sentiment classifier trained on 120 short reviews leaves accuracy unchanged. Most likely reason?"
+    choices: ["Bigrams never carry sentiment, only single words do", "Most bigrams occur once or not at all in so little data", "Naive Bayes cannot use bigrams, only single words", "The tokenizer silently drops bigrams during counting"]
+    answer: 1
+    why: "Their weights are mostly smoothing. Bigram vocabularies are large and sparse. With much more data, features such as 'not good' are seen often enough to help, as Wang and Manning (2012) report."
+  - q: "Why does removing scikit-learn's English stop words hurt a sentiment model?"
+    choices: ["The list contains negations such as 'not', 'no' and 'never'", "It slows training", "It removes all adjectives", "IDF stops working"]
+    answer: 0
+    why: "Stop-word lists are built for topic retrieval. For sentiment, negations are signal. IDF already down-weights truly uninformative common words."
+cards:
+  - front: "scikit-learn's default smoothed IDF"
+    back: "idf(t) = ln((1 + n)/(1 + df(t))) + 1, with n documents and df(t) the number containing t."
+  - front: "TF-IDF weight (scikit-learn default)"
+    back: "raw count x idf, then each document row divided by its L2 norm."
+  - front: "Bag of words"
+    back: "A document represented by its term counts; word order is discarded."
+  - front: "n-gram"
+    back: "A run of n consecutive tokens; bigrams of 'not good at all': 'not good', 'good at', 'at all'."
+  - front: "Multinomial naive Bayes decision rule"
+    back: "argmax_c log P(c) + sum_t x_t log theta_c,t, with theta_c,t = (N_c,t + alpha)/(N_c + alpha V)."
+  - front: "Feature hashing"
+    back: "Map each term to column hash(term) mod m (with a hash-based sign) instead of storing a vocabulary; no fit needed, at the cost of collisions."
+  - front: "Why does smoothed IDF add 1 outside the log?"
+    back: "So a term that occurs in every document keeps weight 1 instead of 0."

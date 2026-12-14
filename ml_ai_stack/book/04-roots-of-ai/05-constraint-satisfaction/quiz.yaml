@@ -1,0 +1,41 @@
+# Self-check for chapter 4.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Three regions are mutually adjacent and only two colours are available. What does AC-3 report?"
+    choices: ["Success with no values removed, though no solution exists", "Failure, because some domain becomes empty", "Success after removing one colour from each region", "A complete valid colouring of the three regions"]
+    answer: 0
+    why: "Each arc (X, Y) is consistent: whatever colour X has, Y can take the other. The contradiction involves all three variables, which pairwise arc consistency cannot see."
+  - q: "Why does MRV choose the variable with the FEWEST remaining values, while LCV tries the value that leaves the MOST options?"
+    choices: ["They contradict each other, so one is a mistake", "MRV suits map colouring and LCV suits Sudoku", "Both aim to minimise constraint checks per node", "Fail early on variables, but try the likeliest value first"]
+    answer: 3
+    why: "Fail-first for variables prunes dead branches near the top of the tree; succeed-first for values makes it likelier the first branch tried contains a solution."
+  - q: "When REVISE(X, Y) deletes a value from D(X), which arcs does AC-3 put back on the queue?"
+    choices: ["(X, Z) for every neighbour Z of X", "(Z, X) for every neighbour Z of X except Y", "Every arc in the whole problem again", "None, since each arc is processed only once"]
+    answer: 1
+    why: "A value of Z may have relied on the deleted value of X as its only support, so the arcs into X must be rechecked. (Y, X) is skipped because the deleted x had no support in Y, so no value of Y relied on it."
+  - q: "What is the worst-case running time of AC-3 with c binary constraints and domains of size at most d?"
+    choices: ["O(c d)", "O(c d^2)", "O(c d^3)", "O(d^c)"]
+    answer: 2
+    why: "An arc (Z, X) is re-queued only when X loses a value, so at most d times; each of the 2c arcs costs O(d^2) per REVISE."
+  - q: "Min-conflicts runs for a million steps on a CSP without finding a solution. What can you conclude?"
+    choices: ["The CSP has no solution at all", "Nothing definite, as local search cannot prove there is none", "The domains are too small to hold a solution", "Arc consistency would also report failure"]
+    answer: 1
+    why: "Min-conflicts can cycle or get stuck in local minima. Only a complete method such as backtracking can prove there is no solution."
+  - q: "With our MRV rule (count values consistent with the current assignment), adding forward checking left the number of assignments on the hard Sudoku unchanged. Why?"
+    choices: ["MRV already finds the same empty domain, one step later", "Forward checking was not switched on in that run", "Sudoku constraints are not binary, so it is skipped", "Forward checking only helps when combined with LCV"]
+    answer: 0
+    why: "Forward checking detects an emptied domain right after the assignment; MRV detects the same variable when choosing the next one. The two differ in cost per node, not in the tree explored."
+cards:
+  - front: "Constraint satisfaction problem (CSP)"
+    back: "Variables, a domain of values for each, and constraints restricting combinations; a solution is a complete, consistent assignment."
+  - front: "Arc consistency"
+    back: "Arc (X, Y) is consistent if every value in D(X) has some value in D(Y) satisfying the constraint between them."
+  - front: "Minimum remaining values (MRV)"
+    back: "Choose next the unassigned variable with the fewest legal values (fail-first, Haralick and Elliott 1980)."
+  - front: "Forward checking"
+    back: "After assigning X = a, delete from each unassigned neighbour every value inconsistent with X = a; an empty domain means backtrack."
+  - front: "MAC"
+    back: "Maintaining arc consistency: run AC-3 from the arcs into the variable just assigned, after every assignment."
+  - front: "Tree-structured CSP"
+    back: "If the constraint graph is a tree, the CSP is solvable without backtracking in O(n d^2) (Freuder 1982)."
+  - front: "Who introduced AC-3?"
+    back: "Alan Mackworth, 1977, 'Consistency in networks of relations'."

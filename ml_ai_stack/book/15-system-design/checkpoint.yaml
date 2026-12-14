@@ -1,0 +1,108 @@
+# Checkpoint for Part 15. Take it from memory after the part. `answer` is the 0-based index.
+# Whole part: 22 or more right of 26. Fast track (Deep chapters skipped): 11 or more right of the 13 questions
+# not marked (Deep track). Fewer: reread the chapters named in each `why`.
+quiz:
+- q: Two replicas each have 99% availability and fail independently. The service works if either is up. What is its availability?
+  choices: [99%, 99.5%, 99.99%, 98.01%]
+  answer: 2
+  why: 'Parallel: 1 - (0.01)(0.01) = 0.9999. In series it would be 0.99 x 0.99 = 98.01%. 15.1.'
+- q: A page calls 100 backends in parallel, and each call is slow with probability 1%. About what fraction of pages are slow?
+  choices: [About 100%, About 63%, About 10%, About 1%]
+  answer: 1
+  why: 1 - 0.99^100 = 0.634. At large fan-out the backend tail becomes the user's median. 15.1.
+- q: (Deep track) Every person document embeds the name of the company they work for, and the company is renamed. What does that cost?
+  choices: [Rewriting every document that embeds the name, 'One write, as in any database', 'Nothing, documents are schemaless', A migration of the whole database]
+  answer: 0
+  why: Copies of one fact must all be rewritten; storing the company once and referencing it by id (normalising a many-to-one relationship) needs one write but a join at read time. Chapter 15.2.
+- q: (Deep track) A Bloom filter in front of an SSTable answers "not present" for a key. What can the database conclude?
+  choices: [The key is probably absent, The key is definitely absent, The key was deleted, 'Nothing, the filter may be wrong']
+  answer: 1
+  why: A Bloom filter has no false negatives, only false positives, so a "no" is certain and the disk read is skipped. Chapter 15.3.
+- q: (Deep track) A new schema adds a required field with no default. Which compatibility breaks?
+  choices: [Old code cannot read new data, 'Nothing, new fields are always safe', Only the encoded size changes, New code cannot read old data]
+  answer: 3
+  why: 'Old records lack the field, so the new reader has nothing to fill it with: backward compatibility breaks. Adding an optional field or one with a default is safe. Chapter 15.4.'
+- q: With n = 5 replicas, which choice of write quorum w and read quorum r guarantees that every read overlaps the latest successful write?
+  choices: ['w = 2, r = 3', 'w = 2, r = 2', 'w = 1, r = 3', 'w = 3, r = 3']
+  answer: 3
+  why: 'Overlap is guaranteed when w + r > n: 3 + 3 = 6 > 5, while 2 + 3 = 5 is not enough. 15.5.'
+- q: With n = 5, w = 2 and r = 2 chosen at random, what is the probability a read set misses the write set, P(stale) = C(n - w, r)/C(n, r)?
+  choices: ['0.4', '0.1', '0.3', '0']
+  answer: 2
+  why: C(3, 2)/C(5, 2) = 3/10. 15.5.
+- q: In single-leader replication with asynchronous followers, what can happen on failover?
+  choices: [All followers become leaders, The log is compressed automatically, Writes the old leader confirmed but had not yet replicated are lost, Reads become impossible]
+  answer: 2
+  why: Async replication is fast but the new leader can be behind; synchronous replication trades availability for durability. 15.5.
+- q: A cluster places a key on server hash(key) mod N. When you go from N = 10 to N = 11 servers, about what fraction of keys changes server?
+  choices: [About 91% (10/11), About 50%, About 1%, About 9%]
+  answer: 0
+  why: A key stays only when k mod 10 equals k mod 11, which holds for 10 of every 110 values. That is why consistent hashing or fixed partitions are used. 15.6.
+- q: What is the main trade-off between key-range partitioning and hash partitioning?
+  choices: [Hash partitioning keeps order but risks hot spots; range spreads load but loses range queries, They differ only in how keys are encoded on disk, Hash partitioning removes any need for replication, Range partitioning keeps order but risks hot spots; hash spreads load but loses range queries]
+  answer: 3
+  why: Sorted keys keep neighbours together, so range scans are efficient but sequential keys pile onto one partition; hashing scatters neighbours, which spreads load and loses range queries. Chapter 15.6.
+- q: (Deep track) Why can a snapshot-isolated transaction read without blocking a writer?
+  choices: [The database keeps several versions of each object, Reads take shared locks that writers ignore, Readers see uncommitted data, Writers wait until all readers finish]
+  answer: 0
+  why: A reader sees the committed version as of its snapshot, while writers create new versions, so neither waits for the other. Chapter 15.7.
+- q: (Deep track) In Raft, why does a node refuse to vote for a candidate whose log is behind its own?
+  choices: [To keep election timeouts short, So that every leader holds all committed entries, Because candidates need the highest term, To reduce network traffic]
+  answer: 1
+  why: A committed entry is on a majority, and any winning candidate needs a majority of votes, so the voters that hold the entry would have refused a candidate that lacks it. Chapter 15.8.
+- q: (Deep track) One side of a join is 100 MB and the other 5 TB, with no particular partitioning. Which strategy is usually cheapest?
+  choices: [Sort-merge join, Partitioned hash join, Broadcast hash join, 'Cross product, then filter']
+  answer: 2
+  why: The small side fits in memory in every map task, so the large side needs no shuffle; copying 100 MB per task is far cheaper than shuffling 5 TB. Chapter 15.9.
+- q: (Deep track) A stream job uses a watermark with a bound of 5 s. What does it claim?
+  choices: [Windows are 5 s long, Events are held back 5 s to sort them, 'Every event is at most 5 s late, or the job fails', No event below max seen minus 5 s will arrive]
+  answer: 3
+  why: 'The watermark estimates completeness: events that still arrive below it are late and are dropped, side-routed or used to update a result. A larger bound loses fewer events and delays every result. Chapter 15.10.'
+- q: A service gets 1,000,000 requests per day, evenly spread. About what average QPS is that?
+  choices: ['1', '1,200', '12', '120']
+  answer: 2
+  why: 1,000,000 / 86,400 = 11.6. Peak traffic is often several times the average. 15.11.
+- q: (Deep track) A saga fails at step 3 of 3 and runs its compensations. What does it guarantee?
+  choices: ['Isolation: nobody sees the intermediate states', A distributed lock until compensation ends, 'An all-or-nothing outcome, but no isolation', That the failed step is retried until it succeeds]
+  answer: 2
+  why: Compensating transactions restore the outcome, but other transactions may have seen the intermediate state. Chapter 15.12.
+- q: A token bucket has capacity C = 10 and refills at r = 5 tokens per second. What is the most it can admit in any 4-second interval?
+  choices: ['20', '50', '10', '30']
+  answer: 3
+  why: At most C + r T = 10 + 5 x 4 = 30. 15.13.
+- q: A feature is computed one way in the offline training pipeline and another way in the online service, and accuracy drops after deployment. What is this called, and what is the fix?
+  choices: ['Data leakage: shuffle the data', 'Concept drift: retrain nightly', 'Training-serving skew: share the feature code or use a feature store', 'Overfitting: add dropout']
+  answer: 2
+  why: The model sees different inputs in production than in training. 15.14.
+- q: 'The Transform design pattern for ML says to:'
+  choices: [Run preprocessing in a separate script before training, Move the data into a warehouse before use, Export the model to ONNX each night, Put preprocessing inside the model or serving function]
+  answer: 3
+  why: Training and serving then apply the same transformations, which prevents training-serving skew. Chapter 15.15.
+- q: One LLM call drafts an answer, a second call critiques it, and the loop repeats until the critique passes. Which agent design pattern is this?
+  choices: [Parallelization, Evaluator-optimizer, Routing, Prompt chaining]
+  answer: 1
+  why: 'A generator and an evaluator iterate until the criterion passes. Reflection differs: it also writes a lesson and carries it across attempts. Routing classifies and dispatches; chaining is a fixed sequence of calls; parallelization runs calls side by side. Chapter 15.16.'
+- q: (Deep track) A client checks that its lock lease is valid, is paused by a garbage collection for longer than the lease, then writes. What stops the stale write from corrupting the data?
+  choices: [Checking the lease a second time just before the write, A fencing token that the storage compares with the highest token it has seen, A longer lease, Synchronising the clocks with NTP]
+  answer: 1
+  why: A pause can fall between any check and the write, so only the resource can refuse the stale request, by rejecting a token lower than one it has already accepted. Chapter 15.17.
+- q: (Deep track) A (date, product) revenue cube is precomputed. Which question still needs the raw facts?
+  choices: [Revenue by store region, Revenue per product, Revenue per day, Total revenue]
+  answer: 0
+  why: A cube answers roll-ups along the dimensions it was built with; region is not one of them, so that question needs the fact table. Chapter 15.18.
+- q: (Deep track) A client retries a payment after a timeout, and each attempt is its own database transaction. What makes the payment apply once?
+  choices: [Transactions with a stricter isolation level, A client-generated operation id recorded under a uniqueness constraint in the same transaction as the payment, A longer timeout, Exactly-once delivery in the message broker]
+  answer: 1
+  why: Each layer suppresses duplicates only within its own scope; the id has to travel end to end to where the effect is recorded. Chapter 15.19.
+- q: Why does a network trained with mean squared error on a target with two separate peaks predict values between the peaks?
+  choices: ["The loss is minimised by the conditional mean, which can lie between the peaks", "Squared error cannot be minimised at all on a two-peaked target", "The optimiser always stops at a saddle point between the two peaks", "Two-peaked targets can only be handled by a tree-based model"]
+  answer: 0
+  why: The minimiser of squared error is the conditional mean. A softmax over bins gives a histogram instead, and pinball loss gives chosen quantiles, so the answer can show both peaks. Chapter 15.20.
+- q: (Deep track) Customers are assigned to train or test by hashing the customer id and taking a remainder. What does this give that a random shuffle at each run does not?
+  choices: ["A train set of exactly the same size every time it runs", "The same customer lands on the same side, even when rows are added", "A test set whose label rate is balanced with the train set", "Protection against label leakage through time order"]
+  answer: 1
+  why: The split depends only on the key, so it is repeatable and a customer cannot move between train and test. It does not fix the sizes exactly, balance the labels or deal with time leakage. Chapter 15.21.
+- q: (Deep track) A batch prediction job is sharded over many machines and the results are written in whatever order they finish. What lets every prediction be joined back to its input?
+  choices: ["Sorting all of the outputs by their predicted value", "Running the shards one after another on a single machine", "Using a larger batch size for each of the shards", "A key carried through the model and written beside each output"]
+  answer: 3
+  why: Order is not preserved across shards, so each row carries a key that the model passes through and the job writes beside the output. Chapter 15.22.

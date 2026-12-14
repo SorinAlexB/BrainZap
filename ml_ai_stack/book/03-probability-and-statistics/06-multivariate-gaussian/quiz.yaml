@@ -1,0 +1,75 @@
+# Self-check for chapter 3.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You have z ~ N(0, I) in 2-D and want samples from N(mu, Sigma). Which transformation works?"
+    choices: ["mu + Sigma z", "mu + Sigma^{-1} z", "(z - mu) / Sigma", "mu + L z, where L L^T = Sigma"]
+    answer: 3
+    why: "Cov[mu + L z] = L I L^T = Sigma. Multiplying by Sigma itself gives covariance Sigma^2."
+  - q: "For a 2-D Gaussian, what fraction of the probability lies inside the ellipse of Mahalanobis distance 1?"
+    choices: ["About 39%", "About 68%", "About 95%", "About 50%"]
+    answer: 0
+    why: "The squared Mahalanobis distance is chi-squared with 2 degrees of freedom, and P(chi2_2 <= 1) = 1 - e^(-1/2) = 0.393. 68% is the 1-D rule."
+  - q: "Height and weight are jointly Gaussian with correlation 0.6. A person is 2 standard deviations above average height. What is the expected weight, in weight standard deviations above average?"
+    choices: ["2.0", "1.2", "0.6", "0"]
+    answer: 1
+    why: "E[W | H] moves by rho times the standardised height: 0.6 * 2 = 1.2. This shrinkage toward the mean is regression to the mean."
+  - q: "How does the conditional covariance Sigma_a|b depend on the observed value x_b?"
+    choices: ["It grows with |x_b - mu_b|", "It does not depend on x_b at all", "It equals Sigma_aa when x_b = mu_b", "It is zero"]
+    answer: 1
+    why: "Sigma_a|b = Sigma_aa - Sigma_ab Sigma_bb^{-1} Sigma_ba contains no x_b. Only the conditional mean moves."
+  - q: "Which is the numerically preferred way to evaluate a Gaussian log-density in 500 dimensions?"
+    choices: ["np.linalg.inv(Sigma) and np.linalg.det(Sigma)", "Compute the density, then take its log", "Cholesky factor, triangular solves, log det = 2 * sum(log diag L)", "Use the eigenvalues of Sigma^2"]
+    answer: 2
+    why: "det overflows or underflows in high dimension, and the density itself underflows to 0. Cholesky gives both pieces stably and is about twice as fast as a general factorisation."
+  - q: "X ~ N(0, 1), and Y = S X with an independent random sign S. Which statement is true?"
+    choices: ["Y is N(0, 1) and uncorrelated with X, but X and Y are dependent", "(X, Y) is jointly Gaussian, so X and Y are independent", "Y is not normal", "Corr[X, Y] = 1"]
+    answer: 0
+    why: "Each marginal is standard normal and Cov = E[S] E[X^2] = 0, but |Y| = |X|. The pair is not jointly Gaussian (X + Y is 0 half the time), so the independence rule does not apply."
+  - q: "A 2-D Gaussian has a covariance matrix with eigenvalues 9 and 1. What are the half-lengths of the Mahalanobis-distance-2 ellipse along its axes?"
+    choices: ["18 and 2", "6 and 2", "3 and 1", "81 and 1"]
+    answer: 1
+    why: "Half-lengths are c * sqrt(lambda_i) = 2 * 3 and 2 * 1."
+  - q: "Two independent measurements N(a, A) and N(b, B) of the same quantity are fused by multiplying their densities. What is the fused precision?"
+    choices: ["A⁻¹ + B⁻¹", "(A + B)⁻¹", "A⁻¹ B⁻¹", "The average of the two precisions"]
+    answer: 0
+    why: "Adding the exponents adds the precision matrices, so the fused covariance is (A⁻¹ + B⁻¹)⁻¹, smaller than either input. Averaging would lose the information gained by combining."
+  - q: "In the fused mean c = C(A⁻¹a + B⁻¹b), which measurement gets more weight?"
+    choices: ["The one with the larger variance", "The one with the larger precision (smaller variance)", "Both get equal weight", "The one measured first"]
+    answer: 1
+    why: "Each mean is weighted by its precision, so the more certain measurement pulls the result toward itself. Equal weights occur only when the precisions are equal."
+  - q: "p(x) = 0.5 N(−2, 1) + 0.5 N(2, 1). Which is true?"
+    choices: ["p is Gaussian with mean 0 and variance 1", "p is Gaussian with mean 0 and variance 5", "p is not Gaussian: it has two peaks, mean 0 and variance 5", "p is not a density"]
+    answer: 2
+    why: "The mean is 0 and the variance is within (1) plus between (4) = 5, but a mixture with well-separated components is bimodal. A Gaussian is fully determined by its mean and variance; this p is not."
+  - q: "A is tall with full column rank and y = Ax + noise with noise covariance σ²I. What is the covariance of A⁺y?"
+    choices: ["σ² I", "σ² (AᵀA)⁻¹", "σ² AAᵀ", "σ² (AAᵀ)⁻¹"]
+    answer: 1
+    why: "A⁺ = (AᵀA)⁻¹Aᵀ, so A⁺(σ²I)(A⁺)ᵀ = σ²(AᵀA)⁻¹AᵀA(AᵀA)⁻¹ = σ²(AᵀA)⁻¹, the sampling covariance of least-squares coefficients."
+  - q: "A hospital runs a new checklist only on the 10 wards with the worst infection rates last year. Next year those wards improve. What is the cleanest conclusion?"
+    choices: ["The checklist works, since the improvement is large", "Part of the improvement is regression to the mean, so a control is needed", "The checklist harmed other wards", "Last year's rates were measured wrongly"]
+    answer: 1
+    why: "Wards chosen for extreme rates were chosen partly for bad luck, which does not repeat. Without comparable wards left untreated at random, the checklist effect cannot be separated from that fall-back."
+cards:
+  - front: "Multivariate normal density"
+    back: "(2 pi)^(-d/2) det(Sigma)^(-1/2) exp(-1/2 (x - mu)^T Sigma^{-1} (x - mu))."
+  - front: "Mahalanobis distance"
+    back: "sqrt((x - mu)^T Sigma^{-1} (x - mu)); its square is chi-squared with d degrees of freedom under N(mu, Sigma)."
+  - front: "Sampling N(mu, Sigma)"
+    back: "x = mu + L z with z ~ N(0, I) and L L^T = Sigma (Cholesky)."
+  - front: "Gaussian conditional mean"
+    back: "mu_a|b = mu_a + Sigma_ab Sigma_bb^{-1} (x_b - mu_b)."
+  - front: "Gaussian conditional covariance"
+    back: "Sigma_a|b = Sigma_aa - Sigma_ab Sigma_bb^{-1} Sigma_ba (independent of x_b)."
+  - front: "Gaussian marginal"
+    back: "x_a ~ N(mu_a, Sigma_aa): drop the other rows and columns."
+  - front: "Linear transform of a Gaussian"
+    back: "A x + b ~ N(A mu + b, A Sigma A^T)."
+  - front: "log det Sigma from the Cholesky factor"
+    back: "2 * sum_i log L_ii."
+  - front: "Product of two Gaussian densities in x"
+    back: "N(x|a,A)·N(x|b,B) = N(a|b,A+B)·N(x|c,C), with C = (A⁻¹+B⁻¹)⁻¹ and c = C(A⁻¹a + B⁻¹b): precision-weighted fusion."
+  - front: "Mean and variance of a two-component Gaussian mixture"
+    back: "Mean αμ₁+(1−α)μ₂; variance = average within-component variance + variance of the component means. The mixture is not Gaussian."
+  - front: "Covariance of A⁺y when y has covariance σ²I"
+    back: "σ²(AᵀA)⁻¹ for tall full-column-rank A."
+  - front: "Regression to the mean (skill plus luck)"
+    back: "A group selected for an extreme score is expected to move toward the population mean next time, by the factor rho = var(skill)/(var(skill) + var(luck)) of the way out."

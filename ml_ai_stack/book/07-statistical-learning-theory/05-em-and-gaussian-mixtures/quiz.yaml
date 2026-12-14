@@ -1,0 +1,69 @@
+# Self-check for chapter 7.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What is the responsibility r_nk in EM for a Gaussian mixture?"
+    choices: ["The probability that component k generated x_n, given x_n", "The mixing weight pi_k of component k", "The distance from x_n to the mean mu_k", "The derivative of the log-likelihood with respect to mu_k"]
+    answer: 0
+    why: "r_nk = p(z_n = k | x_n, theta) = pi_k N(x_n | k) / sum_j pi_j N(x_n | j) by Bayes' rule. The prior weight pi_k is only one factor of it."
+  - q: "Why does the GMM log-likelihood have no closed-form maximizer?"
+    choices: ["Gaussian densities are not differentiable in their variance", "The number of parameters grows too fast with K", "The sum over components sits inside the log and does not separate", "The covariances must be restricted to diagonal matrices"]
+    answer: 2
+    why: "For a single Gaussian the log turns the product into a sum of quadratics. With a mixture the sum sits inside the log, so setting the gradient to zero gives mu_k = a weighted mean whose weights (the responsibilities) depend on mu_k itself."
+  - q: "Which step of the monotonicity proof uses KL(q || p(z | x, theta)) >= 0?"
+    choices: ["The E-step equality L(q, theta_old) = log p(X | theta_old)", "The M-step inequality L(q, theta_new) >= L(q, theta_old)", "The choice of q as the posterior under theta_old", "The inequality log p(X | theta_new) >= L(q, theta_new)"]
+    answer: 3
+    why: "log p = L + KL, so log p >= L for any q and theta. The E-step uses KL = 0 at the posterior; the M-step inequality holds because theta_new maximizes L."
+  - q: "Ten EM runs from different starts give final log-likelihoods of -2160.4 (nine times) and -2264.3 (once). What is the right conclusion?"
+    choices: ["The implementation is wrong, since EM must reach the same value", "One start reached a worse local optimum, so keep the best run", "The data contain ten clusters, one per start", "The run at -2264.3 is less overfit and should be preferred"]
+    answer: 1
+    why: "Monotone ascent only guarantees convergence to a stationary point. Different starts can reach different local optima; choose by likelihood (or held-out likelihood)."
+  - q: "During EM, one component's variance shrinks towards zero around a single point and the log-likelihood grows without bound. What is the standard fix?"
+    choices: ["Stop at this point, since the likelihood has converged", "Recompute the E-step with a smaller learning rate", "Run more iterations until the variance recovers", "Add a floor to every covariance diagonal (reg_covar) or use a prior"]
+    answer: 3
+    why: "A component N(x | x_n, sigma^2) at a data point contributes -1/2 log sigma^2 -> infinity, so the global maximum is degenerate. A variance floor or a prior removes it; the E-step is correct and EM has no learning rate."
+  - q: "Fitting K = 1 to 6 components, the training log-likelihood rises every time. How should K be chosen?"
+    choices: ["Minimize BIC, or maximize held-out log-likelihood", "Take K = 6, since it has the best training likelihood", "Take K = 1, since simpler models always generalize better", "Take the K that converges in the fewest iterations"]
+    answer: 0
+    why: "More components never hurt the training likelihood (nested models). BIC = -2 log L + p ln N penalizes the p free parameters; held-out likelihood measures generalization directly."
+  - q: "How is k-means related to EM for a GMM?"
+    choices: ["k-means is EM with full covariances and unequal weights", "EM is k-means run for more iterations", "k-means is the limit of EM with shared covariance sigma^2 I as sigma -> 0", "The two optimize unrelated objectives and share no steps"]
+    answer: 2
+    why: "With covariance sigma^2 I the responsibilities are a softmax of -distance^2 / (2 sigma^2); as sigma -> 0 they become one-hot, and the mean update becomes the k-means centroid update."
+  - q: "In the derivative of log p(x) = log Σⱼ πⱼ N(x | μⱼ, Σⱼ) with respect to μₖ, why does the responsibility r_nk appear?"
+    choices: ["It is added to make the sum converge", "The derivative of the log of a sum equals the weight πₖ N_k(x)/p(x) times the derivative of log N_k", "It is the Lagrange multiplier of the weight constraint", "It normalizes the Gaussian"]
+    answer: 1
+    why: "Only the k-th term depends on μₖ, and ∂N_k = N_k ∂log N_k, so the factor πₖN_k(x)/p(x), which is r_nk, multiplies the single-Gaussian gradient. The multiplier belongs to the weight update."
+  - q: "Setting the derivative of the log-likelihood with respect to Σₖ to zero gives, after multiplying by Σₖ on both sides:"
+    choices: ["Σₖ = (1/N) Σ_n (x_n − μₖ)(x_n − μₖ)ᵀ", "Σₖ = (1/N_k) Σ_n r_nk (x_n − μₖ)(x_n − μₖ)ᵀ", "Σₖ = Σ_n r_nk (x_n − μₖ)", "Σₖ = N_k⁻¹ Σ_n r_nk x_n x_nᵀ"]
+    answer: 1
+    why: "The condition is −½N_kΣₖ⁻¹ + ½Σₖ⁻¹(Σ_n r_nk d_n d_nᵀ)Σₖ⁻¹ = 0 with d_n = x_n − μₖ, and the result is the responsibility-weighted covariance around the mean. Dropping the weights or the centering would fit a different quantity."
+  - q: "In the Lagrangian for Σₖ πₖ = 1, the multiplier turns out to be λ = −N because:"
+    choices: ["Each point contributes −1 and responsibilities sum to one over the components", "The weights are all equal at the optimum", "The multiplier is fixed by the covariance update", "The log-likelihood equals −N at the optimum"]
+    answer: 0
+    why: "Multiplying the stationarity condition by πₖ gives N_k + λπₖ = 0, and summing over k uses Σₖ N_k = N and Σₖ πₖ = 1, so λ = −N and πₖ = N_k/N."
+  - q: "A 3-component Gaussian mixture is fitted in 10 dimensions. How many free covariance parameters do the `full` and `diag` types have?"
+    choices: ["165 and 30", "55 and 10", "165 and 10", "55 and 30"]
+    answer: 0
+    why: "Full: each component has a symmetric 10 x 10 matrix, 10 x 11 / 2 = 55 numbers, times 3 components = 165. Diagonal: 10 variances per component, times 3 = 30. Tied would share a single 55-number matrix."
+  - q: "You flag the 2% lowest-density training points of a GMM as anomalies. If the training data contain many unnoticed anomalies, what typically goes wrong?"
+    choices: ["Nothing, because the percentile adapts", "The components stretch to cover the stray points, so the threshold falls and many true anomalies are no longer flagged", "The model refuses to converge", "The threshold rises, so too many normal points are flagged"]
+    answer: 1
+    why: "The mixture treats everything in training as data to explain. Stray points inflate covariances or earn their own component, the training density distribution moves down, and the 2% rule now cuts at a much lower density. Precision stays high but recall collapses."
+cards:
+  - front: "Gaussian mixture density"
+    back: "p(x) = sum_k pi_k N(x | mu_k, Sigma_k), with pi_k >= 0 and sum_k pi_k = 1."
+  - front: "EM E-step for a GMM"
+    back: "r_nk = pi_k N(x_n | mu_k, Sigma_k) / sum_j pi_j N(x_n | mu_j, Sigma_j)."
+  - front: "EM M-step for a GMM"
+    back: "N_k = sum_n r_nk; pi_k = N_k / N; mu_k = sum_n r_nk x_n / N_k; Sigma_k = sum_n r_nk (x_n - mu_k)(x_n - mu_k)^T / N_k."
+  - front: "ELBO decomposition"
+    back: "log p(x | theta) = L(q, theta) + KL(q(z) || p(z | x, theta)), with L(q, theta) = E_q[log p(x, z | theta) - log q(z)]."
+  - front: "Why EM never decreases the likelihood"
+    back: "log p(theta_new) >= L(q, theta_new) >= L(q, theta_old) = log p(theta_old), with q the posterior under theta_old."
+  - front: "BIC"
+    back: "-2 log L + p ln N, lower is better; for a full-covariance GMM p = (K - 1) + K D + K D (D + 1) / 2."
+  - front: "Why work with log-densities in EM"
+    back: "Densities underflow to 0 in high dimension; log-sum-exp keeps responsibilities finite and accurate."
+  - front: "Gradient of the GMM log-likelihood"
+    back: "∂ log p(x)/∂θₖ = r_nk ∂ log N_k(x)/∂θₖ: the responsibility weights each point's single-Gaussian gradient."
+  - front: "Derivation of the GMM covariance update"
+    back: "Use ∂log det Σ = Σ⁻¹ and ∂(aᵀΣ⁻¹a) = −Σ⁻¹aaᵀΣ⁻¹; setting Σ_n r_nk(−Σ⁻¹ + Σ⁻¹ddᵀΣ⁻¹) = 0 gives Σₖ = (1/N_k) Σ r_nk ddᵀ."

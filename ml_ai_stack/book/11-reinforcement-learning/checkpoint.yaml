@@ -1,0 +1,65 @@
+# Checkpoint for Part 11. Take it from memory after the part. `answer` is the 0-based index.
+# Fast track (Core chapters only): answer the 12 questions not marked "(Deep track)"; 9 or more right: go on.
+# Whole part (Full track): answer all 15; 12 or more right: go on.
+# Fewer: reread the chapters named in each `why`.
+quiz:
+  - q: "Why does a purely greedy bandit policy have linear regret?"
+    choices: ["It can lock onto a bad arm after unlucky early samples", "It cannot estimate means", "Its estimates are biased upward", "It explores too much"]
+    answer: 0
+    why: "Without exploration a wrong early estimate is never corrected, so a constant fraction of pulls go to a bad arm forever. Constant epsilon-greedy is also linear because it keeps exploring uniformly. 11.1."
+  - q: "At t = 55, arm A has Q = 0.5 after 50 pulls and arm B has Q = 0.4 after 5 pulls. Which arm does UCB1 pull (bonus sqrt(2 ln t / N))?"
+    choices: ["Either, since the scores tie", "Arm A, because it has more pulls", "Arm B: about 0.4 + 1.27 = 1.67 versus 0.5 + 0.40 = 0.90", "Arm A, because its estimate is higher"]
+    answer: 2
+    why: "ln 55 = 4.007, so the bonus is sqrt(8.015/5) = 1.27 for B and sqrt(8.015/50) = 0.40 for A. 11.1."
+  - q: "An MDP episode gives rewards 1, 1, 1 and then terminates. With discount gamma = 0.9, what is the return G_0?"
+    choices: ["2.7", "0.729", "3", "2.71"]
+    answer: 3
+    why: "G_0 = 1 + 0.9 x 1 + 0.81 x 1 = 2.71. 11.2."
+  - q: "A single state loops to itself forever with reward 1 per step, gamma = 0.9. What is its value?"
+    choices: ["10", "9", "1", "0.9"]
+    answer: 0
+    why: "v = 1 + 0.9 v gives v = 1/(1 - 0.9) = 10. In general v = (I - gamma P)^-1 r. 11.2."
+  - q: "Value iteration with gamma = 0.99 stops when the largest change in a sweep is below 1e-4. What can you say about the error of the values?"
+    choices: ["It is below 1e-4", "It is exactly 0", "It is below about 0.0099", "It is below about 1e-8"]
+    answer: 2
+    why: "The error is at most gamma/(1 - gamma) times the last change, which is 99 x 1e-4 = 0.0099. A small change does not mean an equally small error when gamma is near 1. 11.3."
+  - q: "Why does policy iteration, which evaluates and then improves greedily, stop after finitely many rounds on a finite MDP?"
+    choices: ["The discount factor is below 1", "Each evaluation is an exact linear solve", "Each round strictly improves and there are finitely many policies", "It does not; it only converges in the limit"]
+    answer: 2
+    why: "Values strictly increase until the policy is optimal, so no policy repeats, and there are only |A|^|S| deterministic policies. 11.3."
+  - q: "What is the key difference between Monte Carlo and TD(0) value estimates?"
+    choices: ["MC targets the observed return: unbiased, high variance; TD bootstraps from V", "TD needs complete episodes and MC does not", "MC needs a model of the environment and TD does not", "MC is biased and TD is unbiased"]
+    answer: 0
+    why: "MC uses G_t, a sample of the true return. TD(0) uses R_{t+1} + gamma V(S_{t+1}), which depends on the current, possibly wrong, estimate: biased while V is wrong, but lower variance and updated every step. 11.4."
+  - q: "V(s) = 0.5, the agent receives r = 1 and moves to s' with V(s') = 2, gamma = 0.9. What is the TD error?"
+    choices: ["0.5", "1.8", "2.3", "2.8"]
+    answer: 2
+    why: "delta = r + gamma V(s') - V(s) = 1 + 1.8 - 0.5 = 2.3. 11.4."
+  - q: "Why is Q-learning called off-policy while SARSA is on-policy?"
+    choices: ["Q-learning only works in deterministic environments", "SARSA uses a model of the environment", "Q-learning does not use a policy", "Q-learning bootstraps from the max over next actions, SARSA from the action taken"]
+    answer: 3
+    why: "The Q-learning target r + gamma max_a' Q(s', a') evaluates the greedy policy while behaviour can be exploratory; SARSA's target uses the next action actually taken. 11.4 and 11.5."
+  - q: "What do experience replay and a target network each do in DQN?"
+    choices: ["Replay stores weights; the target network stores rewards", "Replay breaks the correlation between consecutive samples; the target network holds the bootstrap target fixed", "Replay lowers the discount factor; the target network adds exploration", "Both replace the neural network with a table"]
+    answer: 1
+    why: "Both stabilize the combination of a neural network, bootstrapping and off-policy data: shuffled minibatches look closer to independent, and a target that moves only every C steps does not chase itself. 11.5."
+  - q: "In REINFORCE, subtracting a baseline b(s) from the return G_t does what to the gradient estimate?"
+    choices: ["Makes it deterministic", "Removes the need for sampling", "Leaves its expectation unchanged and can reduce its variance", "Makes it biased but exact in the limit"]
+    answer: 2
+    why: "E[b(s) grad log pi(a|s)] = 0 because the policy probabilities sum to 1, so the baseline changes only the variance. 11.6."
+  - q: "A softmax policy has probabilities (0.5, 0.3, 0.2) and the agent takes the second action. What is grad log pi(a) with respect to the logits?"
+    choices: ["(0.5, 0.3, 0.2)", "(0, 1, 0)", "(-0.5, -0.3, -0.2)", "(-0.5, 0.7, -0.2)"]
+    answer: 3
+    why: "The score of a softmax policy is one_hot(a) - pi = (0, 1, 0) - (0.5, 0.3, 0.2). 11.6."
+  - q: "(Deep track) You raise lambda from 0.9 to 1.0 in GAE while the critic is poor. What do you expect?"
+    choices: ["More bias and less variance", "Less bias and more variance", "No change in either", "Less of both"]
+    answer: 1
+    why: "Higher lambda puts more weight on sampled rewards and less on the critic's predictions, so the critic's error matters less (less bias) and more random rewards are summed (more variance). 11.7."
+  - q: "(Deep track) A neural dynamics model has a very small one-step error. Why can planning 50 steps ahead with it still fail?"
+    choices: ["The one-step error was measured incorrectly", "Neural networks cannot represent physics", "Planning ignores the model's predictions", "Chained predictions compound their errors"]
+    answer: 3
+    why: "A k-step prediction feeds its own output back in, so errors grow, geometrically for unstable dynamics, and the rollout visits states that were rare in the training data. Dyna-Q's planning updates and MPC's replanning from the real state limit the damage. 11.8."
+  - q: "(Deep track) Why can plain Q-learning on a fixed dataset overestimate the value of an action that never appears in it?"
+    choices: ["The max in the target picks the largest unconstrained guess", "The dataset has too few rewards", "Q-learning is on-policy", "Discounting is too strong"]
+    answer: 0
+    why: "The loss only constrains Q at logged state-action pairs. Elsewhere Q is extrapolation, the max selects the largest error, and bootstrapping spreads it; a conservative penalty such as CQL pushes those values down. 11.9."

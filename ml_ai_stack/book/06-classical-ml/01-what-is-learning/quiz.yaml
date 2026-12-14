@@ -1,0 +1,62 @@
+# Self-check for chapter 6.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You fit polynomials of degree 1 to 15 to the same 30 points. How does the training MSE change as the degree rises?"
+    choices: ["It goes down, then up", "It never goes up", "It stays roughly constant", "It goes up, then down"]
+    answer: 1
+    why: "Each degree's model class contains the lower degrees, so least squares can always match the previous fit. The down-then-up shape belongs to the true risk, not the training error."
+  - q: "Why is the training error of the fitted model a biased estimate of its true risk?"
+    choices: ["The training set is too small to be typical", "The loss function is not convex in general", "The training data are not i.i.d. draws", "The model was selected for fitting these same points"]
+    answer: 3
+    why: "For a model fixed in advance, the average loss on a sample is unbiased. Selecting the model on the same sample makes its average loss optimistic, whatever the sample size."
+  - q: "y = f(x) + eps with Var(eps) = 0.09. A model reports a test MSE of 0.02 on 5,000 fresh test points. What is most likely?"
+    choices: ["An excellent model", "The test set is too small", "Information about y leaked into the features or the test set", "The model is underfitting"]
+    answer: 2
+    why: "No model can beat the irreducible error 0.09 on fresh data, and 5,000 points give a tight estimate. A result far below the floor points to leakage."
+  - q: "You quadruple the size of your test set. What happens to the standard error of the test MSE?"
+    choices: ["It is halved", "It is quartered", "It stays the same", "It doubles"]
+    answer: 0
+    why: "The standard error is s / sqrt(m); sqrt(4) = 2."
+  - q: "You compare ten models on the test set and report the best test score. Why is that score optimistic?"
+    choices: ["Ten models is too many to train well", "The test set was used to make a choice", "The loss is averaged over too few points to be accurate", "Test scores are always optimistic"]
+    answer: 1
+    why: "Picking the minimum of ten noisy estimates favours the one that got lucky. Choose with a validation set or cross-validation and use the test set once."
+  - q: "For 0-1 loss, which predictor has the lowest possible risk?"
+    choices: ["The conditional mean E[y | x]", "The majority class overall", "A 1-nearest-neighbour classifier", "The most probable class given x"]
+    answer: 3
+    why: "That is the Bayes classifier. The conditional mean is the optimum for squared loss; the majority class ignores x."
+  - q: "Which model class is nonparametric?"
+    choices: ["Straight lines y = a + b x", "Polynomials of degree 3", "k-nearest neighbours", "Logistic regression with 10 features"]
+    answer: 2
+    why: "Nonparametric means the model's size grows with the data. The others have a fixed number of parameters."
+  - q: "A team has 300 labelled rows and wants to know which of 8 inputs drive churn, with a confidence interval for each. Which choice follows from the flexibility-interpretability trade-off?"
+    choices: ["A deep network, because the highest flexibility always gives the best accuracy", "A random forest, because ensembles are always more accurate than linear models", "A sparse or plain linear model whose coefficients can be read and tested", "A 500-leaf decision tree, because trees are always interpretable"]
+    answer: 2
+    why: "The goal is inference on few inputs with little data. A linear model gives one readable coefficient with an interval per input, and its lower variance usually helps prediction at this size. A huge tree or a network hides the effect of each input."
+
+  - q: "A model is trained once a week on a growing archive. Now data arrives as a continuous stream and prices drift. You switch to online learning with a constant learning rate. What does raising that rate do?"
+    choices: ["It gives the model a longer memory of old data", "It makes the model forget old data faster, so it adapts quickly to drift but is noisier when nothing changes", "It makes online learning identical to batch learning", "It stops the model from reacting to bad rows in the stream"]
+    answer: 1
+    why: "With a constant rate each update weights recent rows by about that rate and old rows by a geometrically shrinking amount. A high rate is a short memory: fast recovery after a change, a noisier plateau otherwise. It offers no protection against bad rows; that needs monitoring."
+  - q: "In a store's baskets, milk appears in 80% of baskets, and 85% of the baskets containing cereal also contain milk. What does lift say about the rule cereal -> milk?"
+    choices: ["Lift is 0.85, so the rule is strong", "Lift is about 1.06, so cereal barely changes the chance of milk", "Lift is 0.8 x 0.85 = 0.68, so the rule is weak", "Lift cannot be computed without the support of cereal"]
+    answer: 1
+    why: "Lift = confidence / support(milk) = 0.85 / 0.80, about 1.06. A high confidence is expected when the right-hand item is common anyway. Only the ratio against the baseline shows whether cereal adds anything."
+cards:
+  - front: "Risk R(h) of a model h"
+    back: "Expected loss on a fresh example from the data distribution: E[loss(h(x), y)]."
+  - front: "Empirical risk minimization (ERM)"
+    back: "Choose the model in the class with the smallest average loss on the training data."
+  - front: "Irreducible error for y = f(x) + eps under squared loss"
+    back: "Var(eps). Even the true f has this risk."
+  - front: "Bayes classifier"
+    back: "Predicts the most probable class given x; its error (the Bayes error) is the lowest any classifier can achieve."
+  - front: "Standard error of a test-set average of m losses"
+    back: "s / sqrt(m), where s is the standard deviation of the per-example losses."
+  - front: "Overfitting"
+    back: "Training error low but true risk high: the model fits the noise in the training sample."
+  - front: "Underfitting"
+    back: "The model is too rigid to capture f, so both training error and true risk are high."
+  - front: "i.i.d. assumption"
+    back: "Examples are drawn independently from one fixed distribution; the future data follow the same distribution as the training data."
+  - front: "Flexibility versus interpretability, in order"
+    back: "Lasso/subset selection, least squares, GAMs, small trees, bagging/boosting/kernel SVM, deep nets: flexibility rises and interpretability falls. Less flexible models are preferred for inference and for small or noisy data."

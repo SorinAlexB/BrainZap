@@ -1,0 +1,98 @@
+# Self-check for chapter 14.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A pipeline task's cache key is built from its code, its parameters and the digests of its inputs. What bug does a task that reads an environment variable not listed anywhere cause?"
+    choices: ["A cycle in the graph", "A slower first run only", "Nothing, the cache detects it", "A stale cache hit"]
+    answer: 3
+    why: "The key only covers what you put in it. A hidden input can change the true output while the key stays the same: the variable changes, the key does not, and an old output is silently reused."
+  - q: "`train` is re-run because its parameter changed, but it produces a byte-identical model. Downstream keys use the digests of their inputs. What happens to `evaluate`?"
+    choices: ["It re-runs, because its upstream task ran", "It fails", "It is a cache hit", "It runs only if the code changed"]
+    answer: 2
+    why: "The key of `evaluate` depends on the digest of the model, which did not change. Re-using results when an upstream task reran but its output is unchanged is called early cutoff."
+  - q: "A candidate raises overall accuracy by one point, but accuracy on a small user group falls by ten points. Which gate catches this?"
+    choices: ["An overall accuracy threshold", "A per-slice gate against the baseline", "A schema check on the input data", "A unit test of the feature code"]
+    answer: 1
+    why: "The overall number averages the slices. Only a check on each important slice sees the regression. A schema check looks at data, not model quality."
+  - q: "A new model scores 0.3 points better than the production model on a 2,000-row test set. The 95 percent paired bootstrap interval for the gain is [-0.6, +1.1] points. What should the gate do?"
+    choices: ["Fail: no improvement is not ruled out", "Pass: the point estimate is positive", "Pass: the interval is narrow", "Retrain with more epochs"]
+    answer: 0
+    why: "The interval includes zero, so the gain may be noise on this test set. Gate on the interval, not the point estimate."
+  - q: "Why does the workflow in the chapter use `needs: test` for the training job?"
+    choices: ["To run training in parallel with the tests", "To skip training when the tests failed", "To share files between jobs automatically", "To make the tests optional"]
+    answer: 1
+    why: "`needs` orders jobs: the second starts only if the first succeeded. Putting cheap checks first saves compute and gives fast feedback."
+  - q: "Which is a continuous training trigger, and what should its run produce?"
+    choices: ["Drift; a candidate that must pass the gates", "A new commit; a model deployed at once", "A new commit; deploy if its accuracy is higher", "Low traffic; nothing"]
+    answer: 0
+    why: "Schedules, enough new labelled data, drift and a drop in a live metric can all start a run. The run yields a candidate; gates and a staged release decide whether it ships, and a higher accuracy number alone is not a gate."
+  - q: "What is the difference between shadow and canary release?"
+    choices: ["They are the same thing", "A canary gets no traffic", "A shadow model replaces the stable one", "Shadow answers are discarded; canary answers are served"]
+    answer: 3
+    why: "Shadow is risk-free for users but cannot show the effect of the answers on users; canary serves real answers to a small share of users in exchange for real feedback."
+  - q: "Why is the canary traffic split done by hashing a request or user ID rather than choosing at random per request?"
+    choices: ["Random routing gives a cleaner A/B estimate", "Hashing is faster than random numbers", "Each user keeps one model as the share grows", "Hashing hides the model version"]
+    answer: 2
+    why: "A random choice per request would flip one user between two models. A hash gives each ID a fixed bucket, so assignments are stable and a larger fraction is a superset of a smaller one."
+  - q: "A team has CI, versioned data and a nightly retraining trigger, but each model is copied to its server by hand. Where does the hierarchy of needs say to work next?"
+    choices: ["Add a second retraining trigger on drift", "Replace the model with a larger one", "Make the deployment scripted and the platform automatic, since retraining rests on those levels", "Do nothing: the top level is reached"]
+    answer: 2
+    why: "A higher level cannot be relied on while a lower one has gaps: an automated trigger that ends in a manual copy is still manual. Step 8."
+  - q: "You run `apply` twice in a row on an unchanged infrastructure file and the second run changes nothing. Which property is this?"
+    choices: ["Idempotence: the current state already equals the desired state, so the plan is empty", "Drift detection", "A cache miss", "Blue-green switching"]
+    answer: 0
+    why: "Apply moves the current state to the desired one; once there, a second plan has no actions. Drift is the opposite case, a difference that appears after a manual change. Step 9."
+  - q: "A model server now returns the string \"false\" instead of the JSON boolean false. An accuracy check that compares text still scores 100%. Which test catches it?"
+    choices: ["A latency percentile check", "A canary rollout with a z-test on the error rate, which is computed from the same text comparison", "A larger test set", "A contract test: validating the response against a JSON Schema with type boolean"]
+    answer: 3
+    why: "The shape and types of a response are part of what clients depend on, and value comparisons can hide a change in type. Step 10."
+  - q: "What does blue-green deployment give that a canary release does not, and what does it cost?"
+    choices: ["Instant rollback by switching back, at the cost of running a second full environment during the switch", "Detection of regressions on a few real users, at no cost", "A smaller test set, at the cost of accuracy", "Exposure of all users to the new version at once, with no way back"]
+    answer: 0
+    why: "Blue is kept running, so flipping the router back restores it at once; a canary limits who is exposed but does not hold a spare full environment. Step 10."
+  - q: "A CI report lists five datasets: `base_case` passes, `missing_values` raises an error, the rest pass. Where do you look first?"
+    choices: ["Preprocessing of missing values", "The model's hyperparameters", "Drift in last month's data", "The training labels"]
+    answer: 0
+    why: "A suite of named datasets points at the cause: only the missing-value case broke, and an exception rather than a low score suggests a pipeline step (no imputer) that cannot handle the oddity. A failing recent window would suggest drift instead."
+  - q: "A retrained model has the same accuracy as the production model, but on a held-out set 20 percent of its predicted classes differ. What is this called, and is it a problem?"
+    choices: ["Prediction churn; it can be, since individual decisions people already saw have changed", "Overfitting; the model must be discarded", "Data leakage; the test set is contaminated", "Concept drift; production data changed"]
+    answer: 0
+    why: "Equal accuracy does not mean equal decisions. Churn (Fard et al. 2016) is the share of predictions that change between two models; a downstream system or a customer told no yesterday and yes today may care even if the accuracy is the same."
+
+cards:
+  - front: "Topological order"
+    back: "A listing of tasks in which every task comes after all tasks it depends on. Exists exactly when the graph has no cycle; Kahn's algorithm finds it."
+  - front: "Cache key of a pipeline task"
+    back: "SHA-256 of the task name, a fingerprint of its code, its parameters and the digests of its inputs."
+  - front: "Early cutoff"
+    back: "If an upstream task re-runs but its output digest is unchanged, downstream tasks are cache hits."
+  - front: "Stale cache hit"
+    back: "A cached output reused although a true input changed, because that input was not part of the key (a global, the clock, an env var)."
+  - front: "Three things that can change in an ML system"
+    back: "Code, data and the model. Unit tests, data validation and model quality gates catch each."
+  - front: "Invariance test"
+    back: "A change that should not matter (typo, swapped name, tiny noise) must not change the prediction."
+  - front: "Directional expectation test"
+    back: "Raising a feature with a known effect (rooms for price) must move the prediction in the expected direction."
+  - front: "Overfit-a-tiny-batch test"
+    back: "A model must be able to fit about 20 training examples perfectly. If not, suspect a bug in the model code or labels."
+  - front: "Why gate on a bootstrap interval"
+    back: "A test-set metric is noisy. Require the lower end of the interval for the gain to be above zero."
+  - front: "Continuous training (CT)"
+    back: "Automatically running the training pipeline on a trigger (schedule, new data, drift, metric drop) to produce a candidate."
+  - front: "Shadow deployment"
+    back: "The candidate sees live traffic but its predictions are not returned; compare with the stable model at no user risk."
+  - front: "Canary release"
+    back: "Serve a small share of real traffic with the candidate, raise it in stages, roll back automatically on significant degradation."
+  - front: "Idempotent apply"
+    back: "Running apply again with an unchanged desired state changes nothing, because the plan is empty."
+  - front: "Infrastructure drift"
+    back: "A difference between the declared desired state and the real state, usually from a manual change; it shows up in the next plan."
+  - front: "Blue-green deployment"
+    back: "Two full environments; deploy and test the new version on the idle one, switch traffic in one step, roll back by switching back. Costs double capacity during the switch."
+  - front: "Contract test"
+    back: "Validate a response's structure and types against a schema, independent of whether its values are right."
+  - front: "MLOps hierarchy of needs (Gift and Deza)"
+    back: "DevOps foundation, then automated data flow, then platform automation, then MLOps; each level needs the ones below."
+  - front: "Named-dataset test suite"
+    back: "A loose base case plus one small dataset per oddity (missing values, extremes, unseen categories) and a recent production window; the report names the dataset that failed, so it points to a cause."
+  - front: "Prediction churn"
+    back: "The share of predictions that differ between two models (for example two retrains); equal accuracy can hide a lot of churn. Fard et al. 2016."

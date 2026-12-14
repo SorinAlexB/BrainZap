@@ -1,0 +1,8 @@
+# Exercises: 7.6 Hidden Markov models
+
+Solutions are in [`solutions/hmm_solutions.py`](solutions/hmm_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: the forward algorithm by hand.** For the casino HMM (π = (0.5, 0.5)), compute α₁, α₂ and p(x = (six, six)) by hand. Write `prob_two_sixes()` that returns your number, and check it against `forward` and against summing the four paths.
+2. **Medium: sampling whole paths from the posterior.** Forward filtering, backward sampling: draw z_T from α̂_T, then for t = T − 1, ..., 1 draw z_t with probability proportional to α̂_t(i) A_{i, z_{t+1}}. Derive why this samples from p(z | x), implement `sample_posterior_paths(pi, A, B, x, n, seed)`, and check the path frequencies against brute-force p(z | x) on a sequence of length 5.
+3. **Medium: posterior decoding can be impossible.** Construct an HMM and an observation sequence for which the sequence of per-position argmaxes of γ uses a transition with A_ij = 0, while the Viterbi path is valid. Return it from `impossible_posterior_example()`. (Hint: three states, one observation symbol, T = 2.)
+4. **Hard: Gaussian emissions.** Replace B by a Gaussian per state, x_t | z_t = i ~ N(μᵢ, σᵢ²). Implement `gaussian_hmm_forward(pi, A, means, sds, y)` (scaled, returning the log-likelihood) and `fit_gaussian_hmm(y, init, n_iter)` (Baum-Welch whose M-step uses γ-weighted means and variances). Generate a two-regime series (calm: N(0, 0.5²), volatile: N(0, 2²), sticky transitions), fit it, test that the log-likelihood never decreases, and check the recovered standard deviations.

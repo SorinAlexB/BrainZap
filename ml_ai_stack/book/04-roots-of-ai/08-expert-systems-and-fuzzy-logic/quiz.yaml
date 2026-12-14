@@ -1,0 +1,49 @@
+# Self-check for chapter 4.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Two independent rules support the same hypothesis with contributions 0.6 and 0.5. What is the combined certainty factor?"
+    choices: ["0.8", "0.3", "1.1, capped at 1", "0.55"]
+    answer: 0
+    why: "0.6 + 0.5 * (1 - 0.6) = 0.8. Each new confirming piece of evidence moves the belief toward 1 by a fraction of the remaining distance, so the sum never exceeds 1."
+  - q: "A rule has CF 0.9 and conditions with CFs 0.8 and 0.5. What does it contribute to its conclusion?"
+    choices: ["0.45", "0.65", "0.4", "0.72"]
+    answer: 0
+    why: "The premise CF is the minimum, 0.5; the contribution is 0.9 * 0.5 = 0.45."
+  - q: "Why is a certainty factor of 0.8 not the same as an 80% probability?"
+    choices: ["CFs are always numerically smaller than probabilities", "CFs are judgements, combined assuming independent evidence", "Probabilities cannot be combined across several rules", "CFs are allowed to exceed 1 when evidence stacks up"]
+    answer: 1
+    why: "The numbers are judgements, not frequencies, and the combination formula matches probability only for independent causes. Dependent evidence is double-counted."
+  - q: "What is the fuzzy membership of x in 'A or not A' when mu_A(x) = 0.7, using max for OR and 1 - mu for NOT?"
+    choices: ["0", "0.3", "1", "0.7"]
+    answer: 3
+    why: "max(0.7, 0.3) = 0.7. The law of the excluded middle fails for degrees strictly between 0 and 1."
+  - q: "In Mamdani inference, what does each rule do to its consequent fuzzy set?"
+    choices: ["Replaces it by one number: its value at the peak", "Shifts it along the axis by the firing strength", "Adds all consequents together without clipping any", "Clips it at its firing strength; the sets merge by maximum"]
+    answer: 3
+    why: "The firing strength is the minimum of the antecedent degrees; implication by min clips the consequent; aggregation takes the maximum over rules."
+  - q: "A fuzzy controller's input range has two neighbouring sets that do not overlap, leaving a gap. What goes wrong for inputs in the gap?"
+    choices: ["The controller silently switches over to Sugeno mode", "No rule fires, so the aggregate is empty and the centroid undefined", "The controller falls back to the nearest set's output", "The output is always 0, as no consequent is clipped"]
+    answer: 1
+    why: "All degrees are 0, every firing strength is 0 and the sum in the centroid's denominator is 0."
+  - q: "Which is a genuine advantage of rule-based expert systems over a trained neural network?"
+    choices: ["They can explain a conclusion by the rules that fired", "They learn their rules from data automatically", "They always generalise well to unseen cases", "They need no knowledge engineering effort"]
+    answer: 0
+    why: "Every conclusion traces to rules, which supports auditing. The costs are the knowledge acquisition bottleneck and brittleness outside the cases the authors imagined."
+cards:
+  - front: "Parts of a production system"
+    back: "Working memory (facts), rule base (IF-THEN rules), inference engine (match, select, act)."
+  - front: "Conflict resolution"
+    back: "Choosing which rule fires when several match: by priority, specificity or recency."
+  - front: "MYCIN certainty-factor combination (both positive)"
+    back: "x + y(1 - x); for opposite signs (x + y) / (1 - min(|x|, |y|))."
+  - front: "CF of a conjunction of conditions, and of a rule's contribution"
+    back: "Premise CF = minimum of the condition CFs; contribution = rule CF times premise CF."
+  - front: "Fuzzy set"
+    back: "A set where each element has a degree of membership in [0, 1], given by a membership function."
+  - front: "Zadeh operators"
+    back: "AND = min, OR = max, NOT = 1 - mu."
+  - front: "Mamdani inference steps"
+    back: "Fuzzify, evaluate antecedents (min), clip consequents and aggregate (max), defuzzify (centroid)."
+  - front: "Sugeno vs Mamdani"
+    back: "Sugeno rules output constants (or functions), and the result is the firing-strength-weighted average; no defuzzification step."
+  - front: "Why fuzzy degrees are not probabilities"
+    back: "A degree measures how well a value fits a vague term, not a chance of an event; 'A or not A' can be below 1."

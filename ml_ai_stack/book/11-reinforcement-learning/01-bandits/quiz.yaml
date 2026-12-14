@@ -1,0 +1,45 @@
+# Self-check for chapter 11.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Arms have means 0.2, 0.5 and 0.8. An agent pulls the 0.2 arm 10 times and the 0.5 arm 30 times in 1,000 steps (the rest go to the best arm). What is its pseudo-regret?"
+    choices: ["40", "60", "15 plus the noise in the rewards", "15"]
+    answer: 3
+    why: "Regret = sum of gap x pulls = 0.6*10 + 0.3*30 = 6 + 9 = 15. Pseudo-regret uses the true means, so reward noise does not enter."
+  - q: "Why does epsilon-greedy with a constant epsilon = 0.1 have linear regret?"
+    choices: ["Its estimates never converge", "It gets stuck on a bad arm like greedy", "It keeps pulling random arms at a fixed rate", "Its value estimates are biased by the random pulls"]
+    answer: 2
+    why: "Each random pull costs the average gap. Even after it has learned which arm is best, 10% of pulls are random, costing about 0.1 * mean gap per step forever. Its estimates do converge; the waste comes from the exploration rule."
+  - q: "In UCB1, an arm has been pulled 4 times out of t = 100 total pulls. What is its exploration bonus sqrt(2 ln t / n)?"
+    choices: ["about 0.15", "about 1.52", "about 2.15", "about 3.03"]
+    answer: 1
+    why: "2 ln 100 / 4 = 2 * 4.605 / 4 = 2.303, and sqrt(2.303) is about 1.52. For 0/1 rewards that bonus dwarfs any mean, so this arm will be pulled again soon."
+  - q: "A Bernoulli arm starts with a Beta(1, 1) prior and then pays 1, 0, 1, 1. What is the Thompson sampling posterior?"
+    choices: ["Beta(4, 2)", "Beta(3, 1)", "Beta(3, 2)", "Beta(4, 1)"]
+    answer: 0
+    why: "Add the 3 successes to alpha and the 1 failure to beta: Beta(1 + 3, 1 + 1) = Beta(4, 2), with mean 4/6."
+  - q: "Which statement about Thompson sampling is correct?"
+    choices: ["It always pulls the arm with the highest posterior mean", "It needs a tuning constant like UCB's c", "It cannot be used with a non-uniform prior", "It pulls each arm with the posterior probability that this arm is the best"]
+    answer: 3
+    why: "Drawing one sample per arm and taking the argmax picks arm a exactly when its sample is the largest, which happens with probability P(arm a is best | data). Pulling the highest posterior mean would be greedy."
+  - q: "On your 5,000-step test UCB1 has more regret than epsilon-greedy with epsilon = 0.1. What is the best conclusion?"
+    choices: ["UCB1 should overtake it over a longer horizon", "The UCB1 regret bound is wrong", "UCB1 is worse in general", "Epsilon-greedy also has logarithmic regret once its estimates converge"]
+    answer: 0
+    why: "Regret bounds describe growth, and on short horizons constants matter. UCB1's per-step regret keeps falling, epsilon-greedy's stays at about epsilon times the mean gap."
+  - q: "Why does UCB1's bonus use ln t, which grows with time, rather than a constant?"
+    choices: ["So that the bonus shrinks to zero as t grows", "Because rewards grow over time", "So that every arm keeps being retried occasionally", "To make exploration constant over time"]
+    answer: 2
+    why: "The slowly growing bonus rules out locking onto a bad arm forever. An arm not pulled for a long time sees its bonus rise slowly with ln t, so it is eventually retried. Because ln t grows so slowly, these retries become rare, giving logarithmic regret."
+cards:
+  - front: "Exploration versus exploitation"
+    back: "Exploit: take the action that looks best now. Explore: try other actions to learn whether they are better. Every RL agent must balance the two."
+  - front: "Pseudo-regret after T steps"
+    back: "R_T = T*mu_star - E[sum mu(A_t)] = sum over arms of gap(a) * E[N_a(T)]."
+  - front: "Incremental mean update"
+    back: "Q_n = Q_{n-1} + (1/n)(R_n - Q_{n-1}). With a constant step alpha instead of 1/n, it becomes an exponential recency-weighted average."
+  - front: "UCB1 action rule"
+    back: "Pull each arm once, then argmax_a Q(a) + sqrt(2 ln t / N_a), for rewards in [0, 1] (Auer et al. 2002)."
+  - front: "Thompson sampling for 0/1 rewards"
+    back: "Keep a Beta(1 + successes, 1 + failures) posterior per arm, draw one sample from each, pull the arm with the largest sample."
+  - front: "Lai-Robbins lower bound"
+    back: "Any consistent bandit algorithm has regret at least about sum_a gap(a) / KL(mu_a || mu_star) times ln T for large T: logarithmic regret is the best possible."
+  - front: "Regret growth of greedy, constant epsilon-greedy, UCB1, Thompson"
+    back: "Greedy: linear. Constant epsilon: linear (small slope). UCB1 and Thompson sampling: logarithmic."

@@ -1,0 +1,55 @@
+# Self-check for chapter 8.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Adam with beta1 = 0.9 and beta2 = 0.999 is run with lr = 0.01 on a coordinate whose first gradient is g = 1000. How large is the first update, ignoring epsilon?"
+    choices: ["About 0.01", "About 10", "About 0.0001", "Exactly 0"]
+    answer: 0
+    why: "The bias-corrected m / sqrt(v) is g/|g| = 1, so no scale of g matters. With bias correction m_hat = g and v_hat = g^2 at t = 1, so the step is lr * g / (|g| + eps), about lr in size whatever the scale of g. Without the correction the first step would be lr * 0.1 g / (0.0316 |g|), about 3.2 lr."
+  - q: "Why do Adam's m and v need a bias correction?"
+    choices: ["The gradients are biased estimates of the true gradient", "Epsilon biases the denominator", "Mini-batches are sampled without replacement", "Both EMAs start at 0"]
+    answer: 3
+    why: "Early on they underestimate by the factor 1 - beta^t. For a constant gradient g, the EMA after t steps is (1 - beta^t) g. Dividing by 1 - beta^t removes that. The effect lasts about 1/(1 - beta) steps, so it matters most for v, whose beta2 = 0.999."
+  - q: "PyTorch's SGD with momentum = 0.9 is run at learning rate 0.01 on a smooth problem. About which plain-SGD learning rate does its long-run behaviour along a flat direction resemble?"
+    choices: ["0.001", "0.01", "0.1", "0.9"]
+    answer: 2
+    why: "Along a direction where gradients agree, the buffer b converges to g/(1 - beta), so each step is lr * g / (1 - 0.9) = 10 * lr * g."
+  - q: "You call torch.optim.Adam(params, lr=1e-3, weight_decay=1e-2) hoping for decoupled weight decay. What do you get?"
+    choices: ["AdamW", "A decay applied only to biases", "An L2 penalty added to the gradient", "An error, since Adam has no weight_decay argument"]
+    answer: 2
+    why: "Adam then divides it by sqrt(v_hat). The weight_decay term is added to the gradient (L2) and passes through the adaptive scaling, so weights with large gradients are decayed little. AdamW applies theta <- (1 - lr * lambda) theta outside the adaptive step."
+  - q: "For plain SGD, how do L2 regularization with coefficient lambda and weight decay with coefficient lambda relate?"
+    choices: ["They differ by a factor of 2", "They give identical updates", "L2 is always stronger", "Weight decay needs momentum"]
+    answer: 1
+    why: "theta - lr (g + lambda theta) = (1 - lr lambda) theta - lr g. Adding lambda * theta to the gradient and shrinking theta by 1 - lr * lambda are the same algebraic update. They separate only once the gradient is rescaled per coordinate, as in Adam."
+  - q: "On a long narrow valley whose axes are rotated 45 degrees from the coordinate axes, which statement is right?"
+    choices: ["RMSprop fixes the conditioning completely", "Momentum cannot help, as it is per coordinate", "Per-coordinate scaling helps little; momentum still helps", "AdaGrad is exactly rotation invariant"]
+    answer: 2
+    why: "Every coordinate sees both steep and flat directions. Diagonal scaling can only undo ill-conditioning aligned with the axes. Momentum accumulates agreeing gradient components along the floor and cancels alternating ones across the walls in any orientation."
+  - q: "When does Adam's invariance to rescaling the loss by a constant c break down?"
+    choices: ["For c < 1 only", "When sqrt(v_hat) is comparable to epsilon", "When beta1 > 0.5", "Never, it is exact"]
+    answer: 1
+    why: "This happens for tiny gradients, where the update turns into lr * m_hat / epsilon. The update is lr * m_hat / (sqrt(v_hat) + eps). Scaling the gradient by c scales both m_hat and sqrt(v_hat) by c, which cancels only while eps is negligible next to c * sqrt(v_hat)."
+  - q: "Why does AdaMax need no bias correction on its second-moment term u, while Adam needs one on v?"
+    choices: ["u is computed from fewer samples", "u is a running maximum, so after one step it is already at the scale of the gradient instead of being pulled towards its zero start", "u is always larger than 1", "Because AdaMax uses a larger learning rate"]
+    answer: 1
+    why: "An exponential average that starts at 0 underestimates by the factor 1 - beta^t. A maximum max(beta u, |g|) is |g| after the first step, so there is no systematic shortfall to correct."
+  - q: "What does NAdam change relative to Adam?"
+    choices: ["It replaces the second moment with a maximum", "It decouples weight decay from the gradient", "It uses the first-moment momentum of the next step, a Nesterov look-ahead, in the update", "It removes the bias correction"]
+    answer: 2
+    why: "NAdam applies Nesterov's idea to Adam's first moment: the update blends the current gradient with the momentum buffer after it has absorbed this step's gradient."
+cards:
+  - front: "SGD with momentum, PyTorch form"
+    back: "b <- beta b + g; theta <- theta - lr * b. Long-run step along a consistent gradient is lr * g / (1 - beta)."
+  - front: "Nesterov momentum in PyTorch"
+    back: "Same buffer b <- beta b + g, but the step uses g + beta * b instead of b."
+  - front: "RMSprop update"
+    back: "v <- rho v + (1 - rho) g^2; theta <- theta - lr * g / (sqrt(v) + eps). Presented by Tieleman and Hinton in a 2012 lecture, never published as a paper."
+  - front: "Adam update"
+    back: "m <- b1 m + (1-b1) g; v <- b2 v + (1-b2) g^2; m_hat = m/(1-b1^t); v_hat = v/(1-b2^t); theta <- theta - lr * m_hat / (sqrt(v_hat) + eps). Defaults 1e-3, 0.9, 0.999, 1e-8."
+  - front: "Why bias-correct Adam's moments?"
+    back: "They start at 0, so after t steps a constant gradient is underestimated by the factor 1 - beta^t. Dividing by that factor fixes it."
+  - front: "AdamW update"
+    back: "theta <- (1 - lr * lambda) theta - lr * m_hat / (sqrt(v_hat) + eps), with m and v computed from the data gradient only."
+  - front: "L2 penalty versus weight decay"
+    back: "Identical for SGD. Different for Adam, where the L2 term is divided by sqrt(v_hat) with the rest of the gradient."
+  - front: "Optimizer state memory per parameter"
+    back: "SGD with momentum: one extra number (the buffer). Adam and AdamW: two (m and v)."

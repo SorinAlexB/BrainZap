@@ -1,0 +1,64 @@
+# Self-check for chapter 6.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why does the lasso produce exact zeros while ridge almost never does?"
+    choices: ["The L1 penalty has a kink at zero", "The lasso is fitted with a larger alpha", "The ridge penalty is not a convex function", "Ridge standardizes the features first"]
+    answer: 0
+    why: "Because of the kink, a coordinate stays at zero whenever its correlation with the residual is at most alpha. The one-coordinate solution is the soft threshold S(rho, alpha), which is exactly zero for |rho| <= alpha. The ridge penalty is smooth, with zero slope at zero, so any nonzero rho gives a nonzero weight."
+  - q: "You fit Ridge(alpha=1.0) and Lasso(alpha=1.0) in scikit-learn on 10,000 rows. Are the penalties comparable in strength?"
+    choices: ["Yes, both use alpha", "Yes, if the features are standardized", "No: Lasso scales the loss by 1/(2n)", "No: Ridge divides alpha by n"]
+    answer: 2
+    why: "Ridge does not scale its loss, so the same alpha weighs the penalty very differently. Ridge minimizes ||y - Xw||^2 + alpha ||w||^2, Lasso minimizes (1/(2n))||y - Xw||^2 + alpha ||w||_1. ElasticNet(alpha=a, l1_ratio=0) equals Ridge(alpha=n * a)."
+  - q: "Through the SVD of X, which directions does ridge shrink the most?"
+    choices: ["Those with the largest singular values", "All equally", "Only the intercept", "Those with the smallest singular values"]
+    answer: 3
+    why: "The fit along direction j is multiplied by d_j^2 / (d_j^2 + alpha), which is close to 0 for small d_j: the poorly determined directions where least squares amplified noise."
+  - q: "What is the smallest alpha at which every lasso coefficient is zero (centred data, scikit-learn scaling)?"
+    choices: ["||y||^2 / n", "max_j |x_j^T y| / n", "The largest eigenvalue of X^T X", "1"]
+    answer: 1
+    why: "At w = 0 the coordinate update is S(x_j^T y / n, alpha) / z_j, which is zero for every j exactly when alpha >= max_j |x_j^T y| / n."
+  - q: "Why should features be standardized before fitting ridge or lasso?"
+    choices: ["Only to speed up the solver", "The loss is not defined otherwise", "The penalty depends on each feature's units", "To remove the intercept term"]
+    answer: 2
+    why: "The penalty compares weight sizes across features. Changing a feature from kilograms to grams divides its weight by 1000 and nearly removes its penalty. Standardizing puts all features on one scale."
+  - q: "The true model has 100 small nonzero effects and you have 50 rows. Which is most likely to predict best?"
+    choices: ["Ridge", "Lasso", "Unregularized least squares", "Lasso with a very large alpha"]
+    answer: 0
+    why: "Ridge keeps all features with shrunken weights, matching a dense truth. The lasso assumes sparsity and discards real effects, as the chapter's dense experiment showed."
+  - q: "Two features are near copies of each other. How do lasso and elastic net typically treat them?"
+    choices: ["Both give them equal weights", "Both zero them out together", "Lasso spreads weight; elastic net keeps one", "Lasso keeps one; elastic net spreads weight"]
+    answer: 3
+    why: "The L1 penalty is indifferent to how a fixed total is split, so the lasso's choice is arbitrary; the added L2 term makes the equal split strictly cheapest."
+  - q: "How does principal components regression with M < p differ from ridge regression along the principal directions?"
+    choices: ["PCR keeps the top M directions fully and drops the rest, while ridge shrinks every direction smoothly", "PCR selects M of the original features, while ridge selects none", "PCR looks at y to pick its directions, while ridge ignores y", "PCR shrinks the top directions the most, while ridge shrinks the bottom ones"]
+    answer: 0
+    why: "PCR's weights on the directions are 1 for the first M and 0 afterwards. Ridge multiplies direction j by d_j^2/(d_j^2 + alpha). PCR directions come from X alone and every score mixes all the original features, so it is not feature selection."
+  - q: "When does partial least squares find a good one-component model that principal components regression misses?"
+    choices: ["When the number of features is smaller than the number of rows", "When y depends on a direction in which the features vary only a little", "When the features are uncorrelated and have equal variance", "When the response is binary instead of numeric"]
+    answer: 1
+    why: "PCR's first direction is the one with the largest variance in X, chosen without y, so it can be irrelevant. PLS builds its directions from the covariance of each feature with y, so it finds the quiet relevant direction first."
+  - q: "n = 30 rows, 29 pure-noise predictors, ordinary least squares. What do you observe?"
+    choices: ["Training R-squared of about 0.5 and a similar test error", "Training R-squared of exactly 1 and a very large test error", "Training R-squared near 0 and a test error near the noise level", "The fit fails because the predictors are random"]
+    answer: 1
+    why: "With 30 parameters and 30 points the fit interpolates, so training R-squared is 1 regardless of the features, while the weights are fitted noise and the test error is far above the noise level."
+
+cards:
+  - front: "Ridge closed form (centred data)"
+    back: "w = (X^T X + alpha I)^(-1) X^T y; always invertible for alpha > 0."
+  - front: "Soft-thresholding operator S(z, t)"
+    back: "sign(z) * max(|z| - t, 0): move z toward zero by t and stop at zero."
+  - front: "Lasso coordinate-descent update"
+    back: "w_j = S(rho_j, alpha) / z_j with rho_j = x_j^T(partial residual)/n and z_j = ||x_j||^2/n."
+  - front: "scikit-learn Lasso objective"
+    back: "(1/(2n)) ||y - Xw||^2 + alpha ||w||_1."
+  - front: "scikit-learn Ridge objective"
+    back: "||y - Xw||^2 + alpha ||w||^2 (no 1/n factor)."
+  - front: "Lasso KKT conditions"
+    back: "g_j = x_j^T(y - Xw)/n equals alpha*sign(w_j) where w_j != 0, and |g_j| <= alpha where w_j = 0."
+  - front: "Bayesian view of ridge and lasso"
+    back: "MAP estimates under a Gaussian prior (ridge) or a Laplace prior (lasso) on the weights."
+  - front: "Principal components regression"
+    back: "Standardize X, take scores Z = X V_M on the top M principal directions, regress y on Z (M by CV). M = p gives OLS. Directions ignore y; not feature selection."
+  - front: "Partial least squares (one response)"
+    back: "Direction phi proportional to X'y, score z = X phi, regress y on z, deflate X by regressing each column on z, repeat. Supervised directions; often no better than ridge or PCR in accuracy."
+  - front: "Why training R^2 and sigma-hat break when p is near n"
+    back: "At p + 1 = n least squares interpolates: R^2 = 1, training MSE = 0. sigma2_hat = RSS/(n - p - 1) has few degrees of freedom, so Cp, AIC, adjusted R^2 can favour huge models."

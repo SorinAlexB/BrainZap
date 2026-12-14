@@ -1,0 +1,9 @@
+# Exercises: 14.3 Experiment tracking
+
+Solutions are in [`solutions/tracking_solutions.py`](solutions/tracking_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: what is missing?** A teammate's message says "the new model got acc=0.93, much better than before". List at least six things the message does not tell you that a run record would, and say for each how the tracker in this chapter stores it.
+2. **Medium: drop the duplicates.** Someone re-launched some runs by accident. Write `latest_per_config(runs)` that keeps, for each distinct full parameter set (seed included), only the newest run, in the original order. Runs are given oldest first.
+3. **Medium: the Pareto front.** You track `val_loss` and `latency_ms` for several runs and want both small. Write `pareto_front(rows, minimize)` that returns the rows not dominated by any other row. Row a dominates row b if a is no worse on every key in `minimize` and strictly better on at least one.
+4. **Hard: how often does A beat B?** With 5 seeds per configuration, a difference of means can mislead. Write `win_rate(a, b)`: the probability, over all pairs (x from a, y from b), that x < y, counting ties as one half. Check that it equals the Mann-Whitney U statistic divided by `len(a) * len(b)`, using U from `scipy.stats.mannwhitneyu(b, a)` (scipy's U counts pairs where its first sample is larger, so the arguments are flipped). For the sweep in the chapter, would you rank lr = 2.0 above lr = 0.5 by this measure? (Compute it from the run records; the answer may surprise you.)
+5. **Hard: read a crashed log.** A process died while appending to `metrics.jsonl`, leaving a half-written last line. Write `read_metrics_tolerant(path)` that returns all complete rows, silently skips a truncated final line, and raises `ValueError` if any earlier line is invalid, because that means the file is corrupt rather than interrupted.

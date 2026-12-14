@@ -1,0 +1,84 @@
+# Checkpoint for Part 14. Take it from memory after the part. `answer` is the 0-based index.
+# Whole part: 17 or more right of 20. Fast track (Deep chapters skipped): 11 or more right of the 13 questions
+# not marked (Deep track). Fewer: reread the chapters named in each `why`.
+quiz:
+  - q: "In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?"
+    choices: ["Different", "Both raise an overflow error", "Both equal 1e16", "Identical, since addition is associative"]
+    answer: 0
+    why: "Spacing between floats near 1e16 is 2, so each +1 rounds away and the first is 1e16; adding 1 + 1 = 2 first survives and gives 1e16 + 2. Floating-point addition is not associative, which is why reordering sums changes results. 14.1."
+  - q: "Why split data into train and test by hashing a stable entity ID rather than with a random shuffle?"
+    choices: ["Hashing makes the model more accurate", "Splits stay fixed and entities stay together", "Hashing removes the need for a test set", "Shuffling is not possible on large data"]
+    answer: 1
+    why: "A new row always falls on the side its ID hashes to, so splits do not change between runs or when data grows, and all rows of one entity share a side when the hashed key is the entity ID. 14.1."
+  - q: "You train twice with every seed fixed on the same machine and get different weights. Which is a likely cause?"
+    choices: ["The data loader reshuffles at random", "The learning rate is too small", "Nondeterministic kernels or reduction order", "Float32 rounding is random"]
+    answer: 2
+    why: "Atomic-add kernels and parallel reductions change the order of floating-point additions; rounding itself is deterministic. Deterministic modes and a weight fingerprint expose this. 14.1."
+  - q: "In content-addressed data versioning, what is the name of a file?"
+    choices: ["A random UUID", "Its path in the repository", "A counter incremented on each commit", "The hash of its bytes"]
+    answer: 3
+    why: "Identical files are then stored once and any edit gives a new name. The hash also lets you verify any copy. 14.2."
+  - q: "A model registry contains version 7 in stage 'staging' and version 6 in 'production'. How do you roll out version 7 and keep rollback possible?"
+    choices: ["Overwrite version 6's files with version 7's", "Edit version 7's metrics", "Delete version 6", "Move the 'production' label to version 7"]
+    answer: 3
+    why: "Stages are movable labels on immutable versions, so log the move and rollback is moving the label back. 14.2."
+  - q: "(Deep track) You run 20 configurations once each and ship the one with the lowest validation loss. How will its loss on fresh data compare with what you saw?"
+    choices: ["Likely worse than it looked", "Likely better than it looked", "The same, because validation data is held out", "Exactly equal"]
+    answer: 0
+    why: "The best of many noisy draws is biased towards luck, and the more runs you try the larger the bias. Compare mean and spread over several seeds per configuration. 14.3."
+  - q: "(Deep track) Generating tokens one at a time with a large model on a GPU is usually limited by"
+    choices: ["Arithmetic throughput", "Memory bandwidth", "The softmax", "The tokenizer"]
+    answer: 1
+    why: "Each weight is read once and used for about 2 FLOPs, so the intensity is far below the ridge point and the time is the bytes of weights over the bandwidth. 14.4."
+  - q: "(Deep track) Mixed-precision Adam needs 16 bytes per parameter. With ZeRO stage 3 on 8 GPUs, about how many bytes per parameter does each GPU hold for weights, gradients and optimizer state?"
+    choices: ["16", "8", "2", "4"]
+    answer: 2
+    why: "Stage 3 shards all three across the data-parallel ranks, so 16 / 8 = 2 bytes per parameter (activations and buffers are extra). 14.5."
+  - q: "When should you choose batch serving over online serving?"
+    choices: ["When the inputs are known in advance", "When the model is too large for one GPU", "When latency must be under 10 ms", "When the inputs exist only at request time"]
+    answer: 0
+    why: "Batch serving precomputes predictions on a schedule; online serving is required when the input is not known until the request. 14.6."
+  - q: "A page calls 50 backends in parallel, each with a 1% chance of being slow. About how often is the page slow?"
+    choices: ["About 50%", "About 40%", "About 1%", "About 0.02%"]
+    answer: 1
+    why: "1 - 0.99^50 = 0.395. Tail latency of the backends becomes the typical page experience. 14.6."
+  - q: "A server receives 200 requests per second and each takes 0.05 s on average. About how many requests are in flight at once?"
+    choices: ["10", "4,000", "200", "0.25"]
+    answer: 0
+    why: "Little's law: L = lambda x W = 200 x 0.05 = 10. 14.6."
+  - q: "(Deep track) You zero out 90 percent of a dense layer's weights by magnitude and run it with a standard dense matmul kernel. What happens to the latency?"
+    choices: ["It falls by about 10x", "It rises, because zeros are slow", "It stays about the same", "It falls with the number of non-zeros"]
+    answer: 2
+    why: "Dense kernels still multiply the zeros. You need a sparse kernel, hardware support for the pattern, or structured pruning that shrinks the matrix. 14.7."
+  - q: "Labels for a fraud model arrive weeks late. What can you monitor immediately to detect trouble?"
+    choices: ["Training loss", "Accuracy on yesterday's traffic", "Input and prediction distributions against a reference", "CPU use of the servers"]
+    answer: 2
+    why: "Without labels you cannot compute accuracy, but input drift and prediction drift can be measured right away. 14.8."
+  - q: "A model's inputs look the same as in training, but the relationship between inputs and the outcome has reversed. Which monitor can see it?"
+    choices: ["A KS test on each feature", "PSI on the input features", "A classifier that tells old inputs from new", "Accuracy computed from labels as they arrive"]
+    answer: 3
+    why: "This is concept drift, a change in P(y given x) with P(x) unchanged, so every input test stays quiet; only outcome metrics from labels, or a proxy, can see it. 14.8."
+  - q: "Which check belongs in a CI gate before a candidate model is promoted?"
+    choices: ["Whether the code has comments", "Whether the model is larger than the previous one", "Whether the training loss went down at all", "Held-out metrics against production plus data validation"]
+    answer: 3
+    why: "Promotion should be automatic and evidence-based: the same evaluation on a fixed held-out set against the current production model, data and schema checks, and an explicit threshold. 14.9."
+  - q: "A pipeline task re-runs because its parameter changed, but its output is byte-identical. Downstream task keys use the digests of their inputs. What happens downstream?"
+    choices: ["Everything downstream re-runs", "The downstream tasks are cache hits", "The pipeline fails", "Only the last task re-runs"]
+    answer: 1
+    why: "Keys depend on the digest of the output, which did not change, so downstream results are reused. This is early cutoff. 14.9."
+  - q: "(Deep track) An attacker deletes the last three entries of a hash-chained audit log. Plain chain verification passes. What detects it?"
+    choices: ["A longer hash function such as SHA-512", "Sorting the entries by time", "Nothing can detect it", "An anchored head hash kept elsewhere"]
+    answer: 3
+    why: "A prefix of a valid chain is a valid chain. Only an external record of the expected head, kept where the log's writers cannot edit it, shows that something is missing. 14.10."
+  - q: "A command-line tool prints 'error: model file not found' to stdout and then ends normally. A CI step runs it with &&, followed by a deploy step. What goes wrong?"
+    choices: ["Nothing: the deploy step reads the message", "The tool exits 0, so the deploy runs although the tool failed", "The shell kills the tool", "The message appears twice"]
+    answer: 1
+    why: "Shells and CI decide success from the exit code alone, so a failing tool must return non-zero (1 for a failed run, 2 for a usage error) and print its message to stderr. 14.11."
+  - q: "(Deep track) A RUN step downloads a 500 MB archive and the next RUN step deletes it. What does the image look like?"
+    choices: ["Small, because the file is gone", "Larger by 500 MB: the earlier layer still contains the file", "Larger by 1000 MB", "The build fails at the delete"]
+    answer: 1
+    why: "Layers only add. The file is hidden in the running container but still shipped, which is also why a secret deleted in a later step is still in the image. Do both in one RUN or use a multi-stage build. 14.12."
+  - q: "(Deep track) In a RACI matrix for 'validate the model', the data scientist who built the model is marked A. Which rule is broken, and what is the fix?"
+    choices: ["Exactly one A per activity; add a second A", "Consulted roles must outnumber responsible ones; add C cells", "Separation of duties; make an independent role accountable", "Informed roles may not be responsible; remove the I"]
+    answer: 2
+    why: "Whoever is accountable or responsible for validating must not be responsible for building, or the review is theatre. Move A to an independent role such as the model risk manager. 14.13."

@@ -1,0 +1,57 @@
+# Placement check for Part 14. Take it before reading the part. `answer` is the 0-based index.
+# 11 or more right (of 13): skim the gaps and take checkpoint.yaml. Fewer: read the part.
+# Questions marked (Deep track) test Deep chapters; if you plan the Fast track, count only the other 9
+# and treat 8 or more right as a pass.
+quiz:
+  - q: "You build a model, then call torch.manual_seed(0), then train. Rerunning the script gives different final weights each time. What is the likely cause?"
+    choices: ["PyTorch ignores seeds on the CPU", "SGD is inherently nondeterministic", "The initial weights were drawn before seeding", "The seed must be 42 to work"]
+    answer: 2
+    why: "Weight initialisation consumes random numbers when the layers are built, so the seed must be set first. SGD itself is deterministic given the same batches and arithmetic. Covered in 14.1."
+  - q: "A vocabulary built with list(set(words)) gives different token ids in each new Python process. What is a robust fix?"
+    choices: ["Use sorted(set(words))", "Call torch.manual_seed(0)", "Call np.random.seed(0)", "Turn on deterministic algorithms"]
+    answer: 0
+    why: "String hashing is salted per process, so set order changes; no random seed touches it. Sorting removes the dependence. Covered in 14.1."
+  - q: "A dataset folder is tracked by a tree digest built from its files' content digests and names. Which change alters the folder's digest?"
+    choices: ["The folder is copied to another disk", "A file is renamed", "The files are listed in a different order", "Modification times change"]
+    answer: 1
+    why: "The digest covers each name and content digest, sorted so that listing order does not matter; copies and timestamps are not part of it. Covered in 14.2."
+  - q: "Why report the p99 latency of a service and not only the mean?"
+    choices: ["p99 is cheaper to compute", "The mean cannot be computed for latencies", "p99 is the average of the slowest requests", "The mean hides the slow tail"]
+    answer: 3
+    why: "A few very slow requests barely move the mean but are what some users always feel, and with fan-out the tail becomes the typical experience. Covered in 14.6."
+  - q: "100 requests per second arrive at a service and each spends 0.2 s inside it on average. About how many requests are inside at once?"
+    choices: ["20", "500", "0.002", "100"]
+    answer: 0
+    why: "Little's law: L = λW = 100 × 0.2 = 20, for any arrival pattern in a stable system. Covered in 14.6."
+  - q: "A drift alarm fires on the feature 'age', yet accuracy on newly labelled data is unchanged. What does this show?"
+    choices: ["The alarm has a bug", "Inputs moved, which is not model damage", "The labels are wrong", "The model must be retrained now"]
+    answer: 1
+    why: "Drift measures that the inputs changed, not that the model got worse; outcome metrics decide whether to act. Covered in 14.8."
+  - q: "What is the difference between a shadow release and a canary release of a new model?"
+    choices: ["Shadow serves real answers; canary discards them", "They are the same thing", "A canary receives no traffic", "Shadow answers are discarded; canary answers are served"]
+    answer: 3
+    why: "A shadow model sees a copy of live traffic without affecting users, while a canary serves real answers to a small share of users. Covered in 14.9."
+  - q: "(Deep track) In a ring all-reduce over P workers on an N-byte buffer, how many bytes does each worker send?"
+    choices: ["N / P", "P × N", "About 2N for large P", "N × log P"]
+    answer: 2
+    why: "Reduce-scatter and all-gather each take P − 1 steps of N/P bytes, 2(P − 1)/P × N in total, which tends to 2N. Covered in 14.5."
+  - q: "(Deep track) A tensor is quantized to 8 bits with scale s. For a value inside the range, the rounding error is at most"
+    choices: ["s", "s / 2", "s / 255", "2 s"]
+    answer: 1
+    why: "Rounding to the nearest grid point moves a value by at most half a step. Covered in 14.7."
+  - q: "A float32 number carries about how many decimal digits of precision?"
+    choices: ["3", "15", "7", "32"]
+    answer: 2
+    why: "24 significant bits give about 7.2 decimal digits, which is why float order and rounding matter in 14.1 and 14.4. Prerequisite: 1.7."
+  - q: "A script builds a new StandardScaler, fits it on the one row it is about to predict, and then calls the model. What do all predictions turn out to be?"
+    choices: ["Correct", "The model's intercept, whatever the input", "Random", "An error is raised"]
+    answer: 1
+    why: "One row has no spread, so every scaled input is 0 and the model returns its intercept. Save the fitted scaler with the model as one pipeline. 14.11."
+  - q: "(Deep track) Why is a secret that was copied into one image layer and deleted in the next still a leak?"
+    choices: ["Deleting needs administrator rights", "Layers only add, so the earlier layer still contains it", "Registries ignore deletes", "The delete runs only at start-up"]
+    answer: 1
+    why: "The layer that wrote the file is part of the image and can be unpacked; supply secrets at run time instead. 14.12."
+  - q: "(Deep track) An organisation sends every model, including one-off analyses, through its heaviest review. What is the most likely result?"
+    choices: ["Every model becomes safer in proportion", "Reviews get faster as the volume rises", "Teams stop building models for decisions", "People route around the process, so risky models go unseen too"]
+    answer: 3
+    why: "A heavy process on trivial work gets bypassed, and the bypass also hides the models that matter. Tier the process: score probability times impact, and give light work light measures. 14.13."

@@ -1,0 +1,78 @@
+# Self-check for chapter 12.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A classification head on a pretrained encoder with width d = 768 and K = 5 classes adds how many parameters?"
+    choices: ["768 * 5 = 3,840", "768 * 5 + 5 = 3,845", "768 * 768 + 5", "5 * 5 + 768"]
+    answer: 1
+    why: "One linear layer maps a d-vector to K logits: a K x d weight matrix plus K biases, K*d + K = 3,845. The value 3,840 forgets the bias vector."
+  - q: "You train only a linear head on a frozen encoder. After training, what must be true of the encoder weights?"
+    choices: ["They are bit-identical to the pretrained weights", "They moved slightly, because the head's gradient flows back", "They are reset to random values", "They shrink because of weight decay"]
+    answer: 0
+    why: "With requires_grad = False and an optimizer built from the head's parameters only, nothing changes the encoder. If you froze by zeroing gradients but left the weights in AdamW, weight decay would still shrink them."
+  - q: "A from-scratch encoder fits 16 labelled sentences perfectly but scores near chance on sentences that use synonyms of the training words. Why?"
+    choices: ["It overfitted the head, so the encoder never trained", "Dropout was too high for such a small set", "Embeddings of words absent from the labelled data are still random", "Cross-entropy cannot separate synonyms from each other"]
+    answer: 2
+    why: "A token's embedding only receives gradient when the token appears in training data, so nothing links the unseen synonyms to the topic. Pretraining is what places synonyms near each other before any labels exist."
+  - q: "Full fine-tuning at a learning rate 100 times too large drives the relative weight drift ||w - w0|| / ||w0|| far above 1. What is the typical symptom?"
+    choices: ["Training accuracy drops to zero immediately and stays there", "Training loss diverges to NaN within a few steps", "Nothing, because drift does not affect accuracy", "Training loss looks fine while new wording fails"]
+    answer: 3
+    why: "The encoder can still memorise a small training set, so training metrics hide the damage; the general knowledge from pretraining is what is lost, and held-out data with new wording shows it."
+  - q: "Which statement about [CLS] versus mean pooling for FROZEN features of an encoder pretrained only with masked-language modelling is best supported?"
+    choices: ["[CLS] is always better, because it was designed to summarise", "Mean pooling is usually the stronger frozen feature", "They are identical, because both are linear in the outputs", "Mean pooling cannot ignore padding, so it is the weaker one"]
+    answer: 1
+    why: "MLM only asks for predictions at masked positions, so nothing trained [CLS] to summarise the sentence. [CLS] becomes a good summary when fine-tuning gradients flow into it (or when next-sentence prediction or a contrastive objective trains it), so a frozen [CLS] is the weaker feature in our measurements."
+  - q: "What does gradual unfreezing (Howard and Ruder 2018) do?"
+    choices: ["Unfreezes all layers at once after the first epoch", "Trains only the head at first, then adds one block per epoch from the top", "Freezes the head and trains the whole encoder", "Unfreezes the lowest block first, because it holds the most general features"]
+    answer: 1
+    why: "The top layers are the most task specific and adapt first; the general lower layers are touched last, so they have less opportunity to be damaged."
+  - q: "Why does AdamW make the learning rate the main protection against forgetting?"
+    choices: ["Adam ignores the learning rate for pretrained weights", "Adam only ever updates the parameters of the head", "Adam raises the learning rate automatically when loss stalls", "Each weight moves about one learning rate per step"]
+    answer: 3
+    why: "Adam normalises the update by the running gradient scale, so each weight moves about lr per step even when gradients are small or noisy. After t steps the drift can approach t * lr, which must stay small relative to the weights."
+  - q: "A template probe swaps one word of a fixed sentence frame between groups and compares the classifier's score. What does a large difference for words of equal meaning show?"
+    choices: ["The classifier is more accurate on the first group", "The test set is too small", "The classifier's output depends on the surface form, which should not matter", "The temperature is too high"]
+    answer: 2
+    why: "With the frame held fixed and the meaning unchanged, any systematic shift comes from the swapped words themselves, i.e. the model treats equivalent inputs differently. Accuracy and sample size are separate questions, and temperature does not enter."
+  - q: "You expand the template 'the {adj} {noun} {verb}' with 3 adjectives, 6 nouns and 4 verbs. How many sentences does expand_templates return?"
+    choices: ["13", "72", "18", "432"]
+    answer: 1
+    why: "All combinations of the slot values: 3 * 6 * 4 = 72. A sum would count the values, not the sentences, and 432 is the count when a six-valued filler slot is added."
+  - q: "Which is NOT something to check on a model card before using a pretrained checkpoint through a pipeline?"
+    choices: ["The data it was fine-tuned on", "Its label scheme and language", "The colour of the logo", "Reported limitations and evaluation sets"]
+    answer: 2
+    why: "The training data, labels, language, licence, evaluation and stated limits decide whether the checkpoint suits your domain. A pipeline returns a confident score for any input, so the card is the place to learn where that score is meaningless."
+
+  - q: "Why does SetFit generate pairs from the labelled examples instead of training the classifier head directly?"
+    choices: ["Pairs turn a few labels into many contrastive training signals that reshape the embedding", "Pairs let it train without any labelled examples at all", "Pairs make the logistic regression head unnecessary", "Pairs remove the need to pretrain the encoder first"]
+    answer: 0
+    why: "With n labelled sentences there are about n squared pairs to learn from, so the encoder can be adjusted even from a dozen labels. A head is still fitted afterwards, labels are still required (only the zero-shot variant builds sentences from label names), and the pretrained encoder is the starting point."
+  - q: "A pretrained encoder has never seen the words of a new domain, and only a handful of labelled sentences exist. What helps most?"
+    choices: ["Raising the fine-tuning learning rate so the new words are learned faster", "Freezing the whole encoder and training only the head", "Continuing masked-language-model training on unlabelled domain text first", "Adding more layers to the classification head"]
+    answer: 2
+    why: "Unlabelled text teaches the encoder the new words and what they mean in context. A handful of labels cannot connect a new word to a known synonym, whatever the learning rate, a frozen encoder has random vectors for the new words, and a bigger head adds capacity but not knowledge of the words."
+  - q: "What does whole-word masking change compared with masking individual tokens?"
+    choices: ["It masks a larger share of tokens in every sentence", "It masks every piece of a chosen word together, so the model cannot copy a sibling piece", "It masks only the first piece of each word", "It replaces masked words with random words instead of the mask token"]
+    answer: 1
+    why: "If only one piece of a split word is hidden, the visible piece nearly gives the answer away. Masking all pieces keeps the expected masked share at about 15% and forces the model to use the context."
+cards:
+  - front: "Parameters of a classification head (width d, K classes)"
+    back: "K*d + K: one weight matrix and a bias vector."
+  - front: "Frozen features / linear probe"
+    back: "Encoder fixed, only the head trains. Cheap, stable, cannot damage the encoder."
+  - front: "Partial unfreezing"
+    back: "Train the head and the top few encoder blocks; keep the lower, more general blocks fixed."
+  - front: "Catastrophic forgetting in fine-tuning"
+    back: "A large learning rate rewrites the pretrained weights, so the model fits the labelled data but loses general knowledge."
+  - front: "Relative weight drift"
+    back: "||w - w0|| / ||w0||, the distance moved from the pretrained weights as a fraction of their norm."
+  - front: "Discriminative learning rates"
+    back: "Lower layers get smaller learning rates than upper layers (Howard and Ruder 2018)."
+  - front: "Gradual unfreezing"
+    back: "Train the head first, then unfreeze one more block per epoch from the top down."
+  - front: "Typical fine-tuning learning rate for a BERT-sized encoder"
+    back: "Of order 2e-5 to 5e-5, far smaller than a from-scratch rate."
+  - front: "Mean pooling"
+    back: "Average the vectors of the non-padding tokens; a stronger frozen feature than an untuned [CLS] vector."
+  - front: "SetFit recipe"
+    back: "Make positive and negative pairs from a few labelled examples, fine-tune a sentence encoder so cosine similarity matches the pair label, then fit logistic regression on the new embeddings."
+  - front: "Domain-adaptive pretraining"
+    back: "Continue masked-language-model training on unlabelled target-domain text before fine-tuning on the small labelled set (Gururangan et al. 2020)."

@@ -1,0 +1,9 @@
+# Exercises: 2.3 Matrices and linear maps
+
+Solutions are in [`solutions/matrices_solutions.py`](solutions/matrices_solutions.py) and are checked by the tests.
+
+1. **Easy: by hand.** Compute AB and BA for A = [[1, 0, 2], [−1, 3, 1]] (2×3) and B = [[3, 1], [2, 1], [1, 0]] (3×2). What are their shapes? For matrices P (4×3), Q (3×3) and **v** ∈ ℝ³, which of PQ, QP, P**v**, **v**ᵀP, **v**ᵀQ**v** are defined, and what shape is each?
+2. **Easy: build a map from its effect.** Find the matrix that first rotates the plane by 90° counterclockwise and then reflects it across the x-axis, in two ways: (a) by multiplying the two matrices in the right order, (b) by tracking where **e**₁ and **e**₂ end up. What single geometric operation is it? What is its determinant?
+3. **Medium: fast matrix powers.** Implement `matpow(A, k)` for a square matrix and integer k ≥ 0 using repeated squaring (A⁸ = ((A²)²)²), so it needs O(log k) matrix products. Apply it to F = [[1, 1], [1, 0]]: Fᵏ = [[Fib(k+1), Fib(k)], [Fib(k), Fib(k−1)]]. Write `fibonacci(k)` with it.
+4. **Medium: the trace.** The trace tr(A) is the sum of the diagonal entries of a square matrix. Prove tr(AB) = tr(BA) for A (m×n) and B (n×m) by writing both as double sums. Implement `trace` and check the identity on random non-square matrices, even though AB and BA have different shapes.
+5. **Hard: where to put the parentheses.** For A (1000×10), B (10×1000) and C (1000×10), count the multiplications needed for (AB)C and for A(BC). Write `chain_cost(dims, order)` where `dims = [d0, d1, d2, d3]` describes A (d0×d1), B (d1×d2), C (d2×d3) and `order` is `"left"` for (AB)C or `"right"` for A(BC), and `best_order(dims)` that picks the cheaper. Explain why backpropagation, which multiplies a row vector by a chain of matrices, works from the left.

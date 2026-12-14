@@ -1,0 +1,86 @@
+# Self-check for chapter 6.15. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "The first principal component of centered data X is..."
+    choices: ["The column of X with the largest variance", "The top eigenvector of the covariance matrix", "The direction that best separates the classes", "The row of X closest to the mean"]
+    answer: 1
+    why: "It is the unit vector w maximizing the variance of Xw. Maximizing w^T Sigma w with ||w|| = 1 gives Sigma w = lambda w, maximized by the largest eigenvalue. PCA ignores labels, so it need not separate classes, and it mixes columns rather than picking one."
+  - q: "The SVD of the centered n x d data is X = U S V^T. How do you get the explained variance of component j?"
+    choices: ["s_j", "s_j / n", "s_j^2 / (n - 1)", "U_jj"]
+    answer: 2
+    why: "Sigma = X^T X/(n-1) = V (S^2/(n-1)) V^T, so the eigenvalues of the covariance are s_j^2/(n-1)."
+  - q: "Two correct PCA implementations return components that are exact negatives of each other. What does this mean?"
+    choices: ["Nothing; they are the same components", "One of them has a bug", "One of them did not center the data", "Their explained variances must differ"]
+    answer: 0
+    why: "Eigenvectors are defined only up to sign, and the scores flip sign too. If v is an eigenvector, so is -v. scikit-learn fixes a convention (largest-magnitude entry positive), but other tools or versions may choose differently. Align signs before comparing."
+  - q: "You run PCA on raw features where one column is income in dollars and the others are ratios near 1. What will PC1 be?"
+    choices: ["A balanced mix of all features", "The ratio most correlated with income", "A direction set by the labels", "Almost exactly the income axis"]
+    answer: 3
+    why: "Its variance dwarfs the others. PCA maximizes variance, which depends on units. Standardize features (PCA on the correlation matrix) when units differ."
+  - q: "You keep k = 10 of 64 components and they explain 74% of the variance. What is the total squared reconstruction error over the training set?"
+    choices: ["(n - 1) times the 54 discarded eigenvalues, summed", "26% of the number of training rows", "Zero, because PCA is a lossless rotation", "(n - 1) times the 10 kept eigenvalues, summed"]
+    answer: 0
+    why: "By Eckart-Young the error of the rank-k reconstruction is the sum of the discarded squared singular values, s_j^2 = (n - 1) lambda_j for j > k."
+  - q: "Why should PCA be fit inside a cross-validation pipeline rather than on the full dataset first?"
+    choices: ["PCA is too slow on the full dataset", "It leaks validation-fold information into the components", "PCA needs the labels to find directions", "Pipelines change the explained variance"]
+    answer: 1
+    why: "Fitting on all rows makes the validation score optimistic. Any step that learns from data (scaler, PCA, imputer) is part of the model and must be fit on training folds only."
+  - q: "For a fixed orthonormal basis B of the kept subspace, which codes minimize the squared reconstruction error?"
+    choices: ["The first M coordinates of x", "z = BᵀB x", "z = Bᵀ(x − mean), the orthogonal projection coefficients", "z = x / ‖x‖"]
+    answer: 2
+    why: "Setting the gradient of ‖x − Bz‖² to zero and using BᵀB = I gives z = Bᵀx for centered x. The first coordinates of x are not related to the basis."
+  - q: "For the reconstruction loss with M components, J equals:"
+    choices: ["The sum of the discarded eigenvalues", "The largest discarded eigenvalue", "The sum of the kept eigenvalues", "M times the smallest eigenvalue"]
+    answer: 0
+    why: "J is the variance remaining in the directions that were dropped, which is the sum of their eigenvalues when the kept directions are the top ones. The kept eigenvalues give the explained variance instead."
+  - q: "Why do maximum variance and minimum reconstruction error yield the same subspace?"
+    choices: ["Both ignore the mean", "Total variance is fixed, so keeping more variance leaves less in the discarded directions", "They only agree for Gaussian data", "Both are minimized by the first M coordinate axes"]
+    answer: 1
+    why: "Variance kept plus variance discarded equals tr Σ, a constant, so maximizing one minimizes the other. No Gaussian assumption is needed."
+  - q: "You have n = 100 samples with d = 20,000 features. If XXᵀc = λc, then Xᵀc is:"
+    choices: ["An eigenvector of XXᵀ", "Zero", "An eigenvector of XᵀX with eigenvalue λ, with norm √λ for unit c", "An eigenvector of XᵀX with eigenvalue λ², with norm 1"]
+    answer: 2
+    why: "Multiplying XXᵀc = λc by Xᵀ gives (XᵀX)(Xᵀc) = λ(Xᵀc), and ‖Xᵀc‖² = cᵀXXᵀc = λ, so divide by √λ to normalize."
+  - q: "In iterative SVD imputation, which cells are overwritten with the rank-M approximation after each SVD?"
+    choices: ["Only the cells that were missing in the original matrix", "Every cell, so the approximation replaces the data", "Only the cells with the largest residuals", "Only the observed cells, so the fit is smoothed"]
+    answer: 0
+    why: "Observed values are data and must stay as given. Only the missing cells are free to take whatever value fits the low-rank structure, which is what makes the observed-cell error non-increasing."
+  - q: "Why is the rank M for matrix completion chosen by hiding extra observed cells instead of by the error on the observed cells?"
+    choices: ["The observed-cell error is not defined when cells are missing", "The error on observed cells keeps falling as the rank grows, so it cannot detect overfitting", "Hidden cells are cheaper to compute than observed ones", "A rank above two is never allowed for iterative SVD"]
+    answer: 1
+    why: "A higher rank can always fit the observed cells at least as well, so that error favours the largest rank. Scoring on cells the fit never saw measures how well missing values are predicted, which is the task."
+
+  - q: "Randomized SVD of a matrix whose singular values decay slowly gives an inaccurate top subspace. Which change helps most?"
+    choices: ["Use fewer random columns", "Add power iterations, which raise the singular values to a higher power and widen the gap between wanted and unwanted directions", "Skip the QR steps, because they only add rounding error", "Center the data a second time"]
+    answer: 1
+    why: "A power iteration multiplies by A and A transposed, squaring the singular values. A slow decay becomes a fast one, so the unwanted directions fall away. The QR steps are needed so rounding error does not erase the small directions."
+  - q: "You need PCA on a 50-million-row file that cannot be loaded at once. What is the right tool?"
+    choices: ["IncrementalPCA with partial_fit over chunks read from disk", "PCA with svd_solver='full', after buying more memory", "A random subset of 100 rows, since components never change with more data", "KMeans on the columns, then take cluster centers as components"]
+    answer: 0
+    why: "Incremental PCA updates the components one chunk at a time from the previous components and the new chunk, so memory depends on the chunk size, not the row count. The result approximates batch PCA closely when the structure is low rank."
+  - q: "The Johnson-Lindenstrauss bound for m = 10,000 points at tolerance 0.2 gives a target dimension d. Your data have 2,000,000 features. How does the bound change if the data had 20,000,000 features instead?"
+    choices: ["It grows tenfold, because d is proportional to the original dimension", "It does not change: d depends on the number of points and the tolerance, not on the original dimension", "It shrinks, because more features make distances more similar", "It becomes meaningless above 1,000,000 features"]
+    answer: 1
+    why: "The bound d >= 4 ln(m) / (eps^2/2 - eps^3/3) contains only m and eps. The original dimension affects the cost of multiplying by the projection matrix, not how many dimensions are needed."
+cards:
+  - front: "PCA as an optimization problem"
+    back: "Maximize w^T Sigma w subject to ||w|| = 1; the solution is the top eigenvector of the covariance Sigma, with variance equal to its eigenvalue."
+  - front: "PCA from the SVD"
+    back: "Center X, X = U S V^T. Directions: rows of V^T. Explained variances: s_j^2/(n-1). Scores: U S = X V."
+  - front: "Explained variance ratio"
+    back: "lambda_j / sum of all lambda: the fraction of total variance (trace of Sigma) captured by component j."
+  - front: "Eckart-Young theorem (for PCA)"
+    back: "The truncated SVD is the best rank-k approximation in squared error; the error equals the sum of the discarded s_j^2."
+  - front: "scikit-learn's PCA sign convention"
+    back: "Each component is flipped so its entry with the largest absolute value is positive. Components are otherwise defined only up to sign."
+  - front: "When to standardize before PCA"
+    back: "When features have different units or scales; otherwise the largest-variance column dominates the first components."
+  - front: "PCA as projection"
+    back: "For fixed ONB B the best codes are z = Bᵀ(x − mean); the residual x − x̃ is orthogonal to the subspace, and J = Σ_{j>M} bⱼᵀΣbⱼ."
+  - front: "Reconstruction loss at the PCA optimum"
+    back: "J = sum of the discarded eigenvalues, so min reconstruction error and max variance give the same subspace."
+  - front: "PCA with n ≪ d"
+    back: "Eigendecompose the n × n Gram matrix XXᵀ; Xᵀc / √λ is the matching unit eigenvector of XᵀX. Cost O(n²d + n³) instead of O(d³)."
+  - front: "Iterative SVD imputation"
+    back: "Fill missing cells with column means; repeat: rank-M SVD of the completed matrix, copy it into the missing cells only. Observed cells never change."
+  - front: "Choosing the rank for matrix completion"
+    back: "Hide some observed cells, complete, and score on them (hold-out). The error on the observed cells always favours a higher rank."

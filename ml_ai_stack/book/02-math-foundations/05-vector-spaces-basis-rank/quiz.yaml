@@ -1,0 +1,63 @@
+# Self-check for chapter 2.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Which of these subsets of ℝ² is a subspace?"
+    choices: ["The line y = x + 1", "The first quadrant x ≥ 0, y ≥ 0", "The line y = 3x", "The unit circle"]
+    answer: 2
+    why: "y = 3x contains 0 and is closed under addition and scaling. y = x + 1 misses the origin; the quadrant fails under scaling by −1; the circle fails everything."
+  - q: "A 5×8 matrix has rank 3. What is the dimension of its null space?"
+    choices: ["2", "3", "5", "8"]
+    answer: 2
+    why: "Rank–nullity counts columns: nullity = 8 − 3 = 5."
+  - q: "Vectors v₁, v₂, v₃ in ℝ³ satisfy v₃ = v₁ − 2v₂. Which is true?"
+    choices: ["They form a basis of ℝ³", "They are linearly dependent and span at most a plane", "They are orthogonal", "Nothing can be said"]
+    answer: 1
+    why: "v₁ − 2v₂ − v₃ = 0 is a nontrivial combination equal to 0, so they are dependent and their span has dimension at most 2."
+  - q: "After row reduction, the pivot columns of A are columns 1 and 3. Which vectors form a basis of the column space of A?"
+    choices: ["Columns 1 and 3 of the RREF R", "The nonzero rows of R", "Columns 2 and 4 of A", "Columns 1 and 3 of the original A"]
+    answer: 3
+    why: "Row operations change the column space, so take the columns from A. The nonzero rows of R are a basis of the row space, which is a different space."
+  - q: "Ax = b has a solution x_p and A has a 2-dimensional null space. How many solutions are there?"
+    choices: ["Infinitely many: x_p plus any null-space vector", "Exactly one", "Exactly two", "None"]
+    answer: 0
+    why: "A(x_p + n) = b + 0 = b for every n in N(A), and a 2-dimensional subspace has infinitely many vectors."
+  - q: "A regression design has an intercept column and all k one-hot columns for a categorical feature. Why is XᵀX singular?"
+    choices: ["Because the k indicators sum to the intercept column, so X has dependent columns and rank(XᵀX) = rank(X) < number of columns", "Because one-hot values are 0 or 1", "Because k is too large", "It is not singular"]
+    answer: 0
+    why: "The null-space vector (−1, 1, …, 1) on the intercept and indicator columns shows the dependence; drop one level or the intercept."
+  - q: "np.linalg.matrix_rank reports full rank for a matrix you built as a rank-2 product plus 1e-9 noise. What is going on?"
+    choices: ["numpy has a bug", "Rank is not defined for noisy matrices", "The product was not rank 2", "The noise makes the matrix exactly full rank; numerical rank depends on a tolerance you must choose for your data"]
+    answer: 3
+    why: "Tiny noise creates tiny but nonzero singular values. Raising the tolerance above the noise level recovers the 'effective' rank 2."
+  - q: "Which of these is a group?"
+    choices: ["The natural numbers under addition", "The integers under multiplication", "The nonzero real numbers under multiplication", "The singular 2×2 matrices under multiplication"]
+    answer: 2
+    why: "Every nonzero real has a reciprocal, and the product of nonzero reals is nonzero. The natural numbers lack negatives, the integers lack most reciprocals, and the singular matrices lack both the identity and inverses."
+  - q: "A is 3×5 with rank 3 and b is any vector in ℝ³. What is the dimension of the solution set {x : Ax = b}?"
+    choices: ["0", "3", "5", "2"]
+    answer: 3
+    why: "Rank 3 means the system is solvable for every b, and the solution set is x_p + N(A), an affine subspace of dimension equal to the nullity 5 − 3 = 2."
+  - q: "When is an affine subspace x₀ + U also a subspace?"
+    choices: ["Always, because U is a subspace", "Only when U = {0}", "Only when its dimension is below n", "Exactly when it contains 0"]
+    answer: 3
+    why: "A subspace must contain 0. If 0 is in x₀ + U, then x₀ ∈ U and the set equals U. The shifted copy of U does not contain 0 otherwise."
+cards:
+  - front: "Subspace test (three checks)"
+    back: "Contains 0; closed under addition; closed under scalar multiplication."
+  - front: "Linear independence"
+    back: "c₁v₁ + … + cₖvₖ = 0 only when every cᵢ = 0."
+  - front: "Basis and dimension"
+    back: "A basis is an independent spanning list; every basis has the same length, the dimension."
+  - front: "Rank–nullity theorem"
+    back: "rank(A) + dim N(A) = number of columns of A."
+  - front: "All solutions of Ax = b"
+    back: "x_p + n for one particular solution x_p and any n in the null space N(A)."
+  - front: "rank(XᵀX)"
+    back: "Equals rank(X), because XᵀXv = 0 implies ‖Xv‖² = 0."
+  - front: "Row rank vs. column rank"
+    back: "Always equal: rank(Aᵀ) = rank(A) ≤ min(m, n)."
+  - front: "Group axioms"
+    back: "Closure, associativity, a neutral element, and an inverse for every element; Abelian if the operation also commutes."
+  - front: "Affine subspace"
+    back: "L = x₀ + U: a subspace U (direction space) shifted by a support point x₀. The solutions of Ax = b form x_p + N(A)."
+  - front: "Minus-1 trick"
+    back: "Pad the RREF to n×n by inserting a row with −1 on the diagonal for each free column; the columns holding a −1 are a null-space basis."

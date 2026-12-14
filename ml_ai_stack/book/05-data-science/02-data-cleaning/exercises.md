@@ -1,0 +1,9 @@
+# Exercises: 5.2 Data cleaning
+
+Solutions are in [`solutions/data_cleaning_solutions.py`](solutions/data_cleaning_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: name the mechanism.** For each case say MCAR, MAR or MNAR, and why. (a) A sensor drops 1% of readings at random because of radio interference. (b) Older patients skip an online questionnaire more often, and age is recorded for everyone. (c) People with low credit scores are less likely to report their credit score. (d) A survey's last page was added halfway through data collection, so early respondents have no answers there.
+2. **Easy: decimal commas.** Write `parse_european_number(s)` that turns `"1.234,56"` into `1234.56`, `"12,5"` into `12.5`, `"-3"` into `-3.0`, and a missing token (see `is_missing_token`) into `None`.
+3. **Medium: a missingness report.** Write `missingness_report(df)` that returns a DataFrame indexed by column with three columns: `nan` (count of real missing values), `tokens` (count of strings that mean missing, such as `"unknown"` or `"N/A"`, that are not yet `NaN`), and `fraction` (`(nan + tokens) / len(df)`). Run it on the raw customer table.
+4. **Medium: cap outliers without leaking.** Write `winsorize(x, is_train, lower=0.01, upper=0.99)` that clips all values of `x` to the `lower` and `upper` quantiles computed on the training rows only, ignoring `NaN`.
+5. **Hard: impute under MAR.** Write `group_median_impute(values, groups, is_train)` that fills each missing value with the training median of its group, falling back to the overall training median for groups with no training values. Then simulate data where income depends on plan and missingness depends only on plan (MAR), and show that group imputation gives a mean close to the true mean while a single overall median does not.

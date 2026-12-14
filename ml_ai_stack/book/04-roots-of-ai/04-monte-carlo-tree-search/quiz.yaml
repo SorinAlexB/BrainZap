@@ -1,0 +1,39 @@
+# Self-check for chapter 4.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What are the four steps of one MCTS iteration, in order?"
+    choices: ["Selection, expansion, simulation, backpropagation", "Expansion, selection, backpropagation, simulation", "Simulation, selection, expansion, backpropagation", "Selection, simulation, pruning, backpropagation"]
+    answer: 0
+    why: "Walk down the tree with the selection rule, add one new node, play out to the end from it, then update every node on the path."
+  - q: "In UCB1, why does an arm that has been pulled only twice often get chosen over one with a higher average?"
+    choices: ["Its average is more accurate than the others'", "Its bonus c*sqrt(ln n / n_j) is large when n_j is small", "UCB1 breaks ties between arms at random each time", "Rarely pulled arms always pay more in the long run"]
+    answer: 1
+    why: "UCB1 is optimistic under uncertainty. The bonus shrinks as an arm is tried more, so its score converges to its true average."
+  - q: "In two-player MCTS, from whose point of view must each node's reward be stored?"
+    choices: ["Always the first player's", "The player to move at the root", "The player who moved into that node", "The player who moves next from that node"]
+    answer: 2
+    why: "The parent's player chooses among children, so a child's average must say how good that move was for the player who made it. Storing one fixed player's reward makes the other side pick moves that help its opponent."
+  - q: "After the search, which root move does MCTS usually play?"
+    choices: ["The one with the highest average reward", "The first one expanded", "A random one weighted by reward", "The most-visited one"]
+    answer: 3
+    why: "Visit counts are robust; a high average can rest on a few lucky rollouts. UCT already sends most visits to the best-looking move."
+  - q: "What did AlphaGo Zero and AlphaZero change compared with classic UCT?"
+    choices: ["They searched with alpha-beta instead of a tree", "They removed the search tree and used only the network", "They replaced rollouts with a value net and added a policy prior", "They used hand-written evaluation functions"]
+    answer: 2
+    why: "Leaves are scored by the value network; selection uses Q + c_puct * P * sqrt(N) / (1 + n) with P from the policy network. One network with a policy head and a value head is trained from self-play."
+  - q: "MCTS with random rollouts picks the winning move in Nim (3, 4, 5) in only about 2 of 20 runs even at 20,000 iterations, yet avoids the tic-tac-toe trap with a few hundred. Why?"
+    choices: ["Random playouts in Nim are near coin flips, so averages say little about the move", "Nim has far more legal moves than tic-tac-toe, so the tree is much wider", "UCT is only defined for games that can end in a draw", "Nim is not zero-sum, so values cannot be backed up through the tree"]
+    answer: 0
+    why: "MCTS learns only through rollout results. If they barely depend on the move, the averages stay near 0.5 and the winning move is found slowly, if at all, without better rollouts or a value function."
+cards:
+  - front: "UCB1 score"
+    back: "mean_j + c * sqrt(ln n / n_j), with c = sqrt(2) for rewards in [0, 1]; untried arms first."
+  - front: "UCT"
+    back: "Upper Confidence bounds applied to Trees: MCTS with UCB1 as the selection rule (Kocsis and Szepesvari 2006)."
+  - front: "Who coined 'Monte Carlo tree search'?"
+    back: "Remi Coulom, 2006, for the Go program Crazy Stone."
+  - front: "PUCT selection (AlphaZero)"
+    back: "Q(s,a) + c_puct * P(s,a) * sqrt(N(s)) / (1 + n(s,a)), with P the policy network's prior."
+  - front: "Regret of UCB1"
+    back: "Grows logarithmically with the number of pulls: each suboptimal arm is pulled O(ln n) times (Auer, Cesa-Bianchi, Fischer 2002)."
+  - front: "AlphaGo vs. Lee Sedol"
+    back: "March 2016, AlphaGo won 4 games to 1, using MCTS with policy and value networks."
