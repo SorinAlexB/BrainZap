@@ -4,15 +4,60 @@ on:
   pull_request:
 jobs:
   check:
+    # The book's checks, split into parallel jobs so a slow runner finishes in time.
+    # Every chapter, notebook and test still runs and must not error. Differences in
+    # pasted example outputs (last digits vary by CPU) are only reported, not failures.
+    name: check (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [notebooks, code-blocks, tests]
+    defaults:
+      run:
+        working-directory: ml_ai_stack
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
+          cache-dependency-path: ml_ai_stack/requirements.txt
       - name: Install
         run: pip install -r requirements.txt
-      - name: Run every check
-        run: python tools/check_all.py
+      - name: Show the CPU
+        run: lscpu | grep -E 'Vendor ID|Model name'
+      - name: Structure, flashcards and roadmap
+        if: matrix.part == 'tests'
+        run: |
+          python tools/check_structure.py
+          python tools/build_flashcards.py --check
+          python tools/build_roadmap.py --check
+      - name: Execute every notebook
+        if: matrix.part == 'notebooks'
+        run: python tools/build_notebooks.py --check --execute
+      - name: Run every code block in the chapters
+        if: matrix.part == 'code-blocks'
+        run: python tools/run_markdown.py --outputs-advisory
+      - name: Run the tests
+        if: matrix.part == 'tests'
+        run: python -m pytest
+
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

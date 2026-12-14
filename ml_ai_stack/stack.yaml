@@ -1,0 +1,8 @@
+# How this stack appears in the reader (server/). Optional: without it the reader
+# derives a title from the folder name and a blurb from README.md.
+title: "ML/AI Stack"
+subtitle: "From high-school math to LLMs and agents"
+blurb: >-
+  A free, follow-along course that takes you from high-school math to building and
+  understanding today's machine learning systems, LLMs and AI agents. Every chapter
+  is tested, sourced and reviewed.

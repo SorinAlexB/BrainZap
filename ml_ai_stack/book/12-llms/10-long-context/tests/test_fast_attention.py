@@ -24,8 +24,13 @@ def test_tiled_equals_sdpa(causal, block):
 def test_tiled_float32_and_large_scores():
     torch.manual_seed(1)
     q, k, v = (torch.randn(1, 40, 16) * 8 for _ in range(3))            # big scores would overflow a naive exp
-    ref = torch.nn.functional.scaled_dot_product_attention(q, k, v)
-    assert torch.allclose(tiled_attention(q, k, v, 8), ref, atol=1e-5)
+    out = tiled_attention(q, k, v, 8)
+    # Reference in float64, so the test does not depend on which float32 SDPA kernel the machine has.
+    # Scores this large make softmax sensitive to float32 rounding: over 200 seeds both our kernel and
+    # PyTorch's own float32 SDPA land up to ~2.3e-4 from float64, so 1e-3 is the float32 tolerance.
+    ref = torch.nn.functional.scaled_dot_product_attention(q.double(), k.double(), v.double())
+    assert out.dtype == torch.float32 and torch.isfinite(out).all()
+    assert torch.allclose(out.double(), ref, atol=1e-3)
 
 
 def test_tiled_never_forms_full_matrix():

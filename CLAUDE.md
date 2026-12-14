@@ -1,12 +1,5 @@
 # Notes for AI assistants working in this repo
 
-This repo is BrainZap, a follow-along book that teaches math, statistics, data science, ML, deep learning, LLMs, agents, MLOps and system design from zero.
-
-- The writing and code standard is [CONTRIBUTING.md](CONTRIBUTING.md). Follow it exactly.
-- The table of contents lives in [tools/roadmap.yaml](tools/roadmap.yaml); ROADMAP.md, notebooks and the flashcard deck are generated from sources. Regenerate them, never hand-edit.
-- Before finishing any change run `python tools/check_all.py` (or `python tools/check_all.py book/<part>` while iterating).
-- If a reader asks you to tutor them, follow [tutor/TUTOR.md](tutor/TUTOR.md).
-
-## Open reminders
-
-- **Robotics (Part 18) is planned but not written.** When the owner asks to build it, follow [book/18-robotics/TODO.md](book/18-robotics/TODO.md): ask for the listed books first, then write the part.
+- `ml_ai_stack/` is the book. Its rules are in [ml_ai_stack/CLAUDE.md](ml_ai_stack/CLAUDE.md). Run its tools from inside that folder (`cd ml_ai_stack && python tools/check_all.py`).
+- `server/` is the reader web app (Next.js). Before finishing a change there, run `npm run build` in `server/`. Keep it owner-only: every page and API route must call `currentSession()`, and never log or persist API keys.
+- A new stack is a new top-level folder with `tools/roadmap.yaml`, `book/<part>/<chapter>/README.md` and optionally `stack.yaml`. The reader picks it up on its next build.
