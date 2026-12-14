@@ -1,0 +1,37 @@
+# Self-check for chapter 2.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You removed the field `discount = 5` from a protobuf message. A colleague now adds `string coupon = 5;`. What is the risk?"
+    choices: ["None; numbers are free once removed", "Old clients and stored data decode the new field as `discount`, silently corrupting data", "The proto file will not compile", "gRPC will refuse to start"]
+    answer: 1
+    why: "Field numbers identify fields on the wire. Mark removed numbers `reserved` so they can never be reused."
+  - q: "Your gRPC service has 10 replicas behind a TCP (layer-4) load balancer, but two replicas get almost all the traffic. Why?"
+    choices: ["gRPC is single-threaded", "Clients keep long-lived HTTP/2 connections, and a layer-4 balancer balances connections, not requests", "Protobuf is too large", "Deadlines are missing"]
+    answer: 1
+    why: "Each client's many requests share one connection pinned to one backend. Use layer-7, mesh, or client-side load balancing."
+  - q: "A GraphQL query for 100 orders and their customers runs 101 database queries. What is this called and what fixes it?"
+    choices: ["Cache stampede; add a TTL", "The N+1 problem; batch the customer lookups (DataLoader pattern)", "Deadlock; add a lock", "Over-fetching; use REST"]
+    answer: 1
+    why: "Each order's resolver fetches its customer separately. Batching collects the IDs and does one query."
+  - q: "Webhook receivers report occasionally processing the same event twice. What is the right design response?"
+    choices: ["Guarantee exactly-once delivery over HTTP", "Accept at-least-once delivery and include a unique event ID so receivers deduplicate", "Stop retrying failed deliveries", "Send webhooks synchronously in the API request"]
+    answer: 1
+    why: "Retries after timeouts make duplicates unavoidable. Event IDs let receivers make processing idempotent."
+  - q: "How should a webhook receiver know a request really came from you?"
+    choices: ["Check the source IP only", "Verify an HMAC signature of the body and timestamp with a shared secret", "Trust the User-Agent header", "Require HTTP/3"]
+    answer: 1
+    why: "A signature proves the sender knows the secret and the body was not altered; the timestamp limits replays."
+  - q: "Which is the best default for calls between your own backend services with high request rates?"
+    choices: ["GraphQL", "gRPC with Protocol Buffers", "Webhooks", "SOAP"]
+    answer: 1
+    why: "gRPC gives a typed contract, generated clients, compact encoding, streaming and deadline propagation, which suit internal traffic."
+cards:
+  - front: "Protobuf evolution rule"
+    back: "Never change or reuse a field number; add new fields with new numbers; mark removed ones reserved."
+  - front: "gRPC deadline"
+    back: "The time a client will wait; it propagates to downstream calls so work stops when nobody is waiting."
+  - front: "N+1 problem"
+    back: "One query for a list plus one query per item; fixed by batching lookups."
+  - front: "Webhook delivery semantics"
+    back: "At-least-once and unordered: sign, retry with backoff, include a unique event ID and a timestamp."
+  - front: "Why gRPC needs layer-7 load balancing"
+    back: "Long-lived HTTP/2 connections carry many requests; balancing connections pins load to few backends."

@@ -1,0 +1,39 @@
+# Self-check for chapter 5.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What distinguishes continuous deployment from continuous delivery?"
+    choices: ["Delivery uses containers; deployment does not", "In continuous deployment, every change that passes the pipeline goes to production automatically; in delivery, a human chooses when", "They are synonyms", "Deployment skips tests"]
+    answer: 1
+    why: "Both keep every change releasable; only deployment removes the manual production step."
+  - q: "A new version raises the error rate from 0.1% to 3% for the 5% of traffic it receives. What should an automated canary do?"
+    choices: ["Continue to 100% to gather more data", "Abort and route all traffic back to the stable version", "Restart the database", "Disable monitoring"]
+    answer: 1
+    why: "The canary exists to catch exactly this with limited blast radius. Abort automatically."
+  - q: "Rollback to the previous version fails because the new release dropped a column the old code reads. What practice prevents this?"
+    choices: ["Never roll back", "Expand-and-contract migrations: destructive schema changes only in a later release, after rollback is no longer needed", "Blue-green deployment alone", "Longer canary stages"]
+    answer: 1
+    why: "Keeping the schema compatible with the previous release makes code rollbacks always possible."
+  - q: "What does a feature flag let you do that a deployment strategy does not?"
+    choices: ["Build images faster", "Turn behaviour on or off for chosen users in seconds without deploying", "Replace monitoring", "Avoid code review"]
+    answer: 1
+    why: "Flags separate release from deploy, enabling gradual exposure and kill switches."
+  - q: "Which is one of the DORA software delivery metrics?"
+    choices: ["Lines of code per developer", "Change fail rate", "Number of microservices", "Test coverage percentage"]
+    answer: 1
+    why: "DORA's five are change lead time, deployment frequency, failed deployment recovery time, change fail rate and deployment rework rate."
+  - q: "Blue-green deployment needs what during the switch?"
+    choices: ["Zero extra capacity", "Capacity for two full environments, and a database compatible with both versions", "No load balancer", "A service mesh"]
+    answer: 1
+    why: "Both environments exist simultaneously and share data stores, so the schema must serve both."
+cards:
+  - front: "Canary deployment"
+    back: "Send a small share of traffic to the new version, compare its health with the baseline, then continue or abort."
+  - front: "Blue-green deployment"
+    back: "Run old (blue) and new (green) environments side by side and switch traffic at once; switch back to roll back."
+  - front: "Deploy vs release"
+    back: "Deploy: code is running in production. Release: users get the behaviour. Feature flags separate them."
+  - front: "DORA five metrics (2025)"
+    back: "Change lead time, deployment frequency, failed deployment recovery time, change fail rate, deployment rework rate."
+  - front: "Kill switch"
+    back: "A long-lived operational flag that disables a non-essential feature quickly, e.g. under load."
+  - front: "Rollback precondition for schemas"
+    back: "The database schema must remain compatible with the previous release (expand and contract)."

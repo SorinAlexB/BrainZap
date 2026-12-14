@@ -1,0 +1,33 @@
+# Self-check for chapter 8.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A PRR finds that database backups exist but no restore has ever been tested. How should this gap be scored?"
+    choices: ["Low priority; backups exist", "Launch blocker: potential data loss is irreversible and the backups are unproven", "Accepted risk with no owner", "Not a reliability issue"]
+    answer: 1
+    why: "Untested backups may not work, and data loss cannot be undone, so this is usually a blocker."
+  - q: "The team answers 'yes, we have alerts' for every alerting item. What should the reviewer ask for?"
+    choices: ["Nothing more", "Evidence: links to the alert rules, their runbooks, and when they last fired or were tested", "A screenshot of the CPU graph", "A promise to add more"]
+    answer: 1
+    why: "Evidence turns a checklist into a real review; untested alerts often do not work."
+  - q: "When should a service be reviewed again?"
+    choices: ["Never; once is enough", "At least yearly and after major changes such as new dependencies, regions or traffic levels", "Only after an outage", "Every day"]
+    answer: 1
+    why: "Services and their environments drift; periodic and change-triggered reviews keep the assessment true."
+  - q: "A gap is unlikely to occur and has low impact. What is the right outcome?"
+    choices: ["Block the launch", "Accept and record the risk, with an owner and a review date", "Ignore it without recording", "Rewrite the service"]
+    answer: 1
+    why: "Not every gap must be fixed; written acceptance keeps the decision visible."
+  - q: "Who should take part in the review?"
+    choices: ["Only an external auditor", "The owning team together with reviewers experienced in operations", "Only management", "Nobody; use a script"]
+    answer: 1
+    why: "The owning team has the knowledge and must own the fixes; reviewers bring an outside view."
+cards:
+  - front: "Production readiness review (PRR)"
+    back: "A structured, evidence-based walk-through of a service's production dimensions, producing scored gaps and a plan."
+  - front: "PRR outputs"
+    back: "Launch blockers, near-term fixes, and accepted risks, each with an owner (and date or review date)."
+  - front: "Gap scoring"
+    back: "Likelihood times impact; irreversible risks such as data loss and security breaches are usually blockers."
+  - front: "Evidence in a PRR"
+    back: "Links to the dashboard, alert, runbook, test or drill that proves an item is really in place."
+  - front: "When to re-review"
+    back: "At least yearly and after major changes."

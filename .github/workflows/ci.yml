@@ -44,6 +44,21 @@ jobs:
         if: matrix.part == 'tests'
         run: python -m pytest
 
+  backend-devops-book:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend_devops_stack
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml
+      - name: Structure, quizzes, exercises and links
+        run: python tools/check_book.py
+
   reader:
     runs-on: ubuntu-latest
     timeout-minutes: 20

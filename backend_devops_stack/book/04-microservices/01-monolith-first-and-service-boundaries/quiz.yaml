@@ -1,0 +1,39 @@
+# Self-check for chapter 4.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A five-person startup plans 12 microservices for its first product. What is the best advice?"
+    choices: ["Good plan; microservices scale better", "Build a modular monolith with enforced module boundaries and split later when a clear signal appears", "Use one service per database table", "Use serverless functions for every endpoint"]
+    answer: 1
+    why: "Boundaries are hard to get right before the domain is understood, and microservices mainly solve multi-team problems this team does not have."
+  - q: "Two services read and write the same 'orders' table. What is the main problem?"
+    choices: ["It is slower", "They cannot change the schema or deploy independently: they are coupled through the database", "It violates HTTP semantics", "It needs a service mesh"]
+    answer: 1
+    why: "Shared tables are hidden coupling. Each service should own its data and expose it via API or events."
+  - q: "Placing an order requires synchronous calls from the order service to customer, product, price, stock and tax services, each pure CRUD. What anti-pattern is this?"
+    choices: ["Event sourcing", "Entity services forming a distributed monolith", "CQRS", "Strangler fig"]
+    answer: 1
+    why: "Services split by noun push all business logic into long synchronous call chains, multiplying latency and failure."
+  - q: "How should a large legacy monolith be moved to services?"
+    choices: ["Rewrite everything and switch over in one weekend", "Strangler fig: route one capability at a time to a new service behind a routing layer", "Copy the database into each service", "Freeze features for two years"]
+    answer: 1
+    why: "Incremental migration delivers value early and limits risk; big-bang rewrites rarely finish."
+  - q: "What does Conway's law say?"
+    choices: ["Network latency doubles every year", "Systems tend to mirror the communication structure of the organisation that builds them", "Every service needs its own database", "Code should be written once"]
+    answer: 1
+    why: "That is why team structure and service boundaries must be designed together."
+  - q: "What is a bounded context?"
+    choices: ["A Kubernetes namespace", "A part of the domain within which one model and one vocabulary are consistent", "A network security zone", "A database transaction"]
+    answer: 1
+    why: "'Product' can mean different things in catalogue, inventory and billing; each context owns its own model."
+cards:
+  - front: "Modular monolith"
+    back: "One deployable split internally into modules with explicit interfaces and tool-enforced boundaries."
+  - front: "Bounded context"
+    back: "A domain area with its own consistent model and language; a natural service boundary."
+  - front: "Distributed monolith"
+    back: "Services that must change or deploy together, share data or call each other synchronously in long chains."
+  - front: "Strangler fig pattern"
+    back: "Incrementally replace a legacy system by routing one capability at a time to new code until the old one can be removed."
+  - front: "Conway's law"
+    back: "Systems mirror the communication structures of the organisations that design them (Conway, 1968)."
+  - front: "Signals to split a service"
+    back: "Teams blocking each other, different scaling or security needs, and an already clean, stable module boundary."

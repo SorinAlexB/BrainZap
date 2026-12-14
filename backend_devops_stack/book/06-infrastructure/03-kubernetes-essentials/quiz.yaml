@@ -1,0 +1,39 @@
+# Self-check for chapter 6.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A new pod stays in Pending. What is the most common cause?"
+    choices: ["The image is broken", "No node has enough unreserved CPU or memory for its requests (or a scheduling constraint cannot be met)", "The liveness probe fails", "The Service has no selector"]
+    answer: 1
+    why: "Pending means it was never scheduled. 'kubectl describe pod' shows the scheduler's reason."
+  - q: "A Service exists but requests to it fail with no endpoints. Pods are Running and Ready. What should you check?"
+    choices: ["The node's kernel version", "That the Service's selector matches the pods' labels", "The image digest", "The memory limit"]
+    answer: 1
+    why: "Services route to pods selected by labels; a typo means zero endpoints."
+  - q: "A service has p99 latency spikes but average CPU of 20% of its limit. The CPU limit is tight. What is a likely cause?"
+    choices: ["Memory leaks", "CPU throttling: bursts exceed the limit within the enforcement period and the container is paused", "DNS caching", "Readiness probes"]
+    answer: 1
+    why: "CPU limits are enforced per short period; bursty work gets throttled even at low average usage."
+  - q: "What happens when a container exceeds its memory limit?"
+    choices: ["It is throttled", "It is OOM-killed and restarted", "Kubernetes adds memory automatically", "Nothing"]
+    answer: 1
+    why: "Memory cannot be throttled like CPU; the kernel kills the process (OOMKilled, exit 137)."
+  - q: "During rolling updates some requests fail even though the app handles SIGTERM by draining immediately. Why?"
+    choices: ["Kubernetes sends SIGKILL first", "Endpoint removal and SIGTERM happen concurrently, so traffic can still arrive briefly after the app stops accepting; delay before draining", "Probes are too frequent", "The image is too large"]
+    answer: 1
+    why: "Keep serving a few seconds after SIGTERM (sleep or preStop hook) so load balancers and kube-proxy catch up."
+  - q: "A pod is in CrashLoopBackOff. Which command most directly shows why the last run failed?"
+    choices: ["kubectl get nodes", "kubectl logs <pod> --previous", "kubectl apply", "kubectl get svc"]
+    answer: 1
+    why: "The previous container's logs usually show the startup error; describe shows events and exit reasons."
+cards:
+  - front: "Reconciliation loop"
+    back: "Controllers continuously compare desired state with actual state and act to make them match."
+  - front: "Deployment"
+    back: "Keeps N replicas of a pod template running via ReplicaSets and performs rolling updates."
+  - front: "Service"
+    back: "A stable DNS name and virtual IP that load-balances to pods matching a label selector."
+  - front: "Requests vs limits"
+    back: "Requests: reserved capacity for scheduling. Limits: hard caps (memory kills, CPU throttles)."
+  - front: "CrashLoopBackOff"
+    back: "The container keeps exiting on start and Kubernetes backs off restarts; check logs --previous."
+  - front: "Pending pod"
+    back: "Not scheduled yet: insufficient resources or unsatisfiable constraints; see kubectl describe."

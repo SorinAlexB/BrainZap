@@ -1,0 +1,33 @@
+# Self-check for chapter 7.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Errors spiked right after a deploy 10 minutes ago. The cause is not yet understood. What should you do first?"
+    choices: ["Debug until you find the root cause", "Roll back the deploy to stop user impact, then investigate", "Wait to see if it recovers", "Write the postmortem"]
+    answer: 1
+    why: "Mitigate first. Rollback is fast and usually safe when the incident follows a change."
+  - q: "What is the incident commander's main job?"
+    choices: ["Fix the bug personally", "Coordinate: keep the picture, assign work, make decisions, ensure communication", "Write code reviews", "Talk to the press"]
+    answer: 1
+    why: "An IC who is debugging loses the overview; coordination is a full-time role in a serious incident."
+  - q: "What does 'blameless' mean in a postmortem?"
+    choices: ["Nobody is responsible for follow-ups", "Analysing how the system and context allowed the failure, assuming people acted reasonably, instead of punishing individuals", "Not writing down names of systems", "Skipping the timeline"]
+    answer: 1
+    why: "Blame suppresses information; blameless analysis surfaces it so the system can be improved."
+  - q: "Which postmortem action item is strongest?"
+    choices: ["Engineers should be more careful with config changes", "Add validation and a canary stage for config changes so a bad value cannot reach all regions at once", "Send a reminder email", "Hold more meetings"]
+    answer: 1
+    why: "Prefer mechanisms that prevent a class of failure over relying on human vigilance."
+  - q: "During a long incident there is no news for 30 minutes. What should the communications lead do?"
+    choices: ["Stay silent until there is news", "Post an update at the agreed cadence saying what is known, what is being done and when the next update comes", "Close the status page", "Post technical stack traces"]
+    answer: 1
+    why: "Regular updates, even without news, maintain trust and reduce inbound questions."
+cards:
+  - front: "Incident commander"
+    back: "Coordinates the response, delegates and decides; does not debug."
+  - front: "Mitigate first"
+    back: "Stop user impact (rollback, flag, traffic shift) before diagnosing the root cause."
+  - front: "Blameless postmortem"
+    back: "Analysis of an incident focused on system and context, assuming good intent, with tracked action items."
+  - front: "Contributing factors"
+    back: "The several technical and organisational conditions that together enabled an incident; preferred over a single root cause."
+  - front: "Game day"
+    back: "A planned exercise that simulates a failure to practise detection, response and recovery."

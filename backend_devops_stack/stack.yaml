@@ -1,0 +1,7 @@
+# How this stack appears in the reader (server/).
+title: "Backend & DevOps Fast Track"
+subtitle: "From one HTTP handler to a service you can run in production"
+blurb: >-
+  A fast-track guide to backend development, microservices, DevOps and SRE: the ideas
+  you need to build, ship and operate production services, each chapter short and
+  pointing to the best books, talks, courses and official docs to go deeper.

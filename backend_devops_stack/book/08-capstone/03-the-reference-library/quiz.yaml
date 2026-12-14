@@ -1,0 +1,33 @@
+# Self-check for chapter 8.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You keep getting paged for latency problems and want to understand performance analysis of Linux systems in depth. Which is the best next resource?"
+    choices: ["Team Topologies", "Brendan Gregg, Systems Performance, 2nd ed.", "The Phoenix Project", "OAuth 2 in Action"]
+    answer: 1
+    why: "Gregg's book is the reference for performance methodology and tools on Linux."
+  - q: "You want the theory of replication, consistency and consensus for free, in lecture form. What fits best?"
+    choices: ["A 10-minute YouTube short", "Martin Kleppmann's Cambridge distributed systems lectures, or MIT 6.5840", "A vendor webinar", "A Kubernetes certification course"]
+    answer: 1
+    why: "Both are free, rigorous, and taught by leading researchers; MIT adds hands-on labs."
+  - q: "A tutorial from 2019 shows a Kubernetes manifest that fails on your cluster. What is the most likely issue and response?"
+    choices: ["Kubernetes is broken", "The API has changed since; check the current official docs for your version", "Use an older laptop", "Rewrite it in Docker Compose"]
+    answer: 1
+    why: "Fast-moving tools deprecate APIs; official docs for your version win over old tutorials."
+  - q: "Which question best tests whether a new course is worth your time?"
+    choices: ["Does it have many views?", "Does the author have real experience, is it current, and does it cover trade-offs and failure modes?", "Is it the longest?", "Does it promise mastery in a weekend?"]
+    answer: 1
+    why: "Experience, recency and honest treatment of trade-offs predict quality far better than popularity."
+  - q: "Which free resource gives hands-on labs for web vulnerabilities such as SQL injection and SSRF?"
+    choices: ["PortSwigger Web Security Academy", "The Phoenix Project", "Team Topologies", "Kubernetes: Up and Running"]
+    answer: 0
+    why: "The Web Security Academy has free, interactive labs for every major vulnerability class."
+cards:
+  - front: "Five core books for backend and DevOps"
+    back: "DDIA (2nd ed.), the SRE book and workbook, Release It! (2nd ed.), Building Microservices (2nd ed.), Accelerate or Continuous Delivery."
+  - front: "Free distributed systems courses"
+    back: "Martin Kleppmann's Cambridge lecture series and MIT 6.5840 (formerly 6.824)."
+  - front: "Free security practice"
+    back: "PortSwigger Web Security Academy labs, plus OWASP Top 10 and Cheat Sheets."
+  - front: "Judging a resource"
+    back: "Author experience, recency, trade-offs and failure modes, agreement with official docs, better primary source available?"
+  - front: "Free classic on web performance and protocols"
+    back: "Ilya Grigorik, High Performance Browser Networking (hpbn.co)."

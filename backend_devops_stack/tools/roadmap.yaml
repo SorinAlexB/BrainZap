@@ -1,0 +1,70 @@
+# The book's table of contents: the single source of truth for part and chapter
+# numbers, folder names and tracks. tools/check_book.py checks the book against it.
+# track: C = Core (the fast track), D = Deep (read when you need it)
+parts:
+  - id: "00-start-here"
+    title: "Start here"
+    chapters:
+      - [01-how-to-use-this-book, "How to use this book", C]
+      - [02-what-production-ready-means, "What production-ready means", C]
+  - id: "01-foundations"
+    title: "Foundations"
+    chapters:
+      - [01-how-the-web-works, "How the web works: DNS, TCP, TLS, HTTP", C]
+      - [02-linux-for-backend-engineers, "Linux for backend engineers", C]
+      - [03-concurrency-and-async-io, "Concurrency, parallelism and async I/O", C]
+  - id: "02-building-services"
+    title: "Building backend services"
+    chapters:
+      - [01-anatomy-of-a-production-service, "Anatomy of a production service", C]
+      - [02-http-api-design, "HTTP API design", C]
+      - [03-grpc-graphql-and-webhooks, "gRPC, GraphQL and webhooks", C]
+      - [04-relational-databases-in-production, "Relational databases in production", C]
+      - [05-choosing-a-datastore, "Choosing a datastore: key-value, document, wide-column, search", D]
+      - [06-caching, "Caching", C]
+      - [07-queues-and-background-jobs, "Queues, background jobs and event logs", C]
+      - [08-testing-backend-services, "Testing backend services", C]
+  - id: "03-security"
+    title: "Security"
+    chapters:
+      - [01-authentication-and-authorization, "Authentication and authorization", C]
+      - [02-application-security, "Application security and the OWASP Top 10", C]
+      - [03-secrets-and-supply-chain, "Secrets and software supply chain security", C]
+  - id: "04-microservices"
+    title: "Distributed systems and microservices"
+    chapters:
+      - [01-monolith-first-and-service-boundaries, "Monolith first, and finding service boundaries", C]
+      - [02-communication-between-services, "Communication between services", C]
+      - [03-resilience-patterns, "Resilience: timeouts, retries, circuit breakers, load shedding", C]
+      - [04-data-consistency-across-services, "Data consistency across services: outbox, sagas, CDC", C]
+      - [05-gateways-discovery-and-service-mesh, "API gateways, service discovery and service mesh", D]
+  - id: "05-delivery"
+    title: "Delivery: from commit to production"
+    chapters:
+      - [01-git-workflows-and-code-review, "Git workflows and code review", C]
+      - [02-containers-and-docker, "Containers and Docker", C]
+      - [03-continuous-integration, "Continuous integration", C]
+      - [04-continuous-delivery-and-deployment-strategies, "Continuous delivery and deployment strategies", C]
+  - id: "06-infrastructure"
+    title: "Infrastructure and platforms"
+    chapters:
+      - [01-cloud-fundamentals, "Cloud fundamentals", C]
+      - [02-infrastructure-as-code, "Infrastructure as code", C]
+      - [03-kubernetes-essentials, "Kubernetes essentials", C]
+      - [04-kubernetes-in-production-and-gitops, "Kubernetes in production and GitOps", D]
+      - [05-load-balancers-proxies-and-cdns, "Load balancers, reverse proxies and CDNs", C]
+  - id: "07-operations"
+    title: "Operating in production"
+    chapters:
+      - [01-observability, "Observability: logs, metrics, traces", C]
+      - [02-slos-and-alerting, "SLOs, error budgets and alerting", C]
+      - [03-incident-response-and-postmortems, "Incident response and postmortems", C]
+      - [04-performance-and-capacity, "Performance, load testing and capacity", C]
+      - [05-backups-and-disaster-recovery, "Backups and disaster recovery", C]
+      - [06-cost-and-finops, "Cloud cost and FinOps", D]
+  - id: "08-capstone"
+    title: "Capstone and next steps"
+    chapters:
+      - [01-production-readiness-review, "Capstone: a production readiness review", C]
+      - [02-system-design-practice, "System design practice", C]
+      - [03-the-reference-library, "The reference library", C]

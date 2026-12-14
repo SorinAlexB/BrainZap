@@ -1,0 +1,37 @@
+# Self-check for chapter 2.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "With cache-aside, what should a write do to the cached copy of the changed item?"
+    choices: ["Set the new value in the cache before writing the database", "Write the database, then delete the cache key", "Nothing; wait for the TTL", "Flush the whole cache"]
+    answer: 1
+    why: "Deleting avoids concurrent writers leaving an older value in the cache; the next read loads the current value. The TTL still bounds any remaining race."
+  - q: "A popular product's cache entry expires and the database CPU spikes to 100% for a few seconds. What is this and what helps?"
+    choices: ["Replication lag; read from the primary", "A cache stampede; use request coalescing or stale-while-revalidate", "A hot partition; add shards", "An N+1 query; use DataLoader"]
+    answer: 1
+    why: "Many concurrent misses on the same key all recompute it. Let one request recompute while others wait or get the stale value."
+  - q: "Why add random jitter to TTLs?"
+    choices: ["To save memory", "So entries written at the same time do not all expire at the same time", "Because Redis requires it", "To make caching nondeterministic for security"]
+    answer: 1
+    why: "Synchronized expiry causes synchronized misses: a self-inflicted stampede."
+  - q: "A CDN served one user's account page to another user. What header mistake is likely?"
+    choices: ["The response had Cache-Control: public for personalised content", "The ETag was missing", "The TTL was too short", "HTTP/2 was enabled"]
+    answer: 0
+    why: "Personalised responses must be private or no-store so shared caches never store them."
+  - q: "Your Redis cache restarts and the database is overwhelmed. What does that reveal?"
+    choices: ["Redis is unreliable", "The system depends on a warm cache to survive normal load; the database cannot handle a cold start", "TTLs were too long", "The cache needs more memory"]
+    answer: 1
+    why: "A cache must be an optimisation, not a requirement. Plan for cold starts with gradual warm-up, coalescing and load limits."
+  - q: "Which data is the worst fit for a long CDN cache lifetime?"
+    choices: ["app.3f9a1c.js (versioned file name)", "A company logo", "A user's shopping cart", "A public product image"]
+    answer: 2
+    why: "Carts are personal and change constantly. Versioned static assets can be cached for a year because a new version gets a new URL."
+cards:
+  - front: "Cache-aside"
+    back: "Read: cache, then DB on miss and fill. Write: DB, then delete the key."
+  - front: "Cache stampede"
+    back: "Many concurrent misses on one hot key all hitting the backend at once; prevent with coalescing, stale-while-revalidate, jittered TTLs."
+  - front: "Cache-Control: private vs public vs no-store"
+    back: "private: only the browser may cache. public: shared caches may too. no-store: nobody may cache."
+  - front: "TTL rule"
+    back: "Every entry has one, set from the staleness the business tolerates, with jitter."
+  - front: "Valkey"
+    back: "Linux Foundation fork of Redis created in 2024 after Redis changed its licence."

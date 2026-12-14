@@ -1,0 +1,33 @@
+# Self-check for chapter 2.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "All tests pass against SQLite, but production on PostgreSQL fails on a query with a row lock. What should change?"
+    choices: ["Add more unit tests", "Run integration tests against PostgreSQL of the production major version, for example with Testcontainers", "Switch production to SQLite", "Mock the database"]
+    answer: 1
+    why: "Different engines differ in SQL, locking and types. Test against the real engine."
+  - q: "Service B renames a response field; service A breaks in production although both suites were green. What would have caught it?"
+    choices: ["More unit tests in B", "Consumer-driven contract tests (or a schema breaking-change check) run in B's pipeline", "Longer timeouts", "Manual QA in A"]
+    answer: 1
+    why: "Contract tests verify B still satisfies what A relies on, before B deploys."
+  - q: "What should you mock or stub in backend tests?"
+    choices: ["Your own database layer", "Third-party services you cannot run locally, preferably at the HTTP level", "Everything, for speed", "Nothing, ever"]
+    answer: 1
+    why: "Run what you own (database, queue) for real; stub external providers such as payment APIs with a fake server."
+  - q: "A test fails about once in 30 runs. What is the right response?"
+    choices: ["Add automatic retries and move on", "Treat it as a bug: find the shared state, timing or ordering dependence, and fix or quarantine it quickly", "Delete the CI job", "Ignore it; it is probably the network"]
+    answer: 1
+    why: "Flaky tests teach people to ignore red builds. Fix the cause or quarantine it visibly."
+  - q: "Which test would most likely catch a broken-access-control bug?"
+    choices: ["A unit test of a price calculation", "An integration test where user A requests user B's order and expects 403 or 404", "A load test", "A linter"]
+    answer: 1
+    why: "Authorisation must be tested explicitly with a second identity; nothing else checks it."
+cards:
+  - front: "Test pyramid (backend reading)"
+    back: "Unit tests for pure business rules, many integration tests with real dependencies, few end-to-end tests."
+  - front: "Testcontainers"
+    back: "Libraries that start real dependencies (databases, brokers) in throwaway containers for tests."
+  - front: "Consumer-driven contract test"
+    back: "The consumer records the interactions it relies on; the provider verifies them in its own pipeline."
+  - front: "Flaky test"
+    back: "A test that passes and fails without code changes; fix or quarantine it fast."
+  - front: "What not to mock"
+    back: "Your own database and infrastructure you can run; mock or stub only external services you cannot."

@@ -1,0 +1,39 @@
+# Self-check for chapter 3.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Which category is number one in the OWASP Top 10:2025?"
+    choices: ["Injection", "Broken Access Control", "Cryptographic Failures", "Security Misconfiguration"]
+    answer: 1
+    why: "Broken access control stays at A01 and now also includes SSRF. Misconfiguration is A02, injection A05."
+  - q: "A link-preview feature fetches any URL a user submits. What is the main risk?"
+    choices: ["XSS", "SSRF: the server can be made to call internal services or the cloud metadata endpoint", "CSRF", "Clickjacking"]
+    answer: 1
+    why: "The server's network position is the prize. Allow-list or block internal ranges at connect time and isolate the fetcher."
+  - q: "The API sorts results by a column named in the query string, built into SQL with string formatting. What is the safe fix?"
+    choices: ["Escape quotes in the input", "Map the parameter to an allow-list of known column names", "Use a longer timeout", "Hash the parameter"]
+    answer: 1
+    why: "Identifiers cannot be passed as bind parameters, so allow-list them. Escaping is fragile."
+  - q: "Your API sets Access-Control-Allow-Origin to whatever Origin the request sends, with credentials allowed. What does that do?"
+    choices: ["Nothing; CORS only affects performance", "Any website can make authenticated requests from a victim's browser and read the responses", "It blocks non-browser clients", "It enables HTTP/2"]
+    answer: 1
+    why: "Reflecting any origin with credentials removes the same-origin protection for logged-in users. Allow-list known origins."
+  - q: "An exception inside the permission check is caught and the request continues. Which Top 10:2025 category does that illustrate?"
+    choices: ["A10 Mishandling of Exceptional Conditions (failing open)", "A04 Cryptographic Failures", "A03 Software Supply Chain Failures", "A09 only"]
+    answer: 0
+    why: "Error paths must fail closed. A10 is new in 2025 and covers exactly this kind of mistake."
+  - q: "Which header is the main defence in depth against cross-site scripting?"
+    choices: ["Strict-Transport-Security", "Content-Security-Policy", "Cache-Control", "Retry-After"]
+    answer: 1
+    why: "CSP restricts where scripts may load and run from, limiting what injected markup can do. Output encoding is still the first defence."
+cards:
+  - front: "OWASP Top 10:2025, first three"
+    back: "A01 Broken Access Control (incl. SSRF), A02 Security Misconfiguration, A03 Software Supply Chain Failures."
+  - front: "Parameterised query"
+    back: "SQL with placeholders where values are sent separately, so input is never parsed as SQL."
+  - front: "SSRF"
+    back: "Server-side request forgery: tricking the server into making requests to destinations of the attacker's choice, often internal ones."
+  - front: "CORS"
+    back: "A browser mechanism to relax the same-origin policy for listed origins; not access control for your API."
+  - front: "STRIDE"
+    back: "Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege: prompts for threat modelling."
+  - front: "Fail closed"
+    back: "On error in a security decision, deny rather than allow."

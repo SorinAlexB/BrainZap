@@ -1,0 +1,39 @@
+# Self-check for chapter 1.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "During every deploy, a few requests fail with connection resets. The orchestrator sends SIGTERM and waits 30 s. What is the most likely fix?"
+    choices: ["Increase the number of replicas", "Handle SIGTERM: stop accepting new requests, finish in-flight ones, then exit", "Switch to SIGKILL for faster restarts", "Disable keep-alive"]
+    answer: 1
+    why: "If the app ignores SIGTERM (or exits immediately), in-flight requests are cut. Draining on SIGTERM is what makes rolling deploys lossless."
+  - q: "A container exits with code 137. What does that usually mean?"
+    choices: ["The application threw an exception", "It was killed by SIGKILL, often by the OOM killer or after a stop grace period", "It exited successfully", "The image was not found"]
+    answer: 1
+    why: "Exit codes above 128 mean 'killed by signal (code - 128)'; 137 - 128 = 9, SIGKILL. Check memory limits and shutdown handling."
+  - q: "A busy server logs 'too many open files'. What should you check first?"
+    choices: ["Disk space", "The process's file descriptor limit and whether connections or files are leaking", "The DNS TTL", "The TLS version"]
+    answer: 1
+    why: "Each socket is an fd. Either the limit is too low for the load or something is not closing connections or files."
+  - q: "df says the disk is full, but du on all directories adds up to much less. What is the likely explanation?"
+    choices: ["du is broken", "A deleted file is still held open by a process", "The disk is encrypted", "Inodes are counted twice"]
+    answer: 1
+    why: "The space of an open, deleted file is only freed when the last fd closes. 'lsof +L1' lists such files."
+  - q: "Why should a service run as a non-root user?"
+    choices: ["It is faster", "Least privilege: a compromise or bug can do less damage", "Root cannot open network ports", "Logs are only written for non-root users"]
+    answer: 1
+    why: "If an attacker gets code execution, a non-root process limits what they can read, modify or install."
+  - q: "What are containers, in kernel terms?"
+    choices: ["Lightweight virtual machines with their own kernel", "Ordinary processes isolated with namespaces and limited with cgroups", "Files in /tmp", "A Docker-only feature unrelated to Linux"]
+    answer: 1
+    why: "Containers share the host kernel. Namespaces give them their own view of PIDs, network and mounts; cgroups cap CPU and memory."
+cards:
+  - front: "SIGTERM vs SIGKILL"
+    back: "SIGTERM asks a process to stop and can be handled; SIGKILL kills immediately and cannot be caught."
+  - front: "Exit code 137"
+    back: "128 + 9: killed by SIGKILL, often the OOM killer or the end of a stop grace period."
+  - front: "File descriptor"
+    back: "A handle to an open file, socket or pipe; limited per process (ulimit -n / LimitNOFILE)."
+  - front: "Namespaces"
+    back: "Kernel feature giving a process its own view of PIDs, network, mounts, hostname or users; the isolation part of containers."
+  - front: "cgroups"
+    back: "Kernel feature limiting and accounting a group of processes' CPU, memory and I/O; the resource-limit part of containers."
+  - front: "PID 1 in a container"
+    back: "Gets no default signal handlers; the app must handle SIGTERM itself or run under a small init like tini."
