@@ -114,7 +114,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 ### Read
 
 - Rajesh Nishtala et al., "Scaling Memcache at Facebook", NSDI 2013, [USENIX](https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala). Leases against stampedes and stale sets, at enormous scale.
-- AWS, [Caching challenges and strategies](https://aws.amazon.com/builders-library/caching-challenges-and-strategies/) (Amazon Builders' Library). Practical failure modes of caches in production.
+- AWS, [Caching challenges and strategies](https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies) (Amazon Builders' Library). Practical failure modes of caches in production.
 - Ilya Grigorik, [*High Performance Browser Networking*](https://hpbn.co/), on HTTP caching.
 
 ### Watch

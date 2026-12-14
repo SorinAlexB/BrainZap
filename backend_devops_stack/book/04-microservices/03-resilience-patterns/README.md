@@ -113,7 +113,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 - Michael T. Nygard, *Release It!*, 2nd ed. (Pragmatic Bookshelf, 2018). The origin of circuit breakers and bulkheads as software patterns; the stability anti-patterns chapter alone is worth it.
 - Marc Brooker, [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) (Amazon Builders' Library), and [Exponential Backoff And Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) (AWS Architecture Blog, 2015).
-- David Yanacek, [Using load shedding to avoid overload](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/) (Amazon Builders' Library).
+- David Yanacek, [Using load shedding to avoid overload](https://builder.aws.com/content/3Eun1EEyX6p2e3VYNyRLSJzLuMV/using-load-shedding-to-avoid-overload) (Amazon Builders' Library).
 - Google SRE book, chapters 21 [Handling Overload](https://sre.google/sre-book/handling-overload/) and 22 [Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/).
 - Martin Fowler, [CircuitBreaker](https://martinfowler.com/bliki/CircuitBreaker.html) (2014).
 - Casey Rosenthal and Nora Jones, *Chaos Engineering* (O'Reilly, 2020), and [Principles of Chaos Engineering](https://principlesofchaos.org/).

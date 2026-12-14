@@ -142,7 +142,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 - Brendan Burns, Joe Beda, Kelsey Hightower and Lachlan Evenson, *Kubernetes: Up and Running*, 3rd ed. (O'Reilly, 2022). The standard introduction, by Kubernetes co-founders.
 - Brendan Burns, Brian Grant, David Oppenheimer, Eric Brewer and John Wilkes, "Borg, Omega, and Kubernetes", *ACM Queue* 14(1), 2016, [link](https://queue.acm.org/detail.cfm?id=2898444). Where the design came from.
-- Learnk8s, [articles](https://learnk8s.io/blog), especially on graceful shutdown and on setting CPU and memory requests and limits.
+- LearnKube (formerly Learnk8s), [articles](https://learnkube.com/blog), especially on graceful shutdown and on setting CPU and memory requests and limits.
 
 ### Watch
 

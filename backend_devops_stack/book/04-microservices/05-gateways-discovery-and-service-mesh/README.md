@@ -98,7 +98,7 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 
 - Sam Newman, *Building Microservices*, 2nd ed. (O'Reilly, 2021), chapters on communication and security (gateways, meshes, BFF).
 - Phil Calçado, [The Back-end for Front-end Pattern (BFF)](https://philcalcado.com/2015/09/18/the_back_end_for_front_end_pattern_bff.html) (2015), from SoundCloud, where the pattern was named.
-- William Morgan, [The Service Mesh: What Every Software Engineer Needs to Know](https://buoyant.io/service-mesh-manifesto) (Buoyant), by Linkerd's creator.
+- Buoyant, [What is a service mesh?](https://buoyant.io/what-is-a-service-mesh/): an explainer from the company that created Linkerd.
 
 ### Watch
 
