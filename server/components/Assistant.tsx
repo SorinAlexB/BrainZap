@@ -224,7 +224,7 @@ function ProviderSettings(props: { providers: ProviderInfo[]; selected: string; 
                     type="password"
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder={p.id === "anthropic" ? "sk-ant-…" : "sk-…"}
+                    placeholder={p.id === "anthropic" ? "sk-ant-…" : p.id === "openrouter" ? "sk-or-…" : "sk-…"}
                     value={keyDraft[p.id] ?? ""}
                     onChange={(e) => setKeyDraft((d) => ({ ...d, [p.id]: e.target.value }))}
                   />

@@ -8,7 +8,7 @@ import { cookieOptions, deriveKey, type Session } from "./auth";
 import { httpsOnly } from "./config";
 
 export const KEYS_COOKIE = httpsOnly ? "__Host-bz_keys" : "bz_keys";
-export type ApiProvider = "anthropic" | "openai";
+export type ApiProvider = "anthropic" | "openai" | "openrouter";
 type Sealed = Partial<Record<ApiProvider, string>>;
 
 function seal(data: Sealed, sid: string): string {
@@ -47,5 +47,7 @@ export async function setSessionKey(s: Session, provider: ApiProvider, key: stri
 
 export function looksLikeKey(provider: ApiProvider, key: string): boolean {
   if (key.length < 20 || key.length > 300 || /\s/.test(key)) return false;
-  return provider === "anthropic" ? key.startsWith("sk-ant-") : key.startsWith("sk-");
+  if (provider === "anthropic") return key.startsWith("sk-ant-");
+  if (provider === "openrouter") return key.startsWith("sk-or-");
+  return key.startsWith("sk-");
 }

@@ -79,7 +79,7 @@ if (vercel) {
   for (const [k, v] of Object.entries(env)) console.log(`${k}=${v}`);
   console.log("\nOr with the Vercel CLI, from the server folder (paste each value when asked):");
   for (const k of Object.keys(env)) console.log(`  vercel env add ${k} production --sensitive`);
-  console.log("\nOptional: ANTHROPIC_API_KEY / OPENAI_API_KEY to keep a key on the server instead of pasting one per session.");
+  console.log("\nOptional: ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY to keep a key on the server instead of pasting one per session.");
   console.log("Then redeploy. Keep these values out of git, chat and screenshots.\n");
 } else {
   env.ENABLE_LOCAL_SUBSCRIPTIONS = (await yes("Allow the companion to use the `claude` / `codex` command-line tools signed in on this computer (your subscriptions)?")) ? "1" : "0";
@@ -89,6 +89,7 @@ if (vercel) {
     "# Optional: keep an API key on the server instead of pasting one per session.",
     "# ANTHROPIC_API_KEY=",
     "# OPENAI_API_KEY=",
+    "# OPENROUTER_API_KEY=",
     "",
   ];
   writeFileSync(".env.local", lines.join("\n"), { mode: 0o600 });
