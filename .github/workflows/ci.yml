@@ -4,8 +4,16 @@ on:
   pull_request:
 jobs:
   check:
+    # The book's checks, split into parallel jobs so a slow runner finishes in time.
+    # Every chapter, notebook and test still runs and must not error. Differences in
+    # pasted example outputs (last digits vary by CPU) are only reported, not failures.
+    name: check (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [notebooks, code-blocks, tests]
     defaults:
       run:
         working-directory: ml_ai_stack
@@ -20,10 +28,21 @@ jobs:
         run: pip install -r requirements.txt
       - name: Show the CPU
         run: lscpu | grep -E 'Vendor ID|Model name'
-      # Every chapter, notebook and test still runs and must not error. Differences in
-      # pasted example outputs (last digits vary by CPU) are only reported, not failures.
-      - name: Run every check
-        run: python tools/check_all.py --outputs-advisory
+      - name: Structure, flashcards and roadmap
+        if: matrix.part == 'tests'
+        run: |
+          python tools/check_structure.py
+          python tools/build_flashcards.py --check
+          python tools/build_roadmap.py --check
+      - name: Execute every notebook
+        if: matrix.part == 'notebooks'
+        run: python tools/build_notebooks.py --check --execute
+      - name: Run every code block in the chapters
+        if: matrix.part == 'code-blocks'
+        run: python tools/run_markdown.py --outputs-advisory
+      - name: Run the tests
+        if: matrix.part == 'tests'
+        run: python -m pytest
 
   reader:
     runs-on: ubuntu-latest
