@@ -1,0 +1,53 @@
+# Self-check for chapter 7.4. `answer` is the 0-based index of the right choice.
+quiz:
+- q: '''Product'' means description and images to the catalogue team and weight and bin location to the warehouse team. What does DDD suggest?'
+  choices:
+  - Two bounded contexts, each with its own product model
+  - One shared Product class with all fields
+  - Rename one of them and merge
+  - Store everything in JSON
+  answer: 0
+  why: A change in meaning marks a context boundary; each context owns its model.
+- q: Authentication is needed but does not differentiate the business. How should it be treated?
+  choices:
+  - As the core subdomain
+  - 'As a generic subdomain: buy or reuse'
+  - As a shared kernel
+  - As an aggregate
+  answer: 1
+  why: Generic subdomains are solved problems; spend custom effort on the core.
+- q: Your ordering context calls a vendor billing API with an awkward model. Which pattern keeps that model out of your domain?
+  choices:
+  - Conformist
+  - Shared kernel
+  - Anti-corruption layer
+  - Big ball of mud
+  answer: 2
+  why: An ACL translates the foreign model at the boundary.
+- q: Which statement about aggregates is right?
+  choices:
+  - One transaction should update as many aggregates as possible
+  - Aggregates should hold direct object references to all related aggregates
+  - Every table is an aggregate
+  - Keep them small, enforce invariants through the root and reference other aggregates by id
+  answer: 3
+  why: Small aggregates avoid contention; cross-aggregate consistency is eventual.
+- q: What do orange sticky notes represent in event storming?
+  choices:
+  - Database tables
+  - Microservices
+  - Domain events in the past tense, such as 'Order placed'
+  - Bugs
+  answer: 2
+  why: The timeline of domain events is the backbone of the workshop.
+cards:
+- front: Ubiquitous language
+  back: Shared vocabulary between domain experts and developers, used in the code too.
+- front: Bounded context
+  back: A boundary inside which one model and its language are consistent.
+- front: Value object
+  back: Immutable, defined only by its values, no identity (Money, Address).
+- front: Aggregate
+  back: Objects changed together through one root that enforces invariants; one per transaction.
+- front: Anti-corruption layer
+  back: A translation layer that keeps a foreign model from leaking into your context.

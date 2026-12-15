@@ -1,0 +1,53 @@
+# Self-check for chapter 8.1. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What should come first when asked to design a new system?
+  choices:
+  - Clarify use cases and non-functional requirements with numbers
+  - Pick the database
+  - Draw the Kubernetes cluster
+  - Choose a message broker
+  answer: 0
+  why: Requirements and numbers decide everything else.
+- q: A service gets 5 million requests a day. Roughly what is the average request rate?
+  choices:
+  - 5 per second
+  - About 50 per second
+  - About 5,000 per second
+  - About 500,000 per second
+  answer: 1
+  why: 5 × 10⁶ / 10⁵ seconds ≈ 50 per second; plan for a peak several times higher.
+- q: Why list access patterns before choosing data stores?
+  choices:
+  - It is required by SQL
+  - To pick the newest database
+  - Because stores and indexes are chosen to serve specific queries efficiently
+  - It is not needed
+  answer: 2
+  why: Access patterns determine keys, indexes and whether a relational, key-value or search store fits.
+- q: Which statement is a well-formed trade-off?
+  choices:
+  - We use Kafka because it scales
+  - Microservices are best practice
+  - Redis is fast
+  - Async email through a queue, because provider outages must not fail checkout, at the cost of receipts arriving seconds late
+  answer: 3
+  why: It names the choice, the reason and the cost.
+- q: What does step 6, failures and growth, ask for each component?
+  choices:
+  - Its colour on the diagram
+  - Its licence
+  - What happens when it is slow or down, and what saturates first at 10x
+  - Its programming language
+  answer: 2
+  why: Designs are judged on how they fail and grow, not only on the happy path.
+cards:
+- front: Six steps of system design
+  back: Requirements, estimate, API and data model, high-level design, deep-dive, failures and growth.
+- front: Requests per second from per day
+  back: Divide by about 10⁵ (86,400 seconds); then multiply by 2 to 10 for peak.
+- front: Access pattern
+  back: A specific query the system must serve, such as 'a user's last 50 orders, newest first'.
+- front: Trade-off sentence
+  back: X because Y, at the cost of Z.
+- front: Walk a request
+  back: Trace one read and one write through every hop of the design, naming protocol and store.

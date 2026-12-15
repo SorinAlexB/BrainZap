@@ -1,0 +1,53 @@
+# Self-check for chapter 8.4. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Where should the check that a user may see the documents used in a RAG answer happen?
+  choices:
+  - In the backend, before retrieval, by filtering on tenant and permissions
+  - In the system prompt
+  - In the model provider's settings
+  - After the answer is shown
+  answer: 0
+  why: Access control must be enforced outside the model; prompts are not security boundaries.
+- q: The model provider is down. What should a well-built AI feature do?
+  choices:
+  - Return 500 for the whole page
+  - Fall back to another model or show a clear 'unavailable, try later' state while the core product keeps working
+  - Retry forever
+  - Disable logins
+  answer: 1
+  why: The AI feature is a dependency; it must degrade gracefully.
+- q: Why stream LLM output with server-sent events?
+  choices:
+  - It is cheaper per token
+  - It removes the need for timeouts
+  - Users see progress during multi-second generations
+  - It prevents prompt injection
+  answer: 2
+  why: Streaming improves perceived latency for long answers.
+- q: What is the safest way to render model output in a web page?
+  choices:
+  - Insert it as raw HTML
+  - Trust it if the prompt says to be safe
+  - Run it as JavaScript
+  - 'Treat it as untrusted input: validate and encode or sanitise it before rendering'
+  answer: 3
+  why: Injected instructions can make the model emit script; encode like any user content.
+- q: A teammate tweaks the prompt wording. What should catch a regression?
+  choices:
+  - Users complaining
+  - The provider's status page
+  - A versioned evaluation set run in CI on every prompt, model or retrieval change
+  - Code coverage
+  answer: 2
+  why: Evals are the tests for non-deterministic behaviour.
+cards:
+- front: Model gateway
+  back: One place for provider keys, routing, retries, timeouts, budgets and logging of model calls.
+- front: RAG backend work
+  back: Chunk, embed, index, keep in sync with the source, and filter by tenant and permission at query time.
+- front: Prompt injection
+  back: Untrusted text steering the model; limit tools and privileges because it cannot be fully prevented.
+- front: LLM budget
+  back: Per-user or per-tenant limits in tokens or money per period, not just requests.
+- front: Eval set
+  back: Versioned real inputs with expected properties, run in CI when prompts, models or retrieval change.

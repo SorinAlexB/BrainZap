@@ -41,13 +41,13 @@ Worked example: a URL shortener with 100 million new links per month and 100:1 r
 
 | Problem | Patterns (chapter) |
 | --- | --- |
-| Read-heavy, cacheable | CDN and cache-aside, replicas (3.4, 12.6, 9.2) |
+| Read-heavy, cacheable | CDN and cache-aside, replicas (3.4, 4.5, 8.2) |
 | Slow or unreliable side work | Queues, background jobs, 202 Accepted (3.5) |
 | Retries and duplicate requests | Idempotency keys, idempotent consumers (3.2, 3.5) |
-| Many writes, too big for one node | Partitioning by a high-cardinality key (9.2, 4.4) |
+| Many writes, too big for one node | Partitioning by a high-cardinality key (4.5, 8.2) |
 | Cross-service consistency | Outbox, sagas, CDC (7.7) |
-| Spiky load or abuse | Rate limiting, load shedding, autoscaling (9.3, 8.6, 12.4) |
-| Global users | CDN, regional deployments, geo routing (12.6, 13.5) |
+| Spiky load or abuse | Rate limiting, load shedding, autoscaling (6.9, 7.8, 12.4) |
+| Global users | CDN, regional deployments, geo routing (8.2, 12.5) |
 | Search | A derived search index fed from the source of truth (4.7) |
 
 ### How to discuss trade-offs

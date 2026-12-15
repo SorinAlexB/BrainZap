@@ -1,0 +1,53 @@
+# Self-check for chapter 8.2. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A product page is slow under load; profiling shows one query without an index. What is the first step?
+  choices:
+  - Add the index and fix the query
+  - Shard the database
+  - Move to a NoSQL store
+  - Add a second region
+  answer: 0
+  why: Fixing the query is the cheapest rung of the read ladder.
+- q: A user updates their profile and the page they land on shows the old name. What is the likely cause?
+  choices:
+  - A slow CDN purge only
+  - The read was served from a lagging replica instead of the primary
+  - The browser is broken
+  - The write failed silently
+  answer: 1
+  why: Read-your-writes reads should go to the primary or wait for the replica to catch up.
+- q: A feed product has a few accounts with millions of followers. Which approach fits?
+  choices:
+  - Fan-out on write for everyone
+  - Fan-out on read for everyone
+  - 'A hybrid: push for normal accounts, pull for very large ones, merged at read time'
+  - No feed
+  answer: 2
+  why: Pushing a celebrity's post to millions of feeds is too expensive; pulling it at read time is cheap.
+- q: Why must CQRS projections be idempotent?
+  choices:
+  - SQL requires it
+  - To make writes faster
+  - To save disk
+  - So events delivered twice or replayed during a rebuild produce the same read model
+  answer: 3
+  why: At-least-once delivery and rebuilds replay events; upserts by id and version keep views correct.
+- q: Ten thousand page-view increments per second overload the primary. What is a good fix?
+  choices:
+  - A transaction per view with SERIALIZABLE isolation
+  - Add more indexes to the table
+  - Accumulate counts in Redis and flush them in one batched update per second
+  - Store views in the session
+  answer: 2
+  why: Batching turns many small writes into a few large ones.
+cards:
+- front: Read ladder
+  back: Fix queries, cache and CDN, read replicas, read models (CQRS), specialised stores.
+- front: Write ladder
+  back: Cheaper writes, async queues, batching, scale up, partition, write-optimised stores.
+- front: Fan-out on write vs on read
+  back: Push items into followers' feeds at post time vs gather and merge at read time.
+- front: Hot key
+  back: One key or partition receiving a disproportionate share of traffic.
+- front: Projection lag
+  back: How far a read model trails the source of truth; measure and alert on it.
