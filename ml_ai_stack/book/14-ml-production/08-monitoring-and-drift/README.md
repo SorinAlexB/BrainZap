@@ -906,6 +906,8 @@ AUC boosted trees: 0.889
 
 The single-column tests and the linear detector are blind to the flip (AUC about 0.5); the nonlinear detector finds it (AUC 0.89). Rabanser, Günnemann and Lipton (2019) compare such detectors.
 
+**Dashboards and alerts in practice.** A common open stack is Prometheus for metrics, Grafana for dashboards and alert rules, and Loki or OpenTelemetry for logs and traces. Export the operational metrics of Step 8 (latency percentiles, error rate, request rate) and the drift scores of Steps 1 to 7 (PSI per feature per window) as Prometheus gauges, put them on one Grafana dashboard per model, and write the alert rules from Step 8 as Grafana or Alertmanager rules. Evidently, WhyLabs and Arize compute the drift reports for you; their numbers should still match the definitions in this chapter.
+
 ## Common mistakes
 
 - **Treating a drift alarm as a model failure.** Step 5 shows inputs drifting while accuracy improves. Alarm, investigate, check outcome metrics, then decide.

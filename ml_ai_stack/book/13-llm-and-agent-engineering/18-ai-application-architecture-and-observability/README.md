@@ -346,6 +346,8 @@ with tracer.start_as_current_span("generate") as span:
     span.set_attribute("prompt.version", "a1b2c3d4")
 ```
 
+**Attach end-user ids.** Pass a stable, pseudonymous id for the end user (a hash, never an email) with every model call and on every trace. Several providers accept one in the request (for example a `user` or `safety_identifier` field) so they can act on one abusive user instead of the whole API key. For you it gives per-user rate limits and budgets, lets you find every request of a user who reports a bad answer, and makes per-user metrics such as those in Step 4b possible.
+
 ## Common mistakes
 
 - **Adding a framework before you have a need.** A fixed sequence of calls is a function. Add an orchestrator for branches, loops and long-running steps.

@@ -98,6 +98,31 @@ Expected output:
 
 Note what the tokenizer threw away: "I'd" entirely ("I" and "d" are single characters), the semicolon, and the "2" of "2/10", leaving a meaningless "10". For sentiment the lost rating matters. Tokenization is a modelling decision, not a detail; [12.2](../../12-llms/02-tokenization/README.md) shows the subword tokenizers that LLMs use instead.
 
+**Stemming and lemmatization.** Classical pipelines often merge word forms before counting, so "returns", "returned" and "returning" share one column. A *stemmer* chops suffixes by rules (Porter's 1980 algorithm is the classic); it is fast but produces non-words and misses irregular forms. A *lemmatizer* maps each word to its dictionary form (its lemma) using a vocabulary and, ideally, the part of speech, so "was" becomes "be" and "better" becomes "good". A toy version of each shows the difference:
+
+```python
+def crude_stem(word):
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)]
+    return word
+
+LEMMAS = {"was": "be", "were": "be", "is": "be", "better": "good", "returned": "return",
+          "returning": "return", "returns": "return", "batteries": "battery", "mice": "mouse"}
+words = ["returned", "returning", "returns", "batteries", "was", "better", "mice"]
+print([crude_stem(w) for w in words])
+print([LEMMAS.get(w, w) for w in words])
+```
+
+Expected output:
+
+```text
+['return', 'return', 'return', 'batteri', 'was', 'better', 'mice']
+['return', 'return', 'return', 'battery', 'be', 'good', 'mouse']
+```
+
+In practice use NLTK's `PorterStemmer` or spaCy's lemmatizer (`token.lemma_`). Both shrink the vocabulary and help small datasets; with enough data, or with subword tokenizers and embeddings, they matter much less, and they can hurt when the form carries meaning ("will" the noun and "will" the verb).
+
 ### Step 2: vocabulary, counts and TF-IDF on the worked example
 
 ```python
