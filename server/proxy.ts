@@ -22,6 +22,12 @@ export function proxy(req: NextRequest) {
     "frame-ancestors 'none'",
     ...(httpsOnly ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
+  // The Workbench page alone may open a WebSocket to the learner's local bridge (loopback only).
+  // It skips upgrade-insecure-requests, which would rewrite ws://127.0.0.1 to wss:// and break it;
+  // browsers treat loopback as a secure context, so this is not mixed content.
+  const workbenchCsp = csp
+    .replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:* ws://localhost:*")
+    .replace("; upgrade-insecure-requests", "");
 
   // Locally, answer only to this computer's own names (blocks DNS-rebinding pages from reaching the server).
   if (!isVercel) {
@@ -42,11 +48,14 @@ export function proxy(req: NextRequest) {
   } else {
     const h = new Headers(req.headers);
     h.set("x-nonce", nonce);
-    h.set("content-security-policy", csp);
+    h.set("content-security-policy", pathname === "/workbench" ? workbenchCsp : csp);
     res = NextResponse.next({ request: { headers: h } });
   }
   // The code sandbox worker may evaluate the learner's code but nothing else: no network, no imports.
-  res.headers.set("content-security-policy", pathname === "/play/worker" ? "default-src 'none'; script-src 'unsafe-eval'" : csp);
+  res.headers.set(
+    "content-security-policy",
+    pathname === "/play/worker" ? "default-src 'none'; script-src 'unsafe-eval'" : pathname === "/workbench" ? workbenchCsp : csp,
+  );
   res.headers.set("x-frame-options", "DENY");
   res.headers.set("x-content-type-options", "nosniff");
   res.headers.set("referrer-policy", "no-referrer");

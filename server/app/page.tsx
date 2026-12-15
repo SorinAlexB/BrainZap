@@ -16,6 +16,7 @@ export default async function Library() {
         <Link href="/" className="brand"><Crest id="brand" /><span>BrainZap<small>Private library</small></span></Link>
         <span className="spacer" />
         <Link href="/roadmaps" className="nav-link">Roadmaps</Link>
+        <Link href="/workbench" className="nav-link">Workbench</Link>
         <ThemeToggle />
         <LogoutButton />
       </header>

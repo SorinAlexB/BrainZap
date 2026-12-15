@@ -612,3 +612,25 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .sys-phase.fail { border-left: 3px solid var(--danger); }
 .sys-phase.pass { border-left: 3px solid #22c55e; }
 .sys-debrief { padding-left: 18px; font-size: 14px; }
+
+/* Workbench: a terminal on the learner's own VM through the local bridge */
+.wb { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 28px; max-width: 1500px; margin: 0 auto; padding: 24px 28px 48px; font-family: var(--font-ui); }
+.wb-side h1 { font-family: var(--font-display); font-weight: 400; font-size: 44px; margin: 10px 0 12px; }
+.wb-lead { color: var(--ink-soft); line-height: 1.65; font-size: 14.5px; }
+.wb-steps { padding-left: 20px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.6; }
+.wb-steps li { margin-bottom: 10px; }
+.wb-steps code, .wb-tips code { font-family: var(--font-mono); font-size: .9em; color: var(--gold-hi); }
+.wb-cmd { font-family: var(--font-mono); font-size: 12px; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; margin: 8px 0; white-space: pre-wrap; word-break: break-all; color: var(--ink); }
+.wb-form { display: grid; gap: 10px; margin: 18px 0 8px; }
+.wb-form label { display: grid; gap: 4px; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); }
+.wb-form input { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--rule-strong); background: var(--code-bg); color: var(--ink); }
+.wb-actions { display: flex; gap: 8px; }
+.wb-status { font-size: 13px; min-height: 1.4em; color: var(--ink-soft); }
+.wb-status.wb-connected { color: #7fbf7f; }
+.wb-status.wb-error { color: #e07a6a; }
+.wb-tips { margin-top: 18px; font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+.wb-tips summary { cursor: pointer; color: var(--ink); }
+.wb-tips a { color: var(--gold-hi); }
+.wb-term { min-height: 70vh; border: 1px solid var(--rule-strong); border-radius: 14px; background: #0f0d0a; padding: 10px; overflow: hidden; }
+.wb-xterm { width: 100%; height: 100%; min-height: calc(70vh - 20px); }
+@media (max-width: 900px) { .wb { grid-template-columns: 1fr; } }

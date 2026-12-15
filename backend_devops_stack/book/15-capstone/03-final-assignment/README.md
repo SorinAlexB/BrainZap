@@ -80,6 +80,46 @@ Each milestone ends with checks that a script in your repository runs (`make ver
 
 Work on your own computer or a virtual machine you control (a local VM with Multipass, Vagrant or UTM, or a small cloud VM). Keep secrets in a local `.env` or a secrets manager, never in the repository. If you use a cloud VM, restrict SSH to your IP and use key-based login only; never paste a private key into a web form or a hosted service.
 
+### Code from the reader: the Workbench
+
+The reader's **Workbench** page gives you a terminal on that VM inside the book, so you can run Neovim (for example with the LazyVim starter) next to the chapter you are following. The reader never holds your SSH key, even when it is hosted on Vercel. A small bridge in the repository's `bridge/` folder runs on your computer. It opens the SSH connection with your ssh-agent and accepts WebSocket connections only on `127.0.0.1`, only from the reader's exact origin, and only with the pairing code it prints when it starts. It refuses the VM until you have checked its host key fingerprint and passed it with `--trust`.
+
+```mermaid
+flowchart LR
+  subgraph PC["Your computer"]
+    B["Browser: Workbench page"]:::client
+    BR["bridge: 127.0.0.1 only"]:::service
+    AG["ssh-agent: holds your key"]:::data
+  end
+  subgraph Cloud["Reader host, for example Vercel"]
+    R["Reader: pages only, no keys"]:::infra
+  end
+  VM["Your VM: shell, Neovim, the SaaS"]:::service
+  X["Refused: other origin, wrong code, unknown host key"]:::risk
+  R -->|"serves the page over HTTPS"| B
+  B -->|"WebSocket with pairing code"| BR
+  BR -->|"signs the login"| AG
+  BR -->|"SSH, host key checked"| VM
+  BR -.->|"on any failed check"| X
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*Notice that no arrow carries a key to the reader's host: terminal traffic goes from your browser to your own computer and from there to your VM.*
+
+```bash
+npm ci --prefix bridge                    # once, in your clone of the repository
+node bridge/bridge.mjs --host you@your-vm --origin https://your-reader.example
+# first run prints the VM's host key fingerprint; compare it on the VM with
+#   ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+node bridge/bridge.mjs --host you@your-vm --origin https://your-reader.example --trust SHA256:...
+```
+
+Open **Workbench** in the reader, paste the pairing code and connect. The details are in [bridge/README.md](https://github.com/SorinAlexB/BrainZap/tree/main/bridge).
+
 ## In practice
 
 A verification target for milestone 2, so progress is checked by a script and not by memory:

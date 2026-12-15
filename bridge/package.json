@@ -1,0 +1,17 @@
+{
+  "name": "brainzap-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Connects the BrainZap workbench in your browser to your own VM over SSH. Runs on your computer; your SSH key never leaves it.",
+  "type": "module",
+  "bin": { "brainzap-bridge": "./bridge.mjs" },
+  "engines": { "node": ">=20.9" },
+  "scripts": {
+    "start": "node bridge.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "ssh2": "^1.17.0",
+    "ws": "^8.23.2"
+  }
+}
