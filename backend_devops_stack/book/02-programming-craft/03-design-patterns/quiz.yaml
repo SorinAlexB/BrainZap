@@ -1,33 +1,53 @@
 # Self-check for chapter 2.3. `answer` is the 0-based index of the right choice.
 quiz:
-  - q: "You need retries, timing metrics and caching around calls to an inventory client, without changing the client or its callers. Which pattern fits?"
-    choices: ["Singleton", "Decorator: wrappers that implement the same interface and add one concern each", "Template method", "Builder"]
-    answer: 1
-    why: "Decorators stack around an object transparently, and each layer stays small and testable."
-  - q: "A new email vendor's SDK has different method names and error types from your Notifier interface. What do you write?"
-    choices: ["An adapter that implements Notifier using the SDK", "A facade over your own code", "A new interface copied from the SDK", "A global singleton for the SDK"]
-    answer: 0
-    why: "An adapter converts the vendor's interface into the one your code owns, so callers never see the SDK."
-  - q: "Order status checks like `if status == 'paid' and new == 'shipped'` are spread over ten files. What helps most?"
-    choices: ["More comments", "An explicit state machine with the allowed transitions in one place", "A builder", "An observer"]
-    answer: 1
-    why: "Putting transitions in one table makes illegal moves impossible and testable in one place."
-  - q: "Metrics are recorded inside the retry decorator. What do they count?"
-    choices: ["Logical calls only", "Each attempt, including retries", "Nothing", "Only failures"]
-    answer: 1
-    why: "Layer order decides what each decorator sees; put metrics outside retries to count one logical call."
-  - q: "In Python, what is often the simplest form of the strategy pattern?"
-    choices: ["An abstract base class hierarchy", "A function passed in or picked from a dictionary", "A metaclass", "A singleton"]
-    answer: 1
-    why: "Functions are first-class values, so a strategy is usually just a function."
+- q: You need retries, timing metrics and caching around calls to an inventory client, without changing the client or its callers. Which pattern fits?
+  choices:
+  - 'Decorator: wrappers that implement the same interface and add one concern each'
+  - Singleton
+  - Template method
+  - Builder
+  answer: 0
+  why: Decorators stack around an object transparently, and each layer stays small and testable.
+- q: A new email vendor's SDK has different method names and error types from your Notifier interface. What do you write?
+  choices:
+  - A facade over your own code
+  - An adapter that implements Notifier using the SDK
+  - A new interface copied from the SDK
+  - A global singleton for the SDK
+  answer: 1
+  why: An adapter converts the vendor's interface into the one your code owns, so callers never see the SDK.
+- q: Order status checks like `if status == 'paid' and new == 'shipped'` are spread over ten files. What helps most?
+  choices:
+  - More comments
+  - A builder
+  - An explicit state machine with the allowed transitions in one place
+  - An observer
+  answer: 2
+  why: Putting transitions in one table makes illegal moves impossible and testable in one place.
+- q: Metrics are recorded inside the retry decorator. What do they count?
+  choices:
+  - Logical calls only
+  - Nothing
+  - Only failures
+  - Each attempt, including retries
+  answer: 3
+  why: Layer order decides what each decorator sees; put metrics outside retries to count one logical call.
+- q: In Python, what is often the simplest form of the strategy pattern?
+  choices:
+  - An abstract base class hierarchy
+  - A metaclass
+  - A function passed in or picked from a dictionary
+  - A singleton
+  answer: 2
+  why: Functions are first-class values, so a strategy is usually just a function.
 cards:
-  - front: "Adapter"
-    back: "Wraps an existing interface to match the one your code expects."
-  - front: "Decorator"
-    back: "Wraps an object with the same interface to add behaviour such as retries or caching."
-  - front: "Strategy"
-    back: "Encapsulates interchangeable algorithms behind one interface (or as functions)."
-  - front: "Chain of responsibility in web frameworks"
-    back: "Middleware: each handler does its part and passes the request on."
-  - front: "Anti-corruption layer"
-    back: "An adapter at service scale that translates another system's model into your own."
+- front: Adapter
+  back: Wraps an existing interface to match the one your code expects.
+- front: Decorator
+  back: Wraps an object with the same interface to add behaviour such as retries or caching.
+- front: Strategy
+  back: Encapsulates interchangeable algorithms behind one interface (or as functions).
+- front: Chain of responsibility in web frameworks
+  back: 'Middleware: each handler does its part and passes the request on.'
+- front: Anti-corruption layer
+  back: An adapter at service scale that translates another system's model into your own.

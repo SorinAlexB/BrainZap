@@ -1,33 +1,53 @@
 # Self-check for chapter 2.2. `answer` is the 0-based index of the right choice.
 quiz:
-  - q: "Adding a second payment provider requires editing the order use case in five places. Which principle would have helped most?"
-    choices: ["Liskov substitution", "Dependency inversion with a PaymentGateway interface owned by the domain", "YAGNI", "Interface segregation for the HTTP layer"]
-    answer: 1
-    why: "If the use case depends on an interface it owns, a new provider is a new adapter and the use case does not change (open/closed)."
-  - q: "Two functions in billing and shipping contain the same three lines, but each team changes them for different reasons. Should you merge them?"
-    choices: ["Yes, DRY demands it", "No: they represent different knowledge, and merging couples the teams", "Only if they are longer than ten lines", "Yes, and put them in a shared library"]
-    answer: 1
-    why: "DRY is about one place per piece of knowledge. Similar text that changes for different reasons is not duplication."
-  - q: "A ReadOnlyFile subclass throws NotSupported from write(), which its parent File defines. Which principle does it break?"
-    choices: ["Single responsibility", "Liskov substitution", "Dependency inversion", "Open/closed"]
-    answer: 1
-    why: "Code written for File breaks when given a ReadOnlyFile, so the subtype is not substitutable."
-  - q: "Which is a sign of an interface that is too wide?"
-    choices: ["Every test fake has to implement 20 methods but the code under test calls two", "It has a descriptive name", "It is used by two classes", "It returns a value object"]
-    answer: 0
-    why: "Interface segregation: shape interfaces by what each client needs."
-  - q: "When is introducing an interface for a single class not worth it?"
-    choices: ["When there is one implementation, no test needs a fake, and no second implementation is expected", "Always", "When the class talks to a database", "When the code is in TypeScript"]
-    answer: 0
-    why: "Indirection has a cost. Add the interface when a test or a second implementation needs it."
+- q: Adding a second payment provider requires editing the order use case in five places. Which principle would have helped most?
+  choices:
+  - Dependency inversion with a PaymentGateway interface owned by the domain
+  - Liskov substitution
+  - YAGNI
+  - Interface segregation for the HTTP layer
+  answer: 0
+  why: If the use case depends on an interface it owns, a new provider is a new adapter and the use case does not change (open/closed).
+- q: Two functions in billing and shipping contain the same three lines, but each team changes them for different reasons. Should you merge them?
+  choices:
+  - Yes, DRY demands it
+  - 'No: they represent different knowledge, and merging couples the teams'
+  - Only if they are longer than ten lines
+  - Yes, and put them in a shared library
+  answer: 1
+  why: DRY is about one place per piece of knowledge. Similar text that changes for different reasons is not duplication.
+- q: A ReadOnlyFile subclass throws NotSupported from write(), which its parent File defines. Which principle does it break?
+  choices:
+  - Single responsibility
+  - Dependency inversion
+  - Liskov substitution
+  - Open/closed
+  answer: 2
+  why: Code written for File breaks when given a ReadOnlyFile, so the subtype is not substitutable.
+- q: Which is a sign of an interface that is too wide?
+  choices:
+  - It has a descriptive name
+  - It is used by two classes
+  - It returns a value object
+  - Every test fake has to implement 20 methods but the code under test calls two
+  answer: 3
+  why: 'Interface segregation: shape interfaces by what each client needs.'
+- q: When is introducing an interface for a single class not worth it?
+  choices:
+  - Always
+  - When the class talks to a database
+  - When there is one implementation, no test needs a fake, and no second implementation is expected
+  - When the code is in TypeScript
+  answer: 2
+  why: Indirection has a cost. Add the interface when a test or a second implementation needs it.
 cards:
-  - front: "Cohesion"
-    back: "How closely the contents of a module belong together; high cohesion means one reason to change."
-  - front: "Coupling"
-    back: "How much one module depends on another's details; low coupling lets you change them independently."
-  - front: "Dependency inversion"
-    back: "High-level policy depends on abstractions it owns; low-level details implement them."
-  - front: "Open/closed principle"
-    back: "Extend behaviour by adding code rather than modifying code that works."
-  - front: "Composition root"
-    back: "The single place at the edge of an application where concrete objects are created and wired together."
+- front: Cohesion
+  back: How closely the contents of a module belong together; high cohesion means one reason to change.
+- front: Coupling
+  back: How much one module depends on another's details; low coupling lets you change them independently.
+- front: Dependency inversion
+  back: High-level policy depends on abstractions it owns; low-level details implement them.
+- front: Open/closed principle
+  back: Extend behaviour by adding code rather than modifying code that works.
+- front: Composition root
+  back: The single place at the edge of an application where concrete objects are created and wired together.

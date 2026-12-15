@@ -1,0 +1,53 @@
+# Self-check for chapter 6.3. `answer` is the 0-based index of the right choice.
+quiz:
+- q: 'An API responds to any request with Access-Control-Allow-Origin set to the request''s Origin and Allow-Credentials: true. What can an attacker''s website do?'
+  choices:
+  - Read logged-in users' data from the API with their cookies
+  - Nothing, CORS protects the API
+  - Only send requests without cookies
+  - Only read public data
+  answer: 0
+  why: Reflecting any origin with credentials tells the browser every site may read authenticated responses.
+- q: Which cookie attribute stops JavaScript, and therefore an XSS payload, from reading the session cookie?
+  choices:
+  - Secure
+  - HttpOnly
+  - SameSite=Lax
+  - Max-Age
+  answer: 1
+  why: HttpOnly hides the cookie from document.cookie; Secure and SameSite address other threats.
+- q: An API only accepts a bearer token in the Authorization header, never cookies. Which attack does this largely remove?
+  choices:
+  - XSS
+  - SQL injection
+  - CSRF, because browsers do not attach that header automatically to cross-site requests
+  - Clickjacking
+  answer: 2
+  why: CSRF relies on credentials the browser adds automatically, such as cookies.
+- q: A React page renders user bios with dangerouslySetInnerHTML. What should change?
+  choices:
+  - Nothing, React escapes it
+  - Use a CSP with 'unsafe-inline'
+  - Store bios in localStorage
+  - Render as text, or sanitise the HTML with a maintained library such as DOMPurify
+  answer: 3
+  why: The escape hatch disables React's encoding; untrusted HTML must be sanitised or rendered as text.
+- q: How should a new strict Content Security Policy be rolled out on a large site?
+  choices:
+  - Enforce it immediately everywhere
+  - Only add it to the login page
+  - Deploy it as Content-Security-Policy-Report-Only, collect violations, fix them, then enforce
+  - Let users opt in
+  answer: 2
+  why: Report-only shows what would break without breaking it.
+cards:
+- front: Origin
+  back: Scheme + host + port, e.g. https://app.example.com:443.
+- front: SameSite=Lax
+  back: Cookie not sent on cross-site sub-requests or cross-site POSTs; sent on top-level GET navigations.
+- front: __Host- cookie prefix
+  back: Browser requires Secure, Path=/ and no Domain attribute, so subdomains cannot set or overwrite it.
+- front: CORS in one line
+  back: A browser mechanism that lets a server allow specific other origins to read its responses; not access control.
+- front: Nonce-based CSP
+  back: Only scripts carrying a per-response random nonce may run, blocking injected scripts.

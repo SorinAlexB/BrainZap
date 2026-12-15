@@ -1,6 +1,6 @@
 # 6.1 Secure development and the OWASP Top 10
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [6.2 Authentication and authorization](../02-authentication-and-authorization/README.md)
+> Track: **Core** · Time: ~40 min · Prerequisites: [3.2 HTTP API design](../../03-backend-services/02-http-api-design/README.md)
 >
 > You will be able to: name the OWASP Top 10:2025 risks and how each shows up in a backend, prevent injection and server-side request forgery, configure security headers and CORS correctly, and run a lightweight threat model.
 
@@ -63,17 +63,9 @@ Any feature that fetches a URL the user supplies (webhooks, image import, link p
 
 Return generic error messages to clients and log the details server-side with a request ID. Never return stack traces, SQL errors or internal hostnames. Log security-relevant events (logins, failures, permission denials, admin actions) without logging secrets or personal data you do not need.
 
-### Rate limiting and abuse
+### Going further in this part
 
-Login, password reset, signup, search and any expensive endpoint need rate limits per user, per IP and globally. Business logic needs abuse cases: what if someone applies the same coupon 1,000 times in parallel?
-
-### Threat modelling in 30 minutes
-
-For each new feature, draw the data flow, mark trust boundaries (internet to API, API to database, API to third party), and ask the four questions of the Threat Modeling Manifesto: What are we working on? What can go wrong? What are we going to do about it? Did we do a good enough job? STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege) is a handy prompt for the second question.
-
-### Automate the checks
-
-SAST (static analysis, for example Semgrep or CodeQL) and dependency scanning in CI; DAST (dynamic scanning, for example OWASP ZAP) against a staging environment; a periodic penetration test for important systems.
+Browser-facing controls (cookies, CORS, CSRF, CSP) are in [6.3](../03-browser-facing-security/README.md), threat modelling in [6.4](../04-threat-modelling/README.md), scanners and gates in CI in [6.6](../06-code-security-in-the-pipeline/README.md), dependencies in [6.7](../07-software-supply-chain/README.md), rate limiting and abuse in [6.9](../09-rate-limiting-and-abuse/README.md), and handling findings in [6.10](../10-vulnerability-management/README.md).
 
 ## Production checklist
 

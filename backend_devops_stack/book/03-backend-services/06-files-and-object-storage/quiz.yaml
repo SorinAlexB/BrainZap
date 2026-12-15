@@ -1,33 +1,53 @@
 # Self-check for chapter 3.6. `answer` is the 0-based index of the right choice.
 quiz:
-  - q: "After scaling the web tier to three instances, two thirds of uploaded avatars return 404. Why?"
-    choices: ["The CDN is down", "Files were saved to each instance's local disk", "The database index is missing", "Presigned URLs expired"]
-    answer: 1
-    why: "Each instance only sees its own disk. Store bytes in object storage, shared by all instances."
-  - q: "What is the main benefit of presigned upload URLs?"
-    choices: ["They make files public", "The browser sends bytes straight to storage while the service still controls who may upload what", "They compress files", "They remove the need for authentication"]
-    answer: 1
-    why: "The service signs a short-lived permission for one key; it never streams the bytes and the bucket stays private."
-  - q: "A user uploads `invoice.pdf` that is really an HTML page with script. What stops it from attacking other users?"
-    choices: ["Checking the extension", "Trusting the Content-Type header", "Checking magic bytes and serving user files from a separate domain or as attachments", "Making the bucket public"]
-    answer: 2
-    why: "Extension and client headers are attacker-controlled; content checks and origin isolation are not."
-  - q: "Someone deleted an important object by mistake. Which setting would have made it recoverable?"
-    choices: ["Bucket versioning", "Lifecycle expiration", "A larger storage class", "Transfer acceleration"]
-    answer: 0
-    why: "With versioning, a delete adds a delete marker and the previous version can be restored."
-  - q: "What should the database store for an attachment?"
-    choices: ["The file bytes in a BLOB column", "The object key and metadata such as owner, size, type and checksum", "Nothing", "A public URL valid forever"]
-    answer: 1
-    why: "Bytes belong in object storage; the database keeps what you query and authorise on."
+- q: After scaling the web tier to three instances, two thirds of uploaded avatars return 404. Why?
+  choices:
+  - Files were saved to each instance's local disk
+  - The CDN is down
+  - The database index is missing
+  - Presigned URLs expired
+  answer: 0
+  why: Each instance only sees its own disk. Store bytes in object storage, shared by all instances.
+- q: What is the main benefit of presigned upload URLs?
+  choices:
+  - They make files public
+  - The browser sends bytes straight to storage while the service still controls who may upload what
+  - They compress files
+  - They remove the need for authentication
+  answer: 1
+  why: The service signs a short-lived permission for one key; it never streams the bytes and the bucket stays private.
+- q: A user uploads `invoice.pdf` that is really an HTML page with script. What stops it from attacking other users?
+  choices:
+  - Checking the extension
+  - Trusting the Content-Type header
+  - Checking magic bytes and serving user files from a separate domain or as attachments
+  - Making the bucket public
+  answer: 2
+  why: Extension and client headers are attacker-controlled; content checks and origin isolation are not.
+- q: Someone deleted an important object by mistake. Which setting would have made it recoverable?
+  choices:
+  - Lifecycle expiration
+  - A larger storage class
+  - Transfer acceleration
+  - Bucket versioning
+  answer: 3
+  why: With versioning, a delete adds a delete marker and the previous version can be restored.
+- q: What should the database store for an attachment?
+  choices:
+  - The file bytes in a BLOB column
+  - Nothing
+  - The object key and metadata such as owner, size, type and checksum
+  - A public URL valid forever
+  answer: 2
+  why: Bytes belong in object storage; the database keeps what you query and authorise on.
 cards:
-  - front: "Presigned URL"
-    back: "A storage URL signed with the service's credentials that allows one operation on one key until it expires."
-  - front: "Lifecycle rule"
-    back: "A bucket rule that transitions objects to cheaper classes or deletes them after a time."
-  - front: "Bucket versioning"
-    back: "Keeps every version of an object, so overwrites and deletes can be undone."
-  - front: "Magic bytes"
-    back: "The first bytes of a file that identify its real format, regardless of name or headers."
-  - front: "Where user content should be served from"
-    back: "A separate domain (or as attachments), so uploaded HTML or SVG cannot run script on the main origin."
+- front: Presigned URL
+  back: A storage URL signed with the service's credentials that allows one operation on one key until it expires.
+- front: Lifecycle rule
+  back: A bucket rule that transitions objects to cheaper classes or deletes them after a time.
+- front: Bucket versioning
+  back: Keeps every version of an object, so overwrites and deletes can be undone.
+- front: Magic bytes
+  back: The first bytes of a file that identify its real format, regardless of name or headers.
+- front: Where user content should be served from
+  back: A separate domain (or as attachments), so uploaded HTML or SVG cannot run script on the main origin.

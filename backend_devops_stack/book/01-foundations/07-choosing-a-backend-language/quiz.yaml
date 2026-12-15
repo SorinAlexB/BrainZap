@@ -1,33 +1,53 @@
 # Self-check for chapter 1.7. `answer` is the 0-based index of the right choice.
 quiz:
-  - q: "A team of six runs three Java services well. A new I/O-bound API is needed. What is the strongest default?"
-    choices: ["Rust, for performance", "Java, because the team already builds, runs and debugs it", "Python, because it is quick to write", "A language nobody knows yet, to learn something new"]
-    answer: 1
-    why: "For I/O-bound APIs every mainstream language is fast enough; existing skills, tooling and runbooks matter more."
-  - q: "A Node.js service's latency spikes whenever a report is generated in the request handler. Why?"
-    choices: ["Node.js cannot handle JSON", "CPU-heavy work blocks the single event loop, so every other request waits", "The garbage collector is disabled", "HTTP/2 is not supported"]
-    answer: 1
-    why: "Move CPU work to worker threads, a separate service or a job queue."
-  - q: "An endpoint checks for each of 10,000 incoming ids whether it is in a list of 50,000 known ids. It is slow. What is the fix?"
-    choices: ["Rewrite the service in Go", "Use a hash set for the known ids, making each check O(1) on average", "Sort the incoming ids", "Add a CPU"]
-    answer: 1
-    why: "List membership is O(n) per check, so the loop is O(n·m). A set turns it into O(n + m)."
-  - q: "Where should the reasons for choosing a language be recorded?"
-    choices: ["In a chat thread", "Nowhere; the code shows it", "In an architecture decision record, with alternatives considered", "In the README badge"]
-    answer: 2
-    why: "An ADR keeps the context, so future engineers know why and when to revisit the choice."
-  - q: "Which is a good reason to pick Go for a command-line tool shipped to many servers?"
-    choices: ["It has the largest number of web frameworks", "It compiles to a single static binary with no runtime to install", "It has no garbage collector", "It is the only typed language"]
-    answer: 1
-    why: "A static binary is easy to distribute and has no runtime version to manage on each host."
+- q: A team of six runs three Java services well. A new I/O-bound API is needed. What is the strongest default?
+  choices:
+  - Java, because the team already builds, runs and debugs it
+  - Rust, for performance
+  - Python, because it is quick to write
+  - A language nobody knows yet, to learn something new
+  answer: 0
+  why: For I/O-bound APIs every mainstream language is fast enough; existing skills, tooling and runbooks matter more.
+- q: A Node.js service's latency spikes whenever a report is generated in the request handler. Why?
+  choices:
+  - Node.js cannot handle JSON
+  - CPU-heavy work blocks the single event loop, so every other request waits
+  - The garbage collector is disabled
+  - HTTP/2 is not supported
+  answer: 1
+  why: Move CPU work to worker threads, a separate service or a job queue.
+- q: An endpoint checks for each of 10,000 incoming ids whether it is in a list of 50,000 known ids. It is slow. What is the fix?
+  choices:
+  - Rewrite the service in Go
+  - Sort the incoming ids
+  - Use a hash set for the known ids, making each check O(1) on average
+  - Add a CPU
+  answer: 2
+  why: List membership is O(n) per check, so the loop is O(n·m). A set turns it into O(n + m).
+- q: Where should the reasons for choosing a language be recorded?
+  choices:
+  - In a chat thread
+  - Nowhere; the code shows it
+  - In the README badge
+  - In an architecture decision record, with alternatives considered
+  answer: 3
+  why: An ADR keeps the context, so future engineers know why and when to revisit the choice.
+- q: Which is a good reason to pick Go for a command-line tool shipped to many servers?
+  choices:
+  - It has the largest number of web frameworks
+  - It has no garbage collector
+  - It compiles to a single static binary with no runtime to install
+  - It is the only typed language
+  answer: 2
+  why: A static binary is easy to distribute and has no runtime version to manage on each host.
 cards:
-  - front: "Concurrency model of Node.js"
-    back: "One event loop thread with async I/O; CPU-bound work blocks all requests."
-  - front: "Java virtual threads"
-    back: "Lightweight threads (Java 21+) that let blocking-style code scale to many concurrent requests."
-  - front: "Hash map lookup cost"
-    back: "O(1) on average."
-  - front: "Heap / priority queue"
-    back: "Gives the smallest (or most urgent) item in O(log n) per push and pop."
-  - front: "N+1 query problem"
-    back: "One query for a list, then one query per item; fix with a join or a batch query."
+- front: Concurrency model of Node.js
+  back: One event loop thread with async I/O; CPU-bound work blocks all requests.
+- front: Java virtual threads
+  back: Lightweight threads (Java 21+) that let blocking-style code scale to many concurrent requests.
+- front: Hash map lookup cost
+  back: O(1) on average.
+- front: Heap / priority queue
+  back: Gives the smallest (or most urgent) item in O(log n) per push and pop.
+- front: N+1 query problem
+  back: One query for a list, then one query per item; fix with a join or a batch query.

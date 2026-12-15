@@ -1,33 +1,53 @@
 # Self-check for chapter 4.3. `answer` is the 0-based index of the right choice.
 quiz:
-  - q: "An orders page with 100 rows makes 101 queries. What is happening and what fixes it?"
-    choices: ["Connection pool too small; enlarge it", "N+1 lazy loading of a relation; eager-load it with a join or a batched IN query", "Missing migration; run it", "The ORM is broken; switch ORM"]
-    answer: 1
-    why: "Each row triggers a query for its related object. Eager loading or batching fetches them in one or two queries."
-  - q: "A handler opens a transaction, calls the payment provider (2 s), then commits. What is the risk?"
-    choices: ["None", "Locks and a pooled connection are held for the whole network call, so the pool and lock queues back up under load", "The payment will be cheaper", "The ORM cannot commit after a network call"]
-    answer: 1
-    why: "Keep transactions short; call external services outside them and use an outbox or idempotency keys for consistency."
-  - q: "Which change is safe to deploy while old and new versions of the service run side by side?"
-    choices: ["Renaming a column in one migration", "Adding a nullable column, then backfilling and making it required in later steps", "Dropping a column the old code still reads", "Changing a column's type in place"]
-    answer: 1
-    why: "Expand and contract: additive, backwards-compatible changes first, removal only when no code uses the old shape."
-  - q: "When is plain SQL a better fit than the ORM?"
-    choices: ["Never", "For reports and hot paths where you need full control of the query", "For every insert", "Only in tests"]
-    answer: 1
-    why: "Complex aggregations and performance-critical queries are clearer and faster as reviewed SQL."
-  - q: "10 instances each use a pool of 50 connections; PostgreSQL allows 200. What happens at peak?"
-    choices: ["Nothing", "Up to 500 connections are attempted and new ones are refused; use smaller pools or a pooler like PgBouncer", "PostgreSQL scales automatically", "The ORM queues them for free"]
-    answer: 1
-    why: "Total pool size across instances must fit the database's limit."
+- q: An orders page with 100 rows makes 101 queries. What is happening and what fixes it?
+  choices:
+  - N+1 lazy loading of a relation; eager-load it with a join or a batched IN query
+  - Connection pool too small; enlarge it
+  - Missing migration; run it
+  - The ORM is broken; switch ORM
+  answer: 0
+  why: Each row triggers a query for its related object. Eager loading or batching fetches them in one or two queries.
+- q: A handler opens a transaction, calls the payment provider (2 s), then commits. What is the risk?
+  choices:
+  - None
+  - Locks and a pooled connection are held for the whole network call, so the pool and lock queues back up under load
+  - The payment will be cheaper
+  - The ORM cannot commit after a network call
+  answer: 1
+  why: Keep transactions short; call external services outside them and use an outbox or idempotency keys for consistency.
+- q: Which change is safe to deploy while old and new versions of the service run side by side?
+  choices:
+  - Renaming a column in one migration
+  - Dropping a column the old code still reads
+  - Adding a nullable column, then backfilling and making it required in later steps
+  - Changing a column's type in place
+  answer: 2
+  why: 'Expand and contract: additive, backwards-compatible changes first, removal only when no code uses the old shape.'
+- q: When is plain SQL a better fit than the ORM?
+  choices:
+  - Never
+  - For every insert
+  - Only in tests
+  - For reports and hot paths where you need full control of the query
+  answer: 3
+  why: Complex aggregations and performance-critical queries are clearer and faster as reviewed SQL.
+- q: 10 instances each use a pool of 50 connections; PostgreSQL allows 200. What happens at peak?
+  choices:
+  - Nothing
+  - PostgreSQL scales automatically
+  - Up to 500 connections are attempted and new ones are refused; use smaller pools or a pooler like PgBouncer
+  - The ORM queues them for free
+  answer: 2
+  why: Total pool size across instances must fit the database's limit.
 cards:
-  - front: "N+1 query problem"
-    back: "One query for a list plus one per item for a related object, usually caused by lazy loading."
-  - front: "Unit of work"
-    back: "Tracks changes during a business operation and writes them in one transaction at commit."
-  - front: "Repository pattern"
-    back: "A collection-like interface for loading and saving aggregates that hides the queries from domain code."
-  - front: "Expand and contract migration"
-    back: "Add the new shape, migrate data and code, then remove the old shape in a later release."
-  - front: "Optimistic locking"
-    back: "A version column checked on update; a concurrent change makes the update fail instead of overwriting."
+- front: N+1 query problem
+  back: One query for a list plus one per item for a related object, usually caused by lazy loading.
+- front: Unit of work
+  back: Tracks changes during a business operation and writes them in one transaction at commit.
+- front: Repository pattern
+  back: A collection-like interface for loading and saving aggregates that hides the queries from domain code.
+- front: Expand and contract migration
+  back: Add the new shape, migrate data and code, then remove the old shape in a later release.
+- front: Optimistic locking
+  back: A version column checked on update; a concurrent change makes the update fail instead of overwriting.

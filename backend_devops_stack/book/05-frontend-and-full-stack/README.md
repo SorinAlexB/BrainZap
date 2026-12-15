@@ -14,7 +14,7 @@ Roadmaps this part serves: Backend.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 5.1 | [Frontend essentials for backend engineers](01-frontend-essentials/README.md) | Core | ~15 min |
+| 5.1 | [Frontend essentials for backend engineers](01-frontend-essentials/README.md) | Core | ~20 min |
 | 5.2 | [API contracts and typed clients](02-api-contracts-and-typed-clients/README.md) | Core | ~15 min |
 | 5.3 | [Rendering strategies and web performance](03-rendering-and-web-performance/README.md) | Deep | ~20 min |
 
