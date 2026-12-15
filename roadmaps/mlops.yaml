@@ -20,6 +20,8 @@ core:
         learn:
           - "@pydocs"
           - c2.7
+          - m1.10
+          - m14.11
       - name: ML lifecycle
         depth: master
         covers:
@@ -45,6 +47,7 @@ core:
         learn:
           - c12.2
           - "@docker"
+          - m14.12
       - name: Cloud basics
         depth: use
         covers:
@@ -59,6 +62,7 @@ core:
         learn:
           - c12.1
           - PMLO:2
+          - m14.16
     project: Package a scikit-learn model as a tested Python library in a Docker image.
     milestone: Your ML code is a proper software project.
   - title: Data engineering for ML
@@ -88,6 +92,8 @@ core:
         learn:
           - "@gx"
           - MLDP:2
+          - m5.9
+          - m14.9
       - name: Data versioning
         depth: use
         covers:
@@ -95,6 +101,7 @@ core:
           - lakehouse table versions
         learn:
           - "@dvc"
+          - m14.2
       - name: Feature engineering at scale
         depth: use
         covers:
@@ -102,6 +109,8 @@ core:
         learn:
           - MLDP:2
           - HOML:2
+          - m5.5
+          - m15.15
     project: Build a daily pipeline that validates data and writes versioned training sets.
     levels:
       - "Code level: a data validation check"
@@ -122,6 +131,7 @@ core:
         learn:
           - "@mlflow"
           - "@wandb"
+          - m14.3
       - name: Reproducible training
         depth: master
         covers:
@@ -140,6 +150,8 @@ core:
         learn:
           - "@mlflow"
           - PMLO:6
+          - m14.2
+          - m14.10
     project: Make any past model retrainable bit-for-bit from the registry.
     milestone: You can rebuild any model you shipped.
   - title: Training pipelines
@@ -153,6 +165,7 @@ core:
           - ZenML
         learn:
           - "@kubeflow"
+          - m14.9
       - name: Hyperparameter tuning at scale
         depth: use
         covers:
@@ -161,6 +174,7 @@ core:
         learn:
           - MLDP:4
           - HOML:2
+          - m6.7
       - name: Distributed training
         depth: use
         covers:
@@ -169,6 +183,7 @@ core:
         learn:
           - "@ray"
           - MLDP:4
+          - m14.5
       - name: Continuous training
         depth: master
         covers:
@@ -178,6 +193,8 @@ core:
         learn:
           - MLDP:5
           - PMLO:4
+          - m14.9
+          - m14.8
     project: Turn the notebook into a pipeline that retrains on new data and only registers better models.
     milestone: Training runs without a human babysitting it.
   - title: CI/CD for ML
@@ -195,6 +212,8 @@ core:
         learn:
           - "@rulesml"
           - c2.7
+          - m1.10
+          - m14.9
       - name: CI for models
         depth: master
         covers:
@@ -207,6 +226,7 @@ core:
         learn:
           - PMLO:3
           - c11.4
+          - m14.9
       - name: Continuous delivery of models
         depth: master
         covers:
@@ -216,6 +236,8 @@ core:
         learn:
           - PMLO:4
           - c11.5
+          - m14.9
+          - m14.10
       - name: ML technical debt
         depth: use
         covers:
@@ -223,6 +245,8 @@ core:
           - glue code
         learn:
           - "@techdebt"
+          - m15.14
+          - m14.9
     project: Add a CI pipeline that fails when a model's accuracy drops below the current champion.
     levels:
       - "Config level: a CI workflow with a model quality gate"
@@ -252,6 +276,8 @@ core:
           - Triton
         learn:
           - "@bento"
+          - m14.6
+          - m14.14
       - name: Model formats and optimisation
         depth: use
         covers:
@@ -263,6 +289,8 @@ core:
           - NVIDIA Jetson
         learn:
           - "@onnx"
+          - m14.7
+          - m12.17
       - name: LLM serving
         depth: use
         covers:
@@ -281,6 +309,8 @@ core:
         learn:
           - c12.4
           - c13.6
+          - m14.6
+          - m14.14
     project: Serve the model behind an API with autoscaling and a p95 latency target.
     levels:
       - "Design level: serve 2,000 predictions per second on a budget"
@@ -295,6 +325,8 @@ core:
         learn:
           - c11.5
           - MLDP:5
+          - m14.9
+          - m14.8
       - name: A/B tests and online experiments
         depth: use
         covers:
@@ -303,6 +335,7 @@ core:
           - guardrails
         learn:
           - PSDS:3
+          - m5.6
       - name: Feature stores
         depth: use
         covers:
@@ -311,6 +344,8 @@ core:
         learn:
           - "@feast"
           - MLDP:6
+          - m15.15
+          - m15.14
     project: Roll out a new model with a shadow phase and then a 10% canary.
     milestone: You can replace a model without users noticing.
   - title: Monitoring and observability
@@ -330,6 +365,7 @@ core:
         learn:
           - c13.1
           - "@prom"
+          - m14.8
       - name: Data and concept drift
         depth: master
         covers:
@@ -338,6 +374,7 @@ core:
         learn:
           - "@evidently"
           - PMLO:6
+          - m14.8
       - name: Model performance in production
         depth: master
         covers:
@@ -346,6 +383,7 @@ core:
           - slices
         learn:
           - MLDP:7
+          - m14.8
       - name: LLM observability
         depth: use
         covers:
@@ -355,6 +393,8 @@ core:
         learn:
           - "@otelai"
           - "@ragas"
+          - m13.18
+          - m14.15
     project: Build a drift dashboard with alerts that open a retraining ticket.
     milestone: You learn a model is degrading before the business does.
   - title: Governance and responsible ML
@@ -367,6 +407,7 @@ core:
           - datasheets
         learn:
           - MLDP:7
+          - m14.10
       - name: Fairness and explainability
         depth: use
         covers:
@@ -378,6 +419,8 @@ core:
         learn:
           - MLDP:7
           - HOML:7
+          - m16.2
+          - m6.20
       - name: Regulation and audit
         depth: use
         covers:
@@ -387,6 +430,8 @@ core:
         learn:
           - "@aiact"
           - "@nistai"
+          - m16.6
+          - m14.13
       - name: ML security
         depth: use
         covers:
@@ -394,6 +439,8 @@ core:
           - adversarial inputs
         learn:
           - "@atlas"
+          - m14.12
+          - m16.1
     project: Write the model card and an audit trail for the production model.
     milestone: You can show a regulator how any prediction was made.
   - title: ML platforms
@@ -410,6 +457,7 @@ core:
           - PMLO:7
           - PMLO:8
           - PMLO:9
+          - m14.16
       - name: Kubernetes for ML
         depth: use
         covers:
@@ -419,6 +467,7 @@ core:
         learn:
           - "@kubeflow"
           - c12.4
+          - m14.16
       - name: Build vs buy
         depth: use
         covers:
@@ -427,6 +476,7 @@ core:
           - PMLO:7
           - PMLO:8
           - PMLO:9
+          - m14.16
       - name: Developer experience
         depth: use
         covers:
@@ -435,6 +485,7 @@ core:
           - docs
         learn:
           - "@backstage"
+          - m14.16
     project: Design an ML platform for five data science teams and justify each component.
     milestone: Data scientists ship models without filing tickets.
 specialisations:
@@ -454,6 +505,7 @@ specialisations:
               - GPU sharing
             learn:
               - "@kubeflow"
+              - m14.16
           - name: Internal ML platform APIs
             depth: use
             covers:
@@ -461,6 +513,7 @@ specialisations:
               - golden paths
             learn:
               - "@backstage"
+              - m14.16
           - name: Cost control
             depth: use
             covers:
@@ -468,6 +521,7 @@ specialisations:
               - utilisation
             learn:
               - c13.6
+              - m14.16
   - title: LLMOps engineer
     builds_on: Builds on core 6 and 8, plus the AI Engineer roadmap
     roles: LLMOps engineer, AI platform engineer
@@ -481,6 +535,7 @@ specialisations:
               - rollouts
             learn:
               - "@promptfoo"
+              - m14.15
           - name: Evaluation pipelines
             depth: master
             covers:
@@ -489,6 +544,8 @@ specialisations:
             learn:
               - "@ragas"
               - "@promptfoo"
+              - m14.15
+              - m13.13
           - name: Gateways and cost
             depth: use
             covers:
@@ -497,6 +554,8 @@ specialisations:
               - rate limits
             learn:
               - "@vllm"
+              - m13.20
+              - m13.14
   - title: Data and feature engineer
     builds_on: Builds on core 2 and 7
     roles: ML data engineer, feature engineer
@@ -511,6 +570,7 @@ specialisations:
             learn:
               - "@kafka"
               - DDIA:11
+              - m15.10
           - name: Feature store operations
             depth: use
             covers:
@@ -519,12 +579,16 @@ specialisations:
               - point-in-time joins
             learn:
               - "@feast"
+              - m15.15
+              - m15.10
           - name: Data contracts
             depth: use
             covers:
               - Producers and consumers agree on schemas
             learn:
               - "@gx"
+              - m15.4
+              - m5.9
   - title: Model serving and inference engineer
     builds_on: Builds on core 6
     roles: Inference engineer
@@ -540,12 +604,15 @@ specialisations:
             learn:
               - "@onnx"
               - "@vllm"
+              - m12.18
+              - m14.4
           - name: Edge deployment
             depth: use
             covers:
               - Mobile and embedded runtimes
             learn:
               - "@onnx"
+              - m14.7
           - name: High-throughput serving
             depth: use
             covers:
@@ -553,6 +620,8 @@ specialisations:
               - model ensembles
             learn:
               - "@bento"
+              - m14.14
+              - m14.6
   - title: ML reliability engineer
     builds_on: Builds on core 7 and 8, plus the DevOps roadmap
     roles: ML SRE
@@ -565,6 +634,8 @@ specialisations:
               - Latency, freshness and quality SLOs
             learn:
               - c13.2
+              - m14.8
+              - m15.1
           - name: Incident response for models
             depth: use
             covers:
@@ -574,6 +645,7 @@ specialisations:
             learn:
               - c13.3
               - MLDP:5
+              - m15.22
           - name: Chaos for ML
             depth: know
             covers:
@@ -581,6 +653,8 @@ specialisations:
               - stale models
             learn:
               - "@chaos"
+              - m15.22
+              - m15.17
   - title: Cloud ML specialist
     builds_on: Builds on core 10
     roles: Cloud ML engineer
@@ -599,6 +673,7 @@ specialisations:
               - monitoring
             learn:
               - PMLO:7
+              - m14.16
           - name: Vertex AI
             depth: use
             covers:
@@ -607,6 +682,7 @@ specialisations:
               - endpoints
             learn:
               - PMLO:9
+              - m14.16
           - name: Azure ML
             depth: use
             covers:
@@ -615,6 +691,7 @@ specialisations:
               - MLflow integration
             learn:
               - PMLO:8
+              - m14.16
   - title: MLSecOps engineer
     builds_on: Builds on core 9, plus the DevSecOps roadmap
     roles: ML security engineer
@@ -629,6 +706,7 @@ specialisations:
             learn:
               - "@sigstore"
               - "@atlas"
+              - m14.12
           - name: Adversarial robustness
             depth: use
             covers:
@@ -638,6 +716,7 @@ specialisations:
             learn:
               - "@atlas"
               - "@garak"
+              - m16.1
   - title: Responsible AI and governance lead
     builds_on: Builds on core 9
     roles: Responsible AI lead, AI governance analyst
@@ -653,12 +732,14 @@ specialisations:
               - impact assessments
             learn:
               - "@nistai"
+              - m14.13
           - name: Regulatory compliance
             depth: master
             covers:
               - EU AI Act risk tiers and duties
             learn:
               - "@aiact"
+              - m16.6
           - name: Fairness programmes
             depth: use
             covers:
@@ -667,6 +748,8 @@ specialisations:
               - remediation
             learn:
               - MLDP:7
+              - m16.2
+              - m14.13
   - title: Real-time ML engineer
     builds_on: Builds on core 2, 6 and 7
     roles: Real-time ML engineer, recommender systems engineer
@@ -680,6 +763,7 @@ specialisations:
               - bandits
             learn:
               - MLDP:5
+              - m11.1
           - name: Recommendation serving
             depth: master
             covers:
@@ -694,3 +778,4 @@ specialisations:
               - Event-driven predictions
             learn:
               - "@kafka"
+              - m15.10

@@ -30,6 +30,7 @@ core:
         learn:
           - c1.1
           - c3.2
+          - m13.22
       - name: Git and testing
         depth: use
         covers:
@@ -38,6 +39,7 @@ core:
         learn:
           - c11.1
           - c2.7
+          - m1.10
       - name: Data handling
         depth: use
         covers:
@@ -63,6 +65,7 @@ core:
           - impact on product development
         learn:
           - "@claude"
+          - m13.11
       - name: Role of an AI engineer
         depth: know
         covers:
@@ -72,6 +75,7 @@ core:
           - know your customers and use cases
         learn:
           - "@agents"
+          - m17.5
     project: Build a small API that wraps a third-party service, with tests and CI.
     levels:
       - "Code level: stream a response chunk by chunk"
@@ -210,6 +214,8 @@ core:
           - Transformers.js
         learn:
           - "@hfcourse"
+          - m12.4
+          - m13.20
     project: Build a command-line assistant that streams answers and reports cost per question.
     milestone: You can predict roughly what a prompt will cost and how long it will take.
   - title: Prompting and structured output
@@ -426,6 +432,8 @@ core:
         learn:
           - "@promptfoo"
           - c11.4
+          - m14.15
+          - m13.13
       - name: User feedback loops
         depth: use
         covers:
@@ -511,6 +519,8 @@ core:
           - LlamaIndex for multimodal apps
         learn:
           - LLM:9
+          - m13.21
+          - m10.7
     project: Deploy your RAG app with tracing, a semantic cache and a fallback model.
     levels:
       - "Design level: serve 200 requests per second with a model gateway and cache"
@@ -607,6 +617,8 @@ specialisations:
               - re-indexing
             learn:
               - "@pgvector"
+              - m13.3
+              - m13.5
           - name: Freshness and permissions
             depth: use
             covers:
@@ -614,6 +626,8 @@ specialisations:
               - per-user access control
             learn:
               - c4.5
+              - m13.20
+              - m13.4
   - title: Agent engineer
     builds_on: Builds on core 6 to 8
     roles: Agent engineer, AI automation engineer
@@ -752,6 +766,7 @@ specialisations:
               - cold starts
             learn:
               - c12.4
+              - m14.14
           - name: Cost per token
             depth: use
             covers:
@@ -818,6 +833,7 @@ specialisations:
               - c5.4
               - c6.1
               - c6.2
+              - m13.22
           - name: Measuring value
             depth: use
             covers:
@@ -840,6 +856,8 @@ specialisations:
             learn:
               - "@garak"
               - "@pyrit"
+              - m13.23
+              - m13.12
           - name: Threat models for AI apps
             depth: master
             covers:
@@ -848,6 +866,7 @@ specialisations:
             learn:
               - "@atlas"
               - "@llm10"
+              - m13.23
           - name: Governance
             depth: use
             covers:

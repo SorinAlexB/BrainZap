@@ -59,6 +59,7 @@ core:
           - ML engineer vs data scientist
         learn:
           - HOML:1
+          - m17.5
     project: Clean and summarise a messy public dataset in a notebook that runs top to bottom.
     milestone: You write vectorised code without loops by default.
   - title: Mathematics
@@ -136,6 +137,7 @@ core:
           - combinatorics
         learn:
           - MML:1
+          - m1.5
     project: "Implement linear regression three ways: normal equations, gradient descent and SVD."
     milestone: You can derive the gradient of a simple loss by hand.
   - title: Probability and statistics
@@ -500,6 +502,9 @@ core:
           - word embeddings
         learn:
           - LLM:2
+          - m10.4
+          - m12.2
+          - m10.5
     project: Train a small transformer from scratch on text and a CNN on images; log both with experiment tracking.
     milestone: You can make a network learn, and diagnose it when it does not.
   - title: ML in production basics
@@ -777,6 +782,7 @@ specialisations:
               - sequence models
             learn:
               - HOML:13
+              - m6.19
           - name: Anomaly detection
             depth: use
             covers:
