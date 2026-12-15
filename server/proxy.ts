@@ -15,6 +15,7 @@ export function proxy(req: NextRequest) {
     "img-src 'self' data: blob:", // never load remote images: a markdown image can leak data
     "font-src 'self'",
     "connect-src 'self'",
+    "worker-src 'self'", // only the Play tab's sandbox worker (/play/worker), which has its own policy
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -44,7 +45,8 @@ export function proxy(req: NextRequest) {
     h.set("content-security-policy", csp);
     res = NextResponse.next({ request: { headers: h } });
   }
-  res.headers.set("content-security-policy", csp);
+  // The code sandbox worker may evaluate the learner's code but nothing else: no network, no imports.
+  res.headers.set("content-security-policy", pathname === "/play/worker" ? "default-src 'none'; script-src 'unsafe-eval'" : csp);
   res.headers.set("x-frame-options", "DENY");
   res.headers.set("x-content-type-options", "nosniff");
   res.headers.set("referrer-policy", "no-referrer");

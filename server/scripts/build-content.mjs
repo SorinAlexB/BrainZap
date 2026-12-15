@@ -52,13 +52,15 @@ for (const dir of readdirSync(root, { withFileTypes: true })) {
       const md = read(join(partDir, slug, "README.md"));
       if (md === null) continue; // listed but not written yet
       const quiz = read(join(partDir, slug, "quiz.yaml"));
+      const level = read(join(partDir, slug, "level.yaml"));
       writeFileSync(join(stackOut, "chapters", `${part.id}__${slug}.json`), JSON.stringify({
         readme: md,
         quiz: quiz ? YAML.parse(quiz) : null,
         quizRaw: quiz,
         exercises: read(join(partDir, slug, "exercises.md")),
+        level: level ? YAML.parse(level) : null,
       }));
-      chapters.push({ slug, title, track: track === "D" ? "Deep" : "Core" });
+      chapters.push({ slug, title, track: track === "D" ? "Deep" : "Core", ...(level ? { level: YAML.parse(level).kind } : {}) });
     }
     if (!chapters.length) continue;
     chapterCount += chapters.length;

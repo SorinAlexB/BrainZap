@@ -50,6 +50,8 @@ export default async function ChapterPage({ params }: { params: Promise<Params> 
       quiz={chapter.quiz?.quiz ?? []}
       lesson={chapter.readme ? <Markdown source={chapter.readme} where={where} /> : <p className="muted">This page is empty.</p>}
       exercises={chapter.exercises ? <Markdown source={chapter.exercises} where={where} /> : null}
+      level={chapter.level ?? null}
+      levelBrief={chapter.level ? <Markdown source={chapter.level.brief} where={where} /> : null}
     />
   );
 }

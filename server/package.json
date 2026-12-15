@@ -13,7 +13,8 @@
     "setup": "node scripts/setup.mjs",
     "typecheck": "tsc --noEmit",
     "predev": "node scripts/build-content.mjs",
-    "prebuild": "node scripts/build-content.mjs"
+    "prebuild": "node scripts/build-content.mjs",
+    "check-levels": "node scripts/check-levels.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
