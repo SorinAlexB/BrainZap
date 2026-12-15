@@ -1,0 +1,53 @@
+# Self-check for chapter 14.11. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What is OWASP SAMM used for?
+  choices:
+  - Measuring and improving the maturity of a software security programme
+  - Scanning containers
+  - Signing images
+  - Listing web vulnerabilities
+  answer: 0
+  why: SAMM scores practices so you can set targets and track progress.
+- q: When verifying a keyless signature, what must you check?
+  choices:
+  - Only that a signature exists
+  - The signer identity and OIDC issuer match the expected build workflow
+  - The image size
+  - The registry name
+  answer: 1
+  why: Anyone can sign; identity binding proves who built it.
+- q: What does a VEX statement add to an SBOM?
+  choices:
+  - Licence data
+  - Build provenance
+  - Whether a known vulnerability actually affects the product
+  - A signature
+  answer: 2
+  why: It reduces noise from vulnerabilities in unused code paths.
+- q: Which SLSA Build level requires hardened, isolated builds?
+  choices:
+  - Level 0
+  - Level 1
+  - Level 2
+  - Level 3
+  answer: 3
+  why: L3 adds isolation so builds cannot influence each other or forge provenance.
+- q: How should a dependency finding in a never-called function be prioritised?
+  choices:
+  - Highest priority
+  - Ignored forever
+  - Lower, based on reachability analysis, but still tracked
+  - Fixed before any feature work
+  answer: 2
+  why: Reachability focuses effort where exploitation is possible.
+cards:
+- front: ASVS levels
+  back: Three levels of verifiable security requirements chosen by application risk.
+- front: Security champion
+  back: Developer in a product team who leads security practices locally.
+- front: SLSA provenance
+  back: Signed metadata describing how, where and from what an artifact was built.
+- front: Rekor
+  back: Sigstore's public transparency log of signing events.
+- front: Dependency intake policy
+  back: 'Rules for adding third-party packages: maintenance, scorecard, licence, need.'

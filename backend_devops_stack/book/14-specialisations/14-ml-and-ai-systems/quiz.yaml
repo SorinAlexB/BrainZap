@@ -1,0 +1,53 @@
+# Self-check for chapter 14.14. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What does MLOps add to normal CI/CD?
+  choices:
+  - Versioning of data and models, evaluation gates and drift monitoring
+  - Nothing
+  - Only GPUs
+  - Manual approvals for every deploy
+  answer: 0
+  why: Models depend on data and degrade as it changes.
+- q: What is indirect prompt injection?
+  choices:
+  - A user typing a jailbreak
+  - Malicious instructions hidden in content the model retrieves or reads, such as a document or web page
+  - A slow model
+  - A SQL injection in the API
+  answer: 1
+  why: The attack arrives through data, not the user's prompt.
+- q: How should an LLM agent call internal tools?
+  choices:
+  - With an admin service account
+  - With any tool it asks for
+  - Through an allow-list using the calling user's permissions, with approval for risky actions
+  - Without logging
+  answer: 2
+  why: Least privilege limits what injection can achieve.
+- q: Why avoid loading pickled model files from untrusted sources?
+  choices:
+  - They are large
+  - They are slow
+  - They lack metadata
+  - Unpickling can execute arbitrary code
+  answer: 3
+  why: Use safe formats such as safetensors and trusted, signed sources.
+- q: What should an LLM evaluation gate in CI check?
+  choices:
+  - Only that the code compiles
+  - Only latency
+  - Task quality, safety cases such as injection, and cost against a baseline
+  - The model's parameter count
+  answer: 2
+  why: Quality, safety and spend are all regressions to catch before release.
+cards:
+- front: Model registry
+  back: Versioned store of models with metadata and promotion stages.
+- front: Data drift
+  back: Change in input data distribution compared with training data.
+- front: AI gateway
+  back: 'Proxy for model calls: routing, caching, cost limits, logging and policy.'
+- front: OWASP Top 10 for LLM Applications
+  back: List of the main security risks in LLM apps, such as prompt injection and excessive agency.
+- front: MITRE ATLAS
+  back: Knowledge base of adversary tactics and techniques against AI systems.

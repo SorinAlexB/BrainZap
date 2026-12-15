@@ -1,0 +1,53 @@
+# Self-check for chapter 14.12. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What does a SOC 2 Type II report show that Type I does not?
+  choices:
+  - That controls operated effectively over a period of time
+  - That the company is ISO certified
+  - That there are no vulnerabilities
+  - That data is encrypted
+  answer: 0
+  why: Type I is a point in time; Type II covers operation over months.
+- q: Why map frameworks to a common control set?
+  choices:
+  - Auditors require it
+  - One implementation and one evidence stream then satisfy several frameworks
+  - It removes the need for audits
+  - It is cheaper to print
+  answer: 1
+  why: Avoids duplicating controls and evidence per framework.
+- q: What is OSCAL?
+  choices:
+  - A cloud provider
+  - A scanning tool
+  - NIST's machine-readable format for control catalogues, security plans and assessment results
+  - A risk rating
+  answer: 2
+  why: It replaces compliance spreadsheets with exchangeable data.
+- q: Which is a valid risk treatment?
+  choices:
+  - Ignoring it
+  - Hiding it from auditors
+  - Deleting the register
+  - Accepting it with an owner and review date
+  answer: 3
+  why: Mitigate, transfer, avoid or accept, always documented and owned.
+- q: What is wrong with yearly screenshot evidence?
+  choices:
+  - Screenshots are too large
+  - Auditors dislike images
+  - It shows nothing about whether the control worked the rest of the year
+  - It is illegal
+  answer: 2
+  why: Continuous automated evidence proves ongoing operation.
+cards:
+- front: GRC
+  back: Governance, risk management and compliance.
+- front: Risk register
+  back: List of risks with likelihood, impact, owner, treatment and review date.
+- front: Common control framework
+  back: One internal control set mapped to many external frameworks.
+- front: NIST CSF 2.0 functions
+  back: Govern, identify, protect, detect, respond, recover.
+- front: Control exception
+  back: Approved, time-boxed deviation from a control, tracked like a risk.

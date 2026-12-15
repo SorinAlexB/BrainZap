@@ -1,0 +1,53 @@
+# Self-check for chapter 14.13. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What is poisoned pipeline execution?
+  choices:
+  - Changing what a pipeline executes so attacker-controlled code runs with the pipeline's privileges
+  - A slow build
+  - A failing test
+  - A DDoS on CI
+  answer: 0
+  why: Direct, indirect and public PPE all run untrusted code in a privileged context.
+- q: Why is pull_request_target with a checkout of the PR head dangerous?
+  choices:
+  - It is slow
+  - It runs untrusted fork code with secrets and a write token
+  - It skips tests
+  - It cannot read files
+  answer: 1
+  why: The trigger is privileged; the checked-out code is not trusted.
+- q: What must exist before assessing a pipeline?
+  choices:
+  - A new runner
+  - A public exploit
+  - Written rules of engagement and authorisation for the scope
+  - Production access
+  answer: 2
+  why: Authorisation and scope make testing legal and safe.
+- q: How should impact be proven during an assessment?
+  choices:
+  - Exfiltrate real production secrets
+  - Delete a repository
+  - Disable logging
+  - Use canary secrets and benign payloads
+  answer: 3
+  why: Demonstrate the path without causing harm.
+- q: Why must self-hosted runners not serve public repositories?
+  choices:
+  - They are too fast
+  - They cost more
+  - A malicious pull request can gain persistence on the machine for later jobs
+  - GitHub forbids it in all cases
+  answer: 2
+  why: Non-ephemeral runners keep attacker state between jobs.
+cards:
+- front: Indirect PPE
+  back: Poisoning a file the pipeline calls (script, Makefile) rather than the workflow itself.
+- front: Canary secret
+  back: A fake credential used to prove exfiltration paths without real damage.
+- front: Rules of engagement
+  back: Written scope, allowed techniques, timing and contacts for a security test.
+- front: Mutable action tag
+  back: A tag like v4 that can be moved to malicious code; pin by commit SHA.
+- front: Ephemeral runner
+  back: A runner created fresh for one job and destroyed after.

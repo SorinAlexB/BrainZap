@@ -1,0 +1,53 @@
+# Self-check for chapter 14.7. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What makes a build hermetic?
+  choices:
+  - It only uses declared, pinned inputs and does not depend on the machine or network state
+  - It runs in a container
+  - It is fast
+  - It uses Bazel
+  answer: 0
+  why: Hermeticity is about controlled inputs, whatever the tool.
+- q: Why promote one artifact by digest instead of rebuilding per environment?
+  choices:
+  - Registries require it
+  - Production then runs exactly what was tested, verifiable by signature and provenance
+  - It saves disk
+  - Rebuilds are illegal
+  answer: 1
+  why: Rebuilds can differ silently.
+- q: What does release-please do?
+  choices:
+  - Deploys to Kubernetes
+  - Scans images
+  - Generates version bumps, changelogs and tags from conventional commits via a release pull request
+  - Runs tests
+  answer: 2
+  why: Release metadata comes from history automatically.
+- q: What risk does a remote build cache writable by anyone create?
+  choices:
+  - Slow builds
+  - Larger images
+  - Higher bills
+  - Cache poisoning that injects malicious outputs into builds
+  answer: 3
+  why: Only trusted CI should write to shared caches.
+- q: When is Semantic Versioning most important?
+  choices:
+  - For internal continuously deployed services
+  - For log files
+  - For libraries and APIs that others depend on
+  - For database rows
+  answer: 2
+  why: SemVer communicates compatibility to consumers.
+cards:
+- front: Reproducible build
+  back: Same inputs produce bit-for-bit identical outputs.
+- front: Remote execution
+  back: Running build actions on a shared cluster, with results cached.
+- front: Affected-only CI
+  back: Building and testing only projects changed by a commit in a monorepo.
+- front: Release train
+  back: Releases on a fixed schedule with a branch cut and stabilisation.
+- front: Conventional Commits
+  back: Commit message convention (feat, fix, breaking) used to automate versions.

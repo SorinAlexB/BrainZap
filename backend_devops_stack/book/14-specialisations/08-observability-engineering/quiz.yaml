@@ -1,0 +1,53 @@
+# Self-check for chapter 14.8. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Why put a gateway collector tier between services and backends?
+  choices:
+  - To centralise sampling, redaction and routing so backends can change without redeploying services
+  - To store data
+  - Because SDKs cannot export
+  - To run dashboards
+  answer: 0
+  why: The gateway decouples producers from consumers of telemetry.
+- q: What happens when user_id becomes a metric label?
+  choices:
+  - Nothing
+  - The number of series explodes with users, raising cost and load
+  - Queries get faster
+  - Traces disappear
+  answer: 1
+  why: Cardinality is the product of label values.
+- q: What does tail sampling allow that head sampling does not?
+  choices:
+  - Lower latency
+  - No collector
+  - Keeping all error and slow traces after seeing the whole trace
+  - Sampling logs
+  answer: 2
+  why: The decision is made with full knowledge of the trace.
+- q: Why must spans of one trace reach the same gateway for tail sampling?
+  choices:
+  - For encryption
+  - For licensing
+  - To save memory
+  - The sampler needs the complete trace to decide
+  answer: 3
+  why: Route by trace id with a load-balancing exporter.
+- q: Where should the memory_limiter processor sit in a pipeline?
+  choices:
+  - Last
+  - Anywhere
+  - First, so it can refuse data before memory runs out
+  - Only in agents
+  answer: 2
+  why: Early limiting protects the collector under spikes.
+cards:
+- front: OTLP
+  back: OpenTelemetry Protocol for sending traces, metrics and logs.
+- front: Cardinality
+  back: Number of unique label combinations, each a separate time series.
+- front: Tail sampling
+  back: Deciding to keep a trace after it completes, based on errors or latency.
+- front: Semantic conventions
+  back: Standard attribute names that make telemetry consistent across services.
+- front: Agent vs gateway collector
+  back: Agent runs per node near sources; gateway is a central, scalable processing tier.

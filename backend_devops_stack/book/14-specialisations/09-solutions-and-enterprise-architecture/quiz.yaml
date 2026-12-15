@@ -1,0 +1,53 @@
+# Self-check for chapter 14.9. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What does a business capability map describe?
+  choices:
+  - What the business does, independent of how or with which systems
+  - The org chart
+  - Network topology
+  - The deployment pipeline
+  answer: 0
+  why: Capabilities are stable and let executives and engineers talk about the same things.
+- q: In the TIME model, what does a 'migrate' disposition mean?
+  choices:
+  - Keep as is
+  - Move the capability to a better platform or application
+  - Invest more in it
+  - Delete it immediately
+  answer: 1
+  why: Tolerate, invest, migrate, eliminate classify each application.
+- q: Which governance approach scales best?
+  choices:
+  - A review board for every change
+  - No standards at all
+  - Published standards, ADRs and automated checks, with reviews only for hard-to-reverse decisions
+  - Annual audits only
+  answer: 2
+  why: Guardrails keep teams fast while protecting key decisions.
+- q: What is usually the hardest part of a modernisation?
+  choices:
+  - Writing new services
+  - Choosing a cloud
+  - Drawing diagrams
+  - Migrating data and its consumers safely
+  answer: 3
+  why: Data has many hidden dependents and must stay consistent during cut-over.
+- q: What does 'repurchase' mean among the migration strategies?
+  choices:
+  - Lift and shift to VMs
+  - Rewrite the code
+  - Replace the application with a commercial product, often SaaS
+  - Keep it on premises
+  answer: 2
+  why: Moving to a different product, such as a SaaS CRM.
+cards:
+- front: Architect elevator
+  back: Hohpe's image of architects connecting the boardroom and the engine room.
+- front: Application portfolio
+  back: Inventory of applications with owners, cost, health, fit and disposition.
+- front: Reference architecture
+  back: A reusable, approved design for a common type of solution.
+- front: TOGAF ADM
+  back: The Open Group's Architecture Development Method, a cycle for enterprise architecture work.
+- front: 7 Rs
+  back: Retire, retain, rehost, relocate, replatform, repurchase, refactor.
