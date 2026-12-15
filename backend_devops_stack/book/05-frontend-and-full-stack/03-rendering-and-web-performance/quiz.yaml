@@ -1,0 +1,53 @@
+# Self-check for chapter 5.3. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A public product catalogue changes a few times an hour and must be fast and indexable. Which strategy fits best?
+  choices:
+  - Static generation with background regeneration (ISR) served from the CDN
+  - Client-side rendering only
+  - SSR without any caching
+  - A PDF export
+  answer: 0
+  why: Pages are cached at the edge and refreshed in the background as content changes.
+- q: Which Core Web Vital measures responsiveness to user interactions as of 2024?
+  choices:
+  - First Input Delay
+  - Interaction to Next Paint (INP)
+  - Time to First Byte
+  - Speed Index
+  answer: 1
+  why: INP replaced FID as a Core Web Vital in March 2024.
+- q: LCP is poor; the hero image has loading="lazy". What should change?
+  choices:
+  - Add more JavaScript
+  - Use a GIF
+  - Load the hero image eagerly, preload it, and serve it sized in AVIF or WebP
+  - Increase CLS
+  answer: 2
+  why: The largest element must be prioritised, not deferred.
+- q: Content jumps when an ad loads. Which metric suffers and what fixes it?
+  choices:
+  - INP; remove event handlers
+  - TTFB; add a CDN
+  - LCP; compress HTML
+  - CLS; reserve space with fixed dimensions or aspect ratio
+  answer: 3
+  why: Layout shift comes from late content without reserved space.
+- q: Lighthouse in CI scores well but real users report slowness. Why?
+  choices:
+  - Lighthouse is wrong
+  - Users are mistaken
+  - Lab tests use one device and network; field data at p75 reflects real devices, networks and interactions
+  - CI runs too fast
+  answer: 2
+  why: Lab data finds problems; field data shows what users actually experience.
+cards:
+- front: CSR, SSR, SSG, ISR
+  back: Render in the browser, on the server per request, at build time, or at build then regenerated.
+- front: LCP
+  back: 'Largest Contentful Paint: main content visible. Good at p75: 2.5 s or less.'
+- front: INP
+  back: 'Interaction to Next Paint: responsiveness across the visit. Good: 200 ms or less.'
+- front: CLS
+  back: 'Cumulative Layout Shift: visual stability. Good: 0.1 or less.'
+- front: RUM
+  back: 'Real user monitoring: performance measured in users'' browsers.'

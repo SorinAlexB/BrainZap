@@ -1,0 +1,53 @@
+# Self-check for chapter 6.8. `answer` is the 0-based index of the right choice.
+quiz:
+- q: User B fetches /orders/123, which belongs to user A, and gets the order. What is this?
+  choices:
+  - Broken object-level authorisation (BOLA)
+  - Cross-site scripting
+  - A missing security header
+  - Rate limiting
+  answer: 0
+  why: The API checked that B was logged in but not that B owns order 123.
+- q: Why do generic DAST scanners rarely find BOLA?
+  choices:
+  - They cannot send HTTP requests
+  - They do not know which objects belong to which user, so they cannot tell a leak from a legitimate response
+  - BOLA only exists in GraphQL
+  - Scanners only test headers
+  answer: 1
+  why: Ownership is business knowledge; write explicit cross-user tests.
+- q: Where should active DAST scans run?
+  choices:
+  - Against production at peak hours
+  - On developer laptops only
+  - Against an ephemeral test environment with seeded data and authenticated test users
+  - Nowhere; they are unsafe
+  answer: 2
+  why: Active payloads modify data and trigger side effects.
+- q: What does a coverage-guided fuzzer do?
+  choices:
+  - Reads code for patterns
+  - Checks dependency versions
+  - Scans container images
+  - Mutates inputs and keeps those that reach new code paths, to find crashes and hangs
+  answer: 3
+  why: Coverage feedback steers mutation toward unexplored code.
+- q: An old /v1 API version, missing from the OpenAPI spec, gets breached. Which API Top 10 risk is this?
+  choices:
+  - Broken authentication
+  - SSRF
+  - Improper inventory management
+  - Mass assignment
+  answer: 2
+  why: Untracked endpoints are untested, unmonitored and often unpatched.
+cards:
+- front: DAST
+  back: Dynamic testing of a running app from the outside with attack payloads.
+- front: BOLA
+  back: 'Broken object-level authorisation: accessing another user''s object by changing its id.'
+- front: Schema-based API testing
+  back: Generating requests and property checks from an OpenAPI or GraphQL schema.
+- front: Coverage-guided fuzzing
+  back: Mutating inputs, guided by code coverage, to find crashes and hangs.
+- front: SARIF
+  back: Standard JSON format for static and dynamic analysis findings.
