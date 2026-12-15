@@ -1,0 +1,78 @@
+kind: code
+title: "Vector clocks: what happened before what?"
+brief: |
+  Wall clocks on different machines disagree, so distributed systems track causality with vector
+  clocks: an object mapping a node name to a counter. Missing entries count as 0. Write:
+
+  - `tick(clock, node)`: returns a new clock with `node`'s counter increased by one (a local event or a send),
+  - `merge(a, b)`: returns a new clock with the larger counter for every node (on receive, merge and then tick),
+  - `compare(a, b)`: returns `"before"` if `a` happened before `b` (every counter in `a` is less than or equal to the one in `b`, and they differ), `"after"` for the reverse, `"equal"` if identical, otherwise `"concurrent"`.
+
+  Never change the clocks you are given.
+language: javascript
+starter: |
+  function tick(clock, node) {
+    clock[node] = (clock[node] || 0) + 1;
+    return clock;
+  }
+
+  function merge(a, b) {
+    return { ...a, ...b };
+  }
+
+  function compare(a, b) {
+    const sum = (c) => Object.values(c).reduce((s, x) => s + x, 0);
+    return sum(a) < sum(b) ? "before" : sum(a) > sum(b) ? "after" : "equal";
+  }
+solution: |
+  function tick(clock, node) {
+    return { ...clock, [node]: (clock[node] || 0) + 1 };
+  }
+
+  function merge(a, b) {
+    const out = { ...a };
+    for (const [k, v] of Object.entries(b)) out[k] = Math.max(out[k] || 0, v);
+    return out;
+  }
+
+  function compare(a, b) {
+    let less = false, greater = false;
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const x = a[k] || 0, y = b[k] || 0;
+      if (x < y) less = true;
+      if (x > y) greater = true;
+    }
+    if (less && greater) return "concurrent";
+    if (less) return "before";
+    if (greater) return "after";
+    return "equal";
+  }
+tests: |
+  test("tick does not mutate its input", () => {
+    const c = { a: 1 };
+    assertEqual(tick(c, "a"), { a: 2 });
+    assertEqual(c, { a: 1 });
+  });
+  test("merge takes the maximum per node", () => {
+    assertEqual(merge({ a: 3, b: 1 }, { b: 4, c: 2 }), { a: 3, b: 4, c: 2 });
+  });
+  test("a message send and receive orders the events", () => {
+    const send = tick({}, "a");
+    const recv = tick(merge({ b: 1 }, send), "b");
+    assertEqual(compare(send, recv), "before");
+    assertEqual(compare(recv, send), "after");
+  });
+  test("independent writes are concurrent", () => {
+    const base = { a: 1, b: 1 };
+    assertEqual(compare(tick(base, "a"), tick(base, "b")), "concurrent");
+  });
+  test("missing entries count as zero", () => {
+    assertEqual(compare({ a: 1 }, { a: 1, b: 0 }), "equal");
+    assertEqual(compare({}, { c: 1 }), "before");
+  });
+  test("a sum-based comparison is wrong", () => {
+    assertEqual(compare({ a: 3 }, { a: 1, b: 1 }), "concurrent");
+  });
+hints:
+  - "Compare every node's counter: track whether any is smaller and whether any is larger."
+  - "When compare says concurrent, the system has a conflict: keep both versions (as Dynamo-style stores do) or merge them with a rule or a CRDT."

@@ -1,0 +1,91 @@
+kind: code
+title: "Put a gateway in front of the model"
+brief: |
+  Your support-reply feature calls a hosted language model. Calls are slow, cost money and fail
+  with rate limits. Write `createAiGateway({ models, cache, budgets })` returning `{ complete }`:
+
+  - `models` is a list `[{ name, call, costPer1kTokens }]` in order of preference. `await call(prompt)` returns `{ text, tokens }` or throws an error with a `status`,
+  - `cache` is a `Map`: return a cached answer for the same `tenant` and `prompt` without calling any model (cost 0, `cached: true`),
+  - `budgets` maps a tenant to the most it may spend in total, in dollars. Before calling, refuse with an error whose `code` is `"BUDGET"` if the tenant has already spent its budget,
+  - try the models in order: on a `429` or `5xx` error move to the next model, on any other error throw at once. If every model fails, throw the last error,
+  - `async complete(tenant, prompt)` returns `{ text, model, cost, cached }`, where `cost` is `tokens / 1000 * costPer1kTokens`. Add the cost to the tenant's spending and cache the result.
+language: javascript
+starter: |
+  function createAiGateway({ models, cache, budgets }) {
+    return {
+      async complete(tenant, prompt) {
+        const r = await models[0].call(prompt);
+        return { text: r.text, model: models[0].name, cost: 0, cached: false };
+      },
+    };
+  }
+solution: |
+  function createAiGateway({ models, cache, budgets }) {
+    const spent = new Map();
+    return {
+      async complete(tenant, prompt) {
+        const key = tenant + "\u0000" + prompt;
+        if (cache.has(key)) return { ...cache.get(key), cost: 0, cached: true };
+        if ((spent.get(tenant) || 0) >= (budgets[tenant] ?? 0)) {
+          throw Object.assign(new Error("monthly AI budget used up"), { code: "BUDGET" });
+        }
+        let lastError;
+        for (const m of models) {
+          try {
+            const r = await m.call(prompt);
+            const cost = (r.tokens / 1000) * m.costPer1kTokens;
+            spent.set(tenant, (spent.get(tenant) || 0) + cost);
+            const result = { text: r.text, model: m.name, cost, cached: false };
+            cache.set(key, { text: r.text, model: m.name });
+            return result;
+          } catch (e) {
+            lastError = e;
+            if (!(e.status === 429 || e.status >= 500)) throw e;
+          }
+        }
+        throw lastError;
+      },
+    };
+  }
+tests: |
+  const err = (status) => Object.assign(new Error("HTTP " + status), { status });
+  function setup(primary) {
+    const calls = [];
+    const models = [
+      { name: "large", costPer1kTokens: 0.01, call: async (p) => { calls.push("large"); return primary(p); } },
+      { name: "small", costPer1kTokens: 0.001, call: async (p) => { calls.push("small"); return { text: "small: " + p, tokens: 1000 }; } },
+    ];
+    return { calls, gw: createAiGateway({ models, cache: new Map(), budgets: { acme: 0.025, tiny: 0 } }) };
+  }
+  test("uses the preferred model and reports the cost", async () => {
+    const { gw } = setup(async (p) => ({ text: "large: " + p, tokens: 2000 }));
+    assertEqual(await gw.complete("acme", "hi"), { text: "large: hi", model: "large", cost: 0.02, cached: false });
+  });
+  test("caches per tenant and prompt", async () => {
+    const { gw, calls } = setup(async (p) => ({ text: "large: " + p, tokens: 100 }));
+    await gw.complete("acme", "hi");
+    const again = await gw.complete("acme", "hi");
+    assertEqual([again.cached, again.cost, calls.length], [true, 0, 1]);
+  });
+  test("falls back on rate limits and outages", async () => {
+    const { gw, calls } = setup(async () => { throw err(429); });
+    const r = await gw.complete("acme", "hi");
+    assertEqual([r.model, calls], ["small", ["large", "small"]]);
+  });
+  test("does not fall back on a bad request", async () => {
+    const { gw, calls } = setup(async () => { throw err(400); });
+    const e = await assertThrows(() => gw.complete("acme", "hi"));
+    assertEqual([e.status, calls], [400, ["large"]]);
+  });
+  test("stops a tenant that used its budget", async () => {
+    const { gw } = setup(async (p) => ({ text: p, tokens: 2000 }));
+    await gw.complete("acme", "one");
+    await gw.complete("acme", "two");
+    const e = await assertThrows(() => gw.complete("acme", "three"));
+    assertEqual(e.code, "BUDGET");
+    assertEqual((await assertThrows(() => gw.complete("tiny", "x"))).code, "BUDGET");
+  });
+hints:
+  - "Check the cache first: a cached answer costs nothing and needs no budget."
+  - "Keep a running total per tenant and compare it with the budget before each model call."
+  - "Retry only errors that another attempt can fix: 429 and 5xx."

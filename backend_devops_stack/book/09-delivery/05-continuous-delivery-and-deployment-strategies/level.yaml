@@ -1,0 +1,52 @@
+kind: code
+title: "Automate the canary decision"
+brief: |
+  A canary gets 5% of traffic while the baseline keeps 95%. Every minute, the rollout controller
+  compares them. Write `canaryDecision(baseline, canary, policy)` where both inputs are
+  `{ requests, errors, p99Ms }` and `policy` is `{ minRequests, maxErrorRateDelta, maxLatencyRatio }`.
+  Return one of:
+
+  - `"wait"` when the canary has served fewer than `minRequests`, unless it is already clearly broken: an error rate above 50% with at least 20 requests means `"rollback"` at once,
+  - `"rollback"` when the canary's error rate exceeds the baseline's by more than `maxErrorRateDelta` (absolute, for example 0.01 for one percentage point), or its p99 exceeds the baseline's by more than the `maxLatencyRatio` factor,
+  - `"promote"` otherwise.
+
+  An error rate is `errors / requests`, and 0 when there are no requests.
+language: javascript
+starter: |
+  function canaryDecision(baseline, canary, policy) {
+    return canary.errors > baseline.errors ? "rollback" : "promote";
+  }
+solution: |
+  const rate = (s) => (s.requests ? s.errors / s.requests : 0);
+
+  function canaryDecision(baseline, canary, policy) {
+    if (canary.requests >= 20 && rate(canary) > 0.5) return "rollback";
+    if (canary.requests < policy.minRequests) return "wait";
+    if (rate(canary) - rate(baseline) > policy.maxErrorRateDelta) return "rollback";
+    if (canary.p99Ms > baseline.p99Ms * policy.maxLatencyRatio) return "rollback";
+    return "promote";
+  }
+tests: |
+  const policy = { minRequests: 500, maxErrorRateDelta: 0.01, maxLatencyRatio: 1.2 };
+  const baseline = { requests: 19000, errors: 95, p99Ms: 200 };
+  test("waits for enough traffic", () => {
+    assertEqual(canaryDecision(baseline, { requests: 120, errors: 1, p99Ms: 190 }, policy), "wait");
+  });
+  test("promotes a healthy canary", () => {
+    assertEqual(canaryDecision(baseline, { requests: 1000, errors: 7, p99Ms: 220 }, policy), "promote");
+  });
+  test("rolls back on extra errors", () => {
+    assertEqual(canaryDecision(baseline, { requests: 1000, errors: 20, p99Ms: 190 }, policy), "rollback");
+  });
+  test("rolls back on slower responses", () => {
+    assertEqual(canaryDecision(baseline, { requests: 1000, errors: 3, p99Ms: 250 }, policy), "rollback");
+  });
+  test("a clearly broken canary is rolled back without waiting", () => {
+    assertEqual(canaryDecision(baseline, { requests: 40, errors: 30, p99Ms: 100 }, policy), "rollback");
+  });
+  test("compares rates, not counts", () => {
+    assertEqual(canaryDecision(baseline, { requests: 1000, errors: 5, p99Ms: 200 }, policy), "promote");
+  });
+hints:
+  - "Compare error rates, because the baseline serves nineteen times more requests than the canary."
+  - "Tools such as Argo Rollouts and Flagger run exactly this kind of analysis against Prometheus queries."

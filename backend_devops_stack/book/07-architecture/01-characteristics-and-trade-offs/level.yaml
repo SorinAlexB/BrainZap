@@ -1,0 +1,53 @@
+kind: code
+title: "Availability arithmetic"
+brief: |
+  Architects trade availability against cost, so do the maths. Write:
+
+  - `serial(...availabilities)`: a request needs **every** component (multiply them),
+  - `parallel(...availabilities)`: a request needs **any one** of redundant copies (one minus the product of the failure chances),
+  - `downtimeMinutes(availability, days)`: the allowed downtime in a period, in minutes,
+  - `nines(availability)`: the number of nines, rounded down, using `Math.floor(-Math.log10(1 - a) + 1e-9)` (so `0.999` is 3). Return `Infinity` for 1.
+language: javascript
+starter: |
+  function serial(...a) { return Math.min(...a); }
+  function parallel(...a) { return Math.max(...a); }
+  function downtimeMinutes(availability, days) { return (1 - availability) * days; }
+  function nines(a) { return String(a).length - 2; }
+solution: |
+  function serial(...a) {
+    return a.reduce((p, x) => p * x, 1);
+  }
+
+  function parallel(...a) {
+    return 1 - a.reduce((p, x) => p * (1 - x), 1);
+  }
+
+  function downtimeMinutes(availability, days) {
+    return (1 - availability) * days * 24 * 60;
+  }
+
+  function nines(a) {
+    if (a >= 1) return Infinity;
+    return Math.floor(-Math.log10(1 - a) + 1e-9);
+  }
+tests: |
+  const close = (a, b, msg) => assert(Math.abs(a - b) < 1e-6, (msg || "") + " expected " + b + ", got " + a);
+  test("components in series multiply", () => {
+    close(serial(0.999, 0.999, 0.9995), 0.9975015);
+  });
+  test("redundant copies in parallel", () => {
+    close(parallel(0.99, 0.99), 0.9999);
+  });
+  test("a realistic design: LB, two app zones, one database", () => {
+    close(serial(0.9999, parallel(0.995, 0.995), 0.9995), 0.999375);
+  });
+  test("monthly error budget in minutes", () => {
+    close(downtimeMinutes(0.999, 30), 43.2);
+  });
+  test("counting nines", () => {
+    assertEqual([nines(0.9), nines(0.99), nines(0.999), nines(0.9995), nines(1)], [1, 2, 3, 3, Infinity]);
+  });
+hints:
+  - "In series, every component must work, so the chances multiply and the total is lower than any part."
+  - "In parallel, all copies must fail together for the request to fail: multiply the failure chances."
+  - "A database at 99.95% caps the whole chain at 99.95%, however redundant the rest is."

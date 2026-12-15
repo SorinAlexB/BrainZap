@@ -1,0 +1,100 @@
+kind: config
+title: "Route a canary with the Gateway API"
+brief: |
+  Release `orders-v2` to 10% of traffic using a Kubernetes Gateway API `HTTPRoute`:
+
+  - `apiVersion: gateway.networking.k8s.io/v1`, `kind: HTTPRoute`, named `orders`,
+  - attached to the gateway `public-gateway` through `parentRefs`, for the hostname `api.example.com`,
+  - **first rule**: requests with the header `x-canary: "true"` always go to `orders-v2` (port 8080), so the team can test it,
+  - **second rule**: requests with a `PathPrefix` of `/orders` are split by weight, 90 to `orders-v1` and 10 to `orders-v2`, both on port 8080,
+  - give the second rule a request timeout of `10s`.
+language: yaml
+starter: |
+  apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    name: orders
+  spec:
+    rules:
+      - host: api.example.com
+        http:
+          paths:
+            - path: /orders
+              pathType: Prefix
+              backend:
+                service:
+                  name: orders-v1
+                  port:
+                    number: 8080
+solution: |
+  apiVersion: gateway.networking.k8s.io/v1
+  kind: HTTPRoute
+  metadata:
+    name: orders
+  spec:
+    parentRefs:
+      - name: public-gateway
+    hostnames:
+      - api.example.com
+    rules:
+      - matches:
+          - headers:
+              - name: x-canary
+                value: "true"
+        backendRefs:
+          - name: orders-v2
+            port: 8080
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /orders
+        backendRefs:
+          - name: orders-v1
+            port: 8080
+            weight: 90
+          - name: orders-v2
+            port: 8080
+            weight: 10
+        timeouts:
+          request: 10s
+checks:
+  - name: "Uses the Gateway API"
+    yaml_path: "apiVersion"
+    equals: "gateway.networking.k8s.io/v1"
+  - name: "Is an HTTPRoute"
+    yaml_path: "kind"
+    equals: "HTTPRoute"
+  - name: "Attached to the public gateway"
+    yaml_path: "spec.parentRefs.0.name"
+    equals: "public-gateway"
+  - name: "Serves the API hostname"
+    yaml_path: "spec.hostnames.0"
+    equals: "api.example.com"
+  - name: "First rule matches the canary header"
+    yaml_path: "spec.rules.0.matches.0.headers.0.name"
+    equals: "x-canary"
+  - name: "Canary header sends traffic to v2"
+    yaml_path: "spec.rules.0.backendRefs.0.name"
+    equals: "orders-v2"
+  - name: "Second rule matches /orders by prefix"
+    yaml_path: "spec.rules.1.matches.0.path.type"
+    equals: "PathPrefix"
+  - name: "Path value"
+    yaml_path: "spec.rules.1.matches.0.path.value"
+    equals: "/orders"
+  - name: "v1 gets 90"
+    yaml_path: "spec.rules.1.backendRefs.0.weight"
+    equals: 90
+  - name: "v2 gets 10"
+    yaml_path: "spec.rules.1.backendRefs.1.weight"
+    equals: 10
+  - name: "v2 is the second backend"
+    yaml_path: "spec.rules.1.backendRefs.1.name"
+    equals: "orders-v2"
+  - name: "Request timeout"
+    yaml_path: "spec.rules.1.timeouts.request"
+    equals: "10s"
+hints:
+  - "Rules with more specific matches win over less specific ones. Putting the header rule first also makes the intent clear to readers."
+  - "Weights are relative: 90 and 10 split traffic nine to one."
+  - "Move the weights in steps (1, 10, 50, 100) while watching error rates, or let a tool such as Argo Rollouts or Flagger do it."

@@ -1,0 +1,102 @@
+kind: code
+title: "Model the Order aggregate"
+brief: |
+  An aggregate protects its own invariants, so no caller can put it in an invalid state. Write
+  `createOrder(id)` returning an object with:
+
+  - `addLine(sku, qty, unitPrice)`: adds a line, or increases the quantity if the SKU is already there. `qty` must be a positive integer and `unitPrice` non-negative. At most 20 distinct lines,
+  - `removeLine(sku)`: removes a line (throw if it does not exist),
+  - `submit()`: only with at least one line. After submitting, every change throws,
+  - `total()`: the sum of `qty * unitPrice`,
+  - `lines()`: a **copy** of the lines `{ sku, qty, unitPrice }` (callers must not be able to change the aggregate through it),
+  - `pullEvents()`: returns and clears the domain events raised so far: `{ type: "LineAdded", sku }`, `{ type: "LineRemoved", sku }`, `{ type: "OrderSubmitted", orderId, total }`.
+
+  Every rule violation throws an `Error`.
+language: javascript
+starter: |
+  function createOrder(id) {
+    const lines = [];
+    return {
+      addLine(sku, qty, unitPrice) { lines.push({ sku, qty, unitPrice }); },
+      removeLine(sku) {},
+      submit() {},
+      total() { return lines.reduce((s, l) => s + l.qty * l.unitPrice, 0); },
+      lines() { return lines; },
+      pullEvents() { return []; },
+    };
+  }
+solution: |
+  function createOrder(id) {
+    const lines = new Map();
+    let submitted = false;
+    let events = [];
+    const ensureOpen = () => { if (submitted) throw new Error("order already submitted"); };
+    const total = () => [...lines.values()].reduce((s, l) => s + l.qty * l.unitPrice, 0);
+    return {
+      addLine(sku, qty, unitPrice) {
+        ensureOpen();
+        if (!Number.isInteger(qty) || qty <= 0) throw new Error("quantity must be a positive integer");
+        if (!(unitPrice >= 0)) throw new Error("price must not be negative");
+        const existing = lines.get(sku);
+        if (existing) existing.qty += qty;
+        else {
+          if (lines.size >= 20) throw new Error("an order has at most 20 lines");
+          lines.set(sku, { sku, qty, unitPrice });
+        }
+        events.push({ type: "LineAdded", sku });
+      },
+      removeLine(sku) {
+        ensureOpen();
+        if (!lines.delete(sku)) throw new Error("no such line");
+        events.push({ type: "LineRemoved", sku });
+      },
+      submit() {
+        ensureOpen();
+        if (lines.size === 0) throw new Error("cannot submit an empty order");
+        submitted = true;
+        events.push({ type: "OrderSubmitted", orderId: id, total: total() });
+      },
+      total,
+      lines() { return [...lines.values()].map((l) => ({ ...l })); },
+      pullEvents() { const e = events; events = []; return e; },
+    };
+  }
+tests: |
+  const throws = (fn) => { try { fn(); } catch { return true; } return false; };
+  test("adds and merges lines", () => {
+    const o = createOrder("o1");
+    o.addLine("A", 2, 5); o.addLine("B", 1, 10); o.addLine("A", 1, 5);
+    assertEqual(o.lines(), [{ sku: "A", qty: 3, unitPrice: 5 }, { sku: "B", qty: 1, unitPrice: 10 }]);
+    assertEqual(o.total(), 25);
+  });
+  test("rejects invalid lines", () => {
+    const o = createOrder("o1");
+    assert(throws(() => o.addLine("A", 0, 5)) && throws(() => o.addLine("A", 1.5, 5)) && throws(() => o.addLine("A", 1, -1)), "bad lines must throw");
+    for (let i = 0; i < 20; i++) o.addLine("S" + i, 1, 1);
+    assert(throws(() => o.addLine("S20", 1, 1)), "the 21st line must throw");
+  });
+  test("lines() cannot be used to change the order", () => {
+    const o = createOrder("o1");
+    o.addLine("A", 1, 5);
+    o.lines()[0].qty = 999;
+    assertEqual(o.total(), 5);
+  });
+  test("submitted orders are frozen", () => {
+    const o = createOrder("o1");
+    assert(throws(() => o.submit()), "an empty order cannot be submitted");
+    o.addLine("A", 1, 5); o.submit();
+    assert(throws(() => o.addLine("B", 1, 1)) && throws(() => o.removeLine("A")) && throws(() => o.submit()), "changes after submit must throw");
+  });
+  test("raises domain events", () => {
+    const o = createOrder("o7");
+    o.addLine("A", 1, 5); o.addLine("B", 2, 1); o.removeLine("B"); o.submit();
+    assertEqual(o.pullEvents(), [
+      { type: "LineAdded", sku: "A" }, { type: "LineAdded", sku: "B" },
+      { type: "LineRemoved", sku: "B" }, { type: "OrderSubmitted", orderId: "o7", total: 5 },
+    ]);
+    assertEqual(o.pullEvents(), []);
+  });
+hints:
+  - "Check every rule inside the aggregate's methods, before changing any state."
+  - "Return copies from queries so the only way to change an order is through its methods."
+  - "The repository saves the aggregate and publishes the pulled events, ideally through an outbox."

@@ -1,0 +1,41 @@
+kind: system
+title: "Design a link shortener that survives going viral"
+brief: |
+  Build the redirect service behind a link shortener. Almost every request is a redirect (a read).
+  A few create new links (writes), and the preview pages load static images and scripts.
+
+  - **5,000 requests per second** on a normal day: 90% redirects, 4% new links, 6% static files,
+  - one link goes **viral** and traffic jumps by 60%,
+  - keep **p99 under 150 ms** and serve **99.9%** of requests, also when a zone fails or the cache restarts empty,
+  - spend under **$5,500 a month**.
+
+  The starter sends everything, static files included, through two app servers to one database.
+traffic: { rps: 5000, read: 90, write: 4, static: 6 }
+targets: { p99_ms: 150, availability: 0.999, budget_usd_month: 5500 }
+events:
+  - { type: spike, factor: 1.6, label: "A link goes viral x1.6" }
+  - { type: zone_outage, zone: b }
+  - { type: cache_flush, label: "Cache restarts empty" }
+palette: [cdn, storage, lb, app, cache, db]
+starter:
+  nodes:
+    - { id: users, type: client }
+    - { id: lb, type: lb, instances: 1, zones: 1 }
+    - { id: app, type: app, instances: 2, zones: 1 }
+    - { id: db, type: db }
+  edges: [[users, lb], [lb, app], [app, db]]
+solution:
+  nodes:
+    - { id: users, type: client }
+    - { id: cdn, type: cdn }
+    - { id: storage, type: storage }
+    - { id: lb, type: lb, instances: 2, zones: 2 }
+    - { id: app, type: app, size: medium, instances: 24, zones: 3 }
+    - { id: cache, type: cache, instances: 2, zones: 2, hit_rate: 0.9 }
+    - { id: db, type: db, replicas: 2, multi_zone: true }
+  edges: [[users, cdn], [cdn, storage], [users, lb], [lb, app], [app, cache], [cache, db], [app, db]]
+hints:
+  - "Static files do not need your servers at all: put a CDN in front of object storage."
+  - "Redirects for popular links repeat endlessly, so a cache with a high hit rate takes most of the read load off the database."
+  - "When the cache restarts empty, every redirect hits the database for a while. A read replica gives you that headroom."
+  - "Size the app tier for the viral spike, and for the same normal traffic with one zone gone."

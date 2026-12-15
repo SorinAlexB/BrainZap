@@ -1,0 +1,90 @@
+kind: code
+title: "The transactional outbox"
+brief: |
+  Saving an order and then publishing `OrderPlaced` to the broker is a dual write: if the publish
+  fails, other services never hear about the order. Use an outbox. A fake database `db` is given
+  with `db.transaction(fn)`, which runs `fn(tx)` and only keeps its writes if `fn` finishes without
+  throwing. Inside, `tx.insert(table, row)` and `tx.update(table, id, changes)` write rows. Outside a
+  transaction, `db.rows(table)` reads rows in insertion order and `db.update(table, id, changes)`
+  writes.
+
+  - `placeOrder(db, order)`: in **one** transaction, insert the order into `orders` and an event `{ id: "evt-" + order.id, type: "OrderPlaced", payload: order, published: false }` into `outbox`.
+  - `async relay(db, publish)`: publish unpublished outbox events **in order** with `await publish(event)`, marking each `published: true` only after its publish succeeds. Stop at the first failure (so order is kept) and return the number published.
+language: javascript
+starter: |
+  function placeOrder(db, order) {
+    db.transaction((tx) => tx.insert("orders", order));
+  }
+
+  async function relay(db, publish) {
+    return 0;
+  }
+solution: |
+  function placeOrder(db, order) {
+    db.transaction((tx) => {
+      tx.insert("orders", order);
+      tx.insert("outbox", { id: "evt-" + order.id, type: "OrderPlaced", payload: order, published: false });
+    });
+  }
+
+  async function relay(db, publish) {
+    let count = 0;
+    for (const event of db.rows("outbox")) {
+      if (event.published) continue;
+      try {
+        await publish(event);
+      } catch {
+        break;
+      }
+      db.update("outbox", event.id, { published: true });
+      count++;
+    }
+    return count;
+  }
+tests: |
+  function fakeDb() {
+    const tables = { orders: [], outbox: [] };
+    const apply = (t, op) => { if (op.kind === "insert") t[op.table].push({ ...op.row }); else Object.assign(t[op.table].find((r) => r.id === op.id), op.changes); };
+    return {
+      transaction(fn) {
+        const ops = [];
+        fn({ insert: (table, row) => ops.push({ kind: "insert", table, row }), update: (table, id, changes) => ops.push({ kind: "update", table, id, changes }) });
+        ops.forEach((op) => apply(tables, op));
+      },
+      rows: (table) => tables[table].map((r) => ({ ...r })),
+      update: (table, id, changes) => apply(tables, { kind: "update", table, id, changes }),
+    };
+  }
+  test("order and event are written together", () => {
+    const db = fakeDb();
+    placeOrder(db, { id: "o1", total: 10 });
+    assertEqual(db.rows("orders").length, 1);
+    assertEqual(db.rows("outbox")[0], { id: "evt-o1", type: "OrderPlaced", payload: { id: "o1", total: 10 }, published: false });
+  });
+  test("relay publishes in order and marks events", async () => {
+    const db = fakeDb(); const sent = [];
+    placeOrder(db, { id: "o1" }); placeOrder(db, { id: "o2" });
+    assertEqual(await relay(db, async (e) => sent.push(e.id)), 2);
+    assertEqual(sent, ["evt-o1", "evt-o2"]);
+    assert(db.rows("outbox").every((e) => e.published), "all published");
+  });
+  test("a failed publish is retried on the next run, keeping order", async () => {
+    const db = fakeDb(); const sent = [];
+    ["o1", "o2", "o3"].forEach((id) => placeOrder(db, { id }));
+    let down = true;
+    const publish = async (e) => { if (e.id === "evt-o2" && down) throw new Error("broker down"); sent.push(e.id); };
+    assertEqual(await relay(db, publish), 1);
+    down = false;
+    assertEqual(await relay(db, publish), 2);
+    assertEqual(sent, ["evt-o1", "evt-o2", "evt-o3"]);
+  });
+  test("already published events are not sent again", async () => {
+    const db = fakeDb(); let n = 0;
+    placeOrder(db, { id: "o1" });
+    await relay(db, async () => n++);
+    await relay(db, async () => n++);
+    assertEqual(n, 1);
+  });
+hints:
+  - "The outbox row commits or rolls back with the order, so the event can never be lost."
+  - "The relay delivers at least once: if it crashes after publish and before marking, the event goes out again. Consumers must be idempotent."

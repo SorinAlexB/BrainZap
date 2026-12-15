@@ -1,0 +1,64 @@
+kind: code
+title: "Prioritise the technical roadmap"
+brief: |
+  You have ten technical initiatives and room for three this quarter. Rank them by cost of delay
+  divided by duration (CD3, the idea behind Weighted Shortest Job First). Write
+  `prioritise(items, capacityWeeks)`:
+
+  - each item is `{ name, value, urgency, riskReduction, weeks }`, the first three scored 1 to 10,
+  - cost of delay is `value + urgency + riskReduction`, and the score is cost of delay divided by `weeks`,
+  - rank by score, highest first, ties broken by fewer `weeks`, then by name,
+  - then fill the quarter greedily: walk the ranking and pick an item if its `weeks` still fit in the remaining capacity (skip items that do not fit and keep going),
+  - return `{ ranked: [names...], planned: [names...] }`.
+language: javascript
+starter: |
+  function prioritise(items, capacityWeeks) {
+    const ranked = [...items].sort((a, b) => b.value - a.value).map((i) => i.name);
+    return { ranked, planned: ranked.slice(0, 3) };
+  }
+solution: |
+  function prioritise(items, capacityWeeks) {
+    const score = (i) => (i.value + i.urgency + i.riskReduction) / i.weeks;
+    const sorted = [...items].sort((a, b) =>
+      score(b) - score(a) || a.weeks - b.weeks || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    const planned = [];
+    let left = capacityWeeks;
+    for (const i of sorted) {
+      if (i.weeks <= left) { planned.push(i.name); left -= i.weeks; }
+    }
+    return { ranked: sorted.map((i) => i.name), planned };
+  }
+tests: |
+  const items = [
+    { name: "rewrite billing", value: 9, urgency: 3, riskReduction: 6, weeks: 12 },
+    { name: "upgrade postgres", value: 3, urgency: 8, riskReduction: 9, weeks: 2 },
+    { name: "add tracing", value: 5, urgency: 4, riskReduction: 6, weeks: 3 },
+    { name: "flaky tests", value: 4, urgency: 5, riskReduction: 3, weeks: 2 },
+    { name: "new admin ui", value: 7, urgency: 2, riskReduction: 1, weeks: 5 },
+  ];
+  test("ranks by cost of delay over duration", () => {
+    assertEqual(prioritise(items, 12).ranked, ["upgrade postgres", "flaky tests", "add tracing", "new admin ui", "rewrite billing"]);
+  });
+  test("fills the quarter greedily, skipping what does not fit", () => {
+    assertEqual(prioritise(items, 9).planned, ["upgrade postgres", "flaky tests", "add tracing"]);
+    assertEqual(prioritise(items, 12).planned, ["upgrade postgres", "flaky tests", "add tracing", "new admin ui"]);
+    const two = [
+      { name: "big win", value: 10, urgency: 10, riskReduction: 10, weeks: 5 },
+      { name: "small fix", value: 2, urgency: 2, riskReduction: 2, weeks: 1 },
+    ];
+    assertEqual(prioritise(two, 3).planned, ["small fix"]);
+  });
+  test("breaks ties by duration, then name", () => {
+    const tie = [
+      { name: "b", value: 4, urgency: 4, riskReduction: 4, weeks: 4 },
+      { name: "a", value: 2, urgency: 2, riskReduction: 2, weeks: 2 },
+      { name: "c", value: 2, urgency: 2, riskReduction: 2, weeks: 2 },
+    ];
+    assertEqual(prioritise(tie, 100).ranked, ["a", "c", "b"]);
+  });
+  test("big rewrites rarely win", () => {
+    assert(!prioritise(items, 13).planned.includes("rewrite billing"), "the 12-week rewrite should not be planned first");
+  });
+hints:
+  - "Score first, sort with a comparator that handles the ties, then walk the sorted list with a remaining-capacity counter."
+  - "Long jobs score low even with high value: splitting them into smaller, valuable slices is often the real fix."

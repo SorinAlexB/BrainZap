@@ -1,0 +1,56 @@
+kind: code
+title: "Enforce the dependency rule"
+brief: |
+  The team chose a hexagonal (ports and adapters) style: `domain` depends on nothing,
+  `application` may use `domain`, and `adapters` may use `application` and `domain`. Code drifts,
+  so write a fitness function, as tools such as ArchUnit and dependency-cruiser do.
+
+  `violations(modules, allowed)` takes `modules`, a list of `{ name, layer, imports }` (imports are
+  module names), and `allowed`, a map from a layer to the layers it may import. A module may always
+  import modules in its own layer. Return `"<from> -> <to>"` strings for every forbidden import, in
+  input order. An import of a module that is not in the list is reported as `"<from> -> <to> (unknown)"`.
+language: javascript
+starter: |
+  function violations(modules, allowed) {
+    return [];
+  }
+solution: |
+  function violations(modules, allowed) {
+    const layerOf = new Map(modules.map((m) => [m.name, m.layer]));
+    const out = [];
+    for (const m of modules) {
+      for (const target of m.imports) {
+        const layer = layerOf.get(target);
+        if (layer === undefined) out.push(`${m.name} -> ${target} (unknown)`);
+        else if (layer !== m.layer && !(allowed[m.layer] || []).includes(layer)) out.push(`${m.name} -> ${target}`);
+      }
+    }
+    return out;
+  }
+tests: |
+  const allowed = { domain: [], application: ["domain"], adapters: ["application", "domain"] };
+  const clean = [
+    { name: "Order", layer: "domain", imports: ["Money"] },
+    { name: "Money", layer: "domain", imports: [] },
+    { name: "PlaceOrder", layer: "application", imports: ["Order"] },
+    { name: "PostgresOrders", layer: "adapters", imports: ["PlaceOrder", "Order"] },
+    { name: "HttpOrders", layer: "adapters", imports: ["PlaceOrder"] },
+  ];
+  test("a clean codebase has no violations", () => {
+    assertEqual(violations(clean, allowed), []);
+  });
+  test("the domain must not import an adapter", () => {
+    const m = clean.map((x) => (x.name === "Order" ? { ...x, imports: ["Money", "PostgresOrders"] } : x));
+    assertEqual(violations(m, allowed), ["Order -> PostgresOrders"]);
+  });
+  test("the application must not import an adapter", () => {
+    const m = clean.map((x) => (x.name === "PlaceOrder" ? { ...x, imports: ["Order", "HttpOrders"] } : x));
+    assertEqual(violations(m, allowed), ["PlaceOrder -> HttpOrders"]);
+  });
+  test("unknown imports are reported", () => {
+    const m = [...clean, { name: "Report", layer: "application", imports: ["Order", "lodash"] }];
+    assertEqual(violations(m, allowed), ["Report -> lodash (unknown)"]);
+  });
+hints:
+  - "Build a map from module name to layer first."
+  - "Run a check like this in CI so an architecture decision keeps holding after the people who made it move on."

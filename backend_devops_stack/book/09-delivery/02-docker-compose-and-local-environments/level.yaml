@@ -1,0 +1,87 @@
+kind: config
+title: "A local stack that starts in the right order"
+brief: |
+  `docker compose up` fails half the time because the API starts before PostgreSQL accepts
+  connections, and the database is wiped on every restart. Fix `compose.yaml`:
+
+  - pin the database image to a version (`postgres:17` or similar, never `latest` or no tag),
+  - give `db` a `healthcheck` that runs `pg_isready`,
+  - make `api` wait with `depends_on` and `condition: service_healthy`,
+  - keep data in a **named volume** `pgdata` mounted at `/var/lib/postgresql/data`, declared under top-level `volumes`,
+  - read the API's settings from an `env_file` instead of inline passwords,
+  - publish only the API's port `8080`. The database stays reachable only on the Compose network.
+language: yaml
+starter: |
+  services:
+    db:
+      image: postgres
+      environment:
+        POSTGRES_PASSWORD: secret
+      ports:
+        - "5432:5432"
+    api:
+      build: .
+      environment:
+        DATABASE_URL: postgres://postgres:secret@db:5432/orders
+      ports:
+        - "8080:8080"
+      depends_on:
+        - db
+solution: |
+  services:
+    db:
+      image: postgres:17
+      environment:
+        POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      secrets:
+        - db_password
+      volumes:
+        - pgdata:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U postgres"]
+        interval: 5s
+        timeout: 3s
+        retries: 10
+    api:
+      build: .
+      env_file: .env
+      ports:
+        - "8080:8080"
+      depends_on:
+        db:
+          condition: service_healthy
+  volumes:
+    pgdata:
+  secrets:
+    db_password:
+      file: ./db_password.txt
+checks:
+  - name: "Database image is pinned"
+    yaml_path: "services.db.image"
+    matches: "^postgres:\\d+(\\.\\d+)?(-\\w+)?$"
+  - name: "Database has a health check"
+    regex: "healthcheck:[\\s\\S]*pg_isready"
+  - name: "API waits for a healthy database"
+    yaml_path: "services.api.depends_on.db.condition"
+    equals: "service_healthy"
+  - name: "Data lives in the pgdata volume"
+    yaml_path: "services.db.volumes.0"
+    equals: "pgdata:/var/lib/postgresql/data"
+  - name: "pgdata is declared"
+    yaml_path: "volumes.pgdata"
+    exists: true
+  - name: "API reads settings from an env_file"
+    yaml_path: "services.api.env_file"
+    exists: true
+  - name: "No inline passwords"
+    not_regex: "(PASSWORD|DATABASE_URL):\\s*\\S*(secret|:[^@\\s]+@)"
+  - name: "Database port is not published"
+    yaml_path: "services.db.ports"
+    exists: false
+  - name: "API port is published"
+    yaml_path: "services.api.ports.0"
+    equals: "8080:8080"
+hints:
+  - "A plain depends_on only waits for the container to start, not for PostgreSQL to accept connections."
+  - "Named volumes survive docker compose down. Add -v only when you really want to wipe them."
+  - "Containers on the same Compose network reach each other by service name, so the API connects to db:5432 without any published port."
