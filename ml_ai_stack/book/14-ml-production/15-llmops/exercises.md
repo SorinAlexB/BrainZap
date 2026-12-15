@@ -1,0 +1,8 @@
+# Exercises: 14.15 LLMOps
+
+Solutions are in [`solutions/llmops_solutions.py`](solutions/llmops_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: a readable diff.** Write `changed_fields(a, b)` for two `PromptVersion`s, returning names such as `"template"`, `"model"` or `"params.temperature"`. Use it in a pull-request comment: why should a reviewer see a parameter change as clearly as a template change?
+2. **Medium: promotion behind the gate.** Write `promote_if_passes(registry, name, number, baseline, candidate)`, which moves the `staging` alias only when `paired_gate` passes and returns the gate result either way. Show that a candidate scoring 0.05 lower on every item leaves `staging` where it was.
+3. **Medium: gate per category.** In Step 2, candidate A passed although it broke one kind of question. Write `category_gate(baseline, candidate, categories)` that runs the gate overall and for each category and passes only if all pass. Label the first 20 items `"refunds"` and the rest `"shipping"`: which category fails, and why did the overall gate miss it?
+4. **Hard: spend the judge budget well.** A judge model costs money per call, and small features get too few samples at a flat rate. Write `allocate_sampling(traffic, budget, floor)` returning a sampling rate per feature so that the expected judge calls equal `budget`, every feature gets at least `min(floor, traffic)` samples, and the rest is split by traffic. Try `{"chat": 100_000, "search": 20_000, "export": 300}` with a budget of 2,000 and a floor of 200. What does a flat 2% give `export`?

@@ -1,0 +1,39 @@
+# Self-check for chapter 13.21. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Under an area-based scheme, you halve both the width and the height of an image. Roughly what happens to its token cost?"
+    choices: ["It falls to about a quarter", "It halves", "It stays the same", "It falls to about an eighth"]
+    answer: 0
+    why: "Tokens grow with area, and area scales with width × height, so halving both sides divides it by about four."
+  - q: "A user uploads a 12-megapixel phone photo. Why does resizing it on your side before sending save little in token cost but still help?"
+    choices: ["Models cannot read large images", "The provider resizes large images anyway, but you save bandwidth and upload time", "Large images are always rejected", "It saves nothing at all"]
+    answer: 1
+    why: "Providers cap the size they keep, so the token cost of the original and of an image at the cap is similar. Resizing below the cap, to what your eval needs, is where the token savings come from."
+  - q: "Reference: 'pay two hundred euros'. Hypothesis: 'pay 200 euros'. What is the raw WER, and what does it measure?"
+    choices: ["0, because the meaning is the same", "0.25, one substitution", "0.5, a formatting difference counted as error", "1.0, every word is wrong"]
+    answer: 2
+    why: "Raw WER aligns words: 'two hundred' becomes '200', one substitution and one deletion over 4 words, 0.5. Normalise numbers in both strings first to measure hearing rather than formatting."
+  - q: "A cascaded voice agent streams its LLM and TTS. Which sum is the silence the user hears?"
+    choices: ["STT + LLM total + TTS total", "end-of-turn wait + LLM total", "LLM first token only", "end-of-turn wait + STT + LLM first token + TTS first audio"]
+    answer: 3
+    why: "With streaming, speech starts on the first chunk of text, so only the first-chunk times of the LLM and TTS are on the critical path, after the end-of-turn decision and the final transcript."
+  - q: "Your voice agent often interrupts users who pause to think mid-sentence. Which setting is most likely too low?"
+    choices: ["The end-of-turn silence the voice-activity detector waits", "The TTS speed", "The LLM's temperature", "The audio sample rate"]
+    answer: 0
+    why: "The voice-activity detector decides the user has finished after a short silence. Too short a wait cuts people off; too long makes every reply slow."
+  - q: "How does a model 'watch' a 10-minute video in most multimodal APIs?"
+    choices: ["It streams every frame at 30 fps", "Your app or the API samples frames, sent as images, usually with the transcript", "It reads the video file's metadata", "It cannot; video is not supported"]
+    answer: 1
+    why: "Video is turned into a set of sampled frames (and often the audio transcript). The sampling rate is a cost and quality knob."
+cards:
+  - front: "Word error rate formula"
+    back: "(substitutions + deletions + insertions) / words in the reference, after normalising both texts."
+  - front: "Area-based image token estimate"
+    back: "Shrink so the long edge ≤ 1568 px, then about ⌈width × height / 750⌉ tokens (a scheme Anthropic has documented)."
+  - front: "Tile-based image token estimate"
+    back: "Fit in 2048 × 2048, short side ≤ 768, then 85 + 170 per 512-px tile (a scheme OpenAI has documented)."
+  - front: "Voice agent delay with streaming"
+    back: "end-of-turn wait + STT final transcript + LLM time to first token + TTS time to first audio."
+  - front: "Barge-in"
+    back: "When the user starts speaking while the agent talks, stop playback and cancel the rest of the generation."
+  - front: "Typical gap between turns in human conversation"
+    back: "About 200 ms (Stivers et al. 2009), which is why voice agents chase sub-second replies."

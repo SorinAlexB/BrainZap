@@ -1,0 +1,39 @@
+# Self-check for chapter 14.16. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A managed ML service costs more per GPU hour than a self-run Kubernetes stack. When is it still the cheaper choice?"
+    choices: ["Never", "When monthly GPU usage is below the break-even, because the self-run stack needs more engineers", "Only for inference", "Only when using spot GPUs"]
+    answer: 1
+    why: "People and fixed costs dominate at low usage. The self-run stack only wins above the usage where its lower hourly price pays for its extra team."
+  - q: "Three teams ask for 40, 30 and 8 GPUs from a 64-GPU pool with equal weights. What does max-min fairness give?"
+    choices: ["28, 28 and 8", "21.3 each", "40, 24 and 0", "32, 24 and 8"]
+    answer: 0
+    why: "The team asking for 8 is below an equal share and gets all of it; the remaining 56 are split evenly between the other two."
+  - q: "What is the point of letting a team borrow GPUs beyond its quota?"
+    choices: ["It raises the team's guarantee", "It avoids the need for checkpoints", "Idle capacity gets used instead of wasted, and the owner can take it back by preemption", "It lowers the GPU price"]
+    answer: 2
+    why: "Quotas guarantee capacity; borrowing uses what is idle; preemption gives it back when the owner needs it."
+  - q: "A borrowed training job is preempted and loses six hours of work. What should the platform have required?"
+    choices: ["A bigger quota", "Running on spot only", "A lower priority class", "Regular checkpoints and automatic resubmission in the job template"]
+    answer: 3
+    why: "Preemption is only cheap if jobs can resume from a recent checkpoint."
+  - q: "A job on spot GPUs is interrupted 0.3 times an hour and checkpoints every 4 hours. Why can it cost more than on demand?"
+    choices: ["Each interruption loses about 2 hours plus restart, so wall time nearly triples and eats the discount", "Spot GPUs are slower", "Checkpoints are billed separately", "Spot prices rise after each interruption"]
+    answer: 0
+    why: "Wall time = T / (1 − λ(k/2 + r)) = 100 / (1 − 0.3 × 2.2) ≈ 294 hours, which at 35% of the price is more than 100 on-demand hours."
+  - q: "Which is a set of managed cloud ML platforms?"
+    choices: ["Kubeflow, Ray and Kueue", "MLflow, DVC and Feast", "SageMaker, Vertex AI and Azure Machine Learning", "vLLM, Triton and KServe"]
+    answer: 2
+    why: "AWS, Google Cloud and Azure each sell an end-to-end managed ML service; the others are open-source components you run yourself."
+cards:
+  - front: "Parts of an ML platform"
+    back: "Dev environments and SDK, feature store, experiment tracking and registry, pipeline orchestrator, GPU scheduler, serving, monitoring and cost per team."
+  - front: "Build vs buy break-even"
+    back: "h* = ((F_a + P_a·E) − (F_b + P_b·E)) / (c_b − c_a): monthly GPU hours where the two options cost the same."
+  - front: "Weighted max-min fairness"
+    back: "Water-filling: share by weight, fill teams whose demand fits, redistribute the rest, repeat."
+  - front: "Quota with borrowing"
+    back: "Guaranteed capacity per team; idle capacity can be borrowed and is reclaimed by preempting borrowers."
+  - front: "Spot wall time"
+    back: "W = T / (1 − λ(k/2 + r)) for interruption rate λ, checkpoint interval k, restart time r."
+  - front: "Young's checkpoint interval"
+    back: "About √(2δ/λ) for checkpoint cost δ and interruption rate λ."

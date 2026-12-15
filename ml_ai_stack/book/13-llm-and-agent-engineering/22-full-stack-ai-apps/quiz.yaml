@@ -1,0 +1,37 @@
+# Self-check for chapter 13.22. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Where should the model provider's API key live in a web app?"
+    choices: ["Only on the server, which calls the model on the browser's behalf", "In the front-end bundle, obfuscated", "In a public environment variable read by the browser", "In local storage after login"]
+    answer: 0
+    why: "Anything shipped to the browser can be read by its user. Obfuscation and local storage do not change that."
+  - q: "A client splits the incoming stream on each network read and parses each piece as one event. What goes wrong?"
+    choices: ["Nothing; each read is one event", "Events split across reads or packed together are parsed wrongly", "Only the first event is lost", "The server stops streaming"]
+    answer: 1
+    why: "TCP delivers bytes, not events: one read can hold half an event or several. Buffer until the blank line that ends each event."
+  - q: "How is a value containing a newline sent in an SSE event?"
+    choices: ["It cannot be sent", "Escaped as \\n inside one data line", "As several data lines, which the client joins with newlines", "In an event line"]
+    answer: 2
+    why: "The format joins consecutive data lines with newlines. JSON payloads usually avoid the issue because json.dumps escapes newlines, which is also fine."
+  - q: "A user closes the tab while a 2,000-token answer is streaming. What should the server do?"
+    choices: ["Finish the answer and cache it", "Retry the request", "Send the rest by email", "Notice the disconnect and stop reading from the model, ending generation"]
+    answer: 3
+    why: "Abandoned generations cost money and capacity for nobody. Caching the finished answer can be a deliberate choice for resumable chats, but the default is to stop."
+  - q: "A token bucket has capacity 5 and refills at 0.5 per second. A user sends 8 requests at once. How many pass?"
+    choices: ["5", "8", "4", "0"]
+    answer: 0
+    why: "The bucket allows a burst up to its capacity; the other 3 get HTTP 429 until it refills."
+  - q: "Tokens stream perfectly locally but arrive all at once in production. What is the most likely cause?"
+    choices: ["The model stopped streaming", "SSE is not supported in production", "A reverse proxy buffers the response", "The browser caches events"]
+    answer: 2
+    why: "Proxies such as nginx buffer responses by default. Turn buffering off for the route (for example with X-Accel-Buffering: no)."
+cards:
+  - front: "SSE event syntax"
+    back: "Lines of `field: value` (data, event, id), ended by a blank line; several data lines are joined with newlines; lines starting with ':' are comments."
+  - front: "What is Last-Event-ID for?"
+    back: "A reconnecting EventSource sends the id of the last event it got, so the server can resume after it."
+  - front: "SSE or WebSocket for a chat answer?"
+    back: "SSE: one-way server-to-client over plain HTTP is all a streamed answer needs. WebSockets fit two-way, low-latency cases such as voice."
+  - front: "Token bucket in one sentence"
+    back: "Each user's bucket holds up to C requests and refills at r per second; a request passes if a token is available, else 429."
+  - front: "Five rules of a full-stack AI app"
+    back: "Key on the server; stream; cancel on disconnect; limit per user (rate and budget); persist conversations server-side."
