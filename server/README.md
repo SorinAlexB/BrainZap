@@ -10,6 +10,7 @@ It is built for **one owner**. Nobody else can sign in, read the book through it
 - An opening book: the cover swings open onto a title page and the contents.
 - Chapter pages with a page-turn, reading progress, Core/Deep badges, and Lesson, Exercises and Self-check tabs. Use ← and → to turn pages.
 - The study companion, docked left or right (the side switch is in the top bar) and resizable. Select any passage to ask about it. From a missed quiz question you can go straight to "Talk it through".
+- A Roadmaps page: nine career roadmaps (Backend, AI Engineer, Cyber Security, DevOps, Machine Learning, Network Engineer, Software Architect, DevSecOps, MLOps) drawn as vertical trees with their specialisations. Each topic links to the chapter, book or free resource that teaches it, and you can tick off what you know. Progress stays in your browser. The data lives in [`../roadmaps`](../roadmaps).
 - Light and dark themes.
 
 ## How the companion connects (choose in its gear menu)

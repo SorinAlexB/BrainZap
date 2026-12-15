@@ -1,0 +1,947 @@
+# Machine Learning roadmap. Format and link codes: see README.md in this folder.
+id: ml
+name: Machine Learning
+blurb: "From the maths to models that work on real data: statistics, classical ML, deep learning and evaluation, then ten specialisations from computer vision to research."
+core:
+  - title: Python and tooling
+    weeks: 4
+    topics:
+      - name: Python for data work
+        depth: master
+        covers:
+          - Functions
+          - classes
+          - comprehensions
+          - virtual environments
+          - Basic syntax
+          - conditionals
+          - loops
+          - functions and built-in functions
+          - exceptions
+          - data structures
+          - object-oriented programming
+          - "essential libraries: NumPy, pandas, Matplotlib, Seaborn, scikit-learn"
+        learn:
+          - m0.4
+          - m0.5
+          - m0.2
+      - name: NumPy
+        depth: master
+        covers:
+          - Arrays
+          - broadcasting
+          - vectorisation
+        learn:
+          - m0.6
+      - name: pandas
+        depth: master
+        covers:
+          - Indexing
+          - grouping
+          - joins
+          - reshaping
+        learn:
+          - m5.1
+      - name: Notebooks and reproducibility
+        depth: use
+        covers:
+          - Jupyter
+          - seeds
+          - environments
+        learn:
+          - m0.2
+          - m14.1
+      - name: Skills and responsibilities
+        depth: know
+        covers:
+          - What an ML engineer does
+          - skills and responsibilities
+          - ML engineer vs data scientist
+        learn:
+          - HOML:1
+    project: Clean and summarise a messy public dataset in a notebook that runs top to bottom.
+    milestone: You write vectorised code without loops by default.
+  - title: Mathematics
+    weeks: 10
+    topics:
+      - name: Linear algebra
+        depth: master
+        covers:
+          - Vectors
+          - matrices
+          - linear maps
+          - eigenvalues
+          - SVD
+          - Scalars, vectors and tensors
+          - matrix and matrix operations
+          - determinants and inverse of matrix
+          - eigenvalues and diagonalization
+          - singular value decomposition
+        learn:
+          - m2.2
+          - m2.3
+          - m2.7
+          - m2.8
+          - MML:2
+          - MML:4
+          - "@b3b1b"
+      - name: Calculus
+        depth: master
+        covers:
+          - Derivatives
+          - gradients
+          - chain rule
+          - Jacobians
+          - Derivatives and partial derivatives
+          - chain rule of derivation
+          - gradient, Jacobian and Hessian
+        learn:
+          - m2.9
+          - m2.10
+          - m2.11
+          - MML:5
+      - name: Optimisation
+        depth: master
+        covers:
+          - Gradient descent
+          - convexity
+          - constraints
+        learn:
+          - m2.15
+          - m2.16
+          - MML:7
+      - name: Analytic geometry
+        depth: use
+        covers:
+          - Norms
+          - inner products
+          - projections
+        learn:
+          - m2.6
+          - MML:3
+      - name: Numerical stability
+        depth: know
+        covers:
+          - Floating point
+          - conditioning
+        learn:
+          - m1.7
+          - m2.17
+      - name: Discrete mathematics
+        depth: know
+        covers:
+          - Sets
+          - logic
+          - graphs
+          - combinatorics
+        learn:
+          - MML:1
+    project: "Implement linear regression three ways: normal equations, gradient descent and SVD."
+    milestone: You can derive the gradient of a simple loss by hand.
+  - title: Probability and statistics
+    weeks: 8
+    topics:
+      - name: Probability
+        depth: master
+        covers:
+          - Bayes rule
+          - random variables
+          - distributions
+          - Random variables, variance and PDFs
+          - mutually exclusive and overlapping events
+        learn:
+          - m3.1
+          - m3.2
+          - m3.3
+          - m3.5
+          - MML:6
+      - name: Sampling and estimation
+        depth: master
+        covers:
+          - CLT
+          - bootstrap
+          - MLE and MAP
+          - confidence intervals
+          - Descriptive statistics
+          - inferential statistics
+        learn:
+          - m3.7
+          - m3.8
+          - m3.9
+          - m3.10
+          - PSDS:2
+      - name: Hypothesis testing
+        depth: use
+        covers:
+          - p-values
+          - power
+          - multiple testing
+        learn:
+          - m3.11
+          - PSDS:3
+          - ISLP:13
+      - name: Exploratory data analysis
+        depth: master
+        covers:
+          - Distributions
+          - outliers
+          - correlations
+        learn:
+          - m5.3
+          - PSDS:1
+      - name: Information theory
+        depth: use
+        covers:
+          - Entropy
+          - cross-entropy
+          - KL divergence
+        learn:
+          - m3.14
+      - name: Causal inference
+        depth: know
+        covers:
+          - Confounding
+          - experiments
+          - observational data
+        learn:
+          - m3.15
+    project: Run and analyse an A/B test on simulated data, including a power calculation.
+    levels:
+      - "Code level: a bootstrap confidence interval"
+    milestone: You can tell a real effect from noise and say how sure you are.
+  - title: Data preparation
+    weeks: 4
+    shared_with:
+      - roadmap: mlops
+        stage: 3
+    topics:
+      - name: Data cleaning
+        depth: master
+        covers:
+          - Missing values
+          - types
+          - duplicates
+          - leakage
+          - "Data sources: databases (SQL and NoSQL), APIs, internet, JSON, Excel, IoT, mobile apps"
+          - data loading
+          - preprocessing techniques
+        learn:
+          - m5.2
+          - HOML:2
+      - name: Feature engineering
+        depth: master
+        covers:
+          - Encoding
+          - scaling
+          - interactions
+          - text and dates
+          - Feature scaling and normalization
+          - feature selection
+          - dimensionality reduction
+        learn:
+          - m5.5
+          - MLDP:2
+      - name: Data quality and labelling
+        depth: use
+        covers:
+          - Label noise
+          - annotation guidelines
+        learn:
+          - m5.9
+      - name: Visualisation that tells the truth
+        depth: use
+        covers:
+          - Choosing charts
+          - avoiding lies
+        learn:
+          - m5.4
+          - m5.10
+    project: Build a reusable preprocessing pipeline with scikit-learn and test it for leakage.
+    milestone: Your pipeline gives the same result on training and serving data.
+  - title: Data and SQL
+    weeks: 3
+    shared_with:
+      - roadmap: backend
+        stage: 5
+    topics:
+      - name: SQL for analysis
+        depth: master
+        covers:
+          - Joins
+          - window functions
+          - CTEs
+        learn:
+          - m1.8
+          - c4.1
+      - name: File formats and pipelines
+        depth: use
+        covers:
+          - CSV vs Parquet
+          - partitioning
+        learn:
+          - m5.7
+      - name: Big data tools
+        depth: know
+        covers:
+          - DuckDB
+          - Spark basics
+        learn:
+          - m5.8
+          - DDIA:10
+    project: Answer ten business questions on a 10-million-row dataset with SQL in DuckDB.
+    milestone: You reach for SQL before pandas when the data is big.
+  - title: Classical machine learning
+    weeks: 10
+    shared_with:
+      - roadmap: ai
+        stage: 2
+    topics:
+      - name: Linear and logistic regression
+        depth: master
+        covers:
+          - Assumptions
+          - regularisation
+          - interpretation
+          - Polynomial regression
+          - Ridge
+          - Lasso
+          - ElasticNet regularization
+          - prediction
+        learn:
+          - m6.2
+          - m6.4
+          - m6.5
+          - HOML:4
+          - ISLP:3
+          - ISLP:4
+          - ISLP:6
+      - name: Bias, variance and validation
+        depth: master
+        covers:
+          - Cross-validation
+          - learning curves
+          - tuning
+          - "Validation techniques: k-fold and LOOCV"
+          - model selection
+        learn:
+          - m6.3
+          - m6.7
+          - ISLP:5
+          - ISLP:2
+      - name: Trees and ensembles
+        depth: master
+        covers:
+          - Decision trees
+          - random forests
+          - gradient boosting
+        learn:
+          - m6.10
+          - m6.11
+          - m6.12
+          - HOML:5
+          - HOML:6
+          - ISLP:8
+          - "@xgb"
+      - name: Kernel methods and SVMs
+        depth: use
+        covers:
+          - Margins
+          - kernels
+          - Support vector machines
+          - k-nearest neighbors (KNN)
+        learn:
+          - m6.13
+          - HOML:5
+          - ISLP:9
+          - MML:12
+      - name: Unsupervised learning
+        depth: use
+        covers:
+          - Clustering
+          - PCA
+          - manifold learning
+          - Hierarchical clustering
+          - principal component analysis (PCA)
+          - dimensionality reduction
+          - semi-supervised learning
+        learn:
+          - m6.14
+          - m6.15
+          - m6.16
+          - HOML:7
+          - HOML:8
+          - ISLP:12
+          - PSDS:7
+          - MML:10
+      - name: Evaluation metrics
+        depth: master
+        covers:
+          - Precision and recall
+          - ROC and PR curves
+          - calibration
+          - Accuracy
+          - precision
+          - recall
+          - F1 score
+          - ROC-AUC
+          - confusion matrix
+        learn:
+          - m6.6
+          - HOML:3
+          - PSDS:5
+      - name: Interpretability
+        depth: use
+        covers:
+          - Feature importance
+          - SHAP
+          - Explainable AI (XAI)
+        learn:
+          - m6.20
+    project: "Do the end-to-end tabular project: baseline, gradient boosting, error analysis and a model card."
+    milestone: You beat a strong baseline and can explain why your model fails where it fails.
+  - title: Deep learning
+    weeks: 10
+    topics:
+      - name: Neural networks from scratch
+        depth: master
+        covers:
+          - Perceptron
+          - MLP
+          - backpropagation
+          - autograd
+          - Perceptron and multi-layer perceptrons
+          - forward propagation
+          - activation functions
+          - backpropagation
+        learn:
+          - m8.1
+          - m8.2
+          - m8.3
+          - m8.4
+          - HOML:9
+          - "@z2h"
+      - name: PyTorch
+        depth: master
+        covers:
+          - Tensors
+          - modules
+          - data loaders
+          - training loops
+          - "Deep learning libraries: PyTorch, TensorFlow, Keras"
+        learn:
+          - m8.5
+          - HOML:10
+          - "@pytorch"
+      - name: Training deep networks
+        depth: master
+        covers:
+          - Initialisation
+          - optimisers
+          - normalisation
+          - regularisation
+        learn:
+          - m8.6
+          - m8.7
+          - m8.8
+          - m8.9
+          - m8.10
+          - HOML:11
+      - name: Debugging training
+        depth: use
+        covers:
+          - Overfit one batch
+          - learning rate finders
+          - loss curves
+        learn:
+          - m8.11
+      - name: CNNs, RNNs and attention
+        depth: use
+        covers:
+          - Convolutions
+          - sequences
+          - attention
+          - Deep learning architectures
+          - convolutional neural network
+          - padding
+          - strides
+          - pooling
+          - applications of CNNs
+          - image and video recognition
+          - recurrent neural networks
+          - LSTM
+          - GRU
+          - attention mechanisms
+          - multi-head attention
+        learn:
+          - m9.1
+          - m9.3
+          - m9.4
+          - HOML:12
+          - HOML:13
+          - HOML:14
+      - name: Transformers
+        depth: master
+        covers:
+          - Self-attention
+          - positional encoding
+          - encoder and decoder
+        learn:
+          - m9.5
+          - HOML:15
+          - LLM:3
+      - name: Natural language processing basics
+        depth: use
+        covers:
+          - Natural language processing
+          - tokenization
+          - stemming
+          - lemmatization
+          - bag of words
+          - word embeddings
+        learn:
+          - LLM:2
+    project: Train a small transformer from scratch on text and a CNN on images; log both with experiment tracking.
+    milestone: You can make a network learn, and diagnose it when it does not.
+  - title: ML in production basics
+    weeks: 4
+    shared_with:
+      - roadmap: mlops
+        stage: 2
+    topics:
+      - name: From notebook to service
+        depth: use
+        covers:
+          - Packaging
+          - serving
+          - batch vs online
+        learn:
+          - m14.6
+          - PMLO:1
+          - MLDP:5
+      - name: Experiment tracking and versioning
+        depth: master
+        covers:
+          - Runs
+          - artefacts
+          - data versions
+        learn:
+          - m14.2
+          - m14.3
+          - "@mlflow"
+          - "@dvc"
+      - name: Monitoring and drift
+        depth: use
+        covers:
+          - Data drift
+          - concept drift
+          - feedback loops
+        learn:
+          - m14.8
+          - PMLO:6
+      - name: ML design patterns
+        depth: use
+        covers:
+          - Problem framing
+          - reproducibility
+          - resilient serving
+        learn:
+          - m15.15
+          - MLDP:3
+          - MLDP:6
+    project: Serve your tabular model behind an API with tracking, a model registry and drift checks.
+    milestone: Someone else can reproduce your best model from your repository.
+  - title: Responsible ML
+    weeks: 3
+    topics:
+      - name: Fairness
+        depth: use
+        covers:
+          - Group metrics
+          - trade-offs
+          - audits
+        learn:
+          - m16.2
+          - MLDP:7
+      - name: Robustness
+        depth: use
+        covers:
+          - Distribution shift
+          - adversarial examples
+        learn:
+          - m16.1
+      - name: Privacy
+        depth: use
+        covers:
+          - Differential privacy
+          - federated learning
+        learn:
+          - m16.3
+      - name: Documentation
+        depth: use
+        covers:
+          - Model cards
+          - datasheets
+        learn:
+          - m14.10
+    project: Audit your project model for fairness across two groups and write its model card.
+    milestone: You can explain who your model may harm and what you did about it.
+specialisations:
+  - title: Computer vision engineer
+    builds_on: Builds on core 7
+    roles: Computer vision engineer
+    stages:
+      - title: Vision models
+        topics:
+          - name: Modern CNNs and ResNets
+            depth: master
+            covers:
+              - Residual connections
+              - transfer learning
+            learn:
+              - m9.2
+              - m10.1
+              - HOML:12
+          - name: Detection and segmentation
+            depth: master
+            covers:
+              - Anchors
+              - masks
+              - metrics
+            learn:
+              - m10.2
+              - HOML:12
+          - name: Vision transformers and CLIP
+            depth: use
+            covers:
+              - Patches
+              - contrastive pretraining
+            learn:
+              - m10.3
+              - HOML:16
+      - title: Shipping vision
+        topics:
+          - name: Data augmentation and labelling
+            depth: use
+            covers:
+              - Augmentation policies
+              - active learning
+            learn:
+              - m8.10
+              - m5.9
+          - name: Edge deployment
+            depth: use
+            covers:
+              - ONNX
+              - quantisation
+            learn:
+              - m14.7
+              - "@onnx"
+              - PMLO:3
+  - title: NLP engineer
+    builds_on: Builds on core 7
+    roles: NLP engineer
+    stages:
+      - title: Language models
+        topics:
+          - name: Classical NLP
+            depth: use
+            covers:
+              - n-grams
+              - TF-IDF
+              - word embeddings
+            learn:
+              - m10.4
+              - m10.5
+          - name: Encoder models
+            depth: master
+            covers:
+              - BERT
+              - fine-tuning for classification
+              - NER
+            learn:
+              - m12.3
+              - m12.4
+              - m12.21
+              - LLM:4
+              - LLM:11
+          - name: Clustering and topics
+            depth: use
+            covers:
+              - Embeddings
+              - BERTopic-style pipelines
+            learn:
+              - m12.6
+              - LLM:5
+  - title: LLM researcher and engineer
+    builds_on: Builds on core 7, plus the AI Engineer roadmap
+    roles: LLM engineer, research engineer
+    stages:
+      - title: Training LLMs
+        topics:
+          - name: A GPT from scratch
+            depth: master
+            covers:
+              - Tokenisation
+              - training loop
+              - sampling
+            learn:
+              - m12.7
+              - m12.2
+          - name: Scaling laws and pretraining
+            depth: use
+            covers:
+              - Compute budgets
+              - data mixtures
+            learn:
+              - m12.8
+          - name: Post-training
+            depth: master
+            covers:
+              - SFT
+              - RLHF
+              - DPO
+            learn:
+              - m12.12
+              - m12.14
+              - m12.15
+              - LLM:12
+      - title: Efficiency
+        topics:
+          - name: Mixture of experts and long context
+            depth: use
+            covers:
+              - Routing
+              - RoPE
+              - context extension
+            learn:
+              - m12.9
+              - m12.10
+          - name: Distillation and merging
+            depth: use
+            covers:
+              - Smaller models
+              - model soups
+            learn:
+              - m12.17
+              - m12.23
+  - title: Generative models
+    builds_on: Builds on core 2, 3 and 7
+    roles: Generative AI researcher
+    stages:
+      - title: Families
+        topics:
+          - name: Autoencoders and VAEs
+            depth: use
+            covers:
+              - Latent spaces
+              - ELBO
+            learn:
+              - m9.7
+              - HOML:18
+          - name: GANs
+            depth: know
+            covers:
+              - Adversarial training
+              - mode collapse
+            learn:
+              - m9.8
+              - HOML:18
+          - name: Diffusion and flow matching
+            depth: master
+            covers:
+              - Noise schedules
+              - samplers
+              - guidance
+            learn:
+              - m9.10
+              - m9.11
+              - m9.9
+  - title: Time series and forecasting
+    builds_on: Builds on core 3 and 6
+    roles: Forecasting scientist
+    stages:
+      - title: Forecasting
+        topics:
+          - name: Classical forecasting
+            depth: master
+            covers:
+              - Seasonality
+              - ARIMA-style models
+              - backtesting
+            learn:
+              - m6.19
+          - name: ML and deep forecasting
+            depth: use
+            covers:
+              - Gradient boosting with lags
+              - sequence models
+            learn:
+              - HOML:13
+          - name: Anomaly detection
+            depth: use
+            covers:
+              - Thresholds
+              - isolation forests
+              - alerting
+            learn:
+              - m6.17
+  - title: Recommender systems
+    builds_on: Builds on core 6 and 7
+    roles: Recommendation engineer
+    stages:
+      - title: Recommenders
+        topics:
+          - name: Collaborative filtering
+            depth: master
+            covers:
+              - Matrix factorisation
+              - implicit feedback
+            learn:
+              - m6.18
+              - LLM:2
+          - name: Two-tower retrieval and ranking
+            depth: use
+            covers:
+              - Candidate generation
+              - rankers
+            learn:
+              - m15.14
+          - name: Online evaluation
+            depth: use
+            covers:
+              - A/B tests
+              - interleaving
+            learn:
+              - m5.6
+  - title: Reinforcement learning
+    builds_on: Builds on core 2, 3 and 7
+    roles: RL engineer, research scientist
+    stages:
+      - title: Foundations
+        topics:
+          - name: Bandits and MDPs
+            depth: master
+            covers:
+              - Exploration
+              - value functions
+            learn:
+              - m11.1
+              - m11.2
+              - m11.3
+          - name: Model-free methods
+            depth: master
+            covers:
+              - TD learning
+              - Q-learning
+              - DQN
+            learn:
+              - m11.4
+              - m11.5
+              - HOML:19
+          - name: Policy gradients and PPO
+            depth: use
+            covers:
+              - REINFORCE
+              - actor-critic
+            learn:
+              - m11.6
+              - m11.7
+              - HOML:19
+      - title: Frontier
+        topics:
+          - name: Model-based and offline RL
+            depth: know
+            covers:
+              - World models
+              - datasets instead of environments
+            learn:
+              - m11.8
+              - m11.9
+  - title: Probabilistic ML
+    builds_on: Builds on core 2 and 3
+    roles: Applied scientist
+    stages:
+      - title: Probabilistic models
+        topics:
+          - name: Graphical models
+            depth: use
+            covers:
+              - Bayesian networks
+              - inference
+            learn:
+              - m7.4
+          - name: EM and mixtures
+            depth: use
+            covers:
+              - Latent variables
+            learn:
+              - m7.5
+              - MML:11
+          - name: Gaussian processes and Bayesian inference
+            depth: use
+            covers:
+              - Kernels
+              - MCMC
+              - variational inference
+            learn:
+              - m7.7
+              - m7.8
+              - m7.9
+              - m3.13
+  - title: Statistical learning and theory
+    builds_on: Builds on core 2, 3 and 6
+    roles: Research scientist
+    stages:
+      - title: Theory
+        topics:
+          - name: Generalisation
+            depth: use
+            covers:
+              - PAC learning
+              - VC dimension
+            learn:
+              - m7.1
+              - m7.2
+          - name: Kernels and RKHS
+            depth: know
+            covers:
+              - Representer theorem
+            learn:
+              - m7.3
+          - name: Survival and censored data
+            depth: use
+            covers:
+              - Kaplan-Meier
+              - Cox models
+            learn:
+              - m6.24
+              - ISLP:11
+  - title: ML researcher
+    builds_on: Builds on everything in the core
+    roles: Research scientist, PhD track
+    stages:
+      - title: Research practice
+        topics:
+          - name: Reading and reproducing papers
+            depth: master
+            covers:
+              - Ablations
+              - baselines
+              - seeds
+            learn:
+              - m17.2
+              - m17.3
+          - name: Interpretability
+            depth: use
+            covers:
+              - Probing
+              - circuits
+            learn:
+              - m16.4
+          - name: Writing and presenting
+            depth: use
+            covers:
+              - Clear claims
+              - honest limitations
+            learn:
+              - m17.5

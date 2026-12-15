@@ -1,0 +1,529 @@
+# Free resources, used in roadmaps as @id.
+psa:
+  title: PortSwigger Web Security Academy
+  url: https://portswigger.net/web-security
+owasp10:
+  title: OWASP Top 10:2025
+  url: https://owasp.org/Top10/2025/
+asvs:
+  title: OWASP ASVS
+  url: https://owasp.org/www-project-application-security-verification-standard/
+owaspapi:
+  title: OWASP API Security Top 10
+  url: https://owasp.org/API-Security/
+mas:
+  title: OWASP Mobile Application Security
+  url: https://mas.owasp.org/
+llm10:
+  title: OWASP Top 10 for LLM Applications
+  url: https://genai.owasp.org/llm-top-10/
+attack:
+  title: MITRE ATT&CK
+  url: https://attack.mitre.org/
+atlas:
+  title: MITRE ATLAS
+  url: https://atlas.mitre.org/
+cwe:
+  title: MITRE CWE
+  url: https://cwe.mitre.org/
+nvd:
+  title: NIST National Vulnerability Database
+  url: https://nvd.nist.gov/
+nistcsf:
+  title: NIST Cybersecurity Framework 2.0
+  url: https://www.nist.gov/cyberframework
+nist61:
+  title: NIST SP 800-61 Rev. 3
+  url: https://csrc.nist.gov/pubs/sp/800/61/r3/final
+nistai:
+  title: NIST AI Risk Management Framework
+  url: https://www.nist.gov/itl/ai-risk-management-framework
+cis:
+  title: CIS Critical Security Controls
+  url: https://www.cisecurity.org/controls
+bandit:
+  title: "OverTheWire: Bandit"
+  url: https://overthewire.org/wargames/bandit/
+htb:
+  title: Hack The Box
+  url: https://www.hackthebox.com/
+thm:
+  title: TryHackMe
+  url: https://tryhackme.com/
+pico:
+  title: picoCTF
+  url: https://picoctf.org/
+cryptopals:
+  title: The Cryptopals crypto challenges
+  url: https://cryptopals.com/
+wireshark:
+  title: Wireshark documentation
+  url: https://www.wireshark.org/docs/
+zeek:
+  title: Zeek
+  url: https://zeek.org/
+suricata:
+  title: Suricata
+  url: https://suricata.io/
+osquery:
+  title: osquery
+  url: https://osquery.io/
+velo:
+  title: Velociraptor
+  url: https://docs.velociraptor.app/
+sigma:
+  title: Sigma rules
+  url: https://github.com/SigmaHQ/sigma
+art:
+  title: Atomic Red Team
+  url: https://github.com/redcanaryco/atomic-red-team
+vol3:
+  title: Volatility 3
+  url: https://github.com/volatilityfoundation/volatility3
+cyberdef:
+  title: CyberDefenders
+  url: https://cyberdefenders.org/
+ghidra:
+  title: Ghidra
+  url: https://ghidra-sre.org/
+flaws:
+  title: flAWS challenge
+  url: http://flaws.cloud/
+cloudgoat:
+  title: CloudGoat
+  url: https://github.com/RhinoSecurityLabs/cloudgoat
+prowler:
+  title: Prowler
+  url: https://github.com/prowler-cloud/prowler
+k8ssec:
+  title: "Kubernetes docs: Security"
+  url: https://kubernetes.io/docs/concepts/security/
+falco:
+  title: Falco
+  url: https://falco.org/
+kyverno:
+  title: Kyverno
+  url: https://kyverno.io/
+opa:
+  title: Open Policy Agent
+  url: https://www.openpolicyagent.org/
+slsa:
+  title: SLSA
+  url: https://slsa.dev/
+sigstore:
+  title: Sigstore
+  url: https://www.sigstore.dev/
+scorecard:
+  title: OpenSSF Scorecard
+  url: https://scorecard.dev/
+trivy:
+  title: Trivy
+  url: https://trivy.dev/
+semgrep:
+  title: Semgrep docs
+  url: https://semgrep.dev/docs/
+zap:
+  title: ZAP
+  url: https://www.zaproxy.org/
+gitleaks:
+  title: Gitleaks
+  url: https://github.com/gitleaks/gitleaks
+checkov:
+  title: Checkov
+  url: https://www.checkov.io/
+vault:
+  title: HashiCorp Vault docs
+  url: https://developer.hashicorp.com/vault/docs
+tmm:
+  title: Threat Modeling Manifesto
+  url: https://www.threatmodelingmanifesto.org/
+iso27001:
+  title: ISO/IEC 27001
+  url: https://www.iso.org/standard/27001
+gdpr:
+  title: GDPR (EUR-Lex)
+  url: https://eur-lex.europa.eu/eli/reg/2016/679/oj
+aiact:
+  title: EU AI Act (EUR-Lex)
+  url: https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+garak:
+  title: garak LLM vulnerability scanner
+  url: https://github.com/NVIDIA/garak
+pyrit:
+  title: PyRIT
+  url: https://github.com/Azure/PyRIT
+lcmd:
+  title: The Linux Command Line
+  url: https://linuxcommand.org/
+abs:
+  title: Automate the Boring Stuff with Python
+  url: https://automatetheboringstuff.com/
+msad:
+  title: "Microsoft Learn: AD DS overview"
+  url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview
+pwsh:
+  title: "Microsoft Learn: PowerShell"
+  url: https://learn.microsoft.com/en-us/powershell/
+messer:
+  title: Professor Messer (Security+, Network+)
+  url: https://www.professormesser.com/
+beej:
+  title: Beej's Guide to Network Programming
+  url: https://beej.us/guide/bgnet/
+rfc:
+  title: RFC Editor
+  url: https://www.rfc-editor.org/
+bgp:
+  title: "RFC 4271: BGP-4"
+  url: https://www.rfc-editor.org/rfc/rfc4271
+ospf:
+  title: "RFC 2328: OSPF v2"
+  url: https://www.rfc-editor.org/rfc/rfc2328
+ipv6:
+  title: "RFC 8200: IPv6"
+  url: https://www.rfc-editor.org/rfc/rfc8200
+netacad:
+  title: Cisco Networking Academy
+  url: https://www.netacad.com/
+gns3:
+  title: GNS3
+  url: https://www.gns3.com/
+clab:
+  title: Containerlab
+  url: https://containerlab.dev/
+frr:
+  title: FRRouting
+  url: https://frrouting.org/
+batfish:
+  title: Batfish
+  url: https://www.batfish.org/
+netbox:
+  title: NetBox
+  url: https://github.com/netbox-community/netbox
+wg:
+  title: WireGuard
+  url: https://www.wireguard.com/
+cfl:
+  title: Cloudflare Learning Center
+  url: https://www.cloudflare.com/learning/
+hpbn:
+  title: High Performance Browser Networking
+  url: https://hpbn.co/
+docker:
+  title: Docker docs
+  url: https://docs.docker.com/
+k8s:
+  title: Kubernetes docs
+  url: https://kubernetes.io/docs/home/
+kthw:
+  title: Kubernetes The Hard Way
+  url: https://github.com/kelseyhightower/kubernetes-the-hard-way
+kind:
+  title: kind
+  url: https://kind.sigs.k8s.io/
+helm:
+  title: Helm docs
+  url: https://helm.sh/docs/
+argocd:
+  title: Argo CD
+  url: https://argo-cd.readthedocs.io/
+flux:
+  title: Flux
+  url: https://fluxcd.io/flux/
+tf:
+  title: Terraform docs
+  url: https://developer.hashicorp.com/terraform/docs
+tofu:
+  title: OpenTofu docs
+  url: https://opentofu.org/docs/
+packer:
+  title: Packer docs
+  url: https://developer.hashicorp.com/packer/docs
+ansible:
+  title: Ansible docs
+  url: https://docs.ansible.com/
+jenkins:
+  title: Jenkins docs
+  url: https://www.jenkins.io/doc/
+gha:
+  title: GitHub Actions docs
+  url: https://docs.github.com/en/actions
+glci:
+  title: GitLab CI/CD docs
+  url: https://docs.gitlab.com/ci/
+progit:
+  title: Pro Git
+  url: https://git-scm.com/book/en/v2
+lgb:
+  title: Learn Git Branching
+  url: https://learngitbranching.js.org/
+prom:
+  title: Prometheus docs
+  url: https://prometheus.io/docs/
+grafana:
+  title: Grafana docs
+  url: https://grafana.com/docs/
+otel:
+  title: OpenTelemetry docs
+  url: https://opentelemetry.io/docs/
+k6:
+  title: Grafana k6 docs
+  url: https://grafana.com/docs/k6/latest/
+srebook:
+  title: Site Reliability Engineering (Google, free)
+  url: https://sre.google/sre-book/table-of-contents/
+srewb:
+  title: The Site Reliability Workbook (Google, free)
+  url: https://sre.google/workbook/table-of-contents/
+chaos:
+  title: Principles of Chaos Engineering
+  url: https://principlesofchaos.org/
+istio:
+  title: Istio docs
+  url: https://istio.io/latest/docs/
+linkerd:
+  title: Linkerd docs
+  url: https://linkerd.io/docs
+cilium:
+  title: Cilium docs
+  url: https://docs.cilium.io/
+crossplane:
+  title: Crossplane docs
+  url: https://docs.crossplane.io/
+backstage:
+  title: Backstage docs
+  url: https://backstage.io/docs/
+awswa:
+  title: AWS Well-Architected Framework
+  url: https://aws.amazon.com/architecture/well-architected/
+azarch:
+  title: Azure Architecture Center
+  url: https://learn.microsoft.com/en-us/azure/architecture/
+gcparch:
+  title: Google Cloud Architecture Center
+  url: https://cloud.google.com/architecture
+finops:
+  title: FinOps Framework
+  url: https://www.finops.org/framework/
+dora:
+  title: DORA research
+  url: https://dora.dev/
+crc:
+  title: The Cloud Resume Challenge
+  url: https://cloudresumechallenge.dev/
+nginx:
+  title: nginx docs
+  url: https://nginx.org/en/docs/
+envoy:
+  title: Envoy docs
+  url: https://www.envoyproxy.io/docs
+mdnhttp:
+  title: "MDN: HTTP"
+  url: https://developer.mozilla.org/en-US/docs/Web/HTTP
+mdn:
+  title: MDN Web Docs
+  url: https://developer.mozilla.org/
+pg:
+  title: PostgreSQL docs
+  url: https://www.postgresql.org/docs/current/
+uil:
+  title: Use The Index, Luke
+  url: https://use-the-index-luke.com/
+redis:
+  title: Redis docs
+  url: https://redis.io/docs/latest/
+kafka:
+  title: Apache Kafka docs
+  url: https://kafka.apache.org/documentation/
+rabbit:
+  title: RabbitMQ docs
+  url: https://www.rabbitmq.com/docs
+grpc:
+  title: gRPC docs
+  url: https://grpc.io/docs/
+graphql:
+  title: "GraphQL: Learn"
+  url: https://graphql.org/learn/
+openapi:
+  title: OpenAPI Specification
+  url: https://spec.openapis.org/oas/latest.html
+rguru:
+  title: "Refactoring.Guru: design patterns"
+  url: https://refactoring.guru/design-patterns
+twelve:
+  title: The Twelve-Factor App
+  url: https://12factor.net/
+msio:
+  title: microservices.io patterns
+  url: https://microservices.io/
+abl:
+  title: Amazon Builders' Library
+  url: https://aws.amazon.com/builders-library/
+node:
+  title: Node.js docs
+  url: https://nodejs.org/docs/latest/api/
+gotour:
+  title: A Tour of Go
+  url: https://go.dev/tour/
+effgo:
+  title: Effective Go
+  url: https://go.dev/doc/effective_go
+pydocs:
+  title: Python docs
+  url: https://docs.python.org/3/
+spring:
+  title: Spring guides
+  url: https://spring.io/guides
+ts:
+  title: TypeScript handbook
+  url: https://www.typescriptlang.org/docs/handbook/intro.html
+react:
+  title: React docs
+  url: https://react.dev/learn
+next:
+  title: Next.js docs
+  url: https://nextjs.org/docs
+webdev:
+  title: "web.dev: Learn"
+  url: https://web.dev/learn
+meili:
+  title: Meilisearch docs
+  url: https://www.meilisearch.com/docs
+fowler:
+  title: martinfowler.com
+  url: https://martinfowler.com/
+sdp:
+  title: The System Design Primer
+  url: https://github.com/donnemartin/system-design-primer
+bbg:
+  title: ByteByteGo on YouTube
+  url: https://www.youtube.com/@ByteByteGo
+c4:
+  title: The C4 model
+  url: https://c4model.com/
+adr:
+  title: Architecture decision records
+  url: https://adr.github.io/
+arc42:
+  title: arc42
+  url: https://arc42.org/
+dddcrew:
+  title: DDD Crew
+  url: https://github.com/ddd-crew
+es:
+  title: EventStorming
+  url: https://www.eventstorming.com/
+togaf:
+  title: TOGAF (The Open Group)
+  url: https://www.opengroup.org/togaf
+tt:
+  title: Team Topologies
+  url: https://teamtopologies.com/
+claude:
+  title: Claude docs
+  url: https://docs.claude.com/
+hfcourse:
+  title: Hugging Face LLM course
+  url: https://huggingface.co/learn/llm-course
+mcp:
+  title: Model Context Protocol
+  url: https://modelcontextprotocol.io/
+pgvector:
+  title: pgvector
+  url: https://github.com/pgvector/pgvector
+vllm:
+  title: vLLM docs
+  url: https://docs.vllm.ai/
+ollama:
+  title: Ollama
+  url: https://ollama.com/
+ragas:
+  title: Ragas docs
+  url: https://docs.ragas.io/
+promptfoo:
+  title: promptfoo docs
+  url: https://www.promptfoo.dev/docs/
+z2h:
+  title: "Karpathy: Neural Networks Zero to Hero"
+  url: https://karpathy.ai/zero-to-hero.html
+fastai:
+  title: fast.ai course
+  url: https://course.fast.ai/
+agents:
+  title: "Anthropic: Building effective agents"
+  url: https://www.anthropic.com/engineering/building-effective-agents
+otelai:
+  title: OpenTelemetry GenAI conventions
+  url: https://opentelemetry.io/docs/specs/semconv/gen-ai/
+sklearn:
+  title: scikit-learn user guide
+  url: https://scikit-learn.org/stable/user_guide.html
+pytorch:
+  title: PyTorch tutorials
+  url: https://docs.pytorch.org/tutorials/
+kaggle:
+  title: Kaggle Learn
+  url: https://www.kaggle.com/learn
+d2l:
+  title: Dive into Deep Learning
+  url: https://d2l.ai/
+b3b1b:
+  title: "3Blue1Brown: linear algebra"
+  url: https://www.3blue1brown.com/topics/linear-algebra
+cs229:
+  title: Stanford CS229
+  url: https://cs229.stanford.edu/
+cs231n:
+  title: Stanford CS231n
+  url: https://cs231n.stanford.edu/
+statquest:
+  title: StatQuest on YouTube
+  url: https://www.youtube.com/@statquest
+xgb:
+  title: XGBoost docs
+  url: https://xgboost.readthedocs.io/
+mlflow:
+  title: MLflow docs
+  url: https://mlflow.org/docs/latest/
+dvc:
+  title: DVC docs
+  url: https://dvc.org/doc
+kubeflow:
+  title: Kubeflow docs
+  url: https://www.kubeflow.org/docs/
+feast:
+  title: Feast docs
+  url: https://docs.feast.dev/
+evidently:
+  title: Evidently docs
+  url: https://docs.evidentlyai.com/
+bento:
+  title: BentoML docs
+  url: https://docs.bentoml.com/
+ray:
+  title: Ray docs
+  url: https://docs.ray.io/
+airflow:
+  title: Apache Airflow docs
+  url: https://airflow.apache.org/docs/
+gx:
+  title: Great Expectations docs
+  url: https://docs.greatexpectations.io/
+onnx:
+  title: ONNX
+  url: https://onnx.ai/
+mwml:
+  title: Made With ML
+  url: https://madewithml.com/
+mlopszc:
+  title: MLOps Zoomcamp
+  url: https://github.com/DataTalksClub/mlops-zoomcamp
+rulesml:
+  title: "Google: Rules of Machine Learning"
+  url: https://developers.google.com/machine-learning/guides/rules-of-ml
+techdebt:
+  title: Hidden Technical Debt in ML Systems (NeurIPS 2015)
+  url: https://papers.nips.cc/paper/5656-hidden-technical-debt-in-machine-learning-systems
+wandb:
+  title: Weights & Biases docs
+  url: https://docs.wandb.ai/

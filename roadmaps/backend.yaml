@@ -1,0 +1,1196 @@
+# Backend roadmap. Format and link codes: see README.md in this folder.
+id: backend
+name: Backend
+blurb: From your first HTTP handler to services that stay up under real traffic, then ten specialisations from distributed systems to SaaS platforms.
+core:
+  - title: Programming foundations
+    weeks: 6
+    topics:
+      - name: One backend language, properly
+        depth: master
+        covers:
+          - Go, TypeScript (Node.js), Java or Kotlin, Python or C#
+          - idioms
+          - tooling
+          - packaging
+          - "Pick a backend language: Go, Java, Python, JavaScript (Node.js), TypeScript, Rust, C#, PHP or Ruby"
+        learn:
+          - c1.4
+          - "@gotour"
+          - "@ts"
+          - "@pydocs"
+      - name: Data structures and complexity
+        depth: use
+        covers:
+          - Arrays, maps, trees, heaps, graphs
+          - Big-O in practice
+        learn:
+          - m1.1
+          - m1.2
+          - m1.4
+      - name: Clean code
+        depth: master
+        covers:
+          - Naming
+          - small functions
+          - modules
+          - comments that explain why
+        learn:
+          - c2.1
+      - name: Git
+        depth: master
+        covers:
+          - Branches
+          - rebasing
+          - pull requests
+          - resolving conflicts
+          - "Repo hosting services: GitHub, GitLab, Bitbucket"
+        learn:
+          - c11.1
+          - "@progit"
+          - "@lgb"
+      - name: Testing
+        depth: master
+        covers:
+          - Unit, integration and contract tests
+          - test doubles
+          - fast suites
+          - Functional testing
+        learn:
+          - c2.7
+      - name: Debugging
+        depth: use
+        covers:
+          - Reading stack traces
+          - debuggers
+          - bisecting
+        learn:
+          - m1.10
+      - name: AI-assisted coding
+        depth: use
+        covers:
+          - AI vs traditional coding
+          - Claude Code (Anthropic)
+          - GitHub Copilot
+          - Cursor
+          - Antigravity and Gemini
+          - reviewing AI-written code
+        learn:
+          - "@claude"
+    project: Build a CLI todo app with tests, a README and CI that runs on every push.
+    levels:
+      - "Code level: refactor a 200-line function into testable parts"
+    milestone: You can write, test and ship a small program in your language without copying from tutorials.
+  - title: How the web works
+    weeks: 3
+    shared_with:
+      - roadmap: network
+        stage: 3
+    topics:
+      - name: DNS, TCP and TLS
+        depth: master
+        covers:
+          - Resolution
+          - handshakes
+          - round trips and what they cost
+          - How does the internet work
+          - what is a domain name
+          - what is hosting
+          - SSL/TLS
+        learn:
+          - c1.1
+          - "@hpbn"
+      - name: HTTP in depth
+        depth: master
+        covers:
+          - Methods
+          - status codes
+          - headers
+          - caching
+          - HTTP/2 and HTTP/3
+        learn:
+          - c1.1
+          - "@mdnhttp"
+      - name: Linux for servers
+        depth: use
+        covers:
+          - Processes
+          - signals
+          - file descriptors
+          - systemd
+        learn:
+          - c1.2
+      - name: Concurrency and async I/O
+        depth: master
+        covers:
+          - Threads vs event loops
+          - async/await
+          - back-pressure
+        learn:
+          - c1.3
+      - name: Frontend basics
+        depth: know
+        covers:
+          - HTML
+          - CSS
+          - JavaScript
+          - how the browser calls your API
+        learn:
+          - "@mdn"
+      - name: Web servers
+        depth: use
+        covers:
+          - Learn about web servers
+          - Nginx
+          - Apache
+          - Caddy
+          - MS IIS
+          - reverse proxy vs web server
+        learn:
+          - "@nginx"
+    project: Write a tiny HTTP server from sockets, then compare it with your framework.
+    levels:
+      - "Code level: parse an HTTP request by hand"
+    milestone: You can explain every step between typing a URL and seeing a page.
+  - title: Design principles and patterns
+    weeks: 5
+    shared_with:
+      - roadmap: architect
+        stage: 1
+    topics:
+      - name: SOLID and coupling
+        depth: master
+        covers:
+          - Single responsibility
+          - dependency inversion
+          - cohesion
+        learn:
+          - c2.2
+      - name: Creational and structural patterns
+        depth: use
+        covers:
+          - Factory
+          - builder
+          - adapter
+          - decorator
+          - facade
+        learn:
+          - c2.3
+          - "@rguru"
+      - name: Behavioural patterns
+        depth: use
+        covers:
+          - Strategy
+          - observer
+          - command
+          - state
+          - template method
+        learn:
+          - c2.4
+          - "@rguru"
+      - name: Refactoring
+        depth: master
+        covers:
+          - Code smells
+          - safe steps
+          - characterisation tests
+        learn:
+          - c2.5
+      - name: Error handling
+        depth: master
+        covers:
+          - Exceptions vs results
+          - retries
+          - error contracts
+        learn:
+          - c2.6
+    project: Refactor a legacy module behind tests, applying two patterns where they remove real duplication.
+    levels:
+      - "Code level: replace a switch with the strategy pattern"
+      - "Code level: a state machine for an order"
+    milestone: You can name the pattern a codebase is reaching for and say when not to use it.
+  - title: Building APIs
+    weeks: 6
+    topics:
+      - name: Anatomy of a production service
+        depth: master
+        covers:
+          - Config
+          - health checks
+          - graceful shutdown
+          - structured logs
+        learn:
+          - c3.1
+          - "@twelve"
+      - name: REST API design
+        depth: master
+        covers:
+          - Resources
+          - status codes
+          - pagination
+          - versioning
+          - idempotency keys
+          - Learn about APIs
+          - JSON APIs
+          - SOAP
+          - HATEOAS
+          - OpenAPI
+        learn:
+          - c3.2
+          - "@openapi"
+      - name: gRPC, GraphQL and webhooks
+        depth: use
+        covers:
+          - When each fits
+          - schemas
+          - signatures on webhooks
+        learn:
+          - c3.3
+          - "@grpc"
+          - "@graphql"
+      - name: Validation and serialisation
+        depth: use
+        covers:
+          - Schemas at the edge
+          - error formats (RFC 9457)
+        learn:
+          - c3.2
+          - c6.3
+      - name: Authentication and authorisation
+        depth: master
+        covers:
+          - Sessions vs tokens
+          - OAuth 2 and OIDC
+          - RBAC
+          - JWT
+          - OpenID Connect (OpenID)
+          - SAML
+          - OAuth 2
+          - cookies and sessions
+          - password hashing with bcrypt, scrypt and Argon2
+          - why never MD5
+        learn:
+          - c7.1
+      - name: Files and object storage
+        depth: use
+        covers:
+          - Presigned uploads
+          - streaming
+          - virus scanning
+        learn:
+          - c3.6
+    project: Build the orders API with OpenAPI docs, auth, pagination and idempotent order creation.
+    levels:
+      - "Code level: idempotency keys for POST /orders"
+      - "Config level: an OpenAPI document that matches the spec"
+    milestone: A client developer can use your API from the docs alone, including retries.
+  - title: Databases
+    weeks: 7
+    shared_with:
+      - roadmap: ml
+        stage: 5
+    topics:
+      - name: Data modelling and SQL
+        depth: master
+        covers:
+          - Normalisation
+          - joins
+          - window functions
+          - constraints
+          - Relational databases
+          - ACID
+          - normalization
+          - N+1 problem
+        learn:
+          - c4.1
+          - m1.8
+          - DDIA:2
+      - name: PostgreSQL in production
+        depth: master
+        covers:
+          - Indexes
+          - EXPLAIN
+          - transactions and isolation
+          - connection pools
+          - migrations
+          - "Other relational databases: MySQL, MariaDB, SQLite, MS SQL, Oracle"
+        learn:
+          - c4.2
+          - "@pg"
+          - "@uil"
+          - DDIA:7
+      - name: ORMs and data access
+        depth: use
+        covers:
+          - Repositories
+          - N+1 queries
+          - when to write SQL
+          - The N+1 problem and how to spot it
+        learn:
+          - c4.3
+      - name: Storage engines
+        depth: know
+        covers:
+          - B-trees vs LSM trees
+          - write amplification
+        learn:
+          - DDIA:3
+          - m15.3
+      - name: Choosing a datastore
+        depth: use
+        covers:
+          - Key-value, document, wide-column, graph, time series
+          - More about databases
+          - NoSQL databases
+          - "document: MongoDB, CouchDB, RethinkDB, Firebase"
+          - "wide-column: Cassandra, ScyllaDB"
+          - "key-value: DynamoDB, Redis"
+          - "graph: Neo4j, AWS Neptune, Dgraph"
+          - "time series: InfluxDB, TimescaleDB"
+          - "analytics: ClickHouse"
+          - CAP theorem
+        learn:
+          - c4.4
+          - DDIA:2
+      - name: Full-text search
+        depth: know
+        covers:
+          - Inverted indexes
+          - relevance
+          - keeping an index in sync
+          - Elasticsearch
+          - Solr
+          - Meilisearch
+        learn:
+          - c4.5
+          - "@meili"
+      - name: Scaling databases
+        depth: use
+        covers:
+          - Indexes
+          - replication
+          - sharding
+          - read replicas
+          - connection pooling
+          - scaling databases
+        learn:
+          - c4.4
+          - DDIA:6
+    project: Model the orders schema, load a million rows and make the five slowest queries fast.
+    levels:
+      - "Config level: a zero-downtime migration"
+      - "Code level: fix an N+1 query"
+    milestone: You can read a query plan and explain why an index is or is not used.
+  - title: Caching, queues and async work
+    weeks: 4
+    topics:
+      - name: Caching
+        depth: master
+        covers:
+          - Cache-aside
+          - TTLs
+          - invalidation
+          - stampedes
+          - Redis
+          - Memcached
+          - CDN caching
+          - server-side caching
+        learn:
+          - c3.4
+          - "@redis"
+      - name: Queues and background jobs
+        depth: master
+        covers:
+          - At-least-once delivery
+          - idempotent consumers
+          - dead-letter queues
+          - "Message brokers: RabbitMQ, Kafka, SQS"
+          - backpressure
+          - load shifting
+        learn:
+          - c3.5
+          - "@rabbit"
+      - name: Event logs
+        depth: use
+        covers:
+          - Kafka
+          - partitions
+          - consumer groups
+          - retention
+        learn:
+          - c3.5
+          - "@kafka"
+          - DDIA:11
+      - name: Real time
+        depth: use
+        covers:
+          - WebSockets
+          - server-sent events
+          - fan-out
+          - Long polling and short polling
+          - server-sent events
+          - WebSockets
+        learn:
+          - c3.7
+      - name: Scheduling
+        depth: know
+        covers:
+          - Cron jobs
+          - distributed locks
+          - leases
+        learn:
+          - c3.5
+    project: Move email sending and invoice generation to a queue with retries and a dead-letter queue.
+    levels:
+      - "Code level: a cache with stampede protection"
+      - "Design level: survive a traffic spike with a queue"
+    milestone: Nothing user-facing waits on slow work, and nothing is lost when a worker dies.
+  - title: Security for backend developers
+    weeks: 4
+    shared_with:
+      - roadmap: cyber
+        stage: 6
+      - roadmap: devsecops
+        stage: 4
+    topics:
+      - name: OWASP Top 10:2025
+        depth: master
+        covers:
+          - Access control
+          - injection
+          - misconfiguration
+          - supply chain
+          - OWASP risks
+        learn:
+          - c7.2
+          - "@owasp10"
+      - name: Secrets and supply chain
+        depth: master
+        covers:
+          - Secret managers
+          - dependency scanning
+          - pinned versions
+        learn:
+          - c7.3
+      - name: Browser-facing security
+        depth: use
+        covers:
+          - CORS
+          - CSRF
+          - cookies
+          - CSP
+        learn:
+          - c6.2
+      - name: Rate limiting and abuse
+        depth: use
+        covers:
+          - Token buckets
+          - per-tenant limits
+          - bot defences
+          - Throttling
+          - backpressure
+        learn:
+          - c9.3
+    project: Fix the injection, IDOR and CSRF bugs planted in a copy of your API.
+    levels:
+      - "Code level: a token bucket rate limiter"
+      - "Code level: stop an IDOR"
+    milestone: A security review of your service finds nothing above medium.
+  - title: Shipping it
+    weeks: 5
+    shared_with:
+      - roadmap: devops
+        stage: 4
+    topics:
+      - name: Docker
+        depth: master
+        covers:
+          - Multi-stage builds
+          - small images
+          - non-root
+          - LXC
+          - containers vs virtual machines
+        learn:
+          - c11.2
+          - "@docker"
+      - name: Local environments with Compose
+        depth: use
+        covers:
+          - Service dependencies
+          - seed data
+          - hot reload
+        learn:
+          - c11.3
+      - name: CI with GitHub Actions or Jenkins
+        depth: master
+        covers:
+          - Pipelines
+          - caching
+          - test stages
+        learn:
+          - c11.4
+          - c11.5
+          - "@gha"
+          - "@jenkins"
+      - name: Deployment strategies
+        depth: use
+        covers:
+          - Rolling
+          - blue-green
+          - canary
+          - feature flags
+        learn:
+          - c11.6
+          - c10.4
+      - name: Cloud basics
+        depth: use
+        covers:
+          - Compute, storage, networking
+          - managed databases
+          - Serverless
+          - what is hosting
+        learn:
+          - c12.1
+          - c12.7
+    project: Deploy the orders service with a pipeline that tests, builds, scans and does a canary release.
+    levels:
+      - "Config level: a production Dockerfile"
+      - "Config level: a Jenkinsfile with stages and gates"
+    milestone: A merged pull request reaches production in under fifteen minutes, and you can roll back in one.
+  - title: Running in production
+    weeks: 5
+    shared_with:
+      - roadmap: devops
+        stage: 9
+    topics:
+      - name: Observability
+        depth: master
+        covers:
+          - Logs, metrics, traces
+          - OpenTelemetry
+          - RED and USE
+          - Instrumentation
+          - monitoring
+          - telemetry
+        learn:
+          - c13.1
+          - "@otel"
+      - name: SLOs and alerting
+        depth: use
+        covers:
+          - SLIs
+          - error budgets
+          - alerts on symptoms
+        learn:
+          - c13.2
+          - "@srebook"
+      - name: Performance and load testing
+        depth: use
+        covers:
+          - Latency percentiles
+          - profiling
+          - k6
+        learn:
+          - c13.4
+          - "@k6"
+      - name: Resilience
+        depth: master
+        covers:
+          - Timeouts
+          - retries with jitter
+          - circuit breakers
+          - load shedding
+          - Graceful degradation
+          - throttling
+          - load shifting
+          - circuit breakers
+        learn:
+          - c8.6
+          - "@abl"
+      - name: Incidents
+        depth: use
+        covers:
+          - On-call
+          - runbooks
+          - blameless postmortems
+        learn:
+          - c13.3
+    project: Instrument the service, define two SLOs, load-test it and fix the first bottleneck.
+    levels:
+      - "Code level: retries with backoff and jitter"
+      - "Code level: a circuit breaker"
+      - "Design level: survive launch day"
+    milestone: You know your p99 latency, your error budget and what breaks first at twice the load.
+  - title: Distributed systems and architecture
+    weeks: 6
+    shared_with:
+      - roadmap: architect
+        stage: 4
+    topics:
+      - name: Monolith first and service boundaries
+        depth: master
+        covers:
+          - Modular monoliths
+          - bounded contexts
+          - when to split
+          - Architectural patterns
+          - SOA (service-oriented architecture)
+          - microservices
+          - twelve-factor apps
+          - serverless
+          - service mesh
+        learn:
+          - c8.3
+          - c8.2
+      - name: Communication between services
+        depth: use
+        covers:
+          - Sync vs async
+          - contracts
+          - versioning
+        learn:
+          - c8.4
+      - name: Data consistency
+        depth: master
+        covers:
+          - Outbox
+          - sagas
+          - CDC
+          - idempotency
+        learn:
+          - c8.7
+          - DDIA:9
+      - name: Replication and partitioning
+        depth: use
+        covers:
+          - Leaders and followers
+          - sharding
+          - rebalancing
+        learn:
+          - DDIA:5
+          - DDIA:6
+          - m15.5
+          - m15.6
+      - name: Distributed systems failure modes
+        depth: use
+        covers:
+          - Partial failure
+          - clocks
+          - split brain
+        learn:
+          - DDIA:8
+          - m15.17
+      - name: System design method
+        depth: master
+        covers:
+          - Requirements
+          - estimates
+          - components
+          - trade-offs
+        learn:
+          - c9.1
+          - c14.2
+          - "@sdp"
+    project: Split payments out of the orders monolith with an outbox and a saga, and survive a payments outage.
+    levels:
+      - "Design level: design a URL shortener"
+      - "Code level: a transactional outbox relay"
+    milestone: You can lead a design review and defend each trade-off.
+  - title: AI features in backend services
+    weeks: 3
+    shared_with:
+      - roadmap: ai
+        stage: 6
+    topics:
+      - name: How LLMs work
+        depth: know
+        covers:
+          - How LLMs work
+          - tokens
+          - context windows
+          - model APIs
+        learn:
+          - LLM:1
+          - LLM:3
+          - "@claude"
+      - name: Prompting techniques and structured outputs
+        depth: use
+        covers:
+          - Prompting techniques
+          - structured outputs
+          - JSON schemas
+        learn:
+          - LLM:6
+      - name: Embeddings, vectors and RAG
+        depth: use
+        covers:
+          - Embeddings
+          - vectors
+          - vector search in Postgres
+          - RAGs
+        learn:
+          - LLM:2
+          - LLM:8
+          - "@pgvector"
+      - name: Function calling, agents and MCP
+        depth: use
+        covers:
+          - Function calling
+          - agents
+          - MCP servers for your API
+        learn:
+          - "@mcp"
+          - "@agents"
+      - name: AI in the development workflow
+        depth: know
+        covers:
+          - Documentation generation
+          - test generation
+          - code review assistants
+        learn:
+          - "@claude"
+    project: Add semantic search and a support agent with tool calls to the orders SaaS.
+    milestone: You can add an AI feature to a service and keep it fast, cheap and safe.
+specialisations:
+  - title: Distributed systems engineer
+    builds_on: Builds on core 5, 6, 9 and 10
+    roles: Distributed systems engineer, storage engineer
+    stages:
+      - title: Consensus and consistency
+        topics:
+          - name: Consistency models
+            depth: master
+            covers:
+              - Linearisability
+              - causal
+              - eventual
+            learn:
+              - DDIA:9
+              - m15.8
+          - name: Consensus
+            depth: use
+            covers:
+              - Raft
+              - leader election
+              - leases
+            learn:
+              - DDIA:9
+          - name: Transactions across nodes
+            depth: use
+            covers:
+              - Two-phase commit
+              - Spanner-style time
+            learn:
+              - DDIA:7
+              - DDIA:9
+      - title: Data in motion
+        topics:
+          - name: Stream processing
+            depth: master
+            covers:
+              - Windows
+              - exactly-once
+              - state stores
+            learn:
+              - DDIA:11
+              - m15.10
+              - "@kafka"
+          - name: Batch processing
+            depth: use
+            covers:
+              - MapReduce to dataflow engines
+            learn:
+              - DDIA:10
+              - m15.9
+          - name: End-to-end correctness
+            depth: use
+            covers:
+              - Idempotence
+              - derived data
+              - audits
+            learn:
+              - DDIA:12
+              - m15.19
+      - title: Building one
+        topics:
+          - name: A replicated key-value store
+            depth: master
+            covers:
+              - Write-ahead log
+              - replication
+              - failover
+            learn:
+              - DDIA:3
+              - DDIA:5
+          - name: Testing distributed systems
+            depth: use
+            covers:
+              - Fault injection
+              - deterministic simulation
+            learn:
+              - "@chaos"
+  - title: API and platform engineer
+    builds_on: Builds on core 4, 7 and 8
+    roles: API platform engineer, developer experience engineer
+    stages:
+      - title: API products
+        topics:
+          - name: API governance
+            depth: use
+            covers:
+              - Style guides
+              - linting OpenAPI
+              - review
+            learn:
+              - "@openapi"
+              - c3.2
+          - name: SDKs and typed clients
+            depth: use
+            covers:
+              - Generated clients
+              - versioning
+              - deprecation
+            learn:
+              - c6.1
+          - name: Gateways
+            depth: use
+            covers:
+              - Auth
+              - quotas
+              - routing
+            learn:
+              - c8.8
+      - title: Internal platforms
+        topics:
+          - name: Golden paths
+            depth: use
+            covers:
+              - Service templates
+              - scaffolding
+            learn:
+              - "@backstage"
+          - name: Developer portals
+            depth: know
+            covers:
+              - Catalogues
+              - docs
+              - ownership
+            learn:
+              - "@backstage"
+  - title: Data-intensive backend
+    builds_on: Builds on core 5 and 6
+    roles: Backend engineer (data), database reliability engineer
+    stages:
+      - title: Database depth
+        topics:
+          - name: Query tuning
+            depth: master
+            covers:
+              - Plans
+              - statistics
+              - index design
+            learn:
+              - "@uil"
+              - "@pg"
+          - name: Postgres operations
+            depth: use
+            covers:
+              - Vacuum
+              - replication
+              - backups
+              - upgrades
+            learn:
+              - c4.2
+              - c13.5
+          - name: Schema evolution
+            depth: use
+            covers:
+              - Backward-compatible changes
+              - encoding
+            learn:
+              - DDIA:4
+              - m15.4
+      - title: Analytics alongside OLTP
+        topics:
+          - name: Warehouses and star schemas
+            depth: use
+            covers:
+              - Facts and dimensions
+              - ELT
+            learn:
+              - m15.18
+          - name: Change data capture
+            depth: use
+            covers:
+              - Debezium-style pipelines
+              - ordering
+            learn:
+              - c8.7
+  - title: Real-time and messaging
+    builds_on: Builds on core 6 and 10
+    roles: Real-time systems engineer
+    stages:
+      - title: Protocols
+        topics:
+          - name: WebSockets at scale
+            depth: master
+            covers:
+              - Connection fan-out
+              - sticky sessions
+              - presence
+            learn:
+              - c3.7
+          - name: Pub/sub design
+            depth: use
+            covers:
+              - Topics
+              - ordering
+              - delivery guarantees
+            learn:
+              - "@kafka"
+              - "@rabbit"
+      - title: Systems
+        topics:
+          - name: Design a chat system
+            depth: master
+            covers:
+              - Delivery receipts
+              - history
+              - offline sync
+            learn:
+              - c9.4
+          - name: Design a news feed
+            depth: use
+            covers:
+              - Fan-out on write vs read
+              - ranking
+            learn:
+              - c9.4
+  - title: High-performance backend
+    builds_on: Builds on core 2, 6 and 9
+    roles: Performance engineer
+    stages:
+      - title: Measuring
+        topics:
+          - name: Profiling
+            depth: master
+            covers:
+              - CPU and memory profiles
+              - flame graphs
+            learn:
+              - c13.4
+          - name: Latency
+            depth: master
+            covers:
+              - Percentiles
+              - coordinated omission
+              - tail latency
+            learn:
+              - c13.4
+      - title: Making it fast
+        topics:
+          - name: Concurrency patterns
+            depth: use
+            covers:
+              - Pools
+              - bounded queues
+              - back-pressure
+            learn:
+              - c1.3
+          - name: Efficient I/O
+            depth: use
+            covers:
+              - Zero-copy
+              - batching
+              - connection reuse
+            learn:
+              - c1.1
+              - "@hpbn"
+          - name: Caching layers
+            depth: use
+            covers:
+              - In-process, distributed and CDN caches
+            learn:
+              - c3.4
+              - c12.6
+  - title: SaaS backend engineer
+    builds_on: Builds on core 4 to 9
+    roles: SaaS engineer, founding engineer
+    stages:
+      - title: Multi-tenancy
+        topics:
+          - name: Tenant isolation models
+            depth: master
+            covers:
+              - Pool, bridge, silo
+              - row-level security
+            learn:
+              - c10.1
+          - name: Accounts, organisations and roles
+            depth: master
+            covers:
+              - Invites
+              - SSO
+              - SCIM
+            learn:
+              - c10.2
+      - title: Running a SaaS
+        topics:
+          - name: Billing and subscriptions
+            depth: use
+            covers:
+              - Plans
+              - metering
+              - webhooks
+              - dunning
+            learn:
+              - c10.3
+          - name: Feature flags and experiments
+            depth: use
+            covers:
+              - Rollouts
+              - kill switches
+              - A/B tests
+            learn:
+              - c10.4
+              - m5.6
+          - name: Emails and notifications
+            depth: use
+            covers:
+              - Deliverability
+              - templates
+              - preferences
+            learn:
+              - c10.5
+          - name: Privacy and compliance
+            depth: use
+            covers:
+              - GDPR
+              - data export and deletion
+            learn:
+              - c10.6
+  - title: Java and Spring backend
+    builds_on: An alternative language path through core 1 and 4
+    roles: Java backend engineer
+    certs:
+      - "Oracle Certified Professional: Java SE (optional)"
+    stages:
+      - title: Spring Boot
+        topics:
+          - name: Spring Boot essentials
+            depth: master
+            covers:
+              - Dependency injection
+              - configuration
+              - actuator
+            learn:
+              - "@spring"
+          - name: Data access with JPA
+            depth: use
+            covers:
+              - Entities
+              - transactions
+              - N+1
+            learn:
+              - c4.3
+          - name: Testing Spring apps
+            depth: use
+            covers:
+              - Slices
+              - Testcontainers
+            learn:
+              - c2.7
+  - title: Go backend
+    builds_on: An alternative language path through core 1 and 4
+    roles: Go backend engineer
+    stages:
+      - title: Idiomatic Go services
+        topics:
+          - name: Go idioms
+            depth: master
+            covers:
+              - Interfaces
+              - errors as values
+              - packages
+            learn:
+              - "@effgo"
+              - "@gotour"
+          - name: Concurrency in Go
+            depth: master
+            covers:
+              - Goroutines
+              - channels
+              - context cancellation
+            learn:
+              - c1.3
+          - name: net/http and middleware
+            depth: use
+            covers:
+              - Handlers
+              - timeouts
+              - graceful shutdown
+            learn:
+              - c3.1
+  - title: Node.js and TypeScript backend
+    builds_on: An alternative language path through core 1 and 4
+    roles: Node.js backend engineer, full-stack engineer
+    stages:
+      - title: Node in production
+        topics:
+          - name: The event loop
+            depth: master
+            covers:
+              - Microtasks
+              - blocking
+              - worker threads
+            learn:
+              - c1.3
+              - "@node"
+          - name: TypeScript at the boundary
+            depth: use
+            covers:
+              - Validation
+              - typed clients
+              - strictness
+            learn:
+              - c6.1
+              - "@ts"
+          - name: Frameworks
+            depth: use
+            covers:
+              - Express, Fastify or NestJS
+              - Next.js route handlers
+            learn:
+              - c5.4
+  - title: Python backend
+    builds_on: An alternative language path through core 1 and 4
+    roles: Python backend engineer, ML platform engineer
+    stages:
+      - title: Python services
+        topics:
+          - name: Async Python
+            depth: use
+            covers:
+              - asyncio
+              - FastAPI
+              - when sync is fine
+            learn:
+              - c1.3
+              - "@pydocs"
+          - name: Packaging and tooling
+            depth: use
+            covers:
+              - Virtual environments
+              - lockfiles
+              - type checking
+            learn:
+              - m14.11
+              - m1.10
+          - name: Serving ML models
+            depth: use
+            covers:
+              - Model servers
+              - batching
+            learn:
+              - m14.6
+              - PMLO:11

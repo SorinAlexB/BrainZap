@@ -83,4 +83,54 @@ for (const dir of readdirSync(root, { withFileTypes: true })) {
 }
 
 writeFileSync(join(out, "stacks.json"), JSON.stringify(stacks));
-console.log(`build-content: ${stacks.map((s) => `${s.id} (${s.partCount} parts, ${s.chapterCount} chapters)`).join(", ") || "no stacks found"}`);
+const roadmapCount = buildRoadmaps();
+
+// Packs roadmaps/*.yaml into content/generated/roadmaps.json and resolves every
+// "learn" code to a title and, for written chapters, a reader link. An unknown
+// code or a broken shared-stage reference fails the build, so links never rot.
+function buildRoadmaps() {
+  const dir = join(root, "roadmaps");
+  const cfgRaw = read(join(dir, "config.yaml"));
+  if (!cfgRaw) return 0;
+  const cfg = YAML.parse(cfgRaw);
+  const resources = YAML.parse(read(join(dir, "resources.yaml")) ?? "{}") ?? {};
+  const books = YAML.parse(read(join(dir, "books.yaml")) ?? "{}") ?? {};
+  const chapters = {};
+  for (const [letter, stackId] of Object.entries(cfg.stacks ?? {})) {
+    const rm = read(join(root, stackId, "tools", "roadmap.yaml"));
+    if (!rm) throw new Error(`roadmaps: stack ${stackId} not found`);
+    for (const part of YAML.parse(rm).parts ?? []) {
+      for (const [slug, title] of part.chapters ?? []) {
+        const code = `${letter}${Number.parseInt(part.id, 10)}.${Number.parseInt(slug, 10)}`;
+        const written = existsSync(join(root, stackId, "book", part.id, slug, "README.md"));
+        chapters[code] = { k: "bz", t: `${letter === "m" ? "ML/AI book" : "Cookbook"} ${code.slice(1)} ${title}`, ...(written ? { u: `/read/${stackId}/${part.id}/${slug}` } : { soon: 1 }) };
+      }
+    }
+  }
+  const refs = {};
+  const problems = [];
+  const resolve = (code, where) => {
+    if (refs[code]) return;
+    let m;
+    if (chapters[code]) refs[code] = chapters[code];
+    else if ((m = code.match(/^@([\w-]+)$/)) && resources[m[1]]) refs[code] = { k: "ex", t: resources[m[1]].title, u: resources[m[1]].url };
+    else if ((m = code.match(/^([A-Z]+):(\d+)$/)) && books[m[1]]?.chapters?.[Number(m[2]) - 1]) refs[code] = { k: "bk", t: `${books[m[1]].title}, ch. ${m[2]} ${books[m[1]].chapters[Number(m[2]) - 1]}` };
+    else problems.push(`${where}: unknown code ${code}`);
+  };
+  const roadmaps = (cfg.order ?? []).map((id) => {
+    if (!SLUG.test(id)) throw new Error(`roadmaps: bad id ${id}`);
+    const r = YAML.parse(read(join(dir, `${id}.yaml`)) ?? "null");
+    if (!r || r.id !== id) throw new Error(`roadmaps: ${id}.yaml missing or its id does not match`);
+    const topics = (list, where) => (list ?? []).forEach((t) => (t.learn ?? []).forEach((c) => resolve(c, `${where} / ${t.name}`)));
+    r.core.forEach((s, i) => topics(s.topics, `${id} stage ${i + 1}`));
+    (r.specialisations ?? []).forEach((b) => b.stages.forEach((s) => topics(s.topics, `${id} / ${b.title}`)));
+    return r;
+  });
+  for (const r of roadmaps) r.core.forEach((s, i) => (s.shared_with ?? []).forEach(({ roadmap, stage }) => {
+    if (!roadmaps.find((x) => x.id === roadmap)?.core[stage - 1]) problems.push(`${r.id} stage ${i + 1}: shared_with ${roadmap} stage ${stage} does not exist`);
+  }));
+  if (problems.length) throw new Error(`roadmaps:\n  ${problems.join("\n  ")}`);
+  writeFileSync(join(out, "roadmaps.json"), JSON.stringify({ roadmaps, refs }));
+  return roadmaps.length;
+}
+console.log(`build-content: ${stacks.map((s) => `${s.id} (${s.partCount} parts, ${s.chapterCount} chapters)`).join(", ") || "no stacks found"}; ${roadmapCount} roadmaps`);

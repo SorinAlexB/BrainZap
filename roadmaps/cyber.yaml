@@ -1,0 +1,1471 @@
+# Cyber Security roadmap. Format and link codes: see README.md in this folder.
+id: cyber
+name: Cyber Security
+blurb: From IT foundations to defending, attacking and governing real systems, then eleven specialisations from SOC analyst to AI security.
+core:
+  - title: IT and OS foundations
+    weeks: 3
+    topics:
+      - name: How computers work
+        depth: know
+        covers:
+          - CPU, memory, storage
+          - processes and threads
+          - virtual memory
+          - Fundamental IT skills
+          - computer hardware components
+          - "connection types and their function: NFC, Bluetooth, infrared, Wi-Fi"
+        learn:
+          - m1.6
+          - c1.3
+      - name: Operating systems and virtualisation
+        depth: use
+        covers:
+          - Kernels and syscalls
+          - VMs and hypervisors
+          - containers in one paragraph
+          - Windows, Linux and macOS
+          - installation and configuration
+          - installing software and applications
+          - performing CRUD on files
+          - navigating using GUI and CLI
+          - "understand basics of popular suites: Microsoft Office, Google Workspace, iCloud, OneDrive, Dropbox"
+          - "virtualisation: VMware, VirtualBox, ESXi, Proxmox"
+          - hypervisor, guest OS and host OS
+        learn:
+          - c1.2
+          - c11.2
+      - name: Command line fluency
+        depth: use
+        covers:
+          - Navigation, pipes and redirection
+          - permissions
+          - editors (vim)
+        learn:
+          - "@lcmd"
+          - "@bandit"
+      - name: Home lab
+        depth: use
+        covers:
+          - Isolated virtual network
+          - snapshots
+          - Linux and Windows guests
+          - Kali Linux
+          - ParrotOS
+          - VirtualBox
+        learn:
+          - c0.1
+      - name: Number systems and encodings
+        depth: know
+        covers:
+          - Binary, hex, base64
+          - ASCII and UTF-8
+          - endianness
+        learn:
+          - "@pico"
+      - name: Practice platforms and CTFs
+        depth: use
+        covers:
+          - TryHackMe
+          - HackTheBox
+          - VulnHub
+          - picoCTF
+          - SANS Holiday Hack Challenge
+          - pwn.college
+        learn:
+          - "@thm"
+          - "@htb"
+          - "@pico"
+    project: "Build a home lab: a Linux and a Windows VM on an isolated network, with snapshots you can roll back."
+    levels:
+      - "Workbench: provision the lab VM with one script"
+    milestone: You finish Bandit levels 0 to 15 without hints.
+    certs:
+      - CompTIA A+ (optional)
+  - title: Networking
+    weeks: 5
+    shared_with:
+      - roadmap: network
+        stage: 2
+    topics:
+      - name: OSI and TCP/IP models
+        depth: master
+        covers:
+          - Encapsulation
+          - ports and sockets
+          - TCP handshake and teardown
+        learn:
+          - c1.1
+          - "@beej"
+      - name: Addressing and subnetting
+        depth: master
+        covers:
+          - CIDR
+          - private ranges
+          - NAT
+          - IPv6 basics
+          - Public vs private IP addresses
+          - subnet mask
+          - localhost
+          - loopback
+          - IPAM
+          - DHCP
+        learn:
+          - "@messer"
+          - "@ipv6"
+      - name: Core protocols
+        depth: use
+        covers:
+          - DNS
+          - DHCP
+          - HTTP
+          - TLS
+          - SSH
+          - SMTP
+          - ARP
+          - Common ports and their uses
+          - "common protocols and their uses: SSH, RDP, FTP, SFTP, HTTP, HTTPS, SSL/TLS, DNS, DNSSEC, LDAP, LDAPS, NTP, SMTP, IMAP, POP3, S/MIME, SRTP"
+          - FTP vs SFTP
+          - SSL vs TLS
+          - SSL and TLS basics
+        learn:
+          - c1.1
+          - "@mdnhttp"
+          - "@cfl"
+      - name: Routing and switching basics
+        depth: know
+        covers:
+          - VLANs
+          - default gateways
+          - static vs dynamic routing
+          - "Network topologies: star, mesh, ring, bus, hybrid"
+          - LAN, WAN, WLAN
+          - router, switch, access point
+          - basics of NAS and SAN
+        learn:
+          - "@netacad"
+      - name: Packet analysis
+        depth: use
+        covers:
+          - Wireshark filters
+          - following streams
+          - spotting plaintext credentials
+          - tcpdump
+          - Wireshark
+          - packet sniffers
+          - protocol analyzers
+        learn:
+          - "@wireshark"
+      - name: Firewalls, VPNs and segmentation
+        depth: use
+        covers:
+          - Stateful filtering
+          - WireGuard
+          - zero trust
+          - DMZs
+          - Firewall and next-gen firewall
+          - ACLs
+          - host-based firewall
+          - port blocking
+          - perimeter vs DMZ vs segmentation
+          - jump server
+          - IPsec
+          - VLANs
+          - NAC-based access
+          - basics of IDS and IPS
+          - NIDS
+          - NIPS
+          - HIPS
+          - honeypots
+          - sinkholes
+        learn:
+          - c12.1
+          - "@wg"
+      - name: Network troubleshooting tools
+        depth: master
+        covers:
+          - Troubleshooting
+          - OS-independent troubleshooting
+          - ping
+          - tracert and traceroute
+          - ipconfig
+          - ifconfig
+          - nslookup
+          - dig
+          - netstat
+          - whois
+          - curl
+          - hping
+          - iptables
+          - port scanners
+          - nmap
+        learn:
+          - "@messer"
+      - name: Wireless security
+        depth: use
+        covers:
+          - WPA vs WPA2 vs WPA3 vs WEP
+          - WPS
+          - EAP vs PEAP
+          - evil twin
+          - rogue access point
+          - deauth attack
+          - Bluetooth attacks
+          - NFC
+          - WLAN
+        learn:
+          - "@netacad"
+    project: Capture a login over HTTP and HTTPS and explain the difference packet by packet.
+    levels:
+      - "Config level: firewall rules that only allow SSH from the admin subnet"
+    milestone: You can subnet a /24 in your head and read a TLS handshake in Wireshark.
+    certs:
+      - CompTIA Network+
+  - title: Linux and Windows administration
+    weeks: 4
+    shared_with:
+      - roadmap: devops
+        stage: 2
+    topics:
+      - name: Users, groups, permissions and sudo
+        depth: master
+        covers:
+          - File modes
+          - setuid
+          - capabilities
+          - sudoers
+        learn:
+          - c1.2
+      - name: Services, logs and scheduling
+        depth: use
+        covers:
+          - systemd
+          - journald
+          - cron
+          - /proc
+        learn:
+          - c1.2
+      - name: Active Directory
+        depth: use
+        covers:
+          - Domains and forests
+          - users, groups and GPOs
+          - Kerberos and NTLM
+        learn:
+          - "@msad"
+      - name: PowerShell and Windows internals
+        depth: use
+        covers:
+          - Event logs
+          - registry
+          - services
+          - WMI
+        learn:
+          - "@pwsh"
+      - name: Hardening baselines
+        depth: use
+        covers:
+          - CIS Benchmarks
+          - patching
+          - disabling what you do not use
+        learn:
+          - "@cis"
+    project: Add a small Active Directory domain to the lab and harden one Linux server against a written checklist.
+    levels:
+      - "Config level: an sshd_config with no passwords and no root login"
+    milestone: On both systems you can find who logged in, from where and what they ran.
+  - title: Programming and scripting
+    weeks: 4
+    shared_with:
+      - roadmap: backend
+        stage: 1
+    topics:
+      - name: Python for security work
+        depth: master
+        covers:
+          - Files and regex
+          - HTTP requests
+          - parsing logs
+          - sockets
+          - Programming skills
+        learn:
+          - "@abs"
+          - "@pydocs"
+          - c1.4
+      - name: Bash and PowerShell scripting
+        depth: use
+        covers:
+          - Loops
+          - grep, awk, sed
+          - safe scripts with set -euo pipefail
+        learn:
+          - c1.2
+          - "@pwsh"
+      - name: Reading other people's code
+        depth: use
+        covers:
+          - Following a request through a web app
+          - spotting trust boundaries
+        learn:
+          - c3.1
+          - c2.1
+      - name: Web basics as a developer
+        depth: know
+        covers:
+          - HTML forms
+          - JavaScript in the browser
+          - JSON APIs
+        learn:
+          - "@mdn"
+          - c5.2
+      - name: SQL
+        depth: use
+        covers:
+          - SELECT, JOIN, WHERE
+          - how queries are built in code
+        learn:
+          - c4.1
+          - m1.8
+    project: Write a log parser that flags brute-force SSH attempts and prints the top offending IPs.
+    levels:
+      - "Code level: detect brute force in an auth log"
+      - "Code level: a sliding-window rate limiter"
+    milestone: You automate any task you have done by hand three times.
+  - title: Security fundamentals
+    weeks: 5
+    topics:
+      - name: CIA triad, threats and risk
+        depth: master
+        covers:
+          - Assets, threats, vulnerabilities
+          - likelihood and impact
+          - defence in depth
+          - Understand the definition of risk
+          - stakeholders
+          - zero day
+          - known vs unknown threats
+        learn:
+          - c0.2
+          - "@nistcsf"
+      - name: Cryptography in practice
+        depth: master
+        covers:
+          - Hashing vs encryption
+          - symmetric and asymmetric
+          - certificates and PKI
+          - password storage
+          - Hashing
+          - salting
+          - key exchange
+          - PKI
+          - obfuscation
+          - S/MIME
+        learn:
+          - c1.1
+          - c7.1
+          - "@cryptopals"
+      - name: Identity and access management
+        depth: master
+        covers:
+          - MFA
+          - SSO
+          - OAuth 2 and OIDC
+          - RBAC and ABAC
+          - least privilege
+          - Identification
+          - authentication vs authorization
+          - MFA and 2FA
+          - local auth
+          - LDAP
+          - Kerberos
+          - RADIUS
+          - SAML
+        learn:
+          - c7.1
+          - c10.2
+      - name: Vulnerabilities and CVEs
+        depth: use
+        covers:
+          - CVE, CWE and CVSS
+          - patch management
+          - exploitability
+        learn:
+          - "@cwe"
+          - "@nvd"
+      - name: Attacker behaviour
+        depth: use
+        covers:
+          - Kill chain
+          - ATT&CK tactics and techniques
+          - common initial access
+          - MITRE ATT&CK
+          - cyber kill chain
+          - Diamond Model
+          - reconnaissance
+        learn:
+          - "@attack"
+      - name: Security controls
+        depth: use
+        covers:
+          - Preventive, detective, corrective
+          - CIS Controls
+          - Antivirus
+          - antimalware
+          - EDR
+          - DLP
+          - understand backups and resiliency
+        learn:
+          - "@cis"
+      - name: Social engineering and common attacks
+        depth: master
+        covers:
+          - Social engineering
+          - phishing
+          - vishing
+          - whaling
+          - smishing
+          - spam vs spim
+          - shoulder surfing
+          - dumpster diving
+          - tailgating
+          - impersonation
+          - watering hole attack
+          - typo squatting
+          - spoofing
+          - DoS vs DDoS
+          - MITM
+          - replay attack
+          - VLAN hopping
+          - buffer overflow
+          - directory traversal
+          - web-based attacks and OWASP 10
+        learn:
+          - "@attack"
+          - "@psa"
+    project: "Threat-model the orders service from the cookbook: data flows, trust boundaries and the top five threats."
+    levels:
+      - "Code level: verify a password with a constant-time compare"
+      - "Design level: put the right controls on an exposed admin panel"
+    milestone: You can say what attack a given control stops, and what it does not.
+    certs:
+      - CompTIA Security+
+      - CompTIA Security+
+      - ISC2 CC
+      - GIAC GSEC
+      - CCNA (networking)
+  - title: Web and application security
+    weeks: 6
+    shared_with:
+      - roadmap: devsecops
+        stage: 4
+    topics:
+      - name: OWASP Top 10:2025
+        depth: master
+        covers:
+          - Access control
+          - misconfiguration
+          - supply chain
+          - injection
+          - authentication failures
+        learn:
+          - c7.2
+          - "@owasp10"
+      - name: Hands-on web attacks
+        depth: master
+        covers:
+          - SQLi
+          - XSS
+          - SSRF
+          - CSRF
+          - IDOR
+          - auth bypass
+          - deserialisation
+        learn:
+          - "@psa"
+      - name: Browser security model
+        depth: use
+        covers:
+          - Same-origin policy
+          - CORS
+          - cookies and SameSite
+          - CSP
+        learn:
+          - c6.2
+          - "@mdn"
+      - name: API security
+        depth: use
+        covers:
+          - Object-level authorisation
+          - rate limits
+          - mass assignment
+        learn:
+          - "@owaspapi"
+          - c3.2
+      - name: Secure code review
+        depth: use
+        covers:
+          - Sources and sinks
+          - dangerous functions
+          - writing the fix and the test
+        learn:
+          - c7.2
+          - c2.7
+      - name: Verification standard
+        depth: know
+        covers:
+          - ASVS levels
+          - turning requirements into tests
+        learn:
+          - "@asvs"
+    project: Find and fix five planted bugs in a vulnerable copy of the orders service, each with a test.
+    levels:
+      - "Code level: parameterise an injectable query"
+      - "Code level: an authorisation check that stops IDOR"
+      - "Config level: a strict Content-Security-Policy"
+    milestone: You finish the PortSwigger Apprentice labs and can fix each bug class in code.
+    certs:
+      - Burp Suite Certified Practitioner (optional)
+  - title: Offensive fundamentals
+    weeks: 6
+    topics:
+      - name: Recon and enumeration
+        depth: master
+        covers:
+          - OSINT
+          - nmap
+          - service and version enumeration
+          - web content discovery
+          - Understand common hacking tools
+          - GTFOBins
+          - LOLBAS
+          - WADComs
+        learn:
+          - "@htb"
+          - "@thm"
+      - name: Exploitation
+        depth: use
+        covers:
+          - Public exploits
+          - misconfigurations
+          - password attacks
+        learn:
+          - "@htb"
+      - name: Privilege escalation
+        depth: use
+        covers:
+          - "Linux: sudo, SUID, cron"
+          - "Windows: services, tokens, unquoted paths"
+        learn:
+          - "@htb"
+      - name: Active Directory attacks
+        depth: use
+        covers:
+          - Kerberoasting
+          - pass-the-hash
+          - BloodHound attack paths
+        learn:
+          - "@attack"
+      - name: Reporting
+        depth: use
+        covers:
+          - Scope and rules of engagement
+          - findings with evidence and fixes
+        learn:
+          - c13.3
+    project: Compromise five retired lab machines and write a professional report for one.
+    levels:
+      - "Design level: find the weakest path into a three-tier system"
+    milestone: You go from an IP address to a written report without a walkthrough.
+    certs:
+      - CEH
+      - GPEN
+      - GWAPT
+      - CREST
+  - title: Defensive fundamentals
+    weeks: 6
+    shared_with:
+      - roadmap: devops
+        stage: 9
+    topics:
+      - name: Logging and telemetry
+        depth: master
+        covers:
+          - What to log
+          - structured logs
+          - retention
+          - central collection
+          - Syslogs
+        learn:
+          - c13.1
+          - c3.1
+      - name: Network security monitoring
+        depth: use
+        covers:
+          - Zeek
+          - Suricata
+          - NetFlow
+          - detecting beacons
+        learn:
+          - "@zeek"
+          - "@suricata"
+      - name: Endpoint visibility
+        depth: use
+        covers:
+          - EDR concepts
+          - osquery
+          - Sysmon
+        learn:
+          - "@osquery"
+      - name: SIEM and detections
+        depth: master
+        covers:
+          - Detections as code
+          - Sigma
+          - tuning false positives
+        learn:
+          - "@sigma"
+      - name: Alerting and triage
+        depth: use
+        covers:
+          - Severity
+          - runbooks
+          - alert fatigue
+          - False positive vs false negative
+          - true positive vs true negative
+          - SOAR
+          - VirusTotal
+          - urlscan
+          - URLVoid
+          - Joe Sandbox
+          - ANY.RUN
+          - whois
+        learn:
+          - c13.2
+    project: Ship the lab logs to a SIEM, write three Sigma rules and trigger each one with Atomic Red Team.
+    levels:
+      - "Code level: detect impossible travel"
+      - "Config level: a Sigma rule for encoded PowerShell"
+    milestone: Every attack from stage 7 now raises an alert with a runbook.
+    certs:
+      - CompTIA CySA+
+  - title: Incident response
+    weeks: 4
+    topics:
+      - name: The incident lifecycle
+        depth: master
+        covers:
+          - Preparation
+          - detection
+          - containment
+          - eradication
+          - recovery
+          - lessons
+          - Preparation
+          - identification
+          - containment
+          - eradication
+          - recovery
+          - lessons learned
+        learn:
+          - c13.3
+          - "@nist61"
+      - name: Evidence handling
+        depth: use
+        covers:
+          - Order of volatility
+          - chain of custody
+          - legal holds
+          - FTK Imager
+          - Autopsy
+          - WinHex
+          - memdump
+          - Volatility
+        learn:
+          - "@nist61"
+      - name: Ransomware readiness
+        depth: use
+        covers:
+          - Immutable backups
+          - restore drills
+          - isolation
+        learn:
+          - c13.5
+      - name: Communication under pressure
+        depth: use
+        covers:
+          - Incident commander
+          - status updates
+          - regulators and customers
+        learn:
+          - c13.3
+    project: Run a tabletop for ransomware on the orders SaaS, then write the postmortem.
+    levels:
+      - "Design level: recover after a region and its backups are lost"
+    milestone: You can lead the first hour of an incident.
+  - title: Cloud and container security
+    weeks: 6
+    shared_with:
+      - roadmap: devsecops
+        stage: 6
+      - roadmap: devops
+        stage: 7
+    note: "Go deep in one cloud first: AWS, Azure or Google Cloud. The ideas carry over; the names change."
+    topics:
+      - name: Shared responsibility and cloud IAM
+        depth: master
+        covers:
+          - Roles and policies
+          - no long-lived keys
+          - organisation guardrails
+          - Cloud skills and knowledge
+          - understand the differences between cloud and on-premises
+          - understand the concept of serverless
+          - IaaS, PaaS and SaaS
+          - public, private and hybrid cloud
+          - AWS, GCP and Azure
+          - S3
+          - understand the basics and general flow of deploying in the cloud
+        learn:
+          - c12.1
+          - "@flaws"
+      - name: Cloud logging and detection
+        depth: use
+        covers:
+          - Audit trails
+          - guardrail alerts
+          - posture management
+        learn:
+          - "@prowler"
+      - name: Container hardening
+        depth: master
+        covers:
+          - Minimal images
+          - non-root
+          - read-only file systems
+          - scanning
+        learn:
+          - c11.2
+          - m14.12
+          - "@trivy"
+      - name: Kubernetes security
+        depth: use
+        covers:
+          - RBAC
+          - network policies
+          - Pod Security Standards
+          - runtime detection
+        learn:
+          - c12.4
+          - c12.5
+          - "@k8ssec"
+          - "@falco"
+      - name: Infrastructure as code security
+        depth: use
+        covers:
+          - Policy as code
+          - scanning Terraform
+          - drift
+        learn:
+          - c12.2
+          - "@checkov"
+          - "@opa"
+    project: Break into flAWS, then harden a Kubernetes namespace so the same mistakes are impossible.
+    levels:
+      - "Config level: a least-privilege IAM policy"
+      - "Config level: a NetworkPolicy that isolates the database"
+    milestone: You can review a cloud account and rank its riskiest misconfigurations.
+    certs:
+      - AWS Certified Security - Specialty, or the Azure or Google equivalent
+  - title: Governance, risk and compliance
+    weeks: 4
+    topics:
+      - name: Risk management
+        depth: use
+        covers:
+          - Risk registers
+          - treatment options
+          - risk appetite
+        learn:
+          - "@nistcsf"
+      - name: Standards and audits
+        depth: use
+        covers:
+          - ISO 27001
+          - SOC 2
+          - evidence and controls testing
+          - NIST CSF
+          - ISO 27001
+          - CIS controls
+        learn:
+          - "@iso27001"
+      - name: Privacy law
+        depth: use
+        covers:
+          - GDPR principles
+          - data subject rights
+          - breach notification
+        learn:
+          - c10.6
+          - "@gdpr"
+          - m16.3
+      - name: Security programme
+        depth: know
+        covers:
+          - Policies people follow
+          - awareness
+          - metrics that matter
+        learn:
+          - "@cis"
+    project: Write the risk register and the top ten controls for the orders SaaS.
+    milestone: You can map a business risk to controls, owners and evidence an auditor accepts.
+    certs:
+      - CISSP (after five years of experience)
+      - CISA
+      - CISSP
+specialisations:
+  - title: SOC analyst and detection engineer
+    builds_on: Builds on core 1 to 5, 8 and 9
+    roles: SOC analyst (tier 1 to 3), detection engineer, threat hunter
+    certs:
+      - CompTIA CySA+
+      - GIAC GCIA (optional)
+    stages:
+      - title: Triage at speed
+        topics:
+          - name: Alert triage workflow
+            depth: master
+            covers:
+              - Context gathering
+              - true vs false positive
+              - escalation
+            learn:
+              - c13.2
+          - name: Phishing analysis
+            depth: use
+            covers:
+              - Headers
+              - URLs
+              - sandboxing attachments
+            learn:
+              - "@attack"
+          - name: Case management
+            depth: know
+            covers:
+              - Tickets
+              - evidence
+              - handover
+            learn:
+              - c13.3
+      - title: Detection engineering
+        topics:
+          - name: Detections as code
+            depth: master
+            covers:
+              - Sigma
+              - version control
+              - CI for rules
+            learn:
+              - "@sigma"
+              - c11.4
+          - name: Coverage mapping
+            depth: use
+            covers:
+              - ATT&CK coverage
+              - gaps
+              - priorities
+            learn:
+              - "@attack"
+          - name: Testing detections
+            depth: use
+            covers:
+              - Atomic Red Team
+              - purple teaming
+            learn:
+              - "@art"
+      - title: Threat hunting
+        topics:
+          - name: Hypothesis-driven hunts
+            depth: use
+            covers:
+              - From intel to hypothesis to query
+            learn:
+              - "@attack"
+          - name: Hunting at scale
+            depth: use
+            covers:
+              - Stacking
+              - long-tail analysis
+              - baselines
+            learn:
+              - "@velo"
+          - name: Network hunting
+            depth: use
+            covers:
+              - Beaconing
+              - DNS tunnelling
+              - JA4 fingerprints
+            learn:
+              - "@zeek"
+  - title: Penetration tester and red teamer
+    builds_on: Builds on core 1 to 7
+    roles: Penetration tester, red team operator, bug bounty hunter
+    certs:
+      - OSCP (OffSec PEN-200)
+      - OSEP (later)
+    stages:
+      - title: Web application testing
+        topics:
+          - name: Advanced web attacks
+            depth: master
+            covers:
+              - Request smuggling
+              - cache poisoning
+              - OAuth flaws
+              - race conditions
+            learn:
+              - "@psa"
+          - name: Bug bounty methodology
+            depth: use
+            covers:
+              - Scope
+              - recon automation
+              - writing reports that get paid
+            learn:
+              - "@psa"
+      - title: Network and AD
+        topics:
+          - name: Pivoting and tunnelling
+            depth: use
+            covers:
+              - SOCKS proxies
+              - port forwarding
+              - double pivots
+            learn:
+              - "@htb"
+          - name: AD exploitation in depth
+            depth: master
+            covers:
+              - ACL abuse
+              - delegation
+              - certificate services attacks
+            learn:
+              - "@attack"
+              - "@htb"
+          - name: Password attacks
+            depth: use
+            covers:
+              - Hash cracking
+              - spraying
+              - credential stuffing defences
+            learn:
+              - "@htb"
+      - title: Red team operations
+        topics:
+          - name: Command and control
+            depth: use
+            covers:
+              - C2 concepts
+              - OPSEC
+              - infrastructure
+            learn:
+              - "@attack"
+          - name: Evasion fundamentals
+            depth: know
+            covers:
+              - How EDR detects
+              - living off the land
+            learn:
+              - "@attack"
+          - name: Adversary emulation
+            depth: use
+            covers:
+              - Plans built from threat intel
+              - measuring the blue team
+            learn:
+              - "@attack"
+              - "@art"
+  - title: Application security engineer
+    builds_on: Builds on core 1 to 6, plus the Backend and DevSecOps roadmaps
+    roles: AppSec engineer, product security engineer, security champion lead
+    certs:
+      - GIAC GWEB (optional)
+    stages:
+      - title: Secure design
+        topics:
+          - name: Threat modelling at scale
+            depth: master
+            covers:
+              - STRIDE
+              - data-flow diagrams
+              - abuse cases
+              - reviews
+            learn:
+              - "@tmm"
+          - name: Secure defaults and paved roads
+            depth: use
+            covers:
+              - Frameworks that make the safe thing easy
+            learn:
+              - c7.2
+              - c3.1
+      - title: Tooling in the SDLC
+        topics:
+          - name: SAST and SCA
+            depth: use
+            covers:
+              - Semgrep rules
+              - dependency risk
+              - triage
+            learn:
+              - "@semgrep"
+              - "@scorecard"
+              - c11.4
+          - name: DAST
+            depth: use
+            covers:
+              - ZAP in CI
+              - authenticated scans
+            learn:
+              - "@zap"
+          - name: Security unit tests
+            depth: use
+            covers:
+              - Tests for authz, injection and validation
+            learn:
+              - c2.7
+      - title: Programme
+        topics:
+          - name: Security champions
+            depth: know
+            covers:
+              - Training developers
+              - office hours
+            learn:
+              - "@owasp10"
+          - name: Vulnerability management
+            depth: use
+            covers:
+              - SLAs
+              - risk-based prioritisation
+              - bug bounty intake
+            learn:
+              - "@nvd"
+              - "@cwe"
+  - title: Cloud security engineer
+    builds_on: Builds on core 1 to 5 and 10, plus the DevOps roadmap
+    roles: Cloud security engineer, platform security engineer
+    certs:
+      - AWS Certified Security - Specialty
+      - Certified Kubernetes Security Specialist (CKS)
+    stages:
+      - title: Identity at cloud scale
+        topics:
+          - name: Organisation guardrails
+            depth: master
+            covers:
+              - Service control policies
+              - permission boundaries
+              - break-glass
+            learn:
+              - c12.1
+          - name: Workload identity
+            depth: use
+            covers:
+              - OIDC federation from CI
+              - no static keys
+            learn:
+              - c7.3
+              - c11.4
+      - title: Detection and response in the cloud
+        topics:
+          - name: Cloud attack paths
+            depth: master
+            covers:
+              - Metadata service abuse
+              - over-privileged roles
+              - public buckets
+            learn:
+              - "@cloudgoat"
+              - "@flaws"
+          - name: Cloud-native detection
+            depth: use
+            covers:
+              - Audit logs
+              - anomaly detection
+              - automated response
+            learn:
+              - "@prowler"
+      - title: Kubernetes and supply chain
+        topics:
+          - name: Admission control
+            depth: use
+            covers:
+              - Kyverno or OPA Gatekeeper policies
+            learn:
+              - "@kyverno"
+              - "@opa"
+          - name: Runtime security
+            depth: use
+            covers:
+              - Falco rules
+              - eBPF
+            learn:
+              - "@falco"
+              - "@cilium"
+          - name: Signed images
+            depth: use
+            covers:
+              - Sigstore
+              - verifying in admission
+            learn:
+              - "@sigstore"
+              - "@slsa"
+  - title: AI security
+    builds_on: Builds on core 1 to 6 and 11, plus the AI Engineer roadmap
+    roles: AI security engineer, AI red teamer, ML security researcher
+    certs:
+      - No single standard certification yet (as of December 2026)
+    stages:
+      - title: How AI systems work
+        topics:
+          - name: LLMs, RAG and agents
+            depth: use
+            covers:
+              - Tokens
+              - context windows
+              - retrieval
+              - tool calls
+            learn:
+              - m13.4
+              - m13.7
+              - LLM:8
+              - LLM:7
+          - name: ML pipeline basics
+            depth: know
+            covers:
+              - Training data
+              - models
+              - serving
+            learn:
+              - m14.6
+              - MLDP:1
+      - title: Attacking AI systems
+        topics:
+          - name: Prompt injection
+            depth: master
+            covers:
+              - Direct and indirect
+              - data exfiltration via tools
+            learn:
+              - m13.12
+              - "@llm10"
+          - name: Adversarial ML
+            depth: use
+            covers:
+              - Evasion
+              - poisoning
+              - model extraction
+            learn:
+              - m16.1
+              - "@atlas"
+          - name: AI red teaming tools
+            depth: use
+            covers:
+              - Automated probes
+              - scoring
+            learn:
+              - "@garak"
+              - "@pyrit"
+      - title: Defending AI systems
+        topics:
+          - name: Guardrails and isolation
+            depth: master
+            covers:
+              - Least-privilege tools
+              - sandboxed execution
+              - output filtering
+            learn:
+              - m13.12
+              - m15.16
+          - name: Privacy and data leakage
+            depth: use
+            covers:
+              - Training data extraction
+              - differential privacy
+            learn:
+              - m16.3
+          - name: AI governance
+            depth: use
+            covers:
+              - NIST AI RMF
+              - EU AI Act risk classes
+            learn:
+              - "@nistai"
+              - "@aiact"
+              - m16.6
+  - title: Digital forensics and incident response
+    builds_on: Builds on core 1 to 3, 8 and 9
+    roles: DFIR analyst, incident responder
+    certs:
+      - GIAC GCFA
+      - GIAC GCIH
+    stages:
+      - title: Disk and file system forensics
+        topics:
+          - name: Timelines
+            depth: master
+            covers:
+              - MFT
+              - ext4 artefacts
+              - super timelines
+            learn:
+              - "@cyberdef"
+          - name: Windows artefacts
+            depth: use
+            covers:
+              - Prefetch
+              - registry
+              - event logs
+              - ShimCache
+            learn:
+              - "@cyberdef"
+      - title: Memory forensics
+        topics:
+          - name: Memory acquisition and analysis
+            depth: use
+            covers:
+              - Volatility plugins
+              - process trees
+              - injected code
+            learn:
+              - "@vol3"
+      - title: Enterprise response
+        topics:
+          - name: Live response at scale
+            depth: use
+            covers:
+              - Velociraptor hunts
+              - triage collections
+            learn:
+              - "@velo"
+          - name: Cloud forensics
+            depth: know
+            covers:
+              - Snapshots
+              - audit logs
+              - short-lived workloads
+            learn:
+              - c12.1
+  - title: Malware analysis and reverse engineering
+    builds_on: Builds on core 1, 4 and 8
+    roles: Malware analyst, reverse engineer
+    certs:
+      - GIAC GREM
+    stages:
+      - title: Foundations
+        topics:
+          - name: Assembly and executable formats
+            depth: use
+            covers:
+              - x86-64 basics
+              - PE and ELF
+              - calling conventions
+            learn:
+              - m1.6
+          - name: Safe analysis lab
+            depth: use
+            covers:
+              - Isolated VMs
+              - snapshots
+              - fake network services
+            learn:
+              - c0.1
+      - title: Analysis
+        topics:
+          - name: Static analysis
+            depth: use
+            covers:
+              - Strings
+              - imports
+              - disassembly in Ghidra
+            learn:
+              - "@ghidra"
+          - name: Dynamic analysis
+            depth: use
+            covers:
+              - Behaviour monitoring
+              - debugging
+              - unpacking
+            learn:
+              - "@ghidra"
+          - name: Writing detections
+            depth: use
+            covers:
+              - YARA rules from what you found
+            learn:
+              - "@sigma"
+  - title: Threat intelligence
+    builds_on: Builds on core 1, 5 and 8
+    roles: Cyber threat intelligence analyst
+    certs:
+      - GIAC GCTI
+    stages:
+      - title: Intelligence craft
+        topics:
+          - name: The intelligence cycle
+            depth: use
+            covers:
+              - Requirements
+              - collection
+              - analysis
+              - dissemination
+            learn:
+              - "@attack"
+          - name: Analytic rigour
+            depth: use
+            covers:
+              - Confidence levels
+              - bias
+              - structured techniques
+            learn:
+              - "@attack"
+      - title: Applying it
+        topics:
+          - name: Tracking adversaries
+            depth: use
+            covers:
+              - TTPs
+              - infrastructure pivoting
+              - reporting
+            learn:
+              - "@attack"
+          - name: Intel to detection
+            depth: use
+            covers:
+              - Turning reports into hunts and rules
+            learn:
+              - "@sigma"
+  - title: Identity and access engineer
+    builds_on: Builds on core 1, 3 and 5
+    roles: IAM engineer, identity architect
+    certs:
+      - Vendor identity certifications (Microsoft SC-300, Okta)
+    stages:
+      - title: Protocols
+        topics:
+          - name: OAuth 2, OIDC and SAML in depth
+            depth: master
+            covers:
+              - Flows
+              - tokens
+              - signatures
+              - common misconfigurations
+            learn:
+              - c7.1
+              - c6.2
+          - name: Passkeys and MFA
+            depth: use
+            covers:
+              - WebAuthn
+              - phishing-resistant MFA
+            learn:
+              - c7.1
+      - title: Operations
+        topics:
+          - name: Lifecycle
+            depth: use
+            covers:
+              - Joiner, mover, leaver
+              - SCIM provisioning
+            learn:
+              - c10.2
+          - name: Privileged access
+            depth: use
+            covers:
+              - Just-in-time access
+              - break-glass
+              - reviews
+            learn:
+              - c12.1
+  - title: OT and ICS security
+    builds_on: Builds on core 1, 2 and 5, plus the Network Engineer roadmap
+    roles: OT security engineer, ICS analyst
+    certs:
+      - GIAC GICSP
+    stages:
+      - title: Industrial systems
+        topics:
+          - name: PLCs, SCADA and the Purdue model
+            depth: use
+            covers:
+              - Levels
+              - safety vs security
+              - long lifecycles
+            learn:
+              - "@attack"
+          - name: Industrial protocols
+            depth: use
+            covers:
+              - Modbus
+              - DNP3
+              - OPC UA
+            learn:
+              - "@rfc"
+      - title: Defending OT
+        topics:
+          - name: Segmentation and monitoring
+            depth: use
+            covers:
+              - Conduits and zones
+              - passive monitoring
+            learn:
+              - "@zeek"
+          - name: ATT&CK for ICS
+            depth: know
+            covers:
+              - Techniques specific to industrial environments
+            learn:
+              - "@attack"
+  - title: GRC and security leadership
+    builds_on: Builds on core 1, 5 and 11
+    roles: GRC analyst, security manager, CISO
+    certs:
+      - CISSP
+      - CISM
+      - ISO 27001 Lead Implementer
+    stages:
+      - title: Compliance programmes
+        topics:
+          - name: Control frameworks
+            depth: use
+            covers:
+              - Mapping one control set to many standards
+            learn:
+              - "@iso27001"
+              - "@nistcsf"
+          - name: Third-party risk
+            depth: use
+            covers:
+              - Vendor reviews
+              - contracts
+              - SOC reports
+            learn:
+              - "@iso27001"
+      - title: Leading security
+        topics:
+          - name: Security strategy
+            depth: use
+            covers:
+              - Roadmaps
+              - budgets
+              - board reporting
+            learn:
+              - "@nistcsf"
+          - name: Building a team
+            depth: know
+            covers:
+              - Hiring
+              - career ladders
+              - on-call health
+            learn:
+              - c13.3
