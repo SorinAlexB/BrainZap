@@ -1,0 +1,65 @@
+kind: config
+title: "Isolate tenants with row-level security"
+brief: |
+  Every query in the orders SaaS adds `WHERE tenant_id = ...`, until the day one does not. Make
+  PostgreSQL enforce isolation with row-level security on the `orders` table:
+
+  - `ALTER TABLE orders ENABLE ROW LEVEL SECURITY` and also `FORCE ROW LEVEL SECURITY` (so the table owner is not exempt),
+  - a policy named `tenant_isolation` for **all** commands, `USING` and `WITH CHECK` both comparing `tenant_id` with `current_setting('app.tenant_id')::uuid`,
+  - an application role `app_user` that does **not** have `BYPASSRLS`, granted only `SELECT, INSERT, UPDATE, DELETE` on `orders`,
+  - an index on `orders (tenant_id, created_at)`, since every query now filters by tenant.
+
+  The application runs `SET app.tenant_id = '...'` (or `set_config`) at the start of each transaction.
+language: sql
+starter: |
+  CREATE ROLE app_user LOGIN BYPASSRLS;
+  GRANT ALL ON orders TO app_user;
+  -- every query must remember: WHERE tenant_id = $1
+solution: |
+  CREATE ROLE app_user LOGIN NOBYPASSRLS;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON orders TO app_user;
+
+  ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE orders FORCE ROW LEVEL SECURITY;
+
+  CREATE POLICY tenant_isolation ON orders
+    FOR ALL
+    USING (tenant_id = current_setting('app.tenant_id')::uuid)
+    WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
+
+  CREATE INDEX IF NOT EXISTS orders_tenant_created_idx ON orders (tenant_id, created_at);
+checks:
+  - name: "Enables row-level security"
+    regex: "ALTER TABLE\\s+orders\\s+ENABLE ROW LEVEL SECURITY"
+    flags: "i"
+  - name: "Forces it for the owner too"
+    regex: "ALTER TABLE\\s+orders\\s+FORCE ROW LEVEL SECURITY"
+    flags: "i"
+  - name: "Creates the tenant_isolation policy"
+    regex: "CREATE POLICY\\s+tenant_isolation\\s+ON\\s+orders"
+    flags: "i"
+  - name: "Applies to all commands"
+    regex: "CREATE POLICY[^;]*FOR ALL"
+    flags: "i"
+  - name: "Filters reads by tenant"
+    regex: "USING\\s*\\(\\s*tenant_id\\s*=\\s*current_setting\\(\\s*'app\\.tenant_id'\\s*(,\\s*true\\s*)?\\)::uuid\\s*\\)"
+    flags: "i"
+  - name: "Checks writes by tenant"
+    regex: "WITH CHECK\\s*\\(\\s*tenant_id\\s*=\\s*current_setting\\(\\s*'app\\.tenant_id'\\s*(,\\s*true\\s*)?\\)::uuid\\s*\\)"
+    flags: "i"
+  - name: "The app role cannot bypass RLS"
+    not_regex: "(?<!NO)BYPASSRLS"
+    flags: "i"
+  - name: "No GRANT ALL"
+    not_regex: "GRANT\\s+ALL"
+    flags: "i"
+  - name: "Grants only data access"
+    regex: "GRANT\\s+SELECT,\\s*INSERT,\\s*UPDATE,\\s*DELETE\\s+ON\\s+orders\\s+TO\\s+app_user"
+    flags: "i"
+  - name: "Indexes by tenant first"
+    regex: "CREATE INDEX[^;]*ON\\s+orders\\s*\\(\\s*tenant_id\\s*,\\s*created_at"
+    flags: "i"
+hints:
+  - "Without FORCE, the table owner skips every policy, and migrations or the app often connect as the owner."
+  - "USING filters the rows a query can see. WITH CHECK rejects writes that would create rows for another tenant."
+  - "Use SET LOCAL or set_config(..., true) inside a transaction, so a pooled connection cannot leak one tenant's setting to the next request."

@@ -1,0 +1,56 @@
+kind: code
+title: "Percentiles from histogram buckets"
+brief: |
+  Prometheus stores latency as cumulative histogram buckets, and `histogram_quantile` estimates a
+  percentile from them. Write `quantile(q, buckets)` the same way:
+
+  - `buckets` is a list of `{ le, count }` sorted by `le` (the upper bound in seconds), with cumulative counts. The last bucket has `le: Infinity` and holds the total,
+  - return `NaN` when the total is 0,
+  - the rank is `q * total`. Find the first bucket whose count is at least the rank,
+  - if that is the `Infinity` bucket, return the upper bound of the last finite bucket,
+  - otherwise interpolate linearly inside the bucket: from the previous bucket's `le` (or 0 for the first bucket) to this bucket's `le`, by how far the rank lies between the previous bucket's count and this one's.
+language: javascript
+starter: |
+  function quantile(q, buckets) {
+    const total = buckets[buckets.length - 1].count;
+    const rank = q * total;
+    return buckets.find((b) => b.count >= rank).le;
+  }
+solution: |
+  function quantile(q, buckets) {
+    const total = buckets[buckets.length - 1].count;
+    if (total === 0) return NaN;
+    const rank = q * total;
+    const i = buckets.findIndex((b) => b.count >= rank);
+    const b = buckets[i];
+    if (b.le === Infinity) return buckets[buckets.length - 2].le;
+    const lower = i === 0 ? 0 : buckets[i - 1].le;
+    const prevCount = i === 0 ? 0 : buckets[i - 1].count;
+    if (b.count === prevCount) return b.le;
+    return lower + (b.le - lower) * ((rank - prevCount) / (b.count - prevCount));
+  }
+tests: |
+  const close = (a, b) => assert(Math.abs(a - b) < 1e-9, "expected " + b + ", got " + a);
+  const buckets = [
+    { le: 0.05, count: 600 }, { le: 0.1, count: 900 }, { le: 0.25, count: 980 },
+    { le: 0.5, count: 995 }, { le: 1, count: 1000 }, { le: Infinity, count: 1000 },
+  ];
+  test("median inside the first bucket", () => {
+    close(quantile(0.5, buckets), 0.05 * (500 / 600));
+  });
+  test("p90 lands on a bucket boundary", () => {
+    close(quantile(0.9, buckets), 0.1);
+  });
+  test("p99 interpolates between 0.25 and 0.5", () => {
+    close(quantile(0.99, buckets), 0.25 + 0.25 * (10 / 15));
+  });
+  test("ranks in the +Inf bucket return the highest finite bound", () => {
+    const b = [{ le: 0.1, count: 90 }, { le: 0.5, count: 95 }, { le: Infinity, count: 100 }];
+    close(quantile(0.99, b), 0.5);
+  });
+  test("no data gives NaN", () => {
+    assert(Number.isNaN(quantile(0.99, [{ le: 0.1, count: 0 }, { le: Infinity, count: 0 }])), "expected NaN");
+  });
+hints:
+  - "The estimate is only as good as the buckets: put bucket boundaries near your SLO threshold."
+  - "Averages hide tail latency. Alert on percentiles, and remember you cannot average percentiles across instances, but you can sum buckets."

@@ -1,0 +1,67 @@
+kind: code
+title: "Decide which notifications to send"
+brief: |
+  Write the decision step of the notification service, `decide(event, user, sentLog, now)`, which
+  returns a list of channels to send on (`"email"`, `"push"`, `"sms"`), in that order:
+
+  - `event` is `{ type, category, dedupeKey }` where `category` is `"transactional"` (receipts, password resets) or `"marketing"`,
+  - `user.prefs` maps a channel to `true` or `false`. `user.marketingOptIn` is the user's explicit consent,
+  - **marketing** goes only to users with `marketingOptIn: true`, and only on channels whose preference is `true`,
+  - **transactional** messages always go by `email`, whatever the preferences, plus any other channel whose preference is `true`,
+  - during quiet hours (`user.quietHours = { start, end }` in the user's local hours, which may wrap past midnight; `now.localHour` is the current local hour), drop `push` and `sms` for marketing only,
+  - skip any channel where `sentLog` already has an entry `{ dedupeKey, channel, at }` with the same `dedupeKey` and channel within the last 24 hours (`now.ms - at < 86400000`).
+language: javascript
+starter: |
+  function decide(event, user, sentLog, now) {
+    return Object.keys(user.prefs).filter((c) => user.prefs[c]);
+  }
+solution: |
+  const CHANNELS = ["email", "push", "sms"];
+
+  function inQuietHours(q, hour) {
+    if (!q) return false;
+    return q.start <= q.end ? hour >= q.start && hour < q.end : hour >= q.start || hour < q.end;
+  }
+
+  function decide(event, user, sentLog, now) {
+    const prefs = user.prefs || {};
+    const marketing = event.category === "marketing";
+    if (marketing && !user.marketingOptIn) return [];
+    const quiet = inQuietHours(user.quietHours, now.localHour);
+    return CHANNELS.filter((c) => {
+      const wanted = prefs[c] === true || (!marketing && c === "email");
+      if (!wanted) return false;
+      if (marketing && quiet && c !== "email") return false;
+      const recent = sentLog.some((s) => s.dedupeKey === event.dedupeKey && s.channel === c && now.ms - s.at < 86400000);
+      return !recent;
+    });
+  }
+tests: |
+  const user = { prefs: { email: false, push: true, sms: true }, marketingOptIn: true, quietHours: { start: 22, end: 7 } };
+  const receipt = { type: "receipt", category: "transactional", dedupeKey: "receipt:o1" };
+  const promo = { type: "promo", category: "marketing", dedupeKey: "promo:black-friday" };
+  const noon = { localHour: 12, ms: 1_000_000_000 };
+  const night = { localHour: 23, ms: 1_000_000_000 };
+  test("transactional email ignores the email preference", () => {
+    assertEqual(decide(receipt, user, [], noon), ["email", "push", "sms"]);
+  });
+  test("marketing needs opt-in", () => {
+    assertEqual(decide(promo, { ...user, marketingOptIn: false }, [], noon), []);
+    assertEqual(decide(promo, user, [], noon), ["push", "sms"]);
+  });
+  test("quiet hours wrap past midnight and silence marketing pushes", () => {
+    assertEqual(decide(promo, user, [], night), []);
+    assertEqual(decide(promo, user, [], { ...night, localHour: 6 }), []);
+    assertEqual(decide(promo, user, [], { ...night, localHour: 7 }), ["push", "sms"]);
+  });
+  test("transactional messages are not held by quiet hours", () => {
+    assertEqual(decide(receipt, user, [], night), ["email", "push", "sms"]);
+  });
+  test("duplicates within 24 hours are skipped per channel", () => {
+    const log = [{ dedupeKey: "receipt:o1", channel: "email", at: noon.ms - 3600000 }, { dedupeKey: "receipt:o1", channel: "push", at: noon.ms - 90000000 }];
+    assertEqual(decide(receipt, user, log, noon), ["push", "sms"]);
+  });
+hints:
+  - "Filter a fixed channel list so the output order is stable."
+  - "A quiet-hours window such as 22 to 7 wraps: the hour is quiet if it is after the start or before the end."
+  - "Keep marketing consent separate from channel preferences. Privacy law cares about the difference."

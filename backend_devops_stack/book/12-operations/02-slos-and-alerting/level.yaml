@@ -1,0 +1,56 @@
+kind: code
+title: "Multi-window burn-rate alerts"
+brief: |
+  Alert on how fast you are spending the error budget, not on every error spike. The burn rate is
+  the observed error ratio divided by the allowed error ratio (`1 - slo`). Write:
+
+  - `burnRate(slo, errorRatio)`,
+  - `budgetLeft(slo, total, failed)`: the fraction of the period's error budget still unspent (it can go negative),
+  - `alert(slo, ratios)`: `ratios` holds the error ratio over the windows `"5m"`, `"30m"`, `"1h"`, `"6h"` and `"3d"`. Return `"page"` if the 1h **and** 5m burn rates are both at least 14.4, or the 6h **and** 30m burn rates are both at least 6. Return `"ticket"` if the 3d **and** 6h burn rates are both at least 1. Otherwise `"none"`.
+language: javascript
+starter: |
+  function burnRate(slo, errorRatio) { return errorRatio; }
+  function budgetLeft(slo, total, failed) { return 1; }
+  function alert(slo, ratios) { return ratios["5m"] > 0.01 ? "page" : "none"; }
+solution: |
+  function burnRate(slo, errorRatio) {
+    return errorRatio / (1 - slo);
+  }
+
+  function budgetLeft(slo, total, failed) {
+    const allowed = total * (1 - slo);
+    return allowed === 0 ? 0 : 1 - failed / allowed;
+  }
+
+  function alert(slo, ratios) {
+    const br = (w) => burnRate(slo, ratios[w] || 0);
+    if ((br("1h") >= 14.4 && br("5m") >= 14.4) || (br("6h") >= 6 && br("30m") >= 6)) return "page";
+    if (br("3d") >= 1 && br("6h") >= 1) return "ticket";
+    return "none";
+  }
+tests: |
+  const close = (a, b) => assert(Math.abs(a - b) < 1e-9, "expected " + b + ", got " + a);
+  test("burn rate", () => {
+    close(burnRate(0.999, 0.002), 2);
+    close(burnRate(0.99, 0.01), 1);
+  });
+  test("budget left", () => {
+    close(budgetLeft(0.999, 1_000_000, 250), 0.75);
+    close(budgetLeft(0.999, 1_000_000, 1500), -0.5);
+  });
+  test("a fast burn pages", () => {
+    assertEqual(alert(0.999, { "5m": 0.02, "30m": 0.02, "1h": 0.015, "6h": 0.003, "3d": 0.001 }), "page");
+  });
+  test("a short spike that already stopped does not page", () => {
+    assertEqual(alert(0.999, { "5m": 0.0002, "30m": 0.004, "1h": 0.016, "6h": 0.003, "3d": 0.0005 }), "none");
+  });
+  test("a slower but sustained burn pages on the 6h window", () => {
+    assertEqual(alert(0.999, { "5m": 0.007, "30m": 0.007, "1h": 0.007, "6h": 0.0065, "3d": 0.002 }), "page");
+  });
+  test("a slow leak opens a ticket", () => {
+    assertEqual(alert(0.999, { "5m": 0.0012, "30m": 0.0012, "1h": 0.0012, "6h": 0.0012, "3d": 0.0011 }), "ticket");
+  });
+hints:
+  - "A burn rate of 1 spends exactly the whole budget over the SLO period. 14.4 for an hour spends 2% of a 30-day budget."
+  - "The short window makes the alert stop soon after the problem stops."
+  - "These thresholds come from the alerting chapter of Google's Site Reliability Workbook."

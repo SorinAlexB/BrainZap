@@ -1,0 +1,79 @@
+kind: code
+title: "Evaluate a feature flag"
+brief: |
+  Write the evaluation core of a feature-flag service. `evaluate(flag, user)` returns `true` or
+  `false` for a user `{ id, email, plan, country }`. A flag is
+  `{ key, enabled, rules, rolloutPercent }`:
+
+  - if `enabled` is false (the kill switch), return `false` for everyone,
+  - `rules` are checked in order. Each is `{ attribute, op, values, serve }` with `op` either `"in"` or `"endsWith"`. The first rule that matches decides, returning its `serve` value,
+  - otherwise, the user is in the rollout if `bucket(flag.key, user.id) < rolloutPercent`, where `bucket(key, id)` (given) maps `key + ":" + id` to a stable number from 0 to 99. Including the flag key keeps different flags' rollouts independent.
+language: javascript
+starter: |
+  function bucket(key, id) {
+    let h = 2166136261;
+    for (const c of key + ":" + id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    return h % 100;
+  }
+
+  function evaluate(flag, user) {
+    return Math.random() * 100 < flag.rolloutPercent;
+  }
+solution: |
+  function bucket(key, id) {
+    let h = 2166136261;
+    for (const c of key + ":" + id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    return h % 100;
+  }
+
+  function matches(rule, user) {
+    const v = user[rule.attribute];
+    if (v === undefined || v === null) return false;
+    if (rule.op === "in") return rule.values.includes(v);
+    if (rule.op === "endsWith") return rule.values.some((s) => String(v).endsWith(s));
+    return false;
+  }
+
+  function evaluate(flag, user) {
+    if (!flag.enabled) return false;
+    for (const rule of flag.rules || []) if (matches(rule, user)) return rule.serve;
+    return bucket(flag.key, user.id) < (flag.rolloutPercent || 0);
+  }
+tests: |
+  const flag = {
+    key: "new-checkout", enabled: true, rolloutPercent: 20,
+    rules: [
+      { attribute: "country", op: "in", values: ["KP"], serve: false },
+      { attribute: "email", op: "endsWith", values: ["@acme.example"], serve: true },
+      { attribute: "plan", op: "in", values: ["enterprise"], serve: false },
+    ],
+  };
+  const users = Array.from({ length: 2000 }, (_, i) => ({ id: "u" + i, email: "u" + i + "@mail.example", plan: "pro", country: "RO" }));
+  test("staff always get the feature", () => {
+    assertEqual(evaluate(flag, { id: "x", email: "dev@acme.example", plan: "enterprise", country: "RO" }), true);
+  });
+  test("rules apply in order", () => {
+    assertEqual(evaluate(flag, { id: "x", email: "dev@acme.example", plan: "pro", country: "KP" }), false);
+    assertEqual(evaluate(flag, { id: "y", email: "a@b.example", plan: "enterprise", country: "RO" }), false);
+  });
+  test("the rollout is stable for the same user", () => {
+    const u = users[7];
+    const first = evaluate(flag, u);
+    for (let i = 0; i < 20; i++) assertEqual(evaluate(flag, u), first);
+  });
+  test("roughly the rollout percentage gets it", () => {
+    const share = users.filter((u) => evaluate(flag, u)).length / users.length;
+    assert(share > 0.16 && share < 0.24, "share was " + share);
+  });
+  test("raising the percentage only adds users", () => {
+    const at20 = users.filter((u) => evaluate(flag, u)).map((u) => u.id);
+    const wider = { ...flag, rolloutPercent: 50 };
+    assert(at20.every((id) => evaluate(wider, users.find((u) => u.id === id))), "users in at 20% must stay in at 50%");
+  });
+  test("the kill switch wins over everything", () => {
+    assertEqual(evaluate({ ...flag, enabled: false }, { id: "x", email: "dev@acme.example", plan: "pro", country: "RO" }), false);
+  });
+hints:
+  - "Never use Math.random for a rollout: the same user would flip between versions on every request."
+  - "Because bucket is stable, a user with bucket 13 is in at 20% and stays in at 50%."
+  - "Remove a flag once it is fully rolled out. Old flags become untested code paths."

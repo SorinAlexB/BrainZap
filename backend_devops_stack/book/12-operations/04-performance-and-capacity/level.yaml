@@ -1,0 +1,47 @@
+kind: code
+title: "Capacity planning with Little's law"
+brief: |
+  Black Friday is coming. Write three helpers for the capacity plan:
+
+  - `inFlight(rps, latencyMs)`: Little's law. The average number of requests in the system is the arrival rate times the time each spends there,
+  - `instancesFor({ peakRps, perInstanceRps, targetUtilisation, zones })`: enough instances to serve the peak at the target utilisation **even after losing one zone**, spread evenly. Compute the instances needed, divide by the zones that remain (`zones - 1`), round up to get the per-zone count, and multiply by `zones`. With one zone, just round up the instances needed,
+  - `poolSize({ rps, queriesPerRequest, queryMs, instances, headroom })`: database connections each instance needs, using Little's law on the queries, divided across instances, times `headroom`, rounded up.
+language: javascript
+starter: |
+  function inFlight(rps, latencyMs) { return rps; }
+  function instancesFor({ peakRps, perInstanceRps }) { return Math.ceil(peakRps / perInstanceRps); }
+  function poolSize({ instances }) { return 10; }
+solution: |
+  function inFlight(rps, latencyMs) {
+    return rps * (latencyMs / 1000);
+  }
+
+  function instancesFor({ peakRps, perInstanceRps, targetUtilisation, zones }) {
+    const needed = peakRps / (perInstanceRps * targetUtilisation);
+    if (zones <= 1) return Math.ceil(needed);
+    return Math.ceil(needed / (zones - 1)) * zones;
+  }
+
+  function poolSize({ rps, queriesPerRequest, queryMs, instances, headroom }) {
+    return Math.ceil((inFlight(rps * queriesPerRequest, queryMs) / instances) * headroom);
+  }
+tests: |
+  test("Little's law", () => {
+    assertEqual(inFlight(2000, 150), 300);
+  });
+  test("instances for the peak, surviving a zone outage", () => {
+    assertEqual(instancesFor({ peakRps: 6000, perInstanceRps: 500, targetUtilisation: 0.6, zones: 3 }), 30);
+  });
+  test("one zone means no outage headroom", () => {
+    assertEqual(instancesFor({ peakRps: 6000, perInstanceRps: 500, targetUtilisation: 0.6, zones: 1 }), 20);
+  });
+  test("rounds up per zone", () => {
+    assertEqual(instancesFor({ peakRps: 1000, perInstanceRps: 400, targetUtilisation: 0.7, zones: 2 }), 8);
+  });
+  test("connection pool per instance", () => {
+    assertEqual(poolSize({ rps: 3000, queriesPerRequest: 3, queryMs: 4, instances: 12, headroom: 1.5 }), 5);
+  });
+hints:
+  - "Little's law: L = lambda * W. Convert milliseconds to seconds first."
+  - "With three zones, losing one leaves two thirds of your capacity, so plan the remaining zones to carry the whole peak."
+  - "Small pools are usually faster: many idle connections cost the database memory and CPU."

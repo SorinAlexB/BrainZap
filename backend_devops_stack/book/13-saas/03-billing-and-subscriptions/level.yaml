@@ -1,0 +1,53 @@
+kind: code
+title: "Prorate a mid-cycle upgrade"
+brief: |
+  A customer upgrades from the 29 EUR plan to the 99 EUR plan halfway through the month. Work in
+  whole cents and whole days (dates are `"YYYY-MM-DD"` strings, interpreted in UTC). Write
+  `prorate({ oldPrice, newPrice, periodStart, periodEnd, changeDate })`:
+
+  - the period runs from `periodStart` (inclusive) to `periodEnd` (exclusive),
+  - the unused share of the old plan is credited: `oldPrice * remainingDays / totalDays`,
+  - the remaining share of the new plan is charged: `newPrice * remainingDays / totalDays`,
+  - `remainingDays` counts from `changeDate` (inclusive) to `periodEnd`,
+  - round each amount to the nearest cent **separately**, then return `{ credit, charge, due }` where `due = charge - credit` (negative on a downgrade),
+  - throw if `changeDate` is outside the period.
+language: javascript
+starter: |
+  function prorate({ oldPrice, newPrice, periodStart, periodEnd, changeDate }) {
+    return { credit: 0, charge: newPrice, due: newPrice };
+  }
+solution: |
+  const day = (s) => Date.parse(s + "T00:00:00Z") / 86400000;
+
+  function prorate({ oldPrice, newPrice, periodStart, periodEnd, changeDate }) {
+    const start = day(periodStart), end = day(periodEnd), change = day(changeDate);
+    if (change < start || change >= end) throw new Error("change date outside the billing period");
+    const total = end - start;
+    const remaining = end - change;
+    const credit = Math.round((oldPrice * remaining) / total);
+    const charge = Math.round((newPrice * remaining) / total);
+    return { credit, charge, due: charge - credit };
+  }
+tests: |
+  test("upgrade halfway through a 30-day month", () => {
+    assertEqual(prorate({ oldPrice: 2900, newPrice: 9900, periodStart: "2026-11-01", periodEnd: "2026-12-01", changeDate: "2026-11-16" }),
+      { credit: 1450, charge: 4950, due: 3500 });
+  });
+  test("rounds each amount separately", () => {
+    assertEqual(prorate({ oldPrice: 2900, newPrice: 9900, periodStart: "2026-12-01", periodEnd: "2027-01-01", changeDate: "2026-12-20" }),
+      { credit: 1123, charge: 3832, due: 2709 });
+  });
+  test("a downgrade gives a negative amount due", () => {
+    assertEqual(prorate({ oldPrice: 9900, newPrice: 2900, periodStart: "2026-11-01", periodEnd: "2026-12-01", changeDate: "2026-11-16" }).due, -3500);
+  });
+  test("changing on the first day swaps the whole period", () => {
+    assertEqual(prorate({ oldPrice: 2900, newPrice: 9900, periodStart: "2026-02-01", periodEnd: "2026-03-01", changeDate: "2026-02-01" }),
+      { credit: 2900, charge: 9900, due: 7000 });
+  });
+  test("a change outside the period is an error", async () => {
+    await assertThrows(() => prorate({ oldPrice: 1, newPrice: 2, periodStart: "2026-11-01", periodEnd: "2026-12-01", changeDate: "2026-12-01" }));
+  });
+hints:
+  - "Turn each date into a whole day number in UTC, so daylight saving cannot add or remove an hour."
+  - "Keep money in integer cents. Floating-point euros drift."
+  - "Billing providers such as Stripe can do proration for you. Know the maths anyway, because support will ask why an invoice says what it says."

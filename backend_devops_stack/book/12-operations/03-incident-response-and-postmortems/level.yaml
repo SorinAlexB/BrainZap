@@ -1,0 +1,71 @@
+kind: code
+title: "Incident metrics for the quarterly review"
+brief: |
+  Turn the incident log into the numbers the postmortem review needs. Each incident is
+  `{ id, severity, startedAt, detectedAt, acknowledgedAt, resolvedAt }` with ISO timestamps.
+  Write `incidentReport(incidents)` returning:
+
+  - `count`: the number of incidents,
+  - `bySeverity`: an object counting incidents per severity,
+  - `meanMinutes`: `{ detect, acknowledge, resolve }`, the mean minutes from start to detection, from detection to acknowledgement, and from **start** to resolution, each rounded to one decimal,
+  - `longest`: the id of the incident with the longest start-to-resolution time,
+  - `unresolved`: ids of incidents without `resolvedAt` (leave those out of the means and of `longest`).
+
+  With no resolved incidents, means are `null` and `longest` is `null`.
+language: javascript
+starter: |
+  function incidentReport(incidents) {
+    return { count: incidents.length, bySeverity: {}, meanMinutes: null, longest: null, unresolved: [] };
+  }
+solution: |
+  const minutes = (a, b) => (Date.parse(b) - Date.parse(a)) / 60000;
+  const round1 = (x) => Math.round(x * 10) / 10;
+
+  function incidentReport(incidents) {
+    const bySeverity = {};
+    for (const i of incidents) bySeverity[i.severity] = (bySeverity[i.severity] || 0) + 1;
+    const resolved = incidents.filter((i) => i.resolvedAt);
+    const unresolved = incidents.filter((i) => !i.resolvedAt).map((i) => i.id);
+    if (resolved.length === 0) {
+      return { count: incidents.length, bySeverity, meanMinutes: { detect: null, acknowledge: null, resolve: null }, longest: null, unresolved };
+    }
+    const mean = (f) => round1(resolved.reduce((s, i) => s + f(i), 0) / resolved.length);
+    const ttr = (i) => minutes(i.startedAt, i.resolvedAt);
+    const longest = resolved.reduce((a, b) => (ttr(b) > ttr(a) ? b : a)).id;
+    return {
+      count: incidents.length,
+      bySeverity,
+      meanMinutes: {
+        detect: mean((i) => minutes(i.startedAt, i.detectedAt)),
+        acknowledge: mean((i) => minutes(i.detectedAt, i.acknowledgedAt)),
+        resolve: mean(ttr),
+      },
+      longest,
+      unresolved,
+    };
+  }
+tests: |
+  const incidents = [
+    { id: "INC-1", severity: "SEV2", startedAt: "2026-10-01T10:00:00Z", detectedAt: "2026-10-01T10:06:00Z", acknowledgedAt: "2026-10-01T10:09:00Z", resolvedAt: "2026-10-01T11:00:00Z" },
+    { id: "INC-2", severity: "SEV1", startedAt: "2026-10-12T22:00:00Z", detectedAt: "2026-10-12T22:20:00Z", acknowledgedAt: "2026-10-12T22:35:00Z", resolvedAt: "2026-10-13T01:30:00Z" },
+    { id: "INC-3", severity: "SEV2", startedAt: "2026-11-03T08:00:00Z", detectedAt: "2026-11-03T08:01:00Z", acknowledgedAt: "2026-11-03T08:02:00Z", resolvedAt: "2026-11-03T08:20:00Z" },
+    { id: "INC-4", severity: "SEV3", startedAt: "2026-11-20T15:00:00Z", detectedAt: "2026-11-20T15:30:00Z", acknowledgedAt: "2026-11-20T16:00:00Z" },
+  ];
+  test("counts by severity", () => {
+    const r = incidentReport(incidents);
+    assertEqual([r.count, r.bySeverity], [4, { SEV2: 2, SEV1: 1, SEV3: 1 }]);
+  });
+  test("mean times in minutes", () => {
+    assertEqual(incidentReport(incidents).meanMinutes, { detect: 9, acknowledge: 6.3, resolve: 96.7 });
+  });
+  test("longest and unresolved", () => {
+    const r = incidentReport(incidents);
+    assertEqual([r.longest, r.unresolved], ["INC-2", ["INC-4"]]);
+  });
+  test("no resolved incidents", () => {
+    const r = incidentReport([incidents[3]]);
+    assertEqual([r.meanMinutes, r.longest], [{ detect: null, acknowledge: null, resolve: null }, null]);
+  });
+hints:
+  - "Date.parse turns an ISO timestamp into milliseconds, so differences divided by 60,000 are minutes."
+  - "Time to detect is often the largest share of an outage. Better alerting shortens it more than faster fixing does."
