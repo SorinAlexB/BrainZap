@@ -1,6 +1,6 @@
 # 10.1 Cloud fundamentals
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [1.1 How the web works](../../01-foundations/01-how-the-web-works/README.md), [6.5 Secrets and software supply chain security](../../06-security/05-secrets-and-identity/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [1.1 How the web works](../../01-foundations/01-how-the-web-works/README.md), [6.5 Secrets and software supply chain security](../../06-security/05-secrets-and-identity/README.md)
 >
 > You will be able to: explain regions and availability zones, design a VPC with public and private subnets, apply least-privilege IAM, choose between compute options, and prefer managed services where they fit.
 

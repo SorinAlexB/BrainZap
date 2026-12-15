@@ -16,11 +16,11 @@ Roadmaps this part serves: DevOps, Backend.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 12.1 | [Observability: logs, metrics, traces](01-observability/README.md) | Core | ~45 min |
-| 12.2 | [SLOs, error budgets and alerting](02-slos-and-alerting/README.md) | Core | ~40 min |
-| 12.3 | [Incident response and postmortems](03-incident-response-and-postmortems/README.md) | Core | ~35 min |
-| 12.4 | [Performance, load testing and capacity](04-performance-and-capacity/README.md) | Core | ~40 min |
-| 12.5 | [Backups and disaster recovery](05-backups-and-disaster-recovery/README.md) | Core | ~35 min |
-| 12.6 | [Cloud cost and FinOps](06-cost-and-finops/README.md) | Deep | ~30 min |
+| 12.1 | [Observability: logs, metrics, traces](01-observability/README.md) | Core | ~20 min |
+| 12.2 | [SLOs, error budgets and alerting](02-slos-and-alerting/README.md) | Core | ~20 min |
+| 12.3 | [Incident response and postmortems](03-incident-response-and-postmortems/README.md) | Core | ~15 min |
+| 12.4 | [Performance, load testing and capacity](04-performance-and-capacity/README.md) | Core | ~20 min |
+| 12.5 | [Backups and disaster recovery](05-backups-and-disaster-recovery/README.md) | Core | ~20 min |
+| 12.6 | [Cloud cost and FinOps](06-cost-and-finops/README.md) | Deep | ~20 min |
 
 On the fast track, read the Core chapters and skip the Deep ones (12.6) until you need them; no Core chapter depends on a Deep one.

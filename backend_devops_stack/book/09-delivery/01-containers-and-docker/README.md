@@ -1,6 +1,6 @@
 # 9.1 Containers and Docker
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [1.2 Linux for backend engineers](../../01-foundations/02-linux-for-backend-engineers/README.md), [3.1 Anatomy of a production service](../../03-backend-services/01-anatomy-of-a-production-service/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [1.2 Linux for backend engineers](../../01-foundations/02-linux-for-backend-engineers/README.md), [3.1 Anatomy of a production service](../../03-backend-services/01-anatomy-of-a-production-service/README.md)
 >
 > You will be able to: explain images, layers and registries, write a small, cached, secure multi-stage Dockerfile, run containers with sensible limits, and use Compose for local development.
 

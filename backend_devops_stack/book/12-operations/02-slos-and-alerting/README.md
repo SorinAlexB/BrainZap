@@ -1,6 +1,6 @@
 # 12.2 SLOs, error budgets and alerting
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [0.2 What production-ready means](../../00-start-here/02-what-production-ready-means/README.md), [12.1 Observability](../01-observability/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [0.2 What production-ready means](../../00-start-here/02-what-production-ready-means/README.md), [12.1 Observability](../01-observability/README.md)
 >
 > You will be able to: choose user-centred SLIs, set SLOs, compute error budgets and burn rates, write multiwindow burn-rate alerts, and design an on-call setup that pages only for things that matter.
 

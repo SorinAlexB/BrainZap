@@ -1,6 +1,6 @@
 # 4.4 Choosing a datastore: key-value, document, wide-column
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [4.2 Relational databases in production](../02-postgres-in-production/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [4.2 Relational databases in production](../02-postgres-in-production/README.md)
 >
 > You will be able to: match a workload to a datastore family, design a key-value or wide-column table from its access patterns, and decide when a second datastore is worth its operational cost.
 

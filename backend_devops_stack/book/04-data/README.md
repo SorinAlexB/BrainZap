@@ -16,9 +16,9 @@ Roadmaps this part serves: Backend, Software Architect.
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
 | 4.1 | [Data modelling and SQL](01-data-modelling-and-sql/README.md) | Core | ~20 min |
-| 4.2 | [PostgreSQL in production](02-postgres-in-production/README.md) | Core | ~45 min |
+| 4.2 | [PostgreSQL in production](02-postgres-in-production/README.md) | Core | ~20 min |
 | 4.3 | [ORMs and data-access patterns](03-orms-and-data-access-patterns/README.md) | Core | ~15 min |
-| 4.4 | [Choosing a datastore: key-value, document, wide-column](04-choosing-a-datastore/README.md) | Core | ~35 min |
+| 4.4 | [Choosing a datastore: key-value, document, wide-column](04-choosing-a-datastore/README.md) | Core | ~15 min |
 | 4.5 | [Replication, partitioning and scaling databases](05-replication-partitioning-and-scaling/README.md) | Core | ~20 min |
 | 4.6 | [Transactions, isolation and consistency](06-transactions-and-consistency/README.md) | Core | ~20 min |
 | 4.7 | [Full-text search](07-search/README.md) | Deep | ~20 min |

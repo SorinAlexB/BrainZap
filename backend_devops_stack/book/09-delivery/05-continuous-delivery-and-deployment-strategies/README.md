@@ -1,6 +1,6 @@
 # 9.5 Continuous delivery and deployment strategies
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [9.3 Continuous integration](../03-continuous-integration-with-github-actions/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [9.3 Continuous integration](../03-continuous-integration-with-github-actions/README.md)
 >
 > You will be able to: distinguish continuous delivery from continuous deployment, choose between rolling, blue-green and canary deployments, separate deploy from release with feature flags, plan rollbacks including database changes, and measure delivery with the DORA metrics.
 

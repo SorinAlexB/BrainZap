@@ -16,11 +16,11 @@ Roadmaps this part serves: Backend.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 3.1 | [Anatomy of a production service](01-anatomy-of-a-production-service/README.md) | Core | ~35 min |
-| 3.2 | [HTTP API design](02-http-api-design/README.md) | Core | ~45 min |
-| 3.3 | [gRPC, GraphQL and webhooks](03-grpc-graphql-and-webhooks/README.md) | Core | ~35 min |
-| 3.4 | [Caching](04-caching/README.md) | Core | ~35 min |
-| 3.5 | [Queues, background jobs and event logs](05-queues-and-background-jobs/README.md) | Core | ~40 min |
+| 3.1 | [Anatomy of a production service](01-anatomy-of-a-production-service/README.md) | Core | ~20 min |
+| 3.2 | [HTTP API design](02-http-api-design/README.md) | Core | ~20 min |
+| 3.3 | [gRPC, GraphQL and webhooks](03-grpc-graphql-and-webhooks/README.md) | Core | ~20 min |
+| 3.4 | [Caching](04-caching/README.md) | Core | ~20 min |
+| 3.5 | [Queues, background jobs and event logs](05-queues-and-background-jobs/README.md) | Core | ~20 min |
 | 3.6 | [Files and object storage](06-files-and-object-storage/README.md) | Core | ~15 min |
 | 3.7 | [Real time: WebSockets and server-sent events](07-real-time-websockets-and-sse/README.md) | Deep | ~20 min |
 

@@ -1,6 +1,6 @@
 # 2.5 Testing strategy for backend services
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [4.2 Relational databases in production](../../04-data/02-postgres-in-production/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [4.2 Relational databases in production](../../04-data/02-postgres-in-production/README.md)
 >
 > You will be able to: design a fast test suite with the right mix of unit, integration and end-to-end tests, test against real dependencies in containers, use contract tests between services, and keep tests reliable.
 

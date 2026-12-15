@@ -14,8 +14,8 @@ Roadmaps this part serves: all four.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 15.1 | [The production readiness review](01-production-readiness-review/README.md) | Core | ~45 min |
-| 15.2 | [System design practice](02-system-design-practice/README.md) | Core | ~40 min |
+| 15.1 | [The production readiness review](01-production-readiness-review/README.md) | Core | ~20 min |
+| 15.2 | [System design practice](02-system-design-practice/README.md) | Core | ~20 min |
 | 15.3 | [Final assignment: build the orders SaaS](03-final-assignment/README.md) | Core | ~15 min |
 | 15.4 | [The reference library](04-the-reference-library/README.md) | Core | ~20 min |
 

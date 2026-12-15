@@ -17,12 +17,12 @@ Roadmaps this part serves: Backend, DevOps, DevSecOps.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 1.1 | [How the web works: DNS, TCP, TLS, HTTP](01-how-the-web-works/README.md) | Core | ~40 min |
-| 1.2 | [Linux for backend engineers and operators](02-linux-for-backend-engineers/README.md) | Core | ~40 min |
-| 1.3 | [Networking for operators: load balancers, proxies, firewalls, CDNs](03-networking-for-operators/README.md) | Core | ~35 min |
+| 1.1 | [How the web works: DNS, TCP, TLS, HTTP](01-how-the-web-works/README.md) | Core | ~20 min |
+| 1.2 | [Linux for backend engineers and operators](02-linux-for-backend-engineers/README.md) | Core | ~15 min |
+| 1.3 | [Networking for operators: load balancers, proxies, firewalls, CDNs](03-networking-for-operators/README.md) | Core | ~20 min |
 | 1.4 | [Scripting and automation: Bash and Python](04-scripting-and-automation/README.md) | Core | ~20 min |
-| 1.5 | [Git workflows and code review](05-git-workflows-and-code-review/README.md) | Core | ~30 min |
-| 1.6 | [Concurrency, parallelism and async I/O](06-concurrency-and-async-io/README.md) | Core | ~35 min |
+| 1.5 | [Git workflows and code review](05-git-workflows-and-code-review/README.md) | Core | ~15 min |
+| 1.6 | [Concurrency, parallelism and async I/O](06-concurrency-and-async-io/README.md) | Core | ~20 min |
 | 1.7 | [Choosing a backend language](07-choosing-a-backend-language/README.md) | Core | ~15 min |
 
 Every chapter in this part is on the fast track.

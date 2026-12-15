@@ -1,6 +1,6 @@
 # 1.2 Linux for backend engineers and operators
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [1.1 How the web works](../01-how-the-web-works/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [1.1 How the web works](../01-how-the-web-works/README.md)
 >
 > You will be able to: inspect a running service on Linux (processes, ports, files, logs, limits), explain signals and graceful shutdown, and run a service under systemd.
 

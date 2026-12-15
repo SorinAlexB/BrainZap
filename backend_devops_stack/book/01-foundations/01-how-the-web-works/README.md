@@ -1,6 +1,6 @@
 # 1.1 How the web works: DNS, TCP, TLS, HTTP
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [0.2 What production-ready means](../../00-start-here/02-what-production-ready-means/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [0.2 What production-ready means](../../00-start-here/02-what-production-ready-means/README.md)
 >
 > You will be able to: trace a request through DNS, TCP, TLS and HTTP, estimate the round trips each costs, and choose sensible settings for connection reuse, timeouts and TLS.
 

@@ -1,6 +1,6 @@
 # 12.1 Observability: logs, metrics, traces
 
-> Track: **Core** · Time: ~45 min · Prerequisites: [3.1 Anatomy of a production service](../../03-backend-services/01-anatomy-of-a-production-service/README.md), [7.5 Communication between services](../../07-architecture/05-communication-between-services/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [3.1 Anatomy of a production service](../../03-backend-services/01-anatomy-of-a-production-service/README.md), [7.5 Communication between services](../../07-architecture/05-communication-between-services/README.md)
 >
 > You will be able to: instrument a service with OpenTelemetry, choose between logs, metrics and traces for a question, build dashboards with the RED and USE methods, keep cardinality and cost under control, and debug a slow request across services.
 

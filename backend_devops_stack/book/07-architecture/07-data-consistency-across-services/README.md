@@ -1,6 +1,6 @@
 # 7.7 Data consistency across services: outbox, sagas, CDC
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [7.5 Communication between services](../05-communication-between-services/README.md), [3.5 Queues, background jobs and event logs](../../03-backend-services/05-queues-and-background-jobs/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [7.5 Communication between services](../05-communication-between-services/README.md), [3.5 Queues, background jobs and event logs](../../03-backend-services/05-queues-and-background-jobs/README.md)
 >
 > You will be able to: explain why dual writes lose data, publish events reliably with the transactional outbox, implement a multi-service business transaction as a saga with compensations, and use change data capture to feed other systems.
 

@@ -1,6 +1,6 @@
 # 7.5 Communication between services
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [7.3 Monolith first, and finding service boundaries](../03-monolith-first-and-service-boundaries/README.md), [3.5 Queues, background jobs and event logs](../../03-backend-services/05-queues-and-background-jobs/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [7.3 Monolith first, and finding service boundaries](../03-monolith-first-and-service-boundaries/README.md), [3.5 Queues, background jobs and event logs](../../03-backend-services/05-queues-and-background-jobs/README.md)
 >
 > You will be able to: choose synchronous or asynchronous communication for each interaction, use events without creating hidden coupling, decide between orchestration and choreography, and evolve message contracts safely.
 

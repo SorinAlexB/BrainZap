@@ -1,6 +1,6 @@
 # 4.2 PostgreSQL in production
 
-> Track: **Core** · Time: ~45 min · Prerequisites: [3.2 HTTP API design](../../03-backend-services/02-http-api-design/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [3.2 HTTP API design](../../03-backend-services/02-http-api-design/README.md)
 >
 > You will be able to: design indexes from queries, read a query plan, choose an isolation level and avoid lost updates, size connection pools, and change a schema without downtime.
 

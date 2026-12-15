@@ -1,6 +1,6 @@
 # 12.3 Incident response and postmortems
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [12.2 SLOs, error budgets and alerting](../02-slos-and-alerting/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [12.2 SLOs, error budgets and alerting](../02-slos-and-alerting/README.md)
 >
 > You will be able to: declare and run an incident with clear roles, mitigate before diagnosing, communicate status, and write a blameless postmortem whose action items actually reduce risk.
 

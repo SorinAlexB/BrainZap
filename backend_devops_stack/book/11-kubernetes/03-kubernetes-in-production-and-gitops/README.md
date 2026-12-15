@@ -1,6 +1,6 @@
 # 11.3 Helm, Kubernetes in production and GitOps
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [11.1 Kubernetes essentials](../01-kubernetes-essentials/README.md), [10.3 Infrastructure as code](../../10-cloud-and-infrastructure/03-infrastructure-as-code/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [11.1 Kubernetes essentials](../01-kubernetes-essentials/README.md), [10.3 Infrastructure as code](../../10-cloud-and-infrastructure/03-infrastructure-as-code/README.md)
 >
 > You will be able to: package manifests with Helm or Kustomize, deploy with GitOps (Argo CD or Flux), configure autoscaling, disruption budgets, zone spreading and network policies, expose services with the Gateway API, and plan cluster upgrades.
 

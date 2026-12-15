@@ -1,6 +1,6 @@
 # 3.2 HTTP API design
 
-> Track: **Core** · Time: ~45 min · Prerequisites: [1.1 How the web works](../../01-foundations/01-how-the-web-works/README.md), [3.1 Anatomy of a production service](../01-anatomy-of-a-production-service/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [1.1 How the web works](../../01-foundations/01-how-the-web-works/README.md), [3.1 Anatomy of a production service](../01-anatomy-of-a-production-service/README.md)
 >
 > You will be able to: model resources, choose methods and status codes correctly, return useful errors, paginate large collections, version an API, and make writes safe to retry with idempotency keys.
 

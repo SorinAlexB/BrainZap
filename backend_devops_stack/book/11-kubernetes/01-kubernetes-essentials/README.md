@@ -1,6 +1,6 @@
 # 11.1 Kubernetes essentials
 
-> Track: **Core** · Time: ~45 min · Prerequisites: [9.1 Containers and Docker](../../09-delivery/01-containers-and-docker/README.md), [3.1 Anatomy of a production service](../../03-backend-services/01-anatomy-of-a-production-service/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [9.1 Containers and Docker](../../09-delivery/01-containers-and-docker/README.md), [3.1 Anatomy of a production service](../../03-backend-services/01-anatomy-of-a-production-service/README.md)
 >
 > You will be able to: explain the Kubernetes control loop and core objects, deploy a service with a Deployment, Service, ConfigMap and Secret, set probes and resource requests and limits, and debug a failing pod.
 

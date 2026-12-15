@@ -1,6 +1,6 @@
 # 1.6 Concurrency, parallelism and async I/O
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [1.2 Linux for backend engineers](../02-linux-for-backend-engineers/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [1.2 Linux for backend engineers](../02-linux-for-backend-engineers/README.md)
 >
 > You will be able to: tell I/O-bound from CPU-bound work, choose between processes, threads and an event loop, size worker pools with Little's law, and spot a blocked event loop.
 

@@ -1,6 +1,6 @@
 # 6.2 Authentication and authorization
 
-> Track: **Core** · Time: ~45 min · Prerequisites: [3.2 HTTP API design](../../03-backend-services/02-http-api-design/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [3.2 HTTP API design](../../03-backend-services/02-http-api-design/README.md)
 >
 > You will be able to: store passwords safely, choose between server-side sessions and tokens, explain the OAuth 2.0 authorization code flow with PKCE and what OpenID Connect adds, validate a JWT correctly, and enforce authorization on every object.
 

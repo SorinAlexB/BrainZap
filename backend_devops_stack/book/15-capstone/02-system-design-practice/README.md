@@ -1,6 +1,6 @@
 # 15.2 System design practice
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [8.1 A method for system design](../../08-system-design/01-a-method-for-system-design/README.md) and Parts 3, 4 and 8
+> Track: **Core** · Time: ~20 min · Prerequisites: [8.1 A method for system design](../../08-system-design/01-a-method-for-system-design/README.md) and Parts 3, 4 and 8
 >
 > You will be able to: run a system design discussion with a repeatable method, estimate load and storage with back-of-the-envelope numbers, and apply the patterns of this book to a new problem, in a design review or an interview.
 

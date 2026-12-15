@@ -1,6 +1,6 @@
 # 7.3 Monolith first, and finding service boundaries
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [4.2 Relational databases in production](../../04-data/02-postgres-in-production/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [4.2 Relational databases in production](../../04-data/02-postgres-in-production/README.md)
 >
 > You will be able to: weigh the real costs and benefits of microservices, build a modular monolith with enforced boundaries, find service boundaries with bounded contexts, and migrate incrementally with the strangler fig pattern.
 

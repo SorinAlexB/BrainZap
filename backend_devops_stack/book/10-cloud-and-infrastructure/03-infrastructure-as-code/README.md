@@ -1,6 +1,6 @@
 # 10.3 Infrastructure as code with Terraform and OpenTofu
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [10.1 Cloud fundamentals](../01-cloud-fundamentals/README.md), [9.3 Continuous integration](../../09-delivery/03-continuous-integration-with-github-actions/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [10.1 Cloud fundamentals](../01-cloud-fundamentals/README.md), [9.3 Continuous integration](../../09-delivery/03-continuous-integration-with-github-actions/README.md)
 >
 > You will be able to: define infrastructure declaratively with Terraform or OpenTofu, manage state safely, structure code with modules and per-environment configuration, review plans in CI, and detect drift.
 

@@ -1,6 +1,6 @@
 # 7.8 Resilience: timeouts, retries, circuit breakers, load shedding
 
-> Track: **Core** · Time: ~45 min · Prerequisites: [7.5 Communication between services](../05-communication-between-services/README.md), [1.6 Concurrency, parallelism and async I/O](../../01-foundations/06-concurrency-and-async-io/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [7.5 Communication between services](../05-communication-between-services/README.md), [1.6 Concurrency, parallelism and async I/O](../../01-foundations/06-concurrency-and-async-io/README.md)
 >
 > You will be able to: set timeouts from latency data, retry safely with exponential backoff, jitter and budgets, stop cascading failures with circuit breakers and bulkheads, and protect a service from overload with rate limiting and load shedding.
 

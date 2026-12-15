@@ -15,8 +15,8 @@ Roadmaps this part serves: Backend, Software Architect.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 13.1 | [Multi-tenancy and tenant isolation](01-multi-tenancy/README.md) | Core | ~15 min |
-| 13.2 | [Accounts, organisations and roles](02-accounts-organisations-and-roles/README.md) | Core | ~15 min |
+| 13.1 | [Multi-tenancy and tenant isolation](01-multi-tenancy/README.md) | Core | ~20 min |
+| 13.2 | [Accounts, organisations and roles](02-accounts-organisations-and-roles/README.md) | Core | ~20 min |
 | 13.3 | [Billing, subscriptions and metering](03-billing-and-subscriptions/README.md) | Deep | ~20 min |
 | 13.4 | [Feature flags and experiments](04-feature-flags-and-experiments/README.md) | Deep | ~20 min |
 | 13.5 | [Emails and notifications](05-emails-and-notifications/README.md) | Deep | ~20 min |

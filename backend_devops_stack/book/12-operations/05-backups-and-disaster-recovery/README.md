@@ -1,6 +1,6 @@
 # 12.5 Backups and disaster recovery
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [4.2 Relational databases in production](../../04-data/02-postgres-in-production/README.md), [10.1 Cloud fundamentals](../../10-cloud-and-infrastructure/01-cloud-fundamentals/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [4.2 Relational databases in production](../../04-data/02-postgres-in-production/README.md), [10.1 Cloud fundamentals](../../10-cloud-and-infrastructure/01-cloud-fundamentals/README.md)
 >
 > You will be able to: set RPO and RTO targets, design backups that survive operator error, ransomware and region loss, choose a disaster recovery strategy, and prove recovery works with regular restore tests.
 

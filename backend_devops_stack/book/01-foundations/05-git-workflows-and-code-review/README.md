@@ -1,6 +1,6 @@
 # 1.5 Git workflows and code review
 
-> Track: **Core** · Time: ~30 min · Prerequisites: [0.1 How to use this book](../../00-start-here/01-how-to-use-this-cookbook/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [0.1 How to use this book](../../00-start-here/01-how-to-use-this-cookbook/README.md)
 >
 > You will be able to: choose a branching model, work trunk-based with short-lived branches, protect the main branch, write useful commits and pull requests, and review code effectively.
 

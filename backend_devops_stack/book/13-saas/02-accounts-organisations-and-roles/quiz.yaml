@@ -1,0 +1,53 @@
+# Self-check for chapter 13.2. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A consultant must belong to two customers' organisations with different rights. Which model supports it?
+  choices:
+  - Global users linked to organisations through memberships that carry the role
+  - users.company_id plus is_admin
+  - One account per organisation with the same password
+  - Roles stored on the user row
+  answer: 0
+  why: Memberships let one person have different roles in different tenants.
+- q: Why check permissions like 'orders:refund' instead of role names in handlers?
+  choices:
+  - It is faster
+  - New or custom roles can be added by changing one mapping instead of every handler
+  - Roles are insecure
+  - It removes the need for tests
+  answer: 1
+  why: Permission checks decouple code from the evolving role list.
+- q: An employee leaves a customer and is deactivated through SCIM. What must happen?
+  choices:
+  - Nothing until they log in again
+  - Only their password is reset
+  - Their membership is deactivated and all their sessions, API keys and tokens are revoked
+  - Their data is deleted immediately
+  answer: 2
+  why: Deactivation must cut off access immediately everywhere.
+- q: Users want to share a single project with a colleague as editor. Which model fits best?
+  choices:
+  - Organisation-wide roles only
+  - A new role per project
+  - Hard-coded user ids
+  - Relationship-based access control (ReBAC) or ABAC with resource-level grants
+  answer: 3
+  why: Resource-level sharing outgrows plain RBAC.
+- q: Which is required for safe support impersonation?
+  choices:
+  - A shared support password
+  - Turning off the audit log
+  - A recorded reason, time limit, visible banner, blocked dangerous actions and an audit log entry
+  - Impersonating as the owner by default
+  answer: 2
+  why: Impersonation is privileged access and must be constrained and visible.
+cards:
+- front: Membership
+  back: Link between a user and an organisation that carries the role.
+- front: Permission check vs role check
+  back: can(user, 'invoice:refund', org) vs role == 'admin'; permissions scale.
+- front: SCIM
+  back: Standard API (RFC 7643/7644) for identity providers to provision and deprovision users and groups.
+- front: ReBAC
+  back: 'Relationship-based access control: permissions derived from relationships, as in Zanzibar.'
+- front: Organisation audit log
+  back: Append-only, customer-visible record of security-relevant actions.

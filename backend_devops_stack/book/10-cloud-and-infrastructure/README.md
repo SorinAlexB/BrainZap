@@ -15,9 +15,9 @@ Roadmaps this part serves: DevOps, DevSecOps, Software Architect.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 10.1 | [Cloud fundamentals](01-cloud-fundamentals/README.md) | Core | ~40 min |
+| 10.1 | [Cloud fundamentals](01-cloud-fundamentals/README.md) | Core | ~20 min |
 | 10.2 | [Serverless and platforms as a service](02-serverless-and-paas/README.md) | Deep | ~20 min |
-| 10.3 | [Infrastructure as code with Terraform and OpenTofu](03-infrastructure-as-code/README.md) | Core | ~35 min |
+| 10.3 | [Infrastructure as code with Terraform and OpenTofu](03-infrastructure-as-code/README.md) | Core | ~15 min |
 | 10.4 | [Configuration management and machine images](04-configuration-management-and-images/README.md) | Deep | ~20 min |
 | 10.5 | [IaC security and policy as code](05-iac-security-and-policy-as-code/README.md) | Core | ~20 min |
 | 10.6 | [Well-architected reviews and landing zones](06-well-architected-and-landing-zones/README.md) | Deep | ~20 min |

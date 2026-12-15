@@ -1,6 +1,6 @@
 # 0.2 What production-ready means
 
-> Track: **Core** · Time: ~30 min · Prerequisites: [0.1 How to use this book](../01-how-to-use-this-cookbook/README.md)
+> Track: **Core** · Time: ~15 min · Prerequisites: [0.1 How to use this book](../01-how-to-use-this-cookbook/README.md)
 >
 > You will be able to: name the dimensions of production readiness, compute what an availability target allows, read latency percentiles, and explain why the riskiest moment for a service is a change.
 

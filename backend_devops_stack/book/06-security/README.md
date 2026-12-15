@@ -17,8 +17,8 @@ Roadmaps this part serves: DevSecOps, Backend, Software Architect.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 6.1 | [Secure development and the OWASP Top 10](01-application-security/README.md) | Core | ~40 min |
-| 6.2 | [Authentication and authorization](02-authentication-and-authorization/README.md) | Core | ~45 min |
+| 6.1 | [Secure development and the OWASP Top 10](01-application-security/README.md) | Core | ~20 min |
+| 6.2 | [Authentication and authorization](02-authentication-and-authorization/README.md) | Core | ~20 min |
 | 6.3 | [Browser-facing security: cookies, CORS, CSRF, CSP](03-browser-facing-security/README.md) | Core | ~20 min |
 | 6.4 | [Threat modelling and secure design](04-threat-modelling/README.md) | Core | ~20 min |
 | 6.5 | [Secrets, workload identity and human access](05-secrets-and-identity/README.md) | Core | ~20 min |

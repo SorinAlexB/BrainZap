@@ -1,6 +1,6 @@
 # 6.1 Secure development and the OWASP Top 10
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [3.2 HTTP API design](../../03-backend-services/02-http-api-design/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [3.2 HTTP API design](../../03-backend-services/02-http-api-design/README.md)
 >
 > You will be able to: name the OWASP Top 10:2025 risks and how each shows up in a backend, prevent injection and server-side request forgery, configure security headers and CORS correctly, and run a lightweight threat model.
 

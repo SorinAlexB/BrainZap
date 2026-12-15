@@ -1,6 +1,6 @@
 # 12.4 Performance, load testing and capacity
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [12.1 Observability](../01-observability/README.md), [1.6 Concurrency, parallelism and async I/O](../../01-foundations/06-concurrency-and-async-io/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [12.1 Observability](../01-observability/README.md), [1.6 Concurrency, parallelism and async I/O](../../01-foundations/06-concurrency-and-async-io/README.md)
 >
 > You will be able to: design a load test that measures what matters, avoid coordinated omission, find bottlenecks with profiling and the USE method, and plan capacity from measured throughput, headroom and growth.
 

@@ -1,6 +1,6 @@
 # 3.3 gRPC, GraphQL and webhooks
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [3.2 HTTP API design](../02-http-api-design/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [3.2 HTTP API design](../02-http-api-design/README.md)
 >
 > You will be able to: choose between REST, gRPC, GraphQL and webhooks for a given client, evolve a Protocol Buffers schema safely, and deliver webhooks reliably and securely.
 

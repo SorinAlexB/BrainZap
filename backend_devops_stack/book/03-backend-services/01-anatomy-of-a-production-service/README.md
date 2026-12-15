@@ -1,6 +1,6 @@
 # 3.1 Anatomy of a production service
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [1.2 Linux for backend engineers](../../01-foundations/02-linux-for-backend-engineers/README.md), [1.6 Concurrency, parallelism and async I/O](../../01-foundations/06-concurrency-and-async-io/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [1.2 Linux for backend engineers](../../01-foundations/02-linux-for-backend-engineers/README.md), [1.6 Concurrency, parallelism and async I/O](../../01-foundations/06-concurrency-and-async-io/README.md)
 >
 > You will be able to: structure a service so that it configures itself from the environment, reports liveness and readiness correctly, logs in a structured way, and starts and stops without dropping requests.
 

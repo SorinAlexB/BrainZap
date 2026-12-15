@@ -1,6 +1,6 @@
 # 1.3 Networking for operators: load balancers, proxies, firewalls, CDNs
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [1.1 How the web works](../01-how-the-web-works/README.md), [10.1 Cloud fundamentals](../../10-cloud-and-infrastructure/01-cloud-fundamentals/README.md)
+> Track: **Core** · Time: ~20 min · Prerequisites: [1.1 How the web works](../01-how-the-web-works/README.md), [10.1 Cloud fundamentals](../../10-cloud-and-infrastructure/01-cloud-fundamentals/README.md)
 >
 > You will be able to: choose between layer-4 and layer-7 load balancing, pick a balancing algorithm, configure health checks, timeouts and connection draining, use a reverse proxy correctly, and put a CDN in front of a service.
 

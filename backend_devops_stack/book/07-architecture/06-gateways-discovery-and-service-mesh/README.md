@@ -1,6 +1,6 @@
 # 7.6 API gateways, service discovery and service mesh
 
-> Track: **Deep** · Time: ~35 min · Prerequisites: [7.8 Resilience](../08-resilience-patterns/README.md)
+> Track: **Deep** · Time: ~20 min · Prerequisites: [7.8 Resilience](../08-resilience-patterns/README.md)
 >
 > You will be able to: explain what an API gateway, a backend-for-frontend, service discovery and a service mesh each do, and decide which ones a system needs.
 

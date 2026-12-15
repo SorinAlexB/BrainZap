@@ -1,6 +1,6 @@
 # 15.1 The production readiness review
 
-> Track: **Core** · Time: ~45 min plus the review · Prerequisites: all Core chapters of Parts 2 to 13
+> Track: **Core** · Time: ~20 min plus the review · Prerequisites: all Core chapters of Parts 2 to 13
 >
 > You will be able to: run a production readiness review (PRR) of a service, score its gaps by risk, and turn them into a prioritised plan.
 

@@ -1,6 +1,6 @@
 # 12.6 Cloud cost and FinOps
 
-> Track: **Deep** · Time: ~30 min · Prerequisites: [10.1 Cloud fundamentals](../../10-cloud-and-infrastructure/01-cloud-fundamentals/README.md)
+> Track: **Deep** · Time: ~20 min · Prerequisites: [10.1 Cloud fundamentals](../../10-cloud-and-infrastructure/01-cloud-fundamentals/README.md)
 >
 > You will be able to: attribute cloud spend to teams and services, find the usual sources of waste, choose between on-demand, committed and spot capacity, and make cost a metric engineers see next to latency and errors.
 
