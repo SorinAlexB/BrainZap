@@ -1,4 +1,4 @@
-# Exercises: 1.1 How the web works
+# Exercises: 1.1 How the web works: DNS, TCP, TLS, HTTP
 
 1. **Easy: look up records.** Use `dig` to find the A, AAAA, MX and NS records and their TTLs for a domain you use. Which records would you change to move the website to a new host?
 2. **Easy: time the phases.** Use the `curl -w` command from the chapter against three sites: one near you, one on another continent, and your own service. Explain the differences in connect and TLS times using RTT.

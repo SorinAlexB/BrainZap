@@ -11,5 +11,5 @@ Two short chapters: how this book works, and what "production-ready" actually me
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 0.1 | [How to use this book](01-how-to-use-this-book/README.md) | Core | ~15 min |
+| 0.1 | [How to use this book](01-how-to-use-this-cookbook/README.md) | Core | ~15 min |
 | 0.2 | [What production-ready means](02-what-production-ready-means/README.md) | Core | ~30 min |

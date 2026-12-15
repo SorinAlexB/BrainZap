@@ -1,0 +1,39 @@
+# Self-check for chapter 7.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A developer committed a production API key, noticed an hour later, and force-pushed history without it. What must still happen?"
+    choices: ["Nothing; the history is clean", "Rotate the key, because it must be treated as leaked", "Make the repository private", "Add the key to .gitignore"]
+    answer: 1
+    why: "Clones, forks, caches and scanners may already have it. Only rotation makes the leaked value useless."
+  - q: "How should a CI pipeline get permission to deploy to your cloud account?"
+    choices: ["A long-lived access key stored as a CI secret", "OIDC federation: the CI job exchanges its signed identity token for short-lived cloud credentials", "The deploy engineer's personal key", "A key baked into the build image"]
+    answer: 1
+    why: "Federation removes the stored secret entirely; credentials are short-lived and scoped to the job."
+  - q: "A new critical vulnerability is announced in a widely used library. Which artifact lets you find every affected service fastest?"
+    choices: ["The README", "SBOMs for each released artifact", "Git blame", "The CI logs"]
+    answer: 1
+    why: "An SBOM lists every component and version in an artifact, so you can query them instead of guessing."
+  - q: "Why pin a GitHub Action or base image by commit SHA or digest instead of a tag?"
+    choices: ["Tags are slower", "Tags are mutable; a compromised or changed tag would silently change what you run", "Digests are shorter", "Tags do not work in CI"]
+    answer: 1
+    why: "A digest names exact content. A tag can be moved to malicious content by whoever controls it."
+  - q: "What is true of Kubernetes Secrets by default?"
+    choices: ["They are encrypted with the cluster CA", "They are base64-encoded and need encryption at rest and tight RBAC to be protected", "They cannot be read by pods", "They rotate automatically"]
+    answer: 1
+    why: "Base64 is an encoding. Enable encryption at rest, restrict access, or sync from an external manager."
+  - q: "What does signing an image with cosign and verifying it at deploy time protect against?"
+    choices: ["All vulnerabilities in the image", "Deploying an image that was not produced by your trusted build identity", "Slow image pulls", "SQL injection"]
+    answer: 1
+    why: "Signatures prove who built it and that it has not been altered; they say nothing about vulnerabilities inside it, which scanning addresses."
+cards:
+  - front: "Leaked secret response"
+    back: "Rotate it. Removing it from git history is not enough."
+  - front: "Workload identity"
+    back: "The platform gives a service an identity to get short-lived cloud credentials, so no stored secret is needed."
+  - front: "SBOM"
+    back: "Software bill of materials: a machine-readable list of every component in an artifact (SPDX or CycloneDX)."
+  - front: "SLSA"
+    back: "Supply-chain Levels for Software Artifacts: a framework of build integrity levels based on hosted builds and signed provenance."
+  - front: "Sigstore cosign keyless signing"
+    back: "Signs artifacts with short-lived certificates tied to an OIDC identity (e.g. a CI workflow), recorded in a transparency log."
+  - front: "Pin by digest"
+    back: "Reference images and actions by immutable content hash so they cannot change under you."

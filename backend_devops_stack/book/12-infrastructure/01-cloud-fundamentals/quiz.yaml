@@ -1,0 +1,39 @@
+# Self-check for chapter 12.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "An entire availability zone loses power. Your service runs four instances, all in that zone, with a single-zone database. What should the design have been?"
+    choices: ["More instances in the same zone", "Instances across at least two zones and a database with a standby in another zone", "A bigger instance type", "Multi-region active-active from day one"]
+    answer: 1
+    why: "Multi-AZ is the baseline for production; multi-region is a further step for specific requirements."
+  - q: "Where should the PostgreSQL database live?"
+    choices: ["A public subnet with a strong password", "A private subnet, reachable only from the application's security group", "On the load balancer", "In the NAT gateway's subnet"]
+    answer: 1
+    why: "Databases should never be reachable from the internet; restrict access to the app tier."
+  - q: "How should the orders service running on cloud VMs or containers get permission to read from object storage?"
+    choices: ["An access key in an environment variable", "An IAM role attached to the workload, granting only that bucket's read actions", "The root account credentials", "A key committed to the repository"]
+    answer: 1
+    why: "Roles give short-lived credentials automatically, and least privilege limits damage if the service is compromised."
+  - q: "Under the shared responsibility model, who is responsible for a storage bucket accidentally made public?"
+    choices: ["The cloud provider", "The customer: configuration and access control are the customer's side", "Nobody", "The internet service provider"]
+    answer: 1
+    why: "Providers secure the infrastructure; customers secure their configuration, identities and data."
+  - q: "A small team with three stateless services asks whether they must run Kubernetes. What is good advice?"
+    choices: ["Yes, always", "Consider a managed container platform first; Kubernetes pays off with more services and specific needs", "Use bare metal", "Use functions for everything"]
+    answer: 1
+    why: "Choose the highest-level abstraction that fits; Kubernetes adds operational load that small teams may not need."
+  - q: "Your bill shows large data transfer charges. Which is a likely cause?"
+    choices: ["Too many IAM roles", "Chatty traffic across zones or regions, or heavy traffic through NAT gateways", "Too many security groups", "Audit logging"]
+    answer: 1
+    why: "Transfer between zones and regions and NAT processing are billed, and easy to overlook."
+cards:
+  - front: "Region vs availability zone"
+    back: "Region: a geographic area. AZ: an isolated data centre (or group) within a region with independent power and networking."
+  - front: "Public vs private subnet"
+    back: "Public: routes to the internet gateway, for load balancers and NAT. Private: no inbound internet route, for apps and databases."
+  - front: "Security group"
+    back: "A stateful virtual firewall attached to resources, allowing specific ports from specific sources."
+  - front: "Shared responsibility model"
+    back: "Provider secures the cloud itself; the customer secures what they configure and store in it."
+  - front: "Least privilege (IAM)"
+    back: "Grant only the specific actions on specific resources a principal needs."
+  - front: "Why separate cloud accounts per environment"
+    back: "A mistake or compromise in development or staging cannot affect production resources."

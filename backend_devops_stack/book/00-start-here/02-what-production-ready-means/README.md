@@ -1,6 +1,6 @@
 # 0.2 What production-ready means
 
-> Track: **Core** · Time: ~30 min · Prerequisites: [0.1 How to use this book](../01-how-to-use-this-book/README.md)
+> Track: **Core** · Time: ~30 min · Prerequisites: [0.1 How to use this book](../01-how-to-use-this-cookbook/README.md)
 >
 > You will be able to: name the dimensions of production readiness, compute what an availability target allows, read latency percentiles, and explain why the riskiest moment for a service is a change.
 
@@ -16,15 +16,15 @@ Every later chapter fills in one row of this table.
 
 | Dimension | Question a reviewer asks | Where in the book |
 | --- | --- | --- |
-| Correctness | Does it do the right thing, including on retries and partial failures? | 2.2, 2.8, 4.4 |
-| Reliability | What happens when a dependency is slow or down? | 4.3, 7.2 |
-| Scalability | What breaks first when load doubles, and how do we add capacity? | 2.6, 7.4 |
-| Security | Who can call it, what can they do, where are the secrets? | Part 3 |
-| Observability | Can we tell what it is doing and why a request failed? | 7.1 |
-| Deployability | Can we ship a change in minutes and undo it in seconds? | Part 5 |
-| Operability | Is there an owner, a runbook, an on-call rotation and alerts? | 7.2, 7.3 |
-| Durability | If we lose a disk, a region or an operator's command, do we lose data? | 7.5 |
-| Cost | Do we know what it costs and who pays? | 7.6 |
+| Correctness | Does it do the right thing, including on retries and partial failures? | 3.2, 2.7, 8.7 |
+| Reliability | What happens when a dependency is slow or down? | 8.6, 13.2 |
+| Scalability | What breaks first when load doubles, and how do we add capacity? | 3.4, 9.2, 13.4 |
+| Security | Who can call it, what can they do, where are the secrets? | Part 7 |
+| Observability | Can we tell what it is doing and why a request failed? | 13.1 |
+| Deployability | Can we ship a change in minutes and undo it in seconds? | Part 11 |
+| Operability | Is there an owner, a runbook, an on-call rotation and alerts? | 13.2, 13.3 |
+| Durability | If we lose a disk, a region or an operator's command, do we lose data? | 13.5 |
+| Cost | Do we know what it costs and who pays? | 13.6 |
 
 ### Availability, in numbers
 
@@ -49,7 +49,7 @@ The mean hides what users feel. Report percentiles: p50 (median), p95, p99. If p
 - **SLO** (objective): the target for the SLI, for example 99.9% over 30 days. The gap to 100% is the **error budget**.
 - **SLA** (agreement): a contract with consequences, usually looser than the SLO.
 
-Chapter 7.2 turns these into alerts.
+Chapter 13.2 turns these into alerts.
 
 ### Change is the main risk
 

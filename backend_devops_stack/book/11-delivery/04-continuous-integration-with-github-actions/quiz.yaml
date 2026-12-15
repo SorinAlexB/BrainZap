@@ -1,0 +1,33 @@
+# Self-check for chapter 11.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "The pipeline rebuilds the container image separately for staging and for production. What is the risk?"
+    choices: ["None; builds are deterministic", "Production may run an artifact that differs from what was tested (different dependency resolution, base image, or tooling)", "Staging becomes slower", "Registries reject duplicate images"]
+    answer: 1
+    why: "Build once and promote the same digest; only configuration should differ between environments."
+  - q: "CI takes 40 minutes and developers have started batching changes. Which changes help most?"
+    choices: ["Add more end-to-end tests", "Cache dependencies and layers, parallelise tests, build only affected parts, and move slow suites off the per-commit path", "Run CI only nightly", "Remove all tests"]
+    answer: 1
+    why: "Fast feedback keeps changes small. Caching, parallelism and scoping cut time without dropping coverage."
+  - q: "Why pin third-party CI actions to a full commit SHA instead of a tag like v4?"
+    choices: ["SHAs run faster", "Tags can be moved to malicious code; a SHA names exactly the code you reviewed", "Tags are deprecated", "It enables caching"]
+    answer: 1
+    why: "Compromised actions with moved tags have leaked CI secrets in real incidents. Pin and update deliberately."
+  - q: "A workflow triggered by pull requests from forks has access to the production deploy key. What is the risk?"
+    choices: ["None if the code is reviewed later", "An attacker opens a pull request whose code exfiltrates the secret during CI", "The build will be slower", "Forks cannot run workflows"]
+    answer: 1
+    why: "Untrusted code must never run with secrets. Keep fork pull requests unprivileged."
+  - q: "What is a merge queue for?"
+    choices: ["Deleting old branches", "Testing the exact combination of changes that will land on main, so main stays green on busy repositories", "Deploying to production", "Rebasing automatically without tests"]
+    answer: 1
+    why: "Two pull requests can each pass alone but break together; the queue tests them in landing order."
+cards:
+  - front: "Build once, promote everywhere"
+    back: "One immutable artifact per commit, deployed unchanged to every environment with different config."
+  - front: "CI time target"
+    back: "Main per-commit checks in under about 10 minutes."
+  - front: "Least-privilege CI job"
+    back: "Each job gets only the token permissions it needs; read-only by default."
+  - front: "OIDC federation in CI"
+    back: "The CI job exchanges its signed identity token for short-lived cloud credentials; no stored cloud keys."
+  - front: "Hermetic test"
+    back: "A test that depends only on its declared inputs and local containers, not on external services or shared state."

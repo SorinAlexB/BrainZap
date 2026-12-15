@@ -27,13 +27,13 @@ flowchart LR
 | --- | --- |
 | [0 Start here](book/00-start-here/README.md) | How to use the book, and what "production-ready" means |
 | [1 Foundations](book/01-foundations/README.md) | DNS, TCP, TLS and HTTP; Linux for servers; concurrency and async I/O |
-| [2 Building services](book/02-building-services/README.md) | Service anatomy, API design, gRPC and GraphQL, databases, caching, queues, testing |
-| [3 Security](book/03-security/README.md) | Authentication and authorization, the OWASP Top 10, secrets and supply chain |
-| [4 Microservices](book/04-microservices/README.md) | When to split, service boundaries, communication, resilience, data consistency |
-| [5 Delivery](book/05-delivery/README.md) | Git workflows, containers, CI, CD and deployment strategies |
-| [6 Infrastructure](book/06-infrastructure/README.md) | Cloud, infrastructure as code, Kubernetes, GitOps, load balancing |
-| [7 Operating in production](book/07-operations/README.md) | Observability, SLOs, incidents, performance, backups, cost |
-| [8 Capstone](book/08-capstone/README.md) | A production readiness review, system design practice, the reference library |
+| [2 Building services](book/03-backend-services/README.md) | Service anatomy, API design, gRPC and GraphQL, databases, caching, queues, testing |
+| [3 Security](book/07-security/README.md) | Authentication and authorization, the OWASP Top 10, secrets and supply chain |
+| [4 Microservices](book/08-architecture/README.md) | When to split, service boundaries, communication, resilience, data consistency |
+| [5 Delivery](book/11-delivery/README.md) | Git workflows, containers, CI, CD and deployment strategies |
+| [6 Infrastructure](book/12-infrastructure/README.md) | Cloud, infrastructure as code, Kubernetes, GitOps, load balancing |
+| [7 Operating in production](book/13-operations/README.md) | Observability, SLOs, incidents, performance, backups, cost |
+| [8 Capstone](book/14-capstone/README.md) | A production readiness review, system design practice, the reference library |
 
 39 chapters: 35 Core (the fast track, about 20 hours of reading) and 4 Deep.
 

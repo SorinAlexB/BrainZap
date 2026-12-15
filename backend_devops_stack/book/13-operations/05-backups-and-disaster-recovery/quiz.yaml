@@ -1,0 +1,35 @@
+# Self-check for chapter 13.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A bad migration deletes a column's data at 09:41. You have a synchronous standby replica in another zone. Does it help?"
+    choices: ["Yes, fail over to it", "No; the deletion replicated to it. You need point-in-time recovery to just before 09:41", "Yes, if it is in another region", "Only if it is read-only"]
+    answer: 1
+    why: "Replicas copy every change, including mistakes. Backups with PITR are the protection against logical errors."
+  - q: "What does RPO 15 minutes mean?"
+    choices: ["Recovery takes at most 15 minutes", "At most the last 15 minutes of data may be lost", "Backups run every 15 days", "15 restore tests per year"]
+    answer: 1
+    why: "RPO is about data loss measured in time; RTO is about downtime."
+  - q: "Attackers gain production admin access and delete the database and its backups. What would have saved the data?"
+    choices: ["More replicas", "Immutable backups (object lock) in a separate account that production credentials cannot modify", "A longer TTL", "Stronger passwords only"]
+    answer: 1
+    why: "Isolation and immutability protect backups from the same compromise that hits production."
+  - q: "Which DR strategy fits an RTO of several hours and the lowest cost?"
+    choices: ["Multi-site active-active", "Warm standby", "Backup and restore, with infrastructure as code to rebuild", "Pilot light with full capacity running"]
+    answer: 2
+    why: "Restoring from backups and rebuilding with IaC is cheapest and acceptable when hours of downtime are tolerable."
+  - q: "How do you know your backups work?"
+    choices: ["The backup job reports success", "Regular automated restores into an isolated environment with integrity checks and measured duration", "The backup file is large", "The vendor guarantees it"]
+    answer: 1
+    why: "Only a verified restore proves recoverability, and measuring it tells you the real RTO."
+cards:
+  - front: "RPO"
+    back: "Recovery point objective: maximum acceptable data loss, measured in time."
+  - front: "RTO"
+    back: "Recovery time objective: maximum acceptable time to restore service."
+  - front: "Point-in-time recovery"
+    back: "Base backup plus archived write-ahead log, allowing restore to any moment within retention."
+  - front: "3-2-1 rule"
+    back: "Three copies, on two kinds of media, one off-site (modern variants add one immutable copy and verified restores)."
+  - front: "DR strategies"
+    back: "Backup and restore, pilot light, warm standby, multi-site active-active: rising cost, falling RTO and RPO."
+  - front: "Replication vs backup"
+    back: "Replication protects against hardware and zone failures; backups protect against deletion, corruption and attackers."

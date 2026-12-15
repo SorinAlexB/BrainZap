@@ -21,7 +21,7 @@ A process has a PID, a parent, an owner, environment variables, open file descri
 | SIGKILL (9) | Kill now; cannot be caught | Nothing: the process is gone, in-flight work is lost |
 | SIGHUP (1) | Hang up; often "reload config" | Reload configuration if supported |
 
-Orchestrators (systemd, Docker, Kubernetes) send SIGTERM, wait a grace period, then send SIGKILL. Handling SIGTERM correctly is what makes zero-downtime deploys possible (chapter 2.1).
+Orchestrators (systemd, Docker, Kubernetes) send SIGTERM, wait a grace period, then send SIGKILL. Handling SIGTERM correctly is what makes zero-downtime deploys possible (chapter 3.1).
 
 Two container-specific traps: the process with PID 1 does not get default signal handlers, so an app that never installs a SIGTERM handler ignores it and is killed after the grace period; and a shell-form command (`CMD npm start`) runs your app as a child of a shell that may not forward signals. Use exec form, or a tiny init such as `tini`.
 
@@ -45,7 +45,7 @@ On most distributions systemd starts, restarts and supervises services and colle
 
 ### Namespaces and cgroups (what containers are)
 
-A container is an ordinary process the kernel isolates with **namespaces** (its own view of PIDs, network, mounts, hostname, users) and limits with **cgroups** (CPU, memory, I/O). When a container exceeds its memory limit, the kernel's OOM killer kills it: exit code 137 (128 + 9, SIGKILL). Chapter 5.2 builds on this.
+A container is an ordinary process the kernel isolates with **namespaces** (its own view of PIDs, network, mounts, hostname, users) and limits with **cgroups** (CPU, memory, I/O). When a container exceeds its memory limit, the kernel's OOM killer kills it: exit code 137 (128 + 9, SIGKILL). Chapter 11.2 builds on this.
 
 ## In practice
 

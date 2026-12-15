@@ -1,0 +1,33 @@
+# Self-check for chapter 8.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "After an order is placed, the system must send an email, update analytics and notify the warehouse. The user does not wait for these. How should the order service communicate?"
+    choices: ["Call each service synchronously before responding", "Publish an OrderPlaced event that each consumer handles", "Write directly into each service's database", "Poll each service every second"]
+    answer: 1
+    why: "None of these is needed for the response, and each consumer can fail independently without affecting checkout."
+  - q: "Which is an event rather than a command?"
+    choices: ["ReserveStock", "CapturePayment", "PaymentCaptured", "SendInvoice"]
+    answer: 2
+    why: "Events are past-tense facts that already happened; commands ask a specific receiver to do something and may be rejected."
+  - q: "A request goes A → B → C → D synchronously, each 99.9% available and 50 ms. What are the best-case availability and latency of the chain?"
+    choices: ["99.9% and 50 ms", "About 99.6% and at least 200 ms", "99.99% and 50 ms", "100% and 200 ms"]
+    answer: 1
+    why: "Availabilities multiply (0.999^4 ≈ 0.996) and latencies add (4 × 50 ms)."
+  - q: "A ten-step business process with compensations is implemented as choreography across eight services. Support cannot tell where a stuck order is. What would help most?"
+    choices: ["More events", "An orchestrator (workflow) that owns the process state and makes it visible", "Shorter TTLs", "Synchronous calls everywhere"]
+    answer: 1
+    why: "Orchestration puts the whole process and its current state in one place, which complex flows need."
+  - q: "Which event schema change is backward compatible for existing consumers?"
+    choices: ["Renaming total to amount", "Adding an optional currency field", "Changing total from cents (integer) to euros (decimal)", "Removing customer_id"]
+    answer: 1
+    why: "Adding optional fields is safe for consumers that ignore unknown fields; the others break or silently change meaning."
+cards:
+  - front: "Command vs event"
+    back: "Command: a request to one receiver to do something (may be rejected). Event: a past-tense fact broadcast to any listener."
+  - front: "Orchestration"
+    back: "One coordinator tells participants what to do and tracks process state."
+  - front: "Choreography"
+    back: "Participants react to each other's events with no central coordinator."
+  - front: "Temporal coupling"
+    back: "Both sides must be available at the same time, as in synchronous calls."
+  - front: "Event-carried state transfer"
+    back: "Events include the data consumers need, so they can keep local copies instead of calling back."

@@ -38,11 +38,11 @@ For a stable system, **L = λ × W**: the average number of requests in the syst
 
 ### Shared state and races
 
-Two threads that read-modify-write the same variable can lose updates. The fixes, in order of preference: do not share (pass messages, keep state in the database), use atomic operations or concurrent data structures, use locks (and keep critical sections short). The database has the same problem across processes: chapter 2.4 covers transactions and row locks.
+Two threads that read-modify-write the same variable can lose updates. The fixes, in order of preference: do not share (pass messages, keep state in the database), use atomic operations or concurrent data structures, use locks (and keep critical sections short). The database has the same problem across processes: chapter 4.2 covers transactions and row locks.
 
 ### Backpressure
 
-When work arrives faster than it can be done, something must give. Unbounded queues turn overload into ever-growing latency and memory, then a crash. Bound every queue and pool, and reject or shed work early when they are full (chapter 4.3).
+When work arrives faster than it can be done, something must give. Unbounded queues turn overload into ever-growing latency and memory, then a crash. Bound every queue and pool, and reject or shed work early when they are full (chapter 8.6).
 
 ## In practice
 
@@ -75,7 +75,7 @@ async def login_good(pw: bytes) -> bytes:
 
 - **A synchronous driver in an async service.** The service looks fine at low load and collapses at high load.
 - **Unbounded thread pools.** Under a slow dependency they grow until memory runs out.
-- **Pools sized by guess.** Size from rate × latency, then load-test (chapter 7.4).
+- **Pools sized by guess.** Size from rate × latency, then load-test (chapter 13.4).
 - **Fixing races with sleeps.** Timing changes in production; use proper synchronisation or avoid shared state.
 
 ## Summary

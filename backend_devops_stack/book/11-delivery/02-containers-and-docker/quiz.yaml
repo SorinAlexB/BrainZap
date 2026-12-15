@@ -1,0 +1,39 @@
+# Self-check for chapter 11.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Every small code change makes the Docker build reinstall all dependencies, taking 6 minutes. What is the likely fix?"
+    choices: ["Use a bigger CI machine", "Copy the dependency manifests and install dependencies before copying the source code", "Disable the build cache", "Use the latest tag"]
+    answer: 1
+    why: "Layers after the first changed one are rebuilt. Installing dependencies before copying source keeps that layer cached."
+  - q: "A Dockerfile sets ENV DB_PASSWORD=... and a later RUN step unsets it. Is the secret safe?"
+    choices: ["Yes, it was unset", "No; it remains in image metadata and layer history for anyone who can pull the image", "Yes, if the image is small", "Only in multi-stage builds"]
+    answer: 1
+    why: "Image layers and config are immutable. Provide secrets at runtime, or use BuildKit secret mounts at build time."
+  - q: "What is the main benefit of a multi-stage build?"
+    choices: ["Faster network", "The runtime image contains only the built artifact and its runtime needs, not compilers and sources", "It enables HTTP/3", "It removes the need for a registry"]
+    answer: 1
+    why: "Smaller images pull faster and have far fewer packages that can be vulnerable."
+  - q: "CMD npm start (shell form) makes deploys drop in-flight requests. Why might that be?"
+    choices: ["npm is slow", "The shell may not forward SIGTERM to the app, which is killed after the grace period", "Shell form disables networking", "Node.js cannot handle HTTP"]
+    answer: 1
+    why: "Use exec form (CMD [\"node\", \"server.js\"]) so the app is PID 1 and receives signals, and handle SIGTERM."
+  - q: "Why deploy by image digest rather than by a tag such as latest?"
+    choices: ["Digests are shorter", "A digest identifies exact content, so what runs is known and reproducible; tags can move", "Tags are not supported by Kubernetes", "Digests skip vulnerability scanning"]
+    answer: 1
+    why: "Tags are mutable pointers. A digest guarantees the bytes you tested are the bytes you run and roll back to."
+  - q: "A container repeatedly exits with code 137 under load. What should you check first?"
+    choices: ["The Dockerfile syntax", "Its memory limit and actual memory use (OOM kill)", "The DNS TTL", "The base image tag"]
+    answer: 1
+    why: "137 means SIGKILL, typically the kernel OOM killer when a container exceeds its memory limit."
+cards:
+  - front: "Image vs container"
+    back: "Image: read-only layered filesystem plus metadata. Container: a running process from an image with a thin writable layer."
+  - front: "Tag vs digest"
+    back: "Tag: movable name (orders:1.4.2). Digest: immutable content hash (orders@sha256:...)."
+  - front: "Multi-stage build"
+    back: "Build in a full SDK stage, copy only the artifact into a minimal runtime stage."
+  - front: "Layer cache rule"
+    back: "Unchanged instructions with unchanged inputs are reused; everything after the first change is rebuilt."
+  - front: "Distroless image"
+    back: "A base image with only the runtime essentials: no shell, no package manager."
+  - front: "BuildKit secret mount"
+    back: "RUN --mount=type=secret makes a secret available to one build step without storing it in a layer."

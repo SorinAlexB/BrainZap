@@ -1,60 +1,118 @@
-# The book's table of contents: the single source of truth for part and chapter
+# The cookbook's table of contents: the single source of truth for part and chapter
 # numbers, folder names and tracks. tools/check_book.py checks the book against it.
-# track: C = Core (the fast track), D = Deep (read when you need it)
+# track: C = Core (the main path), D = Deep (read when you need it)
 parts:
   - id: "00-start-here"
     title: "Start here"
     chapters:
-      - [01-how-to-use-this-book, "How to use this book", C]
+      - [01-how-to-use-this-cookbook, "How to use this cookbook", C]
       - [02-what-production-ready-means, "What production-ready means", C]
+      - [03-the-game-and-coding-levels, "The game and the coding levels", C]
   - id: "01-foundations"
     title: "Foundations"
     chapters:
       - [01-how-the-web-works, "How the web works: DNS, TCP, TLS, HTTP", C]
       - [02-linux-for-backend-engineers, "Linux for backend engineers", C]
       - [03-concurrency-and-async-io, "Concurrency, parallelism and async I/O", C]
-  - id: "02-building-services"
-    title: "Building backend services"
+      - [04-choosing-a-backend-language, "Choosing a backend language", C]
+  - id: "02-programming-craft"
+    title: "Programming craft"
+    chapters:
+      - [01-clean-code, "Clean code: names, functions and modules", C]
+      - [02-solid-and-design-principles, "SOLID and other design principles", C]
+      - [03-creational-and-structural-patterns, "Design patterns: creational and structural", C]
+      - [04-behavioural-patterns, "Design patterns: behavioural", C]
+      - [05-refactoring-and-legacy-code, "Refactoring and legacy code", C]
+      - [06-error-handling, "Error handling", C]
+      - [07-testing-strategy, "Testing strategy for backend services", C]
+  - id: "03-backend-services"
+    title: "Backend services"
     chapters:
       - [01-anatomy-of-a-production-service, "Anatomy of a production service", C]
       - [02-http-api-design, "HTTP API design", C]
       - [03-grpc-graphql-and-webhooks, "gRPC, GraphQL and webhooks", C]
-      - [04-relational-databases-in-production, "Relational databases in production", C]
-      - [05-choosing-a-datastore, "Choosing a datastore: key-value, document, wide-column, search", D]
-      - [06-caching, "Caching", C]
-      - [07-queues-and-background-jobs, "Queues, background jobs and event logs", C]
-      - [08-testing-backend-services, "Testing backend services", C]
-  - id: "03-security"
+      - [04-caching, "Caching", C]
+      - [05-queues-and-background-jobs, "Queues, background jobs and event logs", C]
+      - [06-files-and-object-storage, "Files and object storage", C]
+      - [07-real-time-websockets-and-sse, "Real time: WebSockets and server-sent events", D]
+  - id: "04-databases"
+    title: "Databases"
+    chapters:
+      - [01-data-modelling-and-sql, "Data modelling and SQL", C]
+      - [02-postgres-in-production, "PostgreSQL in production", C]
+      - [03-orms-and-data-access-patterns, "ORMs and data-access patterns", C]
+      - [04-choosing-a-datastore, "Choosing a datastore: key-value, document, wide-column", D]
+      - [05-search, "Full-text search", D]
+  - id: "05-frontend"
+    title: "Frontend"
+    chapters:
+      - [01-html-css-and-accessibility, "HTML, CSS and accessibility", C]
+      - [02-typescript-in-the-browser, "TypeScript in the browser", C]
+      - [03-react-and-state, "React and state management", C]
+      - [04-rendering-strategies-and-nextjs, "Rendering strategies and Next.js", C]
+      - [05-web-performance, "Web performance", C]
+      - [06-frontend-testing, "Frontend testing", C]
+  - id: "06-full-stack-integration"
+    title: "Full-stack integration"
+    chapters:
+      - [01-api-contracts-and-typed-clients, "API contracts and typed clients", C]
+      - [02-auth-in-the-browser, "Auth in the browser: cookies, CORS and CSRF", C]
+      - [03-forms-and-uploads-end-to-end, "Forms, validation and uploads end to end", C]
+      - [04-backend-for-frontend, "Backend for frontend", D]
+  - id: "07-security"
     title: "Security"
     chapters:
       - [01-authentication-and-authorization, "Authentication and authorization", C]
       - [02-application-security, "Application security and the OWASP Top 10", C]
       - [03-secrets-and-supply-chain, "Secrets and software supply chain security", C]
-  - id: "04-microservices"
-    title: "Distributed systems and microservices"
+  - id: "08-architecture"
+    title: "Architecture and microservices"
     chapters:
-      - [01-monolith-first-and-service-boundaries, "Monolith first, and finding service boundaries", C]
-      - [02-communication-between-services, "Communication between services", C]
-      - [03-resilience-patterns, "Resilience: timeouts, retries, circuit breakers, load shedding", C]
-      - [04-data-consistency-across-services, "Data consistency across services: outbox, sagas, CDC", C]
-      - [05-gateways-discovery-and-service-mesh, "API gateways, service discovery and service mesh", D]
-  - id: "05-delivery"
-    title: "Delivery: from commit to production"
+      - [01-architecture-styles, "Architecture styles and trade-offs", C]
+      - [02-domain-driven-design, "Domain-driven design", C]
+      - [03-monolith-first-and-service-boundaries, "Monolith first, and finding service boundaries", C]
+      - [04-communication-between-services, "Communication between services", C]
+      - [05-event-driven-architecture, "Event-driven architecture, CQRS and event sourcing", D]
+      - [06-resilience-patterns, "Resilience: timeouts, retries, circuit breakers, load shedding", C]
+      - [07-data-consistency-across-services, "Data consistency across services: outbox, sagas, CDC", C]
+      - [08-gateways-discovery-and-service-mesh, "API gateways, service discovery and service mesh", D]
+  - id: "09-system-design"
+    title: "System design"
+    chapters:
+      - [01-a-method-for-system-design, "A method for system design", C]
+      - [02-scaling-reads-and-writes, "Scaling reads and writes", C]
+      - [03-case-study-rate-limiter, "Case study: a distributed rate limiter", C]
+      - [04-case-study-chat-and-feeds, "Case study: chat and news feeds", D]
+  - id: "10-saas"
+    title: "Building a SaaS"
+    chapters:
+      - [01-multi-tenancy, "Multi-tenancy", C]
+      - [02-accounts-organisations-and-roles, "Accounts, organisations and roles", C]
+      - [03-billing-and-subscriptions, "Billing and subscriptions", C]
+      - [04-feature-flags-and-experiments, "Feature flags and experiments", C]
+      - [05-emails-and-notifications, "Emails and notifications", C]
+      - [06-privacy-and-compliance, "Privacy, GDPR and compliance", D]
+  - id: "11-delivery"
+    title: "Delivery: Git, Docker and CI/CD"
     chapters:
       - [01-git-workflows-and-code-review, "Git workflows and code review", C]
       - [02-containers-and-docker, "Containers and Docker", C]
-      - [03-continuous-integration, "Continuous integration", C]
-      - [04-continuous-delivery-and-deployment-strategies, "Continuous delivery and deployment strategies", C]
-  - id: "06-infrastructure"
-    title: "Infrastructure and platforms"
+      - [03-docker-compose-and-local-environments, "Docker Compose and local environments", C]
+      - [04-continuous-integration-with-github-actions, "Continuous integration with GitHub Actions", C]
+      - [05-jenkins-pipelines, "Jenkins pipelines", C]
+      - [06-continuous-delivery-and-deployment-strategies, "Continuous delivery and deployment strategies", C]
+  - id: "12-infrastructure"
+    title: "Infrastructure"
     chapters:
       - [01-cloud-fundamentals, "Cloud fundamentals", C]
-      - [02-infrastructure-as-code, "Infrastructure as code", C]
-      - [03-kubernetes-essentials, "Kubernetes essentials", C]
-      - [04-kubernetes-in-production-and-gitops, "Kubernetes in production and GitOps", D]
-      - [05-load-balancers-proxies-and-cdns, "Load balancers, reverse proxies and CDNs", C]
-  - id: "07-operations"
-    title: "Operating in production"
+      - [02-infrastructure-as-code, "Infrastructure as code with Terraform and OpenTofu", C]
+      - [03-configuration-management-with-ansible, "Configuration management with Ansible", D]
+      - [04-kubernetes-essentials, "Kubernetes essentials", C]
+      - [05-kubernetes-in-production-and-gitops, "Helm, Kubernetes in production and GitOps", D]
+      - [06-load-balancers-proxies-and-cdns, "Load balancers, reverse proxies and CDNs", C]
+      - [07-serverless-and-paas, "Serverless and platforms as a service", C]
+  - id: "13-operations"
+    title: "Operations"
     chapters:
       - [01-observability, "Observability: logs, metrics, traces", C]
       - [02-slos-and-alerting, "SLOs, error budgets and alerting", C]
@@ -62,9 +120,10 @@ parts:
       - [04-performance-and-capacity, "Performance, load testing and capacity", C]
       - [05-backups-and-disaster-recovery, "Backups and disaster recovery", C]
       - [06-cost-and-finops, "Cloud cost and FinOps", D]
-  - id: "08-capstone"
-    title: "Capstone and next steps"
+  - id: "14-capstone"
+    title: "Capstone"
     chapters:
-      - [01-production-readiness-review, "Capstone: a production readiness review", C]
+      - [01-production-readiness-review, "The production readiness review", C]
       - [02-system-design-practice, "System design practice", C]
-      - [03-the-reference-library, "The reference library", C]
+      - [03-final-assignment, "Final assignment: build the orders SaaS", C]
+      - [04-the-reference-library, "The reference library", C]

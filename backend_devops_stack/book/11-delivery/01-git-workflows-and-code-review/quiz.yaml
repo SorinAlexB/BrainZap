@@ -1,0 +1,33 @@
+# Self-check for chapter 11.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A feature will take three weeks. How should a trunk-based team develop it?"
+    choices: ["One branch for three weeks, merged at the end", "Small pull requests merged to main daily, with the unfinished feature hidden behind a flag", "A separate fork", "Commit directly to main without review"]
+    answer: 1
+    why: "Short-lived branches avoid big merges and integrate continuously; the flag keeps unfinished work invisible to users."
+  - q: "Which model fits a library shipped as versioned releases to many customers, with several supported versions?"
+    choices: ["Trunk-based only", "Git flow or release branches", "No branches at all", "One branch per customer"]
+    answer: 1
+    why: "Release branches help maintain several shipped versions. Continuously deployed services rarely need them."
+  - q: "A reviewer leaves 40 comments about spacing and naming style. What is the better practice?"
+    choices: ["Keep doing it; style matters most", "Enforce style with formatters and linters in CI so reviews focus on design, correctness and risk", "Stop reviewing", "Reject all pull requests over 10 lines"]
+    answer: 1
+    why: "Automation handles style consistently; human attention is scarce and should go to substance."
+  - q: "What belongs in a pull request description?"
+    choices: ["Only the ticket number", "Why the change is needed, what changed, how it was tested, and rollout or rollback notes", "The full diff pasted again", "Nothing; the code speaks for itself"]
+    answer: 1
+    why: "Reviewers and future readers need context and risk information the diff cannot show."
+  - q: "Why separate refactoring from behaviour changes?"
+    choices: ["Git requires it", "Each pull request becomes easy to review and to revert on its own", "It makes CI faster", "Refactoring is not allowed on main"]
+    answer: 1
+    why: "Mixed changes hide behaviour changes among moved code, and reverting one undoes the other."
+cards:
+  - front: "Trunk-based development"
+    back: "Everyone merges small changes to main at least daily; main is always releasable; flags hide unfinished work."
+  - front: "Protected branch"
+    back: "A branch that requires pull requests, reviews and passing checks, and forbids force-pushes."
+  - front: "CODEOWNERS"
+    back: "A file mapping paths to owning teams so their review is requested (and can be required)."
+  - front: "Good PR size"
+    back: "Small enough to review carefully in under about 30 minutes."
+  - front: "Review priorities"
+    back: "Right problem, design, correctness and failure cases, security, tests, operability; style is automated."

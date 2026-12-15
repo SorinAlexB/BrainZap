@@ -43,7 +43,7 @@ TCP gives a reliable, ordered byte stream over an unreliable network, using a th
 
 ### TLS
 
-TLS encrypts and authenticates the connection. The server presents a certificate chain; the client checks it was issued by a trusted certificate authority for this hostname and has not expired. TLS 1.3 (RFC 8446, 2018) needs one round trip for a full handshake, versus two for TLS 1.2. Certificates expire: automate renewal with ACME (the protocol Let's Encrypt uses), and alert well before expiry. Mutual TLS (mTLS) also authenticates the client, and is common between services (chapter 4.5).
+TLS encrypts and authenticates the connection. The server presents a certificate chain; the client checks it was issued by a trusted certificate authority for this hostname and has not expired. TLS 1.3 (RFC 8446, 2018) needs one round trip for a full handshake, versus two for TLS 1.2. Certificates expire: automate renewal with ACME (the protocol Let's Encrypt uses), and alert well before expiry. Mutual TLS (mTLS) also authenticates the client, and is common between services (chapter 8.8).
 
 ### HTTP
 

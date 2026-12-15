@@ -1,0 +1,39 @@
+# Self-check for chapter 13.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A load tool with 100 virtual users, each waiting for its response before sending the next request, reports p99 of 80 ms. Production users see p99 of 2 s at the same throughput. What is a likely explanation?"
+    choices: ["Production is broken", "Coordinated omission: the closed-model tool sent fewer requests while the system was slow, hiding the latency", "The tool is too fast", "Percentiles are random"]
+    answer: 1
+    why: "Use an open model (fixed arrival rate) so slow periods are measured as users experience them."
+  - q: "Where should you look first to find a bottleneck under load?"
+    choices: ["The code you suspect most", "Saturation of resources (CPU, pools, locks, I/O) and traces of slow requests", "The CSS bundle", "The git log"]
+    answer: 1
+    why: "Measure before optimising: saturated resources and dominant spans point at the real bottleneck."
+  - q: "One instance handles 200 requests per second within SLO. Forecast peak is 2,000 with 25% headroom, across 3 zones that must survive losing one. About how many instances?"
+    choices: ["10", "13", "21", "40"]
+    answer: 2
+    why: "2,000 × 1.25 / 200 = 12.5, so 13 instances must survive the loss of a zone. Two zones must hold 13, so 7 per zone, and three zones × 7 = 21."
+  - q: "A function takes 10% of request time. You make it 5 times faster. What is the best possible total improvement?"
+    choices: ["5 times faster", "About 8% faster", "50% faster", "No change"]
+    answer: 1
+    why: "Amdahl's law: 0.9 + 0.1 / 5 = 0.92 of the original time, an 8% reduction."
+  - q: "What does a soak test find that a short load test misses?"
+    choices: ["TLS errors", "Problems that grow over time, such as memory leaks, growing queues and connection leaks", "Syntax errors", "DNS misconfiguration"]
+    answer: 1
+    why: "Running normal load for hours exposes slow accumulation that minutes of testing cannot."
+  - q: "Why is autoscaling not a substitute for capacity planning?"
+    choices: ["It is too expensive", "It reacts in minutes, is bounded by limits and quotas, and does not scale shared dependencies such as the database", "It only works on weekends", "It disables load balancing"]
+    answer: 1
+    why: "Sudden spikes and shared bottlenecks still need planned headroom and tested limits."
+cards:
+  - front: "Coordinated omission"
+    back: "A measurement error where a closed-model load generator sends fewer requests while the system is slow, hiding real latency."
+  - front: "Open vs closed load model"
+    back: "Open: requests arrive at a set rate regardless of responses. Closed: a fixed number of users each wait before sending again."
+  - front: "Load, stress, soak, spike tests"
+    back: "Meet SLO at peak; find the breaking point; find slow degradation; survive sudden bursts."
+  - front: "Amdahl's law"
+    back: "Overall speedup is limited by the fraction of time the improved part takes."
+  - front: "Capacity formula"
+    back: "Instances ≈ forecast peak × (1 + headroom) / per-instance capacity, then sized so remaining zones survive one zone loss."
+  - front: "Flame graph"
+    back: "A visualisation of sampled stack traces where width shows how much time each code path takes."
