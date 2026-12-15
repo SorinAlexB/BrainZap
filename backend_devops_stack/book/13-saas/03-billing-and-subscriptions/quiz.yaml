@@ -1,0 +1,53 @@
+# Self-check for chapter 13.3. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What should feature code check?
+  choices:
+  - Entitlements derived from the subscription
+  - The plan name string
+  - The invoice total
+  - The card brand
+  answer: 0
+  why: Entitlements decouple features from pricing and allow custom deals.
+- q: What proves that a checkout succeeded?
+  choices:
+  - The user's browser redirect to a success page
+  - A verified webhook event or an API check with the provider
+  - A cookie
+  - The user's email
+  answer: 1
+  why: Redirects can be forged or skipped; signed events cannot.
+- q: The same webhook event arrives twice. What should happen?
+  choices:
+  - Process it twice
+  - Return 500
+  - Recognise its event id and skip the second one
+  - Delete the subscription
+  answer: 2
+  why: Providers retry; handlers must be idempotent.
+- q: Why use a merchant of record?
+  choices:
+  - It makes the app faster
+  - It removes the need for webhooks
+  - It stores cards on your server
+  - It takes legal responsibility for sales tax and VAT as the seller
+  answer: 3
+  why: The merchant of record sells to the customer and handles tax compliance.
+- q: What is the right response to a first failed renewal payment?
+  choices:
+  - Delete the tenant's data
+  - Lock all access immediately
+  - Retry, notify the billing owner and give a grace period
+  - Ignore it
+  answer: 2
+  why: Most failures are expired cards; dunning recovers them without harming the customer.
+cards:
+- front: Entitlement
+  back: What a customer may use now (features, limits), derived from subscription and overrides.
+- front: Dunning
+  back: Retrying failed payments and notifying customers before restricting access.
+- front: Proration
+  back: Charging or crediting the difference when a plan changes mid-period.
+- front: Metering
+  back: Recording billable usage events, deduplicated and aggregated per tenant and period.
+- front: Billing reconciliation
+  back: Regular comparison of local subscription state with the provider to catch lost events.
