@@ -84,8 +84,42 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Paraphrase. Never copy text or figures from a book.
 - Cross-links to the ML/AI stack use absolute GitHub URLs, because the reader shows one stack at a time.
 
+## Levels
+
+Every chapter has a `level.yaml`, played in the reader's **Play** tab. There are three kinds:
+
+| Kind | The reader | Checked by |
+| --- | --- | --- |
+| `code` | writes JavaScript that implements the chapter's idea (a cache, a rate limiter, a retry policy) | the level's tests, run in a sandboxed Web Worker with a 4 second limit |
+| `config` | writes a real file: Dockerfile, Kubernetes YAML, SQL, Jenkinsfile, Terraform, a workflow | rules: `contains`, `not_contains`, `regex`, `not_regex`, or `yaml_path` with `exists`, `equals` or `matches` |
+| `system` | builds an architecture from components in **Build the System** | the simulator: three stars for meeting the targets under normal traffic, surviving every event, and staying within budget |
+
+Common fields: `kind`, `title`, `brief` (markdown), `starter`, `solution`, and `hints` (a short list, from gentle to nearly the answer). The starter must fail and the reference solution must pass; `npm run check-levels` in `server/` proves both for every level.
+
+**Code levels** add `language: javascript` and `tests`. Tests run after the reader's code in the same scope and use `test(name, fn)`, `assert(cond, message)`, `assertEqual(actual, expected, message)` and `assertThrows(fn)`. For anything time-based, the brief tells the reader to use `clock.now()`, and the tests move time with `clock.advance(ms)`. The sandbox has no network and no imports, so levels must be self-contained.
+
+```yaml
+kind: code
+title: "Build a token bucket"
+brief: |
+  Implement `class TokenBucket` with `constructor(capacity, refillPerSecond)` and `take()` ...
+language: javascript
+starter: |
+  class TokenBucket { /* ... */ }
+solution: |
+  class TokenBucket { /* ... */ }
+tests: |
+  test("allows a burst up to capacity", () => { /* ... */ });
+hints: ["..."]
+```
+
+**Config levels** add `language` (dockerfile, yaml, sql, hcl, groovy, shell or text) and `checks`. Each check has a `name` the reader sees, phrased as the requirement ("Runs as a non-root user"). Use `any_document: true` with `yaml_path` for multi-document YAML. Prefer a few meaningful checks over many brittle ones, and allow equivalent correct answers in regexes.
+
+**System levels** add `traffic` (`rps` and the `read`, `write` and optional `static` mix), `targets` (`p99_ms`, `availability`, `budget_usd_month`), `events` (`spike`, `zone_outage`, `cache_flush`, `slow_dependency`), `palette` (component types the reader may add: `cdn`, `lb`, `app`, `cache`, `db`, `queue`, `worker`, `storage`, `external`) and `starter` and `solution` designs as `nodes` and `edges`. The simulator and its component numbers are in `server/lib/levels/system.ts`; chapter 0.3 explains the maths to readers. Tune the targets so the reference earns three stars with some margin and over-building loses the budget star.
+
 ## Before you finish
 
 ```bash
 python tools/check_book.py
+cd ../server && npm run check-levels   # after adding or changing a level.yaml
 ```

@@ -1,0 +1,53 @@
+kind: code
+title: "Warm-up: the simulator's maths"
+brief: |
+  Write the three formulas Build the System uses, so you can predict its results:
+
+  - `utilisation(load, capacityPerInstance, instances)` returns load divided by total capacity.
+  - `latency(baseMs, u)` returns `baseMs / (1 - u)` while `u < 1`, and `Infinity` when `u >= 1`.
+  - `served(load, capacity)` returns the share of requests served: `1` when load fits, otherwise `capacity / load`.
+language: javascript
+starter: |
+  function utilisation(load, capacityPerInstance, instances) {
+    return 0;
+  }
+
+  function latency(baseMs, u) {
+    return baseMs;
+  }
+
+  function served(load, capacity) {
+    return 1;
+  }
+solution: |
+  function utilisation(load, capacityPerInstance, instances) {
+    return load / (capacityPerInstance * instances);
+  }
+
+  function latency(baseMs, u) {
+    return u >= 1 ? Infinity : baseMs / (1 - u);
+  }
+
+  function served(load, capacity) {
+    return load <= capacity ? 1 : capacity / load;
+  }
+tests: |
+  test("utilisation of three servers", () => {
+    assertEqual(utilisation(1200, 500, 3), 0.8);
+  });
+  test("latency doubles at 50 percent", () => {
+    assertEqual(latency(20, 0.5), 40);
+  });
+  test("latency is ten times the base at 90 percent", () => {
+    assert(Math.abs(latency(20, 0.9) - 200) < 1e-9, "expected 200 ms");
+  });
+  test("an overloaded tier has unbounded latency", () => {
+    assertEqual(latency(20, 1.2), Infinity);
+  });
+  test("served share", () => {
+    assertEqual(served(1000, 2000), 1);
+    assertEqual(served(4000, 2000), 0.5);
+  });
+hints:
+  - "Total capacity is capacityPerInstance times instances."
+  - "Check u >= 1 before dividing, otherwise you divide by zero or get a negative latency."

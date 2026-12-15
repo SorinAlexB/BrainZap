@@ -1,0 +1,53 @@
+# Self-check for chapter 15.3. `answer` is the 0-based index of the right choice.
+quiz:
+- q: How should progress on each milestone be proven?
+  choices:
+  - By an automated verification target that runs in CI
+  - By a screenshot
+  - By the tutor's opinion
+  - By line count
+  answer: 0
+  why: Scripts keep proving the milestone as the system changes.
+- q: What is the best order to start the assignment?
+  choices:
+  - Build all features, then deploy
+  - Deploy a minimal service early, then grow it in vertical slices
+  - Start with Kubernetes
+  - Start with billing
+  answer: 1
+  why: Early delivery surfaces pipeline and runtime problems while they are cheap.
+- q: How do you prove tenant isolation?
+  choices:
+  - Code review only
+  - Trusting the ORM
+  - A test showing tenant A cannot read tenant B at the API and database level
+  - Separate UI colours
+  answer: 2
+  why: Isolation is a security property that needs explicit tests.
+- q: Where should SSH private keys and secrets live?
+  choices:
+  - In the repository
+  - In a hosted web form
+  - In the README
+  - On your machine or in a secrets manager, never pasted into a hosted service
+  answer: 3
+  why: Keys and secrets must stay under your control.
+- q: Which data should the assignment use?
+  choices:
+  - A copy of a real customer database
+  - Real card numbers
+  - Synthetic data and provider test modes
+  - Production email lists
+  answer: 2
+  why: Test modes and synthetic data avoid legal and security risk.
+cards:
+- front: Vertical slice
+  back: A thin, deployable piece of functionality through every layer.
+- front: Verification target
+  back: A script (for example make verify-m2) that proves a milestone automatically.
+- front: Milestone 3 proof
+  back: A test showing tenants cannot see each other's data, at API and database level.
+- front: Milestone 9 proof
+  back: A timed restore drill and a production readiness review with no open high risks.
+- front: Assignment environment
+  back: Your own machine or a VM you control, with free and local tools.

@@ -42,9 +42,9 @@ export const CATALOGUE: Record<ComponentType, Spec> = {
 
 /** Which child takes a class, in order of preference. */
 const PREFER: Record<Cls, ComponentType[]> = {
-  read: ["cdn", "lb", "app", "cache", "db"],
-  write: ["cdn", "lb", "app", "queue", "worker", "db", "external"],
-  static: ["cdn", "lb", "storage", "app"],
+  read: ["lb", "app", "cache", "db", "cdn"],
+  write: ["lb", "app", "queue", "worker", "db", "external", "cdn"],
+  static: ["cdn", "storage", "lb", "app"],
 };
 // Data stores consume a class here; passthrough nodes (lb, cdn on a miss) always forward.
 const FORWARDS: Partial<Record<ComponentType, Cls[]>> = { client: CLASSES, lb: CLASSES, cdn: ["read", "write", "static"], cache: ["read"] };

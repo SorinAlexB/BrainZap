@@ -1,0 +1,53 @@
+# Self-check for chapter 0.3. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Three app servers with 500 req/s capacity each receive 1,200 req/s. What is their utilisation?
+  choices:
+  - 80 percent
+  - 40 percent
+  - 120 percent
+  - 24 percent
+  answer: 0
+  why: 1,200 / (3 x 500) = 0.8.
+- q: In the simulator, what happens to latency as utilisation rises from 50 to 90 percent?
+  choices:
+  - It stays the same
+  - It grows from 2x to 10x the base latency
+  - It halves
+  - It grows linearly by 40 percent
+  answer: 1
+  why: 'Latency is base / (1 - u): 1 / 0.5 = 2, 1 / 0.1 = 10.'
+- q: A design passes normal traffic and every event but costs twice the budget. How many stars does it get?
+  choices:
+  - Three
+  - One
+  - Two
+  - Zero
+  answer: 2
+  why: The budget star is lost; the other two are earned.
+- q: What is the best first step when a level fails?
+  choices:
+  - Open the reference solution
+  - Restart the browser
+  - Skip the level
+  - Read the failing check or debrief, then take one hint
+  answer: 3
+  why: The failure message usually names the problem; hints come gradually.
+- q: Why do time-based coding levels use clock.now()?
+  choices:
+  - It is faster than Date.now()
+  - Browsers forbid Date.now()
+  - Tests can move time forward instantly with clock.advance()
+  - It uses UTC
+  answer: 2
+  why: A controllable clock makes expiry and refill logic testable without waiting.
+cards:
+- front: Utilisation
+  back: Load divided by the capacity of the running instances.
+- front: Simulator latency formula
+  back: base latency / (1 - utilisation), with excess load dropped at 100 percent or more.
+- front: Three stars
+  back: Targets under normal traffic, survives every event, within budget.
+- front: Zone outage in the simulator
+  back: Instances are spread round-robin over the chosen zones; single-zone parts live in zone a.
+- front: Getting unstuck
+  back: Failure message, one hint at a time, the tutor, and only then the reference.

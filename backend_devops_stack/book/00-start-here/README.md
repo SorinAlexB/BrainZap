@@ -16,6 +16,6 @@ Roadmaps this part serves: all four.
 | --- | --- | --- | --- |
 | 0.1 | [How to use this cookbook](01-how-to-use-this-cookbook/README.md) | Core | ~15 min |
 | 0.2 | [What production-ready means](02-what-production-ready-means/README.md) | Core | ~15 min |
-| 0.3 | [The game and the coding levels](03-the-game-and-coding-levels/README.md) | Core | ~15 min |
+| 0.3 | [The game and the coding levels](03-the-game-and-coding-levels/README.md) | Core | ~10 min |
 
 Every chapter in this part is on the fast track.

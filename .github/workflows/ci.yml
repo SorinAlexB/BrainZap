@@ -73,6 +73,8 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      - name: Every level's reference passes and its starter does not
+        run: npm run check-levels
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"

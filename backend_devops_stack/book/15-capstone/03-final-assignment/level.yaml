@@ -1,0 +1,43 @@
+kind: system
+title: "The orders SaaS at scale"
+brief: |
+  The orders SaaS from the final assignment has grown: **4,000 requests per second** at peak,
+  a mix of page reads, order writes and static assets. Every order sends an email and calls the
+  payment provider, which accepts at most **600 requests per second** and sometimes slows down.
+
+  Keep **p99 under 300 ms** and **99.9%** availability through a launch spike, a zone outage, a cache
+  flush and a slow payment provider, for under **$5,000 a month**.
+traffic: { rps: 4000, read: 70, write: 8, static: 22 }
+targets: { p99_ms: 300, availability: 0.999, budget_usd_month: 5000 }
+events:
+  - { type: spike, factor: 1.5, label: "Launch spike x1.5" }
+  - { type: zone_outage, zone: b }
+  - { type: cache_flush }
+  - { type: slow_dependency, node: payments, factor: 4, label: "Payment provider 4x slower" }
+palette: [cdn, lb, app, cache, db, queue, worker, storage]
+starter:
+  nodes:
+    - { id: users, type: client }
+    - { id: lb, type: lb, instances: 1, zones: 1 }
+    - { id: app, type: app, instances: 4, zones: 1 }
+    - { id: db, type: db }
+    - { id: payments, type: external, capacity: 600, latency_ms: 120 }
+  edges: [[users, lb], [lb, app], [app, db], [app, payments]]
+solution:
+  nodes:
+    - { id: users, type: client }
+    - { id: cdn, type: cdn, hit_rate: 0.95 }
+    - { id: storage, type: storage }
+    - { id: lb, type: lb, instances: 2, zones: 2 }
+    - { id: app, type: app, size: medium, instances: 12, zones: 3 }
+    - { id: cache, type: cache, instances: 2, zones: 2, hit_rate: 0.85 }
+    - { id: db, type: db, replicas: 1, multi_zone: true }
+    - { id: queue, type: queue }
+    - { id: workers, type: worker, size: medium, instances: 3, zones: 3 }
+    - { id: payments, type: external, capacity: 600, latency_ms: 120 }
+  edges: [[users, cdn], [cdn, storage], [users, lb], [lb, app], [app, cache], [cache, db], [app, queue], [queue, workers], [workers, payments]]
+hints:
+  - "Static assets do not need app servers: a CDN in front of object storage serves them cheaply."
+  - "Writes that call the payment provider should not wait for it: put them on a queue and let workers call it."
+  - "Workers must keep up with the write rate during the spike; check their capacity against writes x 1.5."
+  - "Spread app servers, caches and workers over zones, and make the database multi-zone."
