@@ -14,9 +14,21 @@ Backend bugs that reach production are rarely in pure functions. They hide in SQ
 
 ```mermaid
 flowchart TB
-  E2E["End-to-end: few, slow, whole system"] --- INT["Integration: real DB, queue, HTTP; many"]
-  INT --- UNIT["Unit: pure logic; many, fast"]
+  E2E["End-to-end: a handful of critical journeys<br/>slow, whole system"]:::client
+  INT["Integration: real DB, queue, HTTP<br/>the bulk of backend tests"]:::service
+  UNIT["Unit: pure rules such as pricing, state machines<br/>many, milliseconds each"]:::service
+  CT["Contract tests at service boundaries"]:::infra
+  E2E -->|"each journey relies on"| INT
+  INT -->|"builds on"| UNIT
+  INT -->|"checked against consumers by"| CT
+  E2E -.->|"too many: slow, flaky CI"| Risk[Ignored red builds]:::risk
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
 ```
+
+*For a typical backend, integration tests against real dependencies give the most confidence per test; unit tests guard pure rules and only a few journeys run end to end.*
 
 The classic test pyramid says many unit tests, fewer integration tests, very few end-to-end tests. For typical backends, where most logic is "validate, read, write, call", integration tests that exercise a real database give the best value per test. Keep pure business rules (pricing, state machines) under unit tests, keep end-to-end tests for a handful of critical user journeys.
 
@@ -33,10 +45,10 @@ When service A calls service B, a change in B can break A even though both test 
 ### What to test that is easy to forget
 
 - **Migrations**: run every migration against a copy of a realistic schema in CI; test rollback steps if you have them.
-- **Concurrency**: two requests at once against the lost-update paths (chapter 4.2) and idempotency keys (chapter 3.2).
+- **Concurrency**: two requests at once against the lost-update paths (chapter 4.6) and idempotency keys (chapter 3.2).
 - **Failure paths**: timeouts and 5xx from dependencies, a full queue, a duplicate message.
 - **Configuration**: the service starts with production-like config (missing variables fail fast).
-- **Authorisation**: user A cannot read user B's data. Write these tests explicitly (chapter 6.1).
+- **Authorisation**: user A cannot read user B's data. Write these tests explicitly (chapter 6.2).
 
 ### Flaky tests
 

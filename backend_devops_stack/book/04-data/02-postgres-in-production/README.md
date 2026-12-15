@@ -61,11 +61,16 @@ Application instances running old and new code coexist during a deploy, so every
 
 ```mermaid
 flowchart LR
-  A[Expand: add new column, nullable] --> B[Deploy code that writes both]
-  B --> C[Backfill old rows in batches]
-  C --> D[Deploy code that reads new column]
-  D --> E[Contract: stop writing old, drop it later]
+  A["Expand: add new column,<br/>nullable, no lock-heavy default"]:::data -->|"deploy 1"| B[Code writes both columns]:::service
+  B -->|"background job"| C[Backfill old rows in small batches]:::service
+  C -->|"deploy 2"| D[Code reads the new column]:::service
+  D -->|"later release"| E["Contract: stop writing old,<br/>then drop it"]:::data
+  B -.->|"rollback safe: old code still works"| A
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
 ```
+
+*Expand and contract splits one risky schema change into steps that are each backward compatible, so any deploy can be rolled back.*
 
 Dangerous operations on large tables: adding a column with a volatile default or a `NOT NULL` without default (older versions), changing a column type, creating an index without `CONCURRENTLY`, adding a foreign key or check constraint without `NOT VALID` then `VALIDATE`. Set a `lock_timeout` on migrations so they fail fast instead of queueing behind a long query and blocking all traffic.
 

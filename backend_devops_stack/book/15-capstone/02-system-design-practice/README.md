@@ -56,6 +56,21 @@ State choices as "X because Y, at the cost of Z": "eventual consistency for the 
 
 ### Practise
 
+```mermaid
+flowchart LR
+  P[Pick a classic problem]:::note -->|"45 minutes, out loud"| M["Apply the six steps<br/>from 8.1"]:::service
+  M -->|"write it up"| D[One-page design]:::data
+  D -->|"compare"| Ref[Published solution or a peer review]:::service
+  Ref -->|"gaps: failures, operations,<br/>numbers"| L[Notes on what you missed]:::risk
+  L -->|"next problem"| P
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*Practice works as a loop: timed design, comparison with a good solution, and a written list of what you missed.*
+
 Work through classic problems with the method, out loud and timed (45 minutes): URL shortener, rate limiter, news feed, chat system, notification service, file storage, web crawler, payment system, ride matching. Then compare with published solutions and note what you missed, especially failure handling and operations.
 
 ## Production checklist

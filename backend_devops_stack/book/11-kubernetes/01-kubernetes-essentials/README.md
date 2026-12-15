@@ -16,11 +16,19 @@ You declare the desired state in YAML objects and send them to the API server. *
 
 ```mermaid
 flowchart LR
-  U[kubectl apply] --> API[API server] --> E[(etcd)]
-  API --> SCH[Scheduler: picks a node]
-  API --> CM[Controllers: reconcile]
-  API --> K[kubelet on each node: runs containers]
+  U[kubectl apply or GitOps]:::client -->|"desired state"| API[API server]:::infra
+  API -->|"stores"| E[(etcd)]:::data
+  API -->|"unscheduled pods"| SCH[Scheduler: picks a node]:::infra
+  API -->|"watch and reconcile"| CM[Controllers]:::infra
+  API -->|"pods for this node"| K[kubelet on each node]:::service
+  K -->|"starts containers, reports status"| API
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
 ```
+
+*Everything goes through the API server: you declare desired state, controllers and the scheduler act on it, and kubelets make it real on the nodes.*
 
 The control plane (API server, etcd, scheduler, controllers) is run for you by managed offerings (EKS, GKE, AKS).
 

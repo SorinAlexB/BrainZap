@@ -18,7 +18,7 @@ Roadmaps this part serves: DevOps, DevSecOps, Backend.
 | --- | --- | --- | --- |
 | 9.1 | [Containers and Docker](01-containers-and-docker/README.md) | Core | ~15 min |
 | 9.2 | [Docker Compose and local environments](02-docker-compose-and-local-environments/README.md) | Core | ~15 min |
-| 9.3 | [Continuous integration with GitHub Actions and GitLab CI](03-continuous-integration-with-github-actions/README.md) | Core | ~15 min |
+| 9.3 | [Continuous integration with GitHub Actions and GitLab CI](03-continuous-integration-with-github-actions/README.md) | Core | ~20 min |
 | 9.4 | [Jenkins pipelines](04-jenkins-pipelines/README.md) | Core | ~20 min |
 | 9.5 | [Continuous delivery and deployment strategies](05-continuous-delivery-and-deployment-strategies/README.md) | Core | ~20 min |
 | 9.6 | [Pipeline security and hardening](06-pipeline-security/README.md) | Core | ~20 min |

@@ -35,6 +35,25 @@
 
 ### Finding the bottleneck
 
+```mermaid
+flowchart TD
+  Slow[Slow or failing under load]:::risk --> USE{"Any resource saturated?<br/>CPU, memory, pools, locks, I/O"}
+  USE -->|"yes"| Fix1[Raise the limit or reduce use of it]:::service
+  USE -->|"no"| TR{"Traces: which span<br/>dominates slow requests?"}
+  TR -->|"database span"| DB["EXPLAIN: indexes,<br/>N+1, locks"]:::data
+  TR -->|"downstream call"| DS["Timeouts, caching,<br/>async, parallel calls"]:::service
+  TR -->|"own code"| PR["Profile: flame graph,<br/>allocations, GC"]:::service
+  Fix1 -->|"measure again"| Slow
+  DB -->|"measure again"| Slow
+  DS -->|"measure again"| Slow
+  PR -->|"measure again"| Slow
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*Check saturation first, then let traces point at the slow span, fix the biggest contributor and measure again.*
+
 1. Look at **saturation** first (USE): which resource is at its limit? CPU, memory, disk I/O, network, connection pool, thread pool, database locks, a downstream rate limit.
 2. Use **traces** to find which span dominates slow requests.
 3. **Profile** the hot service: CPU profiles and flame graphs show where time goes; allocation profiles show memory churn. Continuous profiling in production (Pyroscope, Parca, or vendor tools) makes this always available.

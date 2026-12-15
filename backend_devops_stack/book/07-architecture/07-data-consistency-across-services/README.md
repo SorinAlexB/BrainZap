@@ -29,7 +29,7 @@ sequenceDiagram
   participant DB as Orders DB
   participant R as Outbox relay
   participant B as Broker
-  S->>DB: BEGIN; insert order; insert outbox row; COMMIT
+  S->>DB: BEGIN, insert order, insert outbox row, COMMIT
   R->>DB: read unsent outbox rows (in order)
   R->>B: publish
   R->>DB: mark sent

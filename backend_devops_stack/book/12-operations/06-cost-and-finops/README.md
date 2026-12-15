@@ -36,6 +36,18 @@ In the cloud, every engineer can spend money with a line of configuration: a for
 
 ### FinOps as a practice
 
+```mermaid
+flowchart LR
+  I["Inform<br/>tags, allocation,<br/>dashboards per team"]:::service -->|"visible and owned costs"| O["Optimise<br/>rightsizing, commitments,<br/>remove waste"]:::service
+  O -->|"savings and targets"| Op["Operate<br/>budgets, alerts,<br/>unit cost per customer"]:::service
+  Op -->|"new usage and anomalies"| I
+  Op -.->|"anomaly alert"| Inv[Investigate spike within a day]:::risk
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*FinOps is a loop: make spend visible and owned, optimise it, then run it with budgets and unit costs that feed the next round.*
+
 The FinOps Foundation describes an iterative cycle of **inform** (visibility and allocation), **optimise** (rates and usage) and **operate** (continuous governance). The key cultural point: engineers own the cost of what they build, with data in front of them, rather than a finance team chasing them once a quarter.
 
 ### Cost is a design input

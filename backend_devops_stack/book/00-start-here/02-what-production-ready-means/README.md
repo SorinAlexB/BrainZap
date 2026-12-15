@@ -16,15 +16,15 @@ Every later chapter fills in one row of this table.
 
 | Dimension | Question a reviewer asks | Where in the book |
 | --- | --- | --- |
-| Correctness | Does it do the right thing, including on retries and partial failures? | 3.2, 2.7, 8.7 |
-| Reliability | What happens when a dependency is slow or down? | 8.6, 13.2 |
-| Scalability | What breaks first when load doubles, and how do we add capacity? | 3.4, 9.2, 13.4 |
-| Security | Who can call it, what can they do, where are the secrets? | Part 7 |
-| Observability | Can we tell what it is doing and why a request failed? | 13.1 |
-| Deployability | Can we ship a change in minutes and undo it in seconds? | Part 11 |
-| Operability | Is there an owner, a runbook, an on-call rotation and alerts? | 13.2, 13.3 |
-| Durability | If we lose a disk, a region or an operator's command, do we lose data? | 13.5 |
-| Cost | Do we know what it costs and who pays? | 13.6 |
+| Correctness | Does it do the right thing, including on retries and partial failures? | 3.2, 2.5, 4.6, 7.7 |
+| Reliability | What happens when a dependency is slow or down? | 7.8, 12.2 |
+| Scalability | What breaks first when load doubles, and how do we add capacity? | 3.4, 8.2, 12.4 |
+| Security | Who can call it, what can they do, where are the secrets? | Part 6 |
+| Observability | Can we tell what it is doing and why a request failed? | 12.1 |
+| Deployability | Can we ship a change in minutes and undo it in seconds? | Part 9 |
+| Operability | Is there an owner, a runbook, an on-call rotation and alerts? | 12.2, 12.3 |
+| Durability | If we lose a disk, a region or an operator's command, do we lose data? | 12.5 |
+| Cost | Do we know what it costs and who pays? | 12.6 |
 
 ### Availability, in numbers
 
@@ -52,6 +52,23 @@ The mean hides what users feel. Report percentiles: p50 (median), p95, p99. If p
 Chapter 12.2 turns these into alerts.
 
 ### Change is the main risk
+
+```mermaid
+flowchart LR
+  C[Code or config change]:::client -->|"small PR"| R[Review and CI checks]:::service
+  R -->|"one artifact"| CN[Canary: small share of traffic]:::service
+  CN -->|"metrics healthy"| ALL[Full rollout]:::service
+  CN -->|"errors or latency up"| RB[Automatic rollback in seconds]:::risk
+  ALL -->|"problem found later"| FF[Feature flag off or roll back]:::risk
+  RB -->|"blast radius: a few users"| PM[Learn: postmortem]:::note
+  FF -->|"blast radius: limited"| PM
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*Production readiness is mostly about making each change small, observed and reversible, so a bad one reaches few users for a short time.*
 
 Most outages are triggered by a change: a deploy, a configuration edit, a migration, a certificate expiring, a dependency upgrade. Production readiness is largely about making change safe: small changes, automated tests, gradual rollout, fast rollback, and the ability to see the effect.
 

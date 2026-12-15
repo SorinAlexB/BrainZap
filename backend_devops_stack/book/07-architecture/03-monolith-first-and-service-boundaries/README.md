@@ -59,11 +59,19 @@ Do not rewrite. Put a routing layer (proxy or gateway) in front of the monolith,
 
 ```mermaid
 flowchart LR
-  C[Clients] --> P[Routing layer]
-  P -->|/orders/*| N[New orders service]
-  P -->|everything else| M[Monolith]
-  N -. events .-> M
+  C[Clients]:::client -->|"all traffic"| P[Routing layer or gateway]:::infra
+  P -->|"/orders/*"| N[New orders service]:::service
+  P -->|"everything else"| M[Monolith]:::service
+  N -.->|"OrderPlaced events"| M
+  N -->|"own data"| ND[(Orders DB)]:::data
+  M -->|"shrinking"| MD[(Monolith DB)]:::data
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
 ```
+
+*The strangler fig pattern moves one capability at a time behind a routing layer, so the monolith shrinks without a big-bang rewrite.*
 
 ## Production checklist
 

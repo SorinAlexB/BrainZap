@@ -12,6 +12,23 @@ Almost every backend runs on Linux, in a VM or a container. When something goes 
 
 ### Processes and signals
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant O as Orchestrator (systemd, Docker, Kubernetes)
+  participant P as Service process
+  participant LB as Load balancer
+  O->>P: SIGTERM
+  P->>LB: Fail readiness, stop accepting new work
+  P->>P: Finish in-flight requests and jobs
+  P->>P: Close connections, flush logs
+  P-->>O: Exit 0 before the grace period ends
+  Note over O,P: If still running when the grace period ends, SIGKILL: in-flight work is lost
+
+```
+
+*A good service treats SIGTERM as "drain and leave"; SIGKILL only arrives if it takes longer than the grace period.*
+
 A process has a PID, a parent, an owner, environment variables, open file descriptors, and limits. You talk to it with signals:
 
 | Signal | Default meaning | What a good service does |

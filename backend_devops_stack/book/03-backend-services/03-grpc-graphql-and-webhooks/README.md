@@ -60,6 +60,30 @@ The server publishes a typed schema; clients send queries naming exactly the fie
 
 ### Webhooks
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant App as Your service
+  participant Q as Delivery queue
+  participant W as Webhook worker
+  participant C as Customer endpoint
+  App->>Q: Enqueue event (id, type, payload) after commit
+  Q->>W: Deliver job
+  W->>W: Sign body + timestamp with HMAC secret
+  W->>C: POST with signature header, 10 s timeout
+  alt 2xx
+    C-->>W: 200 OK
+    W->>Q: Ack, record success in delivery log
+  else timeout or 5xx
+    C-->>W: 503
+    W->>Q: Retry later with exponential backoff
+  end
+  Note over W,C: Block private and metadata IPs (SSRF), and receivers dedupe on event id
+
+```
+
+*Webhooks leave through a queue, are signed, retried with backoff and logged, so customers can verify, deduplicate and replay them.*
+
 You POST an event to a URL the customer registered. Make delivery reliable and safe:
 
 - **Sign every request**: an HMAC of the body (and a timestamp) with a per-customer secret, in a header. Receivers verify it and reject old timestamps to stop replays.

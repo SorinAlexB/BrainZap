@@ -12,6 +12,25 @@
 
 ### The families
 
+```mermaid
+flowchart TD
+  S[New data to store]:::note --> Q1{"Business records with<br/>invariants and ad-hoc queries?"}
+  Q1 -->|"yes"| PG[(Relational: PostgreSQL)]:::data
+  Q1 -->|"no"| Q2{"Files or blobs?"}
+  Q2 -->|"yes"| OBJ[(Object storage)]:::data
+  Q2 -->|"no"| Q3{"Only lookups by key,<br/>huge scale or TTL?"}
+  Q3 -->|"yes"| KV[(Key-value: Redis, DynamoDB)]:::data
+  Q3 -->|"no"| Q4{"Full-text search<br/>or relevance?"}
+  Q4 -->|"yes"| SR[(Search index fed from<br/>the source of truth)]:::data
+  Q4 -->|"no"| Q5{"Extreme write rate,<br/>time series, multi-region writes?"}
+  Q5 -->|"yes"| WC[(Wide-column or time series)]:::data
+  Q5 -->|"no"| PG
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*Start from the access patterns; most paths end at a relational database, with specialised stores added for the access patterns it serves badly.*
+
 | Family | Examples | Model | Great for | Weak at |
 | --- | --- | --- | --- | --- |
 | Relational | PostgreSQL, MySQL | Tables, SQL, joins, transactions | Most business data; ad-hoc queries; invariants | Horizontal write scaling (needs sharding or a distributed SQL database) |

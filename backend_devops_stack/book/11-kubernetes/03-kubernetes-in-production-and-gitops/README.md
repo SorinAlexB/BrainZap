@@ -23,11 +23,18 @@ The OpenGitOps principles: the desired state is **declarative**, **versioned and
 
 ```mermaid
 flowchart LR
-  CI[CI builds image, updates manifest digest] --> G[(Git: environment repo)]
-  G --> A[Argo CD / Flux in cluster]
-  A -->|apply and reconcile| K[Cluster]
-  K -->|status, drift| A
+  CI[CI builds image]:::service -->|"commit: new image digest"| G[(Git: environment repo)]:::data
+  A[Argo CD or Flux in cluster]:::infra -->|"pulls desired state"| G
+  A -->|"apply and reconcile"| K[Cluster]:::infra
+  K -->|"status, drift"| A
+  Dev[Manual kubectl edit]:::risk -.->|"drift detected and reverted"| K
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
 ```
+
+*In GitOps the cluster pulls its desired state from Git, so every change is a reviewed commit and CI never needs credentials to the cluster.*
 
 Benefits: every change is a reviewed commit; rollback is `git revert`; drift (someone's manual `kubectl edit`) is detected and reverted; the cluster needs no inbound CI credentials. Argo CD (with a UI) and Flux are the two CNCF-graduated tools.
 

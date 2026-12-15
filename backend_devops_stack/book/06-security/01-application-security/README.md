@@ -18,7 +18,7 @@ Published in November 2025. Categories, with what they look like in a backend:
 | --- | --- | --- | --- |
 | A01 | Broken Access Control (now includes SSRF) | `GET /orders/124` returns another user's order; a URL fetcher reaches internal services | Deny by default, object-level checks, egress allow-lists |
 | A02 | Security Misconfiguration | Default credentials, debug mode on, open storage bucket, verbose errors | Hardened, reviewed, automated configuration |
-| A03 | Software Supply Chain Failures | A compromised or vulnerable dependency or build step | Pinned, scanned, signed dependencies and builds (chapter 6.5) |
+| A03 | Software Supply Chain Failures | A compromised or vulnerable dependency or build step | Pinned, scanned, signed dependencies and builds (chapter 6.7) |
 | A04 | Cryptographic Failures | Plain HTTP, weak hashing, secrets in plain text | TLS everywhere, vetted libraries, managed keys |
 | A05 | Injection | SQL built by string concatenation; shell commands from user input | Parameterised queries, no shell, output encoding |
 | A06 | Insecure Design | No rate limit on password reset; business logic abuse | Threat modelling, abuse cases in design |
@@ -41,6 +41,22 @@ cur.execute("SELECT * FROM orders WHERE customer_email = %s", (email,))
 ORMs parameterise for you, until someone uses a raw query or builds an `ORDER BY` from user input; allow-list identifiers such as sort columns. The same rule applies to shell commands (pass argument arrays, no shell), LDAP, XPath, and template engines.
 
 ### Validate input, encode output
+
+```mermaid
+flowchart LR
+  U[Untrusted input:<br/>body, query, headers, files]:::client -->|"parse and validate:<br/>type, length, allow-list"| V[Validated domain values]:::service
+  V -->|"parameterised query"| DB[(Database)]:::data
+  V -->|"argument array, no shell"| OS[OS command]:::infra
+  V -->|"context-aware encoding"| HTML[HTML, JS, URL output]:::client
+  U -.->|"string concatenation"| Inj["Injection: SQL, command, XSS"]:::risk
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*Validate at the boundary into typed values, then keep data and code apart at every sink: parameters for SQL, argument arrays for commands, encoding for HTML.*
 
 Validate at the boundary against a schema: types, lengths, ranges, formats, allowed values. Reject rather than "clean". Encode output for its context (HTML, JSON, SQL, shell); in APIs, always return `Content-Type: application/json` so browsers do not interpret responses as HTML. Limit request body sizes.
 

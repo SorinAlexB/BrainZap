@@ -26,15 +26,21 @@ OpenTelemetry (OTel) is the vendor-neutral standard for generating and exporting
 
 ```mermaid
 flowchart LR
-  S1[orders + OTel SDK] -->|OTLP| C[OTel Collector]
-  S2[payments + OTel SDK] -->|OTLP| C
-  C --> M[(Metrics store, e.g. Prometheus)]
-  C --> T[(Trace store, e.g. Tempo or Jaeger)]
-  C --> L[(Log store, e.g. Loki)]
-  M --> G[Dashboards and alerts]
-  T --> G
-  L --> G
+  S1[orders + OTel SDK]:::service -->|"OTLP"| C[OTel Collector]:::infra
+  S2[payments + OTel SDK]:::service -->|"OTLP"| C
+  C -->|"metrics"| M[(Metrics store, e.g. Prometheus)]:::data
+  C -->|"spans"| T[(Trace store, e.g. Tempo or Jaeger)]:::data
+  C -->|"logs"| L[(Log store, e.g. Loki)]:::data
+  M -->|"queries"| G[Dashboards and alerts]:::note
+  T -->|"trace links"| G
+  L -->|"log search"| G
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
 ```
+
+*Services emit all three signals with one SDK to a collector, which routes them to stores; the vendor-neutral pipe lets you change back ends without touching code.*
 
 ### What to measure: three methods
 

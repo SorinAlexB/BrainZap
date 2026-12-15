@@ -22,6 +22,24 @@ Have clear criteria for declaring an incident (an SLO fast-burn page, a customer
 
 ### Roles (incident command)
 
+```mermaid
+flowchart TB
+  Alert[Alert or customer report]:::client -->|"declare, set severity"| IC["Incident commander<br/>coordinates, decides, delegates"]:::service
+  IC -->|"assigns"| OPS["Operations leads<br/>investigate, mitigate,<br/>announce each change"]:::service
+  IC -->|"assigns"| COMMS["Communications lead<br/>status page, stakeholders,<br/>fixed cadence"]:::infra
+  IC -->|"assigns"| SCR["Scribe<br/>timeline of observations,<br/>decisions, actions"]:::note
+  OPS -->|"findings"| IC
+  IC -->|"resolved"| PM["Blameless postmortem<br/>with owned action items"]:::data
+  SCR -->|"timeline"| PM
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*Separating command, hands-on work, communication and record keeping keeps a stressful incident coordinated and leaves a timeline for the postmortem.*
+
 Adapted from the Incident Command System used by emergency services:
 
 - **Incident commander (IC)**: coordinates, decides, delegates; does not debug. Keeps a clear picture of who is doing what.

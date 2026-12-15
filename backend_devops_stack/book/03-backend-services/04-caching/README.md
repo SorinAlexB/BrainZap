@@ -14,12 +14,19 @@ A cache can cut database load by 90% and latency by an order of magnitude. It al
 
 ```mermaid
 flowchart LR
-  U[Browser cache] --> CDN[CDN / edge cache]
-  CDN --> LB[Reverse proxy cache]
-  LB --> APP[In-process cache]
-  APP --> R[Shared cache, e.g. Redis]
-  R --> DB[(Database + its buffer cache)]
+  U[Browser cache]:::client -->|"miss: request"| CDN[CDN or edge cache]:::infra
+  CDN -->|"miss"| LB[Reverse proxy cache]:::infra
+  LB -->|"miss"| APP[In-process cache]:::service
+  APP -->|"miss"| R[(Shared cache, e.g. Redis)]:::data
+  R -->|"miss: query"| DB[(Database and its buffer cache)]:::data
+  DB -.->|"write: invalidate or let TTL expire"| R
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
 ```
+
+*Each layer closer to the user saves more work but is harder to invalidate; public, rarely changing data belongs at the edge, per-user data in the application tier.*
 
 The closer to the user, the bigger the saving and the harder the invalidation. Static assets and public, rarely changing responses belong at the browser and CDN (chapter 1.3). Per-user or fast-changing data belongs in the application tier.
 

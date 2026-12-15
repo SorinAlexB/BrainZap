@@ -36,6 +36,24 @@ Give every message a unique ID. The consumer records processed IDs in the same d
 
 ### Retries, backoff and dead letters
 
+```mermaid
+flowchart LR
+  P[Producer]:::service -->|"publish job"| Q[[Main queue]]:::infra
+  Q -->|"deliver"| C[Consumer]:::service
+  C -->|"success: ack"| Done[Done]:::note
+  C -->|"transient failure"| RT["Retry after backoff<br/>1s, 2s, 4s... plus jitter"]:::service
+  RT -->|"attempt < N"| Q
+  C -->|"attempt = N or permanent error"| DLQ[[Dead-letter queue]]:::risk
+  DLQ -->|"alert"| H[Human inspects, fixes, replays]:::note
+  H -->|"replay"| Q
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*Transient failures are retried with growing delays; messages that keep failing move aside to a dead-letter queue instead of blocking the consumer.*
+
 Transient failures (timeouts, 503s) deserve retries with exponential backoff and jitter. Permanent failures (bad data) do not: a message that fails every time is a **poison message** and blocks or burns the consumer. After N attempts, move it to a **dead-letter queue** (DLQ), alert, and give humans a way to inspect and replay.
 
 ### Ordering

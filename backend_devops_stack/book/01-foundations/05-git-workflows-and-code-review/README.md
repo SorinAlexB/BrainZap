@@ -12,6 +12,23 @@ Long-lived feature branches cause painful merges, hide integration problems unti
 
 ### Branching models
 
+```mermaid
+flowchart LR
+  B["Short-lived branch<br/>(hours to 2 days)"]:::client -->|"pull request"| CI[CI: lint, tests, scans]:::service
+  CI -->|"green"| RV[Review by a code owner]:::service
+  RV -->|"squash merge"| M[(main: always releasable)]:::data
+  M -->|"every merge"| D[Deploy pipeline]:::infra
+  D -->|"unfinished work hidden"| FF[Feature flag off in production]:::note
+  CI -.->|"red: fix before merge"| B
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*Trunk-based development keeps branches short and main always deployable; unfinished features ship dark behind flags.*
+
 | Model | How | Fits |
 | --- | --- | --- |
 | Trunk-based development | Short-lived branches (hours to a day or two) merged to `main`; `main` always releasable; unfinished work hidden behind feature flags | Services deployed continuously; most teams |

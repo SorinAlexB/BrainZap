@@ -26,6 +26,23 @@ Configuration management tools (Ansible, Chef, Puppet) configure the inside of m
 
 ### The core workflow
 
+```mermaid
+flowchart LR
+  Dev[Engineer edits .tf files]:::client -->|"pull request"| CI["CI: fmt, validate,<br/>scan, plan"]:::service
+  CI -->|"plan posted as PR comment"| RV{"Reviewer reads plan:<br/>any destroy or replace?"}:::service
+  RV -->|"approved, merged"| AP["CI applies the saved plan<br/>with an OIDC role"]:::infra
+  AP -->|"API calls"| Cloud[(Cloud resources)]:::data
+  AP <-->|"lock, read, write"| ST[("Remote state<br/>encrypted, versioned")]:::data
+  RV -.->|"unexpected replace of a database"| Stop[Stop and fix the code]:::risk
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*Every change goes through a reviewed plan, and only CI applies the exact plan that was reviewed, with the state locked while it runs.*
+
 ```bash
 tofu init      # download providers, configure the state backend
 tofu plan      # show what would change: create, update in place, destroy, replace

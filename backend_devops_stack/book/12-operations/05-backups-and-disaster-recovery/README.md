@@ -40,6 +40,19 @@ Set them per system with the business; they drive everything else, including cos
 
 ### Disaster recovery strategies
 
+```mermaid
+flowchart LR
+  BR["Backup and restore<br/>RTO hours, lowest cost"]:::data -->|"more spend, faster recovery"| PL["Pilot light<br/>data replicated, core idle"]:::data
+  PL -->|"more spend"| WS["Warm standby<br/>small working copy"]:::infra
+  WS -->|"more spend"| AA["Active-active<br/>full capacity in each region"]:::infra
+  AA -.->|"new problem:<br/>cross-region data consistency"| Risk[Conflict handling]:::risk
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*Each step to the right buys a shorter RTO and RPO with more running infrastructure and, at the end, harder data consistency.*
+
 | Strategy | How | RTO | RPO | Cost |
 | --- | --- | --- | --- | --- |
 | Backup and restore | Restore data and rebuild infrastructure from code in another region | Hours to a day | Minutes to hours (backup and log shipping interval) | Lowest |

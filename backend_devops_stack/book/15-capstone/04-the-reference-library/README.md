@@ -65,6 +65,22 @@ This book is a fast track; depth comes from a small number of excellent sources.
 
 ### Judging a new resource
 
+```mermaid
+flowchart TD
+  R[New book, course or article]:::note --> A{"Author built or ran<br/>such systems?"}
+  A -->|"no"| Skip[Skim or skip]:::risk
+  A -->|"yes"| D{"Current for the tool<br/>and version you use?"}
+  D -->|"no"| Prim[Look for a primary source:<br/>spec, paper, official docs]:::service
+  D -->|"yes"| T{"Covers trade-offs and<br/>failure modes, agrees with docs?"}
+  T -->|"no"| Prim
+  T -->|"yes"| Inv[Invest the hours]:::service
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*A minute of checking author, date and depth saves hours on resources that are outdated or only show the happy path.*
+
 Before investing hours, check: Is the author someone who built or ran such systems? Is it current for fast-moving tools (check the date and version)? Does it explain trade-offs and failure modes, or only the happy path? Does it agree with the official documentation? Is there a free primary source (spec, paper, docs) that covers the same ground better?
 
 ## Production checklist

@@ -48,16 +48,20 @@ A service mesh puts a proxy next to every service instance (a sidecar, usually E
 
 ```mermaid
 flowchart LR
-  subgraph Pod A
-    A[orders] --- PA[proxy]
+  subgraph PodA["Pod A"]
+    A[orders]:::service -->|"plain HTTP on localhost"| PA[proxy]:::infra
   end
-  subgraph Pod B
-    B[payments] --- PB[proxy]
+  subgraph PodB["Pod B"]
+    PB[proxy]:::infra -->|"plain HTTP on localhost"| B[payments]:::service
   end
-  PA -- mTLS --> PB
-  CP[Control plane] -. config, certs .-> PA
-  CP -. config, certs .-> PB
+  PA -->|"mTLS, retries, metrics"| PB
+  CP[Control plane]:::infra -.->|"config and certificates"| PA
+  CP -.->|"config and certificates"| PB
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
 ```
+
+*Each workload talks to a local proxy; the proxies encrypt, retry and measure traffic between them, configured by the control plane.*
 
 Costs: extra latency per hop (usually around a millisecond or less), memory and CPU for proxies, operational complexity, and another critical system to upgrade. Common choices: Istio, Linkerd, Cilium service mesh.
 

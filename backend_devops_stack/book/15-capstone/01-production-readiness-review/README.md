@@ -12,6 +12,23 @@ Each chapter gave you a checklist. Real services are judged on all of them at on
 
 ### How to run one
 
+```mermaid
+flowchart LR
+  S["Scope: one service<br/>and its dependencies"]:::note -->|"collect diagrams, SLOs,<br/>dashboards, runbooks"| W[Walk the checklist with the team]:::service
+  W -->|"yes, partial, no<br/>+ evidence links"| SC[Score gaps: likelihood x impact]:::service
+  SC -->|"high"| B[Launch blockers]:::risk
+  SC -->|"medium"| N[Near-term items with owners]:::data
+  SC -->|"low, accepted"| A[Accepted risks with review date]:::note
+  B -->|"fixed"| L[Launch or continue]:::service
+  L -->|"yearly or after big changes"| S
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*A readiness review turns the checklist into evidence and a ranked plan, then repeats as the service changes.*
+
 1. **Scope**: one service and its direct dependencies. Collect its architecture diagram, SLOs, dashboards, runbooks and pipeline.
 2. **Walk the checklist below** with the owning team. For each item record: yes, partial or no, plus evidence (a link to the dashboard, the alert rule, the last restore test).
 3. **Score each gap** by likelihood and impact. A missing restore test on the orders database is high impact; a missing label on a dev bucket is low.

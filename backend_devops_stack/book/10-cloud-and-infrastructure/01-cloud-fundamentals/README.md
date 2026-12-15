@@ -24,11 +24,21 @@ A **VPC** (virtual private cloud; a "VNet" in Azure) is your private network. Sp
 
 ```mermaid
 flowchart TB
-  I[Internet] --> LB[Load balancer, public subnets]
-  LB --> APP[App instances, private subnets]
-  APP --> DB[(Database, private subnets)]
-  APP --> NAT[NAT gateway] --> I
+  I[Internet]:::client -->|"HTTPS 443 only"| LB[Load balancer, public subnets]:::infra
+  subgraph VPC["VPC across 2 to 3 availability zones"]
+    LB -->|"app port, security group allows LB only"| APP[App instances, private subnets]:::service
+    APP -->|"5432, security group allows app only"| DB[(Database, private subnets)]:::data
+    APP -->|"outbound only"| NAT[NAT gateway, public subnet]:::infra
+  end
+  NAT -->|"package updates, APIs"| I
+  I -.->|"no route in"| DB
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
 ```
+
+*Only the load balancer and NAT gateway sit in public subnets; application and database live in private subnets that the internet cannot reach directly.*
 
 - **Public subnets** hold only what must be reachable from the internet: load balancers, NAT gateways.
 - **Private subnets** hold applications and databases; they reach the internet outbound through NAT (or not at all), and cloud services through private endpoints.

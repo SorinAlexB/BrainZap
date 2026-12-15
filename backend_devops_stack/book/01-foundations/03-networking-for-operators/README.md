@@ -12,6 +12,22 @@ Everything a user sends passes through load balancers and proxies before it reac
 
 ### Layer 4 versus layer 7
 
+```mermaid
+flowchart LR
+  C[Clients]:::client -->|"TCP or UDP"| L4["Layer 4 balancer<br/>sees IPs and ports"]:::infra
+  C -->|"HTTPS"| L7["Layer 7 balancer or proxy<br/>sees host, path, headers"]:::infra
+  L4 -->|"whole connection pinned<br/>to one backend"| B1[Backend pool]:::service
+  L7 -->|"/api/* per request"| B2[API pool]:::service
+  L7 -->|"/static/*"| B3[Static or CDN origin]:::service
+  L4 -.->|"long-lived gRPC connection:<br/>uneven load"| Risk[One hot backend]:::risk
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*Layer 4 balances connections and works for any protocol; layer 7 understands HTTP, so it can route and balance each request.*
+
 | | Layer 4 (transport) | Layer 7 (application) |
 | --- | --- | --- |
 | Sees | IP addresses and ports, TCP/UDP | HTTP: host, path, headers, cookies |

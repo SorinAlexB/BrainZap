@@ -28,6 +28,22 @@ An SLO is a target for an SLI over a window, usually 28 or 30 days rolling: "99.
 
 ### Error budgets
 
+```mermaid
+flowchart LR
+  SLI["SLI: good events / valid events<br/>measured continuously"]:::service -->|"compared with"| SLO["SLO: 99.9% over 30 days"]:::service
+  SLO -->|"1 - SLO"| EB["Error budget:<br/>0.1% of requests may fail"]:::data
+  EB -->|"burning fast"| Page[Page on-call now]:::risk
+  EB -->|"burning slowly"| Ticket[Ticket for the next workday]:::note
+  EB -->|"budget spent"| Freeze["Policy: pause risky releases,<br/>invest in reliability"]:::risk
+  EB -->|"budget left"| Ship[Ship features, run experiments]:::service
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*The error budget turns an SLO into a shared decision rule: spend it on change while it lasts, protect reliability when it runs out.*
+
 The **error budget** is 1 − SLO. At 99.9% over 30 days with 10 million requests, 10,000 requests may fail. An **error budget policy**, agreed with product owners, says what happens as it is consumed: while budget remains, ship freely; when it is exhausted, prioritise reliability work and slow risky launches until it recovers.
 
 ### Burn rate

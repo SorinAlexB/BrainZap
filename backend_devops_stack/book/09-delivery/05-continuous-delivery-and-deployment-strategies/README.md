@@ -30,10 +30,17 @@ Canaries are the default for important services: they limit the blast radius of 
 
 ```mermaid
 flowchart LR
-  D[Deploy canary 5%] --> W{Error rate and p99 within limits for 10 min?}
-  W -- yes --> I[Increase to 25%, 50%, 100%]
-  W -- no --> R[Abort: route all traffic to stable]
+  D[Deploy canary to 5% of traffic]:::service -->|"watch metrics"| W{"Error rate and p99<br/>within limits for 10 min?"}:::service
+  W -->|"yes"| I[Increase to 25%, 50%, 100%]:::service
+  I -->|"each step re-checked"| W
+  W -->|"no"| R[Abort: route all traffic to stable]:::risk
+  R -->|"alert and investigate"| N[Postmortem or fix forward]:::note
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
 ```
+
+*A canary exposes a new version to a small share of users and promotes it only while its metrics stay healthy; any breach routes everyone back to the stable version.*
 
 ### Separate deploy from release: feature flags
 

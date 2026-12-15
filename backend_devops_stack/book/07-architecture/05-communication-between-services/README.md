@@ -40,15 +40,20 @@ A business process that spans services (place order, reserve stock, take payment
 ```mermaid
 flowchart TB
   subgraph Orchestration
-    O[Order workflow] -->|ReserveStock| I1[Inventory]
-    O -->|CapturePayment| P1[Payments]
-    O -->|CreateShipment| S1[Shipping]
+    O[Order workflow]:::service -->|"command: ReserveStock"| I1[Inventory]:::service
+    O -->|"command: CapturePayment"| P1[Payments]:::service
+    O -->|"command: CreateShipment"| S1[Shipping]:::service
+    P1 -.->|"failed: workflow compensates"| O
   end
   subgraph Choreography
-    I2[Inventory] -->|StockReserved| P2[Payments]
-    P2 -->|PaymentCaptured| S2[Shipping]
+    I2[Inventory]:::service -->|"event: StockReserved"| P2[Payments]:::service
+    P2 -->|"event: PaymentCaptured"| S2[Shipping]:::service
+    P2 -.->|"event: PaymentFailed, others react"| I2
   end
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
 ```
+
+*Orchestration keeps the process and its failure handling in one place; choreography spreads it across services reacting to events.*
 
 - **Orchestration**: one component (often a workflow engine such as Temporal, or a state machine in the owning service) tells each participant what to do and tracks progress. The process is visible in one place and easy to change; the orchestrator is a central dependency.
 - **Choreography**: each service reacts to others' events. Loosely coupled and simple for short flows; long flows become hard to follow and change ("what happens after PaymentCaptured?" requires reading every consumer).

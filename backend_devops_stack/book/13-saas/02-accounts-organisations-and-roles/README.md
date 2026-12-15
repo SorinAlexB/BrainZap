@@ -78,7 +78,7 @@ sequenceDiagram
   App->>IdP: Redirect (OIDC or SAML request)
   IdP->>U: Corporate login and MFA
   IdP->>App: Signed assertion or ID token
-  App->>App: Verify signature, audience, expiry; find or create membership
+  App->>App: Verify signature, audience and expiry, then find or create membership
   App-->>U: Session for org Acme
   Note over IdP,App: SCIM: IdP pushes create, update and deactivate user and group changes
   IdP->>App: PATCH /scim/v2/Users/123 active=false

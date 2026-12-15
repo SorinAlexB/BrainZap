@@ -22,6 +22,21 @@ Docker reuses a layer if the instruction and its inputs are unchanged, and rebui
 
 ### Multi-stage builds
 
+```mermaid
+flowchart LR
+  SRC[Source and lockfile]:::client -->|"COPY lockfile first:<br/>cached dependency layer"| B["Build stage<br/>compilers, dev deps"]:::service
+  B -->|"compile, test"| ART[Built artifact]:::data
+  ART -->|"COPY --from=build only the artifact"| R["Runtime stage<br/>slim or distroless base,<br/>non-root user"]:::service
+  R -->|"push by digest"| REG[(Registry)]:::data
+  B -.->|"never shipped:<br/>compilers, secrets, caches"| X[Left behind]:::note
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*The build stage has every tool; the runtime image gets only the artifact, so it is smaller, faster to pull and has less to attack.*
+
 Build in one stage with compilers and dev tools; copy only the result into a minimal runtime stage. The final image contains no compiler, no source, no package manager cache.
 
 ```dockerfile
@@ -48,7 +63,7 @@ The same shape works for any language: a full SDK image to build, a slim or dist
 - **Non-root user** (`USER`), and a read-only root filesystem at runtime where possible.
 - **`.dockerignore`** to keep `.git`, `node_modules`, local `.env` files and build output out of the build context.
 - **No secrets** in `ENV`, `ARG` or copied files: they remain in layers and history. Use BuildKit secret mounts (`RUN --mount=type=secret`) for build-time secrets.
-- **Pin base images** by digest (and update them with a bot), and **scan** images in CI (chapter 6.5).
+- **Pin base images** by digest (and update them with a bot), and **scan** images in CI (chapter 6.7).
 - **Exec-form `ENTRYPOINT`/`CMD`** so signals reach your process; add `tini` (or `docker run --init`) if your app spawns children or does not handle signals as PID 1.
 - **Labels** with source repository and commit (`org.opencontainers.image.source`, `org.opencontainers.image.revision`).
 

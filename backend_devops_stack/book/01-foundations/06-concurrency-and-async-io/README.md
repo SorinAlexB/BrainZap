@@ -20,6 +20,27 @@ Most backend requests are **I/O-bound**: they spend most of their time waiting f
 
 ### Three models
 
+```mermaid
+flowchart TB
+  subgraph Threads["Thread pool: one thread per request"]
+    R1[Request 1]:::client -->|"thread blocks on DB"| T1[Thread 1]:::service
+    R2[Request 2]:::client -->|"thread blocks on HTTP"| T2[Thread 2]:::service
+    R3[Request 3]:::client -.->|"pool exhausted: waits"| Q[Queue]:::risk
+  end
+  subgraph Loop["Event loop: one thread, many tasks"]
+    E1[Request A]:::client -->|"await DB"| EL[Event loop]:::service
+    E2[Request B]:::client -->|"await HTTP"| EL
+    EL -->|"OS notifies when I/O is ready"| OS[epoll or kqueue]:::infra
+    CPU[CPU-heavy or blocking call]:::risk -.->|"stalls every task"| EL
+  end
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*Threads wait by blocking, so concurrency is capped by pool size; an event loop waits by yielding, so one blocking call freezes everything.*
+
 | Model | How it works | Good at | Watch out for |
 | --- | --- | --- | --- |
 | Processes | Several OS processes, each with its own memory | CPU-bound work on several cores; isolation | Memory per process; no shared state |
