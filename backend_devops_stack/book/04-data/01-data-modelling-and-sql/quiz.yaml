@@ -1,0 +1,33 @@
+# Self-check for chapter 4.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Under load, two requests sometimes create two customers with the same email, although the code checks first. What fixes it?"
+    choices: ["A longer check in the code", "A unique constraint on the (normalised) email in the database", "A cache of emails", "Retrying the insert"]
+    answer: 1
+    why: "Check-then-insert races between concurrent requests; a unique constraint is enforced atomically by the database."
+  - q: "Which index best serves `WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 20`?"
+    choices: ["Separate indexes on customer_id and created_at", "A composite index on (created_at, customer_id)", "A composite index on (customer_id, created_at DESC)", "No index; the LIMIT makes it fast"]
+    answer: 2
+    why: "Equality column first, then the sort column, so the database reads exactly 20 entries in order."
+  - q: "Why does an order line copy the product's unit price?"
+    choices: ["To save a join", "Because the order must keep the price that applied when it was placed, even if the catalogue changes", "To break normalisation on purpose for no reason", "Because foreign keys cannot point to products"]
+    answer: 1
+    why: "It is a historical fact about the order, not a duplicate of the current price."
+  - q: "Page 5,000 of a list using OFFSET is slow. What is the better approach?"
+    choices: ["Increase work_mem", "Keyset pagination: WHERE created_at < last_seen ORDER BY created_at DESC LIMIT n", "Cache all pages", "Use SELECT *"]
+    answer: 1
+    why: "OFFSET reads and discards all earlier rows; a keyset jumps straight to the position through the index."
+  - q: "Which type should hold an amount of money?"
+    choices: ["float", "double precision", "Integer cents (bigint) or numeric", "text"]
+    answer: 2
+    why: "Binary floating point cannot represent most decimal amounts exactly, so sums drift."
+cards:
+  - front: "Third normal form, informally"
+    back: "Every non-key column depends on the key, the whole key, and nothing but the key: each fact stored once."
+  - front: "Composite index column order"
+    back: "Equality-filtered columns first, then the range or sort column."
+  - front: "Keyset pagination"
+    back: "Continue after the last seen key (WHERE key < last ORDER BY key LIMIT n) instead of OFFSET."
+  - front: "Window function example"
+    back: "row_number() OVER (PARTITION BY customer_id ORDER BY created_at DESC) ranks rows per customer."
+  - front: "EXPLAIN ANALYZE"
+    back: "Runs the query and shows the actual plan, row counts and timings."

@@ -1,0 +1,33 @@
+# Self-check for chapter 4.5. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "The database CPU is at 90%. Slow-query logs show three queries doing sequential scans. What comes first?"
+    choices: ["Shard the database", "Add the missing indexes and fix the queries", "Add five read replicas", "Move to a NoSQL database"]
+    answer: 1
+    why: "Fixing queries and indexes is the cheapest step and often removes the bottleneck entirely."
+  - q: "A user updates their address and the next page shows the old one. Reads go to an async replica. What is the fix?"
+    choices: ["Make every read go to the leader forever", "Read the user's own data from the leader for a short time after a write, or wait for the replica to catch up", "Increase the cache TTL", "Turn off replication"]
+    answer: 1
+    why: "This is a read-your-writes violation caused by replication lag; route those reads or wait for the log position."
+  - q: "An events table holds three years of data and must keep 12 months. Daily DELETEs cause bloat and locks. What helps?"
+    choices: ["A bigger instance", "Monthly range partitions and dropping old partitions", "More indexes", "A read replica"]
+    answer: 1
+    why: "Dropping a partition is a metadata operation; mass deletes create dead rows and long-running work."
+  - q: "Which shard key is most likely to create a hot shard for an append-heavy workload?"
+    choices: ["Hash of the customer id", "The order creation date in ranges", "The tenant id with a directory", "A random UUID hash"]
+    answer: 1
+    why: "All new writes land in the newest date range, so one shard takes all the write load."
+  - q: "What does synchronous replication buy you, and what does it cost?"
+    choices: ["Faster reads; more storage", "No loss of committed writes on failover; higher write latency", "Automatic sharding; more CPU", "Nothing; it is the default"]
+    answer: 1
+    why: "The commit waits for a follower to confirm, which protects data at the price of a network round trip per commit."
+cards:
+  - front: "Leader-follower replication"
+    back: "Writes go to one leader that streams its log to followers; followers serve reads and stand by for failover."
+  - front: "Replication lag"
+    back: "How far a follower is behind the leader; causes stale reads with asynchronous replication."
+  - front: "Read-your-writes consistency"
+    back: "A user always sees their own updates, even when reading from replicas."
+  - front: "Declarative partitioning"
+    back: "One logical table split into child tables by range, list or hash of a partition key."
+  - front: "Shard key"
+    back: "The attribute that decides which database server holds a row; chosen from access patterns."

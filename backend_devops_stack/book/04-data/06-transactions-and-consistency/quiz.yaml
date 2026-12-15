@@ -1,0 +1,33 @@
+# Self-check for chapter 4.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Two requests read stock = 1, both decrement it in code and write 0. Two items are sold. What is the simplest correct fix?"
+    choices: ["Raise the isolation level to read committed", "An atomic UPDATE stock SET qty = qty - 1 WHERE sku = $1 AND qty > 0, and check the row count", "Add a cache", "Retry both requests"]
+    answer: 1
+    why: "The database applies the condition and the decrement atomically; zero rows updated means out of stock."
+  - q: "Two doctors each check that another doctor is on call, then each takes themselves off call. Now nobody is on call. Which anomaly is this?"
+    choices: ["Dirty read", "Write skew", "Non-repeatable read", "Phantom insert of a booking"]
+    answer: 1
+    why: "Each transaction read the same condition and wrote a different row. Snapshot isolation allows it; serializable prevents it."
+  - q: "Your code switches a transaction to SERIALIZABLE. What must you add?"
+    choices: ["Nothing", "A retry loop for serialization failures", "A cache", "A second database"]
+    answer: 1
+    why: "Serializable aborts one of two conflicting transactions; the application must retry it."
+  - q: "Two users edit the same product description at the same time. How should the second save be handled?"
+    choices: ["Silently overwrite the first", "Optimistic locking: the update checks a version, fails, and the API returns 409 so the user can merge", "Lock the row for the whole editing session", "Ignore the second save"]
+    answer: 1
+    why: "Optimistic locking detects the conflict without holding locks while people type."
+  - q: "What does the C in ACID refer to?"
+    choices: ["Linearizability across replicas", "The application's invariants and constraints holding before and after a transaction", "CAP consistency", "Cache coherence"]
+    answer: 1
+    why: "ACID consistency is about your rules; distributed consistency models are a different meaning of the word."
+cards:
+  - front: "Lost update"
+    back: "Two concurrent read-modify-write cycles where one silently overwrites the other."
+  - front: "Write skew"
+    back: "Two transactions read the same condition and write different rows, together breaking an invariant."
+  - front: "SELECT ... FOR UPDATE"
+    back: "Locks the selected rows until the transaction ends (pessimistic locking)."
+  - front: "Linearizability"
+    back: "Every read returns the latest committed write, as if there were a single copy of the data."
+  - front: "PostgreSQL default isolation level"
+    back: "Read committed."
