@@ -1,0 +1,53 @@
+# Self-check for chapter 10.4. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A web fleet behind a load balancer needs a security patch. What does the immutable approach do?
+  choices:
+  - Bake a new image with the patch, test it, and replace instances in a rolling update
+  - SSH into each server and run apt upgrade
+  - Ignore it until the next outage
+  - Patch one server and copy its disk
+  answer: 0
+  why: Immutable fleets change only by replacement from a tested image.
+- q: What makes an Ansible task idempotent?
+  choices:
+  - Running it as root
+  - Using modules that describe desired state, so a second run changes nothing
+  - Running it twice
+  - Using the shell module for everything
+  answer: 1
+  why: Declarative modules converge to a state instead of repeating actions.
+- q: Where should per-instance secrets come from on a VM built from a shared image?
+  choices:
+  - Baked into the image
+  - A plain-text file in the repository
+  - Fetched at boot by cloud-init from a secrets manager using the instance role
+  - Typed by an operator
+  answer: 2
+  why: Images are shared; secrets must not be in them.
+- q: What is Molecule used for?
+  choices:
+  - Building container images
+  - Provisioning VPCs
+  - Rotating certificates
+  - Testing Ansible roles against throwaway containers or VMs
+  answer: 3
+  why: Molecule converges a role and runs verifiers in disposable environments.
+- q: Which job belongs to Terraform rather than Ansible or Packer?
+  choices:
+  - Installing packages on a host
+  - Baking a machine image
+  - Creating the VPC, subnets, load balancer and autoscaling group
+  - Restarting a service after config changes
+  answer: 2
+  why: Provisioning infrastructure is the IaC tool's job.
+cards:
+- front: Provisioning vs configuration management vs image building
+  back: Create infrastructure; configure machines; bake machine images before boot.
+- front: Immutable infrastructure
+  back: Never change servers in place; replace them from a new tested image.
+- front: Ansible handler
+  back: Task run once at the end of a play when notified, such as a service restart.
+- front: Packer
+  back: Builds machine images for many platforms from one template with provisioners.
+- front: cloud-init
+  back: First-boot configuration for cloud instances; keep it to per-instance settings.

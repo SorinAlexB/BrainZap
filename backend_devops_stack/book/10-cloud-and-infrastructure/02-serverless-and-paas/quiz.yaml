@@ -1,0 +1,53 @@
+# Self-check for chapter 10.2. `answer` is the 0-based index of the right choice.
+quiz:
+- q: An SQS-triggered function sometimes sends the same receipt twice. What is the fix?
+  choices:
+  - Make the handler idempotent by deduplicating on the message id before the side effect
+  - Increase the timeout
+  - Disable retries everywhere
+  - Use a bigger memory setting
+  answer: 0
+  why: Asynchronous triggers retry; handlers must tolerate duplicates.
+- q: A traffic spike creates 1,000 function instances and PostgreSQL refuses connections. What helps?
+  choices:
+  - More database indexes
+  - A connection pooler such as RDS Proxy or PgBouncer plus a reserved concurrency limit
+  - Longer cold starts
+  - Removing the database
+  answer: 1
+  why: Each instance opens connections; pool them and cap concurrency.
+- q: A thumbnail function writes its output into the same bucket prefix that triggers it. What happens?
+  choices:
+  - Nothing unusual
+  - Thumbnails become larger
+  - It triggers itself in a loop, running up cost
+  - The bucket becomes read-only
+  answer: 2
+  why: Separate input and output locations, and use recursion detection.
+- q: A web API serves heavy, steady traffic all day. Which is most likely cheaper?
+  choices:
+  - Per-request functions behind an API gateway
+  - Edge functions
+  - Step Functions
+  - Serverless containers with minimum instances or reserved capacity
+  answer: 3
+  why: Pay-per-use pricing is expensive for high, constant load.
+- q: Why return batchItemFailures from an SQS-triggered Lambda?
+  choices:
+  - To make the function faster
+  - To delete the queue
+  - So only the failed messages are retried, not the whole batch
+  - It is required for HTTP triggers
+  answer: 2
+  why: Partial batch responses avoid reprocessing successful messages.
+cards:
+- front: Serverless containers
+  back: 'Run a container image with scale to zero and no cluster: Cloud Run, App Runner, Container Apps.'
+- front: Cold start
+  back: Delay when a new function instance loads its runtime and code.
+- front: Reserved concurrency
+  back: A cap on simultaneous function instances, protecting downstream systems.
+- front: Partial batch failure
+  back: Reporting which messages in a batch failed so only they are retried.
+- front: Recursive trigger
+  back: A function whose output re-triggers it, causing a costly loop.

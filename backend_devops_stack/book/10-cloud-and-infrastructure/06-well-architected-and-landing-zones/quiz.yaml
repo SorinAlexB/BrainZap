@@ -1,0 +1,53 @@
+# Self-check for chapter 10.6. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Why put production and staging in separate cloud accounts?
+  choices:
+  - Accounts are the strongest boundary for permissions, blast radius, quotas and cost
+  - It is required for billing
+  - Staging needs a different region
+  - It makes deploys faster
+  answer: 0
+  why: A mistake or compromise in one account cannot directly reach the other.
+- q: How should engineers sign in to cloud accounts in a landing zone?
+  choices:
+  - Personal IAM users with access keys
+  - Single sign-on from the corporate identity provider with MFA and role-based permission sets
+  - A shared admin password
+  - Root accounts
+  answer: 1
+  why: Federated, short-lived access avoids leaked long-lived keys.
+- q: Which is a preventive guardrail?
+  choices:
+  - A weekly report of public buckets
+  - A dashboard of costs
+  - A service control policy that denies stopping CloudTrail
+  - A postmortem
+  answer: 2
+  why: Preventive controls block the action; detective controls report it afterwards.
+- q: What is account vending?
+  choices:
+  - Buying accounts from a marketplace
+  - Selling unused capacity
+  - Closing old accounts
+  - Automatically creating new accounts with baseline controls, budgets, networking and access
+  answer: 3
+  why: Vending makes the safe setup the fast setup for new teams.
+- q: What is the best outcome of a well-architected review?
+  choices:
+  - An 80-item spreadsheet filed away
+  - A certificate
+  - A few high-risk items chosen, owned and fixed, with the review repeated later
+  - A new architecture diagram
+  answer: 2
+  why: Reviews matter only if they change the workload.
+cards:
+- front: Well-architected pillars (AWS)
+  back: Operational excellence, security, reliability, performance efficiency, cost optimisation, sustainability.
+- front: Landing zone
+  back: Pre-built multi-account environment with identity, guardrails, logging and networking.
+- front: Organisational unit (OU)
+  back: Group of accounts that shares policies and guardrails.
+- front: Log archive account
+  back: Central, locked account receiving audit logs from every other account.
+- front: Break-glass account
+  back: Emergency access kept locked away, used rarely, and alerted on when used.
