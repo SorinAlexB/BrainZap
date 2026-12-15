@@ -1,0 +1,53 @@
+# Self-check for chapter 11.2. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Calls to a Service fail with connection refused and `kubectl get endpointslices` shows no endpoints. What is the most likely cause?
+  choices:
+  - The Service selector does not match the pods' labels, or no pod is ready
+  - DNS is down
+  - The cloud load balancer is slow
+  - The CNI is missing
+  answer: 0
+  why: A Service sends traffic only to ready pods its selector matches.
+- q: After adding a default-deny egress policy, every request times out. What did you most likely forget?
+  choices:
+  - A LoadBalancer Service
+  - An egress rule allowing DNS to CoreDNS on port 53
+  - A headless Service
+  - An HTTPRoute
+  answer: 1
+  why: Without DNS, every name lookup fails before any connection starts.
+- q: In the Gateway API, who typically owns the Gateway and who owns HTTPRoutes?
+  choices:
+  - Both are owned by app teams
+  - Both are owned by the cloud provider
+  - The platform team owns Gateways; app teams own routes that attach to them
+  - Nobody; they are generated
+  answer: 2
+  why: Role-oriented ownership is a key improvement over Ingress.
+- q: You run four services and want metrics and timeouts. Do you need a service mesh?
+  choices:
+  - Yes, always
+  - Yes, because Kubernetes requires one
+  - Only Istio sidecars work
+  - 'Probably not: Gateway API, NetworkPolicies, client timeouts and OpenTelemetry cover it with less to operate'
+  answer: 3
+  why: A mesh pays off with many services and strong mTLS or traffic-control needs.
+- q: Which Service type gives clients the individual pod IPs through DNS?
+  choices:
+  - NodePort
+  - LoadBalancer
+  - 'Headless (clusterIP: None)'
+  - ExternalName
+  answer: 2
+  why: Headless Services skip the virtual IP and return endpoint addresses.
+cards:
+- front: CNI
+  back: Container Network Interface plugin that gives pods IPs and connectivity, and often enforces NetworkPolicies.
+- front: Service
+  back: Stable virtual IP and DNS name that balances across ready pods matched by a label selector.
+- front: Gateway API objects
+  back: GatewayClass (implementation), Gateway (listeners, TLS), HTTPRoute/GRPCRoute (routing rules).
+- front: Default deny
+  back: A NetworkPolicy selecting all pods with no allow rules, then explicit allows per path.
+- front: Service mesh
+  back: Data plane between services adding mTLS, retries, traffic shifting and telemetry.

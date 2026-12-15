@@ -1,0 +1,53 @@
+# Self-check for chapter 9.4. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Why set the Jenkins controller's executors to zero?
+  choices:
+  - So no build code runs on the machine that holds all credentials and configuration
+  - To save licence costs
+  - Because agents are faster
+  - To disable the UI
+  answer: 0
+  why: A build on the controller can read everything; isolation protects the controller.
+- q: Which is better for a shell step using a registry password?
+  choices:
+  - sh "docker login -p ${REG_PASS}" with double quotes
+  - sh 'docker login -p "$REG_PASS"' with single quotes inside withCredentials
+  - echo the password first to check it
+  - Hard-code it in the Jenkinsfile
+  answer: 1
+  why: Single quotes let the shell read the environment variable; Groovy interpolation leaks it into the command line.
+- q: Fifty services need the same build, scan and deploy steps. What should a platform team provide?
+  choices:
+  - A wiki page to copy from
+  - One giant job
+  - A versioned shared library
+  - Scripted pipelines with copied Groovy
+  answer: 2
+  why: Shared libraries reuse pipeline code with versioning and review.
+- q: What does Jenkins Configuration as Code give you?
+  choices:
+  - Faster builds
+  - Automatic tests
+  - Free plugins
+  - The controller's configuration in a reviewed YAML file, so it can be rebuilt from scratch
+  answer: 3
+  why: JCasC turns clicked configuration into code.
+- q: Why prefer ephemeral Kubernetes pod agents over long-lived build machines?
+  choices:
+  - They have more plugins
+  - They avoid writing Jenkinsfiles
+  - Each build starts clean, so state, disk use and compromises do not carry over
+  - They run on the controller
+  answer: 2
+  why: Ephemeral agents remove drift and cross-build contamination.
+cards:
+- front: Declarative vs scripted pipeline
+  back: Structured, validated pipeline {} syntax vs free-form Groovy; prefer declarative.
+- front: Multibranch pipeline
+  back: Discovers branches and PRs and runs each one's Jenkinsfile automatically.
+- front: Shared library
+  back: Versioned Git repo of reusable pipeline steps loaded with @Library.
+- front: JCasC
+  back: 'Jenkins Configuration as Code: the controller''s settings in jenkins.yaml.'
+- front: withCredentials
+  back: Binds a secret to environment variables only for the enclosed steps, with log masking.

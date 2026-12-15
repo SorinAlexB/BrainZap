@@ -1,0 +1,53 @@
+# Self-check for chapter 9.2. `answer` is the 0-based index of the right choice.
+quiz:
+- q: The API container starts before PostgreSQL is ready and crashes. What is the right fix?
+  choices:
+  - A health check on db and depends_on with condition service_healthy
+  - sleep 30 in the entrypoint
+  - Restart the laptop
+  - Use the latest postgres tag
+  answer: 0
+  why: Dependency conditions wait for real readiness instead of guessing a delay.
+- q: You want a local mail catcher only when someone asks for it. Which Compose feature fits?
+  choices:
+  - A second repository
+  - Profiles
+  - Override volumes
+  - Port ranges
+  answer: 1
+  why: Services in a profile start only when that profile is enabled.
+- q: Why run integration tests with Testcontainers instead of an in-memory database?
+  choices:
+  - It is faster than everything
+  - It needs no Docker
+  - The tests run against the same engine and version as production, so behaviour matches
+  - It avoids writing tests
+  answer: 2
+  why: In-memory substitutes differ in SQL dialect, locking and constraints.
+- q: What does `docker compose down -v` do?
+  choices:
+  - Shows the version
+  - Only stops containers
+  - Upgrades images
+  - Stops and removes containers and named volumes, resetting data
+  answer: 3
+  why: The -v flag also deletes volumes, which resets the database.
+- q: When is Compose a poor fit?
+  choices:
+  - For local development
+  - For CI integration tests
+  - For running a growing production system across many hosts with rolling updates and self-healing
+  - For a small single-host side project
+  answer: 2
+  why: Multi-host scheduling and rollouts are what orchestrators provide.
+cards:
+- front: depends_on conditions
+  back: 'service_started, service_healthy, service_completed_successfully: start order based on real state.'
+- front: Compose profiles
+  back: Optional services that start only when their profile is enabled.
+- front: compose.override.yaml
+  back: Loaded automatically on top of compose.yaml for local-only changes.
+- front: Compose Watch
+  back: 'develop.watch: sync files into or rebuild containers when source changes.'
+- front: Testcontainers
+  back: Libraries that start throwaway real dependencies from test code.

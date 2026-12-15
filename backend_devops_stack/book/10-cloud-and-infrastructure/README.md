@@ -19,7 +19,7 @@ Roadmaps this part serves: DevOps, DevSecOps, Software Architect.
 | 10.2 | [Serverless and platforms as a service](02-serverless-and-paas/README.md) | Deep | ~20 min |
 | 10.3 | [Infrastructure as code with Terraform and OpenTofu](03-infrastructure-as-code/README.md) | Core | ~35 min |
 | 10.4 | [Configuration management and machine images](04-configuration-management-and-images/README.md) | Deep | ~20 min |
-| 10.5 | [IaC security and policy as code](05-iac-security-and-policy-as-code/README.md) | Core | ~15 min |
+| 10.5 | [IaC security and policy as code](05-iac-security-and-policy-as-code/README.md) | Core | ~20 min |
 | 10.6 | [Well-architected reviews and landing zones](06-well-architected-and-landing-zones/README.md) | Deep | ~20 min |
 
 On the fast track, read the Core chapters and skip the Deep ones (10.2, 10.4, 10.6) until you need them; no Core chapter depends on a Deep one.
