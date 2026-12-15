@@ -1,0 +1,66 @@
+kind: code
+title: "Parse a raw HTTP request"
+brief: |
+  Underneath every framework, an HTTP/1.1 request is text. Write `parseRequest(raw)` that turns
+  one into an object:
+
+  - the request line `METHOD target HTTP/1.1` gives `method`, `path` and `query` (an object of decoded query parameters),
+  - each header line `Name: value` goes into `headers`, with the **name lowercased** and the value trimmed,
+  - a blank line (`\r\n\r\n`) ends the headers, and the rest is `body`,
+  - throw an `Error` if the request line does not have three parts.
+language: javascript
+starter: |
+  function parseRequest(raw) {
+    const [first] = raw.split("\r\n");
+    const [method, path] = first.split(" ");
+    return { method, path, query: {}, headers: {}, body: "" };
+  }
+solution: |
+  function parseRequest(raw) {
+    const end = raw.indexOf("\r\n\r\n");
+    const head = end === -1 ? raw : raw.slice(0, end);
+    const body = end === -1 ? "" : raw.slice(end + 4);
+    const [line, ...headerLines] = head.split("\r\n");
+    const parts = line.split(" ");
+    if (parts.length !== 3) throw new Error("bad request line");
+    const [method, target] = parts;
+    const [path, qs = ""] = target.split("?");
+    const query = Object.fromEntries(new URLSearchParams(qs));
+    const headers = {};
+    for (const h of headerLines) {
+      const i = h.indexOf(":");
+      if (i > 0) headers[h.slice(0, i).trim().toLowerCase()] = h.slice(i + 1).trim();
+    }
+    return { method, path, query, headers, body };
+  }
+tests: |
+  const raw = "POST /orders?coupon=SPRING%2025&dry=1 HTTP/1.1\r\n" +
+    "Host: api.example.com\r\n" +
+    "Content-Type: application/json\r\n" +
+    "X-Request-Id:  abc-123 \r\n" +
+    "\r\n" +
+    "{\"sku\":\"A1\"}";
+  test("reads the request line", () => {
+    const r = parseRequest(raw);
+    assertEqual([r.method, r.path], ["POST", "/orders"]);
+  });
+  test("decodes the query string", () => {
+    assertEqual(parseRequest(raw).query, { coupon: "SPRING 25", dry: "1" });
+  });
+  test("lowercases header names and trims values", () => {
+    const h = parseRequest(raw).headers;
+    assertEqual(h["content-type"], "application/json");
+    assertEqual(h["x-request-id"], "abc-123");
+  });
+  test("keeps the body", () => {
+    assertEqual(parseRequest(raw).body, "{\"sku\":\"A1\"}");
+  });
+  test("rejects a broken request line", () => {
+    let threw = false;
+    try { parseRequest("GET /\r\n\r\n"); } catch { threw = true; }
+    assert(threw, "expected an error for a two-part request line");
+  });
+hints:
+  - "Split once on \\r\\n\\r\\n: everything before is the head, everything after is the body."
+  - "URLSearchParams decodes %20 and %2F for you."
+  - "Split a header line at the first colon only, because values can contain colons."

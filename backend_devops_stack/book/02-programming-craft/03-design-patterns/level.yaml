@@ -1,0 +1,83 @@
+kind: code
+title: "Build an event bus (Observer)"
+brief: |
+  Several modules need to react when an order is paid, without the payments module knowing about
+  them. Write `createBus()` returning an Observer-style bus:
+
+  - `on(event, handler)` subscribes and **returns a function that unsubscribes**,
+  - `once(event, handler)` subscribes for one call only,
+  - `emit(event, payload)` calls every handler for that event, in the order they subscribed, and returns how many ran,
+  - a handler that throws must not stop the others: collect the errors and return them as `emit`'s second value, so `emit` returns `{ count, errors }`.
+language: javascript
+starter: |
+  function createBus() {
+    const handlers = {};
+    return {
+      on(event, handler) { (handlers[event] ||= []).push(handler); },
+      once(event, handler) { (handlers[event] ||= []).push(handler); },
+      emit(event, payload) {
+        (handlers[event] || []).forEach((h) => h(payload));
+        return { count: (handlers[event] || []).length, errors: [] };
+      },
+    };
+  }
+solution: |
+  function createBus() {
+    const handlers = new Map();
+    function on(event, handler) {
+      if (!handlers.has(event)) handlers.set(event, []);
+      handlers.get(event).push(handler);
+      return () => {
+        const list = handlers.get(event) || [];
+        const i = list.indexOf(handler);
+        if (i !== -1) list.splice(i, 1);
+      };
+    }
+    function once(event, handler) {
+      const off = on(event, (payload) => { off(); return handler(payload); });
+      return off;
+    }
+    function emit(event, payload) {
+      const list = [...(handlers.get(event) || [])];
+      const errors = [];
+      for (const h of list) {
+        try { h(payload); } catch (e) { errors.push(e); }
+      }
+      return { count: list.length, errors };
+    }
+    return { on, once, emit };
+  }
+tests: |
+  test("calls handlers in subscription order", () => {
+    const bus = createBus(); const seen = [];
+    bus.on("paid", (o) => seen.push("email:" + o.id));
+    bus.on("paid", (o) => seen.push("ship:" + o.id));
+    assertEqual(bus.emit("paid", { id: 7 }).count, 2);
+    assertEqual(seen, ["email:7", "ship:7"]);
+  });
+  test("on returns an unsubscribe function", () => {
+    const bus = createBus(); let n = 0;
+    const off = bus.on("paid", () => n++);
+    bus.emit("paid"); off(); bus.emit("paid");
+    assertEqual(n, 1);
+  });
+  test("once runs a single time", () => {
+    const bus = createBus(); let n = 0;
+    bus.once("paid", () => n++);
+    bus.emit("paid"); bus.emit("paid");
+    assertEqual(n, 1);
+  });
+  test("a failing handler does not stop the others", () => {
+    const bus = createBus(); let ran = false;
+    bus.on("paid", () => { throw new Error("mail down"); });
+    bus.on("paid", () => { ran = true; });
+    const r = bus.emit("paid");
+    assert(ran, "second handler should run");
+    assertEqual(r.errors.map((e) => e.message), ["mail down"]);
+  });
+  test("emitting an event nobody listens to is fine", () => {
+    assertEqual(createBus().emit("refunded"), { count: 0, errors: [] });
+  });
+hints:
+  - "Copy the handler list before looping, so a once handler that unsubscribes does not skip its neighbour."
+  - "once can be built from on: subscribe a wrapper that unsubscribes itself before calling the real handler."

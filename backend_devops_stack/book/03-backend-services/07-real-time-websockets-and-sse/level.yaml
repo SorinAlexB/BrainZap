@@ -1,0 +1,79 @@
+kind: code
+title: "Server-Sent Events with resume"
+brief: |
+  The order-status page uses Server-Sent Events. When a browser reconnects it sends the
+  `Last-Event-ID` header, and you should replay what it missed. Write:
+
+  - `formatEvent({ id, event, data })` returning the text of one SSE message: an `id:` line, an optional `event:` line, one `data:` line **per line of data** (objects are JSON-encoded first), and a blank line at the end. Lines end in `\n`.
+  - `createStream(capacity)` returning `{ publish(event, data), replay(lastEventId) }`. `publish` assigns increasing numeric ids starting at 1, keeps only the last `capacity` events, and returns the id. `replay` returns the formatted messages after `lastEventId` joined into one string. When the requested id is older than the buffer, it starts with a `event: reset` message (with id `0` and data `{}`) so the client reloads the full state.
+language: javascript
+starter: |
+  function formatEvent({ id, event, data }) {
+    return `id: ${id}\ndata: ${data}\n`;
+  }
+
+  function createStream(capacity) {
+    const events = [];
+    return {
+      publish(event, data) { events.push({ id: events.length + 1, event, data }); return events.length; },
+      replay(lastEventId) { return events.map(formatEvent).join(""); },
+    };
+  }
+solution: |
+  function formatEvent({ id, event, data }) {
+    const text = typeof data === "string" ? data : JSON.stringify(data);
+    let out = `id: ${id}\n`;
+    if (event) out += `event: ${event}\n`;
+    for (const line of text.split("\n")) out += `data: ${line}\n`;
+    return out + "\n";
+  }
+
+  function createStream(capacity) {
+    const buffer = [];
+    let nextId = 1;
+    return {
+      publish(event, data) {
+        const id = nextId++;
+        buffer.push({ id, event, data });
+        if (buffer.length > capacity) buffer.shift();
+        return id;
+      },
+      replay(lastEventId) {
+        const last = Number(lastEventId) || 0;
+        let out = "";
+        const oldest = buffer.length ? buffer[0].id : nextId;
+        if (last < oldest - 1) out += formatEvent({ id: 0, event: "reset", data: {} });
+        for (const e of buffer) if (e.id > last) out += formatEvent(e);
+        return out;
+      },
+    };
+  }
+tests: |
+  test("formats a JSON event", () => {
+    assertEqual(formatEvent({ id: 3, event: "status", data: { order: 7, status: "shipped" } }),
+      'id: 3\nevent: status\ndata: {"order":7,"status":"shipped"}\n\n');
+  });
+  test("splits multi-line data", () => {
+    assertEqual(formatEvent({ id: 1, data: "line one\nline two" }), "id: 1\ndata: line one\ndata: line two\n\n");
+  });
+  test("replays only what the client missed", () => {
+    const s = createStream(10);
+    s.publish("status", "paid"); s.publish("status", "packed"); s.publish("status", "shipped");
+    assertEqual(s.replay("1"), "id: 2\nevent: status\ndata: packed\n\nid: 3\nevent: status\ndata: shipped\n\n");
+  });
+  test("an up-to-date client gets nothing", () => {
+    const s = createStream(10);
+    s.publish("status", "paid");
+    assertEqual(s.replay("1"), "");
+  });
+  test("a client older than the buffer is told to reset", () => {
+    const s = createStream(2);
+    for (const st of ["paid", "packed", "shipped", "delivered"]) s.publish("status", st);
+    const out = s.replay("1");
+    assert(out.startsWith("id: 0\nevent: reset\ndata: {}\n\n"), "expected a reset first, got " + JSON.stringify(out));
+    assert(out.endsWith("data: delivered\n\n"), "expected the buffered events after the reset");
+  });
+hints:
+  - "Each line of data needs its own data: prefix, and a blank line ends the message."
+  - "Ids must keep increasing even after old events leave the buffer, so keep a separate counter."
+  - "The client missed events if its last id is older than the event just before the oldest one you still hold."

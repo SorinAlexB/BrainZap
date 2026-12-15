@@ -1,0 +1,75 @@
+kind: code
+title: "Cursor pagination for GET /orders"
+brief: |
+  Offset pagination skips and repeats rows when orders are inserted between pages. Implement cursor
+  pagination over `orders`, a list sorted by `id` ascending:
+
+  - `paginate(orders, { limit, cursor })` returns `{ data, next_cursor }`,
+  - `limit` defaults to 20 and is clamped to between 1 and 100,
+  - `cursor` is opaque to clients: encode the last returned `id` with `btoa(JSON.stringify({ after: id }))`,
+  - without a cursor, start at the beginning. With a cursor, return orders with `id` greater than `after`,
+  - `next_cursor` is `null` on the last page,
+  - an invalid cursor throws an `Error` whose `status` is `400`.
+language: javascript
+starter: |
+  function paginate(orders, { limit = 20, cursor } = {}) {
+    const offset = cursor ? Number(cursor) : 0;
+    const data = orders.slice(offset, offset + limit);
+    return { data, next_cursor: String(offset + limit) };
+  }
+solution: |
+  function paginate(orders, { limit = 20, cursor } = {}) {
+    const size = Math.min(100, Math.max(1, Math.floor(Number(limit)) || 20));
+    let after = -Infinity;
+    if (cursor != null) {
+      try {
+        after = JSON.parse(atob(cursor)).after;
+      } catch {
+        after = undefined;
+      }
+      if (typeof after !== "number") throw Object.assign(new Error("invalid cursor"), { status: 400 });
+    }
+    const rest = orders.filter((o) => o.id > after);
+    const data = rest.slice(0, size);
+    const more = rest.length > size;
+    return { data, next_cursor: more ? btoa(JSON.stringify({ after: data[data.length - 1].id })) : null };
+  }
+tests: |
+  const orders = Array.from({ length: 45 }, (_, i) => ({ id: (i + 1) * 10 }));
+  test("first page uses the default limit", () => {
+    const p = paginate(orders);
+    assertEqual([p.data.length, p.data[0].id, p.data[19].id], [20, 10, 200]);
+  });
+  test("walks every order exactly once", () => {
+    const seen = []; let cursor; let pages = 0;
+    do {
+      const p = paginate(orders, { limit: 20, cursor });
+      seen.push(...p.data.map((o) => o.id));
+      cursor = p.next_cursor;
+    } while (cursor && ++pages < 10);
+    assertEqual(seen.length, 45);
+    assertEqual(new Set(seen).size, 45);
+  });
+  test("an insert between pages does not cause a repeat", () => {
+    const list = orders.slice(0, 10);
+    const p1 = paginate(list, { limit: 5 });
+    const grown = [{ id: 5 }, ...list];
+    const p2 = paginate(grown, { limit: 5, cursor: p1.next_cursor });
+    assertEqual(p2.data[0].id, 60);
+  });
+  test("clamps the limit", () => {
+    assertEqual(paginate(orders, { limit: 500 }).data.length, 45);
+    assertEqual(paginate(orders, { limit: 0 }).data.length, 20);
+    assertEqual(paginate(orders, { limit: -3 }).data.length, 1);
+  });
+  test("last page has no next cursor", () => {
+    assertEqual(paginate(orders, { limit: 100 }).next_cursor, null);
+  });
+  test("rejects a tampered cursor with 400", async () => {
+    const err = await assertThrows(() => paginate(orders, { cursor: "not-a-cursor" }));
+    assertEqual(err.status, 400);
+  });
+hints:
+  - "Filter by id greater than the cursor's after value instead of skipping a number of rows."
+  - "Fetch one more than the limit, or check what remains, to know whether a next page exists."
+  - "Wrap atob and JSON.parse in try/catch: both throw on bad input."

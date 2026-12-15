@@ -1,0 +1,73 @@
+kind: code
+title: "Verify a signed webhook"
+brief: |
+  A payment provider calls your webhook endpoint. Anyone can send a POST there, so you must check
+  the signature. The header looks like `t=1700000000,v1=<hex>`, where the signature is the
+  HMAC-SHA256 of `` `${t}.${body}` `` with your shared secret.
+
+  Write `async verifyWebhook({ secret, header, body, now })` that returns `true` or `false`:
+
+  - parse `t` and `v1` from the header and return `false` if either is missing,
+  - reject a timestamp more than **300 seconds** away from `now` (both are Unix seconds), so captured requests cannot be replayed later,
+  - compute the expected signature with `crypto.subtle` and compare it to `v1` in **constant time** (look at every character, do not stop at the first difference).
+language: javascript
+starter: |
+  async function verifyWebhook({ secret, header, body, now }) {
+    return header.includes("v1=");
+  }
+solution: |
+  async function hmacHex(secret, message) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message));
+    return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function safeEqual(a, b) {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  async function verifyWebhook({ secret, header, body, now }) {
+    const parts = Object.fromEntries(header.split(",").map((kv) => kv.trim().split("=")));
+    const t = Number(parts.t);
+    if (!parts.t || !parts.v1 || !Number.isFinite(t)) return false;
+    if (Math.abs(now - t) > 300) return false;
+    const expected = await hmacHex(secret, `${t}.${body}`);
+    return safeEqual(expected, parts.v1.toLowerCase());
+  }
+tests: |
+  async function sign(secret, t, body) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${t}.${body}`));
+    return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  const secret = "whsec_test";
+  const body = '{"type":"payment.succeeded","order":42}';
+  const t = 1700000000;
+  test("accepts a valid signature", async () => {
+    const v1 = await sign(secret, t, body);
+    assertEqual(await verifyWebhook({ secret, header: `t=${t},v1=${v1}`, body, now: t + 5 }), true);
+  });
+  test("rejects a modified body", async () => {
+    const v1 = await sign(secret, t, body);
+    assertEqual(await verifyWebhook({ secret, header: `t=${t},v1=${v1}`, body: body.replace("42", "43"), now: t }), false);
+  });
+  test("rejects the wrong secret", async () => {
+    const v1 = await sign("whsec_other", t, body);
+    assertEqual(await verifyWebhook({ secret, header: `t=${t},v1=${v1}`, body, now: t }), false);
+  });
+  test("rejects an old timestamp (replay)", async () => {
+    const v1 = await sign(secret, t, body);
+    assertEqual(await verifyWebhook({ secret, header: `t=${t},v1=${v1}`, body, now: t + 301 }), false);
+  });
+  test("rejects a header without a signature", async () => {
+    assertEqual(await verifyWebhook({ secret, header: `t=${t}`, body, now: t }), false);
+  });
+hints:
+  - "crypto.subtle.importKey with { name: 'HMAC', hash: 'SHA-256' } gives you a key, and crypto.subtle.sign gives an ArrayBuffer to turn into hex."
+  - "Sign the exact raw body you received. Parsing and re-serialising the JSON changes the bytes."
+  - "For a constant-time comparison, OR together the XOR of every character pair and check the total at the end."

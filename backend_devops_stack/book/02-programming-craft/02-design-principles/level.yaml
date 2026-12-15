@@ -1,0 +1,67 @@
+kind: code
+title: "Invert the dependencies"
+brief: |
+  `placeOrder` reaches for a global database, the real clock and a real mailer, so it cannot be
+  tested. Rewrite it as a factory that receives its dependencies:
+
+  - `createOrderService({ repo, clock, notifier })` returns `{ placeOrder }`.
+  - `placeOrder({ customerId, items })` throws an `Error` when `items` is empty.
+  - Otherwise it saves `{ id, customerId, items, createdAt }` with `repo.save(order)`, where `id` comes from `repo.nextId()` and `createdAt` from `clock.now()`.
+  - Then it calls `notifier.orderPlaced(order)` and returns the order.
+  - It must not touch the globals `db`, `Date` or `mailer`.
+language: javascript
+starter: |
+  const db = { rows: [], save(o) { this.rows.push(o); } };
+  const mailer = { send() { throw new Error("no SMTP in tests"); } };
+
+  function placeOrder({ customerId, items }) {
+    const order = { id: db.rows.length + 1, customerId, items, createdAt: Date.now() };
+    db.save(order);
+    mailer.send(customerId, "Thanks for your order");
+    return order;
+  }
+solution: |
+  function createOrderService({ repo, clock, notifier }) {
+    function placeOrder({ customerId, items }) {
+      if (!items || items.length === 0) throw new Error("an order needs at least one item");
+      const order = { id: repo.nextId(), customerId, items, createdAt: clock.now() };
+      repo.save(order);
+      notifier.orderPlaced(order);
+      return order;
+    }
+    return { placeOrder };
+  }
+tests: |
+  function fakes() {
+    const saved = [], sent = [];
+    let id = 100;
+    return {
+      saved, sent,
+      deps: {
+        repo: { nextId: () => ++id, save: (o) => saved.push(o) },
+        clock: { now: () => 1700000000000 },
+        notifier: { orderPlaced: (o) => sent.push(o.id) },
+      },
+    };
+  }
+  test("saves the order with injected id and time", () => {
+    const f = fakes();
+    const order = createOrderService(f.deps).placeOrder({ customerId: "c1", items: ["sku-1"] });
+    assertEqual(order, { id: 101, customerId: "c1", items: ["sku-1"], createdAt: 1700000000000 });
+    assertEqual(f.saved.length, 1);
+  });
+  test("notifies after saving", () => {
+    const f = fakes();
+    createOrderService(f.deps).placeOrder({ customerId: "c1", items: ["sku-1"] });
+    assertEqual(f.sent, [101]);
+  });
+  test("rejects an empty order and saves nothing", () => {
+    const f = fakes();
+    let threw = false;
+    try { createOrderService(f.deps).placeOrder({ customerId: "c1", items: [] }); } catch { threw = true; }
+    assert(threw, "expected an error");
+    assertEqual(f.saved.length + f.sent.length, 0);
+  });
+hints:
+  - "Depend on the shape you need (nextId, save, now, orderPlaced), not on a concrete database or mailer."
+  - "Validate before any side effect, so a bad request leaves nothing behind."

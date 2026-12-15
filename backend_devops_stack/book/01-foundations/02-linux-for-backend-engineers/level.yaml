@@ -1,0 +1,85 @@
+kind: config
+title: "Harden a systemd service"
+brief: |
+  The orders API runs on a VM under systemd. The current unit runs as root, never restarts and
+  has the database password in the file. Rewrite it:
+
+  - run as a dedicated user `orders` (both `User=` and `Group=`),
+  - restart on failure with `Restart=on-failure` and a `RestartSec=`,
+  - read secrets from an `EnvironmentFile=` instead of inline `Environment=` passwords,
+  - raise the open-file limit with `LimitNOFILE=` to at least 65536,
+  - sandbox it: `NoNewPrivileges=true`, `ProtectSystem=strict`, `PrivateTmp=true`,
+  - start after the network is online: `After=network-online.target` and `Wants=network-online.target`.
+language: text
+starter: |
+  [Unit]
+  Description=Orders API
+
+  [Service]
+  ExecStart=/opt/orders/bin/orders-api
+  Environment=DB_PASSWORD=hunter2
+
+  [Install]
+  WantedBy=multi-user.target
+solution: |
+  [Unit]
+  Description=Orders API
+  After=network-online.target
+  Wants=network-online.target
+
+  [Service]
+  User=orders
+  Group=orders
+  ExecStart=/opt/orders/bin/orders-api
+  EnvironmentFile=/etc/orders/orders.env
+  Restart=on-failure
+  RestartSec=5
+  LimitNOFILE=65536
+  NoNewPrivileges=true
+  ProtectSystem=strict
+  ReadWritePaths=/var/lib/orders
+  PrivateTmp=true
+
+  [Install]
+  WantedBy=multi-user.target
+checks:
+  - name: "Runs as the orders user"
+    regex: "^User=orders\\s*$"
+    flags: "m"
+  - name: "Runs in the orders group"
+    regex: "^Group=orders\\s*$"
+    flags: "m"
+  - name: "Restarts on failure"
+    regex: "^Restart=(on-failure|always)\\s*$"
+    flags: "m"
+  - name: "Waits between restarts"
+    regex: "^RestartSec=\\d+"
+    flags: "m"
+  - name: "Reads secrets from an EnvironmentFile"
+    regex: "^EnvironmentFile=\\S+"
+    flags: "m"
+  - name: "No password inline in the unit"
+    not_regex: "^Environment=.*(PASSWORD|SECRET|TOKEN)"
+    flags: "mi"
+  - name: "Open-file limit of at least 65536"
+    regex: "^LimitNOFILE=(6553[6-9]|655[4-9]\\d|65[6-9]\\d\\d|6[6-9]\\d{3}|[7-9]\\d{4}|\\d{6,}|infinity)\\s*$"
+    flags: "m"
+  - name: "Cannot gain new privileges"
+    regex: "^NoNewPrivileges=(true|yes)\\s*$"
+    flags: "m"
+  - name: "Read-only system directories"
+    regex: "^ProtectSystem=(strict|full)\\s*$"
+    flags: "m"
+  - name: "Private /tmp"
+    regex: "^PrivateTmp=(true|yes)\\s*$"
+    flags: "m"
+  - name: "Starts after the network is online"
+    regex: "^After=.*network-online\\.target"
+    flags: "m"
+  - name: "Pulls in network-online.target"
+    regex: "^Wants=.*network-online\\.target"
+    flags: "m"
+hints:
+  - "Create the user with useradd --system --no-create-home orders, then name it in the unit."
+  - "ProtectSystem=strict makes the whole file system read-only for the service. Use ReadWritePaths= for the directories it must write."
+  - "Check the result with systemd-analyze security orders.service."

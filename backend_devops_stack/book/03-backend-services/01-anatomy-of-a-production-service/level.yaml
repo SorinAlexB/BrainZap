@@ -1,0 +1,82 @@
+kind: code
+title: "Health checks and graceful shutdown"
+brief: |
+  Kubernetes asks two different questions: is the process alive (liveness), and should it get
+  traffic (readiness)? Write `createLifecycle()` returning:
+
+  - `markReady()`: startup finished (database connected, config loaded),
+  - `probe(path)`: returns `200` or `503`. `/livez` is `200` while the process runs. `/readyz` is `200` only after `markReady()` and before shutdown starts,
+  - `track(promise)`: registers an in-flight request and returns the same promise,
+  - `shutdown()`: stops readiness at once, waits for every tracked request to settle (fulfilled or rejected), then resolves with the number of requests it waited for.
+language: javascript
+starter: |
+  function createLifecycle() {
+    let ready = false;
+    return {
+      markReady() { ready = true; },
+      probe(path) { return ready ? 200 : 503; },
+      track(p) { return p; },
+      async shutdown() { return 0; },
+    };
+  }
+solution: |
+  function createLifecycle() {
+    let ready = false;
+    let draining = false;
+    const inflight = new Set();
+    return {
+      markReady() { ready = true; },
+      probe(path) {
+        if (path === "/livez") return 200;
+        if (path === "/readyz") return ready && !draining ? 200 : 503;
+        return 404;
+      },
+      track(p) {
+        inflight.add(p);
+        const done = () => inflight.delete(p);
+        p.then(done, done);
+        return p;
+      },
+      async shutdown() {
+        draining = true;
+        const waiting = [...inflight];
+        await Promise.allSettled(waiting);
+        return waiting.length;
+      },
+    };
+  }
+tests: |
+  test("not ready until startup finishes, but alive", () => {
+    const lc = createLifecycle();
+    assertEqual([lc.probe("/livez"), lc.probe("/readyz")], [200, 503]);
+    lc.markReady();
+    assertEqual(lc.probe("/readyz"), 200);
+  });
+  test("shutdown fails readiness immediately and keeps liveness", async () => {
+    const lc = createLifecycle(); lc.markReady();
+    const p = lc.shutdown();
+    assertEqual([lc.probe("/readyz"), lc.probe("/livez")], [503, 200]);
+    await p;
+  });
+  test("shutdown waits for in-flight requests", async () => {
+    const lc = createLifecycle(); lc.markReady();
+    let finished = 0;
+    lc.track(sleep(40).then(() => finished++));
+    lc.track(sleep(10).then(() => finished++));
+    const waited = await lc.shutdown();
+    assertEqual([waited, finished], [2, 2]);
+  });
+  test("a failed request does not block shutdown", async () => {
+    const lc = createLifecycle(); lc.markReady();
+    lc.track(sleep(5).then(() => { throw new Error("db timeout"); })).catch(() => {});
+    assertEqual(await lc.shutdown(), 1);
+  });
+  test("finished requests are no longer tracked", async () => {
+    const lc = createLifecycle(); lc.markReady();
+    await lc.track(sleep(5));
+    assertEqual(await lc.shutdown(), 0);
+  });
+hints:
+  - "Keep in-flight promises in a Set and delete each one when it settles."
+  - "Promise.allSettled waits for every promise without failing on the first rejection."
+  - "Liveness must not depend on draining: a failing /livez during shutdown makes Kubernetes kill the pod before it finishes."

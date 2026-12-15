@@ -1,0 +1,58 @@
+kind: code
+title: "Pick the next chapter"
+brief: |
+  The reader suggests what to read next. Write `nextChapter(chapters, done)`:
+
+  - `chapters` is the table of contents in order, each `{ code, track, prereqs }`, where `track` is `"Core"` or `"Deep"` and `prereqs` is a list of chapter codes.
+  - `done` is a list of chapter codes the reader has finished.
+  - Return the code of the first chapter that is not done and whose prerequisites are all done.
+  - Prefer a `Core` chapter: only suggest a `Deep` chapter when no Core chapter is ready.
+  - Return `null` when nothing is ready.
+language: javascript
+starter: |
+  function nextChapter(chapters, done) {
+    for (const c of chapters) {
+      if (!done.includes(c.code)) return c.code;
+    }
+    return null;
+  }
+solution: |
+  function nextChapter(chapters, done) {
+    const finished = new Set(done);
+    const ready = chapters.filter(
+      (c) => !finished.has(c.code) && c.prereqs.every((p) => finished.has(p)),
+    );
+    const core = ready.find((c) => c.track === "Core");
+    if (core) return core.code;
+    return ready.length ? ready[0].code : null;
+  }
+tests: |
+  const toc = [
+    { code: "1.1", track: "Core", prereqs: [] },
+    { code: "1.2", track: "Core", prereqs: ["1.1"] },
+    { code: "1.3", track: "Deep", prereqs: ["1.1"] },
+    { code: "2.1", track: "Core", prereqs: ["1.2"] },
+  ];
+  test("starts at the beginning", () => {
+    assertEqual(nextChapter(toc, []), "1.1");
+  });
+  test("skips chapters whose prerequisites are missing", () => {
+    assertEqual(nextChapter(toc, ["1.1", "1.2"]), "2.1");
+  });
+  test("prefers Core over Deep", () => {
+    const t = [
+      { code: "1.1", track: "Core", prereqs: [] },
+      { code: "1.3", track: "Deep", prereqs: ["1.1"] },
+      { code: "1.4", track: "Core", prereqs: ["1.1"] },
+    ];
+    assertEqual(nextChapter(t, ["1.1"]), "1.4");
+  });
+  test("suggests Deep when no Core chapter is ready", () => {
+    assertEqual(nextChapter(toc, ["1.1", "1.2", "2.1"]), "1.3");
+  });
+  test("returns null when everything is done", () => {
+    assertEqual(nextChapter(toc, ["1.1", "1.2", "1.3", "2.1"]), null);
+  });
+hints:
+  - "Filter first: a chapter is ready when it is not done and every prerequisite is done."
+  - "A Set makes the done lookups simple: new Set(done).has(code)."
