@@ -1,0 +1,53 @@
+# Self-check for chapter 7.9. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A call to the payment service times out. What do you know?
+  choices:
+  - 'Nothing certain: it may have failed, be slow, or have succeeded with a lost reply'
+  - The payment failed
+  - The payment succeeded
+  - The network is partitioned
+  answer: 0
+  why: Timeouts cannot distinguish these cases, which is why retries must be idempotent.
+- q: Worker A holds a lock, pauses for GC past the lease expiry, then writes after B got the lock. What prevents corruption?
+  choices:
+  - A longer TTL
+  - A fencing token that increases with each grant, checked by the storage
+  - Synchronised wall clocks
+  - Retrying the write
+  answer: 1
+  why: The storage rejects writes carrying an older token than it has seen.
+- q: How many node failures does a 5-node Raft cluster tolerate while staying available?
+  choices:
+  - '0'
+  - '1'
+  - '2'
+  - '4'
+  answer: 2
+  why: A majority of 3 must remain, so 2 may fail.
+- q: Why is 'last write wins' by wall-clock timestamp risky across machines?
+  choices:
+  - Timestamps use too much storage
+  - SQL does not support it
+  - It is too slow
+  - Clock skew can order concurrent writes wrongly and silently discard one
+  answer: 3
+  why: Wall clocks drift and jump; use a leader or logical clocks for ordering.
+- q: What does PACELC add to CAP?
+  choices:
+  - A third data centre
+  - That partitions never happen
+  - That even without a partition, systems trade latency against consistency
+  - That availability is always preferred
+  answer: 2
+  why: Normal operation also involves a latency versus consistency choice.
+cards:
+- front: Partial failure
+  back: Some parts of a distributed operation succeed and others fail or are unknown.
+- front: Fencing token
+  back: Monotonic number issued with a lock; resources reject writes with older tokens.
+- front: Quorum
+  back: A majority of nodes; consensus needs one to make progress.
+- front: Lamport clock
+  back: Logical counter giving a consistent order of events without wall clocks.
+- front: PACELC
+  back: 'If Partition: Availability or Consistency; Else: Latency or Consistency.'
