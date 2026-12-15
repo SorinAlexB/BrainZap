@@ -1,0 +1,80 @@
+kind: code
+title: "Functions or containers? Do the maths"
+brief: |
+  Serverless functions bill per request and per GB-second. A container bills per hour whether busy
+  or idle. Prices change, so they are inputs. Write:
+
+  - `functionCost({ requests, avgMs, memoryMb }, prices)`: monthly cost, where `prices` is `{ perMillionRequests, perGbSecond, freeRequests, freeGbSeconds }`. GB-seconds are `requests * avgMs / 1000 * memoryMb / 1024`. Subtract the free allowances (never below zero) before pricing,
+  - `containerCost({ instances, hourly })`: monthly cost for 730 hours,
+  - `breakEven(fn, prices, container)`: the smallest whole number of monthly requests (with the same `avgMs` and `memoryMb` as `fn`) at which functions cost **more** than the container. Return `Infinity` if they never do.
+
+  Round costs to cents.
+language: javascript
+starter: |
+  function functionCost({ requests, avgMs, memoryMb }, prices) {
+    return requests * prices.perMillionRequests;
+  }
+
+  function containerCost({ instances, hourly }) {
+    return instances * hourly;
+  }
+
+  function breakEven(fn, prices, container) {
+    return Infinity;
+  }
+solution: |
+  const cents = (x) => Math.round(x * 100) / 100;
+
+  function rawFunctionCost({ requests, avgMs, memoryMb }, p) {
+    const gbSeconds = (requests * avgMs / 1000) * (memoryMb / 1024);
+    const billableRequests = Math.max(0, requests - p.freeRequests);
+    const billableGbSeconds = Math.max(0, gbSeconds - p.freeGbSeconds);
+    return (billableRequests / 1e6) * p.perMillionRequests + billableGbSeconds * p.perGbSecond;
+  }
+
+  function functionCost(fn, prices) {
+    return cents(rawFunctionCost(fn, prices));
+  }
+
+  function containerCost({ instances, hourly }) {
+    return cents(instances * hourly * 730);
+  }
+
+  function breakEven(fn, prices, container) {
+    const target = containerCost(container);
+    const cost = (n) => rawFunctionCost({ ...fn, requests: n }, prices);
+    const perRequest = cost(1e9) - cost(1e9 - 1);
+    if (perRequest <= 0) return Infinity;
+    let lo = 0, hi = 1;
+    while (cost(hi) <= target) { hi *= 2; if (hi > 1e15) return Infinity; }
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (cost(mid) > target) hi = mid; else lo = mid + 1;
+    }
+    return lo;
+  }
+tests: |
+  const prices = { perMillionRequests: 0.2, perGbSecond: 0.0000166667, freeRequests: 1e6, freeGbSeconds: 400000 };
+  const fn = { requests: 30e6, avgMs: 120, memoryMb: 512 };
+  test("function cost with free tier", () => {
+    assertEqual(functionCost(fn, prices), 29.13);
+  });
+  test("a small workload is free", () => {
+    assertEqual(functionCost({ requests: 500000, avgMs: 100, memoryMb: 128 }, prices), 0);
+  });
+  test("container cost for a month", () => {
+    assertEqual(containerCost({ instances: 2, hourly: 0.0416 }), 60.74);
+  });
+  test("break-even point", () => {
+    const n = breakEven(fn, prices, { instances: 2, hourly: 0.0416 });
+    assert(functionCost({ ...fn, requests: n }, prices) > 60.74 - 0.01, "functions should cost more at the break-even point");
+    assert(functionCost({ ...fn, requests: n - 1000 }, prices) <= 60.74, "and not much earlier");
+    assert(n > 50e6 && n < 70e6, "expected roughly 58 million requests, got " + n);
+  });
+  test("never cheaper when requests are free", () => {
+    assertEqual(breakEven(fn, { perMillionRequests: 0, perGbSecond: 0, freeRequests: 0, freeGbSeconds: 0 }, { instances: 1, hourly: 0.01 }), Infinity);
+  });
+hints:
+  - "Compute GB-seconds first, subtract the free allowances, then price both parts."
+  - "Cost grows with requests, so a binary search finds the break-even point quickly."
+  - "Money is not the only factor: cold starts, time limits and per-connection databases also push the decision."

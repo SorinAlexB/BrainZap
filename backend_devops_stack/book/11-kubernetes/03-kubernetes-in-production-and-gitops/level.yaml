@@ -1,0 +1,84 @@
+kind: config
+title: "Deploy with an Argo CD Application"
+brief: |
+  Stop running `kubectl apply` from laptops. Describe the orders service as an Argo CD
+  `Application` so Git is the source of truth:
+
+  - `apiVersion: argoproj.io/v1alpha1`, `kind: Application`, named `orders-prod` in the `argocd` namespace,
+  - `project: default`,
+  - source: `repoURL` of the config repository `https://github.com/acme/deploy-config.git`, `path: apps/orders/overlays/prod`, and a fixed `targetRevision: main`,
+  - destination: the in-cluster API server `https://kubernetes.default.svc`, namespace `orders`,
+  - automated sync with `prune: true` (delete what was removed from Git) and `selfHeal: true` (undo manual changes),
+  - `syncOptions` including `CreateNamespace=true`.
+language: yaml
+starter: |
+  # deploy.sh
+  # kubectl apply -f k8s/ --context prod
+  apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: todo
+solution: |
+  apiVersion: argoproj.io/v1alpha1
+  kind: Application
+  metadata:
+    name: orders-prod
+    namespace: argocd
+  spec:
+    project: default
+    source:
+      repoURL: https://github.com/acme/deploy-config.git
+      path: apps/orders/overlays/prod
+      targetRevision: main
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: orders
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+      syncOptions:
+        - CreateNamespace=true
+checks:
+  - name: "Argo CD API"
+    yaml_path: "apiVersion"
+    equals: "argoproj.io/v1alpha1"
+  - name: "Is an Application"
+    yaml_path: "kind"
+    equals: "Application"
+  - name: "Named orders-prod"
+    yaml_path: "metadata.name"
+    equals: "orders-prod"
+  - name: "Lives in the argocd namespace"
+    yaml_path: "metadata.namespace"
+    equals: "argocd"
+  - name: "Project"
+    yaml_path: "spec.project"
+    equals: "default"
+  - name: "Config repository"
+    yaml_path: "spec.source.repoURL"
+    equals: "https://github.com/acme/deploy-config.git"
+  - name: "Production overlay path"
+    yaml_path: "spec.source.path"
+    equals: "apps/orders/overlays/prod"
+  - name: "Tracks main"
+    yaml_path: "spec.source.targetRevision"
+    equals: "main"
+  - name: "In-cluster destination"
+    yaml_path: "spec.destination.server"
+    equals: "https://kubernetes.default.svc"
+  - name: "Orders namespace"
+    yaml_path: "spec.destination.namespace"
+    equals: "orders"
+  - name: "Prunes removed resources"
+    yaml_path: "spec.syncPolicy.automated.prune"
+    equals: true
+  - name: "Self-heals drift"
+    yaml_path: "spec.syncPolicy.automated.selfHeal"
+    equals: true
+  - name: "Creates the namespace"
+    regex: "syncOptions:\\s*\\n\\s*-\\s*CreateNamespace=true"
+hints:
+  - "Keep deployment config in its own repository, so an app's CI can bump an image tag without write access to the cluster."
+  - "selfHeal reverts a manual kubectl edit within minutes: change Git instead."
+  - "An App of Apps or an ApplicationSet creates one Application per service and environment."

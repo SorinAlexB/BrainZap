@@ -1,0 +1,69 @@
+kind: code
+title: "Evaluate guardrails across an organisation"
+brief: |
+  A landing zone puts accounts in organisational units (OUs) and attaches service control policies
+  (SCPs) that cap what any account can do. Model the evaluation:
+
+  - `org` is a tree: `{ id, scps, children }`, where accounts are leaves (no `children`) and `scps` is a list of policies `{ effect: "Allow" | "Deny", actions }`. An action pattern is either exact (`"s3:GetObject"`), a service wildcard (`"s3:*"`) or `"*"`,
+  - an action is permitted for an account only if **every level** on the path from the root to the account (root, each OU and the account itself) has at least one `Allow` that matches it, and **no level** has a matching `Deny`,
+  - a level with no SCPs allows nothing.
+
+  Write `permitted(org, accountId, action)` returning `true` or `false`, and throw if the account does not exist.
+language: javascript
+starter: |
+  function permitted(org, accountId, action) {
+    return !JSON.stringify(org).includes('"Deny"');
+  }
+solution: |
+  const matches = (pattern, action) =>
+    pattern === "*" || pattern === action || (pattern.endsWith(":*") && action.startsWith(pattern.slice(0, -1)));
+
+  function pathTo(node, id) {
+    if (node.id === id) return [node];
+    for (const child of node.children || []) {
+      const p = pathTo(child, id);
+      if (p) return [node, ...p];
+    }
+    return null;
+  }
+
+  function permitted(org, accountId, action) {
+    const path = pathTo(org, accountId);
+    if (!path) throw new Error("unknown account");
+    return path.every((level) => {
+      const hit = (effect) => (level.scps || []).some((p) => p.effect === effect && p.actions.some((a) => matches(a, action)));
+      return hit("Allow") && !hit("Deny");
+    });
+  }
+tests: |
+  const FULL = { effect: "Allow", actions: ["*"] };
+  const org = {
+    id: "root", scps: [FULL, { effect: "Deny", actions: ["organizations:LeaveOrganization"] }],
+    children: [
+      { id: "ou-workloads", scps: [FULL, { effect: "Deny", actions: ["iam:CreateUser"] }], children: [
+        { id: "acct-prod", scps: [FULL] },
+        { id: "acct-dev", scps: [{ effect: "Allow", actions: ["s3:*", "lambda:*"] }] },
+      ] },
+      { id: "ou-sandbox", scps: [], children: [{ id: "acct-play", scps: [FULL] }] },
+    ],
+  };
+  test("allowed at every level", () => {
+    assertEqual(permitted(org, "acct-prod", "ec2:RunInstances"), true);
+  });
+  test("a deny anywhere on the path wins", () => {
+    assertEqual(permitted(org, "acct-prod", "iam:CreateUser"), false);
+    assertEqual(permitted(org, "acct-prod", "organizations:LeaveOrganization"), false);
+  });
+  test("an account's own SCP narrows what it can do", () => {
+    assertEqual(permitted(org, "acct-dev", "s3:PutObject"), true);
+    assertEqual(permitted(org, "acct-dev", "ec2:RunInstances"), false);
+  });
+  test("an OU without SCPs allows nothing", () => {
+    assertEqual(permitted(org, "acct-play", "s3:GetObject"), false);
+  });
+  test("unknown accounts are an error", async () => {
+    await assertThrows(() => permitted(org, "acct-missing", "s3:GetObject"));
+  });
+hints:
+  - "Find the path from the root to the account first, then require every level to allow and none to deny."
+  - "SCPs only cap permissions. The account's own IAM policies must still grant the action."
