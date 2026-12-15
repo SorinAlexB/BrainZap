@@ -1,0 +1,60 @@
+kind: code
+title: "A zero-trust access decision"
+brief: |
+  Zero trust means no request is trusted because of where it comes from. Write
+  `decide(request, policy)` returning `"allow"`, `"step_up"` (ask for fresh multi-factor
+  authentication) or `"deny"`:
+
+  - `request` is `{ user: { id, groups, mfaAt }, device: { managed, compliant }, resource: { sensitivity, groups }, network, now }` with times in seconds,
+  - deny unless the user shares at least one group with `resource.groups`,
+  - deny if the device is not `compliant`. For `"high"` sensitivity resources, also deny unmanaged devices,
+  - the network (`"office"`, `"vpn"` or `"internet"`) **never** grants anything on its own, and never relaxes a rule,
+  - then require recent MFA: `policy.mfaMaxAge` gives the maximum age in seconds per sensitivity (`low`, `medium`, `high`). If `now - mfaAt` is greater, or `mfaAt` is missing, return `"step_up"`,
+  - otherwise `"allow"`.
+language: javascript
+starter: |
+  function decide(request, policy) {
+    if (request.network === "office" || request.network === "vpn") return "allow";
+    return request.device.compliant ? "allow" : "deny";
+  }
+solution: |
+  function decide({ user, device, resource, now }, policy) {
+    const shared = (user.groups || []).some((g) => (resource.groups || []).includes(g));
+    if (!shared) return "deny";
+    if (!device.compliant) return "deny";
+    if (resource.sensitivity === "high" && !device.managed) return "deny";
+    const maxAge = policy.mfaMaxAge[resource.sensitivity];
+    if (user.mfaAt == null || now - user.mfaAt > maxAge) return "step_up";
+    return "allow";
+  }
+tests: |
+  const policy = { mfaMaxAge: { low: 86400, medium: 28800, high: 900 } };
+  const base = {
+    user: { id: "u1", groups: ["finance"], mfaAt: 10000 },
+    device: { managed: true, compliant: true },
+    resource: { sensitivity: "medium", groups: ["finance", "admins"] },
+    network: "internet",
+    now: 12000,
+  };
+  const with_ = (patch) => ({ ...base, ...patch });
+  test("allows a compliant user from anywhere", () => {
+    assertEqual(decide(base, policy), "allow");
+  });
+  test("the office network does not bypass group checks", () => {
+    assertEqual(decide(with_({ network: "office", user: { ...base.user, groups: ["sales"] } }), policy), "deny");
+  });
+  test("non-compliant devices are denied, even on the VPN", () => {
+    assertEqual(decide(with_({ network: "vpn", device: { managed: true, compliant: false } }), policy), "deny");
+  });
+  test("high sensitivity needs a managed device and very recent MFA", () => {
+    const high = { ...base.resource, sensitivity: "high" };
+    assertEqual(decide(with_({ resource: high, device: { managed: false, compliant: true } }), policy), "deny");
+    assertEqual(decide(with_({ resource: high }), policy), "step_up");
+    assertEqual(decide(with_({ resource: high, now: 10500 }), policy), "allow");
+  });
+  test("missing MFA asks for step-up", () => {
+    assertEqual(decide(with_({ user: { ...base.user, mfaAt: undefined } }), policy), "step_up");
+  });
+hints:
+  - "Check identity and device first: step-up cannot fix a stolen account on an infected laptop."
+  - "Log every decision with its reasons. Those logs are how you tune policy without locking people out."

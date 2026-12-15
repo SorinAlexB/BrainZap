@@ -1,0 +1,83 @@
+kind: code
+title: "Batch writes by size or time"
+brief: |
+  Inserting analytics events one row at a time costs a round trip each. Batch them. Write
+  `createBatcher(flush, { maxSize, maxWaitMs })` returning `{ add(item), close() }`:
+
+  - `add` buffers the item. When the buffer reaches `maxSize`, flush it immediately,
+  - the first item in an empty buffer starts a timer. If `maxWaitMs` passes before the buffer fills, flush whatever is there,
+  - flushing calls `await flush(items)` with the buffered items in order and starts a new empty buffer, and cancels any pending timer,
+  - `add` returns a promise that resolves when the batch containing that item has been flushed (rejects if `flush` throws),
+  - `close()` flushes what is left and resolves when done.
+language: javascript
+starter: |
+  function createBatcher(flush, { maxSize, maxWaitMs }) {
+    return {
+      add: (item) => flush([item]),
+      close: async () => {},
+    };
+  }
+solution: |
+  function createBatcher(flush, { maxSize, maxWaitMs }) {
+    let items = [];
+    let waiters = [];
+    let timer = null;
+    function flushNow() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (items.length === 0) return Promise.resolve();
+      const batch = items, batchWaiters = waiters;
+      items = []; waiters = [];
+      return flush(batch).then(
+        () => batchWaiters.forEach((w) => w.resolve()),
+        (e) => { batchWaiters.forEach((w) => w.reject(e)); },
+      );
+    }
+    return {
+      add(item) {
+        const p = new Promise((resolve, reject) => waiters.push({ resolve, reject }));
+        items.push(item);
+        if (items.length >= maxSize) flushNow();
+        else if (!timer) timer = setTimeout(flushNow, maxWaitMs);
+        return p;
+      },
+      close: () => flushNow(),
+    };
+  }
+tests: |
+  test("flushes when the batch is full", async () => {
+    const batches = [];
+    const b = createBatcher(async (items) => { batches.push(items); }, { maxSize: 3, maxWaitMs: 1000 });
+    await Promise.all([b.add(1), b.add(2), b.add(3)]);
+    assertEqual(batches, [[1, 2, 3]]);
+  });
+  test("flushes a partial batch after the wait", async () => {
+    const batches = [];
+    const b = createBatcher(async (items) => { batches.push(items); }, { maxSize: 100, maxWaitMs: 20 });
+    b.add("a"); b.add("b");
+    await sleep(5);
+    assertEqual(batches, []);
+    await sleep(40);
+    assertEqual(batches, [["a", "b"]]);
+  });
+  test("a full flush cancels the timer", async () => {
+    const batches = [];
+    const b = createBatcher(async (items) => { batches.push(items); }, { maxSize: 2, maxWaitMs: 20 });
+    b.add(1); b.add(2); b.add(3);
+    await sleep(40);
+    assertEqual(batches, [[1, 2], [3]]);
+  });
+  test("close flushes the rest", async () => {
+    const batches = [];
+    const b = createBatcher(async (items) => { batches.push(items); }, { maxSize: 10, maxWaitMs: 10000 });
+    b.add("x");
+    await b.close();
+    assertEqual(batches, [["x"]]);
+  });
+  test("a failed flush rejects that batch's adds", async () => {
+    const b = createBatcher(async () => { throw new Error("db down"); }, { maxSize: 2, maxWaitMs: 1000 });
+    const results = await Promise.allSettled([b.add(1), b.add(2)]);
+    assertEqual(results.map((r) => r.status), ["rejected", "rejected"]);
+  });
+hints:
+  - "Keep the buffer and the waiting promises side by side, and swap both for empty lists when you flush."
+  - "Size and time limits together bound both throughput cost and the extra latency each item can see."

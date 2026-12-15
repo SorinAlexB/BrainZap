@@ -1,0 +1,66 @@
+kind: code
+title: "Track control evidence continuously"
+brief: |
+  Auditors ask whether each control has fresh evidence. Write `complianceStatus(controls, today)`:
+
+  - each control is `{ id, frequencyDays, lastEvidence, frameworks }`, where `lastEvidence` is a `"YYYY-MM-DD"` date or `null`, and `frameworks` lists the frameworks it maps to, such as `["SOC2", "ISO27001"]`,
+  - a control is `"ok"` if its evidence is at most `frequencyDays` old, `"due"` if it is older but by no more than 7 days past the deadline, `"overdue"` beyond that or when there is no evidence,
+  - return `{ controls, frameworks }`: `controls` maps each id to its status, and `frameworks` maps each framework to the percentage (rounded down) of its controls that are `"ok"`.
+
+  Count days in UTC.
+language: javascript
+starter: |
+  function complianceStatus(controls, today) {
+    const out = {};
+    for (const c of controls) out[c.id] = c.lastEvidence ? "ok" : "overdue";
+    return { controls: out, frameworks: {} };
+  }
+solution: |
+  const dayNum = (s) => Date.parse(s + "T00:00:00Z") / 86400000;
+
+  function complianceStatus(controls, today) {
+    const status = {};
+    const totals = {};
+    for (const c of controls) {
+      let s = "overdue";
+      if (c.lastEvidence) {
+        const age = dayNum(today) - dayNum(c.lastEvidence);
+        if (age <= c.frequencyDays) s = "ok";
+        else if (age <= c.frequencyDays + 7) s = "due";
+      }
+      status[c.id] = s;
+      for (const f of c.frameworks) {
+        totals[f] ??= { ok: 0, all: 0 };
+        totals[f].all++;
+        if (s === "ok") totals[f].ok++;
+      }
+    }
+    const frameworks = {};
+    for (const [f, t] of Object.entries(totals)) frameworks[f] = Math.floor((t.ok / t.all) * 100);
+    return { controls: status, frameworks };
+  }
+tests: |
+  const controls = [
+    { id: "AC-01 access review", frequencyDays: 90, lastEvidence: "2026-10-01", frameworks: ["SOC2", "ISO27001"] },
+    { id: "BK-02 restore test", frequencyDays: 30, lastEvidence: "2026-10-28", frameworks: ["SOC2"] },
+    { id: "VM-03 patching", frequencyDays: 30, lastEvidence: "2026-10-01", frameworks: ["SOC2", "ISO27001"] },
+    { id: "HR-04 training", frequencyDays: 365, lastEvidence: null, frameworks: ["ISO27001"] },
+  ];
+  test("ok, due and overdue", () => {
+    assertEqual(complianceStatus(controls, "2026-12-01").controls, {
+      "AC-01 access review": "ok",
+      "BK-02 restore test": "due",
+      "VM-03 patching": "overdue",
+      "HR-04 training": "overdue",
+    });
+  });
+  test("framework coverage", () => {
+    assertEqual(complianceStatus(controls, "2026-12-01").frameworks, { SOC2: 33, ISO27001: 33 });
+  });
+  test("the deadline day itself is still ok", () => {
+    const c = [{ id: "X", frequencyDays: 30, lastEvidence: "2026-11-01", frameworks: ["SOC2"] }];
+    assertEqual(complianceStatus(c, "2026-12-01").controls.X, "ok");
+  });
+hints:
+  - "Turn dates into whole UTC day numbers so the age is a simple subtraction."
+  - "Automate the evidence itself where you can: a scheduled job that exports the access review is better than a reminder."

@@ -1,0 +1,42 @@
+kind: system
+title: "Practice: an event ingestion pipeline"
+brief: |
+  Interview-style practice. Design the ingestion API for a product analytics service: browsers and
+  mobile apps send events (writes), and dashboards read recent aggregates (reads).
+
+  - **3,000 requests per second**: 60% event writes, 40% dashboard reads,
+  - a marketing campaign adds 30% for an afternoon,
+  - keep **p99 under 200 ms** and **99.9%** availability, also when zone **a** fails or the cache restarts empty,
+  - spend under **$4,800 a month**.
+
+  Event writes do not need an answer beyond "accepted". Work out where that lets you decouple, then
+  size every tier for the spike and for losing a zone.
+traffic: { rps: 3000, read: 40, write: 60 }
+targets: { p99_ms: 200, availability: 0.999, budget_usd_month: 4800 }
+events:
+  - { type: spike, factor: 1.3, label: "Campaign spike x1.3" }
+  - { type: zone_outage, zone: a }
+  - { type: cache_flush }
+palette: [lb, app, cache, db, queue, worker]
+starter:
+  nodes:
+    - { id: users, type: client }
+    - { id: lb, type: lb, instances: 1, zones: 1 }
+    - { id: app, type: app, instances: 4, zones: 1 }
+    - { id: db, type: db }
+  edges: [[users, lb], [lb, app], [app, db]]
+solution:
+  nodes:
+    - { id: users, type: client }
+    - { id: lb, type: lb, instances: 2, zones: 2 }
+    - { id: app, type: app, size: medium, instances: 12, zones: 3 }
+    - { id: cache, type: cache, instances: 2, zones: 2, hit_rate: 0.8 }
+    - { id: queue, type: queue }
+    - { id: workers, type: worker, size: medium, instances: 12, zones: 3 }
+    - { id: db, type: db, replicas: 1, multi_zone: true }
+  edges: [[users, lb], [lb, app], [app, cache], [cache, db], [app, queue], [queue, workers], [workers, db]]
+hints:
+  - "Accept events onto a queue and answer at once. Workers write them to the database at their own pace."
+  - "Workers must keep up with the write rate in the spike, and with normal writes when a third of them are in the failed zone."
+  - "Dashboard reads repeat a lot: a cache in front of the database absorbs most of them, and a replica covers the cache restart."
+  - "Spread app servers, workers and the load balancer across zones, and make the database multi-zone."

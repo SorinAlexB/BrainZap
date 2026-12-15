@@ -1,0 +1,63 @@
+kind: code
+title: "Write a tiny scheduler"
+brief: |
+  The Kubernetes scheduler filters nodes that cannot run a pod, then scores the rest. Write
+  `schedule(pod, nodes)` returning the chosen node's name, or `null`:
+
+  - a pod is `{ cpu, memory, nodeSelector, tolerations }` (`cpu` in millicores, `memory` in MiB; `nodeSelector` is a label map, `tolerations` a list of `{ key, value, effect }`),
+  - a node is `{ name, labels, taints, allocatable: { cpu, memory }, requested: { cpu, memory } }`,
+  - **filter**: the pod's requests fit in `allocatable - requested`; every `nodeSelector` label matches; every taint with effect `NoSchedule` is tolerated (a toleration matches on `key`, `value` and `effect`),
+  - **score**: least allocated. For CPU and memory, compute the free share after placing the pod (`(allocatable - requested - pod) / allocatable`), and average the two,
+  - pick the highest score, breaking ties by node name.
+language: javascript
+starter: |
+  function schedule(pod, nodes) {
+    return nodes.length ? nodes[0].name : null;
+  }
+solution: |
+  function tolerated(taint, tolerations = []) {
+    return tolerations.some((t) => t.key === taint.key && t.value === taint.value && t.effect === taint.effect);
+  }
+
+  function schedule(pod, nodes) {
+    const fits = nodes.filter((n) => {
+      const freeCpu = n.allocatable.cpu - n.requested.cpu;
+      const freeMem = n.allocatable.memory - n.requested.memory;
+      if (pod.cpu > freeCpu || pod.memory > freeMem) return false;
+      for (const [k, v] of Object.entries(pod.nodeSelector || {})) if ((n.labels || {})[k] !== v) return false;
+      return (n.taints || []).every((t) => t.effect !== "NoSchedule" || tolerated(t, pod.tolerations));
+    });
+    if (fits.length === 0) return null;
+    const score = (n) =>
+      ((n.allocatable.cpu - n.requested.cpu - pod.cpu) / n.allocatable.cpu +
+        (n.allocatable.memory - n.requested.memory - pod.memory) / n.allocatable.memory) / 2;
+    fits.sort((a, b) => score(b) - score(a) || (a.name < b.name ? -1 : 1));
+    return fits[0].name;
+  }
+tests: |
+  const node = (name, extra = {}) => ({
+    name, labels: { zone: "a" }, taints: [],
+    allocatable: { cpu: 4000, memory: 8192 }, requested: { cpu: 0, memory: 0 }, ...extra,
+  });
+  const pod = { cpu: 500, memory: 512, nodeSelector: {}, tolerations: [] };
+  test("filters nodes without room", () => {
+    assertEqual(schedule(pod, [node("n1", { requested: { cpu: 3800, memory: 0 } }), node("n2", { requested: { cpu: 1000, memory: 4096 } })]), "n2");
+  });
+  test("prefers the least allocated node", () => {
+    assertEqual(schedule(pod, [node("n1", { requested: { cpu: 2000, memory: 2048 } }), node("n2", { requested: { cpu: 1000, memory: 1024 } })]), "n2");
+  });
+  test("respects nodeSelector", () => {
+    const p = { ...pod, nodeSelector: { zone: "b" } };
+    assertEqual(schedule(p, [node("n1"), node("n2", { labels: { zone: "b" }, requested: { cpu: 3000, memory: 0 } })]), "n2");
+  });
+  test("taints need matching tolerations", () => {
+    const gpu = node("gpu1", { taints: [{ key: "gpu", value: "true", effect: "NoSchedule" }] });
+    assertEqual(schedule(pod, [gpu]), null);
+    assertEqual(schedule({ ...pod, tolerations: [{ key: "gpu", value: "true", effect: "NoSchedule" }] }, [gpu]), "gpu1");
+  });
+  test("ties break by name", () => {
+    assertEqual(schedule(pod, [node("n9"), node("n3")]), "n3");
+  });
+hints:
+  - "Filter first, then score only the nodes that passed."
+  - "The real scheduler runs many filter and score plugins. Least allocated spreads load, while most allocated packs nodes so the autoscaler can remove empty ones."

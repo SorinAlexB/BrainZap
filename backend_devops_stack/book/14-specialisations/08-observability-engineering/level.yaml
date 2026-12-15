@@ -1,0 +1,70 @@
+kind: code
+title: "Trace context and tail-based sampling"
+brief: |
+  Two pieces of a tracing pipeline:
+
+  - `parseTraceparent(header)`: parse a W3C `traceparent` header such as `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`. Return `{ traceId, parentId, sampled }` (`sampled` is bit 0 of the flags), or `null` when it is malformed: the version must be `00`, the trace id 32 lowercase hex characters and not all zeros, the parent id 16 lowercase hex characters and not all zeros, the flags 2 hex characters,
+  - `keepTrace(spans, { slowMs, baseRate })`: a tail sampler that sees a whole trace (`spans` of `{ traceId, parentId, durationMs, error }`, where the root span has `parentId: null`). Keep it if any span has `error: true`, or the root span took at least `slowMs`. Otherwise keep it when `parseInt(traceId.slice(-8), 16) / 0xffffffff < baseRate`, so the decision is consistent for the same trace everywhere.
+language: javascript
+starter: |
+  function parseTraceparent(header) {
+    const [version, traceId, parentId, flags] = header.split("-");
+    return { traceId, parentId, sampled: flags === "01" };
+  }
+
+  function keepTrace(spans, { slowMs, baseRate }) {
+    return Math.random() < baseRate;
+  }
+solution: |
+  function parseTraceparent(header) {
+    const m = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/.exec(String(header).trim());
+    if (!m) return null;
+    const [, traceId, parentId, flags] = m;
+    if (/^0+$/.test(traceId) || /^0+$/.test(parentId)) return null;
+    return { traceId, parentId, sampled: (parseInt(flags, 16) & 1) === 1 };
+  }
+
+  function keepTrace(spans, { slowMs, baseRate }) {
+    if (spans.some((s) => s.error)) return true;
+    const root = spans.find((s) => s.parentId === null);
+    if (root && root.durationMs >= slowMs) return true;
+    const traceId = spans[0].traceId;
+    return parseInt(traceId.slice(-8), 16) / 0xffffffff < baseRate;
+  }
+tests: |
+  test("parses a valid header", () => {
+    assertEqual(parseTraceparent("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"),
+      { traceId: "4bf92f3577b34da6a3ce929d0e0e4736", parentId: "00f067aa0ba902b7", sampled: true });
+  });
+  test("reads the sampled bit from the flags", () => {
+    assertEqual(parseTraceparent("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00").sampled, false);
+    assertEqual(parseTraceparent("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-03").sampled, true);
+  });
+  test("rejects malformed headers", () => {
+    const bad = [
+      "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+      "00-00000000000000000000000000000000-00f067aa0ba902b7-01",
+      "00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01",
+      "00-4BF92F3577B34DA6A3CE929D0E0E4736-00f067aa0ba902b7-01",
+      "00-4bf92f35-00f067aa0ba902b7-01",
+    ];
+    assertEqual(bad.map(parseTraceparent), [null, null, null, null, null]);
+  });
+  const trace = (traceId, rootMs, error = false) => [
+    { traceId, parentId: null, durationMs: rootMs, error: false },
+    { traceId, parentId: "a", durationMs: 5, error },
+  ];
+  test("keeps errors and slow traces", () => {
+    assertEqual(keepTrace(trace("ffffffffffffffffffffffffffffffff", 30, true), { slowMs: 500, baseRate: 0 }), true);
+    assertEqual(keepTrace(trace("ffffffffffffffffffffffffffffffff", 800), { slowMs: 500, baseRate: 0 }), true);
+  });
+  test("samples the rest consistently by trace id", () => {
+    assertEqual(keepTrace(trace("aaaaaaaaaaaaaaaaaaaaaaaa00000010", 30), { slowMs: 500, baseRate: 0.01 }), true);
+    assertEqual(keepTrace(trace("aaaaaaaaaaaaaaaaaaaaaaaaf0000000", 30), { slowMs: 500, baseRate: 0.01 }), false);
+    const id = "aaaaaaaaaaaaaaaaaaaaaaaa12345678";
+    const first = keepTrace(trace(id, 30), { slowMs: 500, baseRate: 0.1 });
+    for (let i = 0; i < 10; i++) assertEqual(keepTrace(trace(id, 30), { slowMs: 500, baseRate: 0.1 }), first);
+  });
+hints:
+  - "One regular expression can check the whole header shape. Then reject the all-zero ids separately."
+  - "Head sampling decides at the start and cannot know a trace will fail. Tail sampling waits for the whole trace, which costs memory in the collector."

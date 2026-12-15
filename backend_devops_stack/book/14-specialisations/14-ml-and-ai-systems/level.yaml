@@ -1,0 +1,71 @@
+kind: code
+title: "Detect feature drift with PSI"
+brief: |
+  A fraud model was trained on last year's data. Is today's traffic still similar? The population
+  stability index (PSI) compares a feature's distribution between a reference sample and a current
+  sample. Write:
+
+  - `binEdges(reference, bins)`: quantile edges from the reference sample. Sort it, and for `i` from 1 to `bins - 1` take the value at index `Math.floor(i * n / bins)`. Return those `bins - 1` edges,
+  - `shares(values, edges)`: the share of values in each bin, where bin `k` holds values `v` with `edges[k-1] <= v < edges[k]` (the first bin is everything below `edges[0]`, the last everything from the last edge up). Replace any share of 0 with `0.0001` so the logarithm is defined,
+  - `psi(reference, current, bins = 10)`: the sum over bins of `(cur - ref) * Math.log(cur / ref)`,
+  - `driftLevel(value)`: `"stable"` below 0.1, `"moderate"` below 0.25, otherwise `"significant"`.
+language: javascript
+starter: |
+  function binEdges(reference, bins) { return []; }
+  function shares(values, edges) { return [1]; }
+  function psi(reference, current, bins = 10) { return 0; }
+  function driftLevel(value) { return "stable"; }
+solution: |
+  function binEdges(reference, bins) {
+    const s = [...reference].sort((a, b) => a - b);
+    const edges = [];
+    for (let i = 1; i < bins; i++) edges.push(s[Math.floor((i * s.length) / bins)]);
+    return edges;
+  }
+
+  function shares(values, edges) {
+    const counts = new Array(edges.length + 1).fill(0);
+    for (const v of values) {
+      let k = 0;
+      while (k < edges.length && v >= edges[k]) k++;
+      counts[k]++;
+    }
+    return counts.map((c) => (c === 0 ? 0.0001 : c / values.length));
+  }
+
+  function psi(reference, current, bins = 10) {
+    const edges = binEdges(reference, bins);
+    const r = shares(reference, edges), c = shares(current, edges);
+    return r.reduce((sum, ref, k) => sum + (c[k] - ref) * Math.log(c[k] / ref), 0);
+  }
+
+  function driftLevel(value) {
+    if (value < 0.1) return "stable";
+    if (value < 0.25) return "moderate";
+    return "significant";
+  }
+tests: |
+  const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const reference = range(1000, (i) => i / 10);
+  test("quantile edges", () => {
+    assertEqual(binEdges(reference, 4), [25, 50, 75]);
+  });
+  test("shares per bin", () => {
+    assertEqual(shares([1, 30, 60, 80, 90], [25, 50, 75]), [0.2, 0.2, 0.2, 0.4]);
+    assertEqual(shares([1, 2], [25, 50, 75]), [1, 0.0001, 0.0001, 0.0001]);
+  });
+  test("the same distribution does not drift", () => {
+    const p = psi(reference, range(500, (i) => i / 5 + 0.05));
+    assert(p < 0.01, "psi " + p);
+    assertEqual(driftLevel(p), "stable");
+  });
+  test("a shifted distribution drifts", () => {
+    const p = psi(reference, range(1000, (i) => i / 10 + 30));
+    assertEqual(driftLevel(p), "significant");
+  });
+  test("drift levels", () => {
+    assertEqual([driftLevel(0.05), driftLevel(0.1), driftLevel(0.2), driftLevel(0.25)], ["stable", "moderate", "moderate", "significant"]);
+  });
+hints:
+  - "Quantile bins give each bin about the same share of the reference sample."
+  - "Drift is a signal to look, not proof the model is wrong. Check the model's live accuracy on labelled data too."

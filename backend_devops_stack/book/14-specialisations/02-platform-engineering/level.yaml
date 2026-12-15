@@ -1,0 +1,73 @@
+kind: config
+title: "Register the service in the developer portal"
+brief: |
+  The platform team runs Backstage. Add the orders service to the software catalog with a
+  `catalog-info.yaml` at the repository root:
+
+  - `apiVersion: backstage.io/v1alpha1` and `kind: Component`,
+  - `metadata.name: orders-api`, a `description`, and the annotation `github.com/project-slug: acme/orders-api`,
+  - `spec.type: service`, `spec.lifecycle: production`,
+  - owned by the group `team-orders` (`owner: group:team-orders`), part of the system `commerce`,
+  - `providesApis` listing `orders-api` and `dependsOn` listing `resource:orders-db`.
+language: yaml
+starter: |
+  # TODO: add the service to Backstage
+  name: orders
+  team: orders
+solution: |
+  apiVersion: backstage.io/v1alpha1
+  kind: Component
+  metadata:
+    name: orders-api
+    description: Takes, prices and tracks customer orders.
+    annotations:
+      github.com/project-slug: acme/orders-api
+    tags:
+      - typescript
+      - postgres
+  spec:
+    type: service
+    lifecycle: production
+    owner: group:team-orders
+    system: commerce
+    providesApis:
+      - orders-api
+    dependsOn:
+      - resource:orders-db
+checks:
+  - name: "Backstage API version"
+    yaml_path: "apiVersion"
+    equals: "backstage.io/v1alpha1"
+  - name: "Is a Component"
+    yaml_path: "kind"
+    equals: "Component"
+  - name: "Named orders-api"
+    yaml_path: "metadata.name"
+    equals: "orders-api"
+  - name: "Has a description"
+    yaml_path: "metadata.description"
+    exists: true
+  - name: "Links the GitHub repository"
+    regex: "annotations:\\s*\\n\\s+github\\.com/project-slug:\\s*acme/orders-api\\s*$"
+    flags: "m"
+  - name: "Is a service"
+    yaml_path: "spec.type"
+    equals: "service"
+  - name: "In production"
+    yaml_path: "spec.lifecycle"
+    equals: "production"
+  - name: "Owned by the team"
+    yaml_path: "spec.owner"
+    equals: "group:team-orders"
+  - name: "Part of the commerce system"
+    yaml_path: "spec.system"
+    equals: "commerce"
+  - name: "Provides its API"
+    yaml_path: "spec.providesApis.0"
+    equals: "orders-api"
+  - name: "Depends on its database"
+    yaml_path: "spec.dependsOn.0"
+    equals: "resource:orders-db"
+hints:
+  - "Ownership is the most useful field in the catalog: it tells on-call, security and finance whom to ask."
+  - "Templates in the portal can generate this file for every new service, so the catalog never falls behind."

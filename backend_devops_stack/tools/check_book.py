@@ -122,6 +122,9 @@ def main() -> int:
             urls.update(URL.findall(text))
             check_quiz(cdir / "quiz.yaml", problems)
             check_exercises(cdir / "exercises.md", problems)
+            # Every chapter carries a playable level; npm run check-levels in ../server proves it works.
+            if not (cdir / "level.yaml").exists():
+                problems.append(f"{(cdir / 'level.yaml').relative_to(ROOT)}: missing (see CONTRIBUTING.md, Levels)")
             ex = cdir / "exercises.md"
             if ex.exists():
                 check_links(ex, ex.read_text(), problems)

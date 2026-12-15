@@ -1,0 +1,74 @@
+kind: code
+title: "Incremental builds from a dependency graph"
+brief: |
+  Build systems such as Bazel, Nx and Turborepo rebuild only what changed. Write
+  `buildPlan(targets, cache)`:
+
+  - `targets` maps a target name to `{ deps, inputHash }`,
+  - `cache` maps a target name to the key of its last successful build,
+  - a target's key is its own `inputHash` followed by the keys of its deps, in the order listed, joined with `"|"`: `inputHash + "|" + depKeys.join("|")`. With no deps the key is just `inputHash + "|"`,
+  - a target must be built when its key differs from `cache[target]`,
+  - return `{ order, build }`: `order` is every target in dependency order (deps before dependants; among targets that are ready at the same time, alphabetical), and `build` is the targets that must be built, in that same order,
+  - throw on a dependency cycle.
+language: javascript
+starter: |
+  function buildPlan(targets, cache) {
+    const order = Object.keys(targets).sort();
+    return { order, build: order };
+  }
+solution: |
+  function buildPlan(targets, cache) {
+    const remaining = new Map(Object.entries(targets).map(([k, t]) => [k, new Set(t.deps)]));
+    const order = [];
+    while (remaining.size) {
+      const ready = [...remaining].filter(([, deps]) => deps.size === 0).map(([k]) => k).sort();
+      if (ready.length === 0) throw new Error("dependency cycle");
+      for (const k of ready) {
+        order.push(k);
+        remaining.delete(k);
+        for (const deps of remaining.values()) deps.delete(k);
+      }
+    }
+    const key = {};
+    for (const k of order) key[k] = targets[k].inputHash + "|" + targets[k].deps.map((d) => key[d]).join("|");
+    return { order, build: order.filter((k) => cache[k] !== key[k]) };
+  }
+tests: |
+  const targets = {
+    app: { deps: ["api-client", "ui"], inputHash: "a1" },
+    "api-client": { deps: ["types"], inputHash: "c1" },
+    ui: { deps: ["types"], inputHash: "u1" },
+    types: { deps: [], inputHash: "t1" },
+    docs: { deps: [], inputHash: "d1" },
+  };
+  const fullCache = () => {
+    const { build } = buildPlan(targets, {});
+    const keys = {};
+    const k = (n) => keys[n] ??= targets[n].inputHash + "|" + targets[n].deps.map(k).join("|");
+    build.forEach(k);
+    return keys;
+  };
+  test("dependency order with alphabetical ties", () => {
+    assertEqual(buildPlan(targets, {}).order, ["docs", "types", "api-client", "ui", "app"]);
+  });
+  test("an empty cache builds everything", () => {
+    assertEqual(buildPlan(targets, {}).build.length, 5);
+  });
+  test("a warm cache builds nothing", () => {
+    assertEqual(buildPlan(targets, fullCache()).build, []);
+  });
+  test("a change rebuilds the target and everything that depends on it", () => {
+    const changed = { ...targets, ui: { ...targets.ui, inputHash: "u2" } };
+    assertEqual(buildPlan(changed, fullCache()).build, ["ui", "app"]);
+  });
+  test("a change at the bottom ripples up", () => {
+    const changed = { ...targets, types: { ...targets.types, inputHash: "t2" } };
+    assertEqual(buildPlan(changed, fullCache()).build, ["types", "api-client", "ui", "app"]);
+  });
+  test("cycles are an error", async () => {
+    await assertThrows(() => buildPlan({ a: { deps: ["b"], inputHash: "1" }, b: { deps: ["a"], inputHash: "2" } }, {}));
+  });
+hints:
+  - "Kahn's algorithm: repeatedly take every target with no unbuilt deps."
+  - "Folding the deps' keys into a target's key makes a change ripple up the graph automatically."
+  - "Remote caches share these keys across CI and laptops, so a target is built once for the whole team."

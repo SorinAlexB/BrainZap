@@ -1,0 +1,74 @@
+kind: code
+title: "Audit your own workflows for injection risks"
+brief: |
+  Before an attacker reviews your CI, review it yourself. Run this only on repositories you own or
+  are authorised to assess. Write `auditWorkflow(wf)` for a parsed GitHub Actions workflow object
+  (`{ on, permissions, jobs }`, where each job has `steps` of `{ uses, run, with }`). Return
+  findings `"<job>: <rule>"`, job by job in order, rules in the order below, each at most once per job:
+
+  - `"untrusted checkout in pull_request_target"`: the workflow triggers on `pull_request_target` and a step uses `actions/checkout` with `with.ref` mentioning `github.event.pull_request.head`,
+  - `"script injection"`: a `run` contains an expression `${{ ... }}` that reads attacker-controlled text: `github.event.issue.title`, `github.event.issue.body`, `github.event.pull_request.title`, `github.event.pull_request.body`, `github.event.comment.body`, `github.event.review.body`, `github.head_ref`, or anything under `github.event.head_commit.`,
+  - `"unpinned action"`: a `uses` from another repository (not starting with `./` or `docker://`) whose ref after `@` is not a 40-character hex SHA,
+  - `"write-all token"`: the workflow-level or job-level `permissions` is the string `"write-all"`.
+language: javascript
+starter: |
+  function auditWorkflow(wf) {
+    return [];
+  }
+solution: |
+  const UNTRUSTED = /\$\{\{[^}]*(github\.event\.(issue\.(title|body)|pull_request\.(title|body)|comment\.body|review\.body|head_commit\.)|github\.head_ref)[^}]*\}\}/;
+
+  function triggers(on) {
+    if (typeof on === "string") return [on];
+    if (Array.isArray(on)) return on;
+    return Object.keys(on || {});
+  }
+
+  function auditWorkflow(wf) {
+    const prt = triggers(wf.on).includes("pull_request_target");
+    const out = [];
+    for (const [name, job] of Object.entries(wf.jobs || {})) {
+      const steps = job.steps || [];
+      const rules = [];
+      if (prt && steps.some((s) => (s.uses || "").startsWith("actions/checkout@") && /github\.event\.pull_request\.head/.test((s.with || {}).ref || ""))) {
+        rules.push("untrusted checkout in pull_request_target");
+      }
+      if (steps.some((s) => UNTRUSTED.test(s.run || ""))) rules.push("script injection");
+      if (steps.some((s) => s.uses && !s.uses.startsWith("./") && !s.uses.startsWith("docker://") && !/@[0-9a-f]{40}$/.test(s.uses))) {
+        rules.push("unpinned action");
+      }
+      if (wf.permissions === "write-all" || job.permissions === "write-all") rules.push("write-all token");
+      rules.forEach((r) => out.push(`${name}: ${r}`));
+    }
+    return out;
+  }
+tests: |
+  const SHA = "11bd71901bbe5b1630ceea73d27597364c9af683";
+  test("a safe workflow has no findings", () => {
+    const wf = { on: { pull_request: {} }, permissions: { contents: "read" }, jobs: {
+      test: { steps: [{ uses: "actions/checkout@" + SHA }, { uses: "./.github/actions/setup" }, { run: "npm test" }] },
+    } };
+    assertEqual(auditWorkflow(wf), []);
+  });
+  test("pull_request_target with a head checkout", () => {
+    const wf = { on: ["pull_request_target"], jobs: {
+      build: { steps: [{ uses: "actions/checkout@" + SHA, with: { ref: "${{ github.event.pull_request.head.sha }}" } }, { run: "npm ci && npm test" }] },
+    } };
+    assertEqual(auditWorkflow(wf), ["build: untrusted checkout in pull_request_target"]);
+  });
+  test("titles and branch names in run are injection", () => {
+    const wf = { on: { issues: {} }, jobs: {
+      triage: { steps: [{ run: "echo \"New issue: ${{ github.event.issue.title }}\"" }] },
+      label: { steps: [{ run: "echo ${{ github.head_ref }}" }] },
+      safe: { steps: [{ run: "echo ${{ github.event.issue.number }}" }] },
+    } };
+    assertEqual(auditWorkflow(wf), ["triage: script injection", "label: script injection"]);
+  });
+  test("tags and branches are not pins", () => {
+    const wf = { on: "push", jobs: { deploy: { permissions: "write-all", steps: [{ uses: "actions/checkout@v4" }, { uses: "some/action@main" }, { uses: "docker://alpine:3.20" }] } } };
+    assertEqual(auditWorkflow(wf), ["deploy: unpinned action", "deploy: write-all token"]);
+  });
+hints:
+  - "Expressions in run are pasted into the shell script before it runs, so a PR title can become a command. Pass such values through env: and quote the variable instead."
+  - "The on key can be a string, a list or a map. Normalise it first."
+  - "Tools such as zizmor and actionlint find these patterns, and more, across a whole organisation."
