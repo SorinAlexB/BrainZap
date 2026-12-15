@@ -24,7 +24,7 @@ core:
           - UML
         learn:
           - c2.3
-          - c2.4
+          - c2.3
           - "@rguru"
       - name: Enterprise patterns
         depth: use
@@ -41,7 +41,7 @@ core:
           - Seams
           - strangler fig
         learn:
-          - c2.5
+          - c2.1
       - name: Technical breadth
         depth: use
         covers:
@@ -60,7 +60,7 @@ core:
           - operations knowledge
         learn:
           - c1.1
-          - c2.7
+          - c2.5
     project: Review an open-source codebase and write down the five design decisions that shaped it.
     milestone: You can explain any pattern by the problem it solves.
   - title: Architecture styles
@@ -72,14 +72,14 @@ core:
           - Ports and adapters
           - dependency rule
         learn:
-          - c8.1
+          - c7.2
       - name: Modular monoliths
         depth: master
         covers:
           - Modules
           - boundaries enforced in code
         learn:
-          - c8.3
+          - c7.3
       - name: Microservices
         depth: master
         covers:
@@ -88,8 +88,8 @@ core:
           - SOA (service-oriented architecture)
           - ESB and SOAP
         learn:
-          - c8.3
-          - c8.4
+          - c7.3
+          - c7.5
           - "@msio"
       - name: Event-driven architecture
         depth: use
@@ -99,7 +99,7 @@ core:
           - CQRS
           - event sourcing
         learn:
-          - c8.5
+          - c7.2
           - m15.12
       - name: Serverless
         depth: use
@@ -108,7 +108,7 @@ core:
           - managed services
           - limits
         learn:
-          - c12.7
+          - c10.2
       - name: Web and mobile architecture
         depth: use
         covers:
@@ -119,6 +119,8 @@ core:
           - W3C and WHATWG
         learn:
           - "@webdev"
+          - c7.2
+          - c5.3
     project: Compare three architecture styles for the orders SaaS in a one-page decision record.
     milestone: You can choose a style for a context and name what you give up.
   - title: Quality attributes and trade-offs
@@ -142,8 +144,8 @@ core:
           - fitness functions
           - benchmarks
         learn:
-          - c13.2
-          - c13.4
+          - c12.2
+          - c12.4
       - name: Trade-off analysis
         depth: master
         covers:
@@ -151,14 +153,14 @@ core:
           - scenarios
           - sensitivity points
         learn:
-          - c9.1
+          - c8.1
       - name: Cost as a quality attribute
         depth: use
         covers:
           - Unit economics
           - FinOps
         learn:
-          - c13.6
+          - c12.6
     project: Write quality-attribute scenarios for the orders SaaS and rank them with the product owner.
     milestone: Every architectural decision traces back to a ranked quality attribute.
   - title: Distributed systems and data
@@ -178,6 +180,7 @@ core:
           - DDIA:6
           - m15.5
           - m15.6
+          - c4.5
       - name: Transactions and consistency
         depth: master
         covers:
@@ -189,6 +192,7 @@ core:
           - DDIA:9
           - m15.7
           - m15.8
+          - c4.6
       - name: Data across services
         depth: master
         covers:
@@ -197,7 +201,7 @@ core:
           - CDC
           - data ownership
         learn:
-          - c8.7
+          - c7.7
       - name: Encoding and evolution
         depth: use
         covers:
@@ -206,6 +210,7 @@ core:
         learn:
           - DDIA:4
           - m15.4
+          - c4.8
       - name: Streams and batch
         depth: use
         covers:
@@ -221,6 +226,7 @@ core:
           - DDIA:10
           - DDIA:11
           - DDIA:12
+          - c4.9
       - name: Choosing datastores
         depth: use
         covers:
@@ -254,7 +260,7 @@ core:
           - Sync, async, request-reply over queues
           - Messaging queues
         learn:
-          - c8.4
+          - c7.5
           - c3.5
       - name: Gateways and service mesh
         depth: use
@@ -262,15 +268,15 @@ core:
           - Edge vs east-west
           - when a mesh pays off
         learn:
-          - c8.8
+          - c7.6
       - name: Contracts
         depth: use
         covers:
           - Consumer-driven contract tests
           - typed clients
         learn:
-          - c6.1
-          - c2.7
+          - c5.2
+          - c2.5
     project: Define the API strategy for a company with twelve teams.
     milestone: Teams can change their services without breaking each other.
   - title: Domain-driven design
@@ -284,7 +290,7 @@ core:
           - context maps
           - DDD
         learn:
-          - c8.2
+          - c7.4
           - "@dddcrew"
       - name: Tactical design
         depth: use
@@ -294,20 +300,21 @@ core:
           - value objects
           - domain events
         learn:
-          - c8.2
+          - c7.4
       - name: EventStorming
         depth: use
         covers:
           - Big-picture and design-level workshops
         learn:
           - "@es"
+          - c7.4
       - name: Team and service boundaries
         depth: master
         covers:
           - Conway's law
           - Team Topologies
         learn:
-          - c8.3
+          - c7.3
           - "@tt"
     project: Run an EventStorming session for the orders domain and derive the bounded contexts.
     milestone: Your service boundaries match how the business talks.
@@ -323,7 +330,7 @@ core:
           - circuit breakers
           - load shedding
         learn:
-          - c8.6
+          - c7.8
           - "@abl"
       - name: Scaling reads and writes
         depth: master
@@ -333,7 +340,7 @@ core:
           - sharding
           - queues
         learn:
-          - c9.2
+          - c8.2
           - c3.4
       - name: Observability by design
         depth: use
@@ -341,14 +348,14 @@ core:
           - Correlation IDs
           - traces across services
         learn:
-          - c13.1
+          - c12.1
       - name: Disaster recovery
         depth: use
         covers:
           - RPO and RTO
           - multi-region patterns
         learn:
-          - c13.5
+          - c12.5
       - name: Cloud architecture frameworks
         depth: use
         covers:
@@ -359,6 +366,7 @@ core:
           - "@awswa"
           - "@azarch"
           - "@gcparch"
+          - c10.6
     project: Run a Well-Architected review of the orders SaaS and turn it into a roadmap.
     levels:
       - "Design level: survive a region outage"
@@ -380,6 +388,7 @@ core:
           - hashing algorithms
         learn:
           - "@tmm"
+          - c6.4
       - name: Identity architecture
         depth: use
         covers:
@@ -388,7 +397,7 @@ core:
           - zero trust
           - Auth strategies
         learn:
-          - c7.1
+          - c6.2
       - name: Secure-by-default platforms
         depth: use
         covers:
@@ -396,7 +405,7 @@ core:
           - secrets
           - supply chain
         learn:
-          - c7.3
+          - c6.5
     project: Threat-model the multi-region design and update it.
     milestone: Security decisions are part of every architecture review, not a gate at the end.
   - title: Documenting and communicating
@@ -409,6 +418,7 @@ core:
           - the right level of detail
         learn:
           - "@c4"
+          - c7.10
       - name: Architecture decision records
         depth: master
         covers:
@@ -417,6 +427,7 @@ core:
           - consequences
         learn:
           - "@adr"
+          - c7.10
       - name: Architecture documentation
         depth: use
         covers:
@@ -424,13 +435,14 @@ core:
           - living docs
         learn:
           - "@arc42"
+          - c7.10
       - name: Reviews and RFCs
         depth: use
         covers:
           - Design docs
           - review culture
         learn:
-          - c14.1
+          - c15.1
     project: Document the orders SaaS with C4 diagrams, arc42 sections and five ADRs.
     milestone: A new engineer understands the system in a day from your docs.
   - title: Leadership and strategy
@@ -443,7 +455,7 @@ core:
           - build vs buy
           - technical debt
         learn:
-          - c2.5
+          - c2.1
       - name: Influencing without authority
         depth: use
         covers:
@@ -451,7 +463,7 @@ core:
           - facilitation
           - negotiation
         learn:
-          - c14.1
+          - c15.1
       - name: Evolutionary architecture
         depth: use
         covers:
@@ -459,6 +471,7 @@ core:
           - incremental change
         learn:
           - "@fowler"
+          - c7.11
       - name: Enterprise architecture
         depth: know
         covers:
@@ -471,6 +484,7 @@ core:
           - RUP
         learn:
           - "@togaf"
+          - c14.9
       - name: Responsibilities and important skills
         depth: master
         covers:
@@ -484,6 +498,7 @@ core:
           - management
         learn:
           - "@fowler"
+          - c7.11
       - name: Management and delivery frameworks
         depth: know
         covers:
@@ -498,6 +513,7 @@ core:
           - Slack
         learn:
           - "@tt"
+          - c7.11
       - name: Enterprise software
         depth: know
         covers:
@@ -509,6 +525,7 @@ core:
           - EMC DMS
         learn:
           - "@togaf"
+          - c14.9
     project: Write a two-year technical strategy for the orders SaaS company.
     milestone: Teams make good decisions without you in the room.
 specialisations:
@@ -527,7 +544,7 @@ specialisations:
               - constraints
               - non-functional needs
             learn:
-              - c9.1
+              - c8.1
           - name: Reference architectures
             depth: use
             covers:
@@ -536,13 +553,14 @@ specialisations:
               - "@awswa"
               - "@azarch"
               - "@gcparch"
+              - c14.9
           - name: Cost estimates
             depth: use
             covers:
               - Pricing models
               - total cost
             learn:
-              - c13.6
+              - c12.6
   - title: Cloud architect
     builds_on: Builds on core 4 and 7, plus the DevOps roadmap
     roles: Cloud architect
@@ -559,14 +577,14 @@ specialisations:
               - policies
               - networking
             learn:
-              - c12.1
+              - c10.1
           - name: Multi-region and hybrid
             depth: use
             covers:
               - Active-active
               - data residency
             learn:
-              - c13.5
+              - c12.5
           - name: Cloud-native patterns
             depth: use
             covers:
@@ -574,8 +592,8 @@ specialisations:
               - serverless
               - containers
             learn:
-              - c12.7
-              - c12.4
+              - c10.2
+              - c11.1
   - title: Data architect
     builds_on: Builds on core 4
     roles: Data architect
@@ -590,6 +608,7 @@ specialisations:
             learn:
               - m15.18
               - DDIA:10
+              - c4.9
           - name: Streaming architecture
             depth: use
             covers:
@@ -598,6 +617,7 @@ specialisations:
             learn:
               - DDIA:11
               - "@kafka"
+              - c4.9
           - name: Data governance
             depth: use
             covers:
@@ -606,6 +626,7 @@ specialisations:
               - quality
             learn:
               - m14.10
+              - c6.11
   - title: Security architect
     builds_on: Builds on core 8, plus the Cyber Security roadmap
     roles: Security architect
@@ -620,7 +641,7 @@ specialisations:
               - Identity-centric access
               - microsegmentation
             learn:
-              - c7.1
+              - c6.2
           - name: Security reference architectures
             depth: use
             covers:
@@ -628,6 +649,7 @@ specialisations:
             learn:
               - "@cis"
               - "@nistcsf"
+              - c14.10
   - title: Enterprise architect
     builds_on: Builds on core 10
     roles: Enterprise architect
@@ -643,6 +665,7 @@ specialisations:
               - value streams
             learn:
               - "@togaf"
+              - c14.9
           - name: Portfolio rationalisation
             depth: use
             covers:
@@ -650,6 +673,7 @@ specialisations:
               - retirement
             learn:
               - "@togaf"
+              - c14.9
   - title: Platform architect
     builds_on: Builds on core 5 and 7, plus the DevOps roadmap
     roles: Platform architect
@@ -664,12 +688,14 @@ specialisations:
             learn:
               - "@backstage"
               - "@tt"
+              - c14.2
           - name: Platform APIs
             depth: use
             covers:
               - Abstractions over Kubernetes and cloud
             learn:
               - "@crossplane"
+              - c14.2
   - title: ML and AI systems architect
     builds_on: Builds on core 4, plus the MLOps and AI Engineer roadmaps
     roles: ML architect, AI architect
@@ -684,6 +710,7 @@ specialisations:
             learn:
               - m15.14
               - MLDP:8
+              - c14.14
           - name: AI agent architecture
             depth: use
             covers:
@@ -694,6 +721,8 @@ specialisations:
             learn:
               - m15.16
               - m13.18
+              - c14.14
+              - c8.4
           - name: ML design patterns
             depth: use
             covers:
@@ -704,6 +733,7 @@ specialisations:
               - m15.22
               - MLDP:5
               - MLDP:6
+              - c14.14
   - title: SaaS architect
     builds_on: Builds on core 4 to 7
     roles: SaaS architect
@@ -716,19 +746,19 @@ specialisations:
               - Pool, bridge and silo
               - noisy neighbours
             learn:
-              - c10.1
+              - c13.1
           - name: Billing and metering architecture
             depth: use
             covers:
               - Events
               - usage aggregation
             learn:
-              - c10.3
+              - c13.3
           - name: Tenant-aware operations
             depth: use
             covers:
               - Per-tenant metrics
               - onboarding automation
             learn:
-              - c10.1
               - c13.1
+              - c12.1

@@ -1,6 +1,6 @@
 # 3.4 Caching
 
-> Track: **Core** · Time: ~35 min · Prerequisites: [4.2 Relational databases in production](../../04-databases/02-postgres-in-production/README.md)
+> Track: **Core** · Time: ~35 min · Prerequisites: [4.2 Relational databases in production](../../04-data/02-postgres-in-production/README.md)
 >
 > You will be able to: choose where to cache (client, CDN, application, database), apply cache-aside correctly, pick TTLs and invalidation strategies, and prevent stampedes and stale-data bugs.
 

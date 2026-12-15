@@ -1,4 +1,4 @@
-# 1.2 Linux for backend engineers
+# 1.2 Linux for backend engineers and operators
 
 > Track: **Core** · Time: ~40 min · Prerequisites: [1.1 How the web works](../01-how-the-web-works/README.md)
 >

@@ -1,6 +1,6 @@
 # 3.5 Queues, background jobs and event logs
 
-> Track: **Core** · Time: ~40 min · Prerequisites: [4.2 Relational databases in production](../../04-databases/02-postgres-in-production/README.md), [1.3 Concurrency, parallelism and async I/O](../../01-foundations/03-concurrency-and-async-io/README.md)
+> Track: **Core** · Time: ~40 min · Prerequisites: [4.2 Relational databases in production](../../04-data/02-postgres-in-production/README.md), [1.6 Concurrency, parallelism and async I/O](../../01-foundations/06-concurrency-and-async-io/README.md)
 >
 > You will be able to: decide what to move out of the request path, choose between a job queue, a message broker and an event log, make consumers idempotent, and handle retries, poison messages and backlogs.
 

@@ -19,7 +19,7 @@ core:
           - SQL
         learn:
           - "@pydocs"
-          - c2.7
+          - c2.5
           - m1.10
           - m14.11
       - name: ML lifecycle
@@ -45,7 +45,7 @@ core:
           - GitLab
           - containerization
         learn:
-          - c12.2
+          - c10.3
           - "@docker"
           - m14.12
       - name: Cloud basics
@@ -60,7 +60,7 @@ core:
           - Terraform
           - Ansible
         learn:
-          - c12.1
+          - c10.1
           - PMLO:2
           - m14.16
     project: Package a scikit-learn model as a tested Python library in a Docker image.
@@ -211,7 +211,7 @@ core:
           - model tests
         learn:
           - "@rulesml"
-          - c2.7
+          - c2.5
           - m1.10
           - m14.9
       - name: CI for models
@@ -225,7 +225,7 @@ core:
           - CML
         learn:
           - PMLO:3
-          - c11.4
+          - c9.3
           - m14.9
       - name: Continuous delivery of models
         depth: master
@@ -235,7 +235,7 @@ core:
           - rollbacks
         learn:
           - PMLO:4
-          - c11.5
+          - c9.4
           - m14.9
           - m14.10
       - name: ML technical debt
@@ -307,8 +307,8 @@ core:
           - GPUs
           - cold starts
         learn:
-          - c12.4
-          - c13.6
+          - c11.1
+          - c12.6
           - m14.6
           - m14.14
     project: Serve the model behind an API with autoscaling and a p95 latency target.
@@ -323,7 +323,7 @@ core:
         covers:
           - Comparing models on real traffic
         learn:
-          - c11.5
+          - c9.4
           - MLDP:5
           - m14.9
           - m14.8
@@ -363,7 +363,7 @@ core:
           - Prometheus
           - Grafana
         learn:
-          - c13.1
+          - c12.1
           - "@prom"
           - m14.8
       - name: Data and concept drift
@@ -466,7 +466,7 @@ core:
           - Kubeflow
         learn:
           - "@kubeflow"
-          - c12.4
+          - c11.1
           - m14.16
       - name: Build vs buy
         depth: use
@@ -520,7 +520,7 @@ specialisations:
               - Spot instances
               - utilisation
             learn:
-              - c13.6
+              - c12.6
               - m14.16
   - title: LLMOps engineer
     builds_on: Builds on core 6 and 8, plus the AI Engineer roadmap
@@ -633,7 +633,7 @@ specialisations:
             covers:
               - Latency, freshness and quality SLOs
             learn:
-              - c13.2
+              - c12.2
               - m14.8
               - m15.1
           - name: Incident response for models
@@ -643,7 +643,7 @@ specialisations:
               - kill switches
               - fallbacks
             learn:
-              - c13.3
+              - c12.3
               - MLDP:5
               - m15.22
           - name: Chaos for ML

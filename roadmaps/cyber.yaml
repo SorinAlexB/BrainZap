@@ -17,7 +17,7 @@ core:
           - "connection types and their function: NFC, Bluetooth, infrared, Wi-Fi"
         learn:
           - m1.6
-          - c1.3
+          - c1.6
       - name: Operating systems and virtualisation
         depth: use
         covers:
@@ -34,7 +34,7 @@ core:
           - hypervisor, guest OS and host OS
         learn:
           - c1.2
-          - c11.2
+          - c9.1
       - name: Command line fluency
         depth: use
         covers:
@@ -179,7 +179,7 @@ core:
           - honeypots
           - sinkholes
         learn:
-          - c12.1
+          - c10.1
           - "@wg"
       - name: Network troubleshooting tools
         depth: master
@@ -291,7 +291,7 @@ core:
         learn:
           - "@abs"
           - "@pydocs"
-          - c1.4
+          - c1.7
       - name: Bash and PowerShell scripting
         depth: use
         covers:
@@ -317,7 +317,7 @@ core:
           - JSON APIs
         learn:
           - "@mdn"
-          - c5.2
+          - c5.1
       - name: SQL
         depth: use
         covers:
@@ -362,7 +362,7 @@ core:
           - S/MIME
         learn:
           - c1.1
-          - c7.1
+          - c6.2
           - "@cryptopals"
       - name: Identity and access management
         depth: master
@@ -381,8 +381,8 @@ core:
           - RADIUS
           - SAML
         learn:
-          - c7.1
-          - c10.2
+          - c6.2
+          - c13.2
       - name: Vulnerabilities and CVEs
         depth: use
         covers:
@@ -468,7 +468,7 @@ core:
           - injection
           - authentication failures
         learn:
-          - c7.2
+          - c6.1
           - "@owasp10"
       - name: Hands-on web attacks
         depth: master
@@ -490,7 +490,7 @@ core:
           - cookies and SameSite
           - CSP
         learn:
-          - c6.2
+          - c6.3
           - "@mdn"
       - name: API security
         depth: use
@@ -508,8 +508,8 @@ core:
           - dangerous functions
           - writing the fix and the test
         learn:
-          - c7.2
-          - c2.7
+          - c6.1
+          - c2.5
       - name: Verification standard
         depth: know
         covers:
@@ -571,7 +571,7 @@ core:
           - Scope and rules of engagement
           - findings with evidence and fixes
         learn:
-          - c13.3
+          - c12.3
     project: Compromise five retired lab machines and write a professional report for one.
     levels:
       - "Design level: find the weakest path into a three-tier system"
@@ -596,7 +596,7 @@ core:
           - central collection
           - Syslogs
         learn:
-          - c13.1
+          - c12.1
           - c3.1
       - name: Network security monitoring
         depth: use
@@ -640,7 +640,7 @@ core:
           - ANY.RUN
           - whois
         learn:
-          - c13.2
+          - c12.2
     project: Ship the lab logs to a SIEM, write three Sigma rules and trigger each one with Atomic Red Team.
     levels:
       - "Code level: detect impossible travel"
@@ -667,7 +667,7 @@ core:
           - recovery
           - lessons learned
         learn:
-          - c13.3
+          - c12.3
           - "@nist61"
       - name: Evidence handling
         depth: use
@@ -689,7 +689,7 @@ core:
           - restore drills
           - isolation
         learn:
-          - c13.5
+          - c12.5
       - name: Communication under pressure
         depth: use
         covers:
@@ -697,7 +697,7 @@ core:
           - status updates
           - regulators and customers
         learn:
-          - c13.3
+          - c12.3
     project: Run a tabletop for ransomware on the orders SaaS, then write the postmortem.
     levels:
       - "Design level: recover after a region and its backups are lost"
@@ -726,7 +726,7 @@ core:
           - S3
           - understand the basics and general flow of deploying in the cloud
         learn:
-          - c12.1
+          - c10.1
           - "@flaws"
       - name: Cloud logging and detection
         depth: use
@@ -744,7 +744,7 @@ core:
           - read-only file systems
           - scanning
         learn:
-          - c11.2
+          - c9.1
           - m14.12
           - "@trivy"
       - name: Kubernetes security
@@ -755,8 +755,8 @@ core:
           - Pod Security Standards
           - runtime detection
         learn:
-          - c12.4
-          - c12.5
+          - c11.1
+          - c11.3
           - "@k8ssec"
           - "@falco"
       - name: Infrastructure as code security
@@ -766,7 +766,7 @@ core:
           - scanning Terraform
           - drift
         learn:
-          - c12.2
+          - c10.3
           - "@checkov"
           - "@opa"
     project: Break into flAWS, then harden a Kubernetes namespace so the same mistakes are impossible.
@@ -805,7 +805,7 @@ core:
           - data subject rights
           - breach notification
         learn:
-          - c10.6
+          - c6.11
           - "@gdpr"
           - m16.3
       - name: Security programme
@@ -839,7 +839,7 @@ specialisations:
               - true vs false positive
               - escalation
             learn:
-              - c13.2
+              - c12.2
           - name: Phishing analysis
             depth: use
             covers:
@@ -855,7 +855,7 @@ specialisations:
               - evidence
               - handover
             learn:
-              - c13.3
+              - c12.3
       - title: Detection engineering
         topics:
           - name: Detections as code
@@ -866,7 +866,7 @@ specialisations:
               - CI for rules
             learn:
               - "@sigma"
-              - c11.4
+              - c9.3
           - name: Coverage mapping
             depth: use
             covers:
@@ -1006,7 +1006,7 @@ specialisations:
             covers:
               - Frameworks that make the safe thing easy
             learn:
-              - c7.2
+              - c6.1
               - c3.1
       - title: Tooling in the SDLC
         topics:
@@ -1019,7 +1019,7 @@ specialisations:
             learn:
               - "@semgrep"
               - "@scorecard"
-              - c11.4
+              - c9.3
           - name: DAST
             depth: use
             covers:
@@ -1032,7 +1032,7 @@ specialisations:
             covers:
               - Tests for authz, injection and validation
             learn:
-              - c2.7
+              - c2.5
       - title: Programme
         topics:
           - name: Security champions
@@ -1067,15 +1067,15 @@ specialisations:
               - permission boundaries
               - break-glass
             learn:
-              - c12.1
+              - c10.1
           - name: Workload identity
             depth: use
             covers:
               - OIDC federation from CI
               - no static keys
             learn:
-              - c7.3
-              - c11.4
+              - c6.5
+              - c9.3
       - title: Detection and response in the cloud
         topics:
           - name: Cloud attack paths
@@ -1255,7 +1255,7 @@ specialisations:
               - audit logs
               - short-lived workloads
             learn:
-              - c12.1
+              - c10.1
   - title: Malware analysis and reverse engineering
     builds_on: Builds on core 1, 4 and 8
     roles: Malware analyst, reverse engineer
@@ -1361,15 +1361,15 @@ specialisations:
               - signatures
               - common misconfigurations
             learn:
-              - c7.1
               - c6.2
+              - c6.3
           - name: Passkeys and MFA
             depth: use
             covers:
               - WebAuthn
               - phishing-resistant MFA
             learn:
-              - c7.1
+              - c6.2
       - title: Operations
         topics:
           - name: Lifecycle
@@ -1378,7 +1378,7 @@ specialisations:
               - Joiner, mover, leaver
               - SCIM provisioning
             learn:
-              - c10.2
+              - c13.2
           - name: Privileged access
             depth: use
             covers:
@@ -1386,7 +1386,7 @@ specialisations:
               - break-glass
               - reviews
             learn:
-              - c12.1
+              - c10.1
   - title: OT and ICS security
     builds_on: Builds on core 1, 2 and 5, plus the Network Engineer roadmap
     roles: OT security engineer, ICS analyst
@@ -1468,4 +1468,4 @@ specialisations:
               - career ladders
               - on-call health
             learn:
-              - c13.3
+              - c12.3

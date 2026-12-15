@@ -1,4 +1,4 @@
-# Writing for the Backend & DevOps Fast Track
+# Writing for the Full-Stack Production Cookbook
 
 This is the standard every chapter must meet. It applies to people and to AI writers alike.
 
@@ -7,7 +7,7 @@ This is the standard every chapter must meet. It applies to people and to AI wri
 A reader who can program in one language (any of Python, Go, Java, TypeScript, C#) can read the Core chapters in order and come out able to build, ship and operate a backend service in production, and know exactly where to go for depth. Three promises follow:
 
 1. **Correct.** Every claim, number, date and command is right. Fast-moving facts (versions, project status, standards) carry an "as of" date.
-2. **Fast.** A Core chapter takes 25 to 45 minutes to read. It teaches the ideas that matter in practice and leaves the rest to the references. No filler, no hype, no "In today's fast-paced world", no "Let's dive in".
+2. **Fast.** A Core chapter takes 10 to 20 minutes to read (about 1,000 to 1,600 words); a Deep chapter up to 30. It teaches the ideas that matter in practice and leaves the rest to the references. No filler, no hype, no "In today's fast-paced world", no "Let's dive in".
 3. **Reliable references.** Every book, talk, course and site in *Go deeper* exists, is named correctly (authors, edition, year), and was chosen because it is the best place to go next, not because it is popular. If you cannot verify a reference, leave it out.
 
 ## Folder layout
@@ -21,7 +21,9 @@ book/NN-part-name/
     exercises.md     3 to 6 exercises, easy to hard, mostly hands-on
 ```
 
-Folder names, numbers and tracks come from [tools/roadmap.yaml](tools/roadmap.yaml).
+Folder names, numbers and tracks come from [tools/roadmap.yaml](tools/roadmap.yaml). Part READMEs are generated: edit the intro and outcomes in [tools/parts.yaml](tools/parts.yaml), then run `python tools/build_part_readmes.py`.
+
+One cookbook serves four roadmaps (Backend, DevOps, Software Architect, DevSecOps). A topic two roadmaps share is one chapter. When you add a chapter, point the matching topics in `../roadmaps/*.yaml` at it with its `cP.C` code.
 
 ## Chapter README template
 

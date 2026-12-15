@@ -15,7 +15,7 @@ core:
           - packaging
           - "Pick a backend language: Go, Java, Python, JavaScript (Node.js), TypeScript, Rust, C#, PHP or Ruby"
         learn:
-          - c1.4
+          - c1.7
           - "@gotour"
           - "@ts"
           - "@pydocs"
@@ -28,6 +28,7 @@ core:
           - m1.1
           - m1.2
           - m1.4
+          - c1.7
       - name: Clean code
         depth: master
         covers:
@@ -46,7 +47,7 @@ core:
           - resolving conflicts
           - "Repo hosting services: GitHub, GitLab, Bitbucket"
         learn:
-          - c11.1
+          - c1.5
           - "@progit"
           - "@lgb"
       - name: Testing
@@ -57,7 +58,7 @@ core:
           - fast suites
           - Functional testing
         learn:
-          - c2.7
+          - c2.5
       - name: Debugging
         depth: use
         covers:
@@ -66,6 +67,7 @@ core:
           - bisecting
         learn:
           - m1.10
+          - c2.4
       - name: AI-assisted coding
         depth: use
         covers:
@@ -77,6 +79,7 @@ core:
           - reviewing AI-written code
         learn:
           - "@claude"
+          - c8.4
     project: Build a CLI todo app with tests, a README and CI that runs on every push.
     levels:
       - "Code level: refactor a 200-line function into testable parts"
@@ -127,7 +130,7 @@ core:
           - async/await
           - back-pressure
         learn:
-          - c1.3
+          - c1.6
       - name: Frontend basics
         depth: know
         covers:
@@ -137,6 +140,7 @@ core:
           - how the browser calls your API
         learn:
           - "@mdn"
+          - c5.1
       - name: Web servers
         depth: use
         covers:
@@ -148,6 +152,7 @@ core:
           - reverse proxy vs web server
         learn:
           - "@nginx"
+          - c1.3
     project: Write a tiny HTTP server from sockets, then compare it with your framework.
     levels:
       - "Code level: parse an HTTP request by hand"
@@ -186,7 +191,7 @@ core:
           - state
           - template method
         learn:
-          - c2.4
+          - c2.3
           - "@rguru"
       - name: Refactoring
         depth: master
@@ -195,7 +200,7 @@ core:
           - safe steps
           - characterisation tests
         learn:
-          - c2.5
+          - c2.1
       - name: Error handling
         depth: master
         covers:
@@ -203,7 +208,7 @@ core:
           - retries
           - error contracts
         learn:
-          - c2.6
+          - c2.4
     project: Refactor a legacy module behind tests, applying two patterns where they remove real duplication.
     levels:
       - "Code level: replace a switch with the strategy pattern"
@@ -255,7 +260,7 @@ core:
           - error formats (RFC 9457)
         learn:
           - c3.2
-          - c6.3
+          - c5.2
       - name: Authentication and authorisation
         depth: master
         covers:
@@ -270,7 +275,7 @@ core:
           - password hashing with bcrypt, scrypt and Argon2
           - why never MD5
         learn:
-          - c7.1
+          - c6.2
       - name: Files and object storage
         depth: use
         covers:
@@ -336,6 +341,7 @@ core:
         learn:
           - DDIA:3
           - m15.3
+          - c4.4
       - name: Choosing a datastore
         depth: use
         covers:
@@ -362,7 +368,7 @@ core:
           - Solr
           - Meilisearch
         learn:
-          - c4.5
+          - c4.7
           - "@meili"
       - name: Scaling databases
         depth: use
@@ -462,7 +468,7 @@ core:
           - supply chain
           - OWASP risks
         learn:
-          - c7.2
+          - c6.1
           - "@owasp10"
       - name: Secrets and supply chain
         depth: master
@@ -471,7 +477,7 @@ core:
           - dependency scanning
           - pinned versions
         learn:
-          - c7.3
+          - c6.5
       - name: Browser-facing security
         depth: use
         covers:
@@ -480,7 +486,7 @@ core:
           - cookies
           - CSP
         learn:
-          - c6.2
+          - c6.3
       - name: Rate limiting and abuse
         depth: use
         covers:
@@ -490,7 +496,7 @@ core:
           - Throttling
           - backpressure
         learn:
-          - c9.3
+          - c8.3
     project: Fix the injection, IDOR and CSRF bugs planted in a copy of your API.
     levels:
       - "Code level: a token bucket rate limiter"
@@ -511,7 +517,7 @@ core:
           - LXC
           - containers vs virtual machines
         learn:
-          - c11.2
+          - c9.1
           - "@docker"
       - name: Local environments with Compose
         depth: use
@@ -520,7 +526,7 @@ core:
           - seed data
           - hot reload
         learn:
-          - c11.3
+          - c9.2
       - name: CI with GitHub Actions or Jenkins
         depth: master
         covers:
@@ -528,8 +534,8 @@ core:
           - caching
           - test stages
         learn:
-          - c11.4
-          - c11.5
+          - c9.3
+          - c9.4
           - "@gha"
           - "@jenkins"
       - name: Deployment strategies
@@ -540,8 +546,8 @@ core:
           - canary
           - feature flags
         learn:
-          - c11.6
-          - c10.4
+          - c9.5
+          - c13.4
       - name: Cloud basics
         depth: use
         covers:
@@ -550,8 +556,8 @@ core:
           - Serverless
           - what is hosting
         learn:
-          - c12.1
-          - c12.7
+          - c10.1
+          - c10.2
     project: Deploy the orders service with a pipeline that tests, builds, scans and does a canary release.
     levels:
       - "Config level: a production Dockerfile"
@@ -573,7 +579,7 @@ core:
           - monitoring
           - telemetry
         learn:
-          - c13.1
+          - c12.1
           - "@otel"
       - name: SLOs and alerting
         depth: use
@@ -582,7 +588,7 @@ core:
           - error budgets
           - alerts on symptoms
         learn:
-          - c13.2
+          - c12.2
           - "@srebook"
       - name: Performance and load testing
         depth: use
@@ -591,7 +597,7 @@ core:
           - profiling
           - k6
         learn:
-          - c13.4
+          - c12.4
           - "@k6"
       - name: Resilience
         depth: master
@@ -605,7 +611,7 @@ core:
           - load shifting
           - circuit breakers
         learn:
-          - c8.6
+          - c7.8
           - "@abl"
       - name: Incidents
         depth: use
@@ -614,7 +620,7 @@ core:
           - runbooks
           - blameless postmortems
         learn:
-          - c13.3
+          - c12.3
     project: Instrument the service, define two SLOs, load-test it and fix the first bottleneck.
     levels:
       - "Code level: retries with backoff and jitter"
@@ -640,8 +646,8 @@ core:
           - serverless
           - service mesh
         learn:
-          - c8.3
-          - c8.2
+          - c7.3
+          - c7.4
       - name: Communication between services
         depth: use
         covers:
@@ -649,7 +655,7 @@ core:
           - contracts
           - versioning
         learn:
-          - c8.4
+          - c7.5
       - name: Data consistency
         depth: master
         covers:
@@ -658,7 +664,7 @@ core:
           - CDC
           - idempotency
         learn:
-          - c8.7
+          - c7.7
           - DDIA:9
       - name: Replication and partitioning
         depth: use
@@ -671,6 +677,7 @@ core:
           - DDIA:6
           - m15.5
           - m15.6
+          - c4.5
       - name: Distributed systems failure modes
         depth: use
         covers:
@@ -680,6 +687,7 @@ core:
         learn:
           - DDIA:8
           - m15.17
+          - c7.9
       - name: System design method
         depth: master
         covers:
@@ -688,8 +696,8 @@ core:
           - components
           - trade-offs
         learn:
-          - c9.1
-          - c14.2
+          - c8.1
+          - c15.2
           - "@sdp"
     project: Split payments out of the orders monolith with an outbox and a saga, and survive a payments outage.
     levels:
@@ -713,6 +721,7 @@ core:
           - LLM:1
           - LLM:3
           - "@claude"
+          - c8.4
       - name: Prompting techniques and structured outputs
         depth: use
         covers:
@@ -721,6 +730,7 @@ core:
           - JSON schemas
         learn:
           - LLM:6
+          - c8.4
       - name: Embeddings, vectors and RAG
         depth: use
         covers:
@@ -732,6 +742,7 @@ core:
           - LLM:2
           - LLM:8
           - "@pgvector"
+          - c8.4
       - name: Function calling, agents and MCP
         depth: use
         covers:
@@ -741,6 +752,7 @@ core:
         learn:
           - "@mcp"
           - "@agents"
+          - c8.4
       - name: AI in the development workflow
         depth: know
         covers:
@@ -749,6 +761,7 @@ core:
           - code review assistants
         learn:
           - "@claude"
+          - c8.4
     project: Add semantic search and a support agent with tool calls to the orders SaaS.
     milestone: You can add an AI feature to a service and keep it fast, cheap and safe.
 specialisations:
@@ -767,6 +780,7 @@ specialisations:
             learn:
               - DDIA:9
               - m15.8
+              - c4.6
           - name: Consensus
             depth: use
             covers:
@@ -775,6 +789,7 @@ specialisations:
               - leases
             learn:
               - DDIA:9
+              - c7.9
           - name: Transactions across nodes
             depth: use
             covers:
@@ -783,6 +798,8 @@ specialisations:
             learn:
               - DDIA:7
               - DDIA:9
+              - c4.6
+              - c7.7
       - title: Data in motion
         topics:
           - name: Stream processing
@@ -795,6 +812,7 @@ specialisations:
               - DDIA:11
               - m15.10
               - "@kafka"
+              - c4.9
           - name: Batch processing
             depth: use
             covers:
@@ -802,6 +820,7 @@ specialisations:
             learn:
               - DDIA:10
               - m15.9
+              - c4.9
           - name: End-to-end correctness
             depth: use
             covers:
@@ -811,6 +830,7 @@ specialisations:
             learn:
               - DDIA:12
               - m15.19
+              - c14.1
       - title: Building one
         topics:
           - name: A replicated key-value store
@@ -822,6 +842,7 @@ specialisations:
             learn:
               - DDIA:3
               - DDIA:5
+              - c14.1
           - name: Testing distributed systems
             depth: use
             covers:
@@ -829,6 +850,7 @@ specialisations:
               - deterministic simulation
             learn:
               - "@chaos"
+              - c14.1
   - title: API and platform engineer
     builds_on: Builds on core 4, 7 and 8
     roles: API platform engineer, developer experience engineer
@@ -851,7 +873,7 @@ specialisations:
               - versioning
               - deprecation
             learn:
-              - c6.1
+              - c5.2
           - name: Gateways
             depth: use
             covers:
@@ -859,7 +881,7 @@ specialisations:
               - quotas
               - routing
             learn:
-              - c8.8
+              - c7.6
       - title: Internal platforms
         topics:
           - name: Golden paths
@@ -869,6 +891,7 @@ specialisations:
               - scaffolding
             learn:
               - "@backstage"
+              - c14.2
           - name: Developer portals
             depth: know
             covers:
@@ -877,6 +900,7 @@ specialisations:
               - ownership
             learn:
               - "@backstage"
+              - c14.2
   - title: Data-intensive backend
     builds_on: Builds on core 5 and 6
     roles: Backend engineer (data), database reliability engineer
@@ -892,6 +916,7 @@ specialisations:
             learn:
               - "@uil"
               - "@pg"
+              - c4.2
           - name: Postgres operations
             depth: use
             covers:
@@ -901,7 +926,7 @@ specialisations:
               - upgrades
             learn:
               - c4.2
-              - c13.5
+              - c12.5
           - name: Schema evolution
             depth: use
             covers:
@@ -910,6 +935,7 @@ specialisations:
             learn:
               - DDIA:4
               - m15.4
+              - c4.8
       - title: Analytics alongside OLTP
         topics:
           - name: Warehouses and star schemas
@@ -919,13 +945,14 @@ specialisations:
               - ELT
             learn:
               - m15.18
+              - c4.9
           - name: Change data capture
             depth: use
             covers:
               - Debezium-style pipelines
               - ordering
             learn:
-              - c8.7
+              - c7.7
   - title: Real-time and messaging
     builds_on: Builds on core 6 and 10
     roles: Real-time systems engineer
@@ -949,6 +976,7 @@ specialisations:
             learn:
               - "@kafka"
               - "@rabbit"
+              - c3.7
       - title: Systems
         topics:
           - name: Design a chat system
@@ -958,14 +986,14 @@ specialisations:
               - history
               - offline sync
             learn:
-              - c9.4
+              - c8.3
           - name: Design a news feed
             depth: use
             covers:
               - Fan-out on write vs read
               - ranking
             learn:
-              - c9.4
+              - c8.3
   - title: High-performance backend
     builds_on: Builds on core 2, 6 and 9
     roles: Performance engineer
@@ -978,7 +1006,7 @@ specialisations:
               - CPU and memory profiles
               - flame graphs
             learn:
-              - c13.4
+              - c12.4
           - name: Latency
             depth: master
             covers:
@@ -986,7 +1014,7 @@ specialisations:
               - coordinated omission
               - tail latency
             learn:
-              - c13.4
+              - c12.4
       - title: Making it fast
         topics:
           - name: Concurrency patterns
@@ -996,7 +1024,7 @@ specialisations:
               - bounded queues
               - back-pressure
             learn:
-              - c1.3
+              - c1.6
           - name: Efficient I/O
             depth: use
             covers:
@@ -1012,7 +1040,7 @@ specialisations:
               - In-process, distributed and CDN caches
             learn:
               - c3.4
-              - c12.6
+              - c1.3
   - title: SaaS backend engineer
     builds_on: Builds on core 4 to 9
     roles: SaaS engineer, founding engineer
@@ -1025,7 +1053,7 @@ specialisations:
               - Pool, bridge, silo
               - row-level security
             learn:
-              - c10.1
+              - c13.1
           - name: Accounts, organisations and roles
             depth: master
             covers:
@@ -1033,7 +1061,7 @@ specialisations:
               - SSO
               - SCIM
             learn:
-              - c10.2
+              - c13.2
       - title: Running a SaaS
         topics:
           - name: Billing and subscriptions
@@ -1044,7 +1072,7 @@ specialisations:
               - webhooks
               - dunning
             learn:
-              - c10.3
+              - c13.3
           - name: Feature flags and experiments
             depth: use
             covers:
@@ -1052,7 +1080,7 @@ specialisations:
               - kill switches
               - A/B tests
             learn:
-              - c10.4
+              - c13.4
               - m5.6
           - name: Emails and notifications
             depth: use
@@ -1061,14 +1089,14 @@ specialisations:
               - templates
               - preferences
             learn:
-              - c10.5
+              - c13.5
           - name: Privacy and compliance
             depth: use
             covers:
               - GDPR
               - data export and deletion
             learn:
-              - c10.6
+              - c6.11
   - title: Java and Spring backend
     builds_on: An alternative language path through core 1 and 4
     roles: Java backend engineer
@@ -1085,6 +1113,7 @@ specialisations:
               - actuator
             learn:
               - "@spring"
+              - c14.4
           - name: Data access with JPA
             depth: use
             covers:
@@ -1099,7 +1128,7 @@ specialisations:
               - Slices
               - Testcontainers
             learn:
-              - c2.7
+              - c2.5
   - title: Go backend
     builds_on: An alternative language path through core 1 and 4
     roles: Go backend engineer
@@ -1115,6 +1144,7 @@ specialisations:
             learn:
               - "@effgo"
               - "@gotour"
+              - c14.4
           - name: Concurrency in Go
             depth: master
             covers:
@@ -1122,7 +1152,7 @@ specialisations:
               - channels
               - context cancellation
             learn:
-              - c1.3
+              - c1.6
           - name: net/http and middleware
             depth: use
             covers:
@@ -1144,7 +1174,7 @@ specialisations:
               - blocking
               - worker threads
             learn:
-              - c1.3
+              - c1.6
               - "@node"
           - name: TypeScript at the boundary
             depth: use
@@ -1153,7 +1183,7 @@ specialisations:
               - typed clients
               - strictness
             learn:
-              - c6.1
+              - c5.2
               - "@ts"
           - name: Frameworks
             depth: use
@@ -1161,7 +1191,7 @@ specialisations:
               - Express, Fastify or NestJS
               - Next.js route handlers
             learn:
-              - c5.4
+              - c5.3
   - title: Python backend
     builds_on: An alternative language path through core 1 and 4
     roles: Python backend engineer, ML platform engineer
@@ -1175,7 +1205,7 @@ specialisations:
               - FastAPI
               - when sync is fine
             learn:
-              - c1.3
+              - c1.6
               - "@pydocs"
           - name: Packaging and tooling
             depth: use
@@ -1186,6 +1216,7 @@ specialisations:
             learn:
               - m14.11
               - m1.10
+              - c14.4
           - name: Serving ML models
             depth: use
             covers:
@@ -1194,3 +1225,4 @@ specialisations:
             learn:
               - m14.6
               - PMLO:11
+              - c14.14

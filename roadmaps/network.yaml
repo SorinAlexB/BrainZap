@@ -157,7 +157,7 @@ core:
           - mutual TLS
         learn:
           - c1.1
-          - c7.1
+          - c6.2
       - name: HTTP and proxies
         depth: use
         covers:
@@ -171,7 +171,7 @@ core:
           - NTP
           - SNTP
         learn:
-          - c12.6
+          - c1.3
           - "@mdnhttp"
       - name: Network programming
         depth: know
@@ -257,7 +257,7 @@ core:
           - encryption basics
           - Nmap
         learn:
-          - c12.1
+          - c10.1
       - name: NAT
         depth: use
         covers:
@@ -293,7 +293,7 @@ core:
           - identity-aware proxies
           - Zero trust architecture
         learn:
-          - c12.1
+          - c10.1
     project: Segment your lab into user, server and management zones with a firewall policy you can explain.
     milestone: Every allowed flow has a reason written next to it.
   - title: Wireless
@@ -385,7 +385,7 @@ core:
           - latency
           - MTU problems
         learn:
-          - c13.4
+          - c12.4
     project: Recreate a router, a switch and a NAT gateway using only Linux namespaces.
     milestone: You fix network faults methodically, not by guessing.
   - title: Network automation
@@ -412,7 +412,7 @@ core:
           - infrastructure as code
         learn:
           - "@ansible"
-          - c12.3
+          - c10.4
       - name: Source of truth
         depth: use
         covers:
@@ -434,8 +434,8 @@ core:
           - automated checks
           - rollbacks
         learn:
-          - c11.1
-          - c11.4
+          - c1.5
+          - c9.3
     project: Generate and deploy lab router configs from NetBox data through a CI pipeline with Batfish checks.
     levels:
       - "Code level: render a config from a template"
@@ -467,7 +467,7 @@ core:
           - private endpoints
           - AWS, Azure and GCP
         learn:
-          - c12.1
+          - c10.1
       - name: Load balancers and CDNs
         depth: use
         covers:
@@ -478,7 +478,7 @@ core:
           - round robin
           - least connections
         learn:
-          - c12.6
+          - c1.3
           - "@cfl"
       - name: Kubernetes networking
         depth: use
@@ -488,7 +488,7 @@ core:
           - network policies
           - eBPF
         learn:
-          - c12.4
+          - c11.1
           - "@cilium"
     project: Connect an on-premises lab to a cloud VPC over a VPN with BGP.
     milestone: You can design a network that spans data centre and cloud.
@@ -519,7 +519,7 @@ core:
           - packet prioritization
           - traffic shaping
         learn:
-          - c13.4
+          - c12.4
       - name: Change and incident management
         depth: use
         covers:
@@ -527,7 +527,7 @@ core:
           - runbooks
           - postmortems
         learn:
-          - c13.3
+          - c12.3
     project: Build dashboards and alerts for your lab and run a failure drill.
     milestone: You find out about a broken link before users do.
 specialisations:
@@ -587,7 +587,7 @@ specialisations:
               - lab pipelines
             learn:
               - "@batfish"
-              - c2.7
+              - c2.5
           - name: Intent-based networking
             depth: know
             covers:
@@ -610,7 +610,7 @@ specialisations:
               - VPN
               - BGP to the cloud
             learn:
-              - c12.1
+              - c10.1
               - "@bgp"
           - name: Multi-account network design
             depth: use
@@ -627,7 +627,7 @@ specialisations:
               - NAT gateways
               - egress control
             learn:
-              - c12.1
+              - c10.1
   - title: Data centre network engineer
     builds_on: Builds on core 4 and 9
     roles: Data centre network engineer
@@ -701,7 +701,7 @@ specialisations:
               - App-aware rules
               - TLS inspection
             learn:
-              - c12.1
+              - c10.1
           - name: Intrusion detection
             depth: use
             covers:
@@ -755,7 +755,7 @@ specialisations:
               - latency
               - packet loss
             learn:
-              - c13.2
+              - c12.2
           - name: Automated remediation
             depth: use
             covers:

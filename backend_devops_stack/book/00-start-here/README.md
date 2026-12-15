@@ -1,15 +1,21 @@
 # Part 0: Start here
 
-Two short chapters: how this book works, and what "production-ready" actually means. The second one gives you the vocabulary (availability, latency percentiles, SLOs, blast radius) and the mental checklist that every later chapter fills in.
+Three short chapters: how this cookbook works and which chapters each roadmap needs, what "production-ready" actually means, and how the coding levels and the Build the System game fit alongside the reading.
+
+Roadmaps this part serves: all four.
 
 ## What you will be able to do
 
-- Plan your route through the book: the Core fast track, and where to go deep.
-- Explain what separates a service that works on a laptop from one that runs in production, using the categories of a production readiness review.
+- Pick your route through the cookbook for the Backend, DevOps, Software Architect or DevSecOps roadmap.
+- Explain what separates a service that works on a laptop from one that runs in production.
+- Use the coding levels and Build the System scenarios to practise as you read.
 
 ## Chapters
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 0.1 | [How to use this book](01-how-to-use-this-cookbook/README.md) | Core | ~15 min |
+| 0.1 | [How to use this cookbook](01-how-to-use-this-cookbook/README.md) | Core | ~15 min |
 | 0.2 | [What production-ready means](02-what-production-ready-means/README.md) | Core | ~30 min |
+| 0.3 | [The game and the coding levels](03-the-game-and-coding-levels/README.md) | Core | ~15 min |
+
+Every chapter in this part is on the fast track.

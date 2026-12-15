@@ -37,8 +37,8 @@ core:
           - Pull requests
           - unit and integration tests
         learn:
-          - c11.1
-          - c2.7
+          - c1.5
+          - c2.5
           - m1.10
       - name: Data handling
         depth: use
@@ -431,7 +431,7 @@ core:
           - Eval suites on every prompt change
         learn:
           - "@promptfoo"
-          - c11.4
+          - c9.3
           - m14.15
           - m13.13
       - name: User feedback loops
@@ -459,7 +459,7 @@ core:
           - queues
         learn:
           - m13.18
-          - c8.6
+          - c7.8
       - name: Observability for LLM apps
         depth: use
         covers:
@@ -475,7 +475,7 @@ core:
         learn:
           - m13.18
           - "@otelai"
-          - c13.1
+          - c12.1
       - name: Cost and latency
         depth: master
         covers:
@@ -561,7 +561,7 @@ core:
           - DataHub
         learn:
           - m16.3
-          - c10.6
+          - c6.11
       - name: Regulation
         depth: know
         covers:
@@ -625,7 +625,7 @@ specialisations:
               - Incremental indexing
               - per-user access control
             learn:
-              - c4.5
+              - c4.7
               - m13.20
               - m13.4
   - title: Agent engineer
@@ -765,7 +765,7 @@ specialisations:
               - Queue-based scaling
               - cold starts
             learn:
-              - c12.4
+              - c11.1
               - m14.14
           - name: Cost per token
             depth: use
@@ -821,7 +821,7 @@ specialisations:
               - undo
               - citations
             learn:
-              - c5.3
+              - c5.1
               - m13.19
           - name: Full-stack AI apps
             depth: master
@@ -830,9 +830,9 @@ specialisations:
               - streaming APIs
               - auth
             learn:
-              - c5.4
-              - c6.1
-              - c6.2
+              - c5.3
+              - c5.2
+              - c6.3
               - m13.22
           - name: Measuring value
             depth: use
@@ -890,7 +890,7 @@ specialisations:
               - logging
             learn:
               - m13.18
-              - c8.8
+              - c7.6
           - name: Prompt and eval platforms
             depth: use
             covers:
