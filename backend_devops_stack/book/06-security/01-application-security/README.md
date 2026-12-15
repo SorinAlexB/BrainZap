@@ -18,13 +18,13 @@ Published in November 2025. Categories, with what they look like in a backend:
 | --- | --- | --- | --- |
 | A01 | Broken Access Control (now includes SSRF) | `GET /orders/124` returns another user's order; a URL fetcher reaches internal services | Deny by default, object-level checks, egress allow-lists |
 | A02 | Security Misconfiguration | Default credentials, debug mode on, open storage bucket, verbose errors | Hardened, reviewed, automated configuration |
-| A03 | Software Supply Chain Failures | A compromised or vulnerable dependency or build step | Pinned, scanned, signed dependencies and builds (chapter 7.3) |
+| A03 | Software Supply Chain Failures | A compromised or vulnerable dependency or build step | Pinned, scanned, signed dependencies and builds (chapter 6.5) |
 | A04 | Cryptographic Failures | Plain HTTP, weak hashing, secrets in plain text | TLS everywhere, vetted libraries, managed keys |
 | A05 | Injection | SQL built by string concatenation; shell commands from user input | Parameterised queries, no shell, output encoding |
 | A06 | Insecure Design | No rate limit on password reset; business logic abuse | Threat modelling, abuse cases in design |
-| A07 | Authentication Failures | Credential stuffing, weak session handling | Chapter 7.1: MFA, rate limits, proper sessions |
+| A07 | Authentication Failures | Credential stuffing, weak session handling | Chapter 6.2: MFA, rate limits, proper sessions |
 | A08 | Software or Data Integrity Failures | Unsigned updates, unsafe deserialisation of untrusted data | Signatures, safe formats, integrity checks |
-| A09 | Security Logging and Alerting Failures | A breach goes unnoticed for months | Log security events, alert on them (chapter 13.1) |
+| A09 | Security Logging and Alerting Failures | A breach goes unnoticed for months | Log security events, alert on them (chapter 12.1) |
 | A10 | Mishandling of Exceptional Conditions | Errors that fail open, leak details, or leave state half-changed | Fail closed, generic error messages, transactional cleanup |
 
 ### Injection

@@ -1,4 +1,4 @@
-# Self-check for chapter 7.1. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 6.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "GET /orders/123 checks that the caller has a valid token. Changing 123 to 124 returns another customer's order. What is missing?"
     choices: ["Rate limiting", "Object-level authorization: check that order 124 belongs to (or is visible to) the caller", "TLS", "A longer token expiry"]

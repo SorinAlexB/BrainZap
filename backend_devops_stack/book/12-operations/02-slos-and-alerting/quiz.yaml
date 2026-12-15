@@ -1,4 +1,4 @@
-# Self-check for chapter 13.2. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 12.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "The SLO is 99.9% over 30 days and the service handles 50 million requests in that window. How many failed requests does the error budget allow?"
     choices: ["5,000", "50,000", "500,000", "500"]

@@ -30,7 +30,7 @@
 - Use a realistic **mix** of endpoints and data (not the same cached product ID a million times).
 - Test in an environment sized like production, or in production itself with care (off-peak, with synthetic accounts, behind flags).
 - Use an **open model** (requests arrive at a fixed rate regardless of how fast responses come back) for user-facing traffic. Closed-model tools, where each virtual user waits for a response before sending the next request, slow down when the system slows down and hide latency: this is **coordinated omission**, described by Gil Tene. Tools like k6 (arrival-rate executors), Gatling (open injection profiles) and wrk2 support open models.
-- Watch the system under test, not only the load tool: RED and USE dashboards (chapter 13.1), database metrics, pool saturation, GC pauses.
+- Watch the system under test, not only the load tool: RED and USE dashboards (chapter 12.1), database metrics, pool saturation, GC pauses.
 - Make sure the load generator itself is not the bottleneck.
 
 ### Finding the bottleneck

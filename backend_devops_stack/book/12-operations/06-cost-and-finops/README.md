@@ -40,7 +40,7 @@ The FinOps Foundation describes an iterative cycle of **inform** (visibility and
 
 ### Cost is a design input
 
-Estimate the cost of a design before building it: instance hours, storage growth, data transfer paths, managed-service pricing, and observability volume. Include cost in architecture reviews and in the production readiness review (chapter 14.1).
+Estimate the cost of a design before building it: instance hours, storage growth, data transfer paths, managed-service pricing, and observability volume. Include cost in architecture reviews and in the production readiness review (chapter 15.1).
 
 ## Production checklist
 

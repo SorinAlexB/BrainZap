@@ -1,4 +1,4 @@
-# Self-check for chapter 12.2. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 10.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A plan shows the production database 'must be replaced' because of a changed attribute. What does that mean?"
     choices: ["A harmless in-place update", "The tool will destroy and recreate the database, losing its data unless you prevent it", "Only the tags change", "The plan is invalid"]

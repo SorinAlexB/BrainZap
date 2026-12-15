@@ -1,4 +1,4 @@
-# Exercises: 11.6 Continuous delivery and deployment strategies
+# Exercises: 9.5 Continuous delivery and deployment strategies
 
 1. **Easy: strategy per service.** For the orders API, the background workers and the database migration job, choose a deployment strategy and say how you would roll back each.
 2. **Medium: a feature flag.** Add an OpenFeature-compatible flag (with a local file or flagd provider) around "cancel order". Turn it on for 10% of customers by customer ID hash and show the split in logs.

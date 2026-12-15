@@ -1,4 +1,4 @@
-# Exercises: 14.2 System design practice
+# Exercises: 15.2 System design practice
 
 1. **Easy: estimates.** For a chat service with 10 million daily active users, each sending 40 messages per day of 200 bytes, estimate messages per second (average and peak), storage per year, and outbound fan-out if the average chat has 5 members.
 2. **Medium: design a rate limiter.** In 45 minutes, design a distributed rate limiter for a public API (per key, per IP, global limits). Write requirements, estimates, the algorithm, where state lives, and what happens when that state store fails.

@@ -1,4 +1,4 @@
-# Exercises: 11.2 Containers and Docker
+# Exercises: 9.1 Containers and Docker
 
 1. **Easy: measure.** Build the orders service with a naive single-stage Dockerfile. Record image size, build time for a clean build, and build time after a one-line code change.
 2. **Medium: optimise.** Rewrite it as a multi-stage build on a distroless or slim base, with correct layer ordering, a non-root user, `.dockerignore` and exec-form entrypoint. Record the same three numbers and the vulnerability count from Trivy, before and after.

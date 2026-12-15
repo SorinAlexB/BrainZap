@@ -46,7 +46,7 @@ Many distributed stores let you choose per request: strong reads (from the leade
 
 ### Polyglot persistence, carefully
 
-It is normal to end up with PostgreSQL as the system of record plus Redis for caching and OpenSearch for search. Keep one store as the source of truth and feed the others from it, ideally from a change stream (chapter 8.7), rather than writing to several stores from application code (dual writes drift apart).
+It is normal to end up with PostgreSQL as the system of record plus Redis for caching and OpenSearch for search. Keep one store as the source of truth and feed the others from it, ideally from a change stream (chapter 7.7), rather than writing to several stores from application code (dual writes drift apart).
 
 ## Production checklist
 

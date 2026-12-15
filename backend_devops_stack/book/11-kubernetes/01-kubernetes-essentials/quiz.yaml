@@ -1,4 +1,4 @@
-# Self-check for chapter 12.4. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 11.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A new pod stays in Pending. What is the most common cause?"
     choices: ["The image is broken", "No node has enough unreserved CPU or memory for its requests (or a scheduling constraint cannot be met)", "The liveness probe fails", "The Service has no selector"]

@@ -1,4 +1,4 @@
-# Self-check for chapter 8.8. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 7.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A team puts order-pricing rules into the API gateway configuration. What is the main problem?"
     choices: ["Gateways cannot compute prices", "The gateway becomes a shared bottleneck that every feature change must go through", "It breaks TLS", "It disables rate limiting"]
@@ -15,7 +15,7 @@ quiz:
   - q: "Both the application and the mesh retry failed calls 3 times. What can happen during an outage?"
     choices: ["Nothing; retries are free", "Retries multiply (up to 9 or more attempts per call), amplifying load on the failing service", "Calls become exactly-once", "The mesh disables application retries automatically"]
     answer: 1
-    why: "Retry in one place only, with budgets, as in chapter 8.6."
+    why: "Retry in one place only, with budgets, as in chapter 7.8."
   - q: "What is a backend-for-frontend?"
     choices: ["A CSS framework", "A backend dedicated to one client type that aggregates and shapes data for it", "A database replica", "A kind of CDN"]
     answer: 1

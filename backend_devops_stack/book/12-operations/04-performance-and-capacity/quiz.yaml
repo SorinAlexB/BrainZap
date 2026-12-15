@@ -1,4 +1,4 @@
-# Self-check for chapter 13.4. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 12.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A load tool with 100 virtual users, each waiting for its response before sending the next request, reports p99 of 80 ms. Production users see p99 of 2 s at the same throughput. What is a likely explanation?"
     choices: ["Production is broken", "Coordinated omission: the closed-model tool sent fewer requests while the system was slow, hiding the latency", "The tool is too fast", "Percentiles are random"]

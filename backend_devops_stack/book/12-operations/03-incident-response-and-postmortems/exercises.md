@@ -1,4 +1,4 @@
-# Exercises: 13.3 Incident response and postmortems
+# Exercises: 12.3 Incident response and postmortems
 
 1. **Easy: severities and roles.** Write a one-page incident process for your team: severity table, declaration criteria, roles, channel naming, update cadence.
 2. **Medium: a runbook.** Write the runbook for "orders API error budget fast burn": dashboards to open, the three most likely causes, mitigation steps with exact commands (rollback, flag, scale), and escalation.

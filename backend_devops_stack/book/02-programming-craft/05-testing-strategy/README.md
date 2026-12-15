@@ -36,7 +36,7 @@ When service A calls service B, a change in B can break A even though both test 
 - **Concurrency**: two requests at once against the lost-update paths (chapter 4.2) and idempotency keys (chapter 3.2).
 - **Failure paths**: timeouts and 5xx from dependencies, a full queue, a duplicate message.
 - **Configuration**: the service starts with production-like config (missing variables fail fast).
-- **Authorisation**: user A cannot read user B's data. Write these tests explicitly (chapter 7.2).
+- **Authorisation**: user A cannot read user B's data. Write these tests explicitly (chapter 6.1).
 
 ### Flaky tests
 
@@ -48,7 +48,7 @@ Target a CI run of under 10 minutes. Run tests in parallel with isolated databas
 
 ### Beyond tests
 
-Some confidence only comes from production: canary releases (chapter 11.6), synthetic checks (chapter 13.1), and load tests (chapter 13.4).
+Some confidence only comes from production: canary releases (chapter 9.5), synthetic checks (chapter 12.1), and load tests (chapter 12.4).
 
 ## In practice
 

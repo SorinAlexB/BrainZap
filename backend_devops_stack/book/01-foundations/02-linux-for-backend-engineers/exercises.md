@@ -1,4 +1,4 @@
-# Exercises: 1.2 Linux for backend engineers
+# Exercises: 1.2 Linux for backend engineers and operators
 
 1. **Easy: find your service.** Start the orders service. Using only `ps`, `ss` and `/proc`, find its PID, the port it listens on, its open fd count and its fd limit.
 2. **Easy: signals.** Send your service SIGTERM while a slow request (add an artificial 5 s delay) is in flight. Does the request complete? Change the code so it does, and so the process exits within 10 s.

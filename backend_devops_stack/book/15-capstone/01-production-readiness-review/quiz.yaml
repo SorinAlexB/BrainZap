@@ -1,4 +1,4 @@
-# Self-check for chapter 14.1. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 15.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A PRR finds that database backups exist but no restore has ever been tested. How should this gap be scored?"
     choices: ["Low priority; backups exist", "Launch blocker: potential data loss is irreversible and the backups are unproven", "Accepted risk with no owner", "Not a reliability issue"]

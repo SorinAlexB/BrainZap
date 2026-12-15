@@ -1,4 +1,4 @@
-# Exercises: 14.1 The production readiness review
+# Exercises: 15.1 The production readiness review
 
 1. **Medium: review the orders service.** Run the full checklist against the orders service you built in this book. For every item, record yes, partial or no with an evidence link or a note.
 2. **Medium: score and plan.** Score every gap with the likelihood and impact table, then write the plan: blockers with dates, near-term items, and accepted risks with review dates.

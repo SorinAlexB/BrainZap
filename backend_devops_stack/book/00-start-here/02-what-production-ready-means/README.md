@@ -49,7 +49,7 @@ The mean hides what users feel. Report percentiles: p50 (median), p95, p99. If p
 - **SLO** (objective): the target for the SLI, for example 99.9% over 30 days. The gap to 100% is the **error budget**.
 - **SLA** (agreement): a contract with consequences, usually looser than the SLO.
 
-Chapter 13.2 turns these into alerts.
+Chapter 12.2 turns these into alerts.
 
 ### Change is the main risk
 

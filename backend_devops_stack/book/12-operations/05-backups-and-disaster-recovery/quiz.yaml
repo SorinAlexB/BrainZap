@@ -1,4 +1,4 @@
-# Self-check for chapter 13.5. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 12.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A bad migration deletes a column's data at 09:41. You have a synchronous standby replica in another zone. Does it help?"
     choices: ["Yes, fail over to it", "No; the deletion replicated to it. You need point-in-time recovery to just before 09:41", "Yes, if it is in another region", "Only if it is read-only"]

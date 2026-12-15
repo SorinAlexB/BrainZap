@@ -60,7 +60,7 @@ Key properties:
 - **Compensations are business actions**, not rollbacks: "refund" rather than "delete the payment". They must be idempotent and must eventually succeed (retry them).
 - **Order steps so that the ones that cannot be undone come last** (sending an email, shipping a parcel), after the point of no return.
 
-Coordinate sagas by orchestration (a workflow owns the steps; recommended for anything non-trivial) or choreography (each service reacts to the previous step's event), as in chapter 8.4.
+Coordinate sagas by orchestration (a workflow owns the steps; recommended for anything non-trivial) or choreography (each service reacts to the previous step's event), as in chapter 7.5.
 
 ### Reading across services
 

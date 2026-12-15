@@ -1,4 +1,4 @@
-# Self-check for chapter 13.1. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 12.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Checkout is slow, and checkout calls six services. Which signal shows fastest which service is responsible?"
     choices: ["CPU metrics of each host", "A distributed trace of a slow checkout request", "The load balancer access log", "Disk usage"]

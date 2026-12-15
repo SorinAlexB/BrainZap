@@ -1,4 +1,4 @@
-# Self-check for chapter 8.7. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 7.7. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "The code commits an order and then publishes OrderPlaced to Kafka. The process is killed between the two. What happens, and what pattern fixes it?"
     choices: ["Kafka retries automatically; nothing needed", "The event is lost; write it to an outbox table in the same transaction and publish from there", "The database rolls back; use 2PC", "Consumers will poll the database; nothing needed"]

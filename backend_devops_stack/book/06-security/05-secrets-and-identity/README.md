@@ -42,11 +42,11 @@ Each arrow is an attack point. Controls, from cheapest:
 
 1. **Lock files and pinning.** Commit lock files (`package-lock.json`, `poetry.lock`, `go.sum`); install from them in CI (`npm ci`). Pin base images and CI actions by digest or commit SHA, not mutable tags.
 2. **Dependency scanning.** Dependabot, Renovate, OSV-Scanner or similar; fix critical vulnerabilities on a schedule; prefer fewer, well-maintained dependencies.
-3. **Minimal images.** Distroless or slim base images contain fewer packages to be vulnerable (chapter 11.2). Scan images in CI and in the registry (Trivy, Grype).
+3. **Minimal images.** Distroless or slim base images contain fewer packages to be vulnerable (chapter 9.1). Scan images in CI and in the registry (Trivy, Grype).
 4. **SBOM.** A software bill of materials (SPDX or CycloneDX format) lists every component in an artifact, so when the next vulnerability lands you can answer "where do we run it?" in minutes.
 5. **Signing.** Sign images and artifacts, for example with Sigstore's cosign using keyless signing tied to the CI identity, and verify signatures at deploy time (an admission policy in Kubernetes).
 6. **Provenance.** SLSA (Supply-chain Levels for Software Artifacts) defines levels of build integrity: builds on a hosted platform, producing signed provenance that says what source and build produced the artifact, so tampering is detectable.
-7. **Harden CI.** Least-privilege tokens per job, no secrets for pull requests from forks, protected branches, required reviews (chapter 11.1).
+7. **Harden CI.** Least-privilege tokens per job, no secrets for pull requests from forks, protected branches, required reviews (chapter 1.5).
 
 ### Least privilege, everywhere
 

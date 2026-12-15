@@ -1,4 +1,4 @@
-# Exercises: 12.6 Load balancers, reverse proxies and CDNs
+# Exercises: 1.3 Networking for operators: load balancers, proxies, firewalls, CDNs
 
 1. **Easy: client IP.** Put NGINX or Caddy in front of the orders service and log the client IP correctly. Then send a request with a forged `X-Forwarded-For` and make sure your app does not trust it.
 2. **Medium: reproduce the 502.** Set the app server's keep-alive idle timeout below the proxy's upstream keep-alive timeout, send sparse requests for a few minutes, and catch the 502s. Fix the configuration and confirm they stop.

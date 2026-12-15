@@ -1,4 +1,4 @@
-# Self-check for chapter 8.4. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 7.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "After an order is placed, the system must send an email, update analytics and notify the warehouse. The user does not wait for these. How should the order service communicate?"
     choices: ["Call each service synchronously before responding", "Publish an OrderPlaced event that each consumer handles", "Write directly into each service's database", "Poll each service every second"]

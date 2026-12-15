@@ -14,17 +14,17 @@ As the number of services grows, every one of them needs the same cross-cutting 
 
 A gateway is the single entry point for external clients. It typically does:
 
-- routing (`/orders/*` to the orders service), and the strangler-fig routing of chapter 8.3;
+- routing (`/orders/*` to the orders service), and the strangler-fig routing of chapter 7.3;
 - TLS termination, authentication (validating tokens) and coarse authorization;
 - rate limiting and quotas per client;
 - request and response transformation, API versioning, and sometimes aggregation;
 - metrics, logs and tracing at the edge.
 
-Examples: cloud API gateways (AWS API Gateway, Google Cloud API Gateway, Azure API Management), Kong, Envoy-based gateways, and in Kubernetes, implementations of the Gateway API (chapter 12.5). Keep business logic out of the gateway; it becomes a shared bottleneck that every team must change.
+Examples: cloud API gateways (AWS API Gateway, Google Cloud API Gateway, Azure API Management), Kong, Envoy-based gateways, and in Kubernetes, implementations of the Gateway API (chapter 11.3). Keep business logic out of the gateway; it becomes a shared bottleneck that every team must change.
 
 ### Backend for frontend (BFF)
 
-A BFF is a small backend dedicated to one client type (web, iOS, partner API). It aggregates calls to internal services and shapes responses for that client, and it is owned by the team that owns the client. For browser apps it is also a good place to keep OAuth tokens server-side and give the browser only an HttpOnly session cookie (chapter 7.1).
+A BFF is a small backend dedicated to one client type (web, iOS, partner API). It aggregates calls to internal services and shapes responses for that client, and it is owned by the team that owns the client. For browser apps it is also a good place to keep OAuth tokens server-side and give the browser only an HttpOnly session cookie (chapter 6.2).
 
 ### Service discovery
 
@@ -78,7 +78,7 @@ Costs: extra latency per hop (usually around a millisecond or less), memory and 
 ## Common mistakes
 
 - **Business logic in the gateway.** Every feature needs a gateway change and a central team.
-- **Retries in both the mesh and the application.** Retry storms (chapter 8.6).
+- **Retries in both the mesh and the application.** Retry storms (chapter 7.8).
 - **A mesh as the first step.** Adopted for "best practice" before there is a problem it solves.
 - **Trusting the internal network.** Without mTLS or other authentication, anything inside can call anything.
 

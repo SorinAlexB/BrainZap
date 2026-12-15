@@ -47,7 +47,7 @@ Set them per system with the business; they drive everything else, including cos
 | Warm standby | A scaled-down but working copy running in the second region | Minutes | Seconds to minutes | Medium |
 | Multi-site active-active | Full capacity serving traffic in several regions | Near zero | Near zero (depends on replication) | Highest, plus data consistency complexity |
 
-Infrastructure as code (chapter 12.2) is what makes "rebuild in another region" realistic.
+Infrastructure as code (chapter 10.3) is what makes "rebuild in another region" realistic.
 
 ### Test restores
 

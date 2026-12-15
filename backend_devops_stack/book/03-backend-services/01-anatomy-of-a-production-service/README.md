@@ -27,7 +27,7 @@ The Twelve-Factor App (Heroku, 2011) is a list of conventions for services that 
 
 ### Configuration
 
-Validate configuration at startup and fail fast with a clear message if something is missing. Keep secrets separate from ordinary config (chapter 7.3). Log the effective non-secret config at startup; it saves hours in incidents.
+Validate configuration at startup and fail fast with a clear message if something is missing. Keep secrets separate from ordinary config (chapter 6.5). Log the effective non-secret config at startup; it saves hours in incidents.
 
 ### Health checks: liveness and readiness
 
@@ -61,7 +61,7 @@ Load balancers take a few seconds to notice an instance is going away. A common 
 
 ### Structured logs
 
-Log one JSON object per event with consistent fields: timestamp, level, message, service, version, request ID or trace ID, and the relevant identifiers (order ID, user ID). Never log secrets, tokens, passwords or full card numbers. Chapter 13.1 connects logs to metrics and traces.
+Log one JSON object per event with consistent fields: timestamp, level, message, service, version, request ID or trace ID, and the relevant identifiers (order ID, user ID). Never log secrets, tokens, passwords or full card numbers. Chapter 12.1 connects logs to metrics and traces.
 
 ### Request context
 

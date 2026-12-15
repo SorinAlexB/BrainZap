@@ -18,7 +18,7 @@ Long-lived feature branches cause painful merges, hide integration problems unti
 | GitHub flow | Branch per change, pull request, merge to main, deploy | A light form of trunk-based development |
 | Git flow | Long-lived `develop` and `release` branches | Software shipped in versioned releases to customers (libraries, installed products) |
 
-For backend services, default to trunk-based development. Big features land in small, safe slices behind a flag (chapter 11.6).
+For backend services, default to trunk-based development. Big features land in small, safe slices behind a flag (chapter 9.5).
 
 ### Protect main
 

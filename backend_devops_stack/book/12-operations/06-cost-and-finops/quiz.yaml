@@ -1,4 +1,4 @@
-# Self-check for chapter 13.6. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 12.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "The cloud bill rose 40% this month and nobody can say which service caused it. What is missing first?"
     choices: ["Spot instances", "Ownership tags and cost allocation per team and service", "A bigger budget", "A new region"]

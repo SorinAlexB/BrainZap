@@ -42,7 +42,7 @@ Target under 10 minutes from push to result for the main checks.
 ### Reliable
 
 - Pin tool versions and use lock files, so builds are reproducible.
-- Hermetic tests: no calls to real external services; dependencies in containers (chapter 2.7).
+- Hermetic tests: no calls to real external services; dependencies in containers (chapter 2.5).
 - Track flaky tests and fix or quarantine them quickly.
 - Use a merge queue on busy repositories so main is always tested with the exact combination that lands.
 
@@ -53,7 +53,7 @@ CI systems hold credentials to your registry and often to production, which make
 - Least-privilege tokens per job (`permissions:` in GitHub Actions; read-only by default).
 - No secrets exposed to pull requests from forks; be very careful with `pull_request_target` workflows.
 - Pin third-party actions or plugins to a full commit SHA.
-- Use OIDC federation to cloud providers instead of stored keys (chapter 7.3).
+- Use OIDC federation to cloud providers instead of stored keys (chapter 6.5).
 - Treat pipeline definitions as code: reviewed, with CODEOWNERS.
 
 ### Shift checks left, but not everything

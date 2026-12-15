@@ -1,4 +1,4 @@
-# Exercises: 12.2 Infrastructure as code with Terraform and OpenTofu
+# Exercises: 10.3 Infrastructure as code with Terraform and OpenTofu
 
 1. **Easy: first plan.** With OpenTofu (or Terraform) and the Docker or kind provider, define a PostgreSQL container and a network locally. Run plan and apply, change one attribute, and read the plan to see whether it updates in place or replaces.
 2. **Medium: modules and environments.** Turn the definition into a module and call it from `envs/dev` and `envs/staging` with different variables and separate state.

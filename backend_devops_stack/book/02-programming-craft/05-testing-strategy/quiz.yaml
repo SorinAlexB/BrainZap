@@ -1,4 +1,4 @@
-# Self-check for chapter 2.7. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 2.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "All tests pass against SQLite, but production on PostgreSQL fails on a query with a row lock. What should change?"
     choices: ["Add more unit tests", "Run integration tests against PostgreSQL of the production major version, for example with Testcontainers", "Switch production to SQLite", "Mock the database"]

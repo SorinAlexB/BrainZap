@@ -39,7 +39,7 @@ flowchart TB
 IAM decides who (users, groups, roles, workloads) can do what (actions) on which resources.
 
 - **No long-lived access keys** for humans: use single sign-on with short-lived sessions and MFA.
-- **Workloads use roles**, not keys: instance roles, Kubernetes workload identity, CI OIDC federation (chapter 7.3).
+- **Workloads use roles**, not keys: instance roles, Kubernetes workload identity, CI OIDC federation (chapter 6.5).
 - **Least privilege**: grant specific actions on specific resources; start narrow and widen with evidence. Use the provider's access analysis tools to find unused permissions.
 - **Separate accounts or projects** for production, staging and development, so a mistake in one cannot touch another.
 - Turn on audit logging (CloudTrail, Cloud Audit Logs, Azure Activity Log) for every account.
@@ -65,7 +65,7 @@ The provider secures the cloud (hardware, facilities, hypervisor, managed servic
 
 ### Know what costs money
 
-Compute hours, storage, managed services, and **data transfer**: traffic out to the internet, across regions, and often across AZs, plus NAT gateway processing. Chapter 13.6 covers cost management; set a budget alert on day one.
+Compute hours, storage, managed services, and **data transfer**: traffic out to the internet, across regions, and often across AZs, plus NAT gateway processing. Chapter 12.6 covers cost management; set a budget alert on day one.
 
 ### Well-architected frameworks
 

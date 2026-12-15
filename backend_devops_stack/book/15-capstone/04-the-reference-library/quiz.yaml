@@ -1,4 +1,4 @@
-# Self-check for chapter 14.4. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 15.4. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "You keep getting paged for latency problems and want to understand performance analysis of Linux systems in depth. Which is the best next resource?"
     choices: ["Team Topologies", "Brendan Gregg, Systems Performance, 2nd ed.", "The Phoenix Project", "OAuth 2 in Action"]

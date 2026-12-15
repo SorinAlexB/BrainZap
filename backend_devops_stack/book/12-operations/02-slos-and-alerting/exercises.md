@@ -1,4 +1,4 @@
-# Exercises: 13.2 SLOs, error budgets and alerting
+# Exercises: 12.2 SLOs, error budgets and alerting
 
 1. **Easy: budgets.** For SLOs of 99%, 99.9% and 99.95% over 30 days at 2 million requests per day, compute the error budget in requests and the time a total outage would take to exhaust it.
 2. **Medium: write SLOs.** Define availability and latency SLIs and SLOs for `POST /orders` and `GET /orders/{id}`, and an error budget policy. Justify each target.

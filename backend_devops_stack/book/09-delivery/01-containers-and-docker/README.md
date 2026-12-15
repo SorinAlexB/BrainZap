@@ -48,7 +48,7 @@ The same shape works for any language: a full SDK image to build, a slim or dist
 - **Non-root user** (`USER`), and a read-only root filesystem at runtime where possible.
 - **`.dockerignore`** to keep `.git`, `node_modules`, local `.env` files and build output out of the build context.
 - **No secrets** in `ENV`, `ARG` or copied files: they remain in layers and history. Use BuildKit secret mounts (`RUN --mount=type=secret`) for build-time secrets.
-- **Pin base images** by digest (and update them with a bot), and **scan** images in CI (chapter 7.3).
+- **Pin base images** by digest (and update them with a bot), and **scan** images in CI (chapter 6.5).
 - **Exec-form `ENTRYPOINT`/`CMD`** so signals reach your process; add `tini` (or `docker run --init`) if your app spawns children or does not handle signals as PID 1.
 - **Labels** with source repository and commit (`org.opencontainers.image.source`, `org.opencontainers.image.revision`).
 

@@ -1,4 +1,4 @@
-# Self-check for chapter 12.5. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 11.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "In a GitOps setup, an engineer runs kubectl edit to change replicas in production. What happens?"
     choices: ["The change persists forever", "The GitOps agent detects drift from git and reverts it (or flags it), so the change must be made in git", "Git is updated automatically", "The cluster crashes"]

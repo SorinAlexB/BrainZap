@@ -35,7 +35,7 @@ The control plane (API server, etcd, scheduler, controllers) is run for you by m
 | Namespace | A scope for names, quotas and access policies |
 | Job / CronJob | Run-to-completion work, once or on a schedule (migrations, reports) |
 | StatefulSet | Pods with stable identities and their own volumes (databases, brokers); prefer managed data services |
-| Ingress / Gateway | HTTP routing from outside the cluster to Services (chapter 12.5) |
+| Ingress / Gateway | HTTP routing from outside the cluster to Services (chapter 11.3) |
 
 ### A complete minimal deployment
 

@@ -1,4 +1,4 @@
-# Self-check for chapter 12.6. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 1.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Users see occasional 502s with no matching application errors. The load balancer's idle timeout is 120 s and the app server's keep-alive timeout is 5 s. What is happening?"
     choices: ["The app is crashing", "The app closes idle connections the load balancer still considers open and reuses, so some requests hit a closed connection", "DNS is wrong", "The CDN is caching errors"]

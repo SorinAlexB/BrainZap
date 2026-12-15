@@ -1,4 +1,4 @@
-# Self-check for chapter 7.3. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 6.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A developer committed a production API key, noticed an hour later, and force-pushed history without it. What must still happen?"
     choices: ["Nothing; the history is clean", "Rotate the key, because it must be treated as leaked", "Make the repository private", "Add the key to .gitignore"]

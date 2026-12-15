@@ -1,4 +1,4 @@
-# Self-check for chapter 7.2. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 6.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Which category is number one in the OWASP Top 10:2025?"
     choices: ["Injection", "Broken Access Control", "Cryptographic Failures", "Security Misconfiguration"]

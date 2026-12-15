@@ -47,7 +47,7 @@ Schema evolution rules: field **numbers** identify fields on the wire, so never 
 
 gRPC has **deadlines**: the client says how long it will wait, and the deadline propagates to downstream calls so work stops when nobody is waiting anymore. Always set one.
 
-One operational trap: gRPC keeps long-lived HTTP/2 connections, so a plain layer-4 load balancer pins each client to one backend and load becomes uneven. Use layer-7 (request-level) load balancing, a service mesh, or client-side balancing (chapter 12.6).
+One operational trap: gRPC keeps long-lived HTTP/2 connections, so a plain layer-4 load balancer pins each client to one backend and load becomes uneven. Use layer-7 (request-level) load balancing, a service mesh, or client-side balancing (chapter 1.3).
 
 ### GraphQL
 
@@ -67,7 +67,7 @@ You POST an event to a URL the customer registered. Make delivery reliable and s
 - **At-least-once**: retries mean duplicates. Include a unique event ID so receivers can deduplicate.
 - **No ordering guarantee**: include a timestamp or version so receivers can ignore stale events.
 - **Thin payloads** are an option: send the event type and ID, and let receivers fetch current state from the API.
-- **Protect yourself**: deliver from a queue (chapter 3.5), with timeouts, and block delivery to internal addresses (server-side request forgery, chapter 7.2).
+- **Protect yourself**: deliver from a queue (chapter 3.5), with timeouts, and block delivery to internal addresses (server-side request forgery, chapter 6.1).
 
 ## Production checklist
 

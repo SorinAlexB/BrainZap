@@ -1,4 +1,4 @@
-# Exercises: 7.2 Application security and the OWASP Top 10
+# Exercises: 6.1 Secure development and the OWASP Top 10
 
 1. **Easy: grep for injection.** Search the orders service for every raw SQL string and every shell call. Make sure each is parameterised or allow-listed, and add a Semgrep or CodeQL scan to CI.
 2. **Medium: attack yourself.** Complete the PortSwigger Web Security Academy labs on SQL injection and SSRF (the apprentice level is enough). Write down which of your own endpoints have the same shape.

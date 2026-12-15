@@ -1,4 +1,4 @@
-# Exercises: 11.4 Continuous integration with GitHub Actions
+# Exercises: 9.3 Continuous integration with GitHub Actions and GitLab CI
 
 1. **Easy: a first pipeline.** Add a CI workflow to the orders service that runs lint, unit and integration tests (with a PostgreSQL service container) on every pull request.
 2. **Medium: make it fast.** Add dependency and Docker layer caching and split tests into parallel jobs. Record pipeline time before and after for a cached run and an uncached run.

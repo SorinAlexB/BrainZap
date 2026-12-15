@@ -1,4 +1,4 @@
-# Exercises: 12.4 Kubernetes essentials
+# Exercises: 11.1 Kubernetes essentials
 
 1. **Easy: deploy.** Deploy the orders service and PostgreSQL (for local practice only) to kind with the manifests from the chapter. Reach it with `kubectl port-forward` and create an order.
 2. **Medium: break it five ways.** Cause and diagnose each status: Pending (huge request), ImagePullBackOff (bad tag), CrashLoopBackOff (missing secret), OOMKilled (low limit), and a Service with no endpoints (wrong selector). Write down the command that revealed each.

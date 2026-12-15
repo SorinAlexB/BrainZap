@@ -1,4 +1,4 @@
-# Self-check for chapter 8.3. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 7.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A five-person startup plans 12 microservices for its first product. What is the best advice?"
     choices: ["Good plan; microservices scale better", "Build a modular monolith with enforced module boundaries and split later when a clear signal appears", "Use one service per database table", "Use serverless functions for every endpoint"]

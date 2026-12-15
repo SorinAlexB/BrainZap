@@ -21,7 +21,7 @@ flowchart LR
   R --> DB[(Database + its buffer cache)]
 ```
 
-The closer to the user, the bigger the saving and the harder the invalidation. Static assets and public, rarely changing responses belong at the browser and CDN (chapter 12.6). Per-user or fast-changing data belongs in the application tier.
+The closer to the user, the bigger the saving and the harder the invalidation. Static assets and public, rarely changing responses belong at the browser and CDN (chapter 1.3). Per-user or fast-changing data belongs in the application tier.
 
 ### HTTP caching headers
 
@@ -50,7 +50,7 @@ When a hot key expires, hundreds of requests miss at once and all query the data
 - **Stale-while-revalidate**: serve the old value briefly while one request refreshes it in the background.
 - **Jittered TTLs** and **early probabilistic refresh**.
 
-A cold cache after a restart is a fleet-wide stampede: warm it gradually, and make sure the database can survive a cold start, or protect it with limits (chapter 8.6).
+A cold cache after a restart is a fleet-wide stampede: warm it gradually, and make sure the database can survive a cold start, or protect it with limits (chapter 7.8).
 
 ### What to measure
 

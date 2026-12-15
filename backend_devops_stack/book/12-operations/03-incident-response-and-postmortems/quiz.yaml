@@ -1,4 +1,4 @@
-# Self-check for chapter 13.3. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 12.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Errors spiked right after a deploy 10 minutes ago. The cause is not yet understood. What should you do first?"
     choices: ["Debug until you find the root cause", "Roll back the deploy to stop user impact, then investigate", "Wait to see if it recovers", "Write the postmortem"]

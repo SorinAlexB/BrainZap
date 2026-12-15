@@ -53,7 +53,7 @@ Keep transactions short. Never hold one open across a network call to another se
 
 ### Connection pools
 
-Each PostgreSQL connection is a server process using memory; a few hundred is a practical ceiling on typical hardware. With 50 application instances × 20 connections each, you need 1,000: too many. Size pools with Little's law (chapter 1.3) and put a pooler such as PgBouncer in front when instance counts grow. Watch pool wait time.
+Each PostgreSQL connection is a server process using memory; a few hundred is a practical ceiling on typical hardware. With 50 application instances × 20 connections each, you need 1,000: too many. Size pools with Little's law (chapter 1.6) and put a pooler such as PgBouncer in front when instance counts grow. Watch pool wait time.
 
 ### Zero-downtime migrations: expand and contract
 
@@ -71,7 +71,7 @@ Dangerous operations on large tables: adding a column with a volatile default or
 
 ### Replicas
 
-Read replicas scale reads but lag behind the primary. A user who writes and immediately reads from a replica may not see their write; route such reads to the primary. Replication is not a backup: a `DELETE` replicates too (chapter 13.5).
+Read replicas scale reads but lag behind the primary. A user who writes and immediately reads from a replica may not see their write; route such reads to the primary. Replication is not a backup: a `DELETE` replicates too (chapter 12.5).
 
 ## In practice
 

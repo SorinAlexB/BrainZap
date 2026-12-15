@@ -1,4 +1,4 @@
-# Self-check for chapter 11.4. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 9.3. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "The pipeline rebuilds the container image separately for staging and for production. What is the risk?"
     choices: ["None; builds are deterministic", "Production may run an artifact that differs from what was tested (different dependency resolution, base image, or tooling)", "Staging becomes slower", "Registries reject duplicate images"]

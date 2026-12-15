@@ -1,4 +1,4 @@
-# Self-check for chapter 11.2. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 9.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "Every small code change makes the Docker build reinstall all dependencies, taking 6 minutes. What is the likely fix?"
     choices: ["Use a bigger CI machine", "Copy the dependency manifests and install dependencies before copying the source code", "Disable the build cache", "Use the latest tag"]

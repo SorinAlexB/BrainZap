@@ -1,4 +1,4 @@
-# Self-check for chapter 12.1. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 10.1. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "An entire availability zone loses power. Your service runs four instances, all in that zone, with a single-zone database. What should the design have been?"
     choices: ["More instances in the same zone", "Instances across at least two zones and a database with a standby in another zone", "A bigger instance type", "Multi-region active-active from day one"]

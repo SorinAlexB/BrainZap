@@ -1,4 +1,4 @@
-# Self-check for chapter 1.3. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 1.6. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "An asyncio service's p99 latency jumps for all endpoints whenever users log in. The login handler computes a password hash synchronously. Why does it affect other endpoints?"
     choices: ["Hashing uses the network", "The CPU-bound hash runs on the event loop thread, so no other task runs until it finishes", "Logins hold a database lock", "asyncio limits each endpoint to one request"]

@@ -53,7 +53,7 @@ flowchart TB
 - **Orchestration**: one component (often a workflow engine such as Temporal, or a state machine in the owning service) tells each participant what to do and tracks progress. The process is visible in one place and easy to change; the orchestrator is a central dependency.
 - **Choreography**: each service reacts to others' events. Loosely coupled and simple for short flows; long flows become hard to follow and change ("what happens after PaymentCaptured?" requires reading every consumer).
 
-Use choreography for simple fan-out ("when an order is placed, send an email and update analytics") and orchestration for multi-step business processes with compensation (chapter 8.7).
+Use choreography for simple fan-out ("when an order is placed, send an email and update analytics") and orchestration for multi-step business processes with compensation (chapter 7.7).
 
 ### Avoid long synchronous chains
 
@@ -65,7 +65,7 @@ Every API and event schema is a contract. Use explicit schemas (OpenAPI, Protobu
 
 ### Correlation
 
-Propagate a trace context (W3C `traceparent`) in HTTP headers and in message headers, so one business transaction can be followed across synchronous and asynchronous hops (chapter 13.1).
+Propagate a trace context (W3C `traceparent`) in HTTP headers and in message headers, so one business transaction can be followed across synchronous and asynchronous hops (chapter 12.1).
 
 ## Production checklist
 

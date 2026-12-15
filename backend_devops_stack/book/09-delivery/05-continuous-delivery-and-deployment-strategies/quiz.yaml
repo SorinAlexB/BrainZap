@@ -1,4 +1,4 @@
-# Self-check for chapter 11.6. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 9.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "What distinguishes continuous deployment from continuous delivery?"
     choices: ["Delivery uses containers; deployment does not", "In continuous deployment, every change that passes the pipeline goes to production automatically; in delivery, a human chooses when", "They are synonyms", "Deployment skips tests"]

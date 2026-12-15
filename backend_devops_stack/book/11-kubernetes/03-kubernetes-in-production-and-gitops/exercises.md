@@ -1,4 +1,4 @@
-# Exercises: 12.5 Helm, Kubernetes in production and GitOps
+# Exercises: 11.3 Helm, Kubernetes in production and GitOps
 
 1. **Easy: overlays.** Convert the orders manifests into a Kustomize base with `staging` and `prod` overlays (different replicas, resources and config).
 2. **Medium: GitOps.** Install Argo CD or Flux in kind, point it at a git repository with your overlays, and deploy by committing. Then `kubectl edit` the deployment and watch it revert. Roll back a bad release with `git revert`.

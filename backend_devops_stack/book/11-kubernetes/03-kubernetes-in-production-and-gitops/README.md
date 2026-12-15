@@ -71,7 +71,7 @@ Kubernetes releases a minor version about three times a year and each is support
 
 ### Multi-tenancy and cost
 
-Namespaces per team, ResourceQuotas and LimitRanges per namespace, and cost allocation by labels (chapter 13.6).
+Namespaces per team, ResourceQuotas and LimitRanges per namespace, and cost allocation by labels (chapter 12.6).
 
 ## Production checklist
 

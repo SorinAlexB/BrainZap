@@ -1,4 +1,4 @@
-# Exercises: 13.5 Backups and disaster recovery
+# Exercises: 12.5 Backups and disaster recovery
 
 1. **Easy: objectives.** Propose RPO and RTO for the orders database, the uploaded files, the analytics warehouse and the logs. Justify each with the business impact of loss and downtime.
 2. **Medium: point-in-time recovery.** Set up PostgreSQL with WAL archiving (pgBackRest or WAL-G to a local MinIO bucket). Insert data, note the time, run a destructive `DELETE`, then restore to just before it in a new instance and verify the rows.

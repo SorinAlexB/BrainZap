@@ -1,4 +1,4 @@
-# Self-check for chapter 14.2. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 15.2. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A service receives 50 million requests per day. Roughly what is the average request rate?"
     choices: ["About 58 per second", "About 580 per second", "About 5,800 per second", "About 50,000 per second"]

@@ -54,7 +54,7 @@ When a service is overloaded, serving everyone slowly means serving nobody: requ
 
 ### Graceful degradation
 
-Decide in advance which features can be switched off under stress, and make them switchable (feature flags, chapter 11.6). A shop that shows products without personalised recommendations is far better than a shop that shows an error page.
+Decide in advance which features can be switched off under stress, and make them switchable (feature flags, chapter 9.5). A shop that shows products without personalised recommendations is far better than a shop that shows an error page.
 
 ### Test it: chaos engineering
 
@@ -76,7 +76,7 @@ def call_with_retries(fn, attempts=3, base=0.1, cap=2.0, budget=None):
             time.sleep(random.uniform(0, min(cap, base * 2 ** attempt)))  # full jitter
 ```
 
-In production, use a maintained library or your service mesh instead of hand-rolling: resilience4j (Java), Polly (.NET), `tenacity` (Python), `cockatiel` (Node.js), or Envoy and Istio policies (chapter 8.8).
+In production, use a maintained library or your service mesh instead of hand-rolling: resilience4j (Java), Polly (.NET), `tenacity` (Python), `cockatiel` (Node.js), or Envoy and Istio policies (chapter 7.6).
 
 ## Production checklist
 

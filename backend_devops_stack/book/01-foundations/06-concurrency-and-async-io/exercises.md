@@ -1,4 +1,4 @@
-# Exercises: 1.3 Concurrency, parallelism and async I/O
+# Exercises: 1.6 Concurrency, parallelism and async I/O
 
 1. **Easy: Little's law.** Your API serves 1,200 requests per second at 25 ms average, and each request makes two sequential 8 ms database queries. How many requests are in flight on average? How many database connections are busy?
 2. **Medium: block the loop.** In an async framework of your choice, write two endpoints: `/fast` returns immediately, `/slow` does 300 ms of CPU work. Load `/fast` with a load tool, then call `/slow` repeatedly and watch `/fast` latency. Fix it and measure again.

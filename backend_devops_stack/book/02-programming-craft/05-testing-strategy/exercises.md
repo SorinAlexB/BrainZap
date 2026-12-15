@@ -1,4 +1,4 @@
-# Exercises: 2.7 Testing strategy for backend services
+# Exercises: 2.5 Testing strategy for backend services
 
 1. **Easy: inventory.** List the tests the orders service needs, grouped as unit, integration, contract and end-to-end. For each group, estimate how many and how long they take.
 2. **Medium: real database.** Replace any database mocks with Testcontainers PostgreSQL. Isolate tests with a rolled-back transaction per test, run them in parallel, and record the suite time.

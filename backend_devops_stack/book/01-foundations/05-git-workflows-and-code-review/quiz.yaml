@@ -1,4 +1,4 @@
-# Self-check for chapter 11.1. `answer` is the 0-based index of the right choice.
+# Self-check for chapter 1.5. `answer` is the 0-based index of the right choice.
 quiz:
   - q: "A feature will take three weeks. How should a trunk-based team develop it?"
     choices: ["One branch for three weeks, merged at the end", "Small pull requests merged to main daily, with the unfinished feature hidden behind a flag", "A separate fork", "Commit directly to main without review"]

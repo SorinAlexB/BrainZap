@@ -1,4 +1,4 @@
-# Exercises: 8.7 Data consistency across services: outbox, sagas, CDC
+# Exercises: 7.7 Data consistency across services: outbox, sagas, CDC
 
 1. **Easy: find dual writes.** Search the orders service for every place that writes to the database and also sends a message, calls another service or sends an email in the same request. List them with what happens on a crash between the two.
 2. **Medium: an outbox.** Implement an outbox table and a polling relay that publishes to a broker (RabbitMQ, Kafka or Redpanda). Kill the relay at random while creating orders and verify every order's event is published at least once.

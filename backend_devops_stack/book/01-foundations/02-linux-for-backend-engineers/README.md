@@ -45,7 +45,7 @@ On most distributions systemd starts, restarts and supervises services and colle
 
 ### Namespaces and cgroups (what containers are)
 
-A container is an ordinary process the kernel isolates with **namespaces** (its own view of PIDs, network, mounts, hostname, users) and limits with **cgroups** (CPU, memory, I/O). When a container exceeds its memory limit, the kernel's OOM killer kills it: exit code 137 (128 + 9, SIGKILL). Chapter 11.2 builds on this.
+A container is an ordinary process the kernel isolates with **namespaces** (its own view of PIDs, network, mounts, hostname, users) and limits with **cgroups** (CPU, memory, I/O). When a container exceeds its memory limit, the kernel's OOM killer kills it: exit code 137 (128 + 9, SIGKILL). Chapter 9.1 builds on this.
 
 ## In practice
 

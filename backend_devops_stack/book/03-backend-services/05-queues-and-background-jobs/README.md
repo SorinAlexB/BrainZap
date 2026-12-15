@@ -83,7 +83,7 @@ RETURNING jobs.*;
 - **Assuming exactly-once.** Duplicates arrive; non-idempotent consumers double-send emails or double-charge.
 - **Infinite retries of poison messages.** One bad message stalls a partition forever.
 - **Alerting on queue length instead of age.** You notice backlogs hours late.
-- **Publishing an event after commit without an outbox.** A crash between commit and publish loses the event (chapter 8.7).
+- **Publishing an event after commit without an outbox.** A crash between commit and publish loses the event (chapter 7.7).
 - **Consumers that scale faster than the database.** Autoscaling on lag overloads what the consumers write to.
 
 ## Summary

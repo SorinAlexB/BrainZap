@@ -45,10 +45,10 @@ Worked example: a URL shortener with 100 million new links per month and 100:1 r
 | Slow or unreliable side work | Queues, background jobs, 202 Accepted (3.5) |
 | Retries and duplicate requests | Idempotency keys, idempotent consumers (3.2, 3.5) |
 | Many writes, too big for one node | Partitioning by a high-cardinality key (9.2, 4.4) |
-| Cross-service consistency | Outbox, sagas, CDC (8.7) |
+| Cross-service consistency | Outbox, sagas, CDC (7.7) |
 | Spiky load or abuse | Rate limiting, load shedding, autoscaling (9.3, 8.6, 12.4) |
 | Global users | CDN, regional deployments, geo routing (12.6, 13.5) |
-| Search | A derived search index fed from the source of truth (4.5) |
+| Search | A derived search index fed from the source of truth (4.7) |
 
 ### How to discuss trade-offs
 
