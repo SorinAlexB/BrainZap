@@ -1,0 +1,53 @@
+# Self-check for chapter 14.2. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What is the main goal of an internal platform team?
+  choices:
+  - Reduce the cognitive load of stream-aligned teams through self-service capabilities
+  - Own every production service
+  - Approve all deployments
+  - Replace the security team
+  answer: 0
+  why: Team Topologies frames the platform as a service that frees teams to focus on their product.
+- q: What is a golden path?
+  choices:
+  - A mandatory architecture
+  - An opinionated, supported end-to-end way to build and run a common kind of service
+  - A network route
+  - A release branch
+  answer: 1
+  why: It makes the right way the easy way while leaving room for exceptions.
+- q: Why generate catalogue entries from repositories?
+  choices:
+  - It is required by Backstage
+  - It looks better
+  - Hand-maintained catalogues go stale and lose trust
+  - To avoid owners
+  answer: 2
+  why: Ownership in code stays current with the service.
+- q: Which is a good measure of platform success?
+  choices:
+  - Number of features in the portal
+  - Lines of Terraform
+  - Number of Kubernetes clusters
+  - Adoption, time to first deploy and DORA metrics for teams using it
+  answer: 3
+  why: Outcomes for developers matter, not output of the platform team.
+- q: Teams are bypassing the platform. What is the best first step?
+  choices:
+  - Block their deployments
+  - Add more features
+  - Interview them to learn what the platform lacks or makes hard
+  - Rewrite the portal
+  answer: 2
+  why: Product thinking starts with user research.
+cards:
+- front: Thinnest viable platform
+  back: The smallest set of docs, templates and services that accelerates teams; grow from there.
+- front: Software catalogue
+  back: Inventory of services, APIs and resources with owners and dependencies.
+- front: Scorecard
+  back: Automated checks of service standards such as owner, SLOs and runbooks.
+- front: Cognitive load
+  back: The amount a team must know to deliver; platforms aim to reduce extraneous load.
+- front: DORA metrics
+  back: Deployment frequency, lead time, change failure rate, failed deployment recovery time.

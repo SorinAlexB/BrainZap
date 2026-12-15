@@ -1,0 +1,53 @@
+# Self-check for chapter 14.3. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What does the USE method check for each resource?
+  choices:
+  - Utilisation, saturation and errors
+  - Uptime, speed and efficiency
+  - Users, sessions and events
+  - Updates, scans and exploits
+  answer: 0
+  why: It quickly finds the bottleneck resource.
+- q: CPU is mostly idle but requests are slow. Which analysis fits?
+  choices:
+  - On-CPU flame graph
+  - Off-CPU profiling and tracing to find waits on I/O, locks or pools
+  - Bigger instances
+  - More threads
+  answer: 1
+  why: Time is spent waiting, not computing.
+- q: In a flame graph, what does the width of a frame show?
+  choices:
+  - Call order
+  - Memory size
+  - The share of samples, so time spent in that function and its children
+  - Number of threads
+  answer: 2
+  why: Wide plateaus are where to look first.
+- q: A function takes 5 percent of request time. What is the most an optimisation of it can save?
+  choices:
+  - 50 percent
+  - Depends on the language
+  - 100 percent
+  - 5 percent
+  answer: 3
+  why: Amdahl's law bounds the gain by the fraction affected.
+- q: How should a microbenchmark win be confirmed?
+  choices:
+  - Trust it
+  - Run it once more
+  - Use statistical comparison and then a realistic load test
+  - Deploy straight to production
+  answer: 2
+  why: Real workloads differ in caching, GC and contention.
+cards:
+- front: Flame graph
+  back: Visualisation of sampled stacks; width is time, look for wide frames.
+- front: Continuous profiling
+  back: Low-overhead always-on profiling in production, often eBPF-based.
+- front: Off-CPU time
+  back: Time threads spend blocked waiting for I/O, locks or scheduling.
+- front: Back-pressure
+  back: Signalling or bounding to slow producers when consumers are saturated.
+- front: benchstat
+  back: Go tool that compares benchmark runs with statistical significance.

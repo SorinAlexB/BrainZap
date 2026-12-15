@@ -1,0 +1,53 @@
+# Self-check for chapter 14.6. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Which component is the only one that talks directly to etcd?
+  choices:
+  - The API server
+  - The scheduler
+  - The kubelet
+  - kube-proxy
+  answer: 0
+  why: All other components go through the API server and its watches.
+- q: What does the scheduler do?
+  choices:
+  - Runs containers
+  - Chooses a node for each unscheduled pod and binds it
+  - Stores objects
+  - Pulls images
+  answer: 1
+  why: Filtering and scoring nodes, then binding; the kubelet does the rest.
+- q: Why must a reconcile function be idempotent and level-triggered?
+  choices:
+  - For speed
+  - Because Go requires it
+  - Events can be missed or repeated, so it must converge from the current state
+  - To avoid RBAC
+  answer: 2
+  why: Reconciling from observed state heals any missed events.
+- q: What is a finalizer for?
+  choices:
+  - Faster deletion
+  - Scheduling
+  - Logging
+  - Running clean-up of external resources before an object is deleted
+  answer: 3
+  why: The object stays until the controller removes the finalizer.
+- q: Which is an eBPF use in Kubernetes?
+  choices:
+  - Storing secrets
+  - Building images
+  - Replacing kube-proxy and iptables for service load balancing, as Cilium does
+  - Running etcd
+  answer: 2
+  why: eBPF programs in the kernel handle packets efficiently.
+cards:
+- front: Watch (Kubernetes API)
+  back: Stream of changes to objects, used by all controllers.
+- front: CRD
+  back: 'CustomResourceDefinition: adds a new resource type to the API.'
+- front: Owner reference
+  back: Link from child to parent so children are garbage-collected with the parent.
+- front: Admission webhook
+  back: External call that mutates or validates objects before they are stored.
+- front: eBPF
+  back: Verified programs running safely in the Linux kernel at network, syscall and tracing hooks.

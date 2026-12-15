@@ -1,0 +1,53 @@
+# Self-check for chapter 14.4. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What must you never do in a Node.js request handler?
+  choices:
+  - Block the event loop with long CPU work or synchronous I/O
+  - Use async functions
+  - Return JSON
+  - Validate input
+  answer: 0
+  why: One blocked loop stalls every request on that process.
+- q: What do Java virtual threads change?
+  choices:
+  - They remove the JVM
+  - They make thread-per-request cheap for blocking I/O workloads
+  - They replace garbage collection
+  - They make code reactive
+  answer: 1
+  why: Many virtual threads map onto few platform threads.
+- q: What prevents goroutine leaks in Go services?
+  choices:
+  - Bigger stacks
+  - Fewer imports
+  - Passing context.Context and cancelling it, and closing channels
+  - Global variables
+  answer: 2
+  why: Cancellation lets goroutines exit when the request ends.
+- q: Why use multiple processes for CPU-bound Python?
+  choices:
+  - Python has no threads
+  - asyncio is slow
+  - Processes are cheaper
+  - The GIL limits CPU parallelism within one standard CPython process
+  answer: 3
+  why: Free-threaded builds are emerging, but multiprocess remains the default approach.
+- q: Which tool works the same way across all four stacks for integration tests with real dependencies?
+  choices:
+  - Mockito
+  - pprof
+  - Testcontainers
+  - Jib
+  answer: 2
+  why: Testcontainers has libraries for Java, Go, Node.js and Python.
+cards:
+- front: Virtual threads (Java 21+)
+  back: Lightweight threads that make blocking code scale like async code.
+- front: context.Context (Go)
+  back: Carries deadlines, cancellation and request values across calls.
+- front: Event-loop lag
+  back: Delay before queued callbacks run in Node.js; a key saturation metric.
+- front: GIL
+  back: CPython's global interpreter lock; one thread runs Python bytecode at a time.
+- front: MaxRAMPercentage
+  back: JVM flag sizing the heap as a share of the container memory limit.
