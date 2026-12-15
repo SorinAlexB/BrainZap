@@ -1,0 +1,33 @@
+# Self-check for chapter 2.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A customer's card is declined by the payment provider. How should the API treat it?"
+    choices: ["As a 500 error and a page to on-call", "As an expected domain error with a documented 4xx response", "Retry the charge until it succeeds", "Log the stack trace and return 200"]
+    answer: 1
+    why: "Declines are part of normal business; model them explicitly and tell the client clearly."
+  - q: "The same database timeout appears five times in the logs for one request. What is wrong?"
+    choices: ["The database is five times slower", "Every layer logs and re-throws; it should add context and log once at the boundary", "The log level is too low", "Nothing"]
+    answer: 1
+    why: "Log once where the outcome is decided; lower layers wrap with context and pass the error up."
+  - q: "Which belongs in a 500 response body?"
+    choices: ["The SQL query that failed", "The stack trace", "A generic message and a request id the user can quote", "The database hostname"]
+    answer: 2
+    why: "Internals help attackers and confuse users; the request id lets support find the full details in logs."
+  - q: "A test started failing somewhere in the last 200 commits. What finds the culprit fastest?"
+    choices: ["Reading every diff", "git bisect with the test as the check, about 8 steps", "Reverting all 200 commits", "Asking in chat"]
+    answer: 1
+    why: "Binary search over history needs about log2(200), roughly 8, test runs, and `git bisect run` automates them."
+  - q: "When may a failed call be retried automatically?"
+    choices: ["Always", "Never", "When the failure is transient and the operation is idempotent (or carries an idempotency key)", "Only on weekends"]
+    answer: 2
+    why: "Retrying a non-idempotent operation can apply it twice, for example charging a card twice."
+cards:
+  - front: "Domain error vs unexpected failure"
+    back: "Domain errors are expected outcomes (declined, not found) returned as 4xx; unexpected failures are bugs or outages returned as 5xx and logged."
+  - front: "Problem Details (RFC 9457)"
+    back: "Standard JSON error body: type, title, status, detail, instance; media type application/problem+json."
+  - front: "Error wrapping"
+    back: "Adding context while keeping the original error, e.g. fmt.Errorf(\"save order: %w\", err) or raise ... from e."
+  - front: "git bisect"
+    back: "Binary search through commits to find the one that introduced a bug."
+  - front: "First debugging question in production"
+    back: "What changed recently: a deploy, a config change or a traffic shift?"

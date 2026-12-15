@@ -16,10 +16,10 @@ Roadmaps this part serves: Backend, Software Architect.
 
 | # | Chapter | Track | Time |
 | --- | --- | --- | --- |
-| 2.1 | [Clean code and refactoring](01-clean-code-and-refactoring/README.md) | Core | ~15 min |
-| 2.2 | [Design principles: SOLID, coupling and cohesion](02-design-principles/README.md) | Core | ~15 min |
-| 2.3 | [Design patterns that still matter](03-design-patterns/README.md) | Core | ~15 min |
-| 2.4 | [Error handling and debugging](04-error-handling-and-debugging/README.md) | Core | ~15 min |
+| 2.1 | [Clean code and refactoring](01-clean-code-and-refactoring/README.md) | Core | ~20 min |
+| 2.2 | [Design principles: SOLID, coupling and cohesion](02-design-principles/README.md) | Core | ~20 min |
+| 2.3 | [Design patterns that still matter](03-design-patterns/README.md) | Core | ~20 min |
+| 2.4 | [Error handling and debugging](04-error-handling-and-debugging/README.md) | Core | ~20 min |
 | 2.5 | [Testing strategy for backend services](05-testing-strategy/README.md) | Core | ~35 min |
 
 Every chapter in this part is on the fast track.

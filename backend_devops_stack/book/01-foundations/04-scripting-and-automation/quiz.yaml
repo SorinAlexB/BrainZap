@@ -1,0 +1,33 @@
+# Self-check for chapter 1.4. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A deploy script runs `curl -s $URL | tar xz` and reports success although the download failed. What is missing?"
+    choices: ["set -o pipefail, so a failure anywhere in the pipe fails the command", "A longer curl timeout", "Running it with sudo", "An `echo` after the command"]
+    answer: 0
+    why: "Without pipefail the pipeline's status is that of the last command (tar), which may succeed on empty input."
+  - q: "A cleanup script contains `rm -rf $BUILD_DIR/*`. What is the safest fix?"
+    choices: ["Run it only on Fridays", "Add `-i` to rm", "Quote it and fail on empty: rm -rf \"${BUILD_DIR:?}\"/*", "Use `rm -r` without `-f`"]
+    answer: 2
+    why: "${VAR:?} aborts if the variable is unset or empty, and quoting stops word splitting; together they prevent deleting from /."
+  - q: "Your 300-line Bash script now calls a REST API, retries, and keeps a dictionary of results. What should you do?"
+    choices: ["Add more functions to the Bash script", "Rewrite it in Python with tests", "Split it into ten smaller Bash scripts", "Convert it to a Makefile"]
+    answer: 1
+    why: "Data structures, API calls and retries are where Bash becomes fragile and untestable; Python has them built in and can be tested."
+  - q: "A provisioning script fails halfway. A colleague reruns it and it creates duplicate users. Which property was missing?"
+    choices: ["Concurrency", "Portability", "Idempotency", "Verbosity"]
+    answer: 2
+    why: "An idempotent script checks the current state and converges to the desired one, so running it twice is safe."
+  - q: "Why should a script not take a database password as a command-line argument?"
+    choices: ["Arguments are visible to other users in `ps` and saved in shell history", "Arguments cannot contain special characters", "It makes the script slower", "Bash limits arguments to 8 characters"]
+    answer: 0
+    why: "Read secrets from the environment, a file with tight permissions, or a secrets manager."
+cards:
+  - front: "Safe Bash header"
+    back: "#!/usr/bin/env bash, set -euo pipefail, IFS=$'\\n\\t'"
+  - front: "trap ... EXIT"
+    back: "Runs a command when the script exits for any reason; used for clean-up of temporary files."
+  - front: "${VAR:?message}"
+    back: "Expands VAR, or aborts the script with the message if VAR is unset or empty."
+  - front: "Tool for JSON on the command line"
+    back: "jq, for example jq -r '.items[].name'"
+  - front: "Idempotent script"
+    back: "Running it once or many times leaves the system in the same state."
