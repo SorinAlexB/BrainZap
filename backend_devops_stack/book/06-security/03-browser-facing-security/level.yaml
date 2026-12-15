@@ -1,0 +1,69 @@
+kind: config
+title: "Send the right security headers"
+brief: |
+  A pentest flagged the app's responses. Rewrite the response headers for the HTML pages:
+
+  - a `Content-Security-Policy` with `default-src 'self'`, `script-src 'self'` (no `'unsafe-inline'` and no `'unsafe-eval'`), `object-src 'none'`, `base-uri 'self'` and `frame-ancestors 'none'`,
+  - `Strict-Transport-Security` with a `max-age` of at least one year (31536000) and `includeSubDomains`,
+  - `X-Content-Type-Options: nosniff`,
+  - `Referrer-Policy: strict-origin-when-cross-origin` (or stricter: `no-referrer`, `same-origin`),
+  - the session cookie with `Secure`, `HttpOnly` and `SameSite=Lax` or `Strict`,
+  - remove the `X-Powered-By` header.
+language: text
+starter: |
+  HTTP/1.1 200 OK
+  Content-Type: text/html; charset=utf-8
+  X-Powered-By: Express
+  Content-Security-Policy: default-src *; script-src * 'unsafe-inline' 'unsafe-eval'
+  Set-Cookie: sid=abc123; Path=/
+solution: |
+  HTTP/1.1 200 OK
+  Content-Type: text/html; charset=utf-8
+  Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Set-Cookie: __Host-sid=abc123; Path=/; Secure; HttpOnly; SameSite=Lax
+checks:
+  - name: "CSP defaults to self"
+    regex: "^Content-Security-Policy:.*default-src 'self'"
+    flags: "mi"
+  - name: "Scripts only from self"
+    regex: "^Content-Security-Policy:.*script-src 'self'(;|\\s*$)"
+    flags: "mi"
+  - name: "No unsafe-inline or unsafe-eval"
+    not_regex: "'unsafe-(inline|eval)'"
+  - name: "No plugins"
+    regex: "^Content-Security-Policy:.*object-src 'none'"
+    flags: "mi"
+  - name: "Base URI locked"
+    regex: "^Content-Security-Policy:.*base-uri ('self'|'none')"
+    flags: "mi"
+  - name: "Cannot be framed"
+    regex: "^Content-Security-Policy:.*frame-ancestors 'none'"
+    flags: "mi"
+  - name: "HSTS for at least a year with subdomains"
+    regex: "^Strict-Transport-Security:\\s*max-age=(3153[6-9]\\d{3}|315[4-9]\\d{4}|31[6-9]\\d{5}|3[2-9]\\d{6}|[4-9]\\d{7}|\\d{9,});\\s*includeSubDomains"
+    flags: "mi"
+  - name: "No MIME sniffing"
+    regex: "^X-Content-Type-Options:\\s*nosniff\\s*$"
+    flags: "mi"
+  - name: "Referrer policy"
+    regex: "^Referrer-Policy:\\s*(strict-origin-when-cross-origin|no-referrer|same-origin|strict-origin)\\s*$"
+    flags: "mi"
+  - name: "Cookie is Secure"
+    regex: "^Set-Cookie:.*;\\s*Secure\\b"
+    flags: "mi"
+  - name: "Cookie is HttpOnly"
+    regex: "^Set-Cookie:.*;\\s*HttpOnly\\b"
+    flags: "mi"
+  - name: "Cookie has SameSite"
+    regex: "^Set-Cookie:.*;\\s*SameSite=(Lax|Strict)\\b"
+    flags: "mi"
+  - name: "No X-Powered-By"
+    not_regex: "^X-Powered-By:"
+    flags: "mi"
+hints:
+  - "frame-ancestors in CSP replaces the older X-Frame-Options header."
+  - "A __Host- cookie prefix makes browsers insist on Secure, Path=/ and no Domain attribute."
+  - "Roll out a strict CSP with Content-Security-Policy-Report-Only first and watch the reports."

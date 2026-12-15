@@ -1,0 +1,76 @@
+kind: code
+title: "STRIDE per element"
+brief: |
+  A threat model starts from a data-flow diagram. STRIDE-per-element says which threat categories
+  apply to each kind of element. Write:
+
+  - `strideFor(kind)` returning the letters in `"STRIDE"` order: `external` entity gets `S`, `R`; `process` gets all six `S`, `T`, `R`, `I`, `D`, `E`; `store` gets `T`, `R`, `I`, `D`; `flow` gets `T`, `I`, `D`. Throw for an unknown kind.
+  - `threats(model)` where `model` is `{ elements: [{ id, kind, zone }], flows: [{ id, from, to }] }`. Return one entry `{ element, category }` for every element and every flow that **crosses a trust boundary** (its endpoints are in different zones), using `strideFor`. Flows inside one zone are skipped. Sort by element id, then by STRIDE order.
+language: javascript
+starter: |
+  function strideFor(kind) {
+    return ["S", "T", "R", "I", "D", "E"];
+  }
+
+  function threats(model) {
+    return model.elements.flatMap((e) => strideFor(e.kind).map((c) => ({ element: e.id, category: c })));
+  }
+solution: |
+  const TABLE = {
+    external: ["S", "R"],
+    process: ["S", "T", "R", "I", "D", "E"],
+    store: ["T", "R", "I", "D"],
+    flow: ["T", "I", "D"],
+  };
+  const ORDER = "STRIDE";
+
+  function strideFor(kind) {
+    if (!TABLE[kind]) throw new Error("unknown element kind: " + kind);
+    return [...TABLE[kind]];
+  }
+
+  function threats(model) {
+    const zone = new Map(model.elements.map((e) => [e.id, e.zone]));
+    const items = [
+      ...model.elements.map((e) => ({ id: e.id, kind: e.kind })),
+      ...model.flows.filter((f) => zone.get(f.from) !== zone.get(f.to)).map((f) => ({ id: f.id, kind: "flow" })),
+    ];
+    return items
+      .flatMap((it) => strideFor(it.kind).map((category) => ({ element: it.id, category })))
+      .sort((a, b) => (a.element < b.element ? -1 : a.element > b.element ? 1 : ORDER.indexOf(a.category) - ORDER.indexOf(b.category)));
+  }
+tests: |
+  const model = {
+    elements: [
+      { id: "browser", kind: "external", zone: "internet" },
+      { id: "api", kind: "process", zone: "vpc" },
+      { id: "db", kind: "store", zone: "vpc" },
+    ],
+    flows: [
+      { id: "f1-login", from: "browser", to: "api" },
+      { id: "f2-query", from: "api", to: "db" },
+    ],
+  };
+  test("the STRIDE-per-element table", () => {
+    assertEqual(strideFor("external"), ["S", "R"]);
+    assertEqual(strideFor("store"), ["T", "R", "I", "D"]);
+    assertEqual(strideFor("flow"), ["T", "I", "D"]);
+    assertEqual(strideFor("process").join(""), "STRIDE");
+  });
+  test("unknown kinds are an error", async () => {
+    await assertThrows(() => strideFor("cloud"));
+  });
+  test("only flows across a trust boundary are listed", () => {
+    const ids = new Set(threats(model).map((t) => t.element));
+    assert(ids.has("f1-login"), "the internet-to-VPC flow crosses a boundary");
+    assert(!ids.has("f2-query"), "api to db stays inside the VPC");
+  });
+  test("counts and order", () => {
+    const t = threats(model);
+    assertEqual(t.length, 2 + 6 + 4 + 3);
+    assertEqual(t.slice(0, 2), [{ element: "api", category: "S" }, { element: "api", category: "T" }]);
+    assertEqual(t.filter((x) => x.element === "f1-login").map((x) => x.category), ["T", "I", "D"]);
+  });
+hints:
+  - "Each STRIDE letter breaks one property: Spoofing breaks authentication, Tampering integrity, Repudiation non-repudiation, Information disclosure confidentiality, Denial of service availability, Elevation of privilege authorisation."
+  - "Look up each flow's endpoints' zones to decide whether it crosses a boundary."

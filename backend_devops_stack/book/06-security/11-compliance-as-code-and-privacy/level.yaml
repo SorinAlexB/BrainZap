@@ -1,0 +1,63 @@
+kind: code
+title: "Compliance rules as code"
+brief: |
+  An auditor asks you to prove every storage bucket and database meets the policy, every day.
+  Write `evaluate(resources)` that returns violations as `{ id, rule }`, sorted by `id` then `rule`.
+  Each resource is `{ id, type, tags, encrypted, public, retentionDays, region }`:
+
+  - `encryption`: every resource must have `encrypted: true`,
+  - `no-public-data`: a resource tagged `data: "personal"` must not be `public`,
+  - `owner-tag`: every resource needs a non-empty `tags.owner`,
+  - `retention`: a resource tagged `data: "personal"` must have `retentionDays` between 1 and 365,
+  - `residency`: a resource tagged `data: "personal"` must be in a region starting with `eu-`.
+
+  Missing `tags` counts as no tags.
+language: javascript
+starter: |
+  function evaluate(resources) {
+    return resources.filter((r) => !r.encrypted).map((r) => ({ id: r.id, rule: "encryption" }));
+  }
+solution: |
+  const RULES = [
+    { rule: "encryption", fails: (r) => r.encrypted !== true },
+    { rule: "no-public-data", fails: (r, personal) => personal && r.public === true },
+    { rule: "owner-tag", fails: (r, _p, tags) => !tags.owner || String(tags.owner).trim() === "" },
+    { rule: "retention", fails: (r, personal) => personal && !(r.retentionDays >= 1 && r.retentionDays <= 365) },
+    { rule: "residency", fails: (r, personal) => personal && !String(r.region || "").startsWith("eu-") },
+  ];
+
+  function evaluate(resources) {
+    const out = [];
+    for (const r of resources) {
+      const tags = r.tags || {};
+      const personal = tags.data === "personal";
+      for (const { rule, fails } of RULES) if (fails(r, personal, tags)) out.push({ id: r.id, rule });
+    }
+    return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0));
+  }
+tests: |
+  const good = { id: "orders-db", type: "db", tags: { owner: "team-orders", data: "personal" }, encrypted: true, public: false, retentionDays: 365, region: "eu-west-1" };
+  test("a compliant resource has no violations", () => {
+    assertEqual(evaluate([good]), []);
+  });
+  test("unencrypted resources fail", () => {
+    assertEqual(evaluate([{ ...good, encrypted: false }]), [{ id: "orders-db", rule: "encryption" }]);
+  });
+  test("personal data must not be public, must expire and must stay in the EU", () => {
+    const bad = { ...good, id: "exports", public: true, retentionDays: 0, region: "us-east-1" };
+    assertEqual(evaluate([bad]).map((v) => v.rule), ["no-public-data", "residency", "retention"]);
+  });
+  test("non-personal public assets are fine", () => {
+    const site = { id: "site-assets", type: "bucket", tags: { owner: "web", data: "public" }, encrypted: true, public: true, region: "us-east-1" };
+    assertEqual(evaluate([site]), []);
+  });
+  test("missing tags mean a missing owner", () => {
+    assertEqual(evaluate([{ id: "tmp", type: "bucket", encrypted: true, public: false, region: "eu-west-1" }]), [{ id: "tmp", rule: "owner-tag" }]);
+  });
+  test("results are sorted by id then rule", () => {
+    const r = evaluate([{ ...good, id: "b", encrypted: false, tags: {} }, { ...good, id: "a", encrypted: false }]);
+    assertEqual(r, [{ id: "a", rule: "encryption" }, { id: "b", rule: "encryption" }, { id: "b", rule: "owner-tag" }]);
+  });
+hints:
+  - "Write each rule as data: a name and a function that says whether a resource fails it."
+  - "Tools such as Open Policy Agent, Checkov and AWS Config do this against real infrastructure, and the daily report becomes audit evidence."

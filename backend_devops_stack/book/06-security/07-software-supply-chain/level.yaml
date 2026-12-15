@@ -1,0 +1,78 @@
+kind: code
+title: "Gate dependencies before they land"
+brief: |
+  Write `checkDependencies(deps, policy)` for a CI gate. `deps` is a list of
+  `{ name, version, integrity, hasInstallScript }` from a lockfile. `policy` is
+  `{ popular: [...names], allowInstallScripts: [...names] }`. Return a list of
+  `{ name, problem }` in input order, with these problems:
+
+  - `"unpinned"`: the version is not an exact `MAJOR.MINOR.PATCH` (for example `^1.2.0`, `~1.2.0`, `*`, `latest` or `>=1`),
+  - `"missing-integrity"`: no `integrity`, or one that does not start with `sha512-`,
+  - `"install-script"`: `hasInstallScript` is true and the package is not in `allowInstallScripts`,
+  - `"typosquat"`: the name is not itself popular but is one edit (insert, delete or substitute one character) away from a popular name.
+
+  A package can have several problems: report them in the order listed above.
+language: javascript
+starter: |
+  function checkDependencies(deps, policy) {
+    return deps.filter((d) => d.version.startsWith("^")).map((d) => ({ name: d.name, problem: "unpinned" }));
+  }
+solution: |
+  function oneEditApart(a, b) {
+    if (a === b || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (a.length < b.length) j++;
+      else { i++; j++; }
+    }
+    return edits + (a.length - i) + (b.length - j) === 1;
+  }
+
+  function checkDependencies(deps, policy) {
+    const popular = new Set(policy.popular);
+    const allowed = new Set(policy.allowInstallScripts);
+    const out = [];
+    for (const d of deps) {
+      if (!/^\d+\.\d+\.\d+$/.test(d.version)) out.push({ name: d.name, problem: "unpinned" });
+      if (!d.integrity || !d.integrity.startsWith("sha512-")) out.push({ name: d.name, problem: "missing-integrity" });
+      if (d.hasInstallScript && !allowed.has(d.name)) out.push({ name: d.name, problem: "install-script" });
+      if (!popular.has(d.name) && policy.popular.some((p) => oneEditApart(d.name, p))) {
+        out.push({ name: d.name, problem: "typosquat" });
+      }
+    }
+    return out;
+  }
+tests: |
+  const policy = { popular: ["express", "lodash", "react", "axios"], allowInstallScripts: ["esbuild"] };
+  const ok = { version: "1.2.3", integrity: "sha512-abc", hasInstallScript: false };
+  test("clean dependencies pass", () => {
+    assertEqual(checkDependencies([{ name: "express", ...ok }, { name: "esbuild", ...ok, hasInstallScript: true }], policy), []);
+  });
+  test("flags ranges and tags", () => {
+    const deps = ["^1.2.0", "~1.2.0", "*", "latest", ">=1"].map((v, i) => ({ name: "pkg" + i, ...ok, version: v }));
+    assertEqual(checkDependencies(deps, policy).map((p) => p.problem), Array(5).fill("unpinned"));
+  });
+  test("flags missing or weak integrity", () => {
+    const r = checkDependencies([{ name: "a", ...ok, integrity: "" }, { name: "b", ...ok, integrity: "sha1-xyz" }], policy);
+    assertEqual(r, [{ name: "a", problem: "missing-integrity" }, { name: "b", problem: "missing-integrity" }]);
+  });
+  test("flags unexpected install scripts", () => {
+    assertEqual(checkDependencies([{ name: "left-pad-ng", ...ok, hasInstallScript: true }], policy),
+      [{ name: "left-pad-ng", problem: "install-script" }]);
+  });
+  test("spots typosquats one edit away", () => {
+    const names = ["expresss", "lodahs", "reakt", "axois", "axio", "reactive"];
+    const flagged = checkDependencies(names.map((name) => ({ name, ...ok })), policy).map((p) => p.name);
+    assertEqual(flagged, ["expresss", "reakt", "axio"]);
+  });
+  test("reports several problems in order", () => {
+    assertEqual(checkDependencies([{ name: "lodas", version: "^4.0.0", integrity: null, hasInstallScript: true }], policy).map((p) => p.problem),
+      ["unpinned", "missing-integrity", "install-script", "typosquat"]);
+  });
+hints:
+  - "An exact version matches /^\\d+\\.\\d+\\.\\d+$/."
+  - "For one edit: walk both strings, and at the first difference skip one character in the longer string, or one in both if the lengths are equal."
+  - "A swap of two letters, as in lodahs, is two substitutions, so this simple check does not flag it. Real tools also use Damerau distance."

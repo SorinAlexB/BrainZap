@@ -1,0 +1,64 @@
+kind: code
+title: "Fix the SQL injection"
+brief: |
+  `findOrders` builds SQL by gluing strings together, so a status of `' OR '1'='1` returns
+  everyone's orders. Rewrite it to return a **parameterised** query `{ text, values }` for
+  PostgreSQL:
+
+  - always filter by `customer_id = $1`,
+  - add `AND status = $n` when `status` is given,
+  - `sort` may only be `"newest"` (`ORDER BY created_at DESC`) or `"total"` (`ORDER BY total DESC`). Column names cannot be parameters, so map them from an allow list and throw an `Error` for anything else,
+  - `limit` becomes a parameter too, defaulting to 20 and clamped to 1 to 100,
+  - no user input may ever appear inside `text`.
+language: javascript
+starter: |
+  function findOrders({ customerId, status, sort = "newest", limit = 20 }) {
+    let text = "SELECT * FROM orders WHERE customer_id = '" + customerId + "'";
+    if (status) text += " AND status = '" + status + "'";
+    text += " ORDER BY " + (sort === "newest" ? "created_at" : sort) + " DESC LIMIT " + limit;
+    return { text, values: [] };
+  }
+solution: |
+  const SORTS = { newest: "created_at DESC", total: "total DESC" };
+
+  function findOrders({ customerId, status, sort = "newest", limit = 20 }) {
+    const order = SORTS[sort];
+    if (!order) throw new Error("unsupported sort");
+    const values = [customerId];
+    let text = "SELECT id, status, total, created_at FROM orders WHERE customer_id = $1";
+    if (status !== undefined && status !== null && status !== "") {
+      values.push(status);
+      text += ` AND status = $${values.length}`;
+    }
+    values.push(Math.min(100, Math.max(1, Math.floor(Number(limit)) || 20)));
+    text += ` ORDER BY ${order} LIMIT $${values.length}`;
+    return { text, values };
+  }
+tests: |
+  test("parameterises the customer and the limit", () => {
+    const q = findOrders({ customerId: "c1" });
+    assertEqual(q.values, ["c1", 20]);
+    assert(q.text.includes("customer_id = $1") && q.text.includes("LIMIT $2"), q.text);
+  });
+  test("adds a status parameter", () => {
+    const q = findOrders({ customerId: "c1", status: "paid" });
+    assertEqual(q.values, ["c1", "paid", 20]);
+    assert(q.text.includes("status = $2") && q.text.includes("LIMIT $3"), q.text);
+  });
+  test("an injection attempt stays in the values", () => {
+    const evil = "' OR '1'='1";
+    const q = findOrders({ customerId: "c1", status: evil });
+    assert(!q.text.includes(evil) && !q.text.includes("'"), "user input leaked into SQL: " + q.text);
+    assertEqual(q.values[1], evil);
+  });
+  test("sort comes from an allow list", async () => {
+    assert(findOrders({ customerId: "c1", sort: "total" }).text.includes("ORDER BY total DESC"));
+    await assertThrows(() => findOrders({ customerId: "c1", sort: "created_at; DROP TABLE orders" }));
+  });
+  test("limit is clamped", () => {
+    assertEqual(findOrders({ customerId: "c1", limit: 10000 }).values.at(-1), 100);
+    assertEqual(findOrders({ customerId: "c1", limit: "abc" }).values.at(-1), 20);
+  });
+hints:
+  - "Push each value onto the values array and refer to it as $1, $2, ... by its position."
+  - "Identifiers such as column names cannot be bound as parameters, so map user choices to fixed SQL fragments."

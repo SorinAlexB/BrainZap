@@ -1,0 +1,99 @@
+kind: code
+title: "Write a tiny fuzzer with shrinking"
+brief: |
+  A parser should reject bad input with a `ValidationError`, never crash with anything else. Write
+  `fuzz(target, { seed, runs })`:
+
+  - generate `runs` random strings of length 0 to 20 from the characters in `ALPHABET`, using the given seeded generator `rng(seed)` (it returns a function producing numbers in `[0, 1)`), so a failure can be reproduced,
+  - call `target(input)`. Returning normally or throwing a `ValidationError` is fine. Any other exception is a **crash**,
+  - on the first crash, **shrink** the input: repeatedly try removing one character at a time and keep any shorter input that still crashes, until no single removal crashes,
+  - return `{ crashed: true, input, error }` with the shrunk input and the crash's message, or `{ crashed: false }`.
+language: javascript
+starter: |
+  const ALPHABET = 'ab{}[]":,0 ';
+  class ValidationError extends Error {}
+
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+  }
+
+  function fuzz(target, { seed, runs }) {
+    try {
+      target("");
+    } catch (e) {
+      return { crashed: true, input: "", error: e.message };
+    }
+    return { crashed: false };
+  }
+solution: |
+  const ALPHABET = 'ab{}[]":,0 ';
+  class ValidationError extends Error {}
+
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+  }
+
+  function crashOf(target, input) {
+    try {
+      target(input);
+      return null;
+    } catch (e) {
+      return e instanceof ValidationError ? null : e;
+    }
+  }
+
+  function fuzz(target, { seed, runs }) {
+    const random = rng(seed);
+    for (let r = 0; r < runs; r++) {
+      const len = Math.floor(random() * 21);
+      let input = "";
+      for (let i = 0; i < len; i++) input += ALPHABET[Math.floor(random() * ALPHABET.length)];
+      let err = crashOf(target, input);
+      if (!err) continue;
+      let shrunk = true;
+      while (shrunk) {
+        shrunk = false;
+        for (let i = 0; i < input.length; i++) {
+          const candidate = input.slice(0, i) + input.slice(i + 1);
+          const e = crashOf(target, candidate);
+          if (e) { input = candidate; err = e; shrunk = true; break; }
+        }
+      }
+      return { crashed: true, input, error: err.message };
+    }
+    return { crashed: false };
+  }
+tests: |
+  function buggyParser(s) {
+    if (s.length > 15) throw new ValidationError("too long");
+    const opens = (s.match(/\[/g) || []).length;
+    const closes = (s.match(/\]/g) || []).length;
+    if (opens > closes && s.includes(":")) throw new TypeError("cannot read properties of undefined");
+    return true;
+  }
+  function safeParser(s) {
+    if (s.includes("{")) throw new ValidationError("objects not supported");
+    return true;
+  }
+  test("finds a crash in the buggy parser", () => {
+    const r = fuzz(buggyParser, { seed: 7, runs: 2000 });
+    assertEqual([r.crashed, r.error], [true, "cannot read properties of undefined"]);
+  });
+  test("shrinks the input to a minimal case", () => {
+    const r = fuzz(buggyParser, { seed: 7, runs: 2000 });
+    assertEqual(r.input.split("").sort().join(""), ":[");
+  });
+  test("validation errors are not crashes", () => {
+    assertEqual(fuzz(safeParser, { seed: 1, runs: 500 }), { crashed: false });
+  });
+  test("is reproducible with the same seed", () => {
+    const a = fuzz(buggyParser, { seed: 99, runs: 2000 });
+    const b = fuzz(buggyParser, { seed: 99, runs: 2000 });
+    assertEqual(a, b);
+  });
+hints:
+  - "Write a helper that runs the target and returns the crash error, or null for success and ValidationError."
+  - "Shrinking: loop over positions, drop one character, and restart from the beginning whenever the smaller input still crashes."
+  - "Coverage-guided fuzzers such as libFuzzer and Go's native fuzzing add mutation of interesting inputs on top of this idea."

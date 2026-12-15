@@ -1,0 +1,71 @@
+kind: code
+title: "Kill the N+1 query"
+brief: |
+  The "my orders" page makes one query for the orders and then one per order for its items: 51
+  queries for 50 orders. Rewrite `loadOrdersWithItems(db, customerId)` to use **at most two
+  queries**, whatever the number of orders.
+
+  The `db` object has two methods, each counting as one query:
+
+  - `db.ordersFor(customerId)` returns the customer's orders `{ id, total }`, newest first,
+  - `db.itemsForOrders(orderIds)` returns all items `{ orderId, sku, qty }` for a list of order ids, in any order.
+
+  Return the orders in the same order, each with an `items` array. An order with no items gets `[]`.
+language: javascript
+starter: |
+  async function loadOrdersWithItems(db, customerId) {
+    const orders = await db.ordersFor(customerId);
+    for (const o of orders) {
+      o.items = await db.itemsForOrders([o.id]);
+    }
+    return orders;
+  }
+solution: |
+  async function loadOrdersWithItems(db, customerId) {
+    const orders = await db.ordersFor(customerId);
+    if (orders.length === 0) return [];
+    const items = await db.itemsForOrders(orders.map((o) => o.id));
+    const byOrder = new Map(orders.map((o) => [o.id, []]));
+    for (const item of items) byOrder.get(item.orderId)?.push(item);
+    return orders.map((o) => ({ ...o, items: byOrder.get(o.id) }));
+  }
+tests: |
+  function fakeDb(orderCount) {
+    const db = { queries: 0 };
+    const orders = Array.from({ length: orderCount }, (_, i) => ({ id: 100 + i, total: i * 10 })).reverse();
+    const items = orders.flatMap((o) => (o.id % 3 === 0 ? [] : [
+      { orderId: o.id, sku: "A", qty: 1 },
+      { orderId: o.id, sku: "B", qty: 2 },
+    ])).reverse();
+    db.ordersFor = async () => { db.queries++; return orders.map((o) => ({ ...o })); };
+    db.itemsForOrders = async (ids) => { db.queries++; return items.filter((i) => ids.includes(i.orderId)); };
+    return db;
+  }
+  test("uses at most two queries for 50 orders", async () => {
+    const db = fakeDb(50);
+    await loadOrdersWithItems(db, "c1");
+    assert(db.queries <= 2, "made " + db.queries + " queries");
+  });
+  test("keeps the newest-first order", async () => {
+    const out = await loadOrdersWithItems(fakeDb(5), "c1");
+    assertEqual(out.map((o) => o.id), [104, 103, 102, 101, 100]);
+  });
+  test("attaches the right items to each order", async () => {
+    const out = await loadOrdersWithItems(fakeDb(5), "c1");
+    const o101 = out.find((o) => o.id === 101);
+    assertEqual(o101.items.map((i) => i.sku).sort(), ["A", "B"]);
+    assert(o101.items.every((i) => i.orderId === 101), "items belong to their order");
+  });
+  test("orders without items get an empty list", async () => {
+    const out = await loadOrdersWithItems(fakeDb(5), "c1");
+    assertEqual(out.find((o) => o.id === 102).items, []);
+  });
+  test("no orders means one query", async () => {
+    const db = fakeDb(0);
+    assertEqual(await loadOrdersWithItems(db, "c1"), []);
+    assertEqual(db.queries, 1);
+  });
+hints:
+  - "Fetch the orders, collect their ids, then fetch every item in one call."
+  - "Group the items into a Map from order id to list, then attach each list to its order."
+  - "This is what ORMs call eager loading or a DataLoader: batch by key instead of querying in a loop."

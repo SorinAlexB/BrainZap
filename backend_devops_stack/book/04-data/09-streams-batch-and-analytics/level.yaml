@@ -1,0 +1,65 @@
+kind: code
+title: "Tumbling windows with a watermark"
+brief: |
+  The analytics stream counts orders per minute by **event time** (when the order happened), not
+  arrival time. Events arrive late and out of order. Write
+  `windowCounts(events, windowMs, allowedLatenessMs)`:
+
+  - process `events` (each `{ ts }`, in arrival order) one by one,
+  - the watermark is the largest `ts` seen so far minus `allowedLatenessMs`,
+  - each event belongs to the window starting at `Math.floor(ts / windowMs) * windowMs`,
+  - drop an event whose window has **already closed**: a window closes when the watermark reaches its end (`start + windowMs <= watermark`), checked **before** the event updates the watermark,
+  - return `{ windows, dropped }`: `windows` is a list of `{ start, count }` sorted by `start`, and `dropped` is the number of events dropped.
+language: javascript
+starter: |
+  function windowCounts(events, windowMs, allowedLatenessMs) {
+    const counts = {};
+    for (const e of events) {
+      const start = Math.floor(e.ts / windowMs) * windowMs;
+      counts[start] = (counts[start] || 0) + 1;
+    }
+    return {
+      windows: Object.entries(counts).map(([start, count]) => ({ start: Number(start), count })),
+      dropped: 0,
+    };
+  }
+solution: |
+  function windowCounts(events, windowMs, allowedLatenessMs) {
+    const counts = new Map();
+    let maxTs = -Infinity;
+    let dropped = 0;
+    for (const { ts } of events) {
+      const watermark = maxTs - allowedLatenessMs;
+      const start = Math.floor(ts / windowMs) * windowMs;
+      if (start + windowMs <= watermark) {
+        dropped++;
+        continue;
+      }
+      counts.set(start, (counts.get(start) || 0) + 1);
+      maxTs = Math.max(maxTs, ts);
+    }
+    const windows = [...counts].map(([start, count]) => ({ start, count })).sort((a, b) => a.start - b.start);
+    return { windows, dropped };
+  }
+tests: |
+  const MIN = 60000;
+  test("counts by event time, not arrival order", () => {
+    const r = windowCounts([{ ts: 61000 }, { ts: 1000 }, { ts: 62000 }, { ts: 5000 }], MIN, 2 * MIN);
+    assertEqual(r.windows, [{ start: 0, count: 2 }, { start: 60000, count: 2 }]);
+  });
+  test("accepts a late event inside the allowed lateness", () => {
+    const r = windowCounts([{ ts: 1000 }, { ts: 100000 }, { ts: 30000 }], MIN, MIN);
+    assertEqual([r.windows[0], r.dropped], [{ start: 0, count: 2 }, 0]);
+  });
+  test("drops an event whose window has closed", () => {
+    const r = windowCounts([{ ts: 1000 }, { ts: 200000 }, { ts: 30000 }], MIN, MIN);
+    assertEqual([r.windows[0], r.dropped], [{ start: 0, count: 1 }, 1]);
+  });
+  test("windows come back sorted", () => {
+    const r = windowCounts([{ ts: 190000 }, { ts: 70000 }, { ts: 130000 }], MIN, 5 * MIN);
+    assertEqual(r.windows.map((w) => w.start), [60000, 120000, 180000]);
+  });
+hints:
+  - "Compute the watermark from the events seen before the current one."
+  - "A dropped event must not move the watermark either."
+  - "Real stream processors such as Flink and Kafka Streams expose the same three ideas: event time, windows and allowed lateness."

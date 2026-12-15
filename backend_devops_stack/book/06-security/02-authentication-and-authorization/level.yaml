@@ -1,0 +1,87 @@
+kind: code
+title: "Verify a JWT properly"
+brief: |
+  Most JWT bugs come from skipping checks. Write `async verifyJwt(token, { secret, audience, now })`
+  for HS256 tokens. Return the payload when valid, otherwise throw an `Error`:
+
+  - the token has three base64url parts `header.payload.signature`,
+  - the header's `alg` must be exactly `"HS256"` (reject `"none"` and anything else, never trust the token to pick the algorithm),
+  - the signature is HMAC-SHA256 of `header.payload` (the two encoded parts joined by a dot) with `secret`, base64url-encoded without padding. Compare it in constant time,
+  - `exp` (seconds) must be in the future relative to `now` (seconds), and `nbf`, if present, must not be in the future,
+  - `aud` must equal `audience` (or be an array containing it).
+language: javascript
+starter: |
+  async function verifyJwt(token, { secret, audience, now }) {
+    const [, payload] = token.split(".");
+    return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+  }
+solution: |
+  const fromB64url = (s) => atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+  const toB64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+  function safeEqual(a, b) {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  async function verifyJwt(token, { secret, audience, now }) {
+    const parts = String(token).split(".");
+    if (parts.length !== 3) throw new Error("malformed token");
+    const [h, p, s] = parts;
+    let header, payload;
+    try {
+      header = JSON.parse(fromB64url(h));
+      payload = JSON.parse(fromB64url(p));
+    } catch {
+      throw new Error("malformed token");
+    }
+    if (header.alg !== "HS256") throw new Error("unexpected algorithm");
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = toB64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`${h}.${p}`))));
+    if (!safeEqual(sig, s)) throw new Error("bad signature");
+    if (typeof payload.exp !== "number" || payload.exp <= now) throw new Error("token expired");
+    if (typeof payload.nbf === "number" && payload.nbf > now) throw new Error("token not yet valid");
+    const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    if (!aud.includes(audience)) throw new Error("wrong audience");
+    return payload;
+  }
+tests: |
+  const b64u = (str) => btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  async function make(payload, { secret = "s3cret", alg = "HS256" } = {}) {
+    const h = b64u(JSON.stringify({ alg, typ: "JWT" }));
+    const p = b64u(JSON.stringify(payload));
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(h + "." + p)));
+    return h + "." + p + "." + b64u(String.fromCharCode(...sig));
+  }
+  const opts = { secret: "s3cret", audience: "orders-api", now: 1000 };
+  const good = { sub: "u1", aud: "orders-api", exp: 2000 };
+  test("accepts a valid token", async () => {
+    assertEqual((await verifyJwt(await make(good), opts)).sub, "u1");
+  });
+  test("rejects a forged signature", async () => {
+    await assertThrows(async () => verifyJwt(await make(good, { secret: "guess" }), opts));
+  });
+  test("rejects alg none", async () => {
+    const h = b64u(JSON.stringify({ alg: "none" }));
+    const p = b64u(JSON.stringify({ ...good, sub: "admin" }));
+    await assertThrows(() => verifyJwt(h + "." + p + ".", opts));
+  });
+  test("rejects an expired token", async () => {
+    await assertThrows(async () => verifyJwt(await make({ ...good, exp: 999 }), opts));
+  });
+  test("rejects a token used too early", async () => {
+    await assertThrows(async () => verifyJwt(await make({ ...good, nbf: 1500 }), opts));
+  });
+  test("checks the audience, including arrays", async () => {
+    await assertThrows(async () => verifyJwt(await make({ ...good, aud: "billing-api" }), opts));
+    assertEqual((await verifyJwt(await make({ ...good, aud: ["billing-api", "orders-api"] }), opts)).sub, "u1");
+  });
+hints:
+  - "Pin the algorithm on the server side. The alg header is attacker-controlled."
+  - "Recompute the signature over the exact encoded header and payload you received, then compare strings in constant time."
+  - "Check the signature before trusting any claim in the payload."

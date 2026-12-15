@@ -1,0 +1,76 @@
+kind: code
+title: "Optimistic locking with retries"
+brief: |
+  Two requests reserve stock for the same product at the same time, and both read `stock: 1`. Without
+  protection you sell the last item twice. Use optimistic concurrency control.
+
+  The store (given in the tests) has `async read(id)` returning `{ stock, version }` and
+  `async write(id, stock, expectedVersion)` that throws an error with `code: "CONFLICT"` when the
+  row's version has changed since you read it.
+
+  Write `async reserve(store, id, qty, maxRetries = 5)`:
+
+  - read, check `stock >= qty` (otherwise throw an error with `code: "OUT_OF_STOCK"`), write `stock - qty` with the version you read,
+  - on a conflict, read again and retry, up to `maxRetries` retries, then rethrow the conflict,
+  - return the new stock level.
+language: javascript
+starter: |
+  async function reserve(store, id, qty, maxRetries = 5) {
+    const { stock } = await store.read(id);
+    await store.write(id, stock - qty);
+    return stock - qty;
+  }
+solution: |
+  async function reserve(store, id, qty, maxRetries = 5) {
+    for (let attempt = 0; ; attempt++) {
+      const { stock, version } = await store.read(id);
+      if (stock < qty) throw Object.assign(new Error("out of stock"), { code: "OUT_OF_STOCK" });
+      try {
+        await store.write(id, stock - qty, version);
+        return stock - qty;
+      } catch (e) {
+        if (e.code !== "CONFLICT" || attempt >= maxRetries) throw e;
+      }
+    }
+  }
+tests: |
+  function makeStore(stock) {
+    const rows = { p1: { stock, version: 1 } };
+    return {
+      rows,
+      async read(id) { await sleep(1); return { ...rows[id] }; },
+      async write(id, s, expectedVersion) {
+        await sleep(1);
+        if (rows[id].version !== expectedVersion) throw Object.assign(new Error("version changed"), { code: "CONFLICT" });
+        rows[id] = { stock: s, version: expectedVersion + 1 };
+      },
+    };
+  }
+  test("reserves stock and bumps the version", async () => {
+    const s = makeStore(5);
+    assertEqual(await reserve(s, "p1", 2), 3);
+    assertEqual(s.rows.p1, { stock: 3, version: 2 });
+  });
+  test("the last item is sold only once", async () => {
+    const s = makeStore(1);
+    const results = await Promise.allSettled([reserve(s, "p1", 1), reserve(s, "p1", 1)]);
+    const ok = results.filter((r) => r.status === "fulfilled").length;
+    const out = results.filter((r) => r.status === "rejected" && r.reason.code === "OUT_OF_STOCK").length;
+    assertEqual([ok, out, s.rows.p1.stock], [1, 1, 0]);
+  });
+  test("concurrent reservations all succeed when there is enough stock", async () => {
+    const s = makeStore(10);
+    await Promise.all([1, 2, 3, 4].map(() => reserve(s, "p1", 2, 10)));
+    assertEqual(s.rows.p1.stock, 2);
+  });
+  test("gives up after maxRetries conflicts", async () => {
+    const s = makeStore(10);
+    let writes = 0;
+    s.write = async () => { writes++; throw Object.assign(new Error("version changed"), { code: "CONFLICT" }); };
+    const err = await assertThrows(() => reserve(s, "p1", 1, 2));
+    assertEqual([err.code, writes], ["CONFLICT", 3]);
+  });
+hints:
+  - "Pass the version you read as expectedVersion. The write only succeeds if nobody changed the row in between."
+  - "Re-read inside the loop: after a conflict, the stock you saw is stale and may now be too low."
+  - "In SQL this is UPDATE ... SET stock = $1, version = version + 1 WHERE id = $2 AND version = $3, then check the row count."

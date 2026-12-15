@@ -1,0 +1,70 @@
+kind: code
+title: "Write a secret scanner"
+brief: |
+  A pre-commit hook should stop secrets before they reach Git. Write `findSecrets(text)` returning
+  a list of `{ line, rule }` (1-based line numbers, in order) for:
+
+  - `aws-access-key`: an AWS access key id, `AKIA` or `ASIA` followed by 16 uppercase letters or digits,
+  - `private-key`: a line containing `-----BEGIN` and `PRIVATE KEY-----`,
+  - `generic-secret`: an assignment whose name contains `password`, `secret`, `token` or `api_key` (case-insensitive, `=` or `:`), with a quoted or unquoted value of **at least 12 characters** that is not a placeholder: skip values that start with `${` or `<`, or that contain `example`, `changeme` or `xxxx`.
+
+  A line can match more than one rule. Report each rule once per line.
+language: javascript
+starter: |
+  function findSecrets(text) {
+    return text.split("\n").flatMap((l, i) => (l.includes("password") ? [{ line: i + 1, rule: "generic-secret" }] : []));
+  }
+solution: |
+  const RULES = [
+    { rule: "aws-access-key", test: (l) => /\b(AKIA|ASIA)[A-Z0-9]{16}\b/.test(l) },
+    { rule: "private-key", test: (l) => /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(l) },
+    {
+      rule: "generic-secret",
+      test: (l) => {
+        const m = l.match(/[\w.-]*(password|secret|token|api_key)[\w.-]*["']?\s*[:=]\s*["']?([^"'\s#]+)/i);
+        if (!m) return false;
+        const value = m[2];
+        if (value.length < 12) return false;
+        if (value.startsWith("${") || value.startsWith("<")) return false;
+        return !/example|changeme|xxxx/i.test(value);
+      },
+    },
+  ];
+
+  function findSecrets(text) {
+    const out = [];
+    text.split("\n").forEach((l, i) => {
+      for (const r of RULES) if (r.test(l)) out.push({ line: i + 1, rule: r.rule });
+    });
+    return out;
+  }
+tests: |
+  test("finds an AWS access key id", () => {
+    assertEqual(findSecrets("region = eu-west-1\naws_access_key_id = AKIAIOSFODNN7EXAMPLE"), [{ line: 2, rule: "aws-access-key" }]);
+  });
+  test("finds a private key header", () => {
+    assertEqual(findSecrets("x\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3Blbn..."), [{ line: 2, rule: "private-key" }]);
+  });
+  test("finds a hard-coded password", () => {
+    assertEqual(findSecrets('DB_PASSWORD="hunter2-but-longer-9f2"'), [{ line: 1, rule: "generic-secret" }]);
+    assertEqual(findSecrets("payments_api_key: q7Lm2Vx9Rt4Kp8Wz"), [{ line: 1, rule: "generic-secret" }]);
+  });
+  test("ignores placeholders and short values", () => {
+    const text = [
+      "DB_PASSWORD=${DB_PASSWORD}",
+      "api_token: <your-token-here>",
+      "SECRET=changeme-changeme",
+      "password = example-password-123",
+      "token=abc",
+      "# rotate the password every 90 days",
+    ].join("\n");
+    assertEqual(findSecrets(text), []);
+  });
+  test("reports several findings with line numbers", () => {
+    const text = "ok\nAWS_SECRET_TOKEN=ASIAQ0TESTKEY00000AB\nok";
+    assertEqual(findSecrets(text), [{ line: 2, rule: "aws-access-key" }, { line: 2, rule: "generic-secret" }]);
+  });
+hints:
+  - "Test each line against each rule and collect matches."
+  - "Capture the value of an assignment with a group, then apply the length and placeholder checks in code."
+  - "Scanners such as gitleaks also measure entropy. And when one fires, rotate the secret: deleting the commit is not enough."

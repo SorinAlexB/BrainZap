@@ -1,0 +1,57 @@
+kind: config
+title: "Write a zero-downtime migration"
+brief: |
+  The `orders` table has 80 million rows and serves traffic all day. This migration would lock it
+  for minutes. Rewrite it so it is safe to run during business hours:
+
+  - set a short `lock_timeout` (for example `'5s'`) so the migration gives up instead of queueing every query behind it,
+  - add `tracking_number` as a **nullable** column with no default,
+  - build the index with `CREATE INDEX CONCURRENTLY` (and `IF NOT EXISTS`),
+  - add the foreign key with `NOT VALID`, then `VALIDATE CONSTRAINT` in a separate statement,
+  - do not wrap it in `BEGIN` / `COMMIT`: `CONCURRENTLY` cannot run inside a transaction.
+language: sql
+starter: |
+  BEGIN;
+  ALTER TABLE orders ADD COLUMN tracking_number text NOT NULL DEFAULT gen_random_uuid()::text;
+  CREATE INDEX orders_tracking_idx ON orders (tracking_number);
+  ALTER TABLE orders ADD CONSTRAINT orders_carrier_fk
+    FOREIGN KEY (carrier_id) REFERENCES carriers(id);
+  COMMIT;
+solution: |
+  SET lock_timeout = '5s';
+  SET statement_timeout = 0;
+
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_number text;
+
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS orders_tracking_idx ON orders (tracking_number);
+
+  ALTER TABLE orders ADD CONSTRAINT orders_carrier_fk
+    FOREIGN KEY (carrier_id) REFERENCES carriers(id) NOT VALID;
+
+  ALTER TABLE orders VALIDATE CONSTRAINT orders_carrier_fk;
+checks:
+  - name: "Sets a lock timeout"
+    regex: "SET\\s+(LOCAL\\s+)?lock_timeout\\s*(=|TO)\\s*'?\\d+(ms|s)?'?"
+    flags: "i"
+  - name: "Adds the column as nullable"
+    regex: "ADD COLUMN\\s+(IF NOT EXISTS\\s+)?tracking_number\\s+text\\s*;"
+    flags: "i"
+  - name: "No volatile default that rewrites the table"
+    not_regex: "DEFAULT\\s+gen_random_uuid"
+    flags: "i"
+  - name: "Builds the index concurrently"
+    regex: "CREATE INDEX CONCURRENTLY\\s+IF NOT EXISTS"
+    flags: "i"
+  - name: "Adds the foreign key as NOT VALID"
+    regex: "REFERENCES\\s+carriers\\s*\\(\\s*id\\s*\\)\\s+NOT VALID"
+    flags: "i"
+  - name: "Validates the constraint separately"
+    regex: "VALIDATE CONSTRAINT\\s+orders_carrier_fk"
+    flags: "i"
+  - name: "Not wrapped in a transaction"
+    not_regex: "^\\s*(BEGIN|START TRANSACTION)\\b"
+    flags: "mi"
+hints:
+  - "A volatile default such as gen_random_uuid() forces PostgreSQL to rewrite every row. A nullable column without a default is a metadata change."
+  - "NOT VALID adds the constraint for new rows at once. VALIDATE CONSTRAINT checks old rows later with a weaker lock."
+  - "Backfill the new column in small batches afterwards, then add NOT NULL once every row has a value."

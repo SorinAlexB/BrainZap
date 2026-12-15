@@ -1,0 +1,78 @@
+kind: code
+title: "Apply change-data-capture events"
+brief: |
+  A CDC connector streams row changes from the orders database into a read model. Events can
+  arrive **twice** and, across partitions, **out of order**. Write `createProjection()` returning
+  `{ apply(event), get(id), all() }`:
+
+  - each event is `{ op, lsn, before, after }`, where `op` is `"c"` (create), `"u"` (update) or `"d"` (delete), `lsn` is the source log position (a number that grows over time), and `before` / `after` are row objects with an `id` (`after` is `null` for deletes),
+  - for each row id, apply an event only if its `lsn` is **greater** than the last one applied for that id. Otherwise ignore it,
+  - a delete removes the row, but remember its `lsn` so an older update arriving late cannot bring it back,
+  - `apply` returns `true` if the event changed the projection, `false` if it was ignored,
+  - `all()` returns the live rows sorted by id.
+language: javascript
+starter: |
+  function createProjection() {
+    const rows = new Map();
+    return {
+      apply(e) {
+        if (e.op === "d") rows.delete(e.before.id); else rows.set(e.after.id, e.after);
+        return true;
+      },
+      get(id) { return rows.get(id); },
+      all() { return [...rows.values()]; },
+    };
+  }
+solution: |
+  function createProjection() {
+    const rows = new Map();
+    const lastLsn = new Map();
+    return {
+      apply({ op, lsn, before, after }) {
+        const id = (after || before).id;
+        if (lsn <= (lastLsn.get(id) ?? -Infinity)) return false;
+        lastLsn.set(id, lsn);
+        if (op === "d") rows.delete(id);
+        else rows.set(id, { ...after });
+        return true;
+      },
+      get(id) { return rows.get(id); },
+      all() { return [...rows.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)); },
+    };
+  }
+tests: |
+  const c = { op: "c", lsn: 10, before: null, after: { id: "o1", status: "pending" } };
+  const u = { op: "u", lsn: 20, before: { id: "o1", status: "pending" }, after: { id: "o1", status: "paid" } };
+  const d = { op: "d", lsn: 30, before: { id: "o1", status: "paid" }, after: null };
+  test("applies changes in order", () => {
+    const p = createProjection();
+    p.apply(c); p.apply(u);
+    assertEqual(p.get("o1"), { id: "o1", status: "paid" });
+  });
+  test("ignores a duplicate", () => {
+    const p = createProjection();
+    p.apply(c); p.apply(u);
+    assertEqual(p.apply(u), false);
+  });
+  test("an older update arriving late does not overwrite a newer one", () => {
+    const p = createProjection();
+    p.apply(c);
+    p.apply({ op: "u", lsn: 25, before: null, after: { id: "o1", status: "shipped" } });
+    assertEqual(p.apply(u), false);
+    assertEqual(p.get("o1").status, "shipped");
+  });
+  test("a delete is not undone by a late update", () => {
+    const p = createProjection();
+    p.apply(c); p.apply(d);
+    assertEqual(p.apply(u), false);
+    assertEqual(p.get("o1"), undefined);
+  });
+  test("all returns live rows sorted by id", () => {
+    const p = createProjection();
+    p.apply({ op: "c", lsn: 5, before: null, after: { id: "o2", status: "pending" } });
+    p.apply(c);
+    assertEqual(p.all().map((r) => r.id), ["o1", "o2"]);
+  });
+hints:
+  - "Track the last applied lsn per row id, not one global position: partitions interleave."
+  - "Keep the lsn after a delete. That marker is sometimes called a tombstone."
