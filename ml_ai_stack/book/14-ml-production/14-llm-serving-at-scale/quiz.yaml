@@ -40,6 +40,14 @@ quiz:
     choices: ["Four servers connected by Ethernet, with tensor parallelism", "Any GPUs in the same region", "Four servers, each running a full replica", "One server with NVLink, with tensor parallelism of 4"]
     answer: 3
     why: "Tensor parallelism does two all-reduces per layer per step; over NVLink that is a fraction of a millisecond, over PCIe or the network it becomes a large share of every decode step."
+  - q: "A benchmark with one client that waits for each answer reports p99 latency of 10 ms, though the server froze for 2 s during the run. Why?"
+    choices: ["The freeze was too short to matter", "The client sent nothing during the freeze, so it recorded one slow request instead of the many that real users would have sent (coordinated omission)", "Percentiles ignore outliers by definition", "The server cached the answers"]
+    answer: 1
+    why: "A closed-loop client slows down with the server. An open-loop generator keeps the schedule, so every request that would have arrived during the freeze is recorded as delayed."
+  - q: "As the request rate rises, throughput flattens at 3,850 tokens/s while TTFT p99 grows from 0.4 s to 14 s. Which rate is the replica's capacity?"
+    choices: ["The highest rate tested, since throughput is highest there", "The highest rate that still meets the goodput target", "Half the saturation throughput", "The lowest rate tested"]
+    answer: 1
+    why: "Past saturation, extra requests only queue. Capacity is the last rate that keeps, say, 99 percent of requests inside both latency targets."
 cards:
   - front: "KV cache bytes per token"
     back: "2 × layers × kv_heads × head_dim × bytes per value (128 KiB for a Llama-3-8B shape in 16-bit)."
@@ -61,3 +69,7 @@ cards:
     back: "Prefill and decode on separate GPU pools, with the KV cache shipped between them (DistServe, Splitwise, 2024)."
   - front: "Cost per million tokens"
     back: "GPU-hour price × GPUs / (3,600 × tokens per second) × 10⁶."
+  - front: "Coordinated omission"
+    back: "A closed-loop load generator stops sending while the server stalls, so it under-records slow requests; use open-loop arrivals at a fixed rate or correct for missed sends."
+  - front: "Serving capacity under an SLO"
+    back: "Sweep open-loop request rates with realistic traffic after warm-up; capacity is the highest rate whose goodput meets the target, not the highest throughput."

@@ -312,3 +312,56 @@ def tensor_parallel_plan(params_b: float, tp: int, gpu_gb: float, layers: int, h
 def cost_per_million_tokens(gpu_hour_usd: float, gpus: int, tokens_per_s: float) -> float:
     """Dollars per million output tokens for a replica of `gpus` GPUs at a sustained rate."""
     return gpu_hour_usd * gpus / (tokens_per_s * 3600) * 1e6
+
+
+def load_sweep(rates: list[float], n: int, max_batch: int, step: Callable[[int, int], float],
+               slo_ttft: float, slo_tpot: float, mode: str = "chunked", warmup: float = 0.1,
+               seed: int = 0, **request_kw) -> list[dict]:
+    """Open-loop benchmark: for each arrival rate, replay Poisson traffic and report the steady state.
+
+    The first `warmup` share of requests (by arrival) is excluded from the latency statistics,
+    because they meet an empty server.
+    """
+    rows = []
+    for rate in rates:
+        reqs = make_timed_requests(n, rate, seed=seed, **request_kw)
+        s = simulate_server(reqs, max_batch, step, mode=mode)
+        keep = slice(int(warmup * n), n)
+        ttft, tpot = s.ttft[keep], s.tpot[keep]
+        rows.append({"rate": rate, "tokens_per_s": s.throughput(),
+                     "ttft_p50": float(np.percentile(ttft, 50)), "ttft_p99": float(np.percentile(ttft, 99)),
+                     "tpot_p99": float(np.percentile(tpot, 99)),
+                     "goodput": float(np.mean((ttft <= slo_ttft) & (tpot <= slo_tpot)))})
+    return rows
+
+
+def capacity_under_slo(rows: list[dict], target: float = 0.99) -> float | None:
+    """Highest tested rate whose goodput meets the target, scanning up from the lowest rate."""
+    best = None
+    for r in sorted(rows, key=lambda r: r["rate"]):
+        if r["goodput"] < target:
+            break
+        best = r["rate"]
+    return best
+
+
+def stall_latencies(rate_per_s: float, duration_s: float, service_ms: float, stall_at_s: float,
+                    stall_s: float, closed_loop: bool) -> np.ndarray:
+    """Latencies a load generator records when the server freezes once for `stall_s` seconds.
+
+    Open loop: requests are scheduled every 1/rate seconds whatever happens, and latency is
+    measured from the scheduled time. Closed loop: one client waits for each answer before it
+    sends the next, so during the freeze it sends nothing and records a single slow request
+    (coordinated omission).
+    """
+    gap = 1000 / rate_per_s
+    stall_start, stall_end = stall_at_s * 1000, (stall_at_s + stall_s) * 1000
+    free, t, out = 0.0, 0.0, []
+    while t < duration_s * 1000:
+        start = max(t, free)
+        if stall_start <= start < stall_end:
+            start = stall_end
+        free = start + service_ms
+        out.append(free - t)
+        t = max(t + gap, free) if closed_loop else t + gap
+    return np.array(out)

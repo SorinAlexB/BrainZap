@@ -146,3 +146,25 @@ def test_largest_batch_under_tpot():
     assert b4 < b1
     for b, ctx in ((b1, 1000), (b4, 4000)):
         assert step_time_ms(8, b, b * ctx, KV8B, **H100)[0] <= 10.0 < step_time_ms(8, b + 1, (b + 1) * ctx, KV8B, **H100)[0]
+
+
+def test_load_sweep_and_capacity():
+    from llm_fleet import capacity_under_slo, load_sweep
+    step = lambda new, kv_tokens: 5.0 + 0.01 * new
+    rows = load_sweep([5, 20, 200], n=200, max_batch=32, step=step, slo_ttft=1000, slo_tpot=50, mean_prompt=200,
+                      mean_output=50)
+    assert [r["rate"] for r in rows] == [5, 20, 200]
+    assert rows[0]["goodput"] >= rows[-1]["goodput"]
+    assert rows[-1]["ttft_p99"] > rows[0]["ttft_p99"]
+    assert capacity_under_slo([{"rate": 1, "goodput": 1.0}, {"rate": 2, "goodput": 0.5}, {"rate": 3, "goodput": 1.0}]) == 1
+    assert capacity_under_slo([{"rate": 1, "goodput": 0.2}]) is None
+
+
+def test_closed_loop_hides_a_stall():
+    from llm_fleet import stall_latencies
+    kw = dict(rate_per_s=50, duration_s=20, service_ms=10, stall_at_s=10, stall_s=2)
+    open_lat, closed_lat = stall_latencies(closed_loop=False, **kw), stall_latencies(closed_loop=True, **kw)
+    assert np.percentile(open_lat, 99) > 1000
+    assert np.percentile(closed_lat, 99) == pytest.approx(10)
+    assert open_lat.max() == pytest.approx(closed_lat.max(), abs=20)
+    assert (open_lat > 100).sum() > 50 and (closed_lat > 100).sum() == 1
