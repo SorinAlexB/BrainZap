@@ -6,12 +6,10 @@ shows what those tools actually check.
 """
 from __future__ import annotations
 
-import cProfile
 import functools
 import inspect
-import io
 import logging
-import pstats
+import sys
 import time
 import types
 import typing
@@ -276,16 +274,43 @@ class Timer:
         self.seconds = time.perf_counter() - self._t0
 
 
+def _cprofile_name(fn: Any) -> str:
+    """Name a function written in C the way cProfile does."""
+    owner = getattr(fn, "__self__", None)
+    if owner is None or isinstance(owner, types.ModuleType):
+        module = getattr(fn, "__module__", None)
+        return f"<built-in method {module + '.' if module else ''}{fn.__name__}>"
+    return f"<method '{fn.__name__}' of '{type(owner).__name__}' objects>"
+
+
 def profile_calls(func: Callable, *args, **kwargs) -> tuple[Any, dict[str, int]]:
-    """Run func under cProfile. Return (result, {function name: number of calls}).
+    """Run func and count calls per function name. Return (result, {name: calls}).
 
     Call counts are deterministic, unlike times, so they are what tests and
-    this book's printed output rely on.
+    this book's printed output rely on. Names follow cProfile's convention,
+    including `<built-in method math.sqrt>` for functions written in C.
+
+    Since Python 3.12 cProfile listens through `sys.monitoring`, which sees every
+    thread. Inside a Jupyter kernel, whose background threads keep running
+    Python code, their calls leak into the profile and can corrupt the counts.
+    `sys.setprofile` hooks only the calling thread, so the counts here stay exact.
     """
-    prof = cProfile.Profile()
-    result = prof.runcall(func, *args, **kwargs)
-    stats = pstats.Stats(prof, stream=io.StringIO())
     calls: dict[str, int] = {}
-    for (_file, _line, fname), (_cc, ncalls, _tt, _ct, _callers) in stats.stats.items():
-        calls[fname] = calls.get(fname, 0) + ncalls
+
+    def hook(frame, event, arg):
+        if event == "call":
+            name = frame.f_code.co_name
+        elif event == "c_call":
+            name = _cprofile_name(arg)
+        else:
+            return
+        calls[name] = calls.get(name, 0) + 1
+
+    previous = sys.getprofile()
+    sys.setprofile(hook)
+    try:
+        result = func(*args, **kwargs)
+    finally:
+        sys.setprofile(previous)
+    calls.pop("<built-in method sys.setprofile>", None)
     return result, calls
