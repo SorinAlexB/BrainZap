@@ -40,6 +40,38 @@ quiz:
   - Code coverage
   answer: 2
   why: Evals are the tests for non-deterministic behaviour.
+- q: A summary feature sends a 3,000-token prompt and gets a 300-token answer, 200,000 times a month. Which change cuts the bill most at equal quality?
+  choices:
+  - Shortening the answer from 300 to 250 tokens
+  - Moving to a model that is a tenth of the price if the evaluation set shows equal quality
+  - Raising the temperature
+  - Sending the same prompt twice and keeping the better answer
+  answer: 1
+  why: Price scales with tokens times rate; a cheaper model that passes the evals changes the rate on every token, while the other options save little or cost more.
+- q: The provider's structured-output mode returns JSON that always matches your schema. What do you still need?
+  choices:
+  - Nothing, the schema guarantees correctness
+  - Validation of the values and a plan for wrong but well-formed answers, measured by evals
+  - A regular expression to parse the JSON
+  - A larger context window
+  answer: 1
+  why: Constrained decoding guarantees the shape, not the truth; a valid category can be the wrong category.
+- q: You publish an MCP server for your orders API. How should it call the API?
+  choices:
+  - With a service account that can read every order, filtered by the model's instructions
+  - As the end user, with the user's OAuth token, so the API enforces ownership
+  - Anonymously, since the assistant already authenticated the user
+  - Through the model provider's servers
+  answer: 1
+  why: Authorisation must sit outside the model; with the user's own token an injected instruction cannot reach other users' data.
+- q: An AI coding agent opens a pull request with all tests green. What is the right review?
+  choices:
+  - Merge it, the tests pass
+  - Review it like a new contributor's PR, including whether it changed the tests and whether the APIs it calls exist
+  - Reject all AI-written code
+  - Ask another AI to approve it
+  answer: 1
+  why: Fluent code and green tests can hide modified tests, invented APIs or swallowed errors; the bar for review stays the same.
 cards:
 - front: Model gateway
   back: One place for provider keys, routing, retries, timeouts, budgets and logging of model calls.
@@ -51,3 +83,13 @@ cards:
   back: Per-user or per-tenant limits in tokens or money per period, not just requests.
 - front: Eval set
   back: Versioned real inputs with expected properties, run in CI when prompts, models or retrieval change.
+- front: Token
+  back: The unit an LLM reads and writes; about four characters of English. Context, price and latency are all counted in tokens.
+- front: Cost of one LLM call
+  back: input tokens x input price + output tokens x output price; output usually costs several times more per token.
+- front: Function calling
+  back: The model returns a tool name and JSON arguments instead of text; your code runs the tool, authorised as the user, and sends the result back.
+- front: Model Context Protocol (MCP)
+  back: An open protocol for AI applications to discover and call tools and read resources from servers, over stdio or streamable HTTP with OAuth.
+- front: Hybrid retrieval in PostgreSQL
+  back: pgvector similarity plus full-text search, merged with reciprocal rank fusion, with the tenant filter in SQL.
