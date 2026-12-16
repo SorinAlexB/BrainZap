@@ -66,6 +66,22 @@ quiz:
     answer: 1
     why: "The accelerator is idle while the loop loads. Overlapping loading with the step hides it; caching decoded items removes it after the first epoch. A bigger accelerator would only wait more."
 
+  - q: "On nodes of 8 GPUs with fast NVLink inside and slower network cards between nodes, which parallel group should stay inside one node?"
+    choices: ["Data parallel, because it moves the most bytes per step", "Tensor parallel, because it all-reduces activations several times per layer", "Pipeline parallel, because stages must be adjacent", "None: placement does not affect step time"]
+    answer: 1
+    why: "Tensor parallelism communicates four times per layer per micro-batch, so it needs the fastest links. Pipeline stages exchange one activation per boundary and data parallelism one overlappable all-reduce per step; both tolerate the network."
+  - q: "Why is a hierarchical all-reduce faster than one flat ring through all GPUs of all nodes?"
+    choices: ["It sends fewer bytes in total", "It skips the reduction inside each node", "Each network card carries only its 1/g share of the buffer, so all cards work in parallel instead of one card being the bottleneck", "It uses compression"]
+    answer: 2
+    why: "A flat ring's slowest hop is a single card between two nodes. Reducing inside the node first leaves each local GPU with 1/g of the buffer, which it all-reduces across nodes on its own card."
+  - q: "A 7B model trains at 400,000 tokens/s on 64 GPUs with 989 TFLOP/s peak each. Its MFU is about"
+    choices: ["0.06", "0.27", "0.53", "0.95"]
+    answer: 1
+    why: "6 x 7e9 x 4e5 = 1.68e16 FLOP/s achieved, over 64 x 9.89e14 = 6.33e16 peak: about 0.27."
+  - q: "A DeepSpeed job runs on 16 GPUs with tensor parallelism 2, micro-batch 2 and 16 accumulation steps. What must train_batch_size be?"
+    choices: ["512", "256", "32", "64"]
+    answer: 1
+    why: "The data-parallel degree is 16 / 2 = 8, so the global batch is 2 x 16 x 8 = 256. Using the world size gives 512, which is wrong."
 cards:
   - front: "Why gradient averaging equals large-batch SGD"
     back: "The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average."
@@ -93,3 +109,15 @@ cards:
     back: "When the batch is multiplied by k, multiply the learning rate by k (with warmup for large networks); it fails at very large batches."
   - front: "Data-wait fraction"
     back: "The share of wall-clock time a training loop spends waiting for the next batch; hide it with workers, prefetching and caching."
+  - front: "NVLink versus network bandwidth (H100 generation, round figures)"
+    back: "About 450 GB/s per direction between GPUs inside a node; about 50 GB/s for one 400 Gb/s InfiniBand or RoCE card between nodes."
+  - front: "Hierarchical all-reduce"
+    back: "Reduce-scatter inside the node over NVLink, all-reduce each 1/g shard across nodes on its own card (one ring per rail), all-gather inside the node."
+  - front: "Model FLOPs utilisation (MFU)"
+    back: "6 x parameters x tokens/s divided by the cluster's peak FLOP/s; well-tuned dense runs report about 35 to 55 percent."
+  - front: "Rule for placing 3D parallel groups"
+    back: "Tensor parallel inside a node, pipeline and data parallel across nodes: put the chattiest axis on the fastest links."
+  - front: "Slurm pattern for multi-node PyTorch"
+    back: "sbatch with one task per node; srun torchrun --nnodes --nproc_per_node with a c10d rendezvous on the first host; --signal=B:USR1@300 plus a trap to checkpoint and requeue."
+  - front: "DeepSpeed global batch"
+    back: "train_batch_size = micro-batch per GPU x gradient accumulation steps x data-parallel degree, where dp = world size / (tp x pp)."

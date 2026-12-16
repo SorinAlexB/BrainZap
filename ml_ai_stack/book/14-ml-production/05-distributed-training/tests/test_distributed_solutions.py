@@ -52,3 +52,12 @@ def test_checkpoint_plan():
     k, peak = checkpoint_plan(100, 1)
     assert k == 10 and peak == 20
     assert checkpoint_plan(48, 12)[1] < 48 * 12
+
+
+def test_cluster_efficiency():
+    from distributed_solutions import cluster_efficiency
+    e0 = cluster_efficiency(0.5, 14e9, 8, 8, 450, 50)
+    e8 = cluster_efficiency(0.5, 14e9, 8, 8, 450, 50, overlap=0.8)
+    assert e0 == pytest.approx(0.812, abs=1e-3)
+    assert e8 == pytest.approx(0.956, abs=1e-3)
+    assert e0 > scaling_efficiency(0.5, 14e9, 64, 12.5e9)
