@@ -90,7 +90,7 @@ parts:
       - [01-a-method-for-system-design, "A method for system design", C]
       - [02-scaling-reads-and-writes, "Scaling reads and writes", C]
       - [03-case-studies, "Case studies: rate limiter, chat and news feed", D]
-      - [04-ai-features-in-backend-services, "AI features in backend services", C]
+      - [04-ai-features-in-backend-services, "AI features in backend services", D]
   - id: "09-delivery"
     title: "Delivery: containers and CI/CD"
     chapters:

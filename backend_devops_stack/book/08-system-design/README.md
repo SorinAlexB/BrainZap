@@ -17,6 +17,6 @@ Roadmaps this part serves: Backend, Software Architect.
 | 8.1 | [A method for system design](01-a-method-for-system-design/README.md) | Core | ~20 min |
 | 8.2 | [Scaling reads and writes](02-scaling-reads-and-writes/README.md) | Core | ~20 min |
 | 8.3 | [Case studies: rate limiter, chat and news feed](03-case-studies/README.md) | Deep | ~20 min |
-| 8.4 | [AI features in backend services](04-ai-features-in-backend-services/README.md) | Core | ~20 min |
+| 8.4 | [AI features in backend services](04-ai-features-in-backend-services/README.md) | Deep | ~35 min |
 
-On the fast track, read the Core chapters and skip the Deep ones (8.3) until you need them; no Core chapter depends on a Deep one.
+On the fast track, read the Core chapters and skip the Deep ones (8.3, 8.4) until you need them; no Core chapter depends on a Deep one.
