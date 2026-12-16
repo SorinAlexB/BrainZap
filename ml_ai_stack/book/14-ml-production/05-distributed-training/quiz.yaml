@@ -82,6 +82,18 @@ quiz:
     choices: ["512", "256", "32", "64"]
     answer: 1
     why: "The data-parallel degree is 16 / 2 = 8, so the global batch is 2 x 16 x 8 = 256. Using the world size gives 512, which is wrong."
+  - q: "Why does a very large DDP bucket (the whole model in one bucket) slow training down?"
+    choices: ["It uses more GPU memory for activations", "Its all-reduce cannot start until backward ends, so nothing overlaps", "NCCL cannot send buffers above 25 MB", "It changes the gradient values"]
+    answer: 1
+    why: "Buckets are sent as soon as they fill. One bucket fills only at the end of the backward pass, so the step becomes backward time plus all-reduce time. Tiny buckets fail the other way, paying latency per message."
+  - q: "A 7B model on 8 nodes of 8 GPUs: DDP needs 112 GB per GPU, full FSDP is slow on the network. What does hybrid sharding do?"
+    choices: ["Shards inside each node and replicates across nodes, so weight gathers stay on NVLink", "Shards across nodes and replicates inside each node", "Offloads optimizer state to the CPU", "Quantises gradients to 4 bits"]
+    answer: 0
+    why: "HSDP keeps the frequent all-gathers and reduce-scatters on fast intra-node links and sends only each GPU's gradient shard across nodes; state per GPU is 16/8 bytes per parameter."
+  - q: "A job on 16,384 GPUs fails about every 3 hours, and a blocking checkpoint takes 5 minutes. Roughly how often should it checkpoint?"
+    choices: ["Every 4 hours", "Every 40 minutes", "Every minute", "Only at the end of each epoch"]
+    answer: 1
+    why: "Young's rule: sqrt(2 x 300 s x 10,500 s) is about 2,500 s, roughly 42 minutes. Every 4 hours would lose about two hours per failure."
 cards:
   - front: "Why gradient averaging equals large-batch SGD"
     back: "The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average."
@@ -121,3 +133,19 @@ cards:
     back: "sbatch with one task per node; srun torchrun --nnodes --nproc_per_node with a c10d rendezvous on the first host; --signal=B:USR1@300 plus a trap to checkpoint and requeue."
   - front: "DeepSpeed global batch"
     back: "train_batch_size = micro-batch per GPU x gradient accumulation steps x data-parallel degree, where dp = world size / (tp x pp)."
+  - front: "DDP gradient buckets"
+    back: "Gradients are packed into buckets (25 MB by default) and each is all-reduced as soon as it is ready, overlapping the backward pass; too small pays latency, too large overlaps nothing."
+  - front: "no_sync"
+    back: "DDP/FSDP context manager that skips gradient synchronisation for accumulation micro-steps; only the last micro-batch's backward communicates."
+  - front: "Hybrid sharded data parallel (HSDP)"
+    back: "Shard the training state inside a node, replicate it across nodes: gathers on NVLink, only gradient shards cross the network."
+  - front: "ZeRO++ in one line"
+    back: "Quantised weight all-gather, a secondary weight shard inside each node, and quantised gradient reduce-scatter, cutting cross-node traffic about fourfold."
+  - front: "Megatron sequence parallelism"
+    back: "Splits layer-norm, dropout and residual activations along the sequence across the TP group, turning each all-reduce into reduce-scatter plus all-gather: less memory, same traffic."
+  - front: "DeepSpeed Ulysses versus ring attention"
+    back: "Ulysses: all-to-all so each GPU holds all positions for a subset of heads; traffic shrinks with GPUs, degree limited by heads. Ring: pass K/V chunks around, overlapped with compute; traffic approaches the full K/V size."
+  - front: "Young's checkpoint interval"
+    back: "tau = sqrt(2 x C x M) for checkpoint cost C and mean time between failures M; a job's M is one GPU's divided by the GPU count."
+  - front: "Strong versus weak scaling"
+    back: "Strong: same total problem on more GPUs. Weak: same problem per GPU. Efficiency = throughput(n) / (n/n0 x throughput(n0)); measure after warm-up, report medians."
