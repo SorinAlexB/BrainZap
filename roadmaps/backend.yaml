@@ -86,9 +86,6 @@ core:
     milestone: You can write, test and ship a small program in your language without copying from tutorials.
   - title: How the web works
     weeks: 3
-    shared_with:
-      - roadmap: network
-        stage: 3
     topics:
       - name: DNS, TCP and TLS
         depth: master
@@ -454,8 +451,6 @@ core:
   - title: Security for backend developers
     weeks: 4
     shared_with:
-      - roadmap: cyber
-        stage: 6
       - roadmap: devsecops
         stage: 4
     topics:
