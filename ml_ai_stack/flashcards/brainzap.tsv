@@ -1913,6 +1913,10 @@ Paired release gate	Score baseline and candidate on the same items; count wins a
 Offline vs online evals	Offline: fixed set, every change, comparable. Online: sampled real traffic scored by a judge and user feedback; finds new failures to add offline.	brainzap::14-ml-production::15-llmops
 Deterministic sampling	Sample if hash(trace id) / 2^32 < rate: the same trace is in or out everywhere.	brainzap::14-ml-production::15-llmops
 Cache key for LLM responses	Prompt version id + model + normalised input (+ TTL). A new version misses instead of serving old behaviour.	brainzap::14-ml-production::15-llmops
+Semantic cache threshold	Choose it from a labelled replay: lower thresholds give more hits and more wrong answers to near-miss questions.	brainzap::14-ml-production::15-llmops
+LLM cascade	Cheap model first, escalate to an expensive one when confidence is low; escalated queries pay for both calls (FrugalGPT, 2023).	brainzap::14-ml-production::15-llmops
+Population stability index	Σ (a − e) ln(a / e) over category shares; about < 0.1 stable, 0.1 to 0.25 watch, > 0.25 shift.	brainzap::14-ml-production::15-llmops
+Shadow run for a model upgrade	Mirror a sample of production requests to the new model, hide its answers, and compare item by item with the paired gate before switching.	brainzap::14-ml-production::15-llmops
 Parts of an ML platform	Dev environments and SDK, feature store, experiment tracking and registry, pipeline orchestrator, GPU scheduler, serving, monitoring and cost per team.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 Build vs buy break-even	h* = ((F_a + P_a·E) − (F_b + P_b·E)) / (c_b − c_a): monthly GPU hours where the two options cost the same.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 Weighted max-min fairness	Water-filling: share by weight, fill teams whose demand fits, redistribute the rest, repeat.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml

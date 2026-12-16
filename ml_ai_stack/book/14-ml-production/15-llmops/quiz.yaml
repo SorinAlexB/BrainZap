@@ -24,6 +24,18 @@ quiz:
     choices: ["Nothing", "The cache becomes slower", "Users keep getting answers produced by the old prompt until entries expire", "The model refuses to answer"]
     answer: 2
     why: "The key must include everything that changes the answer: prompt version, model and normalised input."
+  - q: "Your semantic cache answers 98% of traffic. Support tickets say some users got answers to a different question. What should you do first?"
+    choices: ["Replay labelled traffic and raise the similarity threshold until the wrong-answer rate is acceptable", "Increase the cache TTL", "Switch to a bigger embedding model and keep the threshold", "Disable exact caching"]
+    answer: 0
+    why: "Every semantic hit is a prediction that two queries need the same answer. A loose threshold catches near misses; the threshold must be chosen from the measured error rate."
+  - q: "In a cascade, why can escalating every query cost more than calling the large model directly?"
+    choices: ["The large model charges more when called second", "An escalated query pays for the small call and the large call", "Caching is disabled in cascades", "Confidence scores cost tokens"]
+    answer: 1
+    why: "The small model has already been called and paid for; escalation adds the large call on top."
+  - q: "Judge scores stayed flat this week, but the intent mix shows PSI 0.6 because of a new product launch. What does that mean?"
+    choices: ["Nothing, because quality is flat", "The judge is broken", "The offline eval set no longer represents traffic; sample and label the new intents and add them as eval cases", "Roll back the last release"]
+    answer: 2
+    why: "A large PSI says users ask things the fixed eval set does not contain. Flat judge scores on unfamiliar questions are not evidence of quality."
 cards:
   - front: "What makes up one LLM release version?"
     back: "Prompt template + exact model version + parameters + retrieval config, identified by a content hash."
@@ -37,3 +49,11 @@ cards:
     back: "Sample if hash(trace id) / 2^32 < rate: the same trace is in or out everywhere."
   - front: "Cache key for LLM responses"
     back: "Prompt version id + model + normalised input (+ TTL). A new version misses instead of serving old behaviour."
+  - front: "Semantic cache threshold"
+    back: "Choose it from a labelled replay: lower thresholds give more hits and more wrong answers to near-miss questions."
+  - front: "LLM cascade"
+    back: "Cheap model first, escalate to an expensive one when confidence is low; escalated queries pay for both calls (FrugalGPT, 2023)."
+  - front: "Population stability index"
+    back: "Σ (a − e) ln(a / e) over category shares; about < 0.1 stable, 0.1 to 0.25 watch, > 0.25 shift."
+  - front: "Shadow run for a model upgrade"
+    back: "Mirror a sample of production requests to the new model, hide its answers, and compare item by item with the paired gate before switching."

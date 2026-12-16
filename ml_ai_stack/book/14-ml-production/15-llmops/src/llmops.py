@@ -7,7 +7,9 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field
-from math import comb
+from math import comb, log
+
+import numpy as np
 
 
 def content_id(obj: dict) -> str:
@@ -130,3 +132,102 @@ class ResponseCache:
 
     def put(self, key: str, value: str, now: float) -> None:
         self.store[key] = (now, value)
+
+
+# ---------------------------------------------------------------- semantic cache
+def make_query_stream(n: int, n_intents: int = 40, seed: int = 0, dim: int = 16, paraphrase_noise: float = 0.15,
+                      trap_frac: float = 0.15, trap_shift: float = 0.35) -> tuple[np.ndarray, np.ndarray]:
+    """Unit-length query embeddings and the answer each one needs. Most queries are paraphrases
+    of a popular intent (same answer, a little noise). A `trap_frac` share are near
+    misses: close to an intent in embedding space but needing a different answer
+    ("cancel my order" versus "cancel my subscription")."""
+    rng = np.random.default_rng(seed)
+    centres = rng.normal(size=(n_intents, dim))
+    centres /= np.linalg.norm(centres, axis=1, keepdims=True)
+    popularity = 1 / np.arange(1, n_intents + 1)
+    intents = rng.choice(n_intents, size=n, p=popularity / popularity.sum())
+    emb = centres[intents] + paraphrase_noise * rng.normal(size=(n, dim)) / np.sqrt(dim)
+    answers = intents.copy()
+    trap = rng.random(n) < trap_frac
+    emb[trap] += trap_shift * rng.normal(size=(trap.sum(), dim)) / np.sqrt(dim)
+    answers[trap] = n_intents + np.arange(trap.sum())           # each trap needs its own answer
+    emb /= np.linalg.norm(emb, axis=1, keepdims=True)
+    return emb, answers
+
+
+def semantic_cache_replay(emb: np.ndarray, answers: np.ndarray, threshold: float) -> dict:
+    """Replay a stream through a cache that returns the stored answer of the most similar
+    earlier query when cosine similarity >= threshold, and stores every miss. Reports the
+    hit rate and the share of hits that served a wrong answer."""
+    keys: list[np.ndarray] = []
+    vals: list[int] = []
+    hits = wrong = 0
+    for e, a in zip(emb, answers):
+        if keys:
+            sims = np.array(keys) @ e
+            j = int(np.argmax(sims))
+            if sims[j] >= threshold:
+                hits += 1
+                wrong += vals[j] != a
+                continue
+        keys.append(e)
+        vals.append(int(a))
+    return {"hit_rate": hits / len(answers), "wrong_share": float(wrong / hits) if hits else 0.0}
+
+
+# ---------------------------------------------------------------- cascades
+def cascade(difficulty: np.ndarray, threshold: float, small_cost: float, large_cost: float,
+            small_skill: float = 0.55, large_skill: float = 0.9, seed: int = 0) -> dict:
+    """Send every query to the small model first. Its self-reported confidence falls with
+    difficulty; below `threshold` the query escalates to the large model, paying for both
+    calls. Returns accuracy, cost per query and the escalation rate."""
+    rng = np.random.default_rng(seed)
+    u = rng.random(len(difficulty))
+    small_ok = u < np.clip(1 - difficulty / small_skill / 2, 0, 1)
+    large_ok = u < np.clip(1 - difficulty / large_skill / 2, 0, 1)
+    confidence = np.clip(1 - difficulty + 0.1 * rng.normal(size=len(difficulty)), 0, 1)
+    escalate = confidence < threshold
+    correct = np.where(escalate, large_ok, small_ok)
+    cost = small_cost + escalate * large_cost
+    return {"accuracy": float(correct.mean()), "cost": float(cost.mean()), "escalated": float(escalate.mean())}
+
+
+# ---------------------------------------------------------------- drift
+def psi(expected: dict[str, int], actual: dict[str, int], eps: float = 1e-4) -> float:
+    """Population stability index between two category counts:
+    Σ (a − e) × ln(a / e) over category shares. Rule of thumb: < 0.1 stable,
+    0.1 to 0.25 worth a look, > 0.25 a real shift."""
+    cats = set(expected) | set(actual)
+    ne, na = sum(expected.values()), sum(actual.values())
+    total = 0.0
+    for c in cats:
+        e = max(expected.get(c, 0) / ne, eps)
+        a = max(actual.get(c, 0) / na, eps)
+        total += (a - e) * log(a / e)
+    return total
+
+
+# ---------------------------------------------------------------- spend control
+@dataclass
+class TenantBudget:
+    """Per-tenant guard in the gateway: a token bucket for requests per minute, and a
+    monthly dollar cap that turns requests away (or down to a cheaper model) when spent."""
+    rate_per_min: float
+    burst: float
+    monthly_usd: float
+    tokens: float = -1.0
+    last: float = 0.0
+    spent: float = 0.0
+
+    def admit(self, now_s: float, est_cost_usd: float) -> str:
+        if self.tokens < 0:
+            self.tokens = self.burst
+        self.tokens = min(self.burst, self.tokens + (now_s - self.last) * self.rate_per_min / 60)
+        self.last = now_s
+        if self.spent + est_cost_usd > self.monthly_usd:
+            return "over_budget"
+        if self.tokens < 1:
+            return "rate_limited"
+        self.tokens -= 1
+        self.spent += est_cost_usd
+        return "ok"
