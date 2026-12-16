@@ -98,3 +98,16 @@ def checkpoint_plan(n, ratio):
     import math
     best = min(range(1, n + 1), key=lambda k: (k + math.ceil(n / k) * ratio, k))
     return best, best + math.ceil(n / best) * ratio
+
+
+def cluster_efficiency(compute_s, grad_bytes, nodes, gpus_per_node, nvlink_gbs, nic_gbs, overlap=0.0):
+    """Exercise 5, second part: the same ratio with the hierarchical all-reduce of Step 12.
+
+    For 0.5 s of compute, 14 GB, 8 nodes of 8, 450 GB/s NVLink and 50 GB/s cards the all-reduce
+    takes 0.116 s, so the efficiency is 0.81 with no overlap and 0.96 with 80 percent hidden.
+    The 12.5 GB/s single-link case of the first part gave 0.19 and 0.53: both changes help, but
+    using every card in parallel through a hierarchical collective is what makes the step
+    compute-bound, and it costs no hardware."""
+    from cluster_plan import hierarchical_allreduce_time
+    comm = hierarchical_allreduce_time(grad_bytes, nodes, gpus_per_node, nvlink_gbs, nic_gbs)
+    return compute_s / (compute_s + (1 - overlap) * comm)

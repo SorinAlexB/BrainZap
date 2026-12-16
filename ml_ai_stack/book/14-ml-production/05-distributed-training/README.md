@@ -1,8 +1,8 @@
 # 14.5 Distributed training
 
-> Track: **Deep** · Time: ~110 min · Prerequisites: [8.8 Optimizers](../../08-deep-learning-core/08-optimizers/README.md), [14.4 GPU programming basics](../04-gpu-programming-basics/README.md), [14.1 Reproducibility](../01-reproducibility/README.md)
+> Track: **Deep** · Time: ~170 min · Prerequisites: [8.8 Optimizers](../../08-deep-learning-core/08-optimizers/README.md), [14.4 GPU programming basics](../04-gpu-programming-basics/README.md), [14.1 Reproducibility](../01-reproducibility/README.md)
 >
-> You will be able to: show that data-parallel training with gradient averaging equals large-batch SGD (and when it does not), compute the traffic and time of an all-reduce, work out the per-GPU memory of ZeRO and FSDP, explain how pipeline and tensor parallelism split a model that no longer fits on one device, see how stale gradients limit asynchronous SGD, tune the learning rate with the batch size, and measure and fix a starved accelerator.
+> You will be able to: show that data-parallel training with gradient averaging equals large-batch SGD (and when it does not), compute the traffic and time of an all-reduce, work out the per-GPU memory of ZeRO and FSDP, explain how pipeline and tensor parallelism split a model that no longer fits on one device, see how stale gradients limit asynchronous SGD, tune the learning rate with the batch size, measure and fix a starved accelerator, place tensor, pipeline and data parallelism on a real cluster's NVLink and network, turn MFU into days and GPU-hours, launch a multi-node DeepSpeed job on Slurm that survives time limits, pick DDP bucket sizes and a sharding strategy (FSDP, HSDP, ZeRO++, offload), split long sequences with sequence and context parallelism, set a checkpoint interval from the failure rate, and benchmark scaling honestly.
 
 **Origin.** Synchronous data parallelism with gradient averaging became the default for large vision models after [Goyal et al. (2017)](#references) trained ImageNet with batches of 8192 images using a linear learning-rate scaling rule. Efficient all-reduce algorithms come from the message-passing literature ([Thakur et al. 2005](#references); [Patarasuk and Yuan 2009](#references)). Models too big for one GPU led to pipeline parallelism ([Huang et al. 2019](#references), GPipe), tensor parallelism inside each layer ([Shoeybi et al. 2019](#references), Megatron-LM) and sharding of the training state ([Rajbhandari et al. 2020](#references), ZeRO; PyTorch's FSDP implements the same idea, [Zhao et al. 2023](#references)).
 
@@ -111,9 +111,53 @@ Y = GELU(X A) B = Σᵣ GELU(X Aᵣ) Bᵣ
 
 Rank r computes GELU(X·Aᵣ)·Bᵣ without talking to anyone, and one all-reduce (sum) of the t partial outputs gives Y ([Shoeybi et al. 2019](#references)). Splitting A by rows instead would require summing the partial pre-activations before applying GELU, because GELU(a + b) ≠ GELU(a) + GELU(b): an extra communication in the middle. Self-attention is split the same way, giving each rank a subset of the heads. A transformer layer then needs two all-reduces in the forward pass and two in the backward pass, of activation size, which is why tensor parallelism is used inside a node, where links are fastest.
 
+### From one node to a cluster
+
+The cost formulas above have a bandwidth W in them, and on a real cluster there is not one W but two, an order of magnitude apart. Inside a node of eight GPUs, NVLink and NVSwitch connect every GPU to every other at around 450 GB/s in each direction (H100 generation, round datasheet figure as of 2026; newer generations roughly double it). Between nodes, traffic leaves through network cards, typically one 400 Gb/s InfiniBand or RoCE card per GPU, which is 50 GB/s. A collective is only as fast as the slowest link it crosses, so where each parallel group sits matters as much as its size.
+
+Three consequences shape every large run:
+
+- **Collectives are hierarchical.** NCCL, the library that implements all-reduce, all-gather and reduce-scatter on NVIDIA GPUs, does not run one long ring through all GPUs. It reduces inside each node over NVLink first, then runs one ring (or tree) per local GPU index across nodes, each on its own network card (a "rail"), then gathers inside the node again. Each card then carries only 1/8 of the buffer. Step 12 computes the gain.
+- **Groups are placed by bandwidth need.** Tensor parallelism talks four times per layer per micro-batch, so its group stays inside one node (t ≤ 8). Pipeline stages exchange only one activation per micro-batch at each boundary and tolerate the network. Data parallelism sends one gradient all-reduce per step and can overlap it with the backward pass. Megatron-LM numbers ranks with tensor parallelism innermost, so a TP group is always t neighbouring GPUs on one node.
+- **Utilisation is the number to watch.** A training step needs about 6 FLOPs per parameter per token (2 forward, 4 backward). Dividing the FLOPs a run actually achieves by the cluster's peak gives model FLOPs utilisation (MFU). Well-tuned dense transformer runs report roughly 35 to 55 percent; a run at 15 percent is losing most of its money to communication, bubbles or a starved input pipeline. Step 13 turns MFU into days and GPU-hours.
+
+```mermaid
+flowchart TB
+    subgraph N0[Node 0: 8 GPUs on NVLink, about 450 GB/s]
+      direction LR
+      T0[TP group: GPUs 0-3, stage 1 of 2] -->|"activations, point to point"| T1[TP group: GPUs 4-7, stage 2 of 2]
+    end
+    subgraph N1[Node 1: 8 GPUs on NVLink, about 450 GB/s]
+      direction LR
+      U0[TP group: GPUs 8-11, stage 1 of 2] -->|"activations, point to point"| U1[TP group: GPUs 12-15, stage 2 of 2]
+    end
+    T0 <-->|"gradient all-reduce over the network, 50 GB/s per card"| U0
+    T1 <-->|"gradient all-reduce over the network, 50 GB/s per card"| U1
+    SL[Slurm allocation: 2 nodes, one torchrun per node] -.->|"starts 8 processes on each node"| N0
+    SL -.->|"starts 8 processes on each node"| N1
+    X[A TP group split across nodes] -->|"4 all-reduces per layer on the slow link"| BAD[Step time several times longer]
+    class T0,T1,U0,U1 service
+    class N0,N1 infra
+    class SL async
+    class X,BAD risk
+    classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+    classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+    classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+    classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+    classDef async fill:#FCE7F3,stroke:#BE185D,color:#831843
+    classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+    classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*A 3D layout of 16 GPUs (t = 4, p = 2, d = 2): tensor parallelism stays on NVLink, pipeline stages pass activations inside the node, and only the data-parallel gradient all-reduce crosses the network.*
+
+Two more ways to split appear in recent systems. **Expert parallelism** places the experts of a mixture-of-experts layer ([12.9](../../12-llms/09-mixture-of-experts/README.md)) on different GPUs and routes each token to its experts with an all-to-all exchange. **Context (sequence) parallelism** splits a long sequence across GPUs, as ring attention does in Step 8. Both add an axis to the layout, and the same rule applies: put the chattiest axis on the fastest links.
+
+The libraries package these choices. **PyTorch** offers DDP and FSDP (now FSDP2, built on per-parameter sharded tensors) for data parallelism and ZeRO-3 style sharding. **DeepSpeed** implements the ZeRO stages, CPU and NVMe offload and pipeline parallelism behind a JSON config. **Megatron-LM** (and its library Megatron Core) implements tensor, pipeline, sequence, context and expert parallelism for transformers. On shared clusters these jobs are usually started by **Slurm**, a batch scheduler: you ask for nodes and GPUs, it allocates them, and its `srun` starts your launcher on each node. Step 15 builds such a launch.
+
 ## Build it
 
-The code is in [`src/allreduce_sim.py`](src/allreduce_sim.py), [`src/sharding_mem.py`](src/sharding_mem.py), [`src/parallel_sched.py`](src/parallel_sched.py) and [`src/gloo_demo.py`](src/gloo_demo.py). "Workers" are list entries in one process: we count the traffic that would flow and check the arithmetic against single-worker computations.
+The code is in [`src/allreduce_sim.py`](src/allreduce_sim.py), [`src/sharding_mem.py`](src/sharding_mem.py), [`src/parallel_sched.py`](src/parallel_sched.py) and [`src/gloo_demo.py`](src/gloo_demo.py); Steps 12 to 15 add [`src/cluster_plan.py`](src/cluster_plan.py) and [`src/slurm_launch.py`](src/slurm_launch.py), and Steps 16 to 20 [`src/dist_practice.py`](src/dist_practice.py). "Workers" are list entries in one process: we count the traffic that would flow and check the arithmetic against single-worker computations.
 
 ### Step 1: data-parallel gradients equal the large-batch gradient
 
@@ -638,6 +682,400 @@ The loop's timings vary by machine and load, so the block prints comparisons; th
 
 With no workers the loop spends 54% of its time waiting for data; one worker brings that to 17%, because its 32 ms to load a batch is a little longer than the 30 ms step; two workers hide the loading almost entirely (the remaining 7% is mostly the very first batch, which nothing can overlap), and more workers or a deeper prefetch queue do not help further because the accelerator is now the bottleneck, which is the goal. Throughput doubles, from 244 to about 490 items per second. Caching removes the loading time altogether after the first epoch (wait fraction 0.00, no new decodes), at the price of memory for the decoded items, and the first epoch is still slow. The total never goes below the accelerator's own time (16 steps of 30 ms is 0.48 s): loading can only be hidden, not made faster than the step it overlaps with.
 
+### Step 12: a collective on a real cluster
+
+The code for Steps 12 to 14 is in [`src/cluster_plan.py`](src/cluster_plan.py). We all-reduce the bf16 gradients of a 7-billion-parameter model (14 GB) on nodes of eight GPUs, with 450 GB/s NVLink inside a node and one 50 GB/s network card per GPU. The flat ring is limited by a single card at its node boundary; the hierarchical version reduces inside the node, then runs eight rings across nodes in parallel, one per card.
+
+```python
+from cluster_plan import flat_ring_time, hierarchical_allreduce_time
+
+grad_bytes = 2 * 7e9                                 # bf16 gradients of a 7B model
+print(f"{'nodes':>6}{'GPUs':>6}{'flat ring (s)':>15}{'hierarchical (s)':>18}{'speed-up':>10}")
+for nodes in (2, 4, 8, 16, 32):
+    flat = flat_ring_time(grad_bytes, nodes, 8, nic_gbs=50)
+    hier = hierarchical_allreduce_time(grad_bytes, nodes, 8, nvlink_gbs=450, nic_gbs=50)
+    print(f"{nodes:>6}{nodes * 8:>6}{flat:>15.3f}{hier:>18.3f}{flat / hier:>9.1f}x")
+```
+
+Expected output:
+
+```text
+ nodes  GPUs  flat ring (s)  hierarchical (s)  speed-up
+     2    16          0.525             0.089      5.9x
+     4    32          0.542             0.107      5.1x
+     8    64          0.551             0.116      4.8x
+    16   128          0.556             0.120      4.6x
+    32   256          0.558             0.122      4.6x
+```
+
+The hierarchical all-reduce is about five times faster, and both barely grow with the number of nodes, as the ring formula promised. The flat ring tends to 2N/W = 0.56 s on the slowest link; the hierarchical one tends to 2·(7/8)·N/450 plus 2·(N/8)/50, which is 0.12 s. Real libraries reach a share of this bound (NCCL's own tests report "bus bandwidth" so you can compare it with the link speed), and the gap you measure is the first thing to check when a multi-node job is slower than expected.
+
+### Step 13: utilisation and the training budget
+
+```python
+from cluster_plan import mfu, training_days, training_flops
+
+print(f"7B model, 64 GPUs at 989 TFLOP/s peak, 400,000 tokens/s measured: MFU {mfu(7e9, 4e5, 64, 989):.2f}")
+print(f"FLOPs to train 7B on 2T tokens: {training_flops(7e9, 2e12):.2e}")
+print(f"{'GPUs':>6}{'MFU':>6}{'days':>8}{'GPU-hours':>12}")
+for gpus, util in [(512, 0.40), (512, 0.20), (1024, 0.40), (1024, 0.30)]:
+    days = training_days(7e9, 2e12, gpus, 989, util)
+    print(f"{gpus:>6}{util:>6.2f}{days:>8.1f}{days * 24 * gpus:>12,.0f}")
+```
+
+Expected output:
+
+```text
+7B model, 64 GPUs at 989 TFLOP/s peak, 400,000 tokens/s measured: MFU 0.27
+FLOPs to train 7B on 2T tokens: 8.40e+22
+  GPUs   MFU    days   GPU-hours
+   512  0.40     4.8      58,982
+   512  0.20     9.6     117,964
+  1024  0.40     2.4      58,982
+  1024  0.30     3.2      78,643
+```
+
+The same run costs the same number of GPU-hours on 512 or 1,024 GPUs if utilisation holds; it finishes in half the time. Utilisation is what changes the bill: halving MFU doubles both the days and the GPU-hours. This is why teams measure MFU in the first hour of a run and why a 10-point MFU gain on a large run is worth weeks of engineering. (The 6·N·T rule counts only the matrix multiplications of the parameters; attention over long sequences adds more FLOPs, so careful reports state whether they include it.)
+
+### Step 14: choosing a 3D layout and a ZeRO stage
+
+First the simplest decision. With pure data parallelism, use the smallest ZeRO stage that fits, because each higher stage communicates more (stage 3 gathers the weights again in every forward and backward pass). Then a larger one: a 64-billion-parameter, 80-layer transformer on 16 nodes of 8 GPUs. `plan_3d` tries every legal (t, p, d): t must divide the number of heads, p the number of layers, and the global batch must split into micro-batches across the data-parallel replicas. For each layout it adds up compute (at 50 percent of peak inside the kernels), the pipeline bubble, the tensor-parallel all-reduces, the activations sent between stages and the gradient all-reduce, using NVLink for groups that fit in one node and the network otherwise.
+
+```python
+from cluster_plan import Cluster, Model, choose_zero_stage, plan_3d
+
+for params, dp in [(7e9, 8), (70e9, 64), (70e9, 8)]:
+    print(f"{params / 1e9:.0f}B over {dp} data-parallel ranks, 80 GB GPUs, 20 GB for activations: {choose_zero_stage(params, dp, 80, 20)}")
+
+model = Model(layers=80, hidden=8192, heads=64, seq=4096)
+cluster = Cluster(nodes=16, gpus_per_node=8, gpu_gb=80, peak_tflops=989, nvlink_gbs=450, nic_gbs=50)
+layouts = plan_3d(model, cluster, global_batch=512)
+print(f"\nmodel {model.params / 1e9:.1f}B parameters on {cluster.gpus} GPUs, global batch 512 x {model.seq} tokens, ZeRO-1")
+print(f"{'tp':>3}{'pp':>4}{'dp':>4}{'GB/GPU':>8}{'fits':>6}{'step s':>8}{'bubble':>8}{'tp comm':>8}{'dp comm':>8}")
+shown = layouts[:4] + [next(l for l in layouts if l.tp == 16), next(l for l in layouts if l.tp == 1 and l.pp == 1)]
+for l in shown:
+    print(f"{l.tp:>3}{l.pp:>4}{l.dp:>4}{l.mem_gb:>8.1f}{str(l.fits):>6}{l.step_s:>8.2f}"
+          f"{l.parts['bubble']:>8.2f}{l.parts['tp']:>8.2f}{l.parts['dp']:>8.2f}")
+best = layouts[0]
+print(f"\nbest: tp={best.tp} pp={best.pp} dp={best.dp}; MFU {0.5 * best.parts['compute'] / best.step_s:.2f} "
+      f"(the arithmetic alone would give 0.50)")
+```
+
+Expected output:
+
+```text
+7B over 8 data-parallel ranks, 80 GB GPUs, 20 GB for activations: stage 1
+70B over 64 data-parallel ranks, 80 GB GPUs, 20 GB for activations: stage 3
+70B over 8 data-parallel ranks, 80 GB GPUs, 20 GB for activations: stage 3 + CPU offload
+
+model 64.4B parameters on 128 GPUs, global batch 512 x 4096 tokens, ZeRO-1
+ tp  pp  dp  GB/GPU  fits  step s  bubble tp comm dp comm
+  4   8   4    36.9  True   14.86    0.70    1.15    0.12
+  2  16   4    59.7  True   14.88    1.50    0.38    0.01
+  4   4   8    45.0  True   14.88    0.60    1.15    0.28
+  4  16   2    32.9  True   14.88    0.75    1.15    0.00
+ 16   4   2    15.8  True   64.58    0.15   51.54    0.04
+  1   1 128   355.0 False   17.92    0.00    0.00    5.11
+
+best: tp=4 pp=8 dp=4; MFU 0.43 (the arithmetic alone would give 0.50)
+```
+
+Read the table from the bottom. Pure data parallelism needs 355 GB per GPU, so it does not fit at all: the 16 bytes per parameter of Adam state are the obstacle, as in Step 4. Tensor parallelism of 16 crosses the node boundary, and its 51 s of all-reduces on the network make the step four times slower; that is the failure the diagram warns about. The winners keep t at 2 or 4 inside a node, use 8 to 16 pipeline stages to cut memory, and leave a small data-parallel degree; their step times are within 0.2 percent of each other, so in practice you would pick the one with the most memory headroom and confirm with a short profiled run. Even the best layout loses about 14 percent of the step to the bubble and to communication, which is why the measured MFU (0.43) is below the kernels' 0.50. The model is deliberately simple (no overlap of the gradient all-reduce with the backward pass, no activation recomputation, equal stage times), so treat its numbers as a ranking, not a prediction.
+
+### Step 15: launching on Slurm with a DeepSpeed config
+
+The code is in [`src/slurm_launch.py`](src/slurm_launch.py). A common pattern runs one `torchrun` per node through `srun`; `torchrun` starts one process per GPU and sets `RANK`, `LOCAL_RANK` and `WORLD_SIZE` for each. All nodes meet at a rendezvous on the first host of the allocation. The other pattern asks Slurm for one task per GPU (`--ntasks-per-node=8`) and lets each process read `SLURM_PROCID`, `SLURM_LOCALID` and `SLURM_NTASKS`; both must produce the same ranks.
+
+```python
+import json
+
+from slurm_launch import check_config, deepspeed_config, from_slurm, sbatch_script, torch_ranks
+
+print(sbatch_script("llm-pretrain", nodes=2, gpus_per_node=8, hours=24, train="train.py --config ds_config.json"), end="")
+
+ranks = [torch_ranks(n, g, nodes=2, gpus_per_node=8) for n in range(2) for g in range(8)]
+print("global ranks unique and 0..15:", sorted(r["RANK"] for r in ranks) == list(range(16)))
+print("node 1, GPU 3:", torch_ranks(1, 3, 2, 8))
+print("same from SLURM_* (one task per GPU):",
+      from_slurm({"SLURM_PROCID": "11", "SLURM_LOCALID": "3", "SLURM_NTASKS": "16", "SLURM_NODEID": "1"}))
+
+cfg = deepspeed_config(world=16, micro_batch=2, grad_accum=16, stage=2, tp=2)
+print("\n" + json.dumps(cfg, indent=1))
+print("problems:", check_config(cfg, world=16, tp=2))
+cfg["train_batch_size"] = 512                         # someone "fixes" the batch by hand, forgetting tp
+print("problems after a hand edit:", check_config(cfg, world=16, tp=2))
+```
+
+Expected output:
+
+```text
+#!/bin/bash
+#SBATCH --job-name=llm-pretrain
+#SBATCH --nodes=2
+#SBATCH --ntasks-per-node=1
+#SBATCH --gpus-per-node=8
+#SBATCH --cpus-per-task=64
+#SBATCH --time=24:00:00
+#SBATCH --requeue
+#SBATCH --signal=B:USR1@300
+#SBATCH --output=%x-%j.out
+
+trap 'touch "checkpoint_now"; scontrol requeue "$SLURM_JOB_ID"' USR1
+head=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -n 1)
+
+srun torchrun \
+  --nnodes=$SLURM_NNODES \
+  --nproc_per_node=8 \
+  --rdzv_id=$SLURM_JOB_ID \
+  --rdzv_backend=c10d \
+  --rdzv_endpoint=$head:29500 \
+  train.py --config ds_config.json &
+wait
+global ranks unique and 0..15: True
+node 1, GPU 3: {'RANK': 11, 'LOCAL_RANK': 3, 'WORLD_SIZE': 16, 'NODE_RANK': 1}
+same from SLURM_* (one task per GPU): {'RANK': 11, 'LOCAL_RANK': 3, 'WORLD_SIZE': 16, 'NODE_RANK': 1}
+
+{
+ "train_batch_size": 256,
+ "train_micro_batch_size_per_gpu": 2,
+ "gradient_accumulation_steps": 16,
+ "bf16": {
+  "enabled": true
+ },
+ "gradient_clipping": 1.0,
+ "zero_optimization": {
+  "stage": 2,
+  "overlap_comm": true,
+  "contiguous_gradients": true
+ }
+}
+problems: []
+problems after a hand edit: ['train_batch_size 512 != micro x accum x dp = 256']
+```
+
+Three details in the script prevent the most common failures. `--signal=B:USR1@300` asks Slurm to signal the batch shell five minutes before the time limit, and the trap tells the trainer to write a checkpoint and puts the job back in the queue, so a 30-day run survives 24-hour limits and preemptions; it only works if the trainer saves its full state (weights, optimizer, data position, random states) and resumes from it, as in [14.1](../01-reproducibility/README.md). Running `srun` in the background with `wait` lets the shell handle the signal at once instead of after the training ends. And the rendezvous uses the job id, so two jobs on the same nodes cannot join each other.
+
+The DeepSpeed config holds the batch arithmetic that silently breaks recipes: the global batch is the micro-batch times the accumulation steps times the data-parallel degree, and with tensor parallelism of 2 on 16 GPUs that degree is 8, not 16. `check_config` catches the hand edit that would otherwise either fail at start-up or, worse, change the effective learning-rate schedule. In a training script the config is passed to `deepspeed.initialize`, which wraps the model, the optimizer and the ZeRO sharding; this needs GPUs and DeepSpeed installed, so it is not run:
+
+```python
+# no-run
+import deepspeed
+
+model_engine, optimizer, _, _ = deepspeed.initialize(model=model, model_parameters=model.parameters(),
+                                                     config="ds_config.json")
+for batch in loader:
+    loss = model_engine(batch)
+    model_engine.backward(loss)       # handles loss scaling, gradient sharding and accumulation
+    model_engine.step()               # steps only every gradient_accumulation_steps micro-batches
+```
+
+Mixed precision itself (why bf16 needs no loss scaling and fp16 does) is worked through in [14.4](../04-gpu-programming-basics/README.md).
+
+### Step 16: gradient buckets and accumulation in DDP
+
+The code for Steps 16 to 20 is in [`src/dist_practice.py`](src/dist_practice.py). `DistributedDataParallel` does not wait for the whole backward pass before communicating. It groups gradients into **buckets** (25 MB by default, the `bucket_cap_mb` argument) in roughly the reverse order of the forward pass, and launches an all-reduce for a bucket as soon as all its gradients are ready, so communication of the last layers overlaps the backward pass of the first. The bucket size is a trade-off: every all-reduce pays a fixed latency, so tiny buckets drown in latency, while one huge bucket cannot start until backward ends and so overlaps nothing. `ddp_step_time` simulates this with one communication stream.
+
+```python
+from dist_practice import accumulation_comm_share, ddp_step_time
+
+# a 350M-parameter model: 192 gradient tensors, 700 MB of bf16 gradients, 0.2 s of backward,
+# 64 GPUs on 12.5 GB/s links with 50 microseconds per message
+tensors, total_bytes, backward_s = 192, 700e6, 0.2
+sizes, times = [total_bytes / tensors] * tensors, [backward_s / tensors] * tensors
+print(f"{'bucket MB':>10}{'step s':>8}")
+for mb in (1, 5, 25, 100, 300, 700):
+    print(f"{mb:>10}{ddp_step_time(sizes, times, mb * 1e6, 12.5, 50e-6, 64):>8.3f}")
+
+print(f"\n8 accumulation steps, 0.5 s compute and 0.2 s all-reduce each: communication share "
+      f"{accumulation_comm_share(0.2, 0.5, 8, no_sync=False):.2f} without no_sync, "
+      f"{accumulation_comm_share(0.2, 0.5, 8, no_sync=True):.2f} with it")
+```
+
+Expected output:
+
+```text
+ bucket MB  step s
+         1   1.321
+         5   0.717
+        25   0.294
+       100   0.220
+       300   0.248
+       700   0.317
+
+8 accumulation steps, 0.5 s compute and 0.2 s all-reduce each: communication share 0.29 without no_sync, 0.05 with it
+```
+
+The curve is U-shaped. With 1 MB buckets each of the 192 tensors is sent alone and the step takes six times longer than the backward pass; at 100 MB the all-reduce hides almost completely behind backward (0.22 s against 0.20 s of compute); with one 700 MB bucket nothing overlaps and the step is the sum of both. The default of 25 MB is a reasonable start, and it is worth sweeping on a new cluster.
+
+**Gradient accumulation** runs several micro-batches before one optimizer step, to reach a large global batch on few GPUs. By default DDP would all-reduce after every micro-batch's backward pass, which is wasted work, because only the sum matters. Wrapping all but the last micro-batch in `with model.no_sync():` skips those all-reduces; in the example the communication share drops from 29 to 5 percent. FSDP has the same context manager, though skipping its reduce-scatter keeps unsharded gradients in memory for the accumulation.
+
+### Step 17: choosing a sharding strategy (DDP, FSDP, HSDP, offload)
+
+Fully sharding the training state over every GPU of a cluster (ZeRO-3, FSDP's `FULL_SHARD`) minimises memory but puts every weight all-gather and gradient reduce-scatter on the slow network, twice for the weights (forward and backward) and once for the gradients. **Hybrid sharding** (HSDP; FSDP's `HYBRID_SHARD`, or a 2D device mesh with FSDP2's `fully_shard`) shards inside a node and replicates across nodes: the gathers stay on NVLink, and only each GPU's 1/8 shard of the gradients is all-reduced over the network, as in the hierarchical all-reduce of Step 12.
+
+```python
+from dist_practice import sharding_strategy
+
+for params in (7e9, 70e9):
+    print(f"{params / 1e9:.0f}B on 8 nodes x 8 GPUs (450 GB/s NVLink, 50 GB/s per card)")
+    for name in ("ddp", "full", "hybrid"):
+        r = sharding_strategy(params, 8, 8, 450, 50, name)
+        print(f"  {name:<7} state {r['state_gb']:>7.1f} GB/GPU   communication {r['comm_s']:>5.2f} s/step")
+```
+
+Expected output:
+
+```text
+7B on 8 nodes x 8 GPUs (450 GB/s NVLink, 50 GB/s per card)
+  ddp     state   112.0 GB/GPU   communication  0.12 s/step
+  full    state     1.8 GB/GPU   communication  0.83 s/step
+  hybrid  state    14.0 GB/GPU   communication  0.14 s/step
+70B on 8 nodes x 8 GPUs (450 GB/s NVLink, 50 GB/s per card)
+  ddp     state  1120.0 GB/GPU   communication  1.16 s/step
+  full    state    17.5 GB/GPU   communication  8.27 s/step
+  hybrid  state   140.0 GB/GPU   communication  1.43 s/step
+```
+
+For the 7-billion-parameter model, plain DDP does not fit (112 GB of state per GPU), full sharding fits with room to spare but spends seven times as long communicating, and hybrid sharding fits in 14 GB at nearly DDP's communication cost. That is the usual choice for models from a few billion to a few tens of billions of parameters on multi-node clusters. For 70 billion parameters hybrid sharding no longer fits (140 GB), so you shard more widely, or add tensor and pipeline parallelism as in Step 14.
+
+Three refinements push the same trade-off further. **ZeRO++** ([Wang et al. 2023](#references)) quantises the weights to int8 before the all-gather, keeps a secondary copy of the weights sharded inside each node so that backward gathers stay on NVLink, and quantises gradients before the reduce-scatter; together they cut cross-node traffic about fourfold. **ZeRO-Offload** ([Ren et al. 2021](#references)) keeps the fp32 optimizer state on the CPU and runs Adam there, which frees 12 of the 16 bytes per parameter on the GPU, at the cost of moving gradients and weights over PCIe every step: with roughly 64 GB/s per direction (PCIe 5.0 x16), a 7-billion-parameter model's 14 GB of gradients takes about 0.2 s each way, acceptable for fine-tuning on a few GPUs, rarely for pretraining. **ZeRO-Infinity** ([Rajbhandari et al. 2021](#references)) extends the offload to NVMe drives. In FSDP2, wrapping each transformer block with `fully_shard` and then the root model sets the granularity of gathers: one block's weights are materialised at a time, and the next block's gather is prefetched while the current one computes.
+
+### Step 18: sequences too long for one GPU's activations
+
+Tensor parallelism splits most of a layer's activations, but not those of the layer norms, dropout and residual inputs, which every TP rank keeps in full. **Sequence parallelism** in Megatron-LM ([Korthikanti et al. 2022](#references)) splits those along the sequence dimension and replaces each all-reduce with a reduce-scatter followed by an all-gather, which moves the same number of bytes. So it saves memory for free.
+
+When even that is not enough, the sequence itself is split across GPUs (**context parallelism**). Two designs compete. Ring attention (Step 8) passes key and value chunks around a ring and overlaps each transfer with the attention on the previous chunk. **DeepSpeed Ulysses** ([Jacobs et al. 2023](#references)) uses two all-to-all exchanges per attention: before attention each GPU trades its slice of the sequence for all positions of a subset of the heads, computes ordinary attention on those heads, then trades back.
+
+```python
+from dist_practice import activation_gb_per_layer, context_parallel_bytes
+
+for sp in (False, True):
+    gb = activation_gb_per_layer(seq=8192, batch=1, hidden=8192, tp=8, sequence_parallel=sp)
+    print(f"tp=8, sequence parallel {str(sp):<5}: {gb:.2f} GB of activations per layer, {80 * gb:.0f} GB for 80 layers")
+
+print("\n128k-token sequence, hidden 8192, 8 KV heads of 128 (GQA): GB sent per GPU per layer")
+print(f"{'GPUs':>5}{'Ulysses':>9}{'ring':>7}")
+for P in (2, 4, 8, 16, 32):
+    u = context_parallel_bytes(131072, 1, 8192, 1024, P, "ulysses") / 1e9
+    r = context_parallel_bytes(131072, 1, 8192, 1024, P, "ring") / 1e9
+    print(f"{P:>5}{u:>9.2f}{r:>7.2f}")
+```
+
+Expected output:
+
+```text
+tp=8, sequence parallel False: 0.87 GB of activations per layer, 70 GB for 80 layers
+tp=8, sequence parallel True : 0.29 GB of activations per layer, 23 GB for 80 layers
+
+128k-token sequence, hidden 8192, 8 KV heads of 128 (GQA): GB sent per GPU per layer
+ GPUs  Ulysses   ring
+    2     1.21   0.27
+    4     0.91   0.40
+    8     0.53   0.47
+   16     0.28   0.50
+   32     0.15   0.52
+```
+
+Sequence parallelism cuts this layer's activations threefold, from 70 to 23 GB over 80 layers. For context parallelism the answer depends on the degree and on the attention layout. With grouped-query attention, keys and values are eight times smaller than queries, so a ring sends less at low degrees. The ring's traffic per GPU, though, levels off near the size of the full K and V, while Ulysses' traffic keeps shrinking as GPUs are added. Ulysses has a hard limit (the degree cannot exceed the number of KV heads unless they are replicated) and needs a fast all-to-all, which favours NVLink. The ring's sends overlap with compute and work over any number of GPUs. Large systems combine them: Ulysses inside a node, a ring across nodes.
+
+### Step 19: failures, checkpoints and restarts
+
+At scale, hardware failure is routine. Meta reported 419 unexpected interruptions in a 54-day period of Llama 3 405B pretraining on 16,384 H100 GPUs, about one every three hours, mostly from GPUs and their memory ([Llama Team 2024](#references)). A synchronous job stops when any rank fails, so the job's mean time between failures is a single GPU's divided by the number of GPUs. Each failure costs the restart time plus all the work since the last checkpoint. Young's rule ([Young 1974](#references)) sets the checkpoint interval at τ = √(2·C·M) for a blocking checkpoint time C and a mean time between failures M.
+
+```python
+from dist_practice import cluster_mtbf_hours, optimal_checkpoint_interval, useful_fraction
+
+mtbf_h = cluster_mtbf_hours(gpu_mtbf_hours=48_000, gpus=16_384)
+print(f"one failure every {mtbf_h:.1f} hours for the whole job")
+M = mtbf_h * 3600
+for name, ckpt_s in (("blocking save, 300 s", 300), ("async sharded save, 30 s blocking", 30)):
+    tau = optimal_checkpoint_interval(ckpt_s, M)
+    print(f"{name:<35} best interval {tau / 60:>5.1f} min, useful {useful_fraction(tau, ckpt_s, M, 600):.2f}"
+          f" | every 4 h: useful {useful_fraction(4 * 3600, ckpt_s, M, 600):.2f}")
+```
+
+Expected output:
+
+```text
+one failure every 2.9 hours for the whole job
+blocking save, 300 s                best interval  41.9 min, useful 0.72 | every 4 h: useful 0.24
+async sharded save, 30 s blocking   best interval  13.3 min, useful 0.87 | every 4 h: useful 0.26
+```
+
+Checkpointing every 4 hours on this cluster keeps only about a quarter of the GPU time, because a failure every 2.9 hours throws away two hours on average. At Young's interval, 72 percent survives. Making the checkpoint mostly non-blocking (each rank writes its own shard, and the copy to storage happens in the background, as PyTorch's distributed checkpoint `torch.distributed.checkpoint` and its async save do) lets you checkpoint every 13 minutes and keep 87 percent. The rest of the gain comes from cutting the restart time: spare nodes held in reserve, health checks that drain a bad node before the job lands on it, and elastic launchers (`torchrun` with `--max-restarts`) that rejoin automatically. A checkpoint saved by 128 ranks under one layout must also load under another layout after a node is lost; sharded checkpoint formats store each tensor with its global shape and offsets so they can be resharded at load time.
+
+```mermaid
+flowchart LR
+    RUN[Training steps on all ranks] -->|"every tau minutes"| SNAP[Each rank snapshots its shard to host memory]
+    SNAP -->|"background upload, training continues"| STORE[(Checkpoint storage: shards plus layout metadata)]
+    RUN -->|"GPU, link or host fails"| FAIL[Job stops on every rank]
+    FAIL -->|"health check drains the bad node"| SPARE[Spare node joins the allocation]
+    SPARE -->|"torchrun restarts, rendezvous again"| LOAD[Load latest complete checkpoint, reshard if the layout changed]
+    STORE -->|"read shards"| LOAD
+    LOAD -->|"resume data position and RNG state"| RUN
+    PARTIAL[Upload interrupted mid-write] -->|"never marked complete, so skipped"| LOAD
+    class RUN,SNAP service
+    class STORE data
+    class FAIL,PARTIAL risk
+    class SPARE,LOAD infra
+    classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+    classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+    classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+    classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+    classDef async fill:#FCE7F3,stroke:#BE185D,color:#831843
+    classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+    classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*Recovery is a loop. A failure costs the work since the last complete checkpoint plus the time to get the ranks running again, so a good setup shortens both.*
+
+### Step 20: is it scaling? Benchmarking a distributed run
+
+Before a long run, measure throughput at several GPU counts with the same model and global batch (**strong scaling**), or with a fixed batch per GPU (**weak scaling**, which is what data parallelism usually does). Efficiency is the measured throughput divided by the smaller run's throughput scaled up linearly.
+
+```python
+from dist_practice import amdahl_serial_fraction, scaling_efficiency
+
+measured = {8: 1.0e5, 16: 1.95e5, 32: 3.7e5, 64: 6.6e5, 128: 1.1e6}   # tokens/s, same global batch
+for n, e in scaling_efficiency(measured, "strong").items():
+    print(f"{n:>4} GPUs  {measured[n]:>9,.0f} tokens/s  efficiency {e:.2f}")
+speedup = measured[128] / measured[8] * 8
+print(f"speed-up on 128 GPUs {speedup:.0f}x; Amdahl's serial fraction {amdahl_serial_fraction(128, speedup):.4f}")
+```
+
+Expected output:
+
+```text
+   8 GPUs    100,000 tokens/s  efficiency 1.00
+  16 GPUs    195,000 tokens/s  efficiency 0.97
+  32 GPUs    370,000 tokens/s  efficiency 0.93
+  64 GPUs    660,000 tokens/s  efficiency 0.82
+ 128 GPUs  1,100,000 tokens/s  efficiency 0.69
+speed-up on 128 GPUs 88x; Amdahl's serial fraction 0.0036
+```
+
+Efficiency stays above 0.9 to 32 GPUs, then falls: at 128 GPUs nearly a third of the hardware is wasted. If you fit Amdahl's law to the result (treating the 8-GPU run as ideal), the serial part is only a third of a percent. That shows how little non-parallel work it takes to waste a third of a cluster, and why the fixes are about the step's structure: overlap communication (Step 16), shard differently (Step 17), raise the work per GPU with a larger micro-batch, or accept more accumulation steps.
+
+How you measure matters as much as the formula. Discard the first steps, because they include CUDA context creation, memory allocator growth, `torch.compile` and NCCL's own warm-up. Synchronise the device before reading a clock. Report the median and spread of many steps, not one. Then look inside the step with the PyTorch profiler, which shows compute kernels and NCCL collectives on their own streams, so you can see whether communication overlaps or waits. For a bandwidth problem, check the collectives alone with nccl-tests and compare their bus bandwidth with the link speed; run with `NCCL_DEBUG=INFO` to confirm which transport (NVLink, InfiniBand, or a slow TCP fallback) NCCL chose. This needs GPUs, so it is not run:
+
+```python
+# no-run
+import os
+import torch
+from torch.profiler import ProfilerActivity, profile, schedule
+
+os.environ.setdefault("NCCL_DEBUG", "INFO")            # logs the transport and topology NCCL picked
+sched = schedule(wait=5, warmup=5, active=5, repeat=1)  # skip warm-up steps, then record 5
+with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA], schedule=sched,
+             on_trace_ready=torch.profiler.tensorboard_trace_handler("./trace")) as prof:
+    for step, batch in enumerate(loader):
+        train_step(batch)
+        prof.step()
+        if step == 15:
+            break
+print(prof.key_averages().table(sort_by="cuda_time_total", row_limit=15))   # look for nccl kernels
+```
+
 ## Use it
 
 PyTorch's `torch.distributed` provides the real all-reduce. The gloo backend runs on CPU, so we can launch 4 processes on this machine, have each hold a different vector, call `dist.all_reduce`, and compare with our simulated ring. The helper spawns the processes and takes a few seconds.
@@ -706,6 +1144,13 @@ Note the effective batch size: 16 per rank times the world size. Scaling the lea
 - **Giving all ranks the same data.** Without a distributed sampler every replica computes the same gradient and you have bought K times the cost for no gain.
 - **Forgetting that ZeRO and FSDP save state memory, not activation memory.** Activations scale with the micro-batch and sequence length; reduce them with smaller micro-batches or recomputation (activation checkpointing, Step 7).
 - **Ignoring the topology.** Tensor parallelism needs the fastest links (within a node); pipeline and data parallelism tolerate slower links between nodes. A placement that reverses this can leave GPUs idle waiting on the network.
+- **Running one flat ring across nodes.** A collective is limited by its slowest link; let NCCL build hierarchical, per-card rings and check its measured bus bandwidth against the cards' speed before blaming the model.
+- **Reporting throughput without MFU.** Tokens per second cannot be compared across model sizes or clusters; 6·N·tokens/s over the peak FLOPs can, and it is what sets the bill.
+- **Editing the global batch without the parallel degrees.** With tensor or pipeline parallelism the data-parallel degree is the world size divided by t·p; a batch computed from the world size changes the recipe or stops the launch.
+- **Accumulating gradients without `no_sync`.** Every micro-batch then all-reduces gradients that only matter after the last one.
+- **Fully sharding across nodes by reflex.** FSDP over the whole cluster puts every weight gather on the network; hybrid sharding keeps them on NVLink when the state fits in a node's memory.
+- **Timing the first steps.** They include compilation, allocator growth and NCCL set-up; skip them, synchronise before reading the clock, and report a median.
+- **Long jobs without a checkpoint-and-requeue path.** Time limits, preemptions and failed nodes are routine on a shared cluster; signal the job before the limit, save the full state, and resume.
 
 ## Summary
 
@@ -719,6 +1164,15 @@ Note the effective batch size: 16 per rank times the world size. Scaling the lea
 - Serving: replicas scale capacity linearly and cut queueing but leave a floor on latency; tensor parallelism lowers one request's latency until communication wins. Long sequences can be split across devices: ring attention merges per-chunk partial results with the online-softmax rule and equals full attention exactly.
 - Asynchronous SGD applies each gradient as it arrives, so it is computed on weights τ updates old; the stable learning rate shrinks with τ (for a quadratic, lr·c < 2 sin(π / (2(2τ + 1)))). It suits stragglers and heterogeneous workers, but costs reproducibility, which is why synchronous all-reduce became the default.
 - Scaling the learning rate linearly with the batch size keeps progress per epoch about the same up to a limit (here batch 256 of 1,200 examples), beyond which the rule fails; warmup protects the start of training for larger networks.
+- On a cluster, NVLink inside a node is roughly ten times faster than the network between nodes: hierarchical all-reduce uses every network card at once (about five times faster than a flat ring here), tensor parallelism stays inside a node, pipeline and data parallelism cross the network.
+- Training costs about 6·N·T FLOPs; MFU, the achieved share of peak, turns that into days and GPU-hours, and halving MFU doubles the bill.
+- Choose a 3D layout by enumerating legal (t, p, d), discarding those that do not fit, and ranking the rest by compute plus bubble plus communication; with pure data parallelism, use the smallest ZeRO stage that fits.
+- On Slurm, run one torchrun per node with a c10d rendezvous on the first host, keep the DeepSpeed batch arithmetic consistent with d = world/(t·p), and checkpoint and requeue on a signal before the time limit.
+- DDP overlaps a bucketed all-reduce with the backward pass: buckets that are too small pay latency, one huge bucket overlaps nothing. Use `no_sync` for accumulation micro-steps.
+- Full sharding minimises memory but moves every gather over the network; hybrid sharding (shard in the node, replicate across nodes) is often the best compromise; ZeRO++ quantises and localises the traffic, and offload trades GPU memory for PCIe time.
+- Sequence parallelism splits the activations tensor parallelism leaves whole, at no extra communication; for very long contexts, Ulysses (all-to-all over heads) and ring attention (K/V around a ring) split the sequence itself, with different traffic and limits.
+- A synchronous job fails when any GPU does, so its mean time between failures falls with its size; checkpoint about every √(2·C·M), make saves asynchronous and sharded, and shorten restarts.
+- Measure strong or weak scaling efficiency after warm-up, look inside the step with a profiler, and test collectives alone before blaming the model.
 - Keep the accelerator fed: overlap loading with the step (workers, prefetch), cache decoded items, and measure the data-wait fraction; loading can be hidden but not made faster than the step.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
@@ -740,4 +1194,19 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Liu, H., Zaharia, M., Abbeel, P. (2023). Ring Attention with Blockwise Transformers for Near-Infinite Context. https://arxiv.org/abs/2310.01889
 - Recht, B., Re, C., Wright, S., Niu, F. (2011). Hogwild!: a lock-free approach to parallelizing stochastic gradient descent. *NeurIPS 2011*.
 - Dean, J., et al. (2012). Large scale distributed deep networks. *NeurIPS 2012*.
+- Narayanan, D., Shoeybi, M., Casper, J., et al. (2021). Efficient large-scale language model training on GPU clusters using Megatron-LM. *SC21*. https://arxiv.org/abs/2104.04473 (3D parallelism and its placement rules).
+- Korthikanti, V., Casper, J., Lym, S., et al. (2022). Reducing activation recomputation in large transformer models. https://arxiv.org/abs/2205.05198 (the per-layer activation memory estimate).
+- Chowdhery, A., Narang, S., Devlin, J., et al. (2022). PaLM: scaling language modeling with Pathways. https://arxiv.org/abs/2204.02311 (model FLOPs utilisation).
+- Rasley, J., Rajbhandari, S., Ruwase, O., He, Y. (2020). DeepSpeed: system optimizations enable training deep learning models with over 100 billion parameters. *KDD 2020*. Configuration reference: https://www.deepspeed.ai/docs/config-json/
+- Slurm documentation: `sbatch` (options `--signal`, `--requeue`, `--gpus-per-node`). https://slurm.schedmd.com/sbatch.html
+- PyTorch documentation: torchrun (elastic launch and rendezvous). https://pytorch.org/docs/stable/elastic/run.html
+- NVIDIA. NCCL documentation and nccl-tests (bus bandwidth). https://github.com/NVIDIA/nccl-tests
+- Wang, G., Qin, H., Jacobs, S. A., et al. (2023). ZeRO++: extremely efficient collective communication for giant model training. https://arxiv.org/abs/2306.10209
+- Ren, J., Rajbhandari, S., Aminabadi, R. Y., et al. (2021). ZeRO-Offload: democratizing billion-scale model training. *USENIX ATC 2021*. https://arxiv.org/abs/2101.06840
+- Rajbhandari, S., Ruwase, O., Rasley, J., Smith, S., He, Y. (2021). ZeRO-Infinity: breaking the GPU memory wall for extreme scale deep learning. *SC21*. https://arxiv.org/abs/2104.07857
+- Jacobs, S. A., Tanaka, M., Zhang, C., et al. (2023). DeepSpeed Ulysses: system optimizations for enabling training of extreme long sequence transformer models. https://arxiv.org/abs/2309.14509
+- Llama Team, AI @ Meta (2024). The Llama 3 herd of models. https://arxiv.org/abs/2407.21783 (section on infrastructure, reliability and interruptions).
+- Young, J. W. (1974). A first order approximation to the optimum checkpoint interval. *Communications of the ACM*, 17(9), 530-531.
+- PyTorch documentation: FSDP2 `fully_shard`, distributed checkpoint (`torch.distributed.checkpoint`) and the profiler. https://pytorch.org/docs/stable/distributed.checkpoint.html
+- Wu, F. *Distributed AI Systems*. Packt. Chapters 2 (GPU hardware and networking), 3 to 5 (DDP, FSDP, DeepSpeed and Megatron), 8 (running training on Slurm) and 10 (benchmarking); code at https://github.com/PacktPublishing/Distributed-AI-Systems
 - Lakshmanan, V., Robinson, S., Munn, M. (2020). *Machine Learning Design Patterns*. O'Reilly. Chapter 4, "Model Training Patterns" (Distribution Strategy).

@@ -55,3 +55,17 @@ def allocate_sampling(traffic: dict[str, int], budget: int, floor: int) -> dict[
         extra = left * spare[f] / total_spare if total_spare else 0.0
         rates[f] = min(1.0, (base[f] + extra) / n) if n else 0.0
     return rates
+
+
+def cheapest_threshold_for_accuracy(difficulty, target: float, small_cost: float, large_cost: float,
+                                    grid: int = 101) -> tuple[float, dict] | None:
+    """Scan escalation thresholds from 0 to 1 and return the cheapest one whose cascade
+    reaches `target` accuracy, with its result; None if no threshold reaches it."""
+    from llmops import cascade
+    best = None
+    for k in range(grid):
+        th = k / (grid - 1)
+        r = cascade(difficulty, th, small_cost, large_cost)
+        if r["accuracy"] >= target and (best is None or r["cost"] < best[1]["cost"]):
+            best = (th, r)
+    return best

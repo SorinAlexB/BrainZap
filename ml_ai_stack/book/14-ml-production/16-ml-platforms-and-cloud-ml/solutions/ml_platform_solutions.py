@@ -58,3 +58,12 @@ def showback(gpu_hours: dict[str, float], idle_hours: float, price: float,
     to its quota (guaranteed capacity has to be paid for even when unused)."""
     total_quota = sum(quotas.values())
     return {t: price * (gpu_hours.get(t, 0.0) + idle_hours * quotas[t] / total_quota) for t in quotas}
+
+
+def mig_savings(services: dict[str, int], slices: dict[str, int], gpu_hour_usd: float, hours: float = 730) -> dict:
+    """Monthly GPU cost of serving `services` with one whole GPU per replica versus MIG slices,
+    and the saving. 730 hours is an average month."""
+    from ml_platform import gpus_mig, gpus_whole
+    whole = gpus_whole(services) * gpu_hour_usd * hours
+    mig = gpus_mig(services, slices)[0] * gpu_hour_usd * hours
+    return {"whole_usd": whole, "mig_usd": mig, "saving_usd": whole - mig}

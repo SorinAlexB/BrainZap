@@ -24,6 +24,18 @@ quiz:
     choices: ["Kubeflow, Ray and Kueue", "MLflow, DVC and Feast", "SageMaker, Vertex AI and Azure Machine Learning", "vLLM, Triton and KServe"]
     answer: 2
     why: "AWS, Google Cloud and Azure each sell an end-to-end managed ML service; the others are open-source components you run yourself."
+  - q: "Twenty small inference services each use about a seventh of an 80 GB GPU, with steady load and strict isolation needs. How should you host them?"
+    choices: ["One whole GPU per replica", "Time-slicing on a single GPU", "MIG partitions, packed several to a GPU", "CPU-only servers"]
+    answer: 2
+    why: "MIG gives each replica its own isolated memory and compute slice, so several fit on one GPU safely. Time-slicing shares memory without isolation."
+  - q: "On a strict FIFO cluster, a 64-GPU job waits at the head of the queue while 40 GPUs sit idle and small jobs queue behind it. What does backfill change?"
+    choices: ["It preempts the large job", "It lets small jobs that will finish before the large job's reserved start use the idle GPUs", "It gives the large job priority over running jobs", "It splits the large job into small ones"]
+    answer: 1
+    why: "EASY backfill starts later jobs only if they fit now and end before the head job's reserved start, so utilisation rises without delaying the head."
+  - q: "Why does a platform's job API add a checkpoint location automatically to over-quota jobs?"
+    choices: ["Over-quota jobs run on borrowed capacity and can be preempted at any time", "Checkpoints make jobs faster", "Cloud providers require it", "It reduces the quota"]
+    answer: 0
+    why: "Borrowed and spot capacity can be reclaimed. A golden path makes the safe setting the default instead of relying on every team to remember."
 cards:
   - front: "Parts of an ML platform"
     back: "Dev environments and SDK, feature store, experiment tracking and registry, pipeline orchestrator, GPU scheduler, serving, monitoring and cost per team."
@@ -37,3 +49,9 @@ cards:
     back: "W = T / (1 − λ(k/2 + r)) for interruption rate λ, checkpoint interval k, restart time r."
   - front: "Young's checkpoint interval"
     back: "About √(2δ/λ) for checkpoint cost δ and interruption rate λ."
+  - front: "MIG (Multi-Instance GPU)"
+    back: "Hardware partitioning of an A100- or H100-class GPU into up to seven isolated instances with their own memory and compute slices."
+  - front: "EASY backfill"
+    back: "Start a later job early if it fits in idle resources and finishes before the head-of-queue job's reserved start (Lifka 1995)."
+  - front: "Golden path"
+    back: "The platform's short, validated default way to do a task (for example a job spec) that applies policies such as pinned images, quotas, checkpoints and cost labels."

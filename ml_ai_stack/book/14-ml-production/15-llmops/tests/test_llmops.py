@@ -99,3 +99,50 @@ def test_solution_allocate_sampling():
     assert rates["chat"] > 0 and rates["chat"] < 0.02
     with pytest.raises(ValueError):
         allocate_sampling(traffic, 100, 200)
+
+
+def test_semantic_cache_threshold_trade_off():
+    from llmops import make_query_stream, semantic_cache_replay
+    emb, ans = make_query_stream(600, seed=4)
+    loose, tight = semantic_cache_replay(emb, ans, 0.8), semantic_cache_replay(emb, ans, 0.99)
+    assert loose["hit_rate"] >= tight["hit_rate"] and loose["wrong_share"] >= tight["wrong_share"]
+    assert np.allclose(np.linalg.norm(emb, axis=1), 1)
+    same = np.ones((3, 2)) / np.sqrt(2)
+    assert semantic_cache_replay(same, np.array([0, 0, 1]), 0.9) == {"hit_rate": 2 / 3, "wrong_share": 0.5}
+
+
+def test_cascade_ends_and_monotone_cost():
+    from llmops import cascade
+    d = np.random.default_rng(0).beta(2, 3, 2000)
+    none, allx = cascade(d, 0.0, 0.1, 1.0), cascade(d, 1.01, 0.1, 1.0)
+    assert none["escalated"] == 0 and none["cost"] == pytest.approx(0.1)
+    assert allx["escalated"] == 1 and allx["cost"] == pytest.approx(1.1)
+    costs = [cascade(d, t, 0.1, 1.0)["cost"] for t in (0.2, 0.4, 0.6, 0.8)]
+    assert costs == sorted(costs) and allx["accuracy"] > none["accuracy"]
+
+
+def test_psi():
+    from llmops import psi
+    a = {"x": 50, "y": 50}
+    assert psi(a, a) == 0
+    expected = (0.7 - 0.5) * np.log(0.7 / 0.5) + (0.3 - 0.5) * np.log(0.3 / 0.5)
+    assert psi(a, {"x": 70, "y": 30}) == pytest.approx(expected)
+    assert psi(a, {"x": 50, "y": 50, "z": 50}) > 0.25
+
+
+def test_tenant_budget():
+    from llmops import TenantBudget
+    b = TenantBudget(rate_per_min=60, burst=2, monthly_usd=1.0)
+    assert [b.admit(0, 0.1) for _ in range(3)] == ["ok", "ok", "rate_limited"]
+    assert b.admit(1.0, 0.1) == "ok"                      # one second refills one request
+    assert b.admit(100, 0.75) == "over_budget" and b.spent == pytest.approx(0.3)
+
+
+def test_cheapest_threshold():
+    from llmops import cascade
+    from llmops_solutions import cheapest_threshold_for_accuracy
+    d = np.random.default_rng(3).beta(2, 3, 5000)
+    th, r = cheapest_threshold_for_accuracy(d, 0.72, 0.1, 1.0)
+    assert r["accuracy"] >= 0.72 and r["cost"] < 1.0
+    assert cascade(d, max(th - 0.01, 0), 0.1, 1.0)["accuracy"] < 0.72 or th == 0
+    assert cheapest_threshold_for_accuracy(d, 0.99, 0.1, 1.0) is None

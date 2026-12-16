@@ -24,6 +24,30 @@ quiz:
     choices: ["BentoML only", "A bare Docker container per GPU", "KServe", "TensorRT alone"]
     answer: 2
     why: "KServe provides InferenceService resources that run serving runtimes such as vLLM or Triton with autoscaling and traffic splitting."
+  - q: "A decode pass at batch 1 on an H100-class GPU runs at a tiny fraction of the GPU's peak FLOP rate. Why?"
+    choices: ["Its arithmetic intensity is about 1 FLOP per byte, so the pass waits on reading the weights from memory", "Decoding uses integer arithmetic", "The KV cache is recomputed every step", "The GPU throttles small kernels"]
+    answer: 0
+    why: "One token per sequence means about 2 FLOPs per parameter for 2 bytes read. The GPU can do about 300 FLOPs per byte moved, so decode is memory-bound; batching raises the FLOPs per weight read."
+  - q: "Your chat service has good throughput, but users see the text freeze for a moment whenever someone pastes a long document. What fixes it without new GPUs?"
+    choices: ["A smaller maximum batch", "Chunked prefill, so no pass carries more than a few hundred prompt tokens", "Round-robin load balancing", "A larger KV cache block size"]
+    answer: 1
+    why: "Without chunking a whole long prompt runs inside one pass and every running sequence waits for it. Chunks keep passes short and fill the arithmetic the decodes leave idle."
+  - q: "Routing every request with the same system prompt to the same replica raised the cache hit rate to 95%, but p99 latency got worse. What happened?"
+    choices: ["Prefix caching slows decoding", "The cache was too large", "The replica that owns the most popular prefix received far more than its share of traffic", "Hash routing adds network latency"]
+    answer: 2
+    why: "Pure affinity concentrates popular prefixes. A load bound (fall back to the least-loaded replica when the chosen one is well above the mean) keeps most hits and caps the imbalance."
+  - q: "A 70B model in 16-bit needs four 80 GB GPUs. Where should those four GPUs be?"
+    choices: ["Four servers connected by Ethernet, with tensor parallelism", "Any GPUs in the same region", "Four servers, each running a full replica", "One server with NVLink, with tensor parallelism of 4"]
+    answer: 3
+    why: "Tensor parallelism does two all-reduces per layer per step; over NVLink that is a fraction of a millisecond, over PCIe or the network it becomes a large share of every decode step."
+  - q: "A benchmark with one client that waits for each answer reports p99 latency of 10 ms, though the server froze for 2 s during the run. Why?"
+    choices: ["The freeze was too short to matter", "The client sent nothing during the freeze, so it recorded one slow request instead of the many that real users would have sent (coordinated omission)", "Percentiles ignore outliers by definition", "The server cached the answers"]
+    answer: 1
+    why: "A closed-loop client slows down with the server. An open-loop generator keeps the schedule, so every request that would have arrived during the freeze is recorded as delayed."
+  - q: "As the request rate rises, throughput flattens at 3,850 tokens/s while TTFT p99 grows from 0.4 s to 14 s. Which rate is the replica's capacity?"
+    choices: ["The highest rate tested, since throughput is highest there", "The highest rate that still meets the goodput target", "Half the saturation throughput", "The lowest rate tested"]
+    answer: 1
+    why: "Past saturation, extra requests only queue. Capacity is the last rate that keeps, say, 99 percent of requests inside both latency targets."
 cards:
   - front: "KV cache bytes per token"
     back: "2 × layers × kv_heads × head_dim × bytes per value (128 KiB for a Llama-3-8B shape in 16-bit)."
@@ -35,3 +59,17 @@ cards:
     back: "vLLM's KV cache allocated in fixed-size blocks as tokens are generated, like memory pages, so little memory is wasted (Kwon et al. 2023)."
   - front: "What to autoscale LLM replicas on"
     back: "Queue depth or waiting time, not CPU or GPU utilisation; and plan for cold starts."
+  - front: "Prefill versus decode bottleneck"
+    back: "Prefill (many tokens per pass) is compute-bound; decode (one token per sequence per pass) is memory-bandwidth-bound."
+  - front: "Goodput"
+    back: "The rate or fraction of requests that meet both the TTFT and the TPOT targets, as opposed to raw throughput."
+  - front: "Chunked prefill"
+    back: "Split prompts into pieces of a few hundred tokens mixed into decode passes, so long prompts do not stall running sequences (Sarathi-Serve, 2024)."
+  - front: "Disaggregated serving"
+    back: "Prefill and decode on separate GPU pools, with the KV cache shipped between them (DistServe, Splitwise, 2024)."
+  - front: "Cost per million tokens"
+    back: "GPU-hour price × GPUs / (3,600 × tokens per second) × 10⁶."
+  - front: "Coordinated omission"
+    back: "A closed-loop load generator stops sending while the server stalls, so it under-records slow requests; use open-loop arrivals at a fixed rate or correct for missed sends."
+  - front: "Serving capacity under an SLO"
+    back: "Sweep open-loop request rates with realistic traffic after warm-up; capacity is the highest rate whose goodput meets the target, not the highest throughput."

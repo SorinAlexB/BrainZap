@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
+
 
 # ---------------------------------------------------------------- build vs buy
 @dataclass
@@ -121,3 +123,141 @@ def spot_expected_cost(job_hours: float, on_demand_rate: float, spot_discount: f
     od_cost = job_hours * on_demand_rate
     return {"wall_hours": wall, "spot_cost": spot_cost, "on_demand_cost": od_cost,
             "saving": 1 - spot_cost / od_cost}
+
+
+# ---------------------------------------------------------------- packing work onto GPUs
+MIG_SIZES = (1, 2, 3, 4, 7)          # compute slices of a 7-slice MIG GPU (A100 or H100 class)
+
+
+def gpus_whole(services: dict[str, int]) -> int:
+    """GPUs needed if every replica gets a whole GPU, however small it is."""
+    return sum(services.values())
+
+
+def gpus_mig(services: dict[str, int], slices: dict[str, int], per_gpu: int = 7) -> tuple[int, float]:
+    """Pack replicas onto MIG slices: each replica needs the smallest MIG size that holds
+    `slices[name]` sevenths of a GPU; first-fit decreasing over GPUs of `per_gpu` slices.
+    Returns (GPUs used, share of slices that are allocated). Real MIG adds placement rules
+    (which profiles can sit side by side); this ignores them, so it is a lower bound."""
+    items = []
+    for name, replicas in services.items():
+        size = min(s for s in MIG_SIZES if s >= slices[name])
+        items += [size] * replicas
+    free: list[int] = []
+    for size in sorted(items, reverse=True):
+        for g, room in enumerate(free):
+            if room >= size:
+                free[g] -= size
+                break
+        else:
+            free.append(per_gpu - size)
+    used = len(free)
+    return used, sum(items) / (used * per_gpu) if used else 0.0
+
+
+# ---------------------------------------------------------------- batch scheduling
+@dataclass
+class BatchJob:
+    name: str
+    submit_h: float
+    gpus: int
+    hours: float
+
+
+def schedule(jobs: list[BatchJob], capacity: int, backfill: bool) -> dict:
+    """Run jobs on a cluster of `capacity` GPUs. FIFO starts jobs strictly in submission order:
+    a big job at the head of the queue blocks everything behind it. With EASY backfill a
+    later job may start early if it fits now and finishes before the head job's reserved
+    start time, so it never delays the head (Lifka 1995). Returns waits per job, the time
+    the last job ends, and GPU utilisation over that span."""
+    queue = sorted(jobs, key=lambda j: j.submit_h)
+    running: list[tuple[float, int]] = []          # (end time, gpus)
+    start: dict[str, float] = {}
+    t, pending = 0.0, []
+    i = 0
+    while i < len(queue) or pending:
+        while i < len(queue) and queue[i].submit_h <= t:
+            pending.append(queue[i])
+            i += 1
+        running = [(e, g) for e, g in running if e > t]
+        free = capacity - sum(g for _, g in running)
+        progressed = True
+        while pending and progressed:
+            progressed = False
+            head = pending[0]
+            if head.gpus <= free:
+                start[head.name] = t
+                running.append((t + head.hours, head.gpus))
+                free -= head.gpus
+                pending.pop(0)
+                progressed = True
+            elif backfill:
+                # earliest time enough GPUs free up for the head job
+                ends = sorted(running)
+                avail, shadow = free, t
+                for e, g in ends:
+                    avail += g
+                    if avail >= head.gpus:
+                        shadow = e
+                        break
+                for j in pending[1:]:
+                    if j.gpus <= free and t + j.hours <= shadow:
+                        start[j.name] = t
+                        running.append((t + j.hours, j.gpus))
+                        free -= j.gpus
+                        pending.remove(j)
+                        progressed = True
+                        break
+        events = [e for e, _ in running if e > t]
+        if i < len(queue):
+            events.append(queue[i].submit_h)
+        if not events:
+            break
+        t = min(events)
+    end = max(start[j.name] + j.hours for j in jobs)
+    busy = sum(j.gpus * j.hours for j in jobs)
+    waits = {j.name: start[j.name] - j.submit_h for j in jobs}
+    return {"waits": waits, "makespan": end, "utilisation": busy / (capacity * end)}
+
+
+def make_batch_jobs(n: int, seed: int = 0) -> list[BatchJob]:
+    """A day of training jobs: mostly small (1 to 8 GPUs, a few hours), some large (32 to 64 GPUs)."""
+    rng = np.random.default_rng(seed)
+    jobs = []
+    for k in range(n):
+        big = rng.random() < 0.15
+        gpus = int(rng.choice([32, 48, 64])) if big else int(rng.choice([1, 2, 4, 8]))
+        hours = float(np.round(rng.uniform(4, 12) if big else rng.uniform(0.5, 4), 1))
+        jobs.append(BatchJob(f"job{k}", float(np.round(rng.uniform(0, 24), 1)), gpus, hours))
+    return jobs
+
+
+# ---------------------------------------------------------------- the golden path
+REQUIRED = ("name", "team", "image", "gpus", "command")
+
+
+def compile_job(spec: dict, quotas: dict[str, int]) -> dict:
+    """Turn a team's short job spec into the full spec the scheduler runs, the way an
+    internal platform API does: validate it, apply defaults and policies, and label it for
+    cost reporting. Raises ValueError with every problem at once."""
+    problems = [f"missing {k}" for k in REQUIRED if k not in spec]
+    if "team" in spec and spec["team"] not in quotas:
+        problems.append(f"unknown team {spec['team']}")
+    if "image" in spec and ":" not in spec["image"].split("/")[-1]:
+        problems.append("image must be pinned to a tag or digest")
+    if "image" in spec and spec["image"].endswith(":latest"):
+        problems.append("image tag 'latest' is not reproducible")
+    if problems:
+        raise ValueError("; ".join(problems))
+    capacity = spec.get("capacity", "guaranteed")
+    if spec["gpus"] > quotas[spec["team"]] and capacity == "guaranteed":
+        capacity = "borrowed"                       # over quota: runs only on idle GPUs
+    preemptible = capacity in ("borrowed", "spot")
+    return {
+        **spec,
+        "capacity": capacity,
+        "checkpoint": spec.get("checkpoint", {"every_min": 30, "uri": f"s3://ckpt/{spec['team']}/{spec['name']}/"})
+        if preemptible else spec.get("checkpoint"),
+        "max_hours": spec.get("max_hours", 72),
+        "labels": {"team": spec["team"], "cost_center": spec["team"], "capacity": capacity},
+    }

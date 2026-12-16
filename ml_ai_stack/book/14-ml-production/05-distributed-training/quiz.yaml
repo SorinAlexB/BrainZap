@@ -66,6 +66,34 @@ quiz:
     answer: 1
     why: "The accelerator is idle while the loop loads. Overlapping loading with the step hides it; caching decoded items removes it after the first epoch. A bigger accelerator would only wait more."
 
+  - q: "On nodes of 8 GPUs with fast NVLink inside and slower network cards between nodes, which parallel group should stay inside one node?"
+    choices: ["Data parallel, because it moves the most bytes per step", "Tensor parallel, because it all-reduces activations several times per layer", "Pipeline parallel, because stages must be adjacent", "None: placement does not affect step time"]
+    answer: 1
+    why: "Tensor parallelism communicates four times per layer per micro-batch, so it needs the fastest links. Pipeline stages exchange one activation per boundary and data parallelism one overlappable all-reduce per step; both tolerate the network."
+  - q: "Why is a hierarchical all-reduce faster than one flat ring through all GPUs of all nodes?"
+    choices: ["It sends fewer bytes in total", "It skips the reduction inside each node", "Each network card carries only its 1/g share of the buffer, so all cards work in parallel instead of one card being the bottleneck", "It uses compression"]
+    answer: 2
+    why: "A flat ring's slowest hop is a single card between two nodes. Reducing inside the node first leaves each local GPU with 1/g of the buffer, which it all-reduces across nodes on its own card."
+  - q: "A 7B model trains at 400,000 tokens/s on 64 GPUs with 989 TFLOP/s peak each. Its MFU is about"
+    choices: ["0.06", "0.27", "0.53", "0.95"]
+    answer: 1
+    why: "6 x 7e9 x 4e5 = 1.68e16 FLOP/s achieved, over 64 x 9.89e14 = 6.33e16 peak: about 0.27."
+  - q: "A DeepSpeed job runs on 16 GPUs with tensor parallelism 2, micro-batch 2 and 16 accumulation steps. What must train_batch_size be?"
+    choices: ["512", "256", "32", "64"]
+    answer: 1
+    why: "The data-parallel degree is 16 / 2 = 8, so the global batch is 2 x 16 x 8 = 256. Using the world size gives 512, which is wrong."
+  - q: "Why does a very large DDP bucket (the whole model in one bucket) slow training down?"
+    choices: ["It uses more GPU memory for activations", "Its all-reduce cannot start until backward ends, so nothing overlaps", "NCCL cannot send buffers above 25 MB", "It changes the gradient values"]
+    answer: 1
+    why: "Buckets are sent as soon as they fill. One bucket fills only at the end of the backward pass, so the step becomes backward time plus all-reduce time. Tiny buckets fail the other way, paying latency per message."
+  - q: "A 7B model on 8 nodes of 8 GPUs: DDP needs 112 GB per GPU, full FSDP is slow on the network. What does hybrid sharding do?"
+    choices: ["Shards inside each node and replicates across nodes, so weight gathers stay on NVLink", "Shards across nodes and replicates inside each node", "Offloads optimizer state to the CPU", "Quantises gradients to 4 bits"]
+    answer: 0
+    why: "HSDP keeps the frequent all-gathers and reduce-scatters on fast intra-node links and sends only each GPU's gradient shard across nodes; state per GPU is 16/8 bytes per parameter."
+  - q: "A job on 16,384 GPUs fails about every 3 hours, and a blocking checkpoint takes 5 minutes. Roughly how often should it checkpoint?"
+    choices: ["Every 4 hours", "Every 40 minutes", "Every minute", "Only at the end of each epoch"]
+    answer: 1
+    why: "Young's rule: sqrt(2 x 300 s x 10,500 s) is about 2,500 s, roughly 42 minutes. Every 4 hours would lose about two hours per failure."
 cards:
   - front: "Why gradient averaging equals large-batch SGD"
     back: "The mean-loss gradient over B examples is the size-weighted average of shard gradients, sum_k (B_k/B) g_k; with equal shards, a plain average."
@@ -93,3 +121,31 @@ cards:
     back: "When the batch is multiplied by k, multiply the learning rate by k (with warmup for large networks); it fails at very large batches."
   - front: "Data-wait fraction"
     back: "The share of wall-clock time a training loop spends waiting for the next batch; hide it with workers, prefetching and caching."
+  - front: "NVLink versus network bandwidth (H100 generation, round figures)"
+    back: "About 450 GB/s per direction between GPUs inside a node; about 50 GB/s for one 400 Gb/s InfiniBand or RoCE card between nodes."
+  - front: "Hierarchical all-reduce"
+    back: "Reduce-scatter inside the node over NVLink, all-reduce each 1/g shard across nodes on its own card (one ring per rail), all-gather inside the node."
+  - front: "Model FLOPs utilisation (MFU)"
+    back: "6 x parameters x tokens/s divided by the cluster's peak FLOP/s; well-tuned dense runs report about 35 to 55 percent."
+  - front: "Rule for placing 3D parallel groups"
+    back: "Tensor parallel inside a node, pipeline and data parallel across nodes: put the chattiest axis on the fastest links."
+  - front: "Slurm pattern for multi-node PyTorch"
+    back: "sbatch with one task per node; srun torchrun --nnodes --nproc_per_node with a c10d rendezvous on the first host; --signal=B:USR1@300 plus a trap to checkpoint and requeue."
+  - front: "DeepSpeed global batch"
+    back: "train_batch_size = micro-batch per GPU x gradient accumulation steps x data-parallel degree, where dp = world size / (tp x pp)."
+  - front: "DDP gradient buckets"
+    back: "Gradients are packed into buckets (25 MB by default) and each is all-reduced as soon as it is ready, overlapping the backward pass; too small pays latency, too large overlaps nothing."
+  - front: "no_sync"
+    back: "DDP/FSDP context manager that skips gradient synchronisation for accumulation micro-steps; only the last micro-batch's backward communicates."
+  - front: "Hybrid sharded data parallel (HSDP)"
+    back: "Shard the training state inside a node, replicate it across nodes: gathers on NVLink, only gradient shards cross the network."
+  - front: "ZeRO++ in one line"
+    back: "Quantised weight all-gather, a secondary weight shard inside each node, and quantised gradient reduce-scatter, cutting cross-node traffic about fourfold."
+  - front: "Megatron sequence parallelism"
+    back: "Splits layer-norm, dropout and residual activations along the sequence across the TP group, turning each all-reduce into reduce-scatter plus all-gather: less memory, same traffic."
+  - front: "DeepSpeed Ulysses versus ring attention"
+    back: "Ulysses: all-to-all so each GPU holds all positions for a subset of heads; traffic shrinks with GPUs, degree limited by heads. Ring: pass K/V chunks around, overlapped with compute; traffic approaches the full K/V size."
+  - front: "Young's checkpoint interval"
+    back: "tau = sqrt(2 x C x M) for checkpoint cost C and mean time between failures M; a job's M is one GPU's divided by the GPU count."
+  - front: "Strong versus weak scaling"
+    back: "Strong: same total problem on more GPUs. Weak: same problem per GPU. Efficiency = throughput(n) / (n/n0 x throughput(n0)); measure after warm-up, report medians."
