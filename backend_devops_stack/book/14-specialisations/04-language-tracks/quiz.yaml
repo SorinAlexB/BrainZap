@@ -40,6 +40,38 @@ quiz:
   - Jib
   answer: 2
   why: Testcontainers has libraries for Java, Go, Node.js and Python.
+- q: A Go service fans out one goroutine per order to a partner API for a 20,000-order batch, and the partner starts returning 429. What is the idiomatic fix?
+  choices:
+  - Add time.Sleep between goroutine starts
+  - Use errgroup with SetLimit (or a fixed worker pool) and a context deadline per call
+  - Increase GOMAXPROCS
+  - Use a buffered channel of size 20,000
+  answer: 1
+  why: The fan-out must be bounded by what the partner accepts; errgroup's limit bounds concurrency and its context cancels the rest on failure.
+- q: In Node.js, which runs first after the current synchronous code finishes?
+  choices:
+  - A setTimeout(..., 0) callback
+  - A setImmediate callback
+  - A process.nextTick callback
+  - An I/O callback
+  answer: 2
+  why: Node drains the nextTick queue, then promise microtasks, before moving to any event-loop phase.
+- q: A FastAPI endpoint declared async def calls the requests library. What happens under load?
+  choices:
+  - FastAPI runs it in a thread automatically
+  - The blocking call runs on the event loop and stalls every other request on that worker
+  - requests becomes asynchronous inside async def
+  - Nothing, the GIL protects it
+  answer: 1
+  why: Only plain def endpoints go to the thread pool; inside async def a blocking call blocks the loop. Use def or an async client.
+- q: A Node.js API hashes passwords with the asynchronous crypto.pbkdf2 and still slows down under a login burst while event-loop delay stays low. Why?
+  choices:
+  - The event loop is blocked
+  - Asynchronous crypto runs on libuv's thread pool, four threads by default, so hashes queue
+  - Promises are slow
+  - The GIL
+  answer: 1
+  why: Some async APIs use the small libuv pool; raise UV_THREADPOOL_SIZE carefully or move hashing to a worker pool.
 cards:
 - front: Virtual threads (Java 21+)
   back: Lightweight threads that make blocking code scale like async code.
@@ -51,3 +83,13 @@ cards:
   back: CPython's global interpreter lock; one thread runs Python bytecode at a time.
 - front: MaxRAMPercentage
   back: JVM flag sizing the heap as a share of the container memory limit.
+- front: Goroutine leak
+  back: A goroutine blocked for ever on a channel or wait with no exit path; give every goroutine a way out through ctx.Done() or a closed channel.
+- front: errgroup.SetLimit
+  back: Runs functions in goroutines with at most n at once; WithContext cancels the rest when one fails.
+- front: Node.js microtasks
+  back: process.nextTick callbacks, then promise callbacks, drained completely between every event-loop callback.
+- front: libuv thread pool
+  back: Four threads by default (UV_THREADPOOL_SIZE) that run fs, dns.lookup, async crypto and zlib work for Node.js.
+- front: FastAPI def versus async def
+  back: def endpoints run in a thread pool and may block; async def endpoints run on the event loop and must only await non-blocking calls.
