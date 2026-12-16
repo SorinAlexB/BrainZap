@@ -62,3 +62,50 @@ def test_solution_checkpoint_and_showback():
                     {"search": 32, "ads": 16, "research": 16})
     assert sum(bill.values()) == pytest.approx(2.60 * 15_500)
     assert bill["research"] > 2.60 * 500
+
+
+def test_mig_packing():
+    from ml_platform import gpus_mig, gpus_whole
+    assert gpus_whole({"a": 3, "b": 2}) == 5
+    assert gpus_mig({"a": 7}, {"a": 1}) == (1, 1.0)                 # seven 1-slice replicas fill one GPU
+    assert gpus_mig({"a": 2}, {"a": 4}) == (2, 4 / 7)              # two 4-slice partitions cannot share
+    used, share = gpus_mig({"a": 1, "b": 1}, {"a": 5, "b": 2})     # 5 rounds up to a 7-slice partition
+    assert used == 2 and share == pytest.approx(9 / 14)
+
+
+def test_backfill_never_delays_the_head_and_helps_small_jobs():
+    from ml_platform import BatchJob, schedule
+    jobs = [BatchJob("small-running", 0, 6, 4), BatchJob("big", 1, 8, 2), BatchJob("tiny", 1, 2, 2)]
+    fifo, bf = schedule(jobs, 8, False), schedule(jobs, 8, True)
+    assert fifo["waits"] == {"small-running": 0, "big": 3, "tiny": 5}
+    assert bf["waits"]["tiny"] == 0 and bf["waits"]["big"] == fifo["waits"]["big"]
+    too_long = [BatchJob("small-running", 0, 6, 4), BatchJob("big", 1, 8, 2), BatchJob("long", 1, 2, 10)]
+    assert schedule(too_long, 8, True)["waits"]["big"] == 3          # a job that would delay the head waits
+
+
+def test_backfill_on_a_day_of_jobs():
+    from ml_platform import make_batch_jobs, schedule
+    jobs = make_batch_jobs(40, seed=1)
+    fifo, bf = schedule(jobs, 64, False), schedule(jobs, 64, True)
+    assert bf["utilisation"] >= fifo["utilisation"] and 0 < bf["utilisation"] <= 1
+    assert sum(bf["waits"].values()) <= sum(fifo["waits"].values())
+    assert all(w >= 0 for w in bf["waits"].values())
+
+
+def test_compile_job():
+    from ml_platform import compile_job
+    q = {"ads": 16}
+    ok = compile_job({"name": "n", "team": "ads", "image": "r/x:1", "gpus": 8, "command": "c"}, q)
+    assert ok["capacity"] == "guaranteed" and ok["checkpoint"] is None and ok["labels"]["cost_center"] == "ads"
+    spot = compile_job({"name": "n", "team": "ads", "image": "r/x@sha256:ab", "gpus": 4, "command": "c",
+                        "capacity": "spot"}, q)
+    assert spot["checkpoint"]["uri"] == "s3://ckpt/ads/n/"
+    with pytest.raises(ValueError, match="pinned"):
+        compile_job({"name": "n", "team": "ads", "image": "r/x", "gpus": 1, "command": "c"}, q)
+
+
+def test_mig_savings():
+    from ml_platform_solutions import mig_savings
+    r = mig_savings({"embed": 6, "rerank": 4, "classifier": 10, "llm-small": 2},
+                    {"embed": 1, "rerank": 2, "classifier": 1, "llm-small": 4}, 3.0)
+    assert r["whole_usd"] == 22 * 3 * 730 and r["mig_usd"] == 5 * 3 * 730 and r["saving_usd"] == 17 * 3 * 730

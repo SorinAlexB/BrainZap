@@ -1923,6 +1923,9 @@ Weighted max-min fairness	Water-filling: share by weight, fill teams whose deman
 Quota with borrowing	Guaranteed capacity per team; idle capacity can be borrowed and is reclaimed by preempting borrowers.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 Spot wall time	W = T / (1 − λ(k/2 + r)) for interruption rate λ, checkpoint interval k, restart time r.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 Young's checkpoint interval	About √(2δ/λ) for checkpoint cost δ and interruption rate λ.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
+MIG (Multi-Instance GPU)	Hardware partitioning of an A100- or H100-class GPU into up to seven isolated instances with their own memory and compute slices.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
+EASY backfill	Start a later job early if it fits in idle resources and finishes before the head-of-queue job's reserved start (Lifka 1995).	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
+Golden path	The platform's short, validated default way to do a task (for example a job spec) that applies policies such as pinned images, quotas, checkpoints and cost labels.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 Fault vs. failure (DDIA)	Fault: one component deviates from its spec. Failure: the system as a whole stops providing service. Fault-tolerant systems keep faults from becoming failures.	brainzap::15-system-design::01-reliability-scalability-maintainability
 Availability in series and in parallel (independent parts)	Series: A1*A2*...*Ak. Parallel: 1 - (1-A1)(1-A2)...(1-Ak).	brainzap::15-system-design::01-reliability-scalability-maintainability
 Tail latency amplification formula	With n parallel calls each slow with probability p: P(request slow) = 1 - (1-p)^n.	brainzap::15-system-design::01-reliability-scalability-maintainability
