@@ -1,8 +1,8 @@
 # 1.6 Concurrency, parallelism and async I/O
 
-> Track: **Core** · Time: ~20 min · Prerequisites: [1.2 Linux for backend engineers](../02-linux-for-backend-engineers/README.md)
+> Track: **Core** · Time: ~25 min · Prerequisites: [1.2 Linux for backend engineers](../02-linux-for-backend-engineers/README.md)
 >
-> You will be able to: tell I/O-bound from CPU-bound work, choose between processes, threads and an event loop, size worker pools with Little's law, and spot a blocked event loop.
+> You will be able to: tell I/O-bound from CPU-bound work, choose between processes, threads and an event loop, size worker pools with Little's law, spot a blocked event loop, and apply the four patterns every runtime shares: bounded pools, bounded queues with back-pressure, semaphores, and timeouts with cancellation.
 
 ## Why this matters
 
@@ -65,6 +65,39 @@ Two threads that read-modify-write the same variable can lose updates. The fixes
 
 When work arrives faster than it can be done, something must give. Unbounded queues turn overload into ever-growing latency and memory, then a crash. Bound every queue and pool, and reject or shed work early when they are full (chapter 7.8).
 
+### Four patterns every runtime shares
+
+Goroutines, threads, `async` functions and worker threads look different, but production code in all of them is built from the same four patterns.
+
+- **A bounded worker pool.** A fixed number of workers take jobs from a queue. The number is set from Little's law and from what the downstream can take (database connections, a partner's rate limit), not from how many jobs exist. Starting one task per item ("for each of 10,000 rows, start a goroutine or a promise") is the classic way to open 10,000 connections at once.
+- **A bounded queue with back-pressure.** The queue in front of the pool has a maximum size. When it is full, the producer either waits (back-pressure travels upstream, which is right inside a batch job) or is told no at once (an HTTP 429 or 503, which is right for a request path, because a user waiting 30 seconds in a queue has already given up).
+- **A semaphore** limits how many tasks may be inside a section at once without a separate pool: "at most 10 concurrent calls to the payment API". It is the lightest way to protect a dependency in async code.
+- **Timeouts and cancellation.** Every wait has a deadline, and when a request is abandoned (the client disconnected, a sibling task failed, the deadline passed) the work started for it stops too, down through every call it made. Without cancellation, a timed-out request keeps consuming a worker and a database connection for work nobody will read. Go passes a `context.Context`, Python cancels tasks (`asyncio.timeout`, `TaskGroup`), JavaScript passes an `AbortSignal`, and Java uses interrupts and structured concurrency.
+
+```mermaid
+flowchart LR
+  P[Producers: requests or a batch reader]:::client -->|"put job"| Q{Queue full?}:::service
+  Q -->|"no: enqueue"| B[(Bounded queue, size 100)]:::data
+  Q -->|"yes, request path: reject now"| R[429 or 503 with Retry-After]:::risk
+  Q -->|"yes, batch: wait"| P
+  B -->|"take job"| W1[Worker 1]:::service
+  B -->|"take job"| W2[Worker 2]:::service
+  B -->|"take job"| W3[Worker N, N from rate x latency]:::service
+  W1 -->|"at most N calls, each with a deadline"| D[(Database or downstream API)]:::infra
+  W2 --> D
+  W3 --> D
+  D -.->|"deadline passed: cancel and free the worker"| W3
+  classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+  classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+  classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+  classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+```
+
+*Every arrow has a limit: the queue has a size, the pool has a count, each call has a deadline. Overload then shows up as fast rejections instead of slow collapse.*
+
+How each language spells these patterns, with the traps specific to each runtime (goroutine leaks, the Node.js microtask queue, sync versus async endpoints in FastAPI), is in [14.4 Language tracks](../../14-specialisations/04-language-tracks/README.md).
+
 ## In practice
 
 The blocked-loop bug and its fix, in Python asyncio:
@@ -84,6 +117,31 @@ async def login_good(pw: bytes) -> bytes:
 
 `hashlib` releases the GIL while hashing, so the thread version lets the loop keep serving. For pure-Python CPU work, use a process pool instead.
 
+The four patterns together, in Python 3.11 or later: fetch 1,000 prices with at most 10 calls in flight, a 2-second deadline per call and a 30-second deadline for the whole job. `TaskGroup` cancels the remaining tasks if one fails with an unexpected error, so nothing is left running in the background.
+
+```python
+import asyncio
+
+async def fetch_price(client, sku: str, limit: asyncio.Semaphore) -> tuple[str, float | None]:
+    async with limit:                                # at most 10 inside at once
+        try:
+            async with asyncio.timeout(2):           # per-call deadline
+                r = await client.get(f"/prices/{sku}")
+                r.raise_for_status()
+                return sku, r.json()["price"]
+        except TimeoutError:
+            return sku, None                         # record and move on: a partial result
+
+async def fetch_all(client, skus: list[str]) -> dict[str, float | None]:
+    limit = asyncio.Semaphore(10)
+    async with asyncio.timeout(30):                  # whole-job deadline; cancels everything inside
+        async with asyncio.TaskGroup() as tg:
+            tasks = [tg.create_task(fetch_price(client, s, limit)) for s in skus]
+    return dict(t.result() for t in tasks)
+```
+
+Creating 1,000 tasks is cheap here because the semaphore, not the task count, limits the load on the price service. For millions of items, use a fixed number of worker tasks reading from a bounded `asyncio.Queue` instead, so memory stays flat too.
+
 ## Production checklist
 
 - [ ] Each endpoint is known to be I/O-bound or CPU-bound, and runs in a model that fits.
@@ -91,6 +149,8 @@ async def login_good(pw: bytes) -> bytes:
 - [ ] Thread, connection and worker pools are bounded and sized with Little's law plus headroom.
 - [ ] Pool saturation (in-use versus max, wait time) is monitored.
 - [ ] Every queue is bounded, with a defined behaviour when full.
+- [ ] Every outbound call and every request has a deadline, and cancellation propagates to the work it started.
+- [ ] Fan-out to a dependency is limited by a pool or semaphore sized for that dependency.
 
 ## Common mistakes
 
@@ -98,6 +158,8 @@ async def login_good(pw: bytes) -> bytes:
 - **Unbounded thread pools.** Under a slow dependency they grow until memory runs out.
 - **Pools sized by guess.** Size from rate × latency, then load-test (chapter 12.4).
 - **Fixing races with sleeps.** Timing changes in production; use proper synchronisation or avoid shared state.
+- **One task per item without a limit.** Ten thousand concurrent calls exhaust connections and trip the downstream's rate limit; bound the fan-out.
+- **Timeouts without cancellation.** The caller gives up, but the work continues and holds resources; pass the deadline down.
 
 ## Summary
 
@@ -106,6 +168,7 @@ async def login_good(pw: bytes) -> bytes:
 - In an event loop, any blocking call stalls every request on that loop.
 - Little's law, L = λ × W, sizes pools and explains why slow dependencies exhaust them.
 - Bound every queue and pool and decide what happens when it is full.
+- Production concurrency is four patterns in every language: bounded pools, bounded queues, semaphores, and deadlines with cancellation.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 

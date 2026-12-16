@@ -1020,6 +1020,7 @@ specialisations:
               - back-pressure
             learn:
               - c1.6
+              - c14.4
           - name: Efficient I/O
             depth: use
             covers:
@@ -1148,6 +1149,7 @@ specialisations:
               - context cancellation
             learn:
               - c1.6
+              - c14.4
           - name: net/http and middleware
             depth: use
             covers:
@@ -1171,6 +1173,7 @@ specialisations:
             learn:
               - c1.6
               - "@node"
+              - c14.4
           - name: TypeScript at the boundary
             depth: use
             covers:
@@ -1202,6 +1205,7 @@ specialisations:
             learn:
               - c1.6
               - "@pydocs"
+              - c14.4
           - name: Packaging and tooling
             depth: use
             covers:
