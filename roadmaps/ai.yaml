@@ -527,9 +527,6 @@ core:
     milestone: You know cost per request, p95 latency and failure rate, and you can lower each.
   - title: Safety and security
     weeks: 3
-    shared_with:
-      - roadmap: cyber
-        stage: 11
     topics:
       - name: Prompt injection and guardrails
         depth: master

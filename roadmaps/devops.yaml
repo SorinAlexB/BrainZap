@@ -54,9 +54,6 @@ core:
     milestone: Your scripts are safe to run twice and fail loudly.
   - title: Linux and operating systems
     weeks: 5
-    shared_with:
-      - roadmap: cyber
-        stage: 3
     topics:
       - name: Processes, signals and resources
         depth: master
@@ -120,9 +117,6 @@ core:
       - Linux Foundation LFCS (optional)
   - title: Networking for operators
     weeks: 4
-    shared_with:
-      - roadmap: network
-        stage: 3
     topics:
       - name: TCP/IP, DNS and TLS
         depth: master
@@ -345,9 +339,6 @@ core:
     milestone: Merging to main deploys safely without a human touching a server.
   - title: Cloud
     weeks: 6
-    shared_with:
-      - roadmap: cyber
-        stage: 10
     note: Pick AWS, Azure or Google Cloud and go deep; the concepts transfer.
     topics:
       - name: Core services

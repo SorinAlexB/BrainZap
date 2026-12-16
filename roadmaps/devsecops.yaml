@@ -373,9 +373,6 @@ core:
     milestone: There are no static credentials left to leak.
   - title: Vulnerability management and response
     weeks: 3
-    shared_with:
-      - roadmap: cyber
-        stage: 10
     topics:
       - name: Triage and prioritisation
         depth: master

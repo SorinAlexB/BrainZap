@@ -29,7 +29,7 @@ export default async function Library() {
         <Link href="/roadmaps" className="roadmap-cta">
           <span className="eyebrow">Career roadmaps</span>
           <strong>Nine roadmaps, drawn as trees</strong>
-          <span>Backend, AI Engineer, Cyber Security, DevOps, Machine Learning, Network Engineer, Software Architect, DevSecOps and MLOps, each with its specialisations. Every topic links to the chapter that teaches it.</span>
+          <span>Backend, AI Engineer, DevOps, Machine Learning, Software Architect, DevSecOps and MLOps, each with its specialisations. Every topic links to the chapter that teaches it.</span>
         </Link>
         <div className="shelf">
           {stacks.map((s) => (

@@ -2,7 +2,7 @@
 
 The data behind the **Roadmaps** page in the reader (`/roadmaps`). Each roadmap is drawn as a vertical tree: a trunk of core stages, topics branching off each stage, and specialisations growing from the bottom. Every topic links to where you learn it.
 
-The nine roadmaps cover every topic on the matching [roadmap.sh](https://roadmap.sh) roadmap, and add stages, specialisations, projects, milestones, certifications and links into the BrainZap books.
+The seven roadmaps cover every topic on the matching [roadmap.sh](https://roadmap.sh) roadmap, and add stages, specialisations, projects, milestones, certifications and links into the BrainZap books.
 
 ## Files
 
@@ -23,7 +23,7 @@ core:                      # the trunk, top to bottom
   - title: How the web works
     weeks: 3               # at about 10 hours a week
     shared_with:           # optional: the same stage in another roadmap
-      - { roadmap: network, stage: 3 }
+      - { roadmap: devops, stage: 3 }
     topics:
       - name: HTTP in depth
         depth: master      # know | use | master

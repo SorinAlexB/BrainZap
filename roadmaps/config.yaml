@@ -1,7 +1,7 @@
 # Settings for the Roadmaps page in the reader.
 
 # The order of the tabs.
-order: [backend, ai, cyber, devops, ml, network, architect, devsecops, mlops]
+order: [backend, ai, devops, ml, architect, devsecops, mlops]
 
 # Chapter codes: a letter, then part.chapter. c7.2 means part 7, chapter 2 of the
 # stack below. The reader links a code to that chapter once its README.md exists,
