@@ -1,0 +1,53 @@
+# Self-check for chapter 6.6. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A new SAST tool reports 1,500 findings on the first run and blocks every pull request. What is the best next step?
+  choices:
+  - Baseline existing findings so only new high-severity issues block, and burn the baseline down separately
+  - Make the check optional
+  - Fix all 1,500 before any merge
+  - Uninstall it
+  answer: 0
+  why: Baselining keeps the gate meaningful for new code while old findings are handled on a plan.
+- q: Your team keeps writing raw SQL with string formatting in one internal helper. What catches it automatically?
+  choices:
+  - A DAST scan
+  - A custom SAST rule (for example in Semgrep) matching that call pattern
+  - A load test
+  - An SBOM
+  answer: 1
+  why: Custom rules encode team-specific footguns precisely, with a message that shows the safe pattern.
+- q: Which finding should block a merge?
+  choices:
+  - A low-severity style warning
+  - An informational note about TLS settings in a test file
+  - A verified live cloud key committed in the diff
+  - A dependency that is one minor version behind
+  answer: 2
+  why: Gates block on high-confidence, high-impact issues; a live secret is both.
+- q: Why scan only the pull request diff with SAST on each PR?
+  choices:
+  - Full scans are illegal
+  - Diff scans find more bugs
+  - It is the only mode tools support
+  - It is fast and shows developers findings in code they just wrote; full scans run on a schedule
+  answer: 3
+  why: Fast, relevant feedback keeps people using the tool.
+- q: Which bug are scanners least likely to find?
+  choices:
+  - SQL injection via string concatenation
+  - A hard-coded AWS key
+  - A handler that forgets to check the caller owns the order id
+  - Use of MD5 for passwords
+  answer: 2
+  why: Missing authorisation is about intent and business rules; review and negative tests catch it.
+cards:
+- front: SAST
+  back: 'Static application security testing: finds vulnerabilities by analysing source code without running it.'
+- front: Push protection
+  back: The forge blocks a push that contains a detected secret before it reaches the repository.
+- front: Findings baseline
+  back: A record of existing findings so gates block only new ones.
+- front: Good security gate
+  back: Blocks only high-confidence, high-impact findings; everything else gets an owner and a due date.
+- front: Security exception
+  back: A recorded suppression with owner, reason and expiry date, reviewed when it expires.

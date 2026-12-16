@@ -1,0 +1,53 @@
+# Self-check for chapter 7.1. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A requirement says the system must be 'highly scalable'. What should an architect do with it?
+  choices:
+  - 'Turn it into a measurable scenario: load, condition, response and measure'
+  - Choose microservices
+  - Ignore it
+  - Add caching everywhere
+  answer: 0
+  why: Only a scenario with numbers can be designed for, tested and traded off.
+- q: Choosing synchronous replication improves durability and raises write latency. What is this decision in ATAM terms?
+  choices:
+  - A non-risk
+  - A trade-off point
+  - A fitness function
+  - A feature
+  answer: 1
+  why: It affects two characteristics in opposite directions.
+- q: Which is an example of a fitness function?
+  choices:
+  - A whiteboard diagram
+  - A meeting about performance
+  - A CI test that fails if the domain layer imports the ORM
+  - A list of desired qualities
+  answer: 2
+  why: Fitness functions are automated checks that keep an architectural property true over time.
+- q: Design A is 20% faster than design B and costs three times as much to run. What is the right attitude?
+  choices:
+  - Always choose the faster one
+  - Always choose the cheaper one
+  - Choose by team preference
+  - 'Weigh it against the scenarios: if B meets the latency target, cost is a characteristic B wins'
+  answer: 3
+  why: Cost is a quality attribute; speed beyond the target rarely justifies a large cost increase.
+- q: The catalogue needs massive read scale; billing needs strong consistency and audit. What does this suggest?
+  choices:
+  - One shared design for both
+  - Use eventual consistency for both
+  - They are different architecture quanta and may deserve different designs
+  - Merge them into one table
+  answer: 2
+  why: Different driving characteristics are a strong signal for separate deployable parts.
+cards:
+- front: Architecture characteristic
+  back: A quality the system must have (availability, latency, security, cost...), as opposed to a feature.
+- front: Quality attribute scenario
+  back: 'Source, stimulus, environment, response and measure: a testable statement of a quality.'
+- front: Fitness function
+  back: An automated check that an architectural characteristic still holds.
+- front: Trade-off point
+  back: A decision that affects two characteristics in opposite directions.
+- front: Architecture quantum
+  back: An independently deployable part of a system with its own characteristics.

@@ -1,0 +1,69 @@
+kind: code
+title: "Evaluate firewall rules"
+brief: |
+  Security groups and firewalls are rule lists over CIDR ranges. Write two functions:
+
+  - `inCidr(ip, cidr)` returns whether an IPv4 address such as `"10.0.3.7"` falls inside a range such as `"10.0.0.0/16"`. `/0` matches everything and `/32` matches one address.
+  - `allows(rules, packet)` checks a packet `{ src, port }` against `rules`, a list of `{ action: "allow" | "deny", cidr, port }`, where `port` is a number or `"*"`. The **first** matching rule decides. If none matches, the packet is denied.
+language: javascript
+starter: |
+  function inCidr(ip, cidr) {
+    return ip.startsWith(cidr.split("/")[0].split(".")[0]);
+  }
+
+  function allows(rules, packet) {
+    return true;
+  }
+solution: |
+  function toInt(ip) {
+    return ip.split(".").reduce((n, octet) => n * 256 + Number(octet), 0);
+  }
+
+  function inCidr(ip, cidr) {
+    const [base, bitsText] = cidr.split("/");
+    const bits = Number(bitsText);
+    if (bits === 0) return true;
+    const size = 2 ** (32 - bits);
+    return Math.floor(toInt(ip) / size) === Math.floor(toInt(base) / size);
+  }
+
+  function allows(rules, packet) {
+    for (const r of rules) {
+      if ((r.port === "*" || r.port === packet.port) && inCidr(packet.src, r.cidr)) {
+        return r.action === "allow";
+      }
+    }
+    return false;
+  }
+tests: |
+  test("an address inside a /16", () => {
+    assert(inCidr("10.0.3.7", "10.0.0.0/16"));
+  });
+  test("an address outside a /16", () => {
+    assert(!inCidr("10.1.3.7", "10.0.0.0/16"));
+  });
+  test("odd prefix lengths", () => {
+    assert(inCidr("192.168.1.130", "192.168.1.128/25"));
+    assert(!inCidr("192.168.1.100", "192.168.1.128/25"));
+  });
+  test("/0 and /32", () => {
+    assert(inCidr("8.8.8.8", "0.0.0.0/0"));
+    assert(inCidr("203.0.113.9", "203.0.113.9/32"));
+    assert(!inCidr("203.0.113.10", "203.0.113.9/32"));
+  });
+  const rules = [
+    { action: "deny", cidr: "10.0.9.0/24", port: "*" },
+    { action: "allow", cidr: "10.0.0.0/16", port: 5432 },
+    { action: "allow", cidr: "0.0.0.0/0", port: 443 },
+  ];
+  test("first matching rule wins", () => {
+    assertEqual(allows(rules, { src: "10.0.9.4", port: 5432 }), false);
+    assertEqual(allows(rules, { src: "10.0.2.4", port: 5432 }), true);
+  });
+  test("default deny", () => {
+    assertEqual(allows(rules, { src: "198.51.100.1", port: 5432 }), false);
+    assertEqual(allows(rules, { src: "198.51.100.1", port: 443 }), true);
+  });
+hints:
+  - "Turn an address into one 32-bit number: each octet is a base-256 digit."
+  - "Two addresses share a /n prefix when they agree after dropping the last 32 - n bits. Dividing by 2 ** (32 - n) avoids JavaScript's signed bit shifts."

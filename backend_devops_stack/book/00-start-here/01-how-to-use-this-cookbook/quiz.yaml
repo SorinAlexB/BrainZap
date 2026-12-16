@@ -1,0 +1,33 @@
+# Self-check for chapter 0.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You have two weeks before starting a backend job. What is the best use of this book?"
+    choices: ["Read every Deep chapter first, then the Core ones", "Read the Core chapters in order and do the first exercise of each", "Skim all Go deeper links and bookmark them", "Learn five CI tools so you can use any of them"]
+    answer: 1
+    why: "Core chapters are the fast track and do not depend on Deep ones. Doing at least one exercise per chapter is what turns reading into skill."
+  - q: "After reading a chapter, what is the most effective way to check that you learned it?"
+    choices: ["Re-read the chapter immediately", "Answer the quiz from memory before looking back", "Highlight the key sentences", "Copy the production checklist by hand"]
+    answer: 1
+    why: "Retrieval practice (trying to recall, then checking) produces much better retention than re-reading. Wrong answers you then understand are the most valuable."
+  - q: "A blog tutorial and the official documentation disagree about a flag. Which should you trust?"
+    choices: ["The tutorial, because it is more practical", "Whichever is longer", "The official documentation, and check its version matches yours", "Neither; guess from the flag name"]
+    answer: 2
+    why: "Tooling changes quickly and tutorials go stale. Official docs are maintained with the tool; make sure you read the version you run."
+  - q: "Why does the book use one running example (the orders service) through all parts?"
+    choices: ["Because it is the only kind of backend", "So each part adds one production concern to something you already understand", "To avoid writing more examples", "Because orders services never need caching"]
+    answer: 1
+    why: "Adding one concern at a time (caching, auth, containers, alerting) to a familiar service shows how the pieces interact, which isolated toy examples cannot."
+  - q: "Which kind of reference does the book prefer first for 'how does this tool behave'?"
+    choices: ["Social media threads", "Official docs and specifications", "Video thumbnails that promise mastery in 10 minutes", "Old forum answers"]
+    answer: 1
+    why: "Docs and specs are authoritative and current. Books and talks are preferred for ideas and judgement that change slowly."
+cards:
+  - front: "Core vs Deep chapter"
+    back: "Core: the fast track, read in order. Deep: needed later or only by some services. No Core chapter depends on a Deep one."
+  - front: "Retrieval practice"
+    back: "Recalling an answer from memory before checking it; it strengthens memory far more than re-reading."
+  - front: "The orders service"
+    back: "The book's running example: an HTTP API over PostgreSQL that each part extends with one production concern."
+  - front: "Production checklist"
+    back: "The per-chapter list of items a reviewer could tick on a real service; reuse it in code review."
+  - front: "kind"
+    back: "Kubernetes IN Docker: runs a local Kubernetes cluster inside containers, enough for every Kubernetes exercise in the book."

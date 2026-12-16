@@ -1,0 +1,60 @@
+kind: code
+title: "Back-of-the-envelope estimates"
+brief: |
+  Step two of the method is estimating load before drawing boxes. Write `estimate(input)` for a
+  photo-sharing feature, where `input` is
+  `{ dailyActiveUsers, writesPerUserPerDay, readsPerWrite, peakFactor, bytesPerWrite, retentionYears, replicas }`:
+
+  - `writesPerSec`: average writes per second (a day has 86,400 seconds),
+  - `readsPerSec`: average reads per second (`readsPerWrite` reads for every write),
+  - `peakReadsPerSec`: reads per second at peak (`readsPerSec * peakFactor`),
+  - `storageTB`: total stored bytes over the retention period, times `replicas`, in terabytes (1 TB = 10^12 bytes, a year = 365 days),
+  - round every value to **one decimal place**.
+language: javascript
+starter: |
+  function estimate(input) {
+    return {
+      writesPerSec: input.dailyActiveUsers * input.writesPerUserPerDay,
+      readsPerSec: 0,
+      peakReadsPerSec: 0,
+      storageTB: 0,
+    };
+  }
+solution: |
+  const round1 = (x) => Math.round(x * 10) / 10;
+
+  function estimate({ dailyActiveUsers, writesPerUserPerDay, readsPerWrite, peakFactor, bytesPerWrite, retentionYears, replicas }) {
+    const writesPerDay = dailyActiveUsers * writesPerUserPerDay;
+    const writesPerSec = writesPerDay / 86400;
+    const readsPerSec = writesPerSec * readsPerWrite;
+    const storageBytes = writesPerDay * 365 * retentionYears * bytesPerWrite * replicas;
+    return {
+      writesPerSec: round1(writesPerSec),
+      readsPerSec: round1(readsPerSec),
+      peakReadsPerSec: round1(readsPerSec * peakFactor),
+      storageTB: round1(storageBytes / 1e12),
+    };
+  }
+tests: |
+  const base = {
+    dailyActiveUsers: 2_000_000, writesPerUserPerDay: 2, readsPerWrite: 50, peakFactor: 3,
+    bytesPerWrite: 500_000, retentionYears: 5, replicas: 3,
+  };
+  test("average writes per second", () => {
+    assertEqual(estimate(base).writesPerSec, 46.3);
+  });
+  test("reads and peak reads", () => {
+    const e = estimate(base);
+    assertEqual([e.readsPerSec, e.peakReadsPerSec], [2314.8, 6944.4]);
+  });
+  test("storage over the retention period, with replicas", () => {
+    assertEqual(estimate(base).storageTB, 10950);
+  });
+  test("small numbers round to one decimal", () => {
+    const e = estimate({ ...base, dailyActiveUsers: 1000, writesPerUserPerDay: 1, bytesPerWrite: 1000, retentionYears: 1, replicas: 1 });
+    assertEqual([e.writesPerSec, e.storageTB], [0, 0]);
+  });
+hints:
+  - "Work per day first, then divide by 86,400 for per second."
+  - "Round only at the end, or the small errors add up."
+  - "Remember the shortcut: one request per second is about 86,000 a day, so a million a day is roughly 12 per second."

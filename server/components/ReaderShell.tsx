@@ -7,7 +7,9 @@ import type { QuizItem, Stack } from "@/lib/content";
 import { Assistant, type AskRequest } from "./Assistant";
 import { LogoutButton, ThemeToggle } from "./Chrome";
 import { IconBook, IconChat, IconClose, IconMenu, IconSide } from "./Icons";
+import { Play } from "./Play";
 import { Quiz } from "./Quiz";
+import type { Level } from "@/lib/levels/types.ts";
 import { Toc } from "./Toc";
 
 type Nav = { href: string; title: string; label: string } | null;
@@ -15,8 +17,9 @@ type Props = {
   stack: Stack; part: string; slug: string; title: string; label: string; track?: "Core" | "Deep"; partTitle: string;
   position: number; prev: Nav; next: Nav; providers: ProviderInfo[]; quiz: QuizItem[];
   lesson: React.ReactNode; exercises: React.ReactNode | null;
+  level?: Level | null; levelBrief?: React.ReactNode;
 };
-type Tab = "lesson" | "exercises" | "quiz";
+type Tab = "lesson" | "exercises" | "quiz" | "play";
 
 function usePref<T>(key: string, initial: T): [T, (v: T) => void] {
   const [v, setV] = useState<T>(initial);
@@ -145,16 +148,18 @@ export function ReaderShell(p: Props) {
               <span>{p.slug === "index" ? p.label : `Chapter ${p.label}`}</span>
               <span>{p.track === "Deep" ? <span className="badge deep">Deep</span> : p.track ? <span className="badge">Core</span> : p.partTitle}</span>
             </div>
-            {(p.exercises || p.quiz.length > 0) && (
+            {(p.exercises || p.quiz.length > 0 || p.level) && (
               <div className="tabs" role="tablist">
                 <button role="tab" aria-selected={tab === "lesson"} onClick={() => setTab("lesson")}>Lesson</button>
                 {p.exercises && <button role="tab" aria-selected={tab === "exercises"} onClick={() => setTab("exercises")}>Exercises</button>}
                 {p.quiz.length > 0 && <button role="tab" aria-selected={tab === "quiz"} onClick={() => setTab("quiz")}>Self-check · {p.quiz.length}</button>}
+                {p.level && <button role="tab" aria-selected={tab === "play"} onClick={() => setTab("play")}>{p.level.kind === "system" ? "Build the System" : "Play"}</button>}
               </div>
             )}
             <div hidden={tab !== "lesson"}>{p.lesson}</div>
             {p.exercises && <div hidden={tab !== "exercises"}>{p.exercises}</div>}
             {tab === "quiz" && <Quiz items={p.quiz} onAskTutor={(q) => askTutor(q)} />}
+            {tab === "play" && p.level && <Play level={p.level} levelKey={`${p.stack.id}/${p.part}/${p.slug}`} brief={p.levelBrief} onAskTutor={(q) => askTutor(q)} />}
 
             <nav className="turns" aria-label="Turn the page">
               {p.prev && (

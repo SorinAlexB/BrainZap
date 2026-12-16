@@ -1,5 +1,5 @@
 # Checkpoint for Part 14. Take it from memory after the part. `answer` is the 0-based index.
-# Whole part: 17 or more right of 20. Fast track (Deep chapters skipped): 11 or more right of the 13 questions
+# Whole part: 20 or more right of 23. Fast track (Deep chapters skipped): 13 or more right of the 15 questions
 # not marked (Deep track). Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?"
@@ -82,3 +82,15 @@ quiz:
     choices: ["Exactly one A per activity; add a second A", "Consulted roles must outnumber responsible ones; add C cells", "Separation of duties; make an independent role accountable", "Informed roles may not be responsible; remove the I"]
     answer: 2
     why: "Whoever is accountable or responsible for validating must not be responsible for building, or the review is theatre. Move A to an independent role such as the model risk manager. 14.13."
+  - q: "A GPU has 80 GB, the model weights take 16 GB, and each token of KV cache takes 128 KiB. What limits how many conversations it can serve at once?"
+    choices: ["The number of CUDA cores", "The batch size set in the config file", "The memory left for the KV cache after the weights, divided by tokens per conversation", "The network bandwidth"]
+    answer: 2
+    why: "Concurrency is bounded by KV-cache memory; continuous batching then keeps those slots busy. 14.14."
+  - q: "A new prompt version wins 30 eval items and loses 50 against production on the same set. What should the release gate do?"
+    choices: ["Block it: the sign test gives p of about 0.016 that it is worse", "Ship it, since 30 items improved", "Ship it to everyone and watch user feedback", "Average the two prompts"]
+    answer: 0
+    why: "A paired comparison on the same items with a sign test catches a regression that averages of separate runs can hide. 14.15."
+  - q: "(Deep track) A self-run ML stack costs less per GPU hour than a managed cloud service but needs two more engineers. When does it become the cheaper option?"
+    choices: ["Immediately", "Never", "Only for inference workloads", "Once monthly GPU hours pass the break-even where the hourly saving pays for the extra people"]
+    answer: 3
+    why: "Break-even usage = difference in fixed monthly cost (people included) / difference in hourly price. Below it, managed wins. 14.16."

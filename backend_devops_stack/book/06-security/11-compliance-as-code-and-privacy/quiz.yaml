@@ -1,0 +1,53 @@
+# Self-check for chapter 6.11. `answer` is the 0-based index of the right choice.
+quiz:
+- q: You need SOC 2 now and ISO 27001 next year. What approach avoids double work?
+  choices:
+  - Map each engineering control once to every framework requirement it satisfies, and reuse the evidence
+  - Run two separate compliance teams
+  - Write separate policies for each
+  - Wait and do both later
+  answer: 0
+  why: Frameworks share most controls; one control can satisfy many requirements.
+- q: What is the main weakness of screenshot-based audit evidence?
+  choices:
+  - Auditors dislike images
+  - It shows a moment, not that the control held throughout the period, and it is expensive to gather
+  - Screenshots are illegal
+  - It is too detailed
+  answer: 1
+  why: Continuous checks prove the control held all year and catch drift early.
+- q: A user asks for deletion, but their email appears in application logs and the analytics warehouse. What does this reveal?
+  choices:
+  - Nothing; logs are exempt
+  - Deletion is impossible by law
+  - Personal data was not minimised or inventoried, so deletion cannot reach every copy
+  - The database is wrong
+  answer: 2
+  why: Privacy by design keeps personal data out of places you cannot clean.
+- q: What is crypto-shredding?
+  choices:
+  - Deleting rows one by one
+  - Shredding paper backups
+  - Rotating TLS certificates
+  - Encrypting data with a per-user or per-tenant key and destroying the key to make the data unreadable
+  answer: 3
+  why: It reaches copies, such as backups, that you cannot edit.
+- q: Which practice scales security knowledge across many teams?
+  choices:
+  - A central team approving every pull request
+  - Yearly generic training only
+  - Security champions in each team plus paved-road defaults
+  - Hiding incidents
+  answer: 2
+  why: Champions and secure defaults put security where work happens.
+cards:
+- front: SOC 2 Type II
+  back: Attestation that controls operated effectively over a period, usually 6 to 12 months.
+- front: Compliance as code
+  back: Controls enforced by configuration and checked automatically, producing evidence continuously.
+- front: Data inventory
+  back: What personal data you hold, where, why, for how long and which vendors receive it.
+- front: Crypto-shredding
+  back: Deleting data by destroying the key it was encrypted with.
+- front: OWASP SAMM
+  back: Software Assurance Maturity Model for assessing and planning security practices.

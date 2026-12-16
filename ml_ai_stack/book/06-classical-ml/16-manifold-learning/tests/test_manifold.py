@@ -74,7 +74,7 @@ def test_tsne_lowers_kl_and_preserves_neighbours():
     X, _ = load_digits(return_X_y=True)
     X = X[np.random.default_rng(0).choice(len(X), 150, replace=False)]
     Y_short, kl_short = tsne(X, perplexity=20, n_iter=10, seed=0)
-    Y, kl = tsne(X, perplexity=20, n_iter=400, seed=0)
+    Y, kl = tsne(X, perplexity=20, n_iter=1000, seed=0)   # converged: 400 left it on the 0.9 edge
     assert kl < kl_short
     assert knn_preservation(X, Y, 10) > knn_preservation(X, pca_2d(X), 10)
     assert trustworthiness(X, Y, n_neighbors=10) > 0.9

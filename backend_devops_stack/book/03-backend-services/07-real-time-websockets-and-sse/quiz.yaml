@@ -1,0 +1,53 @@
+# Self-check for chapter 3.7. `answer` is the 0-based index of the right choice.
+quiz:
+- q: You need to push order status updates to the browser; the browser never sends messages back on that channel. What is the simplest good choice?
+  choices:
+  - Server-sent events
+  - WebSockets with a custom protocol
+  - Polling every 100 ms
+  - WebRTC
+  answer: 0
+  why: SSE is plain HTTP, one-way, and has reconnect with Last-Event-ID built into browsers.
+- q: A message is published to Redis pub/sub while Bob's phone is reconnecting. How does Bob still get it?
+  choices:
+  - Redis stores it until Bob returns
+  - The message was stored first; Bob reconnects with the last event id and the server replays the gap from storage
+  - It is lost and that is acceptable
+  - The load balancer buffers it
+  answer: 1
+  why: Pub/sub only notifies; durable storage plus event ids allow replay.
+- q: How should you protect a cookie-authenticated WebSocket endpoint from cross-site WebSocket hijacking?
+  choices:
+  - Use a longer cookie
+  - Use HTTP/1.0
+  - Check the Origin header against an allow-list and authorise each subscription
+  - Disable heartbeats
+  answer: 2
+  why: Browsers send cookies cross-site; Origin checks stop other sites from opening authenticated sockets.
+- q: Connections drop every 60 seconds in production but not locally. What is the likely fix?
+  choices:
+  - Use a bigger server
+  - Switch to polling
+  - Disable TLS
+  - Send heartbeats more often than the proxy or load balancer idle timeout, and raise that timeout
+  answer: 3
+  why: Idle timeouts close quiet long-lived connections.
+- q: A deploy drops 50,000 connections at once. What prevents a reconnect stampede?
+  choices:
+  - Reconnecting immediately
+  - Rejecting all reconnects
+  - Exponential backoff with jitter on the client and staggered draining on the server
+  - Bigger thread pools
+  answer: 2
+  why: Spreading reconnects over time protects the remaining instances.
+cards:
+- front: SSE
+  back: 'Server-sent events: one-way server-to-client stream over HTTP with ids and automatic reconnect.'
+- front: Store, then publish
+  back: Persist the message as the source of truth, then notify through the broker.
+- front: Last-Event-ID
+  back: Header a reconnecting SSE client sends so the server can replay missed events.
+- front: Cross-site WebSocket hijacking
+  back: Another site opens a cookie-authenticated socket; stop it with Origin checks.
+- front: Heartbeat
+  back: Periodic ping or comment that keeps idle connections alive through proxies.

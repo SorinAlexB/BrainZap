@@ -1,0 +1,66 @@
+kind: code
+title: "Allocate the cloud bill to teams"
+brief: |
+  Finance wants each team's share of the monthly bill. Write `allocate(items, tagKey)`:
+
+  - each item is `{ cost, tags }`. An item tagged with `tagKey` (for example `team`) is a **direct** cost of that team,
+  - an item with `tags.shared === true` (a shared NAT gateway, the observability stack) is spread across teams **in proportion to their direct costs**,
+  - any other item goes to `"untagged"`, which never receives a share of shared costs,
+  - return an object mapping team (and `"untagged"` if present) to its total, rounded to cents, plus `untaggedShare`: untagged cost divided by the whole bill, rounded to three decimals,
+  - if there are shared costs but no direct costs, give the shared costs to `"untagged"`.
+language: javascript
+starter: |
+  function allocate(items, tagKey) {
+    const out = {};
+    for (const i of items) {
+      const k = i.tags[tagKey] || "untagged";
+      out[k] = (out[k] || 0) + i.cost;
+    }
+    return out;
+  }
+solution: |
+  const cents = (x) => Math.round(x * 100) / 100;
+
+  function allocate(items, tagKey) {
+    const direct = {};
+    let shared = 0, untagged = 0, total = 0;
+    for (const { cost, tags = {} } of items) {
+      total += cost;
+      if (tags.shared === true) shared += cost;
+      else if (tags[tagKey]) direct[tags[tagKey]] = (direct[tags[tagKey]] || 0) + cost;
+      else untagged += cost;
+    }
+    const directTotal = Object.values(direct).reduce((a, b) => a + b, 0);
+    const out = {};
+    if (directTotal === 0) untagged += shared;
+    for (const [team, cost] of Object.entries(direct)) out[team] = cents(cost + shared * (cost / directTotal));
+    if (untagged > 0) out.untagged = cents(untagged);
+    out.untaggedShare = total === 0 ? 0 : Math.round((untagged / total) * 1000) / 1000;
+    return out;
+  }
+tests: |
+  const items = [
+    { cost: 3000, tags: { team: "orders" } },
+    { cost: 1000, tags: { team: "search" } },
+    { cost: 800, tags: { shared: true } },
+    { cost: 200, tags: {} },
+    { cost: 500, tags: { team: "orders" } },
+  ];
+  test("direct costs per team plus a proportional share", () => {
+    const r = allocate(items, "team");
+    assertEqual([r.orders, r.search], [3500 + 800 * 0.7777777777777778, 1000 + 800 * 0.2222222222222222].map((x) => Math.round(x * 100) / 100));
+  });
+  test("untagged costs are reported, not shared", () => {
+    const r = allocate(items, "team");
+    assertEqual([r.untagged, r.untaggedShare], [200, 0.036]);
+  });
+  test("totals add up to the bill", () => {
+    const r = allocate(items, "team");
+    assert(Math.abs(r.orders + r.search + r.untagged - 5500) < 0.02, "allocations should add up to 5500");
+  });
+  test("shared costs with no direct costs go to untagged", () => {
+    assertEqual(allocate([{ cost: 100, tags: { shared: true } }], "team"), { untagged: 100, untaggedShare: 1 });
+  });
+hints:
+  - "Sort every item into one of three buckets first: direct, shared or untagged."
+  - "Publish the untagged share every month and enforce tags in IaC policy, so it shrinks."

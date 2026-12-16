@@ -1,0 +1,75 @@
+kind: config
+title: "Write an Architecture Decision Record"
+brief: |
+  The team chose PostgreSQL over MongoDB for the orders service, and six months from now nobody
+  will remember why. Write the decision as an ADR in Markdown, in the format Michael Nygard
+  proposed:
+
+  - a title line `# ADR 7: ...` with the decision in a few words,
+  - a `## Status` section saying `Accepted` (or `Proposed`, `Deprecated`, `Superseded by ADR n`),
+  - a `## Context` section with the forces at play, including at least one requirement or constraint,
+  - a `## Decision` section written in the active voice, starting `We will`,
+  - a `## Consequences` section with both what gets easier and what gets harder (use the words `easier` and `harder`, or `positive` and `negative`),
+  - a date line such as `Date: 2026-12-01`.
+language: text
+starter: |
+  # Database
+
+  We use Postgres.
+solution: |
+  # ADR 7: Use PostgreSQL for the orders service
+
+  Date: 2026-12-01
+
+  ## Status
+
+  Accepted
+
+  ## Context
+
+  Orders, payments and stock must change together, so we need multi-row transactions.
+  Finance runs ad hoc reports that join orders, customers and refunds.
+  The team has run PostgreSQL in production for four years; nobody has run MongoDB.
+  Expected volume is under 500 writes per second for the next two years.
+
+  ## Decision
+
+  We will store orders in a managed PostgreSQL cluster with one standby in a second zone,
+  and use JSONB columns for the few fields whose shape varies by sales channel.
+
+  ## Consequences
+
+  Easier: transactions across orders and stock, reporting with SQL, hiring and on-call.
+  Harder: schema changes need migrations that are safe for large tables, and write
+  scaling beyond one primary will need partitioning or a later re-decision.
+checks:
+  - name: "Numbered title"
+    regex: "^# ADR \\d+: \\S.+$"
+    flags: "m"
+  - name: "Has a date"
+    regex: "^Date: \\d{4}-\\d{2}-\\d{2}\\s*$"
+    flags: "m"
+  - name: "Status section"
+    regex: "^## Status\\s*\\n+\\s*(Accepted|Proposed|Deprecated|Superseded by ADR \\d+)\\b"
+    flags: "m"
+  - name: "Context section"
+    regex: "^## Context\\s*$"
+    flags: "m"
+  - name: "Context has some substance"
+    regex: "## Context\\s*\\n+(?:.+\\n){2,}"
+  - name: "Decision section in the active voice"
+    regex: "^## Decision\\s*\\n+\\s*We will\\b"
+    flags: "m"
+  - name: "Consequences section"
+    regex: "^## Consequences\\s*$"
+    flags: "m"
+  - name: "Consequences include the upside"
+    regex: "## Consequences[\\s\\S]*\\b(easier|positive)\\b"
+    flags: "i"
+  - name: "Consequences include the downside"
+    regex: "## Consequences[\\s\\S]*\\b(harder|negative)\\b"
+    flags: "i"
+hints:
+  - "Write the context so a newcomer understands why the choice made sense at the time, even if it later turns out wrong."
+  - "Never edit an accepted ADR's decision. Write a new one that supersedes it."
+  - "Keep ADRs in the repository next to the code, for example in docs/adr/."

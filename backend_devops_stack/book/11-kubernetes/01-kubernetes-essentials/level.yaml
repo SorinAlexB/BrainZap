@@ -1,0 +1,126 @@
+kind: config
+title: "A production-ready Deployment"
+brief: |
+  The orders API runs as one bare pod with `image: orders:latest`. Replace it with a `Deployment`
+  and a `Service` in one file (two YAML documents separated by `---`):
+
+  - `apps/v1` `Deployment` named `orders` with **3 replicas** and a selector matching the pod label `app: orders`,
+  - the container uses a pinned image tag (not `latest`) and listens on port `8080`,
+  - CPU and memory `requests`, and a memory `limit`,
+  - a `readinessProbe` on `/readyz` and a `livenessProbe` on `/livez`, both HTTP on port 8080,
+  - a `Service` named `orders` selecting `app: orders`, port `80` to `targetPort: 8080`.
+language: yaml
+starter: |
+  apiVersion: v1
+  kind: Pod
+  metadata:
+    name: orders
+  spec:
+    containers:
+      - name: orders
+        image: orders:latest
+solution: |
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: orders
+  spec:
+    replicas: 3
+    selector:
+      matchLabels:
+        app: orders
+    template:
+      metadata:
+        labels:
+          app: orders
+      spec:
+        containers:
+          - name: orders
+            image: ghcr.io/acme/orders:1.14.2
+            ports:
+              - containerPort: 8080
+            resources:
+              requests:
+                cpu: 250m
+                memory: 256Mi
+              limits:
+                memory: 512Mi
+            readinessProbe:
+              httpGet:
+                path: /readyz
+                port: 8080
+              periodSeconds: 5
+            livenessProbe:
+              httpGet:
+                path: /livez
+                port: 8080
+              periodSeconds: 10
+              failureThreshold: 3
+  ---
+  apiVersion: v1
+  kind: Service
+  metadata:
+    name: orders
+  spec:
+    selector:
+      app: orders
+    ports:
+      - port: 80
+        targetPort: 8080
+checks:
+  - name: "Is a Deployment"
+    yaml_path: "kind"
+    equals: "Deployment"
+    any_document: true
+  - name: "Three replicas"
+    yaml_path: "spec.replicas"
+    equals: 3
+    any_document: true
+  - name: "Selector matches app: orders"
+    yaml_path: "spec.selector.matchLabels.app"
+    equals: "orders"
+    any_document: true
+  - name: "Pod template carries the label"
+    yaml_path: "spec.template.metadata.labels.app"
+    equals: "orders"
+    any_document: true
+  - name: "Image tag is pinned"
+    yaml_path: "spec.template.spec.containers.0.image"
+    matches: ":(?!latest$)[\\w.-]+$|@sha256:[0-9a-f]{64}$"
+    any_document: true
+  - name: "Listens on 8080"
+    yaml_path: "spec.template.spec.containers.0.ports.0.containerPort"
+    equals: 8080
+    any_document: true
+  - name: "CPU request"
+    yaml_path: "spec.template.spec.containers.0.resources.requests.cpu"
+    exists: true
+    any_document: true
+  - name: "Memory request"
+    yaml_path: "spec.template.spec.containers.0.resources.requests.memory"
+    exists: true
+    any_document: true
+  - name: "Memory limit"
+    yaml_path: "spec.template.spec.containers.0.resources.limits.memory"
+    exists: true
+    any_document: true
+  - name: "Readiness probe on /readyz"
+    yaml_path: "spec.template.spec.containers.0.readinessProbe.httpGet.path"
+    equals: "/readyz"
+    any_document: true
+  - name: "Liveness probe on /livez"
+    yaml_path: "spec.template.spec.containers.0.livenessProbe.httpGet.path"
+    equals: "/livez"
+    any_document: true
+  - name: "Has a Service"
+    yaml_path: "kind"
+    equals: "Service"
+    any_document: true
+  - name: "Service selects the pods"
+    regex: "kind:\\s*Service[\\s\\S]*selector:\\s*\\n\\s+app:\\s*orders"
+  - name: "Service maps 80 to 8080"
+    regex: "port:\\s*80\\s*\\n\\s+targetPort:\\s*8080"
+hints:
+  - "The selector must match the pod template's labels exactly, or the Deployment manages no pods."
+  - "Readiness removes a pod from the Service while it is not ready. Liveness restarts it. Do not point liveness at a check that depends on the database."
+  - "A memory limit stops one leaky pod taking the node down. CPU limits often cause throttling, so many teams set only CPU requests."

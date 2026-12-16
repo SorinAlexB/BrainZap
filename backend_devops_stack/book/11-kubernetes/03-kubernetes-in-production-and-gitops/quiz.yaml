@@ -1,0 +1,35 @@
+# Self-check for chapter 11.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "In a GitOps setup, an engineer runs kubectl edit to change replicas in production. What happens?"
+    choices: ["The change persists forever", "The GitOps agent detects drift from git and reverts it (or flags it), so the change must be made in git", "Git is updated automatically", "The cluster crashes"]
+    answer: 1
+    why: "Git is the source of truth; the agent continuously reconciles the cluster towards it."
+  - q: "A cluster upgrade drains nodes and all three orders pods are evicted at once. What would have prevented the outage?"
+    choices: ["A bigger node", "A PodDisruptionBudget allowing at most one pod unavailable", "A ConfigMap", "A longer liveness probe"]
+    answer: 1
+    why: "PDBs limit voluntary disruptions such as drains, so they proceed one pod at a time."
+  - q: "An HPA targets 70% CPU utilisation, but requests are set to 10m while pods really use 400m. What happens?"
+    choices: ["Scaling works perfectly", "Utilisation looks like 4000%, so the HPA scales to its maximum unnecessarily", "The HPA never scales", "Pods are OOM-killed"]
+    answer: 1
+    why: "Utilisation is relative to requests. Wrong requests make CPU-based autoscaling meaningless."
+  - q: "What should new clusters use for HTTP routing into services, as of 2026?"
+    choices: ["The community ingress-nginx controller", "A Gateway API implementation", "NodePort Services only", "hostNetwork pods"]
+    answer: 1
+    why: "Gateway API is the successor to Ingress, and ingress-nginx was retired in March 2026."
+  - q: "Which object keeps replicas spread across availability zones?"
+    choices: ["ResourceQuota", "Topology spread constraints", "ConfigMap", "ServiceAccount"]
+    answer: 1
+    why: "Spread constraints tell the scheduler to balance pods over zones and nodes."
+cards:
+  - front: "GitOps principles"
+    back: "Declarative, versioned and immutable in git, pulled automatically, continuously reconciled."
+  - front: "HorizontalPodAutoscaler"
+    back: "Changes replica count from metrics; CPU utilisation is measured relative to requests."
+  - front: "PodDisruptionBudget"
+    back: "Limits how many pods of a set may be voluntarily disrupted (e.g. by node drains) at once."
+  - front: "Gateway API"
+    back: "Role-oriented successor to Ingress: Gateways owned by platform teams, HTTPRoutes by app teams."
+  - front: "Helm vs Kustomize"
+    back: "Helm: templated, versioned charts. Kustomize: plain YAML base plus overlay patches."
+  - front: "Default-deny NetworkPolicy"
+    back: "Blocks all pod traffic in a namespace except what other policies explicitly allow."

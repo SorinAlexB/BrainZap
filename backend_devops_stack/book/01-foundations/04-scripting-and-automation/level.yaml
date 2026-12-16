@@ -1,0 +1,59 @@
+kind: config
+title: "Make a backup script safe"
+brief: |
+  This backup script has hurt someone before: when `BACKUP_DIR` was unset, `rm -rf $BACKUP_DIR/*`
+  tried to delete `/*`. Rewrite it so it fails safely:
+
+  - start with a `#!/usr/bin/env bash` shebang and `set -euo pipefail`,
+  - require `BACKUP_DIR` with `${BACKUP_DIR:?...}` so the script stops when it is unset,
+  - create a temporary directory with `mktemp -d` and remove it with a `trap ... EXIT`,
+  - quote every variable expansion used as a path,
+  - keep the last 7 backups instead of deleting everything.
+language: shell
+starter: |
+  #!/bin/sh
+  TMP=/tmp/backup
+  mkdir $TMP
+  pg_dump orders > $TMP/orders.sql
+  gzip $TMP/orders.sql
+  rm -rf $BACKUP_DIR/*
+  mv $TMP/orders.sql.gz $BACKUP_DIR/orders-$(date +%F).sql.gz
+solution: |
+  #!/usr/bin/env bash
+  set -euo pipefail
+
+  backup_dir="${BACKUP_DIR:?BACKUP_DIR must be set}"
+  tmp="$(mktemp -d)"
+  trap 'rm -rf -- "$tmp"' EXIT
+
+  pg_dump orders | gzip > "$tmp/orders.sql.gz"
+  mv "$tmp/orders.sql.gz" "$backup_dir/orders-$(date +%F).sql.gz"
+
+  # keep the newest 7 backups
+  ls -1t "$backup_dir"/orders-*.sql.gz | tail -n +8 | xargs -r rm -f --
+checks:
+  - name: "Uses bash through env"
+    regex: "^#!/usr/bin/env bash"
+  - name: "Stops on errors, unset variables and failed pipes"
+    regex: "^set -euo pipefail\\s*$"
+    flags: "m"
+  - name: "Requires BACKUP_DIR"
+    regex: "\\$\\{BACKUP_DIR:\\?"
+  - name: "Uses mktemp -d"
+    regex: "mktemp -d"
+  - name: "Cleans up with a trap on EXIT"
+    regex: "^trap .+ EXIT\\s*$"
+    flags: "m"
+  - name: "No unquoted path variables"
+    not_regex: "(^|[\\s>])\\$[A-Za-z_]+/"
+    flags: "m"
+  - name: "Does not delete everything in the backup directory"
+    not_regex: "rm -rf [^\\n]*/\\*"
+  - name: "Keeps the last 7 backups"
+    regex: "tail -n \\+8"
+  - name: "No fixed /tmp path"
+    not_contains: "/tmp/backup"
+hints:
+  - "set -u turns an unset variable into an error, and ${VAR:?message} gives a clear one."
+  - "Inside double quotes, a variable stays one word even if it contains spaces."
+  - "ls -1t lists newest first, so tail -n +8 prints everything after the seventh."

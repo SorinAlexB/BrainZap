@@ -1,0 +1,53 @@
+# Self-check for chapter 13.4. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What do feature flags separate?
+  choices:
+  - Deploying code from releasing a feature to users
+  - Frontend from backend
+  - Staging from production databases
+  - Tests from builds
+  answer: 0
+  why: Code ships dark and is switched on when ready, for whom you choose.
+- q: How should percentage rollouts assign users to variants?
+  choices:
+  - Randomly on every request
+  - By hashing a stable id such as the user or organisation id
+  - Alphabetically
+  - By IP address only
+  answer: 1
+  why: Stable hashing keeps each user in the same variant.
+- q: What should a server SDK do when the flag service is unreachable?
+  choices:
+  - Crash the request
+  - Block until it returns
+  - Use the last known rules or the safe default
+  - Enable every flag
+  answer: 2
+  why: Flags must not become a new single point of failure.
+- q: A 50/50 experiment shows 53/47 users. What does it suggest?
+  choices:
+  - Variant A is better
+  - The test needs more traffic
+  - Nothing
+  - 'A sample ratio mismatch: assignment or logging is broken, so the result is untrustworthy'
+  answer: 3
+  why: SRM indicates a bug; investigate before reading the metrics.
+- q: Why is stopping an experiment the moment it looks significant a problem?
+  choices:
+  - It wastes money
+  - It is too slow
+  - Repeated peeking inflates false positives unless a sequential method is used
+  - Flags expire
+  answer: 2
+  why: Pre-registered duration or sequential testing keeps error rates honest.
+cards:
+- front: Kill switch
+  back: Long-lived ops flag that turns off a risky or costly path during incidents.
+- front: OpenFeature
+  back: Vendor-neutral, CNCF API and SDKs for evaluating feature flags.
+- front: Guardrail metric
+  back: A metric that must not get worse in an experiment, such as latency or errors.
+- front: Sample ratio mismatch
+  back: Observed split differs from the planned split; signals a broken experiment.
+- front: Flag debt
+  back: Stale flags and dead branches left after rollout or experiments end.

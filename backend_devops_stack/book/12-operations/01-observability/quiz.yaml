@@ -1,0 +1,39 @@
+# Self-check for chapter 12.1. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Checkout is slow, and checkout calls six services. Which signal shows fastest which service is responsible?"
+    choices: ["CPU metrics of each host", "A distributed trace of a slow checkout request", "The load balancer access log", "Disk usage"]
+    answer: 1
+    why: "A trace shows the timed spans of every hop on the request's path, so the slow one stands out."
+  - q: "A developer adds user_id as a label on the request latency histogram. What is the likely consequence?"
+    choices: ["Better dashboards at no cost", "A cardinality explosion: a separate time series per user per bucket, with large cost and slow queries", "Prometheus ignores the label", "Lower latency"]
+    answer: 1
+    why: "Metric labels must have bounded values. Put user IDs in traces or logs instead."
+  - q: "Which method suits a connection pool?"
+    choices: ["RED", "USE: utilisation (in use / max), saturation (waiters), errors (timeouts)", "DORA", "STRIDE"]
+    answer: 1
+    why: "USE is for resources; RED is for request-driven endpoints."
+  - q: "Why record latency as a histogram rather than an average gauge?"
+    choices: ["Histograms use less memory than any gauge", "Histograms let you compute percentiles across instances and see the tail; averages hide it", "Averages are not allowed in Prometheus", "Histograms are required by HTTP"]
+    answer: 1
+    why: "Percentiles show the tail users feel, and histogram buckets can be aggregated correctly across instances."
+  - q: "Traces in your system stop at the message queue: producers and consumers appear as separate traces. What is missing?"
+    choices: ["More sampling", "Trace context propagation in message headers", "A bigger collector", "Structured logs"]
+    answer: 1
+    why: "The producer must inject traceparent into message headers and the consumer must extract it."
+  - q: "What does tail-based sampling in the Collector allow?"
+    choices: ["Dropping all errors", "Deciding after a trace completes, so all errors and slow traces can be kept while sampling normal ones", "Sampling logs only", "Avoiding instrumentation"]
+    answer: 1
+    why: "Head sampling decides before knowing the outcome; tail sampling keeps the interesting traces."
+cards:
+  - front: "RED method"
+    back: "For services: Rate, Errors, Duration (histogram), per endpoint."
+  - front: "USE method"
+    back: "For resources: Utilisation, Saturation, Errors."
+  - front: "Four golden signals"
+    back: "Latency, traffic, errors, saturation (Google SRE book)."
+  - front: "Metric cardinality"
+    back: "Number of unique label combinations; each is a separate time series, so labels must be bounded."
+  - front: "OpenTelemetry Collector"
+    back: "Receives telemetry (OTLP and others), processes it (batching, sampling, redaction) and exports to backends."
+  - front: "Exemplar"
+    back: "A sample trace ID attached to a metric data point, linking a latency spike to a concrete trace."

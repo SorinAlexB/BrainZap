@@ -15,6 +15,8 @@ export default async function Library() {
       <header className="topbar">
         <Link href="/" className="brand"><Crest id="brand" /><span>BrainZap<small>Private library</small></span></Link>
         <span className="spacer" />
+        <Link href="/roadmaps" className="nav-link">Roadmaps</Link>
+        <Link href="/workbench" className="nav-link">Workbench</Link>
         <ThemeToggle />
         <LogoutButton />
       </header>
@@ -24,6 +26,11 @@ export default async function Library() {
         <p className="lede">
           Each stack opens like a book. A study companion sits beside every page, already familiar with the chapter you&apos;re on.
         </p>
+        <Link href="/roadmaps" className="roadmap-cta">
+          <span className="eyebrow">Career roadmaps</span>
+          <strong>Nine roadmaps, drawn as trees</strong>
+          <span>Backend, AI Engineer, Cyber Security, DevOps, Machine Learning, Network Engineer, Software Architect, DevSecOps and MLOps, each with its specialisations. Every topic links to the chapter that teaches it.</span>
+        </Link>
         <div className="shelf">
           {stacks.map((s) => (
             <Link key={s.id} href={`/read/${s.id}`} className="book3d" aria-label={`Open ${s.title}`}>

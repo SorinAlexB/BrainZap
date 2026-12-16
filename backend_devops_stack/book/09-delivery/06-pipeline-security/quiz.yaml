@@ -1,0 +1,53 @@
+# Self-check for chapter 9.6. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A workflow uses pull_request_target and checks out the PR's head commit to run its tests. What is the risk?
+  choices:
+  - Untrusted fork code runs with the base repository's secrets and write token
+  - Tests run slower
+  - The PR cannot be merged
+  - None; pull_request_target is sandboxed
+  answer: 0
+  why: pull_request_target runs with base privileges; executing PR code there is poisoned pipeline execution.
+- q: How should a PR title be used inside a run step?
+  choices:
+  - Inline ${{ github.event.pull_request.title }} directly in the script
+  - Pass it through an environment variable and quote it
+  - Base64 it in YAML
+  - Ignore titles entirely
+  answer: 1
+  why: Inline expressions are expanded before the shell runs, enabling injection.
+- q: Why pin third-party actions to a full commit SHA?
+  choices:
+  - SHAs are shorter
+  - It makes builds faster
+  - Tags can be moved to malicious commits; a SHA cannot change
+  - GitHub requires it
+  answer: 2
+  why: The tj-actions incident spread through moved tags.
+- q: How should a deploy job get cloud access?
+  choices:
+  - A long-lived access key in repository secrets
+  - The developer's personal credentials
+  - An instance role with admin rights on every runner
+  - OIDC federation with trust limited to the repository, main branch and production environment
+  answer: 3
+  why: Short-lived, narrowly scoped credentials leave nothing to steal.
+- q: What is the safest setup for self-hosted runners?
+  choices:
+  - One long-lived VM shared by all repositories including public ones
+  - Runners on developer laptops
+  - Ephemeral runners, one job each, isolated network, never for public repositories
+  - Runners with production database access
+  answer: 2
+  why: Ephemeral, isolated runners prevent persistence and lateral movement.
+cards:
+- front: Poisoned pipeline execution (PPE)
+  back: An attacker changes what a privileged pipeline runs, through workflow files, scripts or injected input.
+- front: pull_request vs pull_request_target
+  back: Fork code with no secrets vs base-repo privileges; never run PR code in the latter.
+- front: Protected environment
+  back: Deploy target with branch restrictions, required reviewers and its own secrets.
+- front: Ephemeral runner
+  back: A runner that executes one job and is destroyed.
+- front: OWASP Top 10 CI/CD Security Risks
+  back: The main pipeline risk classes, from flow control to artifact integrity and logging.

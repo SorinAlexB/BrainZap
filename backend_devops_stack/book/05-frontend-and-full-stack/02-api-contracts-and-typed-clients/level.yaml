@@ -1,0 +1,91 @@
+kind: code
+title: "Validate responses against the contract"
+brief: |
+  TypeScript types vanish at runtime, so a backend change can still break the client silently.
+  Write `validate(schema, value)` for a small JSON Schema subset and return a list of error paths
+  and messages such as `"$.items[1].qty: expected integer"`. An empty list means valid.
+
+  Support: `type` (`object`, `array`, `string`, `number`, `integer`, `boolean`), `properties`,
+  `required`, `additionalProperties: false`, `items`, `enum` and `minimum`. Paths start at `$`, use
+  `.name` for properties and `[i]` for array items. Use the messages `expected <type>`,
+  `is required`, `is not allowed`, `must be one of <values joined by ", ">` and `must be >= <minimum>`.
+language: javascript
+starter: |
+  function validate(schema, value, path = "$") {
+    return typeof value === schema.type ? [] : [`${path}: expected ${schema.type}`];
+  }
+solution: |
+  function typeOk(type, v) {
+    switch (type) {
+      case "object": return v !== null && typeof v === "object" && !Array.isArray(v);
+      case "array": return Array.isArray(v);
+      case "integer": return Number.isInteger(v);
+      case "number": return typeof v === "number" && Number.isFinite(v);
+      default: return typeof v === type;
+    }
+  }
+
+  function validate(schema, value, path = "$") {
+    if (schema.type && !typeOk(schema.type, value)) return [`${path}: expected ${schema.type}`];
+    const errors = [];
+    if (schema.enum && !schema.enum.includes(value)) errors.push(`${path}: must be one of ${schema.enum.join(", ")}`);
+    if (schema.minimum !== undefined && value < schema.minimum) errors.push(`${path}: must be >= ${schema.minimum}`);
+    if (schema.type === "object") {
+      const props = schema.properties || {};
+      for (const key of schema.required || []) {
+        if (!(key in value)) errors.push(`${path}.${key}: is required`);
+      }
+      for (const [key, v] of Object.entries(value)) {
+        if (props[key]) errors.push(...validate(props[key], v, `${path}.${key}`));
+        else if (schema.additionalProperties === false) errors.push(`${path}.${key}: is not allowed`);
+      }
+    }
+    if (schema.type === "array" && schema.items) {
+      value.forEach((item, i) => errors.push(...validate(schema.items, item, `${path}[${i}]`)));
+    }
+    return errors;
+  }
+tests: |
+  const order = {
+    type: "object",
+    required: ["id", "status", "items"],
+    additionalProperties: false,
+    properties: {
+      id: { type: "string" },
+      status: { type: "string", enum: ["pending", "paid"] },
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["sku", "qty"],
+          properties: { sku: { type: "string" }, qty: { type: "integer", minimum: 1 } },
+        },
+      },
+    },
+  };
+  test("a valid order has no errors", () => {
+    assertEqual(validate(order, { id: "o1", status: "paid", items: [{ sku: "A", qty: 2 }] }), []);
+  });
+  test("reports missing required fields", () => {
+    assertEqual(validate(order, { id: "o1", items: [] }), ["$.status: is required"]);
+  });
+  test("reports nested type errors with a path", () => {
+    assertEqual(validate(order, { id: "o1", status: "paid", items: [{ sku: "A", qty: 1 }, { sku: "B", qty: 1.5 }] }),
+      ["$.items[1].qty: expected integer"]);
+  });
+  test("checks enum, minimum and unknown fields", () => {
+    const errs = validate(order, { id: "o1", status: "shipped", items: [{ sku: "A", qty: 0 }], total: 9 });
+    assertEqual(errs.sort(), [
+      "$.items[0].qty: must be >= 1",
+      "$.status: must be one of pending, paid",
+      "$.total: is not allowed",
+    ]);
+  });
+  test("arrays and null are not objects", () => {
+    assertEqual(validate(order, null), ["$: expected object"]);
+    assertEqual(validate(order, []), ["$: expected object"]);
+  });
+hints:
+  - "Recurse: validate each property with its own schema and a longer path."
+  - "typeof null and typeof [] are both 'object', so check those cases yourself."
+  - "In a real project, generate validators and types from one OpenAPI document or use a library such as Zod or Ajv."

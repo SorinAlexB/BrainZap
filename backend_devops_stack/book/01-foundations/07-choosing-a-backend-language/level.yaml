@@ -1,0 +1,58 @@
+kind: code
+title: "Score a language decision"
+brief: |
+  The chapter recommends a weighted decision matrix instead of a gut feeling. Write
+  `rankOptions(options, weights)`:
+
+  - `weights` maps a criterion to a weight, such as `{ hiring: 3, performance: 2, ecosystem: 2 }`.
+  - Each option is `{ name, scores, dealBreakers }`: `scores` maps criteria to 1 to 5, and `dealBreakers` is a list of reasons the option is ruled out (often empty).
+  - The total for an option is the sum of `score * weight` over the criteria in `weights`. A missing score counts as 0.
+  - Return `{ name, total }` for every option **without deal-breakers**, highest total first. Break ties by name in alphabetical order.
+language: javascript
+starter: |
+  function rankOptions(options, weights) {
+    return options.map((o) => ({
+      name: o.name,
+      total: Object.values(o.scores).reduce((a, b) => a + b, 0),
+    }));
+  }
+solution: |
+  function rankOptions(options, weights) {
+    return options
+      .filter((o) => o.dealBreakers.length === 0)
+      .map((o) => ({
+        name: o.name,
+        total: Object.entries(weights).reduce((sum, [k, w]) => sum + (o.scores[k] ?? 0) * w, 0),
+      }))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  }
+tests: |
+  const weights = { hiring: 3, performance: 2, ecosystem: 2 };
+  const options = [
+    { name: "Go", scores: { hiring: 3, performance: 5, ecosystem: 4 }, dealBreakers: [] },
+    { name: "TypeScript", scores: { hiring: 5, performance: 3, ecosystem: 5 }, dealBreakers: [] },
+    { name: "Haskell", scores: { hiring: 1, performance: 4, ecosystem: 2 }, dealBreakers: ["nobody on the team knows it"] },
+    { name: "Java", scores: { hiring: 4, performance: 4, ecosystem: 5 }, dealBreakers: [] },
+  ];
+  test("weights the scores", () => {
+    const r = rankOptions(options, weights);
+    assertEqual(r[0], { name: "TypeScript", total: 31 });
+  });
+  test("drops options with deal-breakers", () => {
+    assert(!rankOptions(options, weights).some((o) => o.name === "Haskell"), "Haskell should be ruled out");
+  });
+  test("sorts highest first and breaks ties by name", () => {
+    assertEqual(rankOptions(options, weights).map((o) => o.name), ["TypeScript", "Java", "Go"]);
+    const tie = rankOptions([
+      { name: "Rust", scores: { hiring: 2 }, dealBreakers: [] },
+      { name: "Kotlin", scores: { hiring: 2 }, dealBreakers: [] },
+    ], { hiring: 1 });
+    assertEqual(tie.map((o) => o.name), ["Kotlin", "Rust"]);
+  });
+  test("ignores scores without a weight and counts missing scores as zero", () => {
+    const r = rankOptions([{ name: "C#", scores: { hiring: 4, fun: 5 }, dealBreakers: [] }], weights);
+    assertEqual(r, [{ name: "C#", total: 12 }]);
+  });
+hints:
+  - "Loop over the weights, not the scores, so criteria nobody weighted do not count."
+  - "In a sort comparator, b.total - a.total || a.name.localeCompare(b.name) handles the tie."

@@ -1,0 +1,72 @@
+kind: code
+title: "Write your own test doubles"
+brief: |
+  Mocking libraries are small ideas. Build the two you use most:
+
+  - `spy(impl)` returns a function that calls `impl` (if given) and records every call. It has `calls` (a list of argument lists), `results` (the return values) and a getter `callCount`.
+  - `stub(obj, method, impl)` replaces `obj[method]` with a spy around `impl` and returns that spy. The spy gets a `restore()` method that puts the original method back.
+language: javascript
+starter: |
+  function spy(impl) {
+    const fn = (...args) => impl && impl(...args);
+    fn.calls = [];
+    fn.results = [];
+    fn.callCount = 0;
+    return fn;
+  }
+
+  function stub(obj, method, impl) {
+    obj[method] = impl;
+    return spy(impl);
+  }
+solution: |
+  function spy(impl) {
+    const fn = function (...args) {
+      fn.calls.push(args);
+      const result = impl ? impl.apply(this, args) : undefined;
+      fn.results.push(result);
+      return result;
+    };
+    fn.calls = [];
+    fn.results = [];
+    Object.defineProperty(fn, "callCount", { get: () => fn.calls.length });
+    return fn;
+  }
+
+  function stub(obj, method, impl) {
+    const original = obj[method];
+    const s = spy(impl);
+    obj[method] = s;
+    s.restore = () => { obj[method] = original; };
+    return s;
+  }
+tests: |
+  test("spy records arguments and results", () => {
+    const add = spy((a, b) => a + b);
+    assertEqual(add(2, 3), 5);
+    add(1, 1);
+    assertEqual(add.calls, [[2, 3], [1, 1]]);
+    assertEqual(add.results, [5, 2]);
+  });
+  test("callCount stays current", () => {
+    const s = spy();
+    assertEqual(s.callCount, 0);
+    s(); s();
+    assertEqual(s.callCount, 2);
+  });
+  test("stub replaces a method and records calls", () => {
+    const mailer = { send: () => { throw new Error("real SMTP"); } };
+    const s = stub(mailer, "send", () => "queued");
+    assertEqual(mailer.send("a@example.com"), "queued");
+    assertEqual(s.calls, [["a@example.com"]]);
+  });
+  test("restore puts the original back", () => {
+    const original = () => "real";
+    const api = { get: original };
+    const s = stub(api, "get", () => "fake");
+    s.restore();
+    assert(api.get === original, "expected the original function");
+  });
+hints:
+  - "The function you install must be the spy itself, so that calls through obj[method] are recorded."
+  - "Object.defineProperty with a get function makes callCount a live value."

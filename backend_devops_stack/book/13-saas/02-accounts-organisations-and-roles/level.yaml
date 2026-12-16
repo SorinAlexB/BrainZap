@@ -1,0 +1,109 @@
+kind: code
+title: "Organisation roles and the last owner"
+brief: |
+  Users belong to organisations with one role each: `owner`, `admin`, `member` or `viewer`, from
+  most to least powerful. Write `createOrg(ownerId)` returning:
+
+  - `role(userId)`: the user's role, or `null`,
+  - `can(userId, action)`: `viewer` can `read`; `member` adds `write`; `admin` adds `invite` and `remove`; `owner` adds `billing` and `delete_org`. Non-members can do nothing,
+  - `invite(actorId, userId, role)`: requires `invite`. Nobody may grant a role **above their own**,
+  - `setRole(actorId, userId, role)`: requires `invite`. Only an owner may change an owner's role, and nobody may grant a role above their own,
+  - `remove(actorId, userId)`: requires `remove`, except that anyone may remove themselves. Only an owner may remove an owner,
+  - the organisation must **always keep at least one owner**: demoting or removing the last owner throws.
+
+  Every forbidden action throws an `Error`.
+language: javascript
+starter: |
+  function createOrg(ownerId) {
+    const members = new Map([[ownerId, "owner"]]);
+    return {
+      role: (u) => members.get(u) ?? null,
+      can: (u, action) => members.has(u),
+      invite: (actor, u, role) => members.set(u, role),
+      setRole: (actor, u, role) => members.set(u, role),
+      remove: (actor, u) => members.delete(u),
+    };
+  }
+solution: |
+  const RANK = { viewer: 0, member: 1, admin: 2, owner: 3 };
+  const NEEDS = { read: 0, write: 1, invite: 2, remove: 2, billing: 3, delete_org: 3 };
+
+  function createOrg(ownerId) {
+    const members = new Map([[ownerId, "owner"]]);
+    const deny = (why) => { throw new Error(why); };
+    const rank = (u) => (members.has(u) ? RANK[members.get(u)] : -1);
+    const can = (u, action) => members.has(u) && rank(u) >= NEEDS[action];
+    const owners = () => [...members.values()].filter((r) => r === "owner").length;
+    const checkGrant = (actor, role) => {
+      if (!(role in RANK)) deny("unknown role");
+      if (RANK[role] > rank(actor)) deny("cannot grant a role above your own");
+    };
+    return {
+      role: (u) => members.get(u) ?? null,
+      can,
+      invite(actor, u, role) {
+        if (!can(actor, "invite")) deny("not allowed to invite");
+        if (members.has(u)) deny("already a member");
+        checkGrant(actor, role);
+        members.set(u, role);
+      },
+      setRole(actor, u, role) {
+        if (!can(actor, "invite")) deny("not allowed to change roles");
+        if (!members.has(u)) deny("not a member");
+        if (members.get(u) === "owner" && members.get(actor) !== "owner") deny("only owners can change owners");
+        checkGrant(actor, role);
+        if (members.get(u) === "owner" && role !== "owner" && owners() === 1) deny("an organisation needs an owner");
+        members.set(u, role);
+      },
+      remove(actor, u) {
+        if (!members.has(u)) deny("not a member");
+        if (actor !== u && !can(actor, "remove")) deny("not allowed to remove");
+        if (members.get(u) === "owner" && members.get(actor) !== "owner") deny("only owners can remove owners");
+        if (members.get(u) === "owner" && owners() === 1) deny("an organisation needs an owner");
+        members.delete(u);
+      },
+    };
+  }
+tests: |
+  const throws = (fn) => { try { fn(); } catch { return true; } return false; };
+  function org() {
+    const o = createOrg("ana");
+    o.invite("ana", "bo", "admin");
+    o.invite("bo", "cy", "member");
+    o.invite("bo", "di", "viewer");
+    return o;
+  }
+  test("permissions follow the role ladder", () => {
+    const o = org();
+    assertEqual(["read", "write", "invite", "billing"].map((a) => o.can("cy", a)), [true, true, false, false]);
+    assertEqual([o.can("di", "write"), o.can("bo", "remove"), o.can("ana", "delete_org"), o.can("zed", "read")], [false, true, true, false]);
+  });
+  test("nobody grants a role above their own", () => {
+    const o = org();
+    assert(throws(() => o.invite("bo", "ed", "owner")), "an admin cannot create an owner");
+    assert(throws(() => o.invite("cy", "ed", "viewer")), "a member cannot invite");
+  });
+  test("only owners can touch owners", () => {
+    const o = org();
+    o.setRole("ana", "bo", "owner");
+    assert(throws(() => o.remove("cy", "bo")), "members cannot remove");
+    o.setRole("ana", "cy", "admin");
+    assert(throws(() => o.setRole("cy", "ana", "member")), "an admin cannot demote an owner");
+  });
+  test("the last owner cannot leave or be demoted", () => {
+    const o = org();
+    assert(throws(() => o.remove("ana", "ana")), "last owner leaving");
+    assert(throws(() => o.setRole("ana", "ana", "admin")), "last owner demoting themselves");
+    o.setRole("ana", "bo", "owner");
+    o.remove("ana", "ana");
+    assertEqual(o.role("ana"), null);
+  });
+  test("anyone can leave", () => {
+    const o = org();
+    o.remove("di", "di");
+    assertEqual(o.role("di"), null);
+  });
+hints:
+  - "Give each role a number, so above my own is a single comparison."
+  - "Count owners before every demotion or removal of an owner."
+  - "Log every role change with who made it: auditors and support will ask."

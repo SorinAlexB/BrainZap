@@ -1,0 +1,86 @@
+kind: code
+title: "Verify build provenance before deploying"
+brief: |
+  The deploy step must only accept artifacts built by your trusted CI from your repository. Write
+  `async verifyProvenance(artifactBytes, statement, policy)` returning a list of failure messages
+  (empty means verified). The `statement` is an in-toto attestation already checked for a valid
+  signature:
+
+  - `"wrong predicate type"` unless `statement.predicateType` is `"https://slsa.dev/provenance/v1"`,
+  - `"digest mismatch"` unless some entry of `statement.subject` has `digest.sha256` equal to the lowercase hex SHA-256 of `artifactBytes` (a `Uint8Array`), computed with `crypto.subtle.digest`,
+  - `"untrusted builder"` unless `statement.predicate.runDetails.builder.id` is in `policy.trustedBuilders`,
+  - `"wrong source repository"` unless `statement.predicate.buildDefinition.externalParameters.workflow.repository` equals `policy.repository`,
+  - `"not built from a protected ref"` unless that workflow's `ref` is in `policy.allowedRefs`.
+
+  Report failures in the order above.
+language: javascript
+starter: |
+  async function verifyProvenance(artifactBytes, statement, policy) {
+    return statement.predicateType ? [] : ["wrong predicate type"];
+  }
+solution: |
+  async function sha256Hex(bytes) {
+    const d = await crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function verifyProvenance(artifactBytes, statement, policy) {
+    const failures = [];
+    if (statement.predicateType !== "https://slsa.dev/provenance/v1") failures.push("wrong predicate type");
+    const digest = await sha256Hex(artifactBytes);
+    if (!(statement.subject || []).some((s) => s.digest && s.digest.sha256 === digest)) failures.push("digest mismatch");
+    const p = statement.predicate || {};
+    const builder = p.runDetails?.builder?.id;
+    if (!policy.trustedBuilders.includes(builder)) failures.push("untrusted builder");
+    const wf = p.buildDefinition?.externalParameters?.workflow || {};
+    if (wf.repository !== policy.repository) failures.push("wrong source repository");
+    if (!policy.allowedRefs.includes(wf.ref)) failures.push("not built from a protected ref");
+    return failures;
+  }
+tests: |
+  const bytes = new TextEncoder().encode("orders-api release 1.14.2");
+  async function hex(b) {
+    const d = await crypto.subtle.digest("SHA-256", b);
+    return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+  const policy = {
+    trustedBuilders: ["https://github.com/actions/runner/github-hosted"],
+    repository: "https://github.com/acme/orders-api",
+    allowedRefs: ["refs/heads/main", "refs/tags/v1.14.2"],
+  };
+  async function statement(patch = {}) {
+    return {
+      _type: "https://in-toto.io/Statement/v1",
+      subject: [{ name: "orders-api", digest: { sha256: await hex(bytes) } }],
+      predicateType: "https://slsa.dev/provenance/v1",
+      predicate: {
+        buildDefinition: { externalParameters: { workflow: { repository: "https://github.com/acme/orders-api", ref: "refs/tags/v1.14.2", path: ".github/workflows/release.yml" } } },
+        runDetails: { builder: { id: "https://github.com/actions/runner/github-hosted" } },
+      },
+      ...patch,
+    };
+  }
+  test("a genuine artifact passes", async () => {
+    assertEqual(await verifyProvenance(bytes, await statement(), policy), []);
+  });
+  test("a swapped artifact fails the digest check", async () => {
+    const other = new TextEncoder().encode("orders-api release 1.14.2 with a backdoor");
+    assertEqual(await verifyProvenance(other, await statement(), policy), ["digest mismatch"]);
+  });
+  test("a laptop build fails the builder check", async () => {
+    const s = await statement();
+    s.predicate.runDetails.builder.id = "https://example.com/my-laptop";
+    assertEqual(await verifyProvenance(bytes, s, policy), ["untrusted builder"]);
+  });
+  test("a fork or feature branch fails the source checks", async () => {
+    const s = await statement();
+    s.predicate.buildDefinition.externalParameters.workflow = { repository: "https://github.com/evil/orders-api", ref: "refs/heads/feature-x" };
+    assertEqual(await verifyProvenance(bytes, s, policy), ["wrong source repository", "not built from a protected ref"]);
+  });
+  test("other predicate types are rejected", async () => {
+    assertEqual(await verifyProvenance(bytes, await statement({ predicateType: "https://example.com/custom" }), policy), ["wrong predicate type"]);
+  });
+hints:
+  - "crypto.subtle.digest('SHA-256', bytes) returns an ArrayBuffer. Turn each byte into two hex characters."
+  - "Optional chaining (a?.b?.c) keeps a malformed statement from crashing the check."
+  - "In production, tools such as slsa-verifier, cosign and the GitHub CLI's attestation verify command check the signature too. Never skip that part."

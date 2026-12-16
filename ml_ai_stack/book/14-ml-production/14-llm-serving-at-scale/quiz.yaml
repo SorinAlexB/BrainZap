@@ -1,0 +1,37 @@
+# Self-check for chapter 14.14. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A 16 GB model fits on a 24 GB GPU. Why might that GPU still be a poor choice for a busy chat service?"
+    choices: ["The KV cache has only about 5 GB left, so few long conversations fit at once", "24 GB GPUs cannot run transformers", "The weights must be loaded twice", "Continuous batching needs 80 GB"]
+    answer: 0
+    why: "Concurrency is limited by memory left for the KV cache after weights and a reserve. With 128 KiB per token and 4,096-token conversations that is about 11 sequences."
+  - q: "What does continuous batching change compared with static batching?"
+    choices: ["It uses a larger batch size", "It re-forms the batch after every decode step, so finished sequences free slots immediately", "It skips the prefill", "It runs each request on its own GPU"]
+    answer: 1
+    why: "Iteration-level scheduling lets new requests join as soon as any sequence ends, instead of waiting for the longest member of a fixed batch."
+  - q: "Grouped-query attention cuts the number of KV heads from 32 to 8. What happens to KV-cache memory per token?"
+    choices: ["Nothing", "It doubles", "It falls to a quarter", "It halves"]
+    answer: 2
+    why: "Bytes per token = 2 × layers × kv_heads × head_dim × bytes, linear in kv_heads: 8/32 = 1/4."
+  - q: "Your GPU replicas take 8 minutes to become ready. Traffic quadruples every weekday at 9:00. What helps most?"
+    choices: ["Scale on CPU utilisation", "A smaller max batch size", "Lower the queue target", "Schedule warm capacity before 9:00 and make weights load faster"]
+    answer: 3
+    why: "Reactive scaling cannot beat an 8-minute cold start; a known peak calls for scheduled warm capacity, and faster loading shortens every scale-up."
+  - q: "Which two latencies should an LLM service set SLOs on?"
+    choices: ["Time to first token and time per output token", "Mean and max latency", "Prefill and GPU utilisation", "Network and disk latency"]
+    answer: 0
+    why: "TTFT is what users wait before anything appears (queueing plus prefill); TPOT is how fast the text then flows. They respond differently to batching and load."
+  - q: "You run Kubernetes and want a standard deployment object with canaries and autoscaling around a vLLM server. What fits?"
+    choices: ["BentoML only", "A bare Docker container per GPU", "KServe", "TensorRT alone"]
+    answer: 2
+    why: "KServe provides InferenceService resources that run serving runtimes such as vLLM or Triton with autoscaling and traffic splitting."
+cards:
+  - front: "KV cache bytes per token"
+    back: "2 × layers × kv_heads × head_dim × bytes per value (128 KiB for a Llama-3-8B shape in 16-bit)."
+  - front: "Max concurrent sequences on a GPU"
+    back: "(GPU memory × (1 − reserve) − weights) / (KV bytes per token × tokens per sequence)."
+  - front: "Continuous batching"
+    back: "Iteration-level scheduling (Orca 2022): after every decode step, finished sequences leave and waiting requests join."
+  - front: "PagedAttention"
+    back: "vLLM's KV cache allocated in fixed-size blocks as tokens are generated, like memory pages, so little memory is wasted (Kwon et al. 2023)."
+  - front: "What to autoscale LLM replicas on"
+    back: "Queue depth or waiting time, not CPU or GPU utilisation; and plan for cold starts."

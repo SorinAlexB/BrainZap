@@ -1,0 +1,53 @@
+# Self-check for chapter 13.5. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What does DKIM prove?
+  choices:
+  - The message was signed with a key published in the sender domain's DNS and not altered
+  - Which IPs may send
+  - That the user opened the mail
+  - That the mail is not spam
+  answer: 0
+  why: DKIM is a cryptographic signature; SPF covers sending servers.
+- q: How should DMARC be introduced?
+  choices:
+  - p=reject immediately
+  - Start at p=none with reports, fix senders, then quarantine and reject
+  - Skip it
+  - Only for marketing
+  answer: 1
+  why: Ramping up avoids blocking legitimate senders you forgot about.
+- q: Why separate transactional and marketing mail streams?
+  choices:
+  - It is cheaper
+  - Marketing needs HTML
+  - So complaints about bulk mail do not hurt delivery of password resets and receipts
+  - Providers require it for all senders
+  answer: 2
+  why: Reputation is tracked per domain and stream.
+- q: What should happen after a hard bounce?
+  choices:
+  - Retry daily
+  - Send from another domain
+  - Nothing
+  - Add the address to a suppression list and stop sending to it
+  answer: 3
+  why: Sending to dead addresses damages reputation.
+- q: Where should email be sent from in a request flow?
+  choices:
+  - Inside the HTTP request handler
+  - From the browser
+  - From a background job via a queue, with an idempotency key
+  - From the database
+  answer: 2
+  why: Async sending keeps requests fast and makes retries safe.
+cards:
+- front: SPF
+  back: DNS record listing servers allowed to send mail for a domain.
+- front: DMARC alignment
+  back: The visible From domain must match the SPF or DKIM domain.
+- front: One-click unsubscribe
+  back: List-Unsubscribe-Post header (RFC 8058); required for bulk senders to Gmail and Yahoo.
+- front: Suppression list
+  back: Addresses that bounced or complained, which must not be emailed again.
+- front: Digest
+  back: Batching many notifications into one message to reduce noise.

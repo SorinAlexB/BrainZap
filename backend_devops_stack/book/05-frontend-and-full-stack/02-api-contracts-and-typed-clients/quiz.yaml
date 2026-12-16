@@ -1,0 +1,53 @@
+# Self-check for chapter 5.2. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Which change to a response is safe for existing clients that follow the tolerant-reader rule?
+  choices:
+  - Adding a new optional field `currency`
+  - Renaming `total` to `totalCents`
+  - Changing `id` from string to number
+  - Removing the `status` field
+  answer: 0
+  why: Additive fields are ignored by tolerant clients; renames, type changes and removals break them.
+- q: How do you stop a breaking API change from reaching production unnoticed?
+  choices:
+  - Ask reviewers to be careful
+  - Diff the OpenAPI contract against main in CI and fail on breaking changes
+  - Only test the server
+  - Deploy on Fridays
+  answer: 1
+  why: Automated contract diffing (for example oasdiff) classifies breaking changes reliably.
+- q: A mobile app needs six API calls to render one screen and stores an access token in local storage. What pattern helps?
+  choices:
+  - A larger CDN cache
+  - GraphQL subscriptions
+  - A backend for frontend that aggregates the calls and keeps tokens server-side
+  - Moving business logic into the app
+  answer: 2
+  why: A BFF shapes data per client and holds the session, but must not hold business rules.
+- q: Where should the source of truth for request and response types live?
+  choices:
+  - In the frontend code
+  - In each team's wiki
+  - In the database schema
+  - In one contract or shared schema from which both sides are generated
+  answer: 3
+  why: Generated types cannot drift; hand-written duplicates always do.
+- q: A client crashes when the API adds a new order status `on_hold`. What was the client's mistake?
+  choices:
+  - It used TypeScript
+  - It cached responses
+  - It treated the enum as closed and did not handle unknown values
+  - It validated input
+  answer: 2
+  why: Clients should handle unknown enum values gracefully, for example by showing a generic label.
+cards:
+- front: Contract-first API
+  back: Write the OpenAPI document first, review it, then generate server stubs and clients.
+- front: Tolerant reader
+  back: A client that ignores fields it does not know and only depends on what it uses.
+- front: Breaking API changes
+  back: Removing or renaming fields, making optional fields required, changing types or status codes.
+- front: Backend for frontend (BFF)
+  back: A thin server per UI that aggregates and shapes backend data and holds the session; no business rules.
+- front: oasdiff
+  back: A tool that compares two OpenAPI documents and reports breaking changes.

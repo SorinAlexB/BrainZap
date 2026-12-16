@@ -1,0 +1,90 @@
+kind: code
+title: "Cancellation done right (an error group)"
+brief: |
+  Go has `errgroup.WithContext`, Python has `asyncio.TaskGroup`, Java has structured concurrency.
+  Build the same idea in JavaScript with `AbortController`. Write `async group(tasks, { timeoutMs })`:
+
+  - each task is a function `async (signal) => result`. Start them all at once with a shared `AbortSignal`,
+  - if every task succeeds, resolve with their results in order,
+  - if any task fails, **abort the signal** so the others can stop, wait for every task to settle, then reject with the **first** error,
+  - if `timeoutMs` passes first, abort the signal and reject with an error whose `name` is `"TimeoutError"`, after the tasks settle.
+
+  The helper `cancellableSleep(ms, signal)` is given: it resolves after `ms`, or rejects at once when the signal aborts.
+language: javascript
+starter: |
+  function cancellableSleep(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
+      const t = setTimeout(resolve, ms);
+      signal.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); }, { once: true });
+    });
+  }
+
+  async function group(tasks, { timeoutMs }) {
+    const signal = new AbortController().signal;
+    return Promise.all(tasks.map((t) => t(signal)));
+  }
+solution: |
+  function cancellableSleep(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
+      const t = setTimeout(resolve, ms);
+      signal.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); }, { once: true });
+    });
+  }
+
+  async function group(tasks, { timeoutMs }) {
+    const controller = new AbortController();
+    let firstError = null;
+    const fail = (e) => {
+      if (!firstError) { firstError = e; controller.abort(e); }
+    };
+    const timer = setTimeout(() => {
+      const e = new Error("group timed out");
+      e.name = "TimeoutError";
+      fail(e);
+    }, timeoutMs);
+    const settled = await Promise.allSettled(
+      tasks.map((t) => Promise.resolve().then(() => t(controller.signal)).catch((e) => { fail(e); throw e; })),
+    );
+    clearTimeout(timer);
+    if (firstError) throw firstError;
+    return settled.map((s) => s.value);
+  }
+tests: |
+  test("returns results in order", async () => {
+    const r = await group([async (s) => { await cancellableSleep(15, s); return "a"; }, async () => "b"], { timeoutMs: 500 });
+    assertEqual(r, ["a", "b"]);
+  });
+  test("the first failure cancels the others", async () => {
+    let finishedSlow = false;
+    const start = Date.now();
+    let err;
+    try {
+      await group([
+        async (s) => { await cancellableSleep(1000, s); finishedSlow = true; },
+        async () => { await sleep(10); throw new Error("payment failed"); },
+      ], { timeoutMs: 5000 });
+    } catch (e) { err = e; }
+    assertEqual([err && err.message, finishedSlow], ["payment failed", false]);
+    assert(Date.now() - start < 500, "the slow task should have been cancelled");
+  });
+  test("waits for tasks to settle before rejecting", async () => {
+    let cleanedUp = false;
+    try {
+      await group([
+        async (s) => { try { await cancellableSleep(1000, s); } finally { await sleep(10); cleanedUp = true; } },
+        async () => { throw new Error("boom"); },
+      ], { timeoutMs: 5000 });
+    } catch {}
+    assert(cleanedUp, "cleanup should finish before group rejects");
+  });
+  test("times out", async () => {
+    let err;
+    try { await group([async (s) => cancellableSleep(1000, s)], { timeoutMs: 20 }); } catch (e) { err = e; }
+    assertEqual(err && err.name, "TimeoutError");
+  });
+hints:
+  - "One AbortController is shared by every task. Abort it with the first error."
+  - "Promise.allSettled waits for every task, so nothing is still running when group returns."
+  - "Pass the signal down to everything that can block, such as fetch(url, { signal })."

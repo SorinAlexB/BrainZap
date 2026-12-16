@@ -1,0 +1,34 @@
+kind: system
+title: "Make a side project production-ready"
+brief: |
+  Your side project runs on one app server and one database, and it just got its first paying
+  customers: about **600 requests per second**. Make it production-ready:
+
+  - keep **p99 under 200 ms**, also during a **traffic spike**,
+  - keep serving **99.9%** of requests when **one availability zone fails**,
+  - spend under **$1,500 a month**.
+
+  Press **Run** on the starter to see what one zone outage does to a single server.
+traffic: { rps: 600, read: 80, write: 20 }
+targets: { p99_ms: 200, availability: 0.999, budget_usd_month: 1500 }
+events:
+  - { type: spike, factor: 1.5, label: "Newsletter spike x1.5" }
+  - { type: zone_outage, zone: a }
+palette: [lb, app, db]
+starter:
+  nodes:
+    - { id: users, type: client }
+    - { id: app, type: app, instances: 1, zones: 1 }
+    - { id: db, type: db }
+  edges: [[users, app], [app, db]]
+solution:
+  nodes:
+    - { id: users, type: client }
+    - { id: lb, type: lb, instances: 2, zones: 2 }
+    - { id: app, type: app, size: medium, instances: 3, zones: 3 }
+    - { id: db, type: db, multi_zone: true }
+  edges: [[users, lb], [lb, app], [app, db]]
+hints:
+  - "One server in one zone is a single point of failure: when zone a goes, so does every request."
+  - "A load balancer in two zones lets you run app servers in several zones."
+  - "A multi-zone database keeps a standby in another zone and fails over to it."

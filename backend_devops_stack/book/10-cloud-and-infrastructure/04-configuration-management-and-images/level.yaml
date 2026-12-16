@@ -1,0 +1,79 @@
+kind: config
+title: "Make the Ansible playbook idempotent"
+brief: |
+  The playbook that sets up the orders VMs uses raw shell commands, so every run reports changes and
+  restarts nginx even when nothing changed. Rewrite it with modules:
+
+  - target the `web` hosts, with `become: true`,
+  - install `nginx` with the `ansible.builtin.apt` module (`state: present`, `update_cache: true`),
+  - render the site config with `ansible.builtin.template` from `templates/orders.conf.j2` to `/etc/nginx/conf.d/orders.conf`, and `notify` a handler,
+  - make sure nginx is started and enabled at boot with `ansible.builtin.service`,
+  - a `handlers` section with a `Restart nginx` handler that restarts nginx only when notified,
+  - no `shell` or `command` tasks.
+language: yaml
+starter: |
+  - hosts: web
+    tasks:
+      - name: install nginx
+        shell: apt-get update && apt-get install -y nginx
+      - name: write config
+        shell: cp /tmp/orders.conf /etc/nginx/conf.d/orders.conf
+      - name: restart nginx
+        command: systemctl restart nginx
+solution: |
+  - name: Configure the orders web servers
+    hosts: web
+    become: true
+    tasks:
+      - name: Install nginx
+        ansible.builtin.apt:
+          name: nginx
+          state: present
+          update_cache: true
+      - name: Render the orders site config
+        ansible.builtin.template:
+          src: templates/orders.conf.j2
+          dest: /etc/nginx/conf.d/orders.conf
+          mode: "0644"
+        notify: Restart nginx
+      - name: Start nginx and enable it at boot
+        ansible.builtin.service:
+          name: nginx
+          state: started
+          enabled: true
+    handlers:
+      - name: Restart nginx
+        ansible.builtin.service:
+          name: nginx
+          state: restarted
+checks:
+  - name: "Targets the web hosts"
+    yaml_path: "0.hosts"
+    equals: "web"
+  - name: "Runs with become"
+    yaml_path: "0.become"
+    equals: true
+  - name: "Installs nginx with apt"
+    regex: "ansible\\.builtin\\.apt:\\s*\\n\\s+name:\\s*nginx\\b"
+  - name: "Installs with state present"
+    regex: "state:\\s*present"
+  - name: "Refreshes the package cache"
+    regex: "update_cache:\\s*(true|yes)"
+  - name: "Renders the config from a template"
+    regex: "ansible\\.builtin\\.template:\\s*\\n\\s+src:\\s*templates/orders\\.conf\\.j2\\s*\\n\\s+dest:\\s*/etc/nginx/conf\\.d/orders\\.conf"
+  - name: "Template notifies the handler"
+    regex: "notify:\\s*Restart nginx"
+  - name: "Service started and enabled"
+    regex: "ansible\\.builtin\\.service:[\\s\\S]*?state:\\s*started[\\s\\S]*?enabled:\\s*(true|yes)|ansible\\.builtin\\.service:[\\s\\S]*?enabled:\\s*(true|yes)[\\s\\S]*?state:\\s*started"
+  - name: "Has a Restart nginx handler"
+    yaml_path: "0.handlers.0.name"
+    equals: "Restart nginx"
+  - name: "Handler restarts the service"
+    regex: "handlers:[\\s\\S]*state:\\s*restarted"
+  - name: "No shell or command tasks"
+    not_regex: "^\\s*(-\\s+)?(ansible\\.builtin\\.)?(shell|command):"
+    flags: "m"
+hints:
+  - "Modules check the current state first and change only what differs, so a second run reports no changes."
+  - "Handlers run once at the end of the play, and only if a task that notified them changed something."
+  - "Check idempotence in CI: run the playbook twice and fail if the second run reports changes."

@@ -1,0 +1,64 @@
+kind: code
+title: "Search-as-you-type without races"
+brief: |
+  The product search box fires a request on every keystroke, and a slow response for `"sh"` can
+  arrive after the fast one for `"shoes"` and overwrite it. Write two helpers:
+
+  - `debounce(fn, ms)`: returns a function that calls `fn` with the latest arguments only after it has not been called for `ms` milliseconds,
+  - `latestOnly(fetcher)`: returns an async function with the same arguments that resolves with the fetcher's result, **unless a newer call started before it finished**, in which case it resolves with `undefined` (the stale result is ignored).
+language: javascript
+starter: |
+  function debounce(fn, ms) {
+    return (...args) => fn(...args);
+  }
+
+  function latestOnly(fetcher) {
+    return (...args) => fetcher(...args);
+  }
+solution: |
+  function debounce(fn, ms) {
+    let timer;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), ms);
+    };
+  }
+
+  function latestOnly(fetcher) {
+    let latest = 0;
+    return async (...args) => {
+      const mine = ++latest;
+      const result = await fetcher(...args);
+      return mine === latest ? result : undefined;
+    };
+  }
+tests: |
+  test("debounce calls once with the last arguments", async () => {
+    const calls = [];
+    const d = debounce((q) => calls.push(q), 20);
+    d("s"); d("sh"); d("sho");
+    await sleep(40);
+    assertEqual(calls, ["sho"]);
+  });
+  test("debounce calls again after a pause", async () => {
+    const calls = [];
+    const d = debounce((q) => calls.push(q), 15);
+    d("a"); await sleep(35); d("b"); await sleep(35);
+    assertEqual(calls, ["a", "b"]);
+  });
+  test("latestOnly drops a slow, stale response", async () => {
+    const search = latestOnly(async (q) => { await sleep(q === "sh" ? 40 : 5); return "results for " + q; });
+    const slow = search("sh");
+    const fast = search("shoes");
+    assertEqual(await fast, "results for shoes");
+    assertEqual(await slow, undefined);
+  });
+  test("latestOnly returns results when calls do not overlap", async () => {
+    const search = latestOnly(async (q) => q.toUpperCase());
+    assertEqual(await search("a"), "A");
+    assertEqual(await search("b"), "B");
+  });
+hints:
+  - "debounce keeps one timer and restarts it on every call."
+  - "latestOnly gives each call a number. When a response arrives, keep it only if its number is still the latest."
+  - "In a browser, AbortController can also cancel the stale fetch so it stops using bandwidth."

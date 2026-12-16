@@ -1,0 +1,75 @@
+kind: code
+title: "Refactor the order total"
+brief: |
+  `calc` works, but nobody can review it: one name, magic numbers, nested conditions. Refactor it
+  into small, named functions **without changing behaviour**. The tests call the new functions:
+
+  - `lineTotal(line)` returns `price * qty` for `{ price, qty }`, with a 10% discount on lines of 10 or more units,
+  - `shipping(subtotal)` returns `0` from 50 upwards, otherwise `4.99`,
+  - `orderTotal(lines)` returns subtotal plus shipping, rounded to cents.
+
+  `calc` must keep working too: have it call `orderTotal`.
+language: javascript
+starter: |
+  function calc(l) {
+    let t = 0;
+    for (let i = 0; i < l.length; i++) {
+      if (l[i].qty >= 10) {
+        t = t + l[i].price * l[i].qty * 0.9;
+      } else {
+        t = t + l[i].price * l[i].qty;
+      }
+    }
+    if (t < 50) {
+      t = t + 4.99;
+    }
+    return Math.round(t * 100) / 100;
+  }
+solution: |
+  const BULK_QTY = 10;
+  const BULK_DISCOUNT = 0.1;
+  const FREE_SHIPPING_FROM = 50;
+  const SHIPPING_FEE = 4.99;
+
+  function lineTotal({ price, qty }) {
+    const gross = price * qty;
+    return qty >= BULK_QTY ? gross * (1 - BULK_DISCOUNT) : gross;
+  }
+
+  function shipping(subtotal) {
+    return subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE;
+  }
+
+  const roundToCents = (n) => Math.round(n * 100) / 100;
+
+  function orderTotal(lines) {
+    const subtotal = lines.reduce((sum, line) => sum + lineTotal(line), 0);
+    return roundToCents(subtotal + shipping(subtotal));
+  }
+
+  function calc(lines) {
+    return orderTotal(lines);
+  }
+tests: |
+  const cart = [{ price: 3, qty: 10 }, { price: 7.5, qty: 1 }];
+  test("lineTotal applies the bulk discount", () => {
+    assertEqual(lineTotal({ price: 3, qty: 10 }), 27);
+    assertEqual(lineTotal({ price: 7.5, qty: 1 }), 7.5);
+  });
+  test("shipping is free from 50", () => {
+    assertEqual(shipping(49.99), 4.99);
+    assertEqual(shipping(50), 0);
+  });
+  test("orderTotal adds shipping below the threshold", () => {
+    assertEqual(orderTotal(cart), 39.49);
+  });
+  test("orderTotal rounds to cents", () => {
+    assertEqual(orderTotal([{ price: 0.1, qty: 3 }, { price: 60, qty: 1 }]), 60.3);
+  });
+  test("calc still gives the same answers", () => {
+    assertEqual(calc(cart), 39.49);
+    assertEqual(calc([]), 4.99);
+  });
+hints:
+  - "Name the magic numbers first: 10, 0.9, 50 and 4.99 each mean something."
+  - "Extract the loop body into lineTotal and the if (t < 50) into shipping, then let orderTotal compose them."

@@ -1,0 +1,120 @@
+# Books in the owner's own library, used in roadmaps as CODE:chapter. Titles only; the books themselves are not in the repository.
+DDIA:
+  title: Designing Data-Intensive Applications
+  chapters:
+    - Reliable, Scalable, and Maintainable Applications
+    - Data Models and Query Languages
+    - Storage and Retrieval
+    - Encoding and Evolution
+    - Replication
+    - Partitioning
+    - Transactions
+    - The Trouble with Distributed Systems
+    - Consistency and Consensus
+    - Batch Processing
+    - Stream Processing
+    - The Future of Data Systems
+HOML:
+  title: Hands-On Machine Learning
+  chapters:
+    - The Machine Learning Landscape
+    - End-to-End Machine Learning Project
+    - Classification
+    - Training Models
+    - Decision Trees
+    - Ensemble Learning and Random Forests
+    - Dimensionality Reduction
+    - Unsupervised Learning Techniques
+    - Introduction to Artificial Neural Networks
+    - Building Neural Networks with PyTorch
+    - Training Deep Neural Networks
+    - Deep Computer Vision Using CNNs
+    - Processing Sequences Using RNNs and CNNs
+    - NLP with RNNs and Attention
+    - Transformers for NLP and Chatbots
+    - Vision and Multimodal Transformers
+    - Speeding Up Transformers
+    - Autoencoders, GANs, and Diffusion Models
+    - Reinforcement Learning
+LLM:
+  title: Hands-On Large Language Models
+  chapters:
+    - An Introduction to Large Language Models
+    - Tokens and Embeddings
+    - Looking Inside Large Language Models
+    - Text Classification
+    - Text Clustering and Topic Modeling
+    - Prompt Engineering
+    - Advanced Text Generation Techniques and Tools
+    - Semantic Search and Retrieval-Augmented Generation
+    - Multimodal Large Language Models
+    - Creating Text Embedding Models
+    - Fine-Tuning Representation Models for Classification
+    - Fine-Tuning Generation Models
+PSDS:
+  title: Practical Statistics for Data Scientists
+  chapters:
+    - Exploratory Data Analysis
+    - Data and Sampling Distributions
+    - Statistical Experiments and Significance Testing
+    - Regression and Prediction
+    - Classification
+    - Statistical Machine Learning
+    - Unsupervised Learning
+PMLO:
+  title: Practical MLOps
+  chapters:
+    - Introduction to MLOps
+    - MLOps Foundations
+    - MLOps for Containers and Edge Devices
+    - Continuous Delivery for Machine Learning Models
+    - AutoML and KaizenML
+    - Monitoring and Logging
+    - MLOps for AWS
+    - MLOps for Azure
+    - MLOps for GCP
+    - Machine Learning Interoperability
+    - Building MLOps Command Line Tools and Microservices
+    - Machine Learning Engineering and MLOps Case Studies
+MLDP:
+  title: Machine Learning Design Patterns
+  chapters:
+    - The Need for Machine Learning Design Patterns
+    - Data Representation Design Patterns
+    - Problem Representation Design Patterns
+    - Model Training Patterns
+    - Design Patterns for Resilient Serving
+    - Reproducibility Design Patterns
+    - Responsible AI
+    - Connected Patterns
+ISLP:
+  title: An Introduction to Statistical Learning (Python)
+  chapters:
+    - Introduction
+    - Statistical Learning
+    - Linear Regression
+    - Classification
+    - Resampling Methods
+    - Linear Model Selection and Regularization
+    - Moving Beyond Linearity
+    - Tree-Based Methods
+    - Support Vector Machines
+    - Deep Learning
+    - Survival Analysis and Censored Data
+    - Unsupervised Learning
+    - Multiple Testing
+MML:
+  title: Mathematics for Machine Learning
+  chapters:
+    - Introduction and Motivation
+    - Linear Algebra
+    - Analytic Geometry
+    - Matrix Decompositions
+    - Vector Calculus
+    - Probability and Distributions
+    - Continuous Optimization
+    - When Models Meet Data
+    - Linear Regression
+    - Dimensionality Reduction with PCA
+    - Density Estimation with Gaussian Mixture Models
+    - Classification with Support Vector Machines

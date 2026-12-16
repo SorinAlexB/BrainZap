@@ -1,0 +1,76 @@
+kind: code
+title: "Orchestrate a saga with compensations"
+brief: |
+  Placing an order touches three services: reserve stock, charge the card, book shipping. There is
+  no distributed transaction, so each step has a compensating action. Write `async runSaga(steps)`:
+
+  - `steps` is a list of `{ name, action, compensate }` where both functions are async,
+  - run the actions in order and collect a log of strings: `"do <name>"` before each action,
+  - if an action throws, run the compensations of the steps that **completed**, in **reverse** order, logging `"undo <name>"` before each. The failed step itself is not compensated,
+  - if a compensation throws, log `"undo <name> failed"` and keep compensating the rest (in real life, a person gets paged),
+  - return `{ ok, log }`, plus `failedStep` (the name) when it failed.
+language: javascript
+starter: |
+  async function runSaga(steps) {
+    const log = [];
+    for (const s of steps) {
+      log.push("do " + s.name);
+      await s.action();
+    }
+    return { ok: true, log };
+  }
+solution: |
+  async function runSaga(steps) {
+    const log = [];
+    const done = [];
+    for (const s of steps) {
+      log.push("do " + s.name);
+      try {
+        await s.action();
+        done.push(s);
+      } catch {
+        for (const d of done.reverse()) {
+          log.push("undo " + d.name);
+          try { await d.compensate(); } catch { log.push("undo " + d.name + " failed"); }
+        }
+        return { ok: false, failedStep: s.name, log };
+      }
+    }
+    return { ok: true, log };
+  }
+tests: |
+  function step(name, { fail = false, undoFails = false, effects }) {
+    return {
+      name,
+      action: async () => { await sleep(1); if (fail) throw new Error(name + " failed"); effects.push("+" + name); },
+      compensate: async () => { if (undoFails) throw new Error("undo failed"); effects.push("-" + name); },
+    };
+  }
+  test("all steps succeed", async () => {
+    const fx = [];
+    const r = await runSaga([step("stock", { effects: fx }), step("payment", { effects: fx })]);
+    assertEqual(r, { ok: true, log: ["do stock", "do payment"] });
+  });
+  test("a failure compensates completed steps in reverse", async () => {
+    const fx = [];
+    const r = await runSaga([step("stock", { effects: fx }), step("payment", { effects: fx }), step("shipping", { fail: true, effects: fx })]);
+    assertEqual(r.ok, false);
+    assertEqual(r.failedStep, "shipping");
+    assertEqual(r.log, ["do stock", "do payment", "do shipping", "undo payment", "undo stock"]);
+    assertEqual(fx, ["+stock", "+payment", "-payment", "-stock"]);
+  });
+  test("a failing first step compensates nothing", async () => {
+    const fx = [];
+    const r = await runSaga([step("stock", { fail: true, effects: fx }), step("payment", { effects: fx })]);
+    assertEqual([r.log, fx], [["do stock"], []]);
+  });
+  test("a failed compensation does not stop the others", async () => {
+    const fx = [];
+    const r = await runSaga([step("stock", { effects: fx }), step("payment", { undoFails: true, effects: fx }), step("shipping", { fail: true, effects: fx })]);
+    assertEqual(r.log.slice(3), ["undo payment", "undo payment failed", "undo stock"]);
+    assertEqual(fx.at(-1), "-stock");
+  });
+hints:
+  - "Remember which steps completed, then walk that list backwards on failure."
+  - "Compensations are new actions, such as a refund, not a rollback: the card was charged and the customer may have seen it."
+  - "Make compensations idempotent, because a crashed orchestrator will run them again on restart."

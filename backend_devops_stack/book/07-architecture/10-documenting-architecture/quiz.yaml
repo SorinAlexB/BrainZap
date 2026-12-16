@@ -1,0 +1,53 @@
+# Self-check for chapter 7.10. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A new engineer needs to understand which deployable parts exist and how they communicate. Which C4 diagram helps most?
+  choices:
+  - The container diagram
+  - The code diagram
+  - A class diagram of the ORM
+  - The deployment pipeline
+  answer: 0
+  why: The container level shows the runnable parts, their technologies and how they talk.
+- q: An accepted ADR turns out to be wrong a year later. What should happen?
+  choices:
+  - Edit the old ADR to the new decision
+  - Write a new ADR that supersedes it and mark the old one superseded
+  - Delete the old ADR
+  - Leave both without links
+  answer: 1
+  why: ADRs are an immutable log; the history of why matters.
+- q: Why keep diagrams as code in the repository?
+  choices:
+  - They look nicer
+  - Drawing tools are banned
+  - They are reviewed and updated in the same pull request as the code they describe
+  - They replace tests
+  answer: 2
+  why: Cheap updates in the normal review flow keep diagrams from rotting.
+- q: What belongs in an ADR besides the decision itself?
+  choices:
+  - Only the date
+  - The names of everyone who disagreed
+  - The full source code
+  - The context, the options considered and the consequences, good and bad
+  answer: 3
+  why: Without context and consequences, later readers cannot judge if it still applies.
+- q: What is the main problem with an arrow labelled only 'talks to'?
+  choices:
+  - It is too long
+  - Mermaid cannot render it
+  - It hides what flows, in which direction, sync or async, and over which protocol
+  - Nothing; it is enough
+  answer: 2
+  why: Labels carry the intent and protocol that readers otherwise guess.
+cards:
+- front: C4 model levels
+  back: System context, containers, components, code; plus deployment and dynamic views.
+- front: C4 container
+  back: 'A separately runnable or deployable thing: web app, API, worker, database, queue.'
+- front: ADR
+  back: 'Architecture decision record: short, numbered, immutable note of context, decision and consequences.'
+- front: Design doc or RFC
+  back: A proposal with goals, non-goals, options, trade-offs, risks and rollout, reviewed before building.
+- front: arc42
+  back: A twelve-section template for documenting a whole system's architecture.

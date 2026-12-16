@@ -1,15 +1,16 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { Level } from "@/lib/levels/types.ts";
 
 const ROOT = join(process.cwd(), "content", "generated");
 const SLUG = /^[a-z0-9][a-z0-9_-]*$/;
 
 export type StackSummary = { id: string; title: string; subtitle: string; blurb: string; chapterCount: number; partCount: number };
-export type ChapterRef = { slug: string; title: string; track: "Core" | "Deep" };
+export type ChapterRef = { slug: string; title: string; track: "Core" | "Deep"; level?: "code" | "config" | "system" };
 export type Part = { id: string; title: string; blurb: string; chapters: ChapterRef[] };
 export type Stack = { id: string; title: string; subtitle: string; blurb: string; chapterCount: number; parts: Part[] };
 export type QuizItem = { q: string; choices: string[]; answer: number; why: string };
-export type Chapter = { readme: string | null; quiz: { quiz?: QuizItem[]; cards?: { front: string; back: string }[] } | null; quizRaw: string | null; exercises: string | null };
+export type Chapter = { readme: string | null; quiz: { quiz?: QuizItem[]; cards?: { front: string; back: string }[] } | null; quizRaw: string | null; exercises: string | null; level?: Level | null };
 
 const cache = new Map<string, unknown>();
 async function json<T>(...parts: string[]): Promise<T | null> {

@@ -1,0 +1,87 @@
+kind: code
+title: "A spaced-repetition review queue"
+brief: |
+  Reading the library is the start. Remembering it takes review. Build the Leitner system the
+  reader's flashcards could use. Write `createDeck(today)` returning:
+
+  - `add(cardId)`: adds a card to box 1, due today,
+  - `answer(cardId, correct, today)`: a correct answer moves the card up one box (at most box 5), a wrong one sends it back to box 1. The card is then due `today + INTERVALS[box - 1]` days, with `INTERVALS = [1, 2, 4, 8, 16]`,
+  - `due(today)`: ids of the cards due on or before `today`, lowest box first, then by id,
+  - `stats()`: an array of five counts, the number of cards in each box.
+
+  Days are whole numbers (day 0, day 1, ...). Answering an unknown card throws.
+language: javascript
+starter: |
+  function createDeck(today) {
+    const cards = [];
+    return {
+      add: (id) => cards.push(id),
+      answer: () => {},
+      due: () => cards,
+      stats: () => [cards.length, 0, 0, 0, 0],
+    };
+  }
+solution: |
+  const INTERVALS = [1, 2, 4, 8, 16];
+
+  function createDeck(today) {
+    const cards = new Map();
+    return {
+      add(id) { cards.set(id, { box: 1, due: today }); },
+      answer(id, correct, day) {
+        const c = cards.get(id);
+        if (!c) throw new Error("unknown card");
+        c.box = correct ? Math.min(5, c.box + 1) : 1;
+        c.due = day + INTERVALS[c.box - 1];
+      },
+      due(day) {
+        return [...cards]
+          .filter(([, c]) => c.due <= day)
+          .sort(([a, x], [b, y]) => x.box - y.box || (a < b ? -1 : a > b ? 1 : 0))
+          .map(([id]) => id);
+      },
+      stats() {
+        const s = [0, 0, 0, 0, 0];
+        for (const c of cards.values()) s[c.box - 1]++;
+        return s;
+      },
+    };
+  }
+tests: |
+  test("new cards are due today", () => {
+    const d = createDeck(0);
+    d.add("cap-theorem"); d.add("backpressure");
+    assertEqual(d.due(0), ["backpressure", "cap-theorem"]);
+  });
+  test("a correct answer moves a card up and pushes it out", () => {
+    const d = createDeck(0);
+    d.add("idempotency");
+    d.answer("idempotency", true, 0);
+    assertEqual([d.stats(), d.due(1), d.due(2)], [[0, 1, 0, 0, 0], [], ["idempotency"]]);
+  });
+  test("a wrong answer resets to box 1", () => {
+    const d = createDeck(0);
+    d.add("raft");
+    d.answer("raft", true, 0); d.answer("raft", true, 2); d.answer("raft", false, 6);
+    assertEqual([d.stats(), d.due(7)], [[1, 0, 0, 0, 0], ["raft"]]);
+  });
+  test("box 5 is the top", () => {
+    const d = createDeck(0);
+    d.add("slo");
+    let day = 0;
+    for (let i = 0; i < 7; i++) { d.answer("slo", true, day); day += 20; }
+    assertEqual(d.stats(), [0, 0, 0, 0, 1]);
+  });
+  test("lower boxes come first", () => {
+    const d = createDeck(0);
+    d.add("a"); d.add("b"); d.add("c");
+    d.answer("a", true, 0);
+    d.answer("b", false, 0);
+    assertEqual(d.due(5), ["b", "c", "a"]);
+  });
+  test("unknown cards are an error", async () => {
+    await assertThrows(() => createDeck(0).answer("nope", true, 0));
+  });
+hints:
+  - "Each card needs only its box and its due day."
+  - "Hard cards come back often and easy ones rarely, which is why a few minutes a day keeps a whole book fresh."

@@ -1,0 +1,10 @@
+# How this stack appears in the reader (server/).
+title: "Full-Stack Production Cookbook"
+subtitle: "Backend, frontend, databases, design, SaaS, CI/CD and DevOps: recipes for apps you can run in production"
+blurb: >-
+  A cookbook for building, shipping and operating production apps and SaaS products:
+  programming craft and design patterns, backend services, databases, frontend and
+  full-stack integration, security, architecture and system design, Git, Docker,
+  Jenkins and CI/CD, cloud, Kubernetes and operations. Every chapter has diagrams,
+  copyable recipes, a quiz, a coding level for the Build the System game, and
+  pointers to the best books, talks and docs.

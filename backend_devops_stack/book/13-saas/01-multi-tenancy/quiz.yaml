@@ -1,0 +1,53 @@
+# Self-check for chapter 13.1. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Where should the current tenant come from?
+  choices:
+  - The verified session or token, checked against the user's memberships
+  - An X-Tenant-Id header sent by the browser
+  - A query string parameter
+  - The last tenant used on that server
+  answer: 0
+  why: Client-supplied ids can be changed; identity must be verified.
+- q: Why use PostgreSQL row-level security in a pooled database?
+  choices:
+  - It makes queries faster
+  - The database refuses rows from other tenants even if a query forgets its WHERE clause
+  - It replaces authentication
+  - It encrypts the rows
+  answer: 1
+  why: RLS turns a missing filter from a leak into an empty result.
+- q: Why set the tenant with SET LOCAL inside a transaction rather than per session?
+  choices:
+  - It is shorter
+  - Sessions are not supported
+  - Pooled connections are reused, so a session setting could leak to the next request
+  - Transactions are faster
+  answer: 2
+  why: Transaction-scoped settings vanish at commit or rollback.
+- q: A large regulated customer requires physical isolation. What fits?
+  choices:
+  - Add a column
+  - Ignore it
+  - Put them in a shared schema
+  - 'A silo: their own database or cell, while others stay pooled'
+  answer: 3
+  why: Mixing models per tenant is normal; design for moving a tenant to a silo.
+- q: One tenant's bulk import slows everyone. Which control helps most?
+  choices:
+  - Bigger logs
+  - Removing indexes
+  - Per-tenant rate limits, fair job queues and statement timeouts
+  - Disabling the tenant's login
+  answer: 2
+  why: Fairness controls stop a noisy neighbour from consuming shared capacity.
+cards:
+- front: Pool, bridge, silo
+  back: Shared everything with tenant_id; shared app with per-tenant schema or DB; full per-tenant stack.
+- front: Tenant context
+  back: The active tenant resolved from verified identity and carried in every query, job, key and log.
+- front: Row-level security
+  back: Database policies that filter rows per tenant so missing WHERE clauses cannot leak data.
+- front: Noisy neighbour
+  back: A tenant whose load degrades service for others on shared resources.
+- front: Cell
+  back: A full copy of the stack serving a subset of tenants, limiting blast radius.

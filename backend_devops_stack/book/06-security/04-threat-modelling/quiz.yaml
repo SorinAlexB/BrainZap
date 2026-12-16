@@ -1,0 +1,53 @@
+# Self-check for chapter 6.4. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Where in a data-flow diagram should you concentrate STRIDE questions?
+  choices:
+  - On flows that cross trust boundaries
+  - On the database schema only
+  - On the colour of the boxes
+  - On the CI pipeline only
+  answer: 0
+  why: Crossing a trust boundary is where an attacker can influence data or identity.
+- q: A payment webhook handler accepts any POST and marks the order paid. Which STRIDE category is the main threat?
+  choices:
+  - Repudiation
+  - 'Spoofing: anyone can pretend to be the payment provider'
+  - Denial of service
+  - Information disclosure
+  answer: 1
+  why: Without signature verification, the sender's identity is not authenticated.
+- q: The refund request contains the amount, which the server uses. What is the strongest fix?
+  choices:
+  - Validate that the amount is positive
+  - Log the amount
+  - 'Eliminate the field: compute the refund amount on the server from the order'
+  - Encrypt the amount
+  answer: 2
+  why: Removing client control over the value removes the tampering threat instead of mitigating it.
+- q: What should happen to a threat the team decides to mitigate?
+  choices:
+  - Nothing until an incident
+  - A line in a separate security wiki
+  - A comment in the code
+  - A backlog item with an owner and a test that proves the mitigation
+  answer: 3
+  why: Tracked, tested requirements are how threat models change software.
+- q: When is a threat model most worth doing?
+  choices:
+  - For every typo fix
+  - Only once a year
+  - When a feature adds a trust boundary, handles money or personal data, or adds an integration
+  - Only after a breach
+  answer: 2
+  why: Focus effort where design decisions change the attack surface.
+cards:
+- front: Four threat modelling questions
+  back: What are we working on? What can go wrong? What are we going to do about it? Did we do a good enough job?
+- front: STRIDE
+  back: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.
+- front: Trust boundary
+  back: A line in a data-flow diagram where data or control passes between different levels of trust.
+- front: Abuse case
+  back: A way a legitimate feature can be misused, such as refunding the same order twice in parallel.
+- front: OWASP ASVS
+  back: 'Application Security Verification Standard: a catalogue of testable security requirements.'

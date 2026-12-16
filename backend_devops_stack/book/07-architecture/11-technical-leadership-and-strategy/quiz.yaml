@@ -1,0 +1,53 @@
+# Self-check for chapter 7.11. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Which is the kernel of good strategy in Rumelt's terms?
+  choices:
+  - A diagnosis, guiding policies and coherent actions
+  - A list of ambitious goals
+  - A five-year roadmap of features
+  - A vendor comparison spreadsheet
+  answer: 0
+  why: Without a diagnosis of what is hard, goals do not guide decisions.
+- q: Two services that must change together are owned by different teams, causing constant coordination. What does Team Topologies suggest?
+  choices:
+  - More meetings
+  - Align team boundaries with the architecture (inverse Conway manoeuvre)
+  - Merge all teams
+  - Add a project manager per service
+  answer: 1
+  why: Teams should own cohesive parts of the system to reduce coordination.
+- q: A team wants a new database for a non-differentiating feature. What does 'choose boring technology' advise?
+  choices:
+  - Always adopt new tools
+  - Ban all new tools
+  - Spend scarce innovation tokens only where they differentiate the product; use well-understood tools elsewhere
+  - Let each engineer choose
+  answer: 2
+  why: Every new technology carries a long-term operational cost.
+- q: A migration is 70% done after a year. What is the main risk?
+  choices:
+  - None; it can stay that way
+  - The new system is too modern
+  - The old system will improve
+  - Running two systems indefinitely, with the costs of both and the benefits of neither
+  answer: 3
+  why: Unfinished migrations double operational load.
+- q: How should you present a platform investment to executives?
+  choices:
+  - With detailed sequence diagrams
+  - As a list of technologies
+  - In terms of outcomes, cost, risks and options, such as faster enterprise onboarding for one team-quarter
+  - Only after it is built
+  answer: 2
+  why: Decision makers need business impact and trade-offs.
+cards:
+- front: Staff engineer archetypes
+  back: Tech lead, architect, solver, right hand (Will Larson).
+- front: Strategy kernel
+  back: Diagnosis, guiding policies, coherent actions (Rumelt).
+- front: Team Topologies team types
+  back: Stream-aligned, platform, enabling, complicated-subsystem.
+- front: Inverse Conway manoeuvre
+  back: Shape team boundaries to produce the architecture you want.
+- front: Technology radar rings
+  back: Adopt, trial, assess, hold.

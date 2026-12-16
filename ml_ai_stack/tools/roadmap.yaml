@@ -235,6 +235,10 @@ parts:
       - [17-evaluation-criteria-and-model-selection, "Evaluation criteria and model selection", C]
       - [18-ai-application-architecture-and-observability, "AI application architecture and observability", C]
       - [19-user-feedback, "User feedback for AI applications", D]
+      - [20-the-ai-engineering-toolbox, "The AI engineering toolbox", C]
+      - [21-multimodal-applications, "Multimodal applications", C]
+      - [22-full-stack-ai-apps, "Full-stack AI apps", C]
+      - [23-threat-modelling-and-red-teaming, "Threat modelling and red-teaming AI applications", C]
   - id: "14-ml-production"
     title: "ML engineering and production"
     chapters:
@@ -251,6 +255,9 @@ parts:
       - [11-command-line-tools-and-packaging, "Command-line tools and packaging for ML", C]
       - [12-containers-and-supply-chain-security, "Containers, secrets and supply-chain security", D]
       - [13-ml-risk-and-governance-process, "ML risk, roles and governance in practice", D]
+      - [14-llm-serving-at-scale, "LLM serving at scale", C]
+      - [15-llmops, "LLMOps: prompts, evals and releases in production", C]
+      - [16-ml-platforms-and-cloud-ml, "ML platforms and cloud ML", D]
   - id: "15-system-design"
     title: "System design and architecture"
     chapters:

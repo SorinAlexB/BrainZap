@@ -1,0 +1,93 @@
+kind: config
+title: "Pass the restricted Pod Security Standard"
+brief: |
+  The `orders` namespace should enforce the **restricted** Pod Security Standard, and the orders pod
+  must pass it. Write two documents:
+
+  - a `Namespace` named `orders` with the label `pod-security.kubernetes.io/enforce: restricted`,
+  - a `Pod` named `orders` in that namespace whose pod `securityContext` sets `runAsNonRoot: true` and `seccompProfile.type: RuntimeDefault`, with `automountServiceAccountToken: false`,
+  - its container's `securityContext` sets `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true` and drops `ALL` capabilities,
+  - no `privileged: true` and no `hostNetwork`, `hostPID` or `hostPath`.
+language: yaml
+starter: |
+  apiVersion: v1
+  kind: Pod
+  metadata:
+    name: orders
+    namespace: orders
+  spec:
+    hostNetwork: true
+    containers:
+      - name: orders
+        image: ghcr.io/acme/orders:1.14.2
+        securityContext:
+          privileged: true
+solution: |
+  apiVersion: v1
+  kind: Namespace
+  metadata:
+    name: orders
+    labels:
+      pod-security.kubernetes.io/enforce: restricted
+  ---
+  apiVersion: v1
+  kind: Pod
+  metadata:
+    name: orders
+    namespace: orders
+  spec:
+    automountServiceAccountToken: false
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containers:
+      - name: orders
+        image: ghcr.io/acme/orders:1.14.2
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+          - name: tmp
+            mountPath: /tmp
+    volumes:
+      - name: tmp
+        emptyDir: {}
+checks:
+  - name: "Namespace enforces restricted"
+    regex: "kind:\\s*Namespace[\\s\\S]*?pod-security\\.kubernetes\\.io/enforce:\\s*restricted"
+  - name: "Runs as non-root"
+    yaml_path: "spec.securityContext.runAsNonRoot"
+    equals: true
+    any_document: true
+  - name: "Default seccomp profile"
+    yaml_path: "spec.securityContext.seccompProfile.type"
+    equals: "RuntimeDefault"
+    any_document: true
+  - name: "No service account token"
+    yaml_path: "spec.automountServiceAccountToken"
+    equals: false
+    any_document: true
+  - name: "No privilege escalation"
+    yaml_path: "spec.containers.0.securityContext.allowPrivilegeEscalation"
+    equals: false
+    any_document: true
+  - name: "Read-only root file system"
+    yaml_path: "spec.containers.0.securityContext.readOnlyRootFilesystem"
+    equals: true
+    any_document: true
+  - name: "Drops all capabilities"
+    yaml_path: "spec.containers.0.securityContext.capabilities.drop.0"
+    equals: "ALL"
+    any_document: true
+  - name: "Not privileged"
+    not_regex: "privileged:\\s*true"
+  - name: "No host namespaces or paths"
+    not_regex: "host(Network|PID|IPC|Path):"
+hints:
+  - "The restricted standard requires runAsNonRoot, a seccomp profile, no privilege escalation and dropping ALL capabilities."
+  - "With a read-only root file system, mount an emptyDir for /tmp if the app writes temporary files."
+  - "Roll out with the warn and audit labels first to see which workloads would be rejected."

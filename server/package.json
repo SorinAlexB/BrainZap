@@ -13,10 +13,13 @@
     "setup": "node scripts/setup.mjs",
     "typecheck": "tsc --noEmit",
     "predev": "node scripts/build-content.mjs",
-    "prebuild": "node scripts/build-content.mjs"
+    "prebuild": "node scripts/build-content.mjs",
+    "check-levels": "node scripts/check-levels.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "highlight.js": "^11.12.0",
     "next": "^16.5.1",
     "openai": "^7.74.0",

@@ -1,0 +1,53 @@
+# Self-check for chapter 5.1. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A 'Pay' control is a `div` with an onClick handler. Which users does it fail?
+  choices:
+  - 'Keyboard and screen-reader users: it is not focusable or announced as a button'
+  - Nobody
+  - Only mobile users
+  - Only users on slow networks
+  answer: 0
+  why: A native `<button>` is focusable, keyboard-operable and has the button role for free.
+- q: Orders fetched from the API are copied into a global Redux store, and pages show stale data after edits. What is the better approach?
+  choices:
+  - Copy them into two stores
+  - Keep server data in a server-state cache such as TanStack Query and invalidate it after mutations
+  - Reload the page after each edit
+  - Store orders in localStorage
+  answer: 1
+  why: Server-state libraries own caching, refetching and invalidation, so components never hold stale copies.
+- q: Users sometimes create two identical orders by double-clicking 'Place order'. What should you do?
+  choices:
+  - Tell users not to double-click
+  - Add a confirmation dialog only
+  - Disable the button while the request is in flight and send an idempotency key the server deduplicates on
+  - Retry failed requests automatically
+  answer: 2
+  why: The UI prevents most duplicates; the idempotency key makes the server safe even when duplicates arrive.
+- q: Where must form validation run?
+  choices:
+  - Only in the browser
+  - Only on the server
+  - In a CSS rule
+  - In the browser for fast feedback and on the server for correctness
+  answer: 3
+  why: Any client can call the API directly, so server validation is mandatory; client validation is a convenience.
+- q: What is a good way to test a component that submits a form?
+  choices:
+  - Assert on its internal state variables
+  - Snapshot the whole HTML
+  - Render it, find inputs by label, type, click the button by role, and assert on what the user sees, with the network mocked
+  - Only test it in production
+  answer: 2
+  why: Behaviour-focused tests survive refactors and match how users and assistive tech find elements.
+cards:
+- front: WCAG AA contrast for normal text
+  back: At least 4.5:1.
+- front: Server state vs UI state
+  back: Server state is data owned by the backend (cache it with a query library); UI state is local and visual (useState, the URL).
+- front: Testing Library guiding idea
+  back: 'Test the way users use the app: find elements by role and label, not by implementation details.'
+- front: First rule of ARIA
+  back: Use a native HTML element with the behaviour you need before adding ARIA attributes.
+- front: Double-submit protection
+  back: Disable the control while pending and send an idempotency key.

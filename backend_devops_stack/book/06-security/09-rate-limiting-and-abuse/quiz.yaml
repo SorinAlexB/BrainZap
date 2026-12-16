@@ -1,0 +1,53 @@
+# Self-check for chapter 6.9. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Attackers try millions of leaked email-password pairs from thousands of rotating IPs. Which defence helps most?
+  choices:
+  - Per-account limits plus MFA, breached-password checks and bot detection at the edge
+  - A per-IP limit only
+  - Longer session timeouts
+  - A bigger database
+  answer: 0
+  why: Rotating IPs defeat IP limits; account-level limits, MFA and bot defences address credential stuffing directly.
+- q: A coupon may be used once per customer. Two requests within the rate limit redeem it twice. What fixes it?
+  choices:
+  - A stricter rate limit
+  - An atomic database rule such as a unique constraint on (customer, coupon)
+  - A CAPTCHA
+  - Retry-After headers
+  answer: 1
+  why: Business invariants need atomic enforcement; counting requests does not prevent concurrent duplicates.
+- q: Which algorithm allows short bursts up to a capacity while enforcing a steady average rate?
+  choices:
+  - Fixed window
+  - Leaky bucket queue
+  - Token bucket
+  - No limit
+  answer: 2
+  why: Tokens accumulate up to the bucket size and refill at the steady rate.
+- q: What should a rate-limited response contain?
+  choices:
+  - 200 with an empty body
+  - 500 Internal Server Error
+  - 403 Forbidden
+  - 429 Too Many Requests with Retry-After
+  answer: 3
+  why: 429 tells clients they are limited and Retry-After tells them when to try again.
+- q: The password reset form says 'no account with that email'. What is the problem?
+  choices:
+  - It is too slow
+  - It needs a CAPTCHA only
+  - It lets anyone enumerate which emails have accounts
+  - Nothing
+  answer: 2
+  why: Return the same message whether or not the account exists, and rate-limit the endpoint.
+cards:
+- front: Token bucket
+  back: Tokens refill at rate r up to capacity b; a request takes a token or is rejected; allows bursts up to b.
+- front: 429 Too Many Requests
+  back: HTTP status for rate limiting; pair it with Retry-After.
+- front: Credential stuffing
+  back: Automated login attempts with email-password pairs leaked from other sites.
+- front: Account enumeration
+  back: Learning which accounts exist from differences in responses, timing or limits.
+- front: Rate-limit keys
+  back: Account or API key first, then IP or range, plus global caps for expensive actions.

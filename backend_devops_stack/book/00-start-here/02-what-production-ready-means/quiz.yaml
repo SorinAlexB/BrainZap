@@ -1,0 +1,39 @@
+# Self-check for chapter 0.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A service has a 99.9% availability SLO over 30 days. About how much downtime does that allow?"
+    choices: ["43 seconds", "43 minutes", "7.2 hours", "4.3 minutes"]
+    answer: 1
+    why: "0.1% of 30 days is 0.001 × 43,200 minutes = 43.2 minutes. 4.3 minutes is 99.99%; 7.2 hours is 99%."
+  - q: "A request calls four services in series, each 99.9% available and failing independently. What is the best possible availability of the request?"
+    choices: ["99.9%", "About 99.6%", "99.99%", "It is the average, 99.9%"]
+    answer: 1
+    why: "Serial availabilities multiply: 0.999^4 ≈ 0.996. Every dependency in the path lowers the ceiling."
+  - q: "Average latency is 80 ms but users complain the app is slow. What should you look at first?"
+    choices: ["The mean over a longer window", "The p99 and p99.9 latency", "CPU usage of the load balancer", "The number of deploys"]
+    answer: 1
+    why: "The mean hides the tail. A small fraction of very slow requests can dominate user experience, especially when a page makes many backend calls."
+  - q: "What is an error budget?"
+    choices: ["Money set aside for refunds after outages", "The allowed amount of unreliability: 100% minus the SLO", "The number of bugs allowed per release", "A limit on log volume"]
+    answer: 1
+    why: "With a 99.9% SLO, 0.1% of requests (or time) may fail. Teams spend that budget on change and risk; when it is gone, they slow down."
+  - q: "Which is most often the trigger of a production outage?"
+    choices: ["Cosmic rays", "A change: deploy, config, migration, or certificate", "Users clicking too fast", "Too many log lines"]
+    answer: 1
+    why: "Change is the dominant risk, which is why gradual rollout, fast rollback and good observability matter so much."
+  - q: "What is the difference between an SLO and an SLA?"
+    choices: ["They are synonyms", "An SLO is an internal target; an SLA is a contract with consequences and is usually looser", "An SLA is always stricter than the SLO", "An SLO is about cost, an SLA about latency"]
+    answer: 1
+    why: "You set the internal SLO tighter than any external SLA so you notice and react before you owe customers anything."
+cards:
+  - front: "Allowed downtime at 99.9% over 30 days"
+    back: "About 43 minutes."
+  - front: "SLI"
+    back: "Service level indicator: a measured quantity such as the fraction of requests served successfully under 300 ms."
+  - front: "SLO"
+    back: "Service level objective: the target value of an SLI over a window, e.g. 99.9% over 30 days."
+  - front: "Error budget"
+    back: "100% minus the SLO: how much unreliability you may spend on change and risk in the window."
+  - front: "Blast radius"
+    back: "How much of the system or how many users a single failure affects."
+  - front: "Tail at scale"
+    back: "When a request fans out to many backends, the slowest one sets its latency, so rare slow responses become common slow pages."

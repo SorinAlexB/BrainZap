@@ -1,0 +1,53 @@
+# Self-check for chapter 14.1. `answer` is the 0-based index of the right choice.
+quiz:
+- q: When is a Raft log entry committed?
+  choices:
+  - When a majority of servers has persisted it in the leader's term
+  - When the leader writes it
+  - When every server has it
+  - When the client retries
+  answer: 0
+  why: Majority persistence guarantees any future leader has the entry.
+- q: What does linearizability promise?
+  choices:
+  - Replicas converge eventually
+  - Each operation appears to take effect at one instant between its start and end, so reads see the latest write
+  - Writes are fast
+  - No partitions happen
+  answer: 1
+  why: It is the strongest single-object consistency model.
+- q: What does a Jepsen-style test check?
+  choices:
+  - Code style
+  - Throughput only
+  - The recorded history of operations under injected faults against the promised consistency model
+  - Unit test coverage
+  answer: 2
+  why: It finds anomalies such as lost writes or stale reads.
+- q: Why is deterministic simulation testing valuable?
+  choices:
+  - It replaces production monitoring
+  - It is cheaper than unit tests
+  - It needs no code changes
+  - A failing seed reproduces the exact interleaving of a rare bug
+  answer: 3
+  why: Reproducibility turns rare heisenbugs into debuggable failures.
+- q: During a partition, what happens on the minority side of a Raft cluster?
+  choices:
+  - It elects its own leader and accepts writes
+  - It accepts writes and merges later
+  - It cannot commit new writes
+  - It deletes its log
+  answer: 2
+  why: Without a majority no entry can be committed, preserving safety.
+cards:
+- front: Term (Raft)
+  back: Logical epoch number; each term has at most one leader.
+- front: Read index
+  back: 'Technique for linearizable reads: leader confirms leadership with a majority before serving the read.'
+- front: CRDT
+  back: Data type whose replicas merge without conflicts, giving eventual consistency.
+- front: Maelstrom
+  back: Jepsen-based workbench for testing toy distributed systems with fault injection.
+- front: TLA+
+  back: Specification language and model checker for finding design bugs in concurrent systems.

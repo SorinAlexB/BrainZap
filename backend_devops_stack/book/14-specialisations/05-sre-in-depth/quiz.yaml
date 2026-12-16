@@ -1,0 +1,53 @@
+# Self-check for chapter 14.5. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What is the purpose of an error budget policy?
+  choices:
+  - To pre-agree the actions taken as the error budget is consumed
+  - To set the SLO target
+  - To list alert rules
+  - To calculate uptime
+  answer: 0
+  why: Agreeing in advance avoids arguments during a crisis.
+- q: Which is an example of toil?
+  choices:
+  - Designing a new service
+  - Manually restarting the same stuck job every week
+  - Writing a postmortem
+  - Building automation
+  answer: 1
+  why: Toil is manual, repetitive, automatable and without lasting value.
+- q: What must a chaos experiment start with?
+  choices:
+  - Killing production databases
+  - A new tool
+  - A hypothesis about steady state and a limited blast radius
+  - A press release
+  answer: 2
+  why: Experiments test hypotheses; random breakage teaches little.
+- q: What is a game day?
+  choices:
+  - A team social event
+  - A load test
+  - A code freeze
+  - A planned failure scenario rehearsed by people, runbooks and systems together
+  answer: 3
+  why: It trains responders as well as testing resilience.
+- q: An on-call shift averages ten pages. What does it indicate?
+  choices:
+  - A healthy team
+  - Too few engineers
+  - Alerting or reliability needs work, because load is unsustainable
+  - Nothing
+  answer: 2
+  why: Sustainable on-call has few, actionable pages.
+cards:
+- front: Error budget
+  back: 'Allowed unreliability: 100 percent minus the SLO, over a window.'
+- front: Toil cap
+  back: Google SRE practice of keeping toil under about half of SRE time.
+- front: Blast radius
+  back: The share of users or systems an experiment or change can affect.
+- front: Steady state
+  back: Normal measurable behaviour used to detect the impact of a chaos experiment.
+- front: Actionable page
+  back: An alert that needs a human now and says what to do.

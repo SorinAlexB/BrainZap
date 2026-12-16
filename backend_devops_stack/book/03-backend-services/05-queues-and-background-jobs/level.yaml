@@ -1,0 +1,82 @@
+kind: code
+title: "An idempotent consumer with a dead-letter queue"
+brief: |
+  Queues deliver at least once, so the same message can arrive twice, and some messages will
+  never succeed. Write `createConsumer(handler, { maxAttempts })` returning
+  `{ deliver, deadLetters }`:
+
+  - `async deliver(message)` processes `{ id, body }` by calling `await handler(body)`,
+  - a message whose `id` was already **processed successfully** is acknowledged without calling the handler again, and `deliver` returns `"duplicate"`,
+  - on success return `"ok"`,
+  - on failure return `"retry"` until the message has failed `maxAttempts` times, then move it to `deadLetters` (an array of `{ id, body, error }` with the error message) and return `"dead"`,
+  - a dead message delivered again returns `"dead"` without calling the handler.
+language: javascript
+starter: |
+  function createConsumer(handler, { maxAttempts }) {
+    const deadLetters = [];
+    async function deliver(message) {
+      await handler(message.body);
+      return "ok";
+    }
+    return { deliver, deadLetters };
+  }
+solution: |
+  function createConsumer(handler, { maxAttempts }) {
+    const deadLetters = [];
+    const done = new Set();
+    const dead = new Set();
+    const failures = new Map();
+    async function deliver({ id, body }) {
+      if (done.has(id)) return "duplicate";
+      if (dead.has(id)) return "dead";
+      try {
+        await handler(body);
+        done.add(id);
+        failures.delete(id);
+        return "ok";
+      } catch (e) {
+        const n = (failures.get(id) || 0) + 1;
+        failures.set(id, n);
+        if (n >= maxAttempts) {
+          dead.add(id);
+          deadLetters.push({ id, body, error: e.message });
+          return "dead";
+        }
+        return "retry";
+      }
+    }
+    return { deliver, deadLetters };
+  }
+tests: |
+  test("processes a message once", async () => {
+    let charged = 0;
+    const c = createConsumer(async () => { charged++; }, { maxAttempts: 3 });
+    assertEqual(await c.deliver({ id: "m1", body: { order: 1 } }), "ok");
+    assertEqual(await c.deliver({ id: "m1", body: { order: 1 } }), "duplicate");
+    assertEqual(charged, 1);
+  });
+  test("retries a failing message, then succeeds", async () => {
+    let calls = 0;
+    const c = createConsumer(async () => { if (++calls < 3) throw new Error("flaky"); }, { maxAttempts: 5 });
+    const msg = { id: "m2", body: {} };
+    assertEqual([await c.deliver(msg), await c.deliver(msg), await c.deliver(msg)], ["retry", "retry", "ok"]);
+  });
+  test("dead-letters a poison message", async () => {
+    const c = createConsumer(async () => { throw new Error("bad payload"); }, { maxAttempts: 3 });
+    const msg = { id: "m3", body: { x: 1 } };
+    const out = [];
+    for (let i = 0; i < 3; i++) out.push(await c.deliver(msg));
+    assertEqual(out, ["retry", "retry", "dead"]);
+    assertEqual(c.deadLetters, [{ id: "m3", body: { x: 1 }, error: "bad payload" }]);
+  });
+  test("a dead message is not processed again", async () => {
+    let calls = 0;
+    const c = createConsumer(async () => { calls++; throw new Error("nope"); }, { maxAttempts: 1 });
+    await c.deliver({ id: "m4", body: {} });
+    assertEqual(await c.deliver({ id: "m4", body: {} }), "dead");
+    assertEqual([calls, c.deadLetters.length], [1, 1]);
+  });
+hints:
+  - "Keep three records per message id: processed, failure count, and dead."
+  - "Only mark a message processed after the handler succeeds, or a crash mid-way loses it."
+  - "In production the processed set lives in the database, written in the same transaction as the handler's changes."

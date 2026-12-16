@@ -1,0 +1,70 @@
+kind: code
+title: "Fan out with a concurrency limit"
+brief: |
+  You need to call a slow API for 500 orders. `Promise.all` would open 500 connections at once and
+  get you rate-limited; a plain loop would take forever. Write `mapLimit(items, limit, fn)`:
+
+  - call the async `fn(item, index)` for every item, with **at most `limit` calls in flight**,
+  - resolve with the results **in the original order**,
+  - start the next call as soon as any call finishes, not in fixed batches,
+  - if any call rejects, reject with that error.
+language: javascript
+starter: |
+  async function mapLimit(items, limit, fn) {
+    return Promise.all(items.map((item, i) => fn(item, i)));
+  }
+solution: |
+  async function mapLimit(items, limit, fn) {
+    const results = new Array(items.length);
+    let next = 0;
+    async function worker() {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i], i);
+      }
+    }
+    const workers = Array.from({ length: Math.min(limit, items.length) }, worker);
+    await Promise.all(workers);
+    return results;
+  }
+tests: |
+  function tracker() {
+    const t = { active: 0, peak: 0 };
+    t.call = async (x, ms) => {
+      t.active++; t.peak = Math.max(t.peak, t.active);
+      await sleep(ms);
+      t.active--;
+      return x * 2;
+    };
+    return t;
+  }
+  test("keeps the original order", async () => {
+    const t = tracker();
+    const out = await mapLimit([1, 2, 3, 4], 2, (x) => t.call(x, 20 - x * 4));
+    assertEqual(out, [2, 4, 6, 8]);
+  });
+  test("never exceeds the limit", async () => {
+    const t = tracker();
+    await mapLimit([1, 2, 3, 4, 5, 6, 7, 8], 3, (x) => t.call(x, 5));
+    assertEqual(t.peak, 3);
+  });
+  test("refills a slot as soon as one frees up", async () => {
+    const t = tracker();
+    const start = Date.now();
+    await mapLimit([1, 2, 3, 4], 2, (x, i) => t.call(x, i === 0 ? 120 : 20));
+    const took = Date.now() - start;
+    assert(took < 200, "a fixed batch of two would take about 140 ms plus 20; refilling should finish near 120 ms, took " + took);
+  });
+  test("handles an empty list", async () => {
+    assertEqual(await mapLimit([], 4, async (x) => x), []);
+  });
+  test("rejects when a call fails", async () => {
+    let failed = false;
+    try {
+      await mapLimit([1, 2, 3], 2, async (x) => { if (x === 2) throw new Error("boom"); return x; });
+    } catch (e) { failed = e.message === "boom"; }
+    assert(failed, "expected the boom error");
+  });
+hints:
+  - "Start limit workers. Each worker takes the next index from a shared counter until none are left."
+  - "Write each result into results[i] so the order matches the input, whatever order calls finish in."

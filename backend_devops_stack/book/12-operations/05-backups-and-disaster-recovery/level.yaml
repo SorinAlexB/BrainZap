@@ -1,0 +1,63 @@
+kind: code
+title: "Plan a point-in-time restore"
+brief: |
+  Someone ran a bad `DELETE` at minute 10,000 of the month. Restore to just before it. Backups are
+  `{ id, type, at }` with `type` `"full"` or `"incremental"` and `at` in minutes, sorted by `at`.
+  Each incremental contains the changes since the previous backup. The write-ahead log (WAL) is
+  archived continuously up to minute `walUntil`.
+
+  Write `restorePlan(backups, walUntil, target)` returning `{ steps, recoveredTo, dataLossMinutes }`:
+
+  - start from the latest `full` backup at or before `target` (throw if there is none),
+  - then apply, in order, every incremental after that full backup and at or before `target`,
+  - then, if the WAL reaches past the last applied backup, add the step `"wal"` and replay it up to `min(target, walUntil)`,
+  - `steps` lists the backup ids then `"wal"` if used, `recoveredTo` is the minute the data reaches, and `dataLossMinutes` is `target - recoveredTo`.
+language: javascript
+starter: |
+  function restorePlan(backups, walUntil, target) {
+    const last = backups.filter((b) => b.at <= target).pop();
+    return { steps: [last.id], recoveredTo: last.at, dataLossMinutes: target - last.at };
+  }
+solution: |
+  function restorePlan(backups, walUntil, target) {
+    const usable = backups.filter((b) => b.at <= target);
+    const fullIndex = usable.map((b) => b.type).lastIndexOf("full");
+    if (fullIndex === -1) throw new Error("no full backup before the target");
+    const chain = usable.slice(fullIndex).filter((b, i) => i === 0 || b.type === "incremental");
+    const steps = chain.map((b) => b.id);
+    let recoveredTo = chain[chain.length - 1].at;
+    if (walUntil > recoveredTo) {
+      steps.push("wal");
+      recoveredTo = Math.min(target, walUntil);
+    }
+    return { steps, recoveredTo, dataLossMinutes: target - recoveredTo };
+  }
+tests: |
+  const backups = [
+    { id: "full-1", type: "full", at: 0 },
+    { id: "inc-1", type: "incremental", at: 1440 },
+    { id: "inc-2", type: "incremental", at: 2880 },
+    { id: "full-2", type: "full", at: 8640 },
+    { id: "inc-3", type: "incremental", at: 9100 },
+    { id: "inc-4", type: "incremental", at: 9900 },
+    { id: "inc-5", type: "incremental", at: 10100 },
+  ];
+  test("full, then incrementals, then WAL to the target", () => {
+    assertEqual(restorePlan(backups, 12000, 9999), { steps: ["full-2", "inc-3", "inc-4", "wal"], recoveredTo: 9999, dataLossMinutes: 0 });
+  });
+  test("backups after the target are ignored", () => {
+    assert(!restorePlan(backups, 12000, 9999).steps.includes("inc-5"), "inc-5 was taken after the bad delete");
+  });
+  test("a WAL gap means data loss", () => {
+    assertEqual(restorePlan(backups, 9950, 9999), { steps: ["full-2", "inc-3", "inc-4", "wal"], recoveredTo: 9950, dataLossMinutes: 49 });
+  });
+  test("without WAL past the last backup you lose everything since it", () => {
+    assertEqual(restorePlan(backups, 9000, 9999), { steps: ["full-2", "inc-3", "inc-4"], recoveredTo: 9900, dataLossMinutes: 99 });
+  });
+  test("no full backup before the target is an error", async () => {
+    await assertThrows(() => restorePlan([{ id: "full-9", type: "full", at: 500 }], 1000, 100));
+  });
+hints:
+  - "Find the last full backup at or before the target, then take the incrementals after it."
+  - "Your real RPO is the gap between the target and where WAL archiving stopped. Alert when archiving falls behind."
+  - "A backup you have never restored is a hope, not a backup: rehearse restores on a schedule."

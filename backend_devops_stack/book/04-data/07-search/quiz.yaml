@@ -1,0 +1,53 @@
+# Self-check for chapter 4.7. `answer` is the 0-based index of the right choice.
+quiz:
+- q: What data structure lets a search engine find documents containing a term quickly?
+  choices:
+  - An inverted index from terms to document lists
+  - A B-tree on the whole text column
+  - A hash of each document
+  - A sorted list of documents by date
+  answer: 0
+  why: Inverted indexes map each term to the documents that contain it.
+- q: Your product needs ranked search within each tenant's two million tickets. What should you try first?
+  choices:
+  - A new Elasticsearch cluster
+  - PostgreSQL full-text search with a GIN index, plus pg_trgm for typos
+  - LIKE '%term%'
+  - Storing tickets in object storage
+  answer: 1
+  why: Built-in search often suffices and keeps freshness, transactions and permissions simple.
+- q: Why is 'save to the database, then save to the search index' in the request handler risky?
+  choices:
+  - It is slower
+  - Search engines reject it
+  - A crash or error between the two writes leaves them permanently inconsistent
+  - It breaks BM25
+  answer: 2
+  why: Dual writes are not atomic; use an outbox or CDC.
+- q: You need to change the analyser for a field in a large index. How?
+  choices:
+  - Edit the mapping in place
+  - Delete the index during business hours
+  - Ask users to search less
+  - Build a new index in the background, then switch an alias to it atomically
+  answer: 3
+  why: Analysis changes require reindexing; aliases make the switch instant.
+- q: Why combine keyword and vector search?
+  choices:
+  - Vectors cannot be filtered
+  - It reduces storage
+  - Keywords catch exact names and codes; vectors catch meaning; merged rankings get both
+  - BM25 requires vectors
+  answer: 2
+  why: Hybrid search covers both failure modes.
+cards:
+- front: Inverted index
+  back: Map from each term to the sorted list of documents (and positions) containing it.
+- front: BM25
+  back: 'Default relevance score: rare query terms that appear often in a short document score highest.'
+- front: Analysis
+  back: Tokenising, lower-casing, stemming and filtering text at index and query time.
+- front: Alias swap reindex
+  back: Build a new index, then atomically point the alias at it.
+- front: Judgement list
+  back: Real queries with expected results, used to measure relevance changes.

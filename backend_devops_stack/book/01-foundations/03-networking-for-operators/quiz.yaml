@@ -1,0 +1,39 @@
+# Self-check for chapter 1.3. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Users see occasional 502s with no matching application errors. The load balancer's idle timeout is 120 s and the app server's keep-alive timeout is 5 s. What is happening?"
+    choices: ["The app is crashing", "The app closes idle connections the load balancer still considers open and reuses, so some requests hit a closed connection", "DNS is wrong", "The CDN is caching errors"]
+    answer: 1
+    why: "Each upstream's idle timeout must be longer than the proxy in front of it."
+  - q: "Request costs vary from 5 ms to 2 s. Which balancing algorithm is better than round robin?"
+    choices: ["Random IP hash", "Least outstanding requests (or power of two choices)", "Always the first backend", "Round robin with sticky sessions"]
+    answer: 1
+    why: "Balancing on current load avoids queueing behind slow requests on unlucky backends."
+  - q: "Your rate limiter uses the client IP from X-Forwarded-For, taken from the first value in the header. What is the risk?"
+    choices: ["None", "Clients can send their own X-Forwarded-For value and spoof any IP", "It is slower", "It breaks TLS"]
+    answer: 1
+    why: "Only trust entries added by your own proxies, counting from the right, or use the proxy protocol."
+  - q: "Why lock down the origin so that only the CDN can reach it?"
+    choices: ["To save DNS queries", "Otherwise attackers can bypass the CDN's caching, rate limits and WAF by calling the origin directly", "CDNs require it", "To enable HTTP/3"]
+    answer: 1
+    why: "The CDN's protections only work if traffic goes through it."
+  - q: "Which needs consistent hashing most?"
+    choices: ["A stateless API", "A fleet of cache nodes where the same key should hit the same node", "A static website", "A database replica set"]
+    answer: 1
+    why: "Consistent hashing maps keys to nodes stably, and moves few keys when nodes join or leave."
+  - q: "What can a layer-7 load balancer do that a layer-4 one cannot?"
+    choices: ["Balance TCP connections", "Route by HTTP path or host and balance individual HTTP/2 or gRPC requests", "Handle UDP", "Pass TLS through unchanged"]
+    answer: 1
+    why: "Layer 7 understands HTTP, so it can route and balance per request."
+cards:
+  - front: "Layer 4 vs layer 7 load balancing"
+    back: "L4: balances connections by IP and port. L7: understands HTTP, routes and balances per request."
+  - front: "Power of two random choices"
+    back: "Pick two backends at random and send to the less loaded one; simple and near-optimal."
+  - front: "Idle timeout rule"
+    back: "Each upstream's keep-alive idle timeout must exceed that of the proxy in front of it, or you get sporadic 502s."
+  - front: "Connection draining"
+    back: "Let in-flight requests finish on a backend being removed before cutting it off."
+  - front: "CDN cache key"
+    back: "The parts of a request (path, chosen query parameters, headers) that identify a cached response."
+  - front: "X-Forwarded-For trust"
+    back: "Only trust values added by your own known proxies; clients can set the header themselves."

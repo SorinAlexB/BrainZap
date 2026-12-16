@@ -1,0 +1,116 @@
+kind: code
+title: "Build a circuit breaker"
+brief: |
+  When the payments service is down, every request waits for a timeout and the outage spreads.
+  Write `createBreaker(fn, { failureThreshold, cooldownMs, now })` returning
+  `{ call(...args), state() }`:
+
+  - **closed**: calls go through. Count consecutive failures; a success resets the count. At `failureThreshold` consecutive failures, open the circuit,
+  - **open**: calls fail fast by throwing an error with `code: "CIRCUIT_OPEN"`, without calling `fn`. After `cooldownMs` milliseconds, the next call moves to half-open,
+  - **half-open**: let **one** trial call through. Success closes the circuit; failure opens it again for another cooldown. While the trial is in flight, other calls fail fast,
+  - `state()` returns `"closed"`, `"open"` or `"half-open"`. `call` returns or rethrows `fn`'s result.
+
+  The tests use the shared `clock`.
+language: javascript
+starter: |
+  function createBreaker(fn, { failureThreshold, cooldownMs, now }) {
+    return {
+      call: (...args) => fn(...args),
+      state: () => "closed",
+    };
+  }
+solution: |
+  function createBreaker(fn, { failureThreshold, cooldownMs, now }) {
+    let state = "closed";
+    let failures = 0;
+    let openedAt = 0;
+    let trialInFlight = false;
+    const open = () => { state = "open"; openedAt = now(); failures = 0; };
+    const fastFail = () => { throw Object.assign(new Error("circuit open"), { code: "CIRCUIT_OPEN" }); };
+    return {
+      async call(...args) {
+        if (state === "open") {
+          if (now() - openedAt < cooldownMs) fastFail();
+          state = "half-open";
+        }
+        if (state === "half-open") {
+          if (trialInFlight) fastFail();
+          trialInFlight = true;
+          try {
+            const r = await fn(...args);
+            state = "closed"; failures = 0;
+            return r;
+          } catch (e) {
+            open();
+            throw e;
+          } finally {
+            trialInFlight = false;
+          }
+        }
+        try {
+          const r = await fn(...args);
+          failures = 0;
+          return r;
+        } catch (e) {
+          if (++failures >= failureThreshold) open();
+          throw e;
+        }
+      },
+      state: () => state,
+    };
+  }
+tests: |
+  function setup() {
+    clock.t = 0;
+    const svc = { up: false, calls: 0, delay: 0 };
+    const fn = async () => { svc.calls++; if (svc.delay) await sleep(svc.delay); if (!svc.up) throw new Error("payments down"); return "ok"; };
+    const b = createBreaker(fn, { failureThreshold: 3, cooldownMs: 1000, now: () => clock.now() });
+    return { svc, b };
+  }
+  const fail = async (p) => { try { await p; return null; } catch (e) { return e; } };
+  test("opens after consecutive failures", async () => {
+    const { b } = setup();
+    for (let i = 0; i < 3; i++) await fail(b.call());
+    assertEqual(b.state(), "open");
+  });
+  test("a success resets the failure count", async () => {
+    const { svc, b } = setup();
+    await fail(b.call()); await fail(b.call());
+    svc.up = true; await b.call(); svc.up = false;
+    await fail(b.call()); await fail(b.call());
+    assertEqual(b.state(), "closed");
+  });
+  test("fails fast while open", async () => {
+    const { svc, b } = setup();
+    for (let i = 0; i < 3; i++) await fail(b.call());
+    const before = svc.calls;
+    const e = await fail(b.call());
+    assertEqual([e && e.code, svc.calls - before], ["CIRCUIT_OPEN", 0]);
+  });
+  test("a successful trial after the cooldown closes it", async () => {
+    const { svc, b } = setup();
+    for (let i = 0; i < 3; i++) await fail(b.call());
+    clock.advance(1000); svc.up = true;
+    assertEqual(await b.call(), "ok");
+    assertEqual(b.state(), "closed");
+  });
+  test("a failed trial reopens it", async () => {
+    const { b } = setup();
+    for (let i = 0; i < 3; i++) await fail(b.call());
+    clock.advance(1000);
+    await fail(b.call());
+    assertEqual(b.state(), "open");
+    assertEqual((await fail(b.call())).code, "CIRCUIT_OPEN");
+  });
+  test("only one trial call at a time", async () => {
+    const { svc, b } = setup();
+    for (let i = 0; i < 3; i++) await fail(b.call());
+    clock.advance(1000); svc.up = true; svc.delay = 20;
+    const before = svc.calls;
+    const [r1, r2] = await Promise.allSettled([b.call(), b.call()]);
+    assertEqual([r1.status, r2.status, r2.reason && r2.reason.code, svc.calls - before], ["fulfilled", "rejected", "CIRCUIT_OPEN", 1]);
+  });
+hints:
+  - "Keep the state, the failure count and the time the circuit opened."
+  - "Check the cooldown lazily, when a call arrives, instead of using a timer."
+  - "Pair the breaker with timeouts and a fallback, such as queueing the payment for later."

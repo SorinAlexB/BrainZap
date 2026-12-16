@@ -1,0 +1,107 @@
+kind: config
+title: "Terraform a production bucket"
+brief: |
+  Turn this click-ops bucket into reviewable Terraform for the orders exports bucket:
+
+  - a `terraform` block with `required_version` and the `hashicorp/aws` provider pinned with `~>`,
+  - a remote `s3` backend with `use_lockfile = true` (S3 native state locking) and `encrypt = true`,
+  - the bucket name comes from a `variable` (no hard-coded name in the resource),
+  - versioning enabled with `aws_s3_bucket_versioning`,
+  - default encryption with `aws_s3_bucket_server_side_encryption_configuration` using `aws:kms`,
+  - all four settings of `aws_s3_bucket_public_access_block` set to `true`,
+  - `tags` with at least `owner` and `environment`.
+language: hcl
+starter: |
+  resource "aws_s3_bucket" "exports" {
+    bucket = "orders-exports-prod"
+    acl    = "public-read"
+  }
+solution: |
+  terraform {
+    required_version = ">= 1.10"
+    required_providers {
+      aws = {
+        source  = "hashicorp/aws"
+        version = "~> 6.0"
+      }
+    }
+    backend "s3" {
+      bucket       = "acme-terraform-state"
+      key          = "orders/exports.tfstate"
+      region       = "eu-west-1"
+      encrypt      = true
+      use_lockfile = true
+    }
+  }
+
+  variable "bucket_name" {
+    type        = string
+    description = "Name of the exports bucket"
+  }
+
+  resource "aws_s3_bucket" "exports" {
+    bucket = var.bucket_name
+    tags = {
+      owner       = "team-orders"
+      environment = "prod"
+    }
+  }
+
+  resource "aws_s3_bucket_versioning" "exports" {
+    bucket = aws_s3_bucket.exports.id
+    versioning_configuration {
+      status = "Enabled"
+    }
+  }
+
+  resource "aws_s3_bucket_server_side_encryption_configuration" "exports" {
+    bucket = aws_s3_bucket.exports.id
+    rule {
+      apply_server_side_encryption_by_default {
+        sse_algorithm = "aws:kms"
+      }
+    }
+  }
+
+  resource "aws_s3_bucket_public_access_block" "exports" {
+    bucket                  = aws_s3_bucket.exports.id
+    block_public_acls       = true
+    block_public_policy     = true
+    ignore_public_acls      = true
+    restrict_public_buckets = true
+  }
+checks:
+  - name: "Pins the Terraform version"
+    regex: "required_version\\s*=\\s*\"[^\"]+\""
+  - name: "Pins the AWS provider with ~>"
+    regex: "source\\s*=\\s*\"hashicorp/aws\"[\\s\\S]*?version\\s*=\\s*\"~>\\s*\\d"
+  - name: "Remote S3 backend"
+    regex: "backend\\s+\"s3\"\\s*\\{"
+  - name: "State locking"
+    regex: "use_lockfile\\s*=\\s*true"
+  - name: "Encrypted state"
+    regex: "encrypt\\s*=\\s*true"
+  - name: "Bucket name from a variable"
+    regex: "resource\\s+\"aws_s3_bucket\"\\s+\"\\w+\"\\s*\\{[^}]*bucket\\s*=\\s*var\\.\\w+"
+  - name: "Declares the variable"
+    regex: "variable\\s+\"\\w+\"\\s*\\{"
+  - name: "No public ACL"
+    not_regex: "public-read"
+  - name: "Versioning enabled"
+    regex: "aws_s3_bucket_versioning[\\s\\S]*status\\s*=\\s*\"Enabled\""
+  - name: "KMS encryption by default"
+    regex: "aws_s3_bucket_server_side_encryption_configuration[\\s\\S]*sse_algorithm\\s*=\\s*\"aws:kms\""
+  - name: "Blocks public ACLs"
+    regex: "block_public_acls\\s*=\\s*true"
+  - name: "Blocks public policies"
+    regex: "block_public_policy\\s*=\\s*true"
+  - name: "Ignores public ACLs"
+    regex: "ignore_public_acls\\s*=\\s*true"
+  - name: "Restricts public buckets"
+    regex: "restrict_public_buckets\\s*=\\s*true"
+  - name: "Owner and environment tags"
+    regex: "tags\\s*=\\s*\\{(?=[^}]*\\bowner\\s*=)(?=[^}]*\\benvironment\\s*=)[^}]*\\}"
+hints:
+  - "Since version 4 of the AWS provider, versioning, encryption and public access each have their own resource."
+  - "use_lockfile = true locks state with an S3 lock file (Terraform 1.10 and later), so you no longer need a DynamoDB table."
+  - "Run terraform plan in CI on every pull request and apply only from the main branch."

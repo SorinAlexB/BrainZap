@@ -1,0 +1,710 @@
+# DevSecOps roadmap. Format and link codes: see README.md in this folder.
+id: devsecops
+name: DevSecOps
+blurb: Put security into every step from the first commit to production runtime, without slowing teams down, then eight specialisations.
+core:
+  - title: Security and delivery foundations
+    weeks: 4
+    shared_with:
+      - roadmap: devops
+        stage: 2
+    topics:
+      - name: Secure software development lifecycle
+        depth: master
+        covers:
+          - Shift left and shield right
+          - security champions
+          - DevSecOps vs DevOps
+        learn:
+          - c6.5
+          - "@psa"
+      - name: Git and CI basics
+        depth: master
+        covers:
+          - Branches
+          - pipelines
+          - runners
+        learn:
+          - c1.5
+          - c9.3
+          - "@progit"
+      - name: Containers and Linux security
+        depth: use
+        covers:
+          - Users
+          - capabilities
+          - namespaces
+        learn:
+          - c1.2
+          - c10.3
+      - name: Common vulnerabilities
+        depth: master
+        covers:
+          - OWASP Top 10
+          - CWE Top 25
+        learn:
+          - c6.1
+          - "@owasp10"
+          - "@cwe"
+      - name: Programming and tooling base
+        depth: use
+        covers:
+          - "Learn a programming language: Python, JavaScript / Node.js, Ruby, Go"
+          - "scripting knowledge: Bash, PowerShell"
+          - Vim, Nano and Emacs
+          - Docker
+        learn:
+          - "@pydocs"
+          - c1.4
+      - name: Networking and crypto basics
+        depth: use
+        covers:
+          - Networking basics
+          - HTTP
+          - DNS
+          - TLS
+          - firewalls
+          - ACLs
+          - VLANs
+          - network segmentation
+          - secure network zoning
+          - IDS
+          - IPS
+          - Nmap basics
+          - Wireshark basics
+          - symmetric and asymmetric encryption
+          - "cryptographic hashing: SHA-256, bcrypt"
+          - PKI design and failover
+          - certificate lifecycle
+        learn:
+          - "@messer"
+          - "@wireshark"
+          - c1.1
+          - c1.3
+    project: Map where security checks could run in the cookbook's CI pipeline today.
+    milestone: You can explain where each kind of flaw enters the lifecycle.
+  - title: Threat modelling and secure design
+    weeks: 3
+    shared_with:
+      - roadmap: architect
+        stage: 8
+    topics:
+      - name: Threat modelling
+        depth: master
+        covers:
+          - STRIDE
+          - data-flow diagrams
+          - attack trees
+          - Threat modeling
+          - threat modeling workflows
+          - STRIDE
+          - PASTA
+          - attack surface mapping
+          - risk quantification
+        learn:
+          - "@tmm"
+          - c6.4
+      - name: Security requirements
+        depth: use
+        covers:
+          - OWASP ASVS levels
+        learn:
+          - "@asvs"
+          - c6.4
+      - name: Secure design patterns
+        depth: use
+        covers:
+          - Least privilege
+          - defence in depth
+          - fail closed
+          - Defense in depth concepts
+          - zero trust concepts
+          - input validation patterns
+          - secure coding
+          - SQL injection prevention
+          - XSS prevention
+        learn:
+          - c6.2
+          - c6.1
+    project: Threat-model the orders SaaS and turn the top five threats into backlog items.
+    milestone: Every new feature gets a lightweight threat model.
+  - title: Code security in the pipeline
+    weeks: 5
+    shared_with:
+      - roadmap: devops
+        stage: 4
+    topics:
+      - name: Static analysis (SAST)
+        depth: master
+        covers:
+          - Semgrep rules
+          - tuning false positives
+        learn:
+          - "@semgrep"
+          - "@bandit"
+          - c6.6
+      - name: Secrets detection
+        depth: master
+        covers:
+          - Pre-commit hooks
+          - history scanning
+          - rotation
+        learn:
+          - "@gitleaks"
+          - c6.6
+      - name: Code review for security
+        depth: use
+        covers:
+          - Checklists
+          - risky-change labels
+        learn:
+          - c2.4
+      - name: Pipeline security gates
+        depth: master
+        covers:
+          - Fail or warn
+          - ratchets
+          - exceptions
+        learn:
+          - c9.3
+    project: Add SAST and secret scanning to a pipeline with a baseline so only new findings fail.
+    levels:
+      - "Config level: a GitHub Actions job that runs Semgrep and Gitleaks"
+    milestone: New vulnerabilities and secrets are caught before merge.
+  - title: Software supply chain
+    weeks: 5
+    topics:
+      - name: Dependency scanning (SCA)
+        depth: master
+        covers:
+          - Vulnerable packages
+          - reachability
+          - update bots
+        learn:
+          - "@trivy"
+          - c6.7
+      - name: SBOMs
+        depth: use
+        covers:
+          - CycloneDX
+          - SPDX
+          - storing and querying
+        learn:
+          - "@slsa"
+          - c6.7
+      - name: Signing and provenance
+        depth: master
+        covers:
+          - Sigstore
+          - cosign
+          - SLSA levels
+        learn:
+          - "@sigstore"
+          - "@slsa"
+          - c6.7
+      - name: Pipeline hardening
+        depth: master
+        covers:
+          - Pinned actions
+          - least-privilege tokens
+          - OIDC to cloud
+        learn:
+          - c9.3
+          - "@scorecard"
+      - name: Package registry hygiene
+        depth: use
+        covers:
+          - Typosquatting
+          - private mirrors
+        learn:
+          - "@scorecard"
+          - c6.7
+    project: "Make a build reach SLSA level 3: signed images, provenance and verified deploys."
+    levels:
+      - "Config level: pin and harden a workflow file"
+    milestone: You can prove what is running and where it came from.
+  - title: Infrastructure as code security
+    weeks: 4
+    topics:
+      - name: IaC scanning
+        depth: master
+        covers:
+          - Checkov
+          - misconfiguration rules
+        learn:
+          - "@checkov"
+          - c10.5
+      - name: Policy as code
+        depth: master
+        covers:
+          - OPA and Rego
+          - Conftest
+        learn:
+          - "@opa"
+          - c10.5
+      - name: Secure cloud baselines
+        depth: use
+        covers:
+          - CIS benchmarks
+          - guardrails
+        learn:
+          - "@cis"
+          - "@prowler"
+          - c10.5
+      - name: State and secrets in IaC
+        depth: use
+        covers:
+          - Remote state
+          - encryption
+          - no plain secrets
+        learn:
+          - c10.4
+    project: Block a public S3 bucket and an open security group with policy checks in CI.
+    levels:
+      - "Config level: write a Rego policy"
+    milestone: Insecure infrastructure cannot be merged.
+  - title: Container and Kubernetes security
+    weeks: 5
+    shared_with:
+      - roadmap: devops
+        stage: 7
+    topics:
+      - name: Image security
+        depth: master
+        covers:
+          - Minimal bases
+          - scanning
+          - non-root
+        learn:
+          - "@trivy"
+          - c10.3
+      - name: Kubernetes hardening
+        depth: master
+        covers:
+          - RBAC
+          - pod security standards
+          - network policies
+        learn:
+          - "@k8ssec"
+          - c11.1
+      - name: Admission control
+        depth: use
+        covers:
+          - Kyverno or Gatekeeper
+          - signed-image policies
+        learn:
+          - "@kyverno"
+          - "@opa"
+          - c11.5
+      - name: Runtime detection
+        depth: use
+        covers:
+          - Falco rules
+          - eBPF
+        learn:
+          - "@falco"
+          - c11.5
+    project: Harden a cluster so only signed, non-root images with resource limits can run.
+    milestone: A compromised container cannot reach what it should not.
+  - title: Dynamic and API testing
+    weeks: 3
+    topics:
+      - name: DAST
+        depth: use
+        covers:
+          - ZAP baseline and full scans
+          - Burp Suite
+          - ZAP
+          - "vulnerability scanners: Nessus, OpenVAS, Qualys"
+        learn:
+          - "@zap"
+          - c6.8
+      - name: API security testing
+        depth: master
+        covers:
+          - OWASP API Top 10
+          - auth and object-level checks
+        learn:
+          - "@owaspapi"
+          - c6.8
+      - name: Fuzzing
+        depth: know
+        covers:
+          - Coverage-guided fuzzing for parsers
+        learn:
+          - "@psa"
+          - c6.8
+    project: Run ZAP against a staging deploy in the pipeline and triage the findings.
+    milestone: Running applications get tested, not just source code.
+  - title: Secrets and identity
+    weeks: 3
+    topics:
+      - name: Secrets management
+        depth: master
+        covers:
+          - Vault
+          - cloud secret managers
+          - dynamic secrets
+        learn:
+          - "@vault"
+          - c6.5
+      - name: Workload identity
+        depth: use
+        covers:
+          - OIDC federation
+          - SPIFFE
+          - no long-lived keys
+        learn:
+          - c6.2
+      - name: Human access
+        depth: use
+        covers:
+          - SSO
+          - just-in-time access
+          - break-glass
+          - IAM
+          - authentication
+          - authorization
+          - role-based access
+          - large-scale identity strategy
+        learn:
+          - c6.2
+    project: Remove every long-lived cloud key from CI and use OIDC federation instead.
+    milestone: There are no static credentials left to leak.
+  - title: Vulnerability management and response
+    weeks: 3
+    shared_with:
+      - roadmap: cyber
+        stage: 10
+    topics:
+      - name: Triage and prioritisation
+        depth: master
+        covers:
+          - CVSS
+          - EPSS
+          - known exploited lists
+          - reachability
+        learn:
+          - "@nvd"
+          - c6.10
+      - name: SLAs and metrics
+        depth: use
+        covers:
+          - Time to fix
+          - burn-down
+          - exceptions
+        learn:
+          - c12.2
+      - name: Security incidents in delivery
+        depth: use
+        covers:
+          - Leaked secret playbooks
+          - compromised dependency response
+          - Monitoring
+          - SIEM
+          - alert types
+          - EDR strategy
+          - endpoint detection
+          - SOAR concepts
+          - SOAR automation
+          - response strategy
+          - containment
+          - root cause analysis
+          - automated patching
+          - DDoS mitigation strategy
+          - multi-region security planning
+          - enterprise operations
+        learn:
+          - c12.3
+    project: Build a vulnerability dashboard with SLAs and run a leaked-secret drill.
+    milestone: Findings get fixed in order of real risk.
+  - title: Compliance as code and culture
+    weeks: 3
+    topics:
+      - name: Compliance automation
+        depth: use
+        covers:
+          - Evidence from pipelines
+          - SOC 2 and ISO 27001 controls
+        learn:
+          - "@iso27001"
+          - c6.11
+      - name: Privacy engineering
+        depth: use
+        covers:
+          - Data minimisation
+          - GDPR requirements
+        learn:
+          - "@gdpr"
+          - c13.5
+      - name: Security champions and paved roads
+        depth: master
+        covers:
+          - Golden templates
+          - training
+          - metrics developers like
+        learn:
+          - "@tt"
+          - c6.11
+    project: Generate an audit evidence pack automatically from the pipeline.
+    milestone: Security is the easy path for developers.
+specialisations:
+  - title: Application security engineer
+    builds_on: Builds on core 2, 3 and 7, plus Cyber Security AppSec
+    roles: AppSec engineer, product security engineer
+    certs:
+      - GWEB or OSWE (optional)
+    stages:
+      - title: AppSec depth
+        topics:
+          - name: Custom SAST rules
+            depth: master
+            covers:
+              - Semgrep rules for your codebase
+            learn:
+              - "@semgrep"
+              - c14.11
+          - name: Secure code review
+            depth: master
+            covers:
+              - Auth flows
+              - injection
+              - deserialisation
+            learn:
+              - "@owasp10"
+              - "@asvs"
+              - c14.11
+          - name: Bug bounty triage
+            depth: use
+            covers:
+              - Severity
+              - reproduction
+              - fixes
+            learn:
+              - "@psa"
+              - c14.11
+  - title: Supply chain security engineer
+    builds_on: Builds on core 4
+    roles: Supply chain security engineer
+    stages:
+      - title: Trust the build
+        topics:
+          - name: Hermetic and reproducible builds
+            depth: use
+            covers:
+              - Isolated builders
+              - deterministic outputs
+            learn:
+              - "@slsa"
+              - c14.11
+          - name: Attestation verification
+            depth: master
+            covers:
+              - Policy on provenance at deploy
+            learn:
+              - "@sigstore"
+              - "@kyverno"
+              - c14.11
+          - name: Open-source risk
+            depth: use
+            covers:
+              - Scorecards
+              - maintainers
+              - forks
+            learn:
+              - "@scorecard"
+              - c14.11
+  - title: Cloud security engineer
+    builds_on: Builds on core 5 and 8, plus Cyber Security cloud
+    roles: Cloud security engineer
+    certs:
+      - AWS Security Specialty
+      - CCSP
+    stages:
+      - title: Cloud depth
+        topics:
+          - name: Cloud posture management
+            depth: master
+            covers:
+              - CSPM
+              - Prowler
+              - guardrails
+            learn:
+              - "@prowler"
+              - c14.10
+          - name: Detection in the cloud
+            depth: use
+            covers:
+              - Audit logs
+              - threat detection services
+            learn:
+              - "@flaws"
+              - "@cloudgoat"
+              - c14.10
+          - name: Multi-account guardrails
+            depth: use
+            covers:
+              - Service control policies
+              - landing zones
+            learn:
+              - c10.1
+  - title: Kubernetes security engineer
+    builds_on: Builds on core 6
+    roles: Container security engineer
+    certs:
+      - CKS
+    stages:
+      - title: Cluster depth
+        topics:
+          - name: Cluster hardening
+            depth: master
+            covers:
+              - CIS Kubernetes benchmark
+              - API server
+            learn:
+              - "@k8ssec"
+              - "@cis"
+              - c11.5
+          - name: Runtime security
+            depth: master
+            covers:
+              - Falco
+              - eBPF
+              - forensics in containers
+            learn:
+              - "@falco"
+              - c11.5
+          - name: Multi-tenancy
+            depth: use
+            covers:
+              - Isolation
+              - policies
+              - sandboxed runtimes
+            learn:
+              - "@k8ssec"
+              - c11.4
+  - title: Security platform engineer
+    builds_on: Builds on core 3 to 6
+    roles: Security platform engineer
+    stages:
+      - title: Paved roads
+        topics:
+          - name: Security tooling as a platform
+            depth: master
+            covers:
+              - Shared scanners
+              - results in one place
+            learn:
+              - "@backstage"
+              - c14.2
+              - c6.11
+          - name: Developer experience of security
+            depth: use
+            covers:
+              - Fast feedback
+              - low noise
+            learn:
+              - "@tt"
+              - c6.11
+          - name: Automation
+            depth: use
+            covers:
+              - Auto-fix pull requests
+              - ticket routing
+            learn:
+              - c9.3
+  - title: Compliance and GRC engineer
+    builds_on: Builds on core 10
+    roles: GRC engineer, compliance automation engineer
+    certs:
+      - CISA
+      - ISO 27001 Lead Implementer
+    stages:
+      - title: Continuous compliance
+        topics:
+          - name: Control mapping
+            depth: master
+            covers:
+              - SOC 2
+              - ISO 27001
+              - NIST CSF
+            learn:
+              - "@nistcsf"
+              - "@iso27001"
+              - c14.12
+          - name: Evidence automation
+            depth: master
+            covers:
+              - Pipelines
+              - policy results
+              - dashboards
+            learn:
+              - "@opa"
+              - c14.12
+          - name: AI regulation
+            depth: know
+            covers:
+              - EU AI Act duties for AI products
+            learn:
+              - "@aiact"
+              - c14.12
+  - title: MLSecOps and AI security
+    builds_on: Builds on core 3 and 4, plus the MLOps roadmap
+    roles: ML security engineer
+    stages:
+      - title: Secure ML pipelines
+        topics:
+          - name: Model supply chain
+            depth: master
+            covers:
+              - Model signing
+              - safe formats
+              - registries
+            learn:
+              - "@sigstore"
+              - "@atlas"
+              - c14.14
+          - name: LLM application security
+            depth: master
+            covers:
+              - Prompt injection
+              - data leakage
+              - red teaming
+            learn:
+              - "@llm10"
+              - "@garak"
+              - "@pyrit"
+              - c14.14
+          - name: Data poisoning and privacy
+            depth: use
+            covers:
+              - Training data integrity
+              - membership inference
+            learn:
+              - "@atlas"
+              - c14.14
+  - title: Red team for pipelines
+    builds_on: Builds on core 3 to 8, plus Cyber Security pentest
+    roles: Offensive DevSecOps, CI/CD penetration tester
+    certs:
+      - OSCP (optional)
+    stages:
+      - title: Attack the delivery path
+        topics:
+          - name: CI/CD attack techniques
+            depth: master
+            covers:
+              - Poisoned pipelines
+              - runner escape
+              - token theft
+            learn:
+              - "@attack"
+              - c14.13
+          - name: Purple-team exercises
+            depth: use
+            covers:
+              - Detections for pipeline attacks
+            learn:
+              - "@art"
+              - "@sigma"
+              - c14.13

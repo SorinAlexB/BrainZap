@@ -1,0 +1,39 @@
+# Self-check for chapter 14.15. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Someone changes only the temperature of a production prompt from 0.2 to 0.7. How should LLMOps treat that?"
+    choices: ["As a new version that goes through the release gate", "As a config tweak that needs no review", "As a model retrain", "As a cache flush only"]
+    answer: 0
+    why: "Behaviour depends on the whole bundle: template, model version, parameters and retrieval settings. Any change to it is a release."
+  - q: "Why compare baseline and candidate on the same eval items, item by item?"
+    choices: ["It is cheaper to run", "Pairing removes the difference in difficulty between items, so small real changes show up", "It avoids needing a judge model", "Averages cannot be computed otherwise"]
+    answer: 1
+    why: "Some items are hard for every version. Comparing each item with itself cancels that variation, which makes the comparison much more sensitive."
+  - q: "A candidate wins 30 items and loses 50 (10 ties). What does the one-sided sign test say?"
+    choices: ["Nothing, ties make it invalid", "The candidate is better", "The candidate is significantly worse (p ≈ 0.016)", "The result depends on the mean only"]
+    answer: 2
+    why: "Ties are dropped; under no difference the 30 wins out of 80 would be a fair-coin count, and P(at most 30) is about 0.016."
+  - q: "The overall gate passes, but every loss is on refund questions. What was missing?"
+    choices: ["A bigger cache", "A lower temperature", "More online sampling", "A gate per category of the eval set"]
+    answer: 3
+    why: "Gains elsewhere can hide a regression on one slice. Gate each category as well as the whole set."
+  - q: "Why sample traces for online evaluation by hashing the trace id instead of calling random()?"
+    choices: ["Every service makes the same decision for the same trace, so judge scores, logs and feedback line up", "Hashing is faster than random numbers", "It samples more traces", "It avoids storing traces"]
+    answer: 0
+    why: "Deterministic sampling is consistent across processes and reruns, so all evaluations refer to the same requests."
+  - q: "A response cache keys on the user's input only. What goes wrong after a new prompt version ships?"
+    choices: ["Nothing", "The cache becomes slower", "Users keep getting answers produced by the old prompt until entries expire", "The model refuses to answer"]
+    answer: 2
+    why: "The key must include everything that changes the answer: prompt version, model and normalised input."
+cards:
+  - front: "What makes up one LLM release version?"
+    back: "Prompt template + exact model version + parameters + retrieval config, identified by a content hash."
+  - front: "Prompt registry: versions vs aliases"
+    back: "Versions are immutable; aliases such as production and staging are pointers you move to promote and move back to roll back."
+  - front: "Paired release gate"
+    back: "Score baseline and candidate on the same items; count wins and losses; sign test P(Binomial(m, 1/2) ≤ wins) plus a mean-drop tolerance, per category too."
+  - front: "Offline vs online evals"
+    back: "Offline: fixed set, every change, comparable. Online: sampled real traffic scored by a judge and user feedback; finds new failures to add offline."
+  - front: "Deterministic sampling"
+    back: "Sample if hash(trace id) / 2^32 < rate: the same trace is in or out everywhere."
+  - front: "Cache key for LLM responses"
+    back: "Prompt version id + model + normalised input (+ TTL). A new version misses instead of serving old behaviour."

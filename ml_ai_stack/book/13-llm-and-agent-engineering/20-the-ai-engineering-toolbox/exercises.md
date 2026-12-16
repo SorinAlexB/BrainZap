@@ -1,0 +1,8 @@
+# Exercises: 13.20 The AI engineering toolbox
+
+Solutions are in [`solutions/ai_toolbox_solutions.py`](solutions/ai_toolbox_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: cost per successful task.** A failed task is retried until it succeeds. Write `cost_per_success(cost_per_call, success_rate)`. Model A costs $0.002 per call and solves 60% of your tasks; model B costs $0.003 and solves 95%. Which is cheaper per solved task, and by how much?
+2. **Medium: a circuit breaker.** A provider that is down makes every request wait for its timeout before the router falls back. Write `CircuitBreaker`, which wraps a provider, counts consecutive failures, and after `threshold` of them refuses to call the provider for the next `cooldown` calls (raising `ProviderError` at once), then lets one trial call through. Show that a provider failing on calls 1 to 3 is skipped for the next 5 calls.
+3. **Medium: the way back.** Write `from_system_field_format(payload)`, which turns a system-field payload back into the internal list of messages. Round-trip the chapter's `conversation` and explain why you do not get the original back.
+4. **Hard: tenant-safe retrieval.** In a multi-tenant app, a missing `where` filter leaks one customer's documents to another. Write `TenantStore`, which wraps `InMemoryVectorStore` so that the tenant is a required argument of `upsert` and `query`, every query is filtered to that tenant, and a filter that names a different tenant raises `PermissionError` and is logged. Two tenants store a document with the same id: show that each sees only its own.

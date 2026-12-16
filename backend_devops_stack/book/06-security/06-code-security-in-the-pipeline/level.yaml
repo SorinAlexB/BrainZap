@@ -1,0 +1,70 @@
+kind: config
+title: "Add security scanning to the pipeline"
+brief: |
+  Write a GitHub Actions workflow `security.yml` that runs on pull requests and on pushes to `main`:
+
+  - top-level `permissions` set to `contents: read` (least privilege by default),
+  - a `sast` job that runs Semgrep, using the `semgrep/semgrep` container image and running `semgrep scan --config auto --error`,
+  - a `secrets` job that checks out the full history (`fetch-depth: 0`) and runs `gitleaks/gitleaks-action`,
+  - pin every third-party action to a full 40-character commit SHA, not a tag.
+language: yaml
+starter: |
+  name: security
+  on: push
+  jobs:
+    scan:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v4
+        - run: echo "add scanners here"
+solution: |
+  name: security
+  on:
+    pull_request:
+    push:
+      branches: [main]
+  permissions:
+    contents: read
+  jobs:
+    sast:
+      runs-on: ubuntu-latest
+      container:
+        image: semgrep/semgrep
+      steps:
+        - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        - run: semgrep scan --config auto --error
+    secrets:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+          with:
+            fetch-depth: 0
+        - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+          env:
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+checks:
+  - name: "Runs on pull requests"
+    yaml_path: "on.pull_request"
+    exists: true
+  - name: "Runs on pushes to main"
+    yaml_path: "on.push.branches.0"
+    equals: "main"
+  - name: "Read-only token by default"
+    yaml_path: "permissions.contents"
+    equals: "read"
+  - name: "SAST job uses the Semgrep image"
+    yaml_path: "jobs.sast.container.image"
+    matches: "^semgrep/semgrep"
+  - name: "Semgrep fails the build on findings"
+    regex: "semgrep scan --config[ =]\\S+[^\\n]*--error"
+  - name: "Secrets job fetches full history"
+    yaml_path: "jobs.secrets.steps.0.with.fetch-depth"
+    equals: 0
+  - name: "Runs gitleaks"
+    regex: "uses:\\s*gitleaks/gitleaks-action@"
+  - name: "Every action is pinned to a commit SHA"
+    not_regex: "uses:\\s*[\\w.-]+/[\\w./-]+@(?![0-9a-f]{40}\\b)"
+hints:
+  - "A tag such as @v4 can be moved by whoever controls the action's repository. A commit SHA cannot."
+  - "Put permissions at the top level so every job starts read-only, and grant more per job only where needed."
+  - "Secret scanners need history: a secret deleted in a later commit is still in Git."

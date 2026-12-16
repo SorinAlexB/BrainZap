@@ -1,0 +1,108 @@
+kind: code
+title: "Build an LRU cache with expiry"
+brief: |
+  The orders API calls the product service on every request. Write the cache that sits in front of it.
+
+  Implement `class LruCache` with:
+
+  - `constructor(capacity, ttlMs)`: hold at most `capacity` entries, each valid for `ttlMs` milliseconds.
+  - `get(key)`: return the value, or `undefined` if it is missing or expired. A hit makes the key the most recently used.
+  - `set(key, value)`: store the value with a fresh expiry; when full, evict the **least recently used** entry.
+  - `size`: a getter with the number of live entries.
+
+  Use `clock.now()` for time, never `Date.now()`, so the tests can move time forward.
+language: javascript
+starter: |
+  class LruCache {
+    constructor(capacity, ttlMs) {
+      this.capacity = capacity;
+      this.ttlMs = ttlMs;
+      this.items = {};
+    }
+
+    get(key) {
+      return this.items[key];
+    }
+
+    set(key, value) {
+      this.items[key] = value;
+    }
+
+    get size() {
+      return Object.keys(this.items).length;
+    }
+  }
+solution: |
+  class LruCache {
+    constructor(capacity, ttlMs) {
+      this.capacity = capacity;
+      this.ttlMs = ttlMs;
+      this.items = new Map(); // Map keeps insertion order: first key = least recently used
+    }
+
+    get(key) {
+      const e = this.items.get(key);
+      if (!e) return undefined;
+      if (e.expires <= clock.now()) {
+        this.items.delete(key);
+        return undefined;
+      }
+      this.items.delete(key);
+      this.items.set(key, e); // move to most recently used
+      return e.value;
+    }
+
+    set(key, value) {
+      this.items.delete(key);
+      this.items.set(key, { value, expires: clock.now() + this.ttlMs });
+      while (this.items.size > this.capacity) {
+        this.items.delete(this.items.keys().next().value);
+      }
+    }
+
+    get size() {
+      for (const [k, e] of this.items) if (e.expires <= clock.now()) this.items.delete(k);
+      return this.items.size;
+    }
+  }
+tests: |
+  test("returns what was stored", () => {
+    const c = new LruCache(2, 1000);
+    c.set("a", 1);
+    assertEqual(c.get("a"), 1);
+    assertEqual(c.get("missing"), undefined);
+  });
+  test("evicts the least recently used entry when full", () => {
+    const c = new LruCache(2, 1000);
+    c.set("a", 1); c.set("b", 2);
+    c.get("a");          // a is now more recent than b
+    c.set("c", 3);       // must evict b
+    assertEqual(c.get("b"), undefined, "b should be evicted");
+    assertEqual(c.get("a"), 1);
+    assertEqual(c.get("c"), 3);
+  });
+  test("updating a key does not grow the cache", () => {
+    const c = new LruCache(2, 1000);
+    c.set("a", 1); c.set("a", 2);
+    assertEqual(c.size, 1);
+    assertEqual(c.get("a"), 2);
+  });
+  test("entries expire after ttlMs", () => {
+    const c = new LruCache(5, 1000);
+    c.set("a", 1);
+    clock.advance(999);
+    assertEqual(c.get("a"), 1, "still valid just before expiry");
+    clock.advance(1);
+    assertEqual(c.get("a"), undefined, "expired at ttlMs");
+  });
+  test("size counts only live entries", () => {
+    const c = new LruCache(5, 100);
+    c.set("a", 1); c.set("b", 2);
+    clock.advance(150);
+    c.set("c", 3);
+    assertEqual(c.size, 1);
+  });
+hints:
+  - "A JavaScript Map remembers insertion order. Deleting a key and setting it again moves it to the end."
+  - "Store `{ value, expires }` instead of the bare value, with `expires = clock.now() + ttlMs`."
+  - "The least recently used key is `this.items.keys().next().value`."

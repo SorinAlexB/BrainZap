@@ -1,0 +1,69 @@
+kind: code
+title: "Rationalise the application portfolio"
+brief: |
+  An enterprise has 140 applications and a shrinking budget. Classify them with the TIME model
+  (Tolerate, Invest, Migrate, Eliminate) and find the overlap. Write `rationalise(apps)` where each
+  app is `{ name, businessValue, technicalFit, capability, annualCost }`, scores from 1 to 10:
+
+  - **Invest**: business value at least 6 and technical fit at least 6,
+  - **Migrate**: business value at least 6 and technical fit below 6,
+  - **Tolerate**: business value below 6 and technical fit at least 6,
+  - **Eliminate**: business value below 6 and technical fit below 6,
+  - **redundant**: for every capability served by more than one app, every app except the one with the highest business value (ties: lower cost, then name) is redundant.
+
+  Return `{ invest, migrate, tolerate, eliminate, redundant, savings }`: name lists sorted
+  alphabetically, and `savings` is the total `annualCost` of apps that are in `eliminate` **or**
+  `redundant` (count each app once).
+language: javascript
+starter: |
+  function rationalise(apps) {
+    return { invest: apps.map((a) => a.name), migrate: [], tolerate: [], eliminate: [], redundant: [], savings: 0 };
+  }
+solution: |
+  function rationalise(apps) {
+    const out = { invest: [], migrate: [], tolerate: [], eliminate: [], redundant: [] };
+    for (const a of apps) {
+      const valuable = a.businessValue >= 6, fit = a.technicalFit >= 6;
+      out[valuable ? (fit ? "invest" : "migrate") : (fit ? "tolerate" : "eliminate")].push(a.name);
+    }
+    const byCapability = new Map();
+    for (const a of apps) {
+      if (!byCapability.has(a.capability)) byCapability.set(a.capability, []);
+      byCapability.get(a.capability).push(a);
+    }
+    for (const group of byCapability.values()) {
+      if (group.length < 2) continue;
+      group.sort((x, y) => y.businessValue - x.businessValue || x.annualCost - y.annualCost || (x.name < y.name ? -1 : 1));
+      group.slice(1).forEach((a) => out.redundant.push(a.name));
+    }
+    for (const k of Object.keys(out)) out[k].sort();
+    const cut = new Set([...out.eliminate, ...out.redundant]);
+    out.savings = apps.filter((a) => cut.has(a.name)).reduce((s, a) => s + a.annualCost, 0);
+    return out;
+  }
+tests: |
+  const apps = [
+    { name: "OrderHub", businessValue: 9, technicalFit: 8, capability: "orders", annualCost: 300000 },
+    { name: "LegacyOMS", businessValue: 7, technicalFit: 3, capability: "orders", annualCost: 450000 },
+    { name: "PayCore", businessValue: 8, technicalFit: 4, capability: "payments", annualCost: 200000 },
+    { name: "Wiki", businessValue: 4, technicalFit: 7, capability: "knowledge", annualCost: 20000 },
+    { name: "FaxGateway", businessValue: 2, technicalFit: 2, capability: "fax", annualCost: 60000 },
+    { name: "Confluent", businessValue: 4, technicalFit: 7, capability: "knowledge", annualCost: 15000 },
+  ];
+  test("TIME quadrants", () => {
+    const r = rationalise(apps);
+    assertEqual([r.invest, r.migrate, r.tolerate, r.eliminate], [["OrderHub"], ["LegacyOMS", "PayCore"], ["Confluent", "Wiki"], ["FaxGateway"]]);
+  });
+  test("redundant apps per capability", () => {
+    assertEqual(rationalise(apps).redundant, ["LegacyOMS", "Wiki"]);
+  });
+  test("savings count each app once", () => {
+    assertEqual(rationalise(apps).savings, 450000 + 20000 + 60000);
+  });
+  test("boundaries", () => {
+    const r = rationalise([{ name: "Edge", businessValue: 6, technicalFit: 6, capability: "x", annualCost: 1 }]);
+    assertEqual(r.invest, ["Edge"]);
+  });
+hints:
+  - "Classify each app with two comparisons, then group by capability for the overlap."
+  - "Redundancy is where the money is: two order systems cost more than one, however good each is."

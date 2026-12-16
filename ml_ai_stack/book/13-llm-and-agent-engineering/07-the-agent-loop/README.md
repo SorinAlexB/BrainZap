@@ -434,6 +434,10 @@ for step in range(MAX_STEPS):
 
 Agent frameworks wrap exactly this loop and add their own conventions for state, handoffs and tracing. Reading their loop with this chapter in hand, look for the same five things: where the step limit is, how tool errors are reported to the model, what happens to a reply that cannot be parsed, what is logged per step, and what the caller gets back when the budget runs out.
 
+**Resumable agents.** A long task (minutes to hours) will meet a crash, a deploy or a rate limit. Make the loop resumable: after every step, persist the state (messages, the plan, tool results, step count and budget spent) under a run id; make tool calls idempotent or record their results so a retry does not repeat a payment or an email; and on restart, load the last state and continue from the next step. Durable-execution engines (Temporal, AWS Step Functions) and agent frameworks with checkpointers (LangGraph) provide this; the requirement is the same as for checkpointed training ([14.16](../../14-ml-production/16-ml-platforms-and-cloud-ml/README.md)).
+
+**Evaluator-optimizer.** One workflow pattern pairs two calls in a loop: a generator drafts, an evaluator scores the draft against explicit criteria and returns feedback, and the generator revises until the evaluator passes it or a round limit is hit. It works when the criteria are clear and checkable (tests pass, a schema validates, a rubric is met); see [15.16](../../15-system-design/16-ai-agent-design-patterns/README.md) for it alongside the other agent design patterns.
+
 ## Common mistakes
 
 - **No step limit.** The one guard every agent needs. Without it a model that never writes `Final Answer` runs until you hit a rate limit or a bill.

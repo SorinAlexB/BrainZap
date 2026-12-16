@@ -1,0 +1,53 @@
+# Self-check for chapter 4.8. `answer` is the 0-based index of the right choice.
+quiz:
+- q: How do you rename a column on a busy table without downtime?
+  choices:
+  - Add the new column, write both, backfill, switch reads, stop writing the old one, then drop it later
+  - ALTER TABLE RENAME during a deploy
+  - Drop and recreate the table at night
+  - Rename it in the ORM only
+  answer: 0
+  why: Expand and contract keeps old and new code working at every step.
+- q: Which schema compatibility lets old consumers keep reading after producers add a field?
+  choices:
+  - Backward only
+  - 'Forward compatibility: old readers ignore unknown fields'
+  - None needed
+  - Breaking
+  answer: 1
+  why: Forward compatible changes let producers upgrade first.
+- q: Why capture an outbox table instead of raw business tables for events other teams consume?
+  choices:
+  - It is faster
+  - Debezium cannot read tables
+  - Outbox events are deliberate, versioned contracts, so internal schema changes do not break other teams
+  - Tables have no primary keys
+  answer: 2
+  why: Raw table CDC leaks internal structure as a public API.
+- q: A CDC connector has been stopped for two days and the primary database disk is nearly full. Why?
+  choices:
+  - Snapshots are too large
+  - Kafka is slow
+  - Tombstones accumulate
+  - The replication slot retains WAL until consumed; cap it with max_slot_wal_keep_size and alert on slot lag
+  answer: 3
+  why: Unconsumed slots hold WAL indefinitely.
+- q: How does a deleted row appear in a compacted CDC topic?
+  choices:
+  - It disappears silently
+  - As an update with deleted=true always
+  - 'As a tombstone: the key with a null value, which consumers must apply as a delete'
+  - As a schema change
+  answer: 2
+  why: Tombstones carry deletes to derived systems and allow compaction.
+cards:
+- front: Expand and contract
+  back: Add new structure, migrate in compatible steps, remove old structure later.
+- front: Backward vs forward compatibility
+  back: New readers read old data vs old readers read new data.
+- front: Change data capture
+  back: Streaming committed changes from the database log to other systems, in order.
+- front: Replication slot
+  back: PostgreSQL bookmark that retains WAL until a logical consumer has read it.
+- front: Tombstone
+  back: A record with a key and null value representing a delete.

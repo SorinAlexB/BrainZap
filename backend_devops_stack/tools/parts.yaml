@@ -1,0 +1,184 @@
+# Intro, outcomes and roadmaps for each part README. tools/build_part_readmes.py
+# combines this with tools/roadmap.yaml. Edit here, then run the script.
+00-start-here:
+  intro: >
+    Three short chapters: how this cookbook works and which chapters each roadmap needs, what
+    "production-ready" actually means, and how the coding levels and the Build the System game fit
+    alongside the reading.
+  roadmaps: all four
+  outcomes:
+    - Pick your route through the cookbook for the Backend, DevOps, Software Architect or DevSecOps roadmap.
+    - Explain what separates a service that works on a laptop from one that runs in production.
+    - Use the coding levels and Build the System scenarios to practise as you read.
+01-foundations:
+  intro: >
+    What happens between a user's click and your code, and what the operating system and the network do
+    for your service. These chapters are the most often skipped and the most often behind confusing
+    production bugs: DNS caching, TLS handshakes, connection reuse, file descriptor limits, signals during
+    deploys, a misconfigured load balancer and a blocked event loop.
+  roadmaps: Backend, DevOps, DevSecOps
+  outcomes:
+    - Trace a request from DNS lookup through TCP, TLS, load balancers and HTTP, and say where latency comes from.
+    - Inspect a running service on Linux: processes, ports, files, logs, limits and signals.
+    - Troubleshoot network paths through proxies, firewalls and private networks.
+    - Automate routine work with safe, testable Bash and Python scripts.
+    - Work in Git with short-lived branches and useful code review.
+    - Choose between threads, processes and async I/O, and choose a backend language for a team.
+02-programming-craft:
+  intro: >
+    Code that other people can change safely. Naming, small functions and refactoring; the design
+    principles behind good modules; the handful of design patterns that still earn their place; errors that
+    are handled once and in the right place; and a testing strategy that catches regressions without slowing
+    every change.
+  roadmaps: Backend, Software Architect
+  outcomes:
+    - Refactor code in small, safe steps covered by tests.
+    - Apply SOLID, coupling and cohesion to decide where code belongs.
+    - Recognise when a design pattern helps and when it is ceremony.
+    - Design error handling and debug a failure methodically.
+    - Choose the right mix of unit, integration and end-to-end tests for a service.
+03-backend-services:
+  intro: >
+    The building blocks of a backend service: its anatomy (configuration, health checks, graceful shutdown),
+    HTTP APIs that clients can depend on, gRPC, GraphQL and webhooks, caching, queues and background jobs,
+    files and object storage, and real-time connections.
+  roadmaps: Backend
+  outcomes:
+    - Build a service that starts, reports health and shuts down cleanly.
+    - Design HTTP APIs with versioning, pagination, idempotency and good errors.
+    - Choose between REST, gRPC, GraphQL and webhooks for an integration.
+    - Add caches and queues without losing correctness.
+    - Handle uploads and downloads through object storage.
+04-data:
+  intro: >
+    Where the data lives and how it stays correct: modelling and SQL, running PostgreSQL in production, data
+    access from code, choosing a datastore, scaling with replication and partitioning, and the transaction
+    and consistency guarantees you are really getting. Deep chapters cover search, schema evolution and
+    change data capture, and streams, batch and analytics storage.
+  roadmaps: Backend, Software Architect
+  outcomes:
+    - Model data in tables and write the SQL a service needs, with the right indexes.
+    - Run PostgreSQL in production: connections, migrations, vacuum, backups and monitoring.
+    - Pick a datastore for a workload and explain the trade-off.
+    - Scale a database with replicas and partitions, and reason about isolation levels and anomalies.
+05-frontend-and-full-stack:
+  intro: >
+    Enough frontend for a backend engineer to build and debug a full product: HTML, CSS, accessibility,
+    TypeScript and React in one chapter, then the contract between frontend and backend, and rendering
+    strategies with web performance as a Deep chapter.
+  roadmaps: Backend
+  outcomes:
+    - Read and change a React and TypeScript frontend, and keep it accessible.
+    - Share one API contract between server and client, with generated types and validation on both sides.
+    - Choose a rendering strategy and measure web performance with Core Web Vitals.
+06-security:
+  intro: >
+    Security for people who build and ship software, from the OWASP Top 10 to a secure delivery pipeline. The
+    first half is what every backend engineer needs (secure development, authentication, browser-facing
+    security, threat modelling, secrets). The second half is DevSecOps: scanning code and dependencies in CI,
+    SBOMs and signed builds, testing running systems, rate limiting, vulnerability management and compliance
+    as code.
+  roadmaps: DevSecOps, Backend, Software Architect
+  outcomes:
+    - Prevent the OWASP Top 10 classes of bugs in your own code.
+    - Implement sessions, tokens, OAuth 2.0 and OpenID Connect, and authorisation checks that hold.
+    - Threat-model a feature and turn the result into requirements and tests.
+    - Keep secrets out of code and use workload identity instead of long-lived keys.
+    - Build security checks into CI without drowning developers in noise.
+    - Produce SBOMs, sign artifacts, and triage vulnerabilities by real risk.
+07-architecture:
+  intro: >
+    The decisions that are expensive to change: which qualities matter most, which architecture style fits,
+    where service boundaries go, how services talk and keep their data consistent, how they survive failure,
+    and how architects write decisions down and lead without authority.
+  roadmaps: Software Architect, Backend
+  outcomes:
+    - Name the architecture characteristics that matter for a system and trade them off explicitly.
+    - Choose between a modular monolith, microservices, event-driven and serverless styles.
+    - Find service boundaries with domain-driven design.
+    - Design communication, consistency and resilience between services.
+    - Record decisions in ADRs and diagrams that people read.
+08-system-design:
+  intro: >
+    Putting the parts together: a repeatable method for designing a system, the standard ways to scale reads
+    and writes, worked case studies, and how to add AI features (LLM calls, retrieval, agents) to a backend
+    service safely.
+  roadmaps: Backend, Software Architect
+  outcomes:
+    - Run a system design from requirements to a reviewed design with numbers.
+    - Scale reads with caches and replicas and writes with partitioning and queues.
+    - Add LLM-backed features with timeouts, budgets, evaluation and fallbacks.
+09-delivery:
+  intro: >
+    From commit to production: container images, local environments, continuous integration on GitHub
+    Actions, GitLab CI and Jenkins, releases with safe deployment strategies, and a pipeline that attackers
+    cannot easily turn against you.
+  roadmaps: DevOps, DevSecOps, Backend
+  outcomes:
+    - Write small, reproducible, non-root container images.
+    - Run a whole stack locally with Docker Compose.
+    - Build CI pipelines in GitHub Actions, GitLab CI and Jenkins.
+    - Release with rolling, blue-green and canary deployments, and roll back fast.
+    - Harden a pipeline: least-privilege tokens, pinned actions and protected branches.
+10-cloud-and-infrastructure:
+  intro: >
+    Infrastructure you can rebuild from code: cloud fundamentals (compute, storage, networking, identity),
+    serverless and PaaS, Terraform and OpenTofu, configuration management and images, security and policy
+    for infrastructure code, and well-architected reviews and landing zones.
+  roadmaps: DevOps, DevSecOps, Software Architect
+  outcomes:
+    - Design a cloud network and IAM setup with least privilege.
+    - Manage infrastructure with Terraform or OpenTofu: modules, state, plans and reviews.
+    - Scan infrastructure code and enforce policy as code in CI.
+    - Run a well-architected review and set up a multi-account landing zone.
+11-kubernetes:
+  intro: >
+    Kubernetes for people who deploy to it and run it: the core objects, networking and ingress, packaging
+    with Helm and delivering with GitOps, operating clusters, and securing workloads and clusters.
+  roadmaps: DevOps, DevSecOps
+  outcomes:
+    - Deploy a service with Deployments, Services, probes, resources and autoscaling.
+    - Expose services through ingress or the Gateway API, and decide when a service mesh is worth it.
+    - Package with Helm and deliver with Argo CD or Flux.
+    - Harden pods and clusters with Pod Security, network policies, admission control and runtime detection.
+12-operations:
+  intro: >
+    Shipping is the start. This part is site reliability engineering for the people who build and run
+    services: seeing what a system does, deciding how reliable it must be and alerting only when users are
+    hurt, responding to incidents and learning from them, knowing how much load it takes, never losing data,
+    and keeping the bill under control.
+  roadmaps: DevOps, Backend
+  outcomes:
+    - Instrument a service with OpenTelemetry and use the RED, USE and golden-signal methods.
+    - Define SLIs and SLOs and alert on error-budget burn rate.
+    - Run an incident with clear roles and write a blameless postmortem.
+    - Load-test, profile and plan capacity.
+    - Design backups and disaster recovery to stated RPO and RTO, and test restores.
+13-saas:
+  intro: >
+    What turns a service into a product people pay for: tenants and their isolation, accounts, organisations
+    and roles, billing and metering, feature flags and experiments, and emails and notifications.
+  roadmaps: Backend, Software Architect
+  outcomes:
+    - Choose a tenant isolation model and enforce it in every query.
+    - Model organisations, memberships and roles with clear permission checks.
+    - Integrate a billing provider with webhooks and usage metering.
+    - Roll out features behind flags and run an experiment you can trust.
+14-specialisations:
+  intro: >
+    One short chapter for each specialisation on the four roadmaps. Each names what the role does day to day,
+    the depth it needs beyond the Core chapters, one worked recipe, and the best books and talks to go
+    further. Read the one that matches the role you want.
+  roadmaps: the specialisations of all four
+  outcomes:
+    - Know what each specialised role does and which skills it adds to the Core path.
+    - Take the first practical step in the specialisation you choose.
+15-capstone:
+  intro: >
+    Prove it end to end: review a service for production readiness, practise system design, build the final
+    project, and keep the reference library for later.
+  roadmaps: all four
+  outcomes:
+    - Run a production readiness review on a real service.
+    - Design systems under time pressure and defend the trade-offs.
+    - Build, ship and operate the orders SaaS in the final assignment.

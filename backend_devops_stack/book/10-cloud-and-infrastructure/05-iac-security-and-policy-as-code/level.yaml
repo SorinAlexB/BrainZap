@@ -1,0 +1,70 @@
+kind: code
+title: "Policy checks on a Terraform plan"
+brief: |
+  Run policies on `terraform show -json` output before `apply`. The plan has `resource_changes`, a
+  list of `{ address, type, change: { actions, after } }`, where `actions` is a list such as
+  `["create"]`, `["update"]`, `["delete"]` or `["delete", "create"]` (a replacement), and `after` is
+  the resource's planned attributes (`null` for a delete).
+
+  Write `checkPlan(plan, { protectedTypes })` returning messages `"<address>: <rule>"` in plan order:
+
+  - `"destroys protected resource"`: any change whose actions include `delete` on a type in `protectedTypes`,
+  - `"ssh open to the internet"`: an `aws_security_group_rule` being created or updated with `type: "ingress"`, a port range covering 22 (`from_port <= 22 <= to_port`) and `cidr_blocks` containing `"0.0.0.0/0"`,
+  - `"database not encrypted"`: an `aws_db_instance` whose `after.storage_encrypted` is not `true`,
+  - `"database publicly accessible"`: an `aws_db_instance` with `after.publicly_accessible` set to `true`.
+language: javascript
+starter: |
+  function checkPlan(plan, { protectedTypes }) {
+    return plan.resource_changes
+      .filter((r) => r.change.actions.join() === "delete")
+      .map((r) => r.address + ": destroys protected resource");
+  }
+solution: |
+  function checkPlan(plan, { protectedTypes }) {
+    const out = [];
+    for (const r of plan.resource_changes) {
+      const { actions, after } = r.change;
+      const add = (rule) => out.push(`${r.address}: ${rule}`);
+      if (actions.includes("delete") && protectedTypes.includes(r.type)) add("destroys protected resource");
+      if (!after) continue;
+      if (r.type === "aws_security_group_rule" && after.type === "ingress"
+        && after.from_port <= 22 && after.to_port >= 22 && (after.cidr_blocks || []).includes("0.0.0.0/0")) {
+        add("ssh open to the internet");
+      }
+      if (r.type === "aws_db_instance") {
+        if (after.storage_encrypted !== true) add("database not encrypted");
+        if (after.publicly_accessible === true) add("database publicly accessible");
+      }
+    }
+    return out;
+  }
+tests: |
+  const plan = { resource_changes: [
+    { address: "aws_db_instance.orders", type: "aws_db_instance", change: { actions: ["delete", "create"], after: { storage_encrypted: true, publicly_accessible: false } } },
+    { address: "aws_security_group_rule.ssh", type: "aws_security_group_rule", change: { actions: ["create"], after: { type: "ingress", from_port: 0, to_port: 65535, cidr_blocks: ["0.0.0.0/0"] } } },
+    { address: "aws_security_group_rule.https", type: "aws_security_group_rule", change: { actions: ["create"], after: { type: "ingress", from_port: 443, to_port: 443, cidr_blocks: ["0.0.0.0/0"] } } },
+    { address: "aws_db_instance.reports", type: "aws_db_instance", change: { actions: ["create"], after: { storage_encrypted: false, publicly_accessible: true } } },
+    { address: "aws_s3_bucket.tmp", type: "aws_s3_bucket", change: { actions: ["delete"], after: null } },
+  ] };
+  const opts = { protectedTypes: ["aws_db_instance", "aws_kms_key"] };
+  test("replacing a protected resource counts as destroying it", () => {
+    assert(checkPlan(plan, opts).includes("aws_db_instance.orders: destroys protected resource"));
+  });
+  test("a port range that covers 22 opens SSH", () => {
+    assert(checkPlan(plan, opts).includes("aws_security_group_rule.ssh: ssh open to the internet"));
+  });
+  test("public HTTPS is fine", () => {
+    assert(!checkPlan(plan, opts).some((m) => m.startsWith("aws_security_group_rule.https")));
+  });
+  test("full result in plan order", () => {
+    assertEqual(checkPlan(plan, opts), [
+      "aws_db_instance.orders: destroys protected resource",
+      "aws_security_group_rule.ssh: ssh open to the internet",
+      "aws_db_instance.reports: database not encrypted",
+      "aws_db_instance.reports: database publicly accessible",
+    ]);
+  });
+hints:
+  - "A replacement shows up as both delete and create, so check with includes, not equality."
+  - "Skip attribute checks when after is null: the resource is going away."
+  - "OPA with conftest, Checkov and Sentinel run checks like these in CI on the plan JSON."

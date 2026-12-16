@@ -1,0 +1,63 @@
+kind: config
+title: "Harden the orders API Dockerfile"
+brief: |
+  The team's Dockerfile works, but the image is 1.1 GB, runs as root and rebuilds every
+  dependency on any code change. Rewrite it for production:
+
+  - a **multi-stage build**: a `build` stage based on `node:22` and a small runtime stage,
+  - copy `package.json` and `package-lock.json` and run `npm ci` **before** copying the source, so dependency layers are cached,
+  - install only production dependencies in the runtime image,
+  - run as a **non-root user**,
+  - declare the port with `EXPOSE 8080` and use the exec form for `CMD`.
+language: dockerfile
+starter: |
+  FROM node:22
+  WORKDIR /app
+  COPY . .
+  RUN npm install
+  RUN npm run build
+  EXPOSE 8080
+  CMD npm start
+solution: |
+  FROM node:22 AS build
+  WORKDIR /app
+  COPY package.json package-lock.json ./
+  RUN npm ci
+  COPY . .
+  RUN npm run build
+
+  FROM node:22-slim
+  ENV NODE_ENV=production
+  WORKDIR /app
+  COPY package.json package-lock.json ./
+  RUN npm ci --omit=dev
+  COPY --from=build /app/dist ./dist
+  USER node
+  EXPOSE 8080
+  CMD ["node", "dist/server.js"]
+checks:
+  - name: "Uses a named build stage"
+    regex: "^FROM\\s+node:22\\S*\\s+AS\\s+build\\s*$"
+    flags: "mi"
+  - name: "Has a second, slimmer runtime stage"
+    regex: "^FROM\\s+node:22-(slim|alpine)\\S*\\s*$"
+    flags: "mi"
+  - name: "Copies the lockfile before the source"
+    regex: "COPY\\s+package(\\.json)?\\*?\\.json[^\\n]*package-lock\\.json[^\\n]*\\n[\\s\\S]*?RUN\\s+npm\\s+ci[\\s\\S]*COPY\\s+\\.\\s+\\."
+  - name: "Uses npm ci, not npm install"
+    not_regex: "npm\\s+install"
+  - name: "Runtime installs only production dependencies"
+    regex: "npm\\s+ci\\s+(--omit=dev|--only=production|--production)"
+  - name: "Copies the built output from the build stage"
+    regex: "COPY\\s+--from=build"
+  - name: "Runs as a non-root user"
+    regex: "^USER\\s+(?!root\\b)\\S+"
+  - name: "Uses the exec form for CMD"
+    regex: "^CMD\\s+\\["
+  - name: "Declares port 8080"
+    contains: "EXPOSE 8080"
+hints:
+  - "Each `FROM` starts a new stage. Name the first one with `FROM node:22 AS build`."
+  - "Layers are cached in order: copy only the package files, run `npm ci`, and copy the source after that."
+  - "The official Node images include a `node` user, so `USER node` is enough."
+  - "`CMD npm start` runs through a shell, which does not forward signals. Use `CMD [\"node\", \"dist/server.js\"]`."

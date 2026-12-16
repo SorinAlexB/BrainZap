@@ -1,0 +1,35 @@
+kind: system
+title: "Scale the orders API for launch day"
+brief: |
+  The orders API launches next week. Marketing expects **3,000 requests per second**, mostly reads
+  of product and order pages. Keep **p99 under 250 ms**, serve **99.9%** of requests even if one
+  availability zone fails, and spend under **$4,000 a month**.
+
+  The starter design is one app server talking straight to one database. Press **Run** to see
+  where it breaks, then add capacity, a cache, replicas or zones until all three stars light up.
+traffic: { rps: 3000, read: 85, write: 15 }
+targets: { p99_ms: 250, availability: 0.999, budget_usd_month: 4000 }
+events:
+  - { type: spike, factor: 1.5, label: "Launch spike x1.5" }
+  - { type: zone_outage, zone: a }
+  - { type: cache_flush }
+palette: [lb, app, cache, db]
+starter:
+  nodes:
+    - { id: users, type: client }
+    - { id: app, type: app, instances: 1, zones: 1 }
+    - { id: db, type: db }
+  edges: [[users, app], [app, db]]
+solution:
+  nodes:
+    - { id: users, type: client }
+    - { id: lb, type: lb, instances: 2, zones: 2 }
+    - { id: app, type: app, size: medium, instances: 12, zones: 3 }
+    - { id: cache, type: cache, instances: 2, zones: 2, hit_rate: 0.8 }
+    - { id: db, type: db, replicas: 1, multi_zone: true }
+  edges: [[users, lb], [lb, app], [app, cache], [cache, db], [app, db]]
+hints:
+  - "Each medium app instance handles about 500 requests per second, and you need headroom for the spike and for losing a zone."
+  - "One database node handles about 2,500 requests per second. A cache with an 80 percent hit rate sends only a fifth of reads to the database."
+  - "When the cache is flushed, every read reaches the database: read replicas give you the capacity to survive that."
+  - "Spread app servers and load balancers over at least two zones, and make the database multi-zone. Single-zone parts live in zone a."

@@ -1,0 +1,764 @@
+# Software Architect roadmap. Format and link codes: see README.md in this folder.
+id: architect
+name: Software Architect
+blurb: "Make the decisions that are expensive to change: structure, data, integration, quality attributes and the people side, then eight specialisations."
+core:
+  - title: Design principles
+    weeks: 4
+    shared_with:
+      - roadmap: backend
+        stage: 3
+    topics:
+      - name: SOLID, coupling and cohesion
+        depth: master
+        covers:
+          - Dependency direction
+          - stable abstractions
+        learn:
+          - c2.2
+      - name: Design patterns
+        depth: master
+        covers:
+          - Gang of Four patterns and when they backfire
+          - MVC, MVP and MVVM
+          - UML
+        learn:
+          - c2.3
+          - c2.3
+          - "@rguru"
+      - name: Enterprise patterns
+        depth: use
+        covers:
+          - Repository
+          - unit of work
+          - service layer
+        learn:
+          - c4.3
+          - "@fowler"
+      - name: Refactoring and legacy systems
+        depth: use
+        covers:
+          - Seams
+          - strangler fig
+        learn:
+          - c2.1
+      - name: Technical breadth
+        depth: use
+        covers:
+          - Technical skills
+          - "programming languages: Java, Kotlin, Scala, Swift, Python, JavaScript / TypeScript, Go, Ruby, C#"
+          - OOP
+          - functional programming
+          - reactive programming
+          - TDD
+          - Git and GitHub
+          - Linux / Unix
+          - TCP/IP model
+          - HTTP / HTTPS
+          - proxies
+          - firewalls
+          - operations knowledge
+        learn:
+          - c1.1
+          - c2.5
+    project: Review an open-source codebase and write down the five design decisions that shaped it.
+    milestone: You can explain any pattern by the problem it solves.
+  - title: Architecture styles
+    weeks: 5
+    topics:
+      - name: Layered, hexagonal and clean architecture
+        depth: master
+        covers:
+          - Ports and adapters
+          - dependency rule
+        learn:
+          - c7.2
+      - name: Modular monoliths
+        depth: master
+        covers:
+          - Modules
+          - boundaries enforced in code
+        learn:
+          - c7.3
+      - name: Microservices
+        depth: master
+        covers:
+          - Independent deployability
+          - costs
+          - SOA (service-oriented architecture)
+          - ESB and SOAP
+        learn:
+          - c7.3
+          - c7.5
+          - "@msio"
+      - name: Event-driven architecture
+        depth: use
+        covers:
+          - Events
+          - choreography vs orchestration
+          - CQRS
+          - event sourcing
+        learn:
+          - c7.2
+          - m15.12
+      - name: Serverless
+        depth: use
+        covers:
+          - Functions
+          - managed services
+          - limits
+        learn:
+          - c10.2
+      - name: Web and mobile architecture
+        depth: use
+        covers:
+          - Web and mobile
+          - SPA, SSR and SSG
+          - microfrontends
+          - React, Vue and Angular
+          - W3C and WHATWG
+        learn:
+          - "@webdev"
+          - c7.2
+          - c5.3
+    project: Compare three architecture styles for the orders SaaS in a one-page decision record.
+    milestone: You can choose a style for a context and name what you give up.
+  - title: Quality attributes and trade-offs
+    weeks: 4
+    topics:
+      - name: Architecture characteristics
+        depth: master
+        covers:
+          - Scalability
+          - availability
+          - latency
+          - evolvability
+        learn:
+          - c0.2
+          - DDIA:1
+          - m15.1
+      - name: Measuring them
+        depth: use
+        covers:
+          - SLOs
+          - fitness functions
+          - benchmarks
+        learn:
+          - c12.2
+          - c12.4
+      - name: Trade-off analysis
+        depth: master
+        covers:
+          - Utility trees
+          - scenarios
+          - sensitivity points
+        learn:
+          - c8.1
+      - name: Cost as a quality attribute
+        depth: use
+        covers:
+          - Unit economics
+          - FinOps
+        learn:
+          - c12.6
+    project: Write quality-attribute scenarios for the orders SaaS and rank them with the product owner.
+    milestone: Every architectural decision traces back to a ranked quality attribute.
+  - title: Distributed systems and data
+    weeks: 8
+    shared_with:
+      - roadmap: backend
+        stage: 10
+    topics:
+      - name: Replication and partitioning
+        depth: master
+        covers:
+          - Leaders
+          - quorums
+          - shards
+        learn:
+          - DDIA:5
+          - DDIA:6
+          - m15.5
+          - m15.6
+          - c4.5
+      - name: Transactions and consistency
+        depth: master
+        covers:
+          - Isolation levels
+          - consensus
+          - eventual consistency
+        learn:
+          - DDIA:7
+          - DDIA:9
+          - m15.7
+          - m15.8
+          - c4.6
+      - name: Data across services
+        depth: master
+        covers:
+          - Outbox
+          - sagas
+          - CDC
+          - data ownership
+        learn:
+          - c7.7
+      - name: Encoding and evolution
+        depth: use
+        covers:
+          - Schemas
+          - compatibility
+        learn:
+          - DDIA:4
+          - m15.4
+          - c4.8
+      - name: Streams and batch
+        depth: use
+        covers:
+          - Logs
+          - derived data
+          - dataflow
+          - Hadoop
+          - Apache Spark
+          - Hadoop, Spark and MapReduce
+          - ETL and data warehouses
+          - data warehouse principles
+        learn:
+          - DDIA:10
+          - DDIA:11
+          - DDIA:12
+          - c4.9
+      - name: Choosing datastores
+        depth: use
+        covers:
+          - Polyglot persistence
+          - operational cost
+          - SQL databases
+          - NoSQL databases
+          - ACID and CAP theorem
+        learn:
+          - c4.4
+    project: Design the data architecture for a multi-region version of the orders SaaS.
+    levels:
+      - "Design level: keep orders consistent across three services"
+    milestone: You can explain the consistency every part of your system offers.
+  - title: Integration and APIs
+    weeks: 4
+    topics:
+      - name: API design and governance
+        depth: master
+        covers:
+          - REST, gRPC, GraphQL
+          - versioning
+          - style guides
+        learn:
+          - c3.2
+          - c3.3
+          - "@openapi"
+      - name: Communication patterns
+        depth: master
+        covers:
+          - Sync, async, request-reply over queues
+          - Messaging queues
+        learn:
+          - c7.5
+          - c3.5
+      - name: Gateways and service mesh
+        depth: use
+        covers:
+          - Edge vs east-west
+          - when a mesh pays off
+        learn:
+          - c7.6
+      - name: Contracts
+        depth: use
+        covers:
+          - Consumer-driven contract tests
+          - typed clients
+        learn:
+          - c5.2
+          - c2.5
+    project: Define the API strategy for a company with twelve teams.
+    milestone: Teams can change their services without breaking each other.
+  - title: Domain-driven design
+    weeks: 5
+    topics:
+      - name: Strategic design
+        depth: master
+        covers:
+          - Subdomains
+          - bounded contexts
+          - context maps
+          - DDD
+        learn:
+          - c7.4
+          - "@dddcrew"
+      - name: Tactical design
+        depth: use
+        covers:
+          - Aggregates
+          - entities
+          - value objects
+          - domain events
+        learn:
+          - c7.4
+      - name: EventStorming
+        depth: use
+        covers:
+          - Big-picture and design-level workshops
+        learn:
+          - "@es"
+          - c7.4
+      - name: Team and service boundaries
+        depth: master
+        covers:
+          - Conway's law
+          - Team Topologies
+        learn:
+          - c7.3
+          - "@tt"
+    project: Run an EventStorming session for the orders domain and derive the bounded contexts.
+    milestone: Your service boundaries match how the business talks.
+  - title: Resilience, scale and operations
+    weeks: 5
+    topics:
+      - name: Resilience patterns
+        depth: master
+        covers:
+          - Timeouts
+          - retries
+          - bulkheads
+          - circuit breakers
+          - load shedding
+        learn:
+          - c7.8
+          - "@abl"
+      - name: Scaling reads and writes
+        depth: master
+        covers:
+          - Caching
+          - replicas
+          - sharding
+          - queues
+        learn:
+          - c8.2
+          - c3.4
+      - name: Observability by design
+        depth: use
+        covers:
+          - Correlation IDs
+          - traces across services
+        learn:
+          - c12.1
+      - name: Disaster recovery
+        depth: use
+        covers:
+          - RPO and RTO
+          - multi-region patterns
+        learn:
+          - c12.5
+      - name: Cloud architecture frameworks
+        depth: use
+        covers:
+          - Well-Architected reviews
+          - Cloud providers
+          - infrastructure as code
+        learn:
+          - "@awswa"
+          - "@azarch"
+          - "@gcparch"
+          - c10.6
+    project: Run a Well-Architected review of the orders SaaS and turn it into a roadmap.
+    levels:
+      - "Design level: survive a region outage"
+    milestone: You can show how your design behaves when each dependency fails.
+  - title: Security architecture
+    weeks: 3
+    shared_with:
+      - roadmap: devsecops
+        stage: 2
+    topics:
+      - name: Threat modelling
+        depth: master
+        covers:
+          - STRIDE
+          - data-flow diagrams
+          - trust boundaries
+          - OWASP
+          - PKI
+          - hashing algorithms
+        learn:
+          - "@tmm"
+          - c6.4
+      - name: Identity architecture
+        depth: use
+        covers:
+          - SSO
+          - service identity
+          - zero trust
+          - Auth strategies
+        learn:
+          - c6.2
+      - name: Secure-by-default platforms
+        depth: use
+        covers:
+          - Paved roads
+          - secrets
+          - supply chain
+        learn:
+          - c6.5
+    project: Threat-model the multi-region design and update it.
+    milestone: Security decisions are part of every architecture review, not a gate at the end.
+  - title: Documenting and communicating
+    weeks: 3
+    topics:
+      - name: Diagrams that people read
+        depth: master
+        covers:
+          - C4 model
+          - the right level of detail
+        learn:
+          - "@c4"
+          - c7.10
+      - name: Architecture decision records
+        depth: master
+        covers:
+          - Context
+          - decision
+          - consequences
+        learn:
+          - "@adr"
+          - c7.10
+      - name: Architecture documentation
+        depth: use
+        covers:
+          - arc42
+          - living docs
+        learn:
+          - "@arc42"
+          - c7.10
+      - name: Reviews and RFCs
+        depth: use
+        covers:
+          - Design docs
+          - review culture
+        learn:
+          - c15.1
+    project: Document the orders SaaS with C4 diagrams, arc42 sections and five ADRs.
+    milestone: A new engineer understands the system in a day from your docs.
+  - title: Leadership and strategy
+    weeks: 4
+    topics:
+      - name: Technical strategy
+        depth: use
+        covers:
+          - Roadmaps
+          - build vs buy
+          - technical debt
+        learn:
+          - c2.1
+      - name: Influencing without authority
+        depth: use
+        covers:
+          - Writing
+          - facilitation
+          - negotiation
+        learn:
+          - c15.1
+      - name: Evolutionary architecture
+        depth: use
+        covers:
+          - Fitness functions
+          - incremental change
+        learn:
+          - "@fowler"
+          - c7.11
+      - name: Enterprise architecture
+        depth: know
+        covers:
+          - Capability maps
+          - TOGAF in one page
+          - TOGAF
+          - BABOK
+          - IAF
+          - ITIL
+          - RUP
+        learn:
+          - "@togaf"
+          - c14.9
+      - name: Responsibilities and important skills
+        depth: master
+        covers:
+          - Responsibilities of an architect
+          - important skills to learn
+          - decision making
+          - simplifying things
+          - balance
+          - consult and coach
+          - marketing skills
+          - management
+        learn:
+          - "@fowler"
+          - c7.11
+      - name: Management and delivery frameworks
+        depth: know
+        covers:
+          - PMI
+          - PRINCE2
+          - Scrum
+          - Kanban
+          - SAFe
+          - Agile
+          - Jira and Atlassian tools
+          - Trello
+          - Slack
+        learn:
+          - "@tt"
+          - c7.11
+      - name: Enterprise software
+        depth: know
+        covers:
+          - SAP ERP, HANA and Business Objects
+          - Salesforce
+          - IBM BPM
+          - BPM and BPEL
+          - MS Dynamics
+          - EMC DMS
+        learn:
+          - "@togaf"
+          - c14.9
+    project: Write a two-year technical strategy for the orders SaaS company.
+    milestone: Teams make good decisions without you in the room.
+specialisations:
+  - title: Solutions architect
+    builds_on: Builds on core 3, 5 and 9
+    roles: Solutions architect, pre-sales architect
+    certs:
+      - AWS Solutions Architect Professional, or equivalent
+    stages:
+      - title: Customer-facing design
+        topics:
+          - name: Requirements discovery
+            depth: master
+            covers:
+              - Workshops
+              - constraints
+              - non-functional needs
+            learn:
+              - c8.1
+          - name: Reference architectures
+            depth: use
+            covers:
+              - Patterns per industry
+            learn:
+              - "@awswa"
+              - "@azarch"
+              - "@gcparch"
+              - c14.9
+          - name: Cost estimates
+            depth: use
+            covers:
+              - Pricing models
+              - total cost
+            learn:
+              - c12.6
+  - title: Cloud architect
+    builds_on: Builds on core 4 and 7, plus the DevOps roadmap
+    roles: Cloud architect
+    certs:
+      - AWS Solutions Architect Professional
+      - Google Professional Cloud Architect
+    stages:
+      - title: Cloud design
+        topics:
+          - name: Landing zones and governance
+            depth: master
+            covers:
+              - Accounts
+              - policies
+              - networking
+            learn:
+              - c10.1
+          - name: Multi-region and hybrid
+            depth: use
+            covers:
+              - Active-active
+              - data residency
+            learn:
+              - c12.5
+          - name: Cloud-native patterns
+            depth: use
+            covers:
+              - Managed services
+              - serverless
+              - containers
+            learn:
+              - c10.2
+              - c11.1
+  - title: Data architect
+    builds_on: Builds on core 4
+    roles: Data architect
+    stages:
+      - title: Data platforms
+        topics:
+          - name: Warehouses, lakes and lakehouses
+            depth: master
+            covers:
+              - Star schemas
+              - table formats
+            learn:
+              - m15.18
+              - DDIA:10
+              - c4.9
+          - name: Streaming architecture
+            depth: use
+            covers:
+              - Event logs
+              - stream processing
+            learn:
+              - DDIA:11
+              - "@kafka"
+              - c4.9
+          - name: Data governance
+            depth: use
+            covers:
+              - Ownership
+              - lineage
+              - quality
+            learn:
+              - m14.10
+              - c6.11
+  - title: Security architect
+    builds_on: Builds on core 8, plus the Cyber Security roadmap
+    roles: Security architect
+    certs:
+      - CISSP-ISSAP
+    stages:
+      - title: Security by design
+        topics:
+          - name: Zero trust architecture
+            depth: master
+            covers:
+              - Identity-centric access
+              - microsegmentation
+            learn:
+              - c6.2
+          - name: Security reference architectures
+            depth: use
+            covers:
+              - Controls mapped to layers
+            learn:
+              - "@cis"
+              - "@nistcsf"
+              - c14.10
+  - title: Enterprise architect
+    builds_on: Builds on core 10
+    roles: Enterprise architect
+    certs:
+      - TOGAF certification (optional)
+    stages:
+      - title: Enterprise scale
+        topics:
+          - name: Business capability mapping
+            depth: use
+            covers:
+              - Capabilities
+              - value streams
+            learn:
+              - "@togaf"
+              - c14.9
+          - name: Portfolio rationalisation
+            depth: use
+            covers:
+              - Application landscapes
+              - retirement
+            learn:
+              - "@togaf"
+              - c14.9
+  - title: Platform architect
+    builds_on: Builds on core 5 and 7, plus the DevOps roadmap
+    roles: Platform architect
+    stages:
+      - title: Platforms
+        topics:
+          - name: Internal developer platforms
+            depth: master
+            covers:
+              - Golden paths
+              - self-service
+            learn:
+              - "@backstage"
+              - "@tt"
+              - c14.2
+          - name: Platform APIs
+            depth: use
+            covers:
+              - Abstractions over Kubernetes and cloud
+            learn:
+              - "@crossplane"
+              - c14.2
+  - title: ML and AI systems architect
+    builds_on: Builds on core 4, plus the MLOps and AI Engineer roadmaps
+    roles: ML architect, AI architect
+    stages:
+      - title: AI systems
+        topics:
+          - name: ML system design
+            depth: master
+            covers:
+              - Feature stores
+              - training and serving paths
+            learn:
+              - m15.14
+              - MLDP:8
+              - c14.14
+          - name: AI agent architecture
+            depth: use
+            covers:
+              - Tools
+              - memory
+              - evaluation
+              - guardrails
+            learn:
+              - m15.16
+              - m13.18
+              - c14.14
+              - c8.4
+          - name: ML design patterns
+            depth: use
+            covers:
+              - Resilient serving
+              - reproducibility
+            learn:
+              - m15.15
+              - m15.22
+              - MLDP:5
+              - MLDP:6
+              - c14.14
+  - title: SaaS architect
+    builds_on: Builds on core 4 to 7
+    roles: SaaS architect
+    stages:
+      - title: SaaS design
+        topics:
+          - name: Tenant isolation
+            depth: master
+            covers:
+              - Pool, bridge and silo
+              - noisy neighbours
+            learn:
+              - c13.1
+          - name: Billing and metering architecture
+            depth: use
+            covers:
+              - Events
+              - usage aggregation
+            learn:
+              - c13.3
+          - name: Tenant-aware operations
+            depth: use
+            covers:
+              - Per-tenant metrics
+              - onboarding automation
+            learn:
+              - c13.1
+              - c12.1

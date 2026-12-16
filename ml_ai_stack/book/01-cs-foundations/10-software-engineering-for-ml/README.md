@@ -527,7 +527,7 @@ print("calls to euclid:", calls["euclid"], "= 200*199/2 =", 200 * 199 // 2)
 calls to euclid: 19900 = 200*199/2 = 19900
 ```
 
-cProfile names functions written in C, such as `math.sqrt`, as `<built-in method ...>`. Almost all the time is inside the 19,900 calls to `euclid` and the generator they run. The fix is to remove the Python loop entirely, using ‖a − b‖² = ‖a‖² + ‖b‖² − 2a·b for all pairs at once:
+cProfile names functions written in C, such as `math.sqrt`, as `<built-in method ...>`. `profile_calls` uses the same names but counts with `sys.setprofile`, which watches only the calling thread: since Python 3.12 cProfile listens to every thread, so in a Jupyter kernel the calls of the kernel's own background threads can leak into its counts. Almost all the time is inside the 19,900 calls to `euclid` and the generator they run. The fix is to remove the Python loop entirely, using ‖a − b‖² = ‖a‖² + ‖b‖² − 2a·b for all pairs at once:
 
 ```python
 def pairwise_numpy(X):

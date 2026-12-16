@@ -1,0 +1,82 @@
+kind: code
+title: "A token-bucket rate limiter"
+brief: |
+  Protect the login endpoint with a token bucket per key (per IP or per account). Write
+  `createLimiter({ capacity, refillPerSec, now })`, where `now()` returns the current time in
+  milliseconds, returning `{ take(key, cost = 1) }`:
+
+  - each key starts with a full bucket of `capacity` tokens,
+  - tokens refill continuously at `refillPerSec`, never above `capacity`,
+  - if the bucket holds at least `cost` tokens, remove them and return `{ allowed: true, remaining }` with the whole tokens left (rounded down),
+  - otherwise return `{ allowed: false, retryAfterMs }`: how long until enough tokens exist, rounded up to a whole millisecond. A refused request takes no tokens,
+  - keys are independent.
+
+  The tests use the shared `clock`: `clock.now()` and `clock.advance(ms)`.
+language: javascript
+starter: |
+  function createLimiter({ capacity, refillPerSec, now }) {
+    let count = 0;
+    return {
+      take(key, cost = 1) {
+        count += cost;
+        return count <= capacity ? { allowed: true, remaining: capacity - count } : { allowed: false, retryAfterMs: 1000 };
+      },
+    };
+  }
+solution: |
+  function createLimiter({ capacity, refillPerSec, now }) {
+    const buckets = new Map();
+    return {
+      take(key, cost = 1) {
+        const t = now();
+        const b = buckets.get(key) || { tokens: capacity, at: t };
+        b.tokens = Math.min(capacity, b.tokens + ((t - b.at) / 1000) * refillPerSec);
+        b.at = t;
+        buckets.set(key, b);
+        if (b.tokens >= cost) {
+          b.tokens -= cost;
+          return { allowed: true, remaining: Math.floor(b.tokens) };
+        }
+        return { allowed: false, retryAfterMs: Math.ceil(((cost - b.tokens) / refillPerSec) * 1000) };
+      },
+    };
+  }
+tests: |
+  function fresh(opts) { clock.t = 0; return createLimiter({ ...opts, now: () => clock.now() }); }
+  test("allows a burst up to capacity", () => {
+    const l = fresh({ capacity: 5, refillPerSec: 1 });
+    const r = [1, 2, 3, 4, 5].map(() => l.take("ip1"));
+    assert(r.every((x) => x.allowed), "five requests fit");
+    assertEqual(r[4].remaining, 0);
+    assertEqual(l.take("ip1").allowed, false);
+  });
+  test("tells the client when to retry", () => {
+    const l = fresh({ capacity: 2, refillPerSec: 0.5 });
+    l.take("ip1"); l.take("ip1");
+    assertEqual(l.take("ip1"), { allowed: false, retryAfterMs: 2000 });
+  });
+  test("refills over time but not above capacity", () => {
+    const l = fresh({ capacity: 3, refillPerSec: 1 });
+    l.take("ip1", 3);
+    clock.advance(1500);
+    assertEqual(l.take("ip1"), { allowed: true, remaining: 0 });
+    clock.advance(60000);
+    assertEqual(l.take("ip1").remaining, 2);
+  });
+  test("a refused request costs nothing", () => {
+    const l = fresh({ capacity: 1, refillPerSec: 1 });
+    l.take("ip1");
+    clock.advance(500);
+    l.take("ip1");
+    clock.advance(500);
+    assertEqual(l.take("ip1").allowed, true);
+  });
+  test("keys are independent", () => {
+    const l = fresh({ capacity: 1, refillPerSec: 1 });
+    l.take("ip1");
+    assertEqual(l.take("ip2").allowed, true);
+  });
+hints:
+  - "Store tokens and the time of the last update per key, and add the refill lazily on each call."
+  - "retryAfterMs is the missing tokens divided by the refill rate, in milliseconds."
+  - "Return it to clients as a Retry-After header on HTTP 429. In a cluster, keep the buckets in Redis with an atomic script."

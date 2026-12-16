@@ -1,0 +1,957 @@
+# DevOps roadmap. Format and link codes: see README.md in this folder.
+id: devops
+name: DevOps
+blurb: "Ship and run software reliably: Linux, networking, Git, Docker, Jenkins and GitHub Actions, infrastructure as code, Kubernetes, observability and SRE, then nine specialisations."
+core:
+  - title: Programming and scripting
+    weeks: 4
+    topics:
+      - name: Bash
+        depth: master
+        covers:
+          - Variables
+          - loops
+          - exit codes
+          - set -euo pipefail
+          - traps
+        learn:
+          - c1.2
+          - "@lcmd"
+      - name: Python or Go for tooling
+        depth: use
+        covers:
+          - CLIs
+          - HTTP clients
+          - parsing YAML and JSON
+          - "Learn a programming language: Python, Go, JavaScript / Node.js, Ruby, Rust"
+          - PowerShell for Windows
+        learn:
+          - "@pydocs"
+          - "@gotour"
+          - m14.11
+          - c1.4
+      - name: Text processing
+        depth: use
+        covers:
+          - grep, sed, awk, jq, yq
+          - Text manipulation
+          - terminal knowledge
+          - Vim, Nano and Emacs
+        learn:
+          - c1.2
+      - name: Clean, testable scripts
+        depth: use
+        covers:
+          - Functions
+          - tests for scripts
+          - idempotency
+        learn:
+          - c2.1
+          - c2.5
+    project: Write a backup script with logging, retries and tests.
+    levels:
+      - "Code level: an idempotent provisioning function"
+    milestone: Your scripts are safe to run twice and fail loudly.
+  - title: Linux and operating systems
+    weeks: 5
+    shared_with:
+      - roadmap: cyber
+        stage: 3
+    topics:
+      - name: Processes, signals and resources
+        depth: master
+        covers:
+          - ps, top
+          - signals
+          - cgroups
+          - ulimits
+        learn:
+          - c1.2
+      - name: File systems and storage
+        depth: use
+        covers:
+          - Mounts
+          - permissions
+          - disks
+          - LVM
+        learn:
+          - c1.2
+      - name: systemd and services
+        depth: master
+        covers:
+          - Units
+          - journald
+          - restart policies
+        learn:
+          - c1.2
+      - name: Performance tools
+        depth: use
+        covers:
+          - vmstat, iostat, ss, strace
+          - USE method
+          - Process monitoring
+          - performance monitoring
+        learn:
+          - c12.4
+      - name: Package management and patching
+        depth: use
+        covers:
+          - apt or dnf
+          - unattended upgrades
+          - reboots
+        learn:
+          - c1.2
+      - name: Operating systems
+        depth: use
+        covers:
+          - Ubuntu / Debian
+          - RHEL and derivatives
+          - SUSE Linux
+          - FreeBSD
+          - OpenBSD
+          - NetBSD
+          - Windows
+        learn:
+          - "@lgb"
+          - c1.2
+    project: Run a web app as a hardened systemd service with log rotation and automatic restarts.
+    milestone: You can diagnose a slow or crashing process on a server you have never seen.
+    certs:
+      - Linux Foundation LFCS (optional)
+  - title: Networking for operators
+    weeks: 4
+    shared_with:
+      - roadmap: network
+        stage: 3
+    topics:
+      - name: TCP/IP, DNS and TLS
+        depth: master
+        covers:
+          - Ports
+          - resolution
+          - certificates
+          - Let's Encrypt
+          - Networking and protocols
+          - SSH
+          - FTP / SFTP
+          - SSL/TLS
+          - "email protocols: SMTP, IMAP, POP3S, DMARC, SPF, DomainKeys, white and grey listing"
+        learn:
+          - c1.1
+          - "@cfl"
+      - name: HTTP and reverse proxies
+        depth: master
+        covers:
+          - nginx
+          - headers
+          - timeouts
+          - TLS termination
+          - Forward proxy
+          - Nginx
+          - Apache
+          - Caddy
+          - Tomcat
+          - IIS
+          - Envoy
+          - Cloudflare
+          - what is and how to setup X
+        learn:
+          - c1.3
+          - "@nginx"
+      - name: Load balancing
+        depth: use
+        covers:
+          - L4 vs L7
+          - health checks
+          - algorithms
+          - Load balancer
+        learn:
+          - c1.3
+      - name: Firewalls and private networks
+        depth: use
+        covers:
+          - Security groups
+          - VPNs
+          - bastions
+        learn:
+          - c10.1
+          - "@wg"
+      - name: Troubleshooting
+        depth: use
+        covers:
+          - dig, curl, ss, tcpdump, mtr
+        learn:
+          - c1.1
+    project: Put two app servers behind nginx with TLS, health checks and zero-downtime reloads.
+    levels:
+      - "Config level: an nginx reverse proxy with timeouts"
+    milestone: You can explain why a request failed at any layer from DNS to the app.
+  - title: Git and collaboration
+    weeks: 2
+    topics:
+      - name: Git in depth
+        depth: master
+        covers:
+          - Rebase
+          - bisect
+          - reflog
+          - hooks
+          - "VCS hosting: GitHub, GitLab, Bitbucket"
+        learn:
+          - c1.5
+          - "@progit"
+          - "@lgb"
+      - name: Branching and review
+        depth: use
+        covers:
+          - Trunk-based development
+          - small pull requests
+          - CODEOWNERS
+        learn:
+          - c1.5
+      - name: Monorepos and versioning
+        depth: know
+        covers:
+          - Semantic versioning
+          - changelogs
+          - tags
+        learn:
+          - c1.5
+    project: Set up branch protection, required reviews and conventional commits on a repository.
+    milestone: You can recover any lost commit.
+  - title: Containers
+    weeks: 4
+    shared_with:
+      - roadmap: backend
+        stage: 8
+    topics:
+      - name: Docker fundamentals
+        depth: master
+        covers:
+          - Images
+          - layers
+          - volumes
+          - networks
+          - LXC
+          - Docker Swarm
+        learn:
+          - c9.1
+          - "@docker"
+      - name: Production Dockerfiles
+        depth: master
+        covers:
+          - Multi-stage
+          - small bases
+          - non-root
+          - health checks
+        learn:
+          - c9.1
+      - name: Docker Compose
+        depth: use
+        covers:
+          - Local stacks
+          - dependencies
+          - profiles
+        learn:
+          - c9.2
+      - name: Registries and image hygiene
+        depth: use
+        covers:
+          - Tags vs digests
+          - scanning
+          - retention
+        learn:
+          - c6.5
+          - "@trivy"
+    project: Containerise a three-service app and run it locally with Compose.
+    levels:
+      - "Config level: a production Dockerfile"
+      - "Config level: a Compose file with health checks"
+    milestone: Your images are small, non-root and reproducible.
+  - title: CI/CD pipelines
+    weeks: 6
+    shared_with:
+      - roadmap: devsecops
+        stage: 3
+    note: Learn one CI system deeply (Jenkins if your company uses it, otherwise GitHub Actions) and read the other's docs once.
+    topics:
+      - name: Continuous integration
+        depth: master
+        covers:
+          - Fast feedback
+          - caching
+          - test splitting
+        learn:
+          - c9.3
+          - "@gha"
+      - name: Jenkins
+        depth: master
+        covers:
+          - Declarative pipelines
+          - shared libraries
+          - agents
+          - credentials
+        learn:
+          - c9.4
+          - "@jenkins"
+      - name: GitHub Actions and GitLab CI
+        depth: master
+        covers:
+          - Workflows
+          - reusable actions
+          - runners
+          - OIDC to cloud
+          - CircleCI
+          - TeamCity
+          - Buildkite
+          - Octopus Deploy
+        learn:
+          - c9.3
+          - "@gha"
+          - "@glci"
+      - name: Artifacts and releases
+        depth: use
+        covers:
+          - Versioned artifacts
+          - promotion between environments
+          - Artifactory
+          - Nexus
+          - Cloudsmith
+        learn:
+          - c9.5
+      - name: Deployment strategies
+        depth: master
+        covers:
+          - Rolling
+          - blue-green
+          - canary
+          - feature flags
+          - rollback
+        learn:
+          - c9.5
+          - c13.4
+      - name: Pipeline security
+        depth: use
+        covers:
+          - Least-privilege tokens
+          - pinned actions
+          - secrets
+        learn:
+          - c6.5
+    project: Build a pipeline that tests, builds, scans, pushes and canary-deploys on every merge, in both Jenkins and GitHub Actions.
+    levels:
+      - "Config level: a Jenkinsfile with parallel test stages"
+      - "Config level: a GitHub Actions workflow with OIDC deploys"
+    milestone: Merging to main deploys safely without a human touching a server.
+  - title: Cloud
+    weeks: 6
+    shared_with:
+      - roadmap: cyber
+        stage: 10
+    note: Pick AWS, Azure or Google Cloud and go deep; the concepts transfer.
+    topics:
+      - name: Core services
+        depth: master
+        covers:
+          - Compute
+          - object storage
+          - managed databases
+          - queues
+          - AWS, Azure, Google Cloud, Alibaba Cloud, DigitalOcean, Hetzner, Contabo
+          - cloud-specific tools
+          - cloud design patterns
+          - availability
+          - design and implementation
+        learn:
+          - c10.1
+      - name: Cloud networking
+        depth: master
+        covers:
+          - VPCs
+          - subnets
+          - routing
+          - private endpoints
+        learn:
+          - c10.1
+      - name: Identity and access
+        depth: master
+        covers:
+          - Roles
+          - policies
+          - no static keys
+        learn:
+          - c10.1
+          - c6.2
+      - name: Serverless and PaaS
+        depth: use
+        covers:
+          - Functions
+          - containers as a service
+          - trade-offs
+          - AWS Lambda
+          - AWS ECS and Fargate
+          - Heroku
+          - Vercel
+          - Netlify
+          - Render
+          - Railway
+          - Cloudflare Workers
+        learn:
+          - c10.2
+      - name: Well-architected reviews
+        depth: use
+        covers:
+          - Reliability
+          - security
+          - cost
+          - operations pillars
+        learn:
+          - "@awswa"
+          - "@azarch"
+          - "@gcparch"
+          - c10.6
+    project: Do the Cloud Resume Challenge, end to end, with infrastructure as code.
+    milestone: You can design a small production environment and explain every network path in it.
+    certs:
+      - AWS Solutions Architect Associate, or the Azure or Google equivalent
+  - title: Infrastructure as code
+    weeks: 5
+    topics:
+      - name: Terraform or OpenTofu
+        depth: master
+        covers:
+          - Providers
+          - state
+          - modules
+          - plans in CI
+          - Provisioning
+          - Pulumi
+          - AWS CDK
+          - CloudFormation
+        learn:
+          - c10.3
+          - "@tf"
+          - "@tofu"
+      - name: Configuration management
+        depth: use
+        covers:
+          - Ansible playbooks
+          - roles
+          - idempotency
+          - Ansible
+          - Chef
+          - Puppet
+          - Salt
+        learn:
+          - c10.4
+          - "@ansible"
+      - name: Images and immutability
+        depth: use
+        covers:
+          - Packer
+          - golden images
+          - no snowflakes
+        learn:
+          - "@packer"
+          - c10.4
+      - name: Policy and drift
+        depth: use
+        covers:
+          - Policy as code
+          - drift detection
+        learn:
+          - "@opa"
+          - "@checkov"
+          - c10.5
+      - name: Secrets management
+        depth: use
+        covers:
+          - Vault
+          - SOPS
+          - Sealed Secrets
+          - Consul
+          - cloud secret managers
+        learn:
+          - "@vault"
+          - c6.5
+    project: Recreate your whole cloud environment from an empty account with one command.
+    levels:
+      - "Config level: a Terraform module with remote state"
+      - "Config level: an Ansible playbook that hardens SSH"
+    milestone: Nothing in production was created by hand.
+    certs:
+      - HashiCorp Terraform Associate
+  - title: Kubernetes
+    weeks: 8
+    topics:
+      - name: Core objects
+        depth: master
+        covers:
+          - Pods
+          - Deployments
+          - Services
+          - ConfigMaps
+          - Secrets
+        learn:
+          - c11.1
+          - "@k8s"
+      - name: Scheduling and resources
+        depth: master
+        covers:
+          - Requests and limits
+          - probes
+          - autoscaling
+        learn:
+          - c11.1
+      - name: Networking and ingress
+        depth: use
+        covers:
+          - Services
+          - Ingress and Gateway API
+          - network policies
+        learn:
+          - c11.1
+          - c1.3
+      - name: Helm and packaging
+        depth: use
+        covers:
+          - Charts
+          - values
+          - Kustomize
+        learn:
+          - c11.3
+          - "@helm"
+      - name: GitOps
+        depth: master
+        covers:
+          - Argo CD or Flux
+          - promotion
+          - drift
+          - ArgoCD
+          - FluxCD
+        learn:
+          - c11.3
+          - "@argocd"
+          - "@flux"
+      - name: Operating clusters
+        depth: use
+        covers:
+          - Upgrades
+          - backups
+          - multi-tenancy
+          - "Managed Kubernetes: GKE, EKS, AKS"
+          - OpenShift
+        learn:
+          - c11.3
+          - "@kthw"
+      - name: Service mesh
+        depth: use
+        covers:
+          - Istio
+          - Linkerd
+          - Consul
+          - Envoy
+        learn:
+          - "@istio"
+          - "@linkerd"
+          - c11.2
+    project: Run the orders SaaS on a local kind cluster, deployed by Argo CD from Git.
+    levels:
+      - "Config level: a Deployment with probes, resources and a PodDisruptionBudget"
+      - "Config level: a NetworkPolicy"
+    milestone: You can deploy, scale, debug and roll back an app on Kubernetes.
+    certs:
+      - CKA
+      - CKAD
+  - title: Observability and SRE
+    weeks: 6
+    shared_with:
+      - roadmap: backend
+        stage: 9
+    topics:
+      - name: Metrics, logs and traces
+        depth: master
+        covers:
+          - Prometheus
+          - Grafana
+          - OpenTelemetry
+          - Loki
+          - Infrastructure monitoring
+          - management and monitoring
+          - Prometheus
+          - Grafana
+          - Zabbix
+          - Datadog
+          - New Relic
+          - Dynatrace
+          - Jaeger
+          - Elastic Stack
+          - Graylog
+          - Splunk
+          - Papertrail
+          - Loki
+        learn:
+          - c12.1
+          - "@prom"
+          - "@grafana"
+          - "@otel"
+      - name: SLOs and alerting
+        depth: master
+        covers:
+          - SLIs
+          - error budgets
+          - burn-rate alerts
+        learn:
+          - c12.2
+          - "@srewb"
+      - name: Incident response
+        depth: master
+        covers:
+          - On-call
+          - runbooks
+          - postmortems
+        learn:
+          - c12.3
+          - "@srebook"
+      - name: Capacity and performance
+        depth: use
+        covers:
+          - Load testing
+          - forecasting
+          - autoscaling
+        learn:
+          - c12.4
+          - "@k6"
+      - name: Backups and disaster recovery
+        depth: use
+        covers:
+          - RPO and RTO
+          - restore drills
+          - multi-region
+        learn:
+          - c12.5
+      - name: Cost
+        depth: use
+        covers:
+          - Tagging
+          - rightsizing
+          - FinOps
+        learn:
+          - c12.6
+          - "@finops"
+    project: Add SLOs with burn-rate alerts to the orders SaaS, run a game day, and write the postmortem.
+    levels:
+      - "Config level: a Prometheus burn-rate alert"
+      - "Design level: survive a zone outage within budget"
+    milestone: You are paged only for things users feel, and every page has a runbook.
+specialisations:
+  - title: Site reliability engineer
+    builds_on: Builds on core 2, 3, 9 and 10
+    roles: SRE, production engineer
+    stages:
+      - title: Reliability engineering
+        topics:
+          - name: Error budget policy
+            depth: master
+            covers:
+              - Release freezes
+              - reliability work
+            learn:
+              - "@srewb"
+              - c12.2
+          - name: Toil reduction
+            depth: use
+            covers:
+              - Measuring toil
+              - automation
+            learn:
+              - "@srebook"
+              - c14.5
+          - name: Chaos engineering
+            depth: use
+            covers:
+              - Hypotheses
+              - blast radius
+              - game days
+            learn:
+              - "@chaos"
+              - c14.5
+      - title: Deep operations
+        topics:
+          - name: Linux performance
+            depth: master
+            covers:
+              - Flame graphs
+              - eBPF
+              - latency analysis
+            learn:
+              - c12.4
+          - name: Distributed systems failures
+            depth: use
+            covers:
+              - Retry storms
+              - metastable failures
+              - overload
+            learn:
+              - c7.8
+              - DDIA:8
+  - title: Platform engineer
+    builds_on: Builds on core 6, 8 and 9
+    roles: Platform engineer, internal developer platform team
+    stages:
+      - title: Developer platform
+        topics:
+          - name: Golden paths
+            depth: master
+            covers:
+              - Templates
+              - paved roads
+              - self-service
+            learn:
+              - "@backstage"
+              - c14.2
+          - name: Platform APIs
+            depth: use
+            covers:
+              - Crossplane
+              - operators
+              - abstractions
+            learn:
+              - "@crossplane"
+              - c14.2
+          - name: Team Topologies
+            depth: use
+            covers:
+              - Platform as a product
+              - cognitive load
+            learn:
+              - "@tt"
+              - c14.2
+      - title: Multi-tenant Kubernetes
+        topics:
+          - name: Tenancy models
+            depth: use
+            covers:
+              - Namespaces
+              - virtual clusters
+              - quotas
+            learn:
+              - c11.3
+          - name: Policy
+            depth: use
+            covers:
+              - Kyverno
+              - admission control
+            learn:
+              - "@kyverno"
+              - "@opa"
+              - c11.4
+  - title: Cloud engineer (AWS, Azure or GCP)
+    builds_on: Builds on core 7 and 8
+    roles: Cloud engineer, cloud architect
+    certs:
+      - AWS Solutions Architect Professional, or equivalent
+    stages:
+      - title: Depth in one cloud
+        topics:
+          - name: Landing zones
+            depth: master
+            covers:
+              - Accounts
+              - organisations
+              - guardrails
+            learn:
+              - "@awswa"
+              - "@azarch"
+              - "@gcparch"
+              - c10.6
+          - name: Hybrid networking
+            depth: use
+            covers:
+              - Transit gateways
+              - VPNs
+              - private links
+            learn:
+              - c10.1
+          - name: Managed services trade-offs
+            depth: use
+            covers:
+              - When managed beats self-hosted
+            learn:
+              - c10.2
+  - title: Kubernetes specialist
+    builds_on: Builds on core 9
+    roles: Kubernetes engineer
+    certs:
+      - CKS
+    stages:
+      - title: Under the hood
+        topics:
+          - name: Control plane
+            depth: use
+            covers:
+              - etcd
+              - API server
+              - controllers
+              - schedulers
+            learn:
+              - "@kthw"
+              - c14.6
+          - name: Operators
+            depth: use
+            covers:
+              - Custom resources
+              - reconcile loops
+            learn:
+              - "@k8s"
+              - c14.6
+          - name: Networking with eBPF
+            depth: use
+            covers:
+              - CNI
+              - Cilium
+              - service mesh
+            learn:
+              - "@cilium"
+              - "@istio"
+              - "@linkerd"
+              - c14.6
+  - title: Release and build engineer
+    builds_on: Builds on core 4 and 6
+    roles: Build engineer, release manager
+    stages:
+      - title: Builds at scale
+        topics:
+          - name: Build systems
+            depth: use
+            covers:
+              - Caching
+              - hermetic builds
+              - monorepos
+            learn:
+              - c9.3
+          - name: Jenkins at scale
+            depth: master
+            covers:
+              - Controllers and agents
+              - shared libraries
+              - JCasC
+            learn:
+              - c9.4
+              - "@jenkins"
+          - name: Release engineering
+            depth: use
+            covers:
+              - Release trains
+              - semantic versioning
+              - changelogs
+            learn:
+              - c9.5
+  - title: Observability engineer
+    builds_on: Builds on core 10
+    roles: Observability engineer
+    stages:
+      - title: Telemetry pipelines
+        topics:
+          - name: OpenTelemetry Collector
+            depth: master
+            covers:
+              - Pipelines
+              - sampling
+              - processors
+            learn:
+              - "@otel"
+              - c14.8
+          - name: High-cardinality data
+            depth: use
+            covers:
+              - Costs
+              - retention
+              - exemplars
+            learn:
+              - c12.1
+          - name: Dashboards that answer questions
+            depth: use
+            covers:
+              - RED and USE
+              - drill-downs
+            learn:
+              - "@grafana"
+              - c14.8
+  - title: DevSecOps engineer
+    builds_on: Builds on core 5, 6 and 9, plus the DevSecOps roadmap
+    roles: DevSecOps engineer
+    stages:
+      - title: Secure pipelines
+        topics:
+          - name: Supply chain security
+            depth: master
+            covers:
+              - SBOM
+              - signing
+              - SLSA
+            learn:
+              - c6.5
+              - "@slsa"
+              - "@sigstore"
+          - name: Scanning in CI
+            depth: use
+            covers:
+              - SAST
+              - SCA
+              - containers
+              - IaC
+            learn:
+              - "@semgrep"
+              - "@trivy"
+              - "@checkov"
+              - c6.6
+  - title: FinOps practitioner
+    builds_on: Builds on core 7 and 10
+    roles: FinOps analyst, cloud cost engineer
+    certs:
+      - FinOps Certified Practitioner
+    stages:
+      - title: Cloud economics
+        topics:
+          - name: Allocation and showback
+            depth: use
+            covers:
+              - Tagging
+              - unit costs
+            learn:
+              - c12.6
+              - "@finops"
+          - name: Optimisation
+            depth: master
+            covers:
+              - Rightsizing
+              - commitments
+              - spot
+            learn:
+              - c12.6
+  - title: MLOps engineer
+    builds_on: Builds on core 5 to 10, plus the MLOps roadmap
+    roles: MLOps engineer
+    stages:
+      - title: Bridging to ML
+        topics:
+          - name: Model serving on Kubernetes
+            depth: use
+            covers:
+              - GPUs
+              - autoscaling
+              - canaries
+            learn:
+              - m14.6
+              - PMLO:4
+              - c14.14
+          - name: ML pipelines
+            depth: use
+            covers:
+              - Orchestration
+              - data versioning
+            learn:
+              - m14.9
+              - PMLO:2
+              - c14.14

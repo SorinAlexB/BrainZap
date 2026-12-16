@@ -1,0 +1,52 @@
+kind: code
+title: "Compute the next release version"
+brief: |
+  Your release pipeline reads Conventional Commits since the last tag and bumps the
+  semantic version. Write `nextVersion(current, messages)`:
+
+  - `current` is a version such as `"1.4.2"`, `messages` a list of commit subjects (and sometimes bodies).
+  - Any commit with `!` before the colon (such as `feat!: ...` or `fix(api)!: ...`) or a line starting `BREAKING CHANGE:` is a **major** bump.
+  - Otherwise any `feat:` or `feat(scope):` is a **minor** bump.
+  - Otherwise any `fix:` or `perf:` is a **patch** bump.
+  - Anything else (`docs:`, `chore:`, `ci:`, ...) leaves the version unchanged.
+  - A bump resets the lower numbers: `1.4.2` with a feature becomes `1.5.0`.
+language: javascript
+starter: |
+  function nextVersion(current, messages) {
+    const [major, minor, patch] = current.split(".").map(Number);
+    if (messages.length) return `${major}.${minor}.${patch + 1}`;
+    return current;
+  }
+solution: |
+  function nextVersion(current, messages) {
+    let [major, minor, patch] = current.split(".").map(Number);
+    const isBreaking = (m) => /^\w+(\([^)]*\))?!:/.test(m) || /^BREAKING CHANGE:/m.test(m);
+    const isType = (m, types) => new RegExp(`^(${types})(\\([^)]*\\))?:`).test(m);
+    if (messages.some(isBreaking)) return `${major + 1}.0.0`;
+    if (messages.some((m) => isType(m, "feat"))) return `${major}.${minor + 1}.0`;
+    if (messages.some((m) => isType(m, "fix|perf"))) return `${major}.${minor}.${patch + 1}`;
+    return current;
+  }
+tests: |
+  test("a fix is a patch", () => {
+    assertEqual(nextVersion("1.4.2", ["fix: handle empty cart", "docs: typo"]), "1.4.3");
+  });
+  test("a feature is a minor bump and resets the patch", () => {
+    assertEqual(nextVersion("1.4.2", ["fix(api): 500 on retry", "feat(orders): refunds"]), "1.5.0");
+  });
+  test("a bang is a major bump", () => {
+    assertEqual(nextVersion("1.4.2", ["feat!: drop v1 endpoints"]), "2.0.0");
+  });
+  test("a BREAKING CHANGE footer is a major bump", () => {
+    assertEqual(nextVersion("0.9.0", ["refactor: new ids\n\nBREAKING CHANGE: ids are UUIDs"]), "1.0.0");
+  });
+  test("chores do not release", () => {
+    assertEqual(nextVersion("2.0.0", ["chore: bump deps", "ci: cache npm"]), "2.0.0");
+  });
+  test("a word that merely starts with feat is not a feature", () => {
+    assertEqual(nextVersion("1.0.0", ["feature flags docs"]), "1.0.0");
+  });
+hints:
+  - "Check the strongest bump first: major, then minor, then patch."
+  - "A regular expression such as /^feat(\\([^)]*\\))?:/ matches feat: and feat(scope): but not feature."
+  - "The m flag lets ^ match at the start of any line, which you need for the BREAKING CHANGE footer."

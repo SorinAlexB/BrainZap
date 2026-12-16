@@ -1,0 +1,43 @@
+# Self-check for chapter 13.20. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Your app calls a model SDK directly in forty files. Product asks you to try a cheaper model from another vendor. What would have made this a one-file change?"
+    choices: ["One wrapper around every model call, holding one internal message format", "Using the biggest framework available", "Storing prompts in the database", "Pinning the SDK version"]
+    answer: 0
+    why: "A single wrapper is where format conversion, retries, fallback and cost logging live, so a vendor becomes a replaceable part. A framework can also centralise calls, but it is not required and adds its own coupling."
+  - q: "Input costs $3 and output $15 per million tokens. A call has 2,000 input and 300 output tokens. Roughly what share of its cost is output?"
+    choices: ["13%", "43%", "70%", "It depends on the context window"]
+    answer: 1
+    why: "Input costs 2,000 × 3 = 6,000 and output 300 × 15 = 4,500 (in millionths of a dollar), so output is 4,500 / 10,500 ≈ 43%. Few output tokens still weigh a lot because they cost five times more."
+  - q: "A router keeps models whose eval score is at least 0.8 and orders them by price. What is the second model in the list for?"
+    choices: ["It is never used", "Checking the first model's answer", "Answering when the first is rate limited, times out or is down", "Handling long prompts only"]
+    answer: 2
+    why: "The candidates after the first are fallbacks. A router can also send long prompts elsewhere, but that is done by filtering on the context window, not by the order."
+  - q: "Model A costs $0.002 per call and solves 60% of tasks; model B costs $0.003 and solves 95%. Failed tasks are retried. Which is cheaper per solved task?"
+    choices: ["A, because it is cheaper per call", "It cannot be known without latency", "They cost the same", "B"]
+    answer: 3
+    why: "Expected cost per success is cost / success rate: A ≈ $0.00333, B ≈ $0.00316. Price per call alone misleads."
+  - q: "You run Postgres and expect 200,000 document chunks. What is a sensible first vector store?"
+    choices: ["pgvector in the existing Postgres, until measurements say otherwise", "FAISS in each web server process", "A dedicated managed vector database, to be safe", "No store: put every chunk in the prompt"]
+    answer: 0
+    why: "At this size pgvector is usually enough and adds no new system to run. FAISS is a library without persistence or filtering by itself, and a dedicated database is worth it only when your numbers demand it."
+  - q: "Where should a multi-tenant RAG app enforce that a user only retrieves their tenant's documents?"
+    choices: ["In the system prompt: 'only use documents of tenant X'", "In the vector query filter, before any text reaches the model", "After generation, by checking the answer", "In the embedding model"]
+    answer: 1
+    why: "A prompt instruction can be ignored or injected around, and checking after generation is too late because the model already saw the text. Filter inside the query."
+  - q: "What do most 'OpenAI-compatible' servers, such as a local Ollama, let you do?"
+    choices: ["Use OpenAI models offline", "Skip tokenization", "Point an OpenAI SDK client at them by changing the base URL", "Avoid paying for output tokens"]
+    answer: 2
+    why: "They accept the Chat Completions request and response shape, so the same client code works with a different base URL and model name. The models are their own, not OpenAI's."
+cards:
+  - front: "What does an AI engineer mostly do?"
+    back: "Builds products on foundation models: model choice and evaluation, prompts, retrieval, tools, and running them in production at acceptable cost. Rarely trains models from scratch."
+  - front: "Where is the system prompt in the Chat Completions style, and in Anthropic's Messages API?"
+    back: "Chat Completions: the first message, with role system. Messages API: a separate top-level system field, with user and assistant turns alternating."
+  - front: "Formula for the cost of one LLM call"
+    back: "(tokens_in × price_in + tokens_out × price_out) / 1,000,000, with prices in dollars per million tokens."
+  - front: "Expected cost per successful task with retries"
+    back: "cost per call / success rate (attempts until success are geometric with mean 1/p)."
+  - front: "Why send an end-user id with API requests?"
+    back: "So the provider's abuse systems can act on one user instead of blocking your whole API key. Send an opaque hash, never personal data."
+  - front: "SDK directly or framework: the default"
+    back: "Call the SDK directly behind your own wrapper, write retrieval and the agent loop yourself, and adopt framework pieces only when they remove code you would maintain."

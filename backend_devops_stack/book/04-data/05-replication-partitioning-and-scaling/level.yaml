@@ -1,0 +1,100 @@
+kind: code
+title: "Consistent hashing with virtual nodes"
+brief: |
+  With `hash(key) % n` sharding, adding one server moves almost every key. Build a consistent
+  hashing ring instead. The `hash(text)` helper (FNV-1a, 32-bit) is given.
+
+  Write `createRing(vnodes)` returning:
+
+  - `add(node)`: places `vnodes` points for the node on the ring, at `hash(node + "#" + i)` for `i` from 0,
+  - `remove(node)`: removes the node's points,
+  - `nodeFor(key)`: returns the node owning the first point clockwise from `hash(key)`, wrapping around to the start. Return `null` when the ring is empty.
+language: javascript
+starter: |
+  function hash(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h;
+  }
+
+  function createRing(vnodes) {
+    const nodes = [];
+    return {
+      add(node) { nodes.push(node); },
+      remove(node) { nodes.splice(nodes.indexOf(node), 1); },
+      nodeFor(key) { return nodes.length ? nodes[hash(key) % nodes.length] : null; },
+    };
+  }
+solution: |
+  function hash(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h;
+  }
+
+  function createRing(vnodes) {
+    let points = [];
+    return {
+      add(node) {
+        for (let i = 0; i < vnodes; i++) points.push({ at: hash(node + "#" + i), node });
+        points.sort((a, b) => a.at - b.at);
+      },
+      remove(node) {
+        points = points.filter((p) => p.node !== node);
+      },
+      nodeFor(key) {
+        if (points.length === 0) return null;
+        const h = hash(key);
+        let lo = 0, hi = points.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (points[mid].at < h) lo = mid + 1; else hi = mid;
+        }
+        return points[lo === points.length ? 0 : lo].node;
+      },
+    };
+  }
+tests: |
+  const keys = Array.from({ length: 4000 }, (_, i) => "order:" + i);
+  function owners(ring) { return keys.map((k) => ring.nodeFor(k)); }
+  test("an empty ring owns nothing", () => {
+    assertEqual(createRing(50).nodeFor("x"), null);
+  });
+  test("the same key always maps to the same node", () => {
+    const r = createRing(50); ["db1", "db2", "db3"].forEach((n) => r.add(n));
+    assertEqual(r.nodeFor("order:42"), r.nodeFor("order:42"));
+  });
+  test("adding a fourth node moves about a quarter of the keys", () => {
+    const r = createRing(100); ["db1", "db2", "db3"].forEach((n) => r.add(n));
+    const before = owners(r);
+    r.add("db4");
+    const after = owners(r);
+    const moved = before.filter((o, i) => o !== after[i]).length / keys.length;
+    assert(moved > 0.1 && moved < 0.4, "moved " + (moved * 100).toFixed(1) + "% of keys");
+    assert(after.every((o, i) => o === before[i] || o === "db4"), "keys may only move to the new node");
+  });
+  test("virtual nodes spread keys evenly", () => {
+    const r = createRing(150); ["db1", "db2", "db3", "db4"].forEach((n) => r.add(n));
+    const counts = {};
+    owners(r).forEach((o) => { counts[o] = (counts[o] || 0) + 1; });
+    const shares = Object.values(counts).map((c) => c / keys.length);
+    assert(Math.max(...shares) < 0.35 && Math.min(...shares) > 0.15, "shares " + JSON.stringify(shares));
+  });
+  test("removing a node only moves its own keys", () => {
+    const r = createRing(100); ["db1", "db2", "db3"].forEach((n) => r.add(n));
+    const before = owners(r);
+    r.remove("db2");
+    const after = owners(r);
+    assert(after.every((o, i) => before[i] === "db2" || o === before[i]), "only db2's keys should move");
+    assert(!after.includes("db2"), "db2 owns nothing after removal");
+  });
+hints:
+  - "Keep the points sorted by position, then find the first point at or after hash(key)."
+  - "If no point is after the key's hash, wrap around to the first point."
+  - "More virtual nodes per server give a more even spread."

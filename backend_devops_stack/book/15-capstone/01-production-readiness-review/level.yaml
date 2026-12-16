@@ -1,0 +1,80 @@
+kind: code
+title: "Automate the production readiness review"
+brief: |
+  Before a service takes production traffic, it passes a readiness review. Automate the
+  mechanical part. Write `review(service)` for a service description
+  `{ name, owner, oncall, slo, dashboards, alerts, runbookUrl, replicas, zones, healthChecks, backups, lastRestoreTestDays, secretsInVault, dependencies }`
+  and return `{ blockers, warnings, ready }`:
+
+  **Blockers** (in this order, as these exact strings):
+  - `"no owner"` when `owner` is empty, `"no on-call rotation"` when `oncall` is empty,
+  - `"no SLO"` when `slo` is missing,
+  - `"single replica"` when `replicas < 2`, `"single zone"` when `zones < 2`,
+  - `"no health checks"` unless `healthChecks` includes both `"readiness"` and `"liveness"`,
+  - `"secrets outside the vault"` unless `secretsInVault` is true,
+  - `"no backups"` when `backups` is false.
+
+  **Warnings** (in this order):
+  - `"no runbook"` when `runbookUrl` is empty,
+  - `"alerts without a runbook link"` for any alert `{ name, runbook }` missing `runbook` (once),
+  - `"restore not tested in 90 days"` when backups exist and `lastRestoreTestDays` is `null` or above 90,
+  - `"dependency without a timeout: <name>"` for each dependency `{ name, timeoutMs }` with no `timeoutMs`, in order.
+
+  `ready` is true when there are no blockers.
+language: javascript
+starter: |
+  function review(service) {
+    const blockers = [];
+    if (!service.owner) blockers.push("no owner");
+    return { blockers, warnings: [], ready: true };
+  }
+solution: |
+  function review(s) {
+    const blockers = [], warnings = [];
+    if (!s.owner) blockers.push("no owner");
+    if (!s.oncall) blockers.push("no on-call rotation");
+    if (!s.slo) blockers.push("no SLO");
+    if (!(s.replicas >= 2)) blockers.push("single replica");
+    if (!(s.zones >= 2)) blockers.push("single zone");
+    const hc = s.healthChecks || [];
+    if (!hc.includes("readiness") || !hc.includes("liveness")) blockers.push("no health checks");
+    if (s.secretsInVault !== true) blockers.push("secrets outside the vault");
+    if (!s.backups) blockers.push("no backups");
+    if (!s.runbookUrl) warnings.push("no runbook");
+    if ((s.alerts || []).some((a) => !a.runbook)) warnings.push("alerts without a runbook link");
+    if (s.backups && (s.lastRestoreTestDays == null || s.lastRestoreTestDays > 90)) warnings.push("restore not tested in 90 days");
+    for (const d of s.dependencies || []) if (!d.timeoutMs) warnings.push("dependency without a timeout: " + d.name);
+    return { blockers, warnings, ready: blockers.length === 0 };
+  }
+tests: |
+  const good = {
+    name: "orders-api", owner: "team-orders", oncall: "orders-primary", slo: { availability: 0.999, p99Ms: 300 },
+    dashboards: ["orders-overview"], alerts: [{ name: "HighErrorBurn", runbook: "https://runbooks.example/orders#burn" }],
+    runbookUrl: "https://runbooks.example/orders", replicas: 3, zones: 3, healthChecks: ["readiness", "liveness"],
+    backups: true, lastRestoreTestDays: 20, secretsInVault: true,
+    dependencies: [{ name: "postgres", timeoutMs: 2000 }, { name: "payments", timeoutMs: 5000 }],
+  };
+  test("a ready service", () => {
+    assertEqual(review(good), { blockers: [], warnings: [], ready: true });
+  });
+  test("blockers in order", () => {
+    const r = review({ ...good, owner: "", oncall: null, slo: null, replicas: 1, zones: 1, healthChecks: ["liveness"], secretsInVault: false, backups: false });
+    assertEqual(r.blockers, ["no owner", "no on-call rotation", "no SLO", "single replica", "single zone", "no health checks", "secrets outside the vault", "no backups"]);
+    assertEqual(r.ready, false);
+  });
+  test("warnings do not block", () => {
+    const r = review({
+      ...good, runbookUrl: "", lastRestoreTestDays: null,
+      alerts: [{ name: "A" }, { name: "B" }],
+      dependencies: [{ name: "postgres", timeoutMs: 2000 }, { name: "email" }, { name: "search" }],
+    });
+    assertEqual(r.warnings, ["no runbook", "alerts without a runbook link", "restore not tested in 90 days", "dependency without a timeout: email", "dependency without a timeout: search"]);
+    assertEqual(r.ready, true);
+  });
+  test("no restore warning without backups", () => {
+    const r = review({ ...good, backups: false, lastRestoreTestDays: null });
+    assert(!r.warnings.includes("restore not tested in 90 days"), "the blocker already covers it");
+  });
+hints:
+  - "Keep each rule one line, so the review reads like the checklist it replaces."
+  - "Automate what a machine can check, and spend the human review on the design, failure modes and capacity."

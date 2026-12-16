@@ -1,0 +1,82 @@
+kind: config
+title: "Model the orders schema"
+brief: |
+  Write the PostgreSQL schema for the orders SaaS. The starter is one wide table with text
+  everywhere. Replace it with three normalised tables:
+
+  - `customers`: `id` primary key, `email` that is `NOT NULL` and `UNIQUE`, `created_at timestamptz NOT NULL DEFAULT now()`,
+  - `orders`: `id` primary key, `customer_id` that `REFERENCES customers(id)`, a `status` limited by a `CHECK` to `pending`, `paid`, `shipped` or `cancelled`, `created_at timestamptz`,
+  - `order_items`: a composite primary key `(order_id, sku)`, `order_id` referencing `orders(id)` with `ON DELETE CASCADE`, `quantity integer` with `CHECK (quantity > 0)`, and `unit_price numeric(12,2)` (never `float` or `real` for money),
+  - an index on `orders (customer_id, created_at)` for "my recent orders".
+language: sql
+starter: |
+  CREATE TABLE orders (
+    id serial,
+    customer_email text,
+    status text,
+    items text,
+    total float,
+    created text
+  );
+solution: |
+  CREATE TABLE customers (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email text NOT NULL UNIQUE,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+
+  CREATE TABLE orders (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id bigint NOT NULL REFERENCES customers(id),
+    status text NOT NULL DEFAULT 'pending'
+      CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+
+  CREATE TABLE order_items (
+    order_id bigint NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    sku text NOT NULL,
+    quantity integer NOT NULL CHECK (quantity > 0),
+    unit_price numeric(12,2) NOT NULL CHECK (unit_price >= 0),
+    PRIMARY KEY (order_id, sku)
+  );
+
+  CREATE INDEX orders_customer_created_idx ON orders (customer_id, created_at);
+checks:
+  - name: "Creates a customers table"
+    regex: "CREATE TABLE\\s+customers\\s*\\("
+    flags: "i"
+  - name: "Customer email is required and unique"
+    regex: "email\\s+(text|varchar[^,]*|citext)\\s+[^,]*NOT NULL[^,]*UNIQUE|email\\s+(text|varchar[^,]*|citext)\\s+[^,]*UNIQUE[^,]*NOT NULL"
+    flags: "i"
+  - name: "Orders reference customers"
+    regex: "customer_id\\s+\\w+[^,]*REFERENCES\\s+customers\\s*\\(\\s*id\\s*\\)"
+    flags: "i"
+  - name: "Status is limited by a CHECK"
+    regex: "CHECK\\s*\\(\\s*status\\s+IN\\s*\\([^)]*'pending'[^)]*'paid'[^)]*'shipped'[^)]*'cancelled'"
+    flags: "i"
+  - name: "Timestamps use timestamptz"
+    regex: "created_at\\s+timestamptz"
+    flags: "i"
+  - name: "Order items have a composite primary key"
+    regex: "PRIMARY KEY\\s*\\(\\s*order_id\\s*,\\s*sku\\s*\\)"
+    flags: "i"
+  - name: "Deleting an order deletes its items"
+    regex: "REFERENCES\\s+orders\\s*\\(\\s*id\\s*\\)\\s+ON DELETE CASCADE"
+    flags: "i"
+  - name: "Quantity must be positive"
+    regex: "CHECK\\s*\\(\\s*quantity\\s*>\\s*0\\s*\\)"
+    flags: "i"
+  - name: "Money uses numeric"
+    regex: "unit_price\\s+numeric\\s*\\(\\s*12\\s*,\\s*2\\s*\\)"
+    flags: "i"
+  - name: "No float or real columns"
+    not_regex: "\\b(float|real|double precision)\\b"
+    flags: "i"
+  - name: "Indexes recent orders per customer"
+    regex: "CREATE INDEX[^;]*ON\\s+orders\\s*\\(\\s*customer_id\\s*,\\s*created_at"
+    flags: "i"
+hints:
+  - "Floating-point numbers cannot store 0.10 exactly. numeric(12,2) can."
+  - "A composite primary key (order_id, sku) also stops the same product appearing twice in one order."
+  - "Put the column you filter by first in the index, and the column you sort by second."

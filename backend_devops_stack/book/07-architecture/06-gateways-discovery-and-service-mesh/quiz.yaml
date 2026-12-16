@@ -1,0 +1,33 @@
+# Self-check for chapter 7.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A team puts order-pricing rules into the API gateway configuration. What is the main problem?"
+    choices: ["Gateways cannot compute prices", "The gateway becomes a shared bottleneck that every feature change must go through", "It breaks TLS", "It disables rate limiting"]
+    answer: 1
+    why: "Gateways should handle cross-cutting edge concerns. Business logic belongs to the owning service and team."
+  - q: "What does a service mesh provide without application code changes?"
+    choices: ["Database migrations", "mTLS between services, traffic policies (retries, timeouts, splits) and uniform telemetry", "Business workflows", "Frontend rendering"]
+    answer: 1
+    why: "Proxies intercept service-to-service traffic and apply configuration from the control plane."
+  - q: "A small team runs five Go services on Kubernetes. Do they need a service mesh to find each other?"
+    choices: ["Yes, discovery requires a mesh", "No; Kubernetes Services provide stable DNS names and load balancing", "Yes, for DNS", "No, they should hard-code IPs"]
+    answer: 1
+    why: "Kubernetes Services cover discovery. A mesh pays off for mTLS everywhere, many languages, or advanced traffic control."
+  - q: "Both the application and the mesh retry failed calls 3 times. What can happen during an outage?"
+    choices: ["Nothing; retries are free", "Retries multiply (up to 9 or more attempts per call), amplifying load on the failing service", "Calls become exactly-once", "The mesh disables application retries automatically"]
+    answer: 1
+    why: "Retry in one place only, with budgets, as in chapter 7.8."
+  - q: "What is a backend-for-frontend?"
+    choices: ["A CSS framework", "A backend dedicated to one client type that aggregates and shapes data for it", "A database replica", "A kind of CDN"]
+    answer: 1
+    why: "It lets each client team shape its API without burdening shared services, and can keep tokens server-side for browsers."
+cards:
+  - front: "API gateway"
+    back: "Single entry point for external clients: routing, TLS, authentication, rate limiting, edge telemetry."
+  - front: "Backend for frontend (BFF)"
+    back: "A client-specific backend owned by the client team that aggregates and shapes internal APIs."
+  - front: "Service discovery"
+    back: "Mapping a stable service name to its current healthy instances (DNS, registries, platform)."
+  - front: "Service mesh"
+    back: "Proxies beside each service, configured by a control plane, providing mTLS, traffic policy and telemetry."
+  - front: "Cost of a service mesh"
+    back: "Extra hop latency, proxy CPU and memory, and operational complexity of another critical system."

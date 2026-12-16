@@ -1,0 +1,55 @@
+# Self-check for chapter 6.7. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A new critical vulnerability is announced in a widely used library. Which artifact lets you find every affected service fastest?
+  choices:
+  - SBOMs for each released artifact
+  - The README
+  - Git blame
+  - The CI logs
+  answer: 0
+  why: An SBOM lists every component and version in an artifact, so you can query them instead of guessing.
+- q: Why pin a GitHub Action or base image by commit SHA or digest instead of a tag?
+  choices:
+  - Tags are slower
+  - Tags are mutable; a compromised or changed tag would silently change what you run
+  - Digests are shorter
+  - Tags do not work in CI
+  answer: 1
+  why: A digest names exact content. A tag can be moved to malicious content by whoever controls it.
+- q: What does signing an image with cosign and verifying it at deploy time protect against?
+  choices:
+  - All vulnerabilities in the image
+  - Slow image pulls
+  - Deploying an image that was not produced by your trusted build identity
+  - SQL injection
+  answer: 2
+  why: Signatures prove who built it and that it has not been altered; they say nothing about vulnerabilities inside it, which scanning addresses.
+- q: An internal package `orders-utils` exists only in your private registry. A build suddenly installs a public package with the same name and a higher version. What attack is this?
+  choices:
+  - Typosquatting
+  - Cross-site scripting
+  - A replay attack
+  - Dependency confusion
+  answer: 3
+  why: Resolvers that check public registries may prefer the higher public version. Reserve internal names publicly and pin registries per scope.
+- q: The scanner reports 300 vulnerabilities across services. What should decide which to fix first?
+  choices:
+  - Alphabetical order of package names
+  - The CVSS score alone
+  - Whether the code is reachable, exploited in the wild (KEV, EPSS) and in an exposed service
+  - Whichever is oldest
+  answer: 2
+  why: Real risk depends on exploitability and exposure; CVSS alone ignores your context.
+cards:
+- front: SBOM
+  back: 'Software bill of materials: a machine-readable list of every component in an artifact (SPDX or CycloneDX).'
+- front: SLSA
+  back: 'Supply-chain Levels for Software Artifacts: a framework of build integrity levels based on hosted builds and signed provenance.'
+- front: Sigstore cosign keyless signing
+  back: Signs artifacts with short-lived certificates tied to an OIDC identity (e.g. a CI workflow), recorded in a transparency log.
+- front: Pin by digest
+  back: Reference images and actions by immutable content hash so they cannot change under you.
+- front: Dependency confusion
+  back: An attacker publishes a public package with the name of an internal one so resolvers pick it.
+- front: VEX
+  back: 'Vulnerability Exploitability eXchange: a statement that a product is or is not affected by a given vulnerability.'

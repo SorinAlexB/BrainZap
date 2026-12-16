@@ -1,0 +1,66 @@
+kind: code
+title: "Validate uploads and build safe object keys"
+brief: |
+  Before you hand out a presigned upload URL, decide what may be uploaded and where it goes. Write:
+
+  - `validateUpload({ name, contentType, size })` returning a list of problems (empty when valid): content type must be one of `image/png`, `image/jpeg`, `application/pdf`; size must be greater than 0 and at most 10 MB (10 * 1024 * 1024 bytes); the file extension must match the content type (`.png`, `.jpg` or `.jpeg`, `.pdf`, case-insensitive).
+  - `objectKey(tenantId, name, id)` returning `tenants/<tenantId>/uploads/<id>-<safe name>`, where the safe name keeps only the last path segment of `name`, lowercases it, replaces anything other than `a-z`, `0-9`, `.`, `-` and `_` with `-`, and never starts with a dot. Never let `..` or `/` from the user's name escape the tenant's prefix.
+language: javascript
+starter: |
+  function validateUpload({ name, contentType, size }) {
+    return size > 0 ? [] : ["empty file"];
+  }
+
+  function objectKey(tenantId, name, id) {
+    return `tenants/${tenantId}/uploads/${id}-${name}`;
+  }
+solution: |
+  const TYPES = {
+    "image/png": [".png"],
+    "image/jpeg": [".jpg", ".jpeg"],
+    "application/pdf": [".pdf"],
+  };
+  const MAX_BYTES = 10 * 1024 * 1024;
+
+  function validateUpload({ name, contentType, size }) {
+    const problems = [];
+    const exts = TYPES[contentType];
+    if (!exts) problems.push("content type not allowed");
+    if (!(size > 0)) problems.push("file is empty");
+    if (size > MAX_BYTES) problems.push("file is larger than 10 MB");
+    const lower = String(name).toLowerCase();
+    if (exts && !exts.some((e) => lower.endsWith(e))) problems.push("extension does not match content type");
+    return problems;
+  }
+
+  function objectKey(tenantId, name, id) {
+    const last = String(name).split(/[\\/]/).pop() || "file";
+    const safe = last.toLowerCase().replace(/[^a-z0-9._-]/g, "-").replace(/^\.+/, "") || "file";
+    return `tenants/${tenantId}/uploads/${id}-${safe}`;
+  }
+tests: |
+  test("accepts a normal image", () => {
+    assertEqual(validateUpload({ name: "Logo.PNG", contentType: "image/png", size: 2048 }), []);
+  });
+  test("rejects disallowed types", () => {
+    assert(validateUpload({ name: "x.html", contentType: "text/html", size: 10 }).length > 0);
+  });
+  test("rejects empty and oversized files", () => {
+    assert(validateUpload({ name: "a.pdf", contentType: "application/pdf", size: 0 }).length > 0);
+    assert(validateUpload({ name: "a.pdf", contentType: "application/pdf", size: 10 * 1024 * 1024 + 1 }).length > 0);
+  });
+  test("rejects an extension that lies about the type", () => {
+    assert(validateUpload({ name: "invoice.pdf.exe", contentType: "application/pdf", size: 100 }).length > 0);
+  });
+  test("builds a clean key", () => {
+    assertEqual(objectKey("t1", "My Invoice (2).PDF", "u9"), "tenants/t1/uploads/u9-my-invoice--2-.pdf");
+  });
+  test("path traversal stays inside the tenant prefix", () => {
+    const k = objectKey("t1", "../../t2/secret.png", "u1");
+    assertEqual(k, "tenants/t1/uploads/u1-secret.png");
+    assertEqual(objectKey("t1", "..\\..\\.env", "u2"), "tenants/t1/uploads/u2-env");
+  });
+hints:
+  - "Split the name on both / and \\ and keep only the last part."
+  - "Check the extension against the content type: a client controls both, so they must agree."
+  - "In production also check the real content after upload: the declared type can still lie."

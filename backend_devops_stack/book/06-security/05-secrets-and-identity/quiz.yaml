@@ -1,0 +1,61 @@
+# Self-check for chapter 6.5. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A developer committed a production API key, noticed an hour later, and force-pushed history without it. What must still happen?
+  choices:
+  - Rotate the key, because it must be treated as leaked
+  - Nothing; the history is clean
+  - Make the repository private
+  - Add the key to .gitignore
+  answer: 0
+  why: Clones, forks, caches and scanners may already have it. Only rotation makes the leaked value useless.
+- q: How should a CI pipeline get permission to deploy to your cloud account?
+  choices:
+  - A long-lived access key stored as a CI secret
+  - 'OIDC federation: the CI job exchanges its signed identity token for short-lived cloud credentials'
+  - The deploy engineer's personal key
+  - A key baked into the build image
+  answer: 1
+  why: Federation removes the stored secret entirely; credentials are short-lived and scoped to the job.
+- q: What is true of Kubernetes Secrets by default?
+  choices:
+  - They are encrypted with the cluster CA
+  - They cannot be read by pods
+  - They are base64-encoded and need encryption at rest and tight RBAC to be protected
+  - They rotate automatically
+  answer: 2
+  why: Base64 is an encoding. Enable encryption at rest, restrict access, or sync from an external manager.
+- q: An engineer has permanent admin rights to the production cloud account 'in case of incidents'. What is the better setup?
+  choices:
+  - Keep it; incidents need speed
+  - Share one admin password in a vault
+  - Give everyone admin so nobody is blocked
+  - 'Just-in-time access: request an admin role through SSO, approved, time-limited and logged'
+  answer: 3
+  why: Standing access turns every laptop into a path to production. Time-boxed, logged roles keep speed without permanent exposure.
+- q: The identity provider is down during an outage and nobody can sign in to the cloud console. What should have existed?
+  choices:
+  - A shared password in chat
+  - Disabling MFA
+  - A break-glass account, stored offline, protected by hardware MFA and alerting on every use
+  - Local admin accounts on every server
+  answer: 2
+  why: A documented, monitored emergency path keeps you operational without weakening everyday access.
+- q: A pod in Kubernetes needs to read from an S3 bucket. What is the preferred way to give it access?
+  choices:
+  - Bind its service account to a cloud role with workload identity, so it gets short-lived credentials
+  - Put an access key in a ConfigMap
+  - Mount the node's instance profile to every pod
+  - Make the bucket public
+  answer: 0
+  why: Workload identity gives each workload its own short-lived, least-privilege credentials with no stored key.
+cards:
+- front: Leaked secret response
+  back: Rotate it. Removing it from git history is not enough.
+- front: Workload identity
+  back: The platform gives a service an identity to get short-lived cloud credentials, so no stored secret is needed.
+- front: Just-in-time access
+  back: Privileged access granted on request, approved, for a limited time and logged, instead of standing rights.
+- front: Break-glass account
+  back: An emergency account stored offline, used only when normal access fails, and alerting on every use.
+- front: OIDC federation for CI
+  back: The CI job exchanges its signed identity token for short-lived cloud credentials; no stored keys.

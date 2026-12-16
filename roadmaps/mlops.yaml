@@ -1,0 +1,781 @@
+# MLOps roadmap. Format and link codes: see README.md in this folder.
+id: mlops
+name: MLOps
+blurb: Take models from notebooks to reliable, monitored, reproducible production systems, then nine specialisations.
+core:
+  - title: Foundations for MLOps
+    weeks: 4
+    topics:
+      - name: Python engineering
+        depth: master
+        covers:
+          - Packaging
+          - typing
+          - testing
+          - virtual environments
+          - Programming fundamentals
+          - programming basics
+          - Bash
+          - SQL
+        learn:
+          - "@pydocs"
+          - c2.5
+          - m1.10
+          - m14.11
+      - name: ML lifecycle
+        depth: master
+        covers:
+          - Problem framing
+          - data
+          - training
+          - serving
+          - feedback
+          - MLOps principles
+          - maths and statistics
+          - deep learning with PyTorch and TensorFlow
+        learn:
+          - PMLO:1
+          - m15.14
+      - name: Git, Docker and Linux
+        depth: master
+        covers:
+          - Images for ML
+          - GPUs in containers
+          - GitHub
+          - GitLab
+          - containerization
+        learn:
+          - c10.3
+          - "@docker"
+          - m14.12
+      - name: Cloud basics
+        depth: use
+        covers:
+          - Storage
+          - compute
+          - managed ML services
+          - Cloud computing
+          - AWS, Azure and GCP
+          - cloud-native ML services
+          - Terraform
+          - Ansible
+        learn:
+          - c10.1
+          - PMLO:2
+          - m14.16
+    project: Package a scikit-learn model as a tested Python library in a Docker image.
+    milestone: Your ML code is a proper software project.
+  - title: Data engineering for ML
+    weeks: 5
+    shared_with:
+      - roadmap: ml
+        stage: 5
+    topics:
+      - name: Data pipelines and orchestration
+        depth: master
+        covers:
+          - Airflow
+          - DAGs
+          - backfills
+          - Data ingestion architecture
+          - data lakes and warehouses
+          - Spark
+        learn:
+          - "@airflow"
+          - m15.18
+      - name: Data validation
+        depth: master
+        covers:
+          - Schemas
+          - expectations
+          - drift at ingestion
+        learn:
+          - "@gx"
+          - MLDP:2
+          - m5.9
+          - m14.9
+      - name: Data versioning
+        depth: use
+        covers:
+          - DVC
+          - lakehouse table versions
+        learn:
+          - "@dvc"
+          - m14.2
+      - name: Feature engineering at scale
+        depth: use
+        covers:
+          - Batch and streaming features
+        learn:
+          - MLDP:2
+          - HOML:2
+          - m5.5
+          - m15.15
+    project: Build a daily pipeline that validates data and writes versioned training sets.
+    levels:
+      - "Code level: a data validation check"
+    milestone: Bad data stops the pipeline instead of reaching a model.
+  - title: Experiment tracking and reproducibility
+    weeks: 3
+    shared_with:
+      - roadmap: ml
+        stage: 7
+    topics:
+      - name: Experiment tracking
+        depth: master
+        covers:
+          - MLflow runs
+          - parameters
+          - metrics
+          - artifacts
+        learn:
+          - "@mlflow"
+          - "@wandb"
+          - m14.3
+      - name: Reproducible training
+        depth: master
+        covers:
+          - Seeds
+          - pinned environments
+          - data snapshots
+        learn:
+          - MLDP:6
+          - m15.22
+      - name: Model registry
+        depth: master
+        covers:
+          - Versions
+          - stages
+          - lineage
+        learn:
+          - "@mlflow"
+          - PMLO:6
+          - m14.2
+          - m14.10
+    project: Make any past model retrainable bit-for-bit from the registry.
+    milestone: You can rebuild any model you shipped.
+  - title: Training pipelines
+    weeks: 4
+    topics:
+      - name: Pipeline frameworks
+        depth: use
+        covers:
+          - Kubeflow Pipelines
+          - Metaflow
+          - ZenML
+        learn:
+          - "@kubeflow"
+          - m14.9
+      - name: Hyperparameter tuning at scale
+        depth: use
+        covers:
+          - Search strategies
+          - early stopping
+        learn:
+          - MLDP:4
+          - HOML:2
+          - m6.7
+      - name: Distributed training
+        depth: use
+        covers:
+          - Data parallelism
+          - Ray
+        learn:
+          - "@ray"
+          - MLDP:4
+          - m14.5
+      - name: Continuous training
+        depth: master
+        covers:
+          - Triggers
+          - schedules
+          - automatic evaluation gates
+        learn:
+          - MLDP:5
+          - PMLO:4
+          - m14.9
+          - m14.8
+    project: Turn the notebook into a pipeline that retrains on new data and only registers better models.
+    milestone: Training runs without a human babysitting it.
+  - title: CI/CD for ML
+    weeks: 4
+    shared_with:
+      - roadmap: devops
+        stage: 4
+    topics:
+      - name: Testing ML code
+        depth: master
+        covers:
+          - Unit tests
+          - data tests
+          - model tests
+        learn:
+          - "@rulesml"
+          - c2.5
+          - m1.10
+          - m14.9
+      - name: CI for models
+        depth: master
+        covers:
+          - Build, test, evaluate on every change
+          - CI/CD
+          - GitHub Actions
+          - GitLab CI
+          - Jenkins
+          - CML
+        learn:
+          - PMLO:3
+          - c9.3
+          - m14.9
+      - name: Continuous delivery of models
+        depth: master
+        covers:
+          - Promotion
+          - approvals
+          - rollbacks
+        learn:
+          - PMLO:4
+          - c9.4
+          - m14.9
+          - m14.10
+      - name: ML technical debt
+        depth: use
+        covers:
+          - Hidden feedback loops
+          - glue code
+        learn:
+          - "@techdebt"
+          - m15.14
+          - m14.9
+    project: Add a CI pipeline that fails when a model's accuracy drops below the current champion.
+    levels:
+      - "Config level: a CI workflow with a model quality gate"
+    milestone: Models ship through the same rigour as code.
+  - title: Model serving
+    weeks: 5
+    shared_with:
+      - roadmap: ai
+        stage: 8
+    topics:
+      - name: Serving patterns
+        depth: master
+        covers:
+          - Batch
+          - online
+          - streaming
+          - embedded
+        learn:
+          - MLDP:5
+          - m15.15
+      - name: Serving tools
+        depth: master
+        covers:
+          - FastAPI
+          - BentoML
+          - KServe
+          - Triton
+        learn:
+          - "@bento"
+          - m14.6
+          - m14.14
+      - name: Model formats and optimisation
+        depth: use
+        covers:
+          - ONNX
+          - quantisation
+          - distillation
+          - TensorFlow Lite (TFLite)
+          - PyTorch Mobile
+          - NVIDIA Jetson
+        learn:
+          - "@onnx"
+          - m14.7
+          - m12.17
+      - name: LLM serving
+        depth: use
+        covers:
+          - vLLM
+          - batching
+          - KV cache
+        learn:
+          - "@vllm"
+          - m13.12
+      - name: Scaling and cost
+        depth: use
+        covers:
+          - Autoscaling
+          - GPUs
+          - cold starts
+        learn:
+          - c11.1
+          - c12.6
+          - m14.6
+          - m14.14
+    project: Serve the model behind an API with autoscaling and a p95 latency target.
+    levels:
+      - "Design level: serve 2,000 predictions per second on a budget"
+    milestone: Your model meets latency and cost targets under load.
+  - title: Deployment strategies
+    weeks: 3
+    topics:
+      - name: Shadow, canary and blue-green
+        depth: master
+        covers:
+          - Comparing models on real traffic
+        learn:
+          - c9.4
+          - MLDP:5
+          - m14.9
+          - m14.8
+      - name: A/B tests and online experiments
+        depth: use
+        covers:
+          - Metrics
+          - sample sizes
+          - guardrails
+        learn:
+          - PSDS:3
+          - m5.6
+      - name: Feature stores
+        depth: use
+        covers:
+          - Online and offline consistency
+          - training-serving skew
+        learn:
+          - "@feast"
+          - MLDP:6
+          - m15.15
+          - m15.14
+    project: Roll out a new model with a shadow phase and then a 10% canary.
+    milestone: You can replace a model without users noticing.
+  - title: Monitoring and observability
+    weeks: 4
+    shared_with:
+      - roadmap: devops
+        stage: 9
+    topics:
+      - name: Service monitoring
+        depth: master
+        covers:
+          - Latency
+          - errors
+          - saturation
+          - Prometheus
+          - Grafana
+        learn:
+          - c12.1
+          - "@prom"
+          - m14.8
+      - name: Data and concept drift
+        depth: master
+        covers:
+          - Distribution tests
+          - label delay
+        learn:
+          - "@evidently"
+          - PMLO:6
+          - m14.8
+      - name: Model performance in production
+        depth: master
+        covers:
+          - Delayed labels
+          - proxy metrics
+          - slices
+        learn:
+          - MLDP:7
+          - m14.8
+      - name: LLM observability
+        depth: use
+        covers:
+          - Traces
+          - cost
+          - quality evals
+        learn:
+          - "@otelai"
+          - "@ragas"
+          - m13.18
+          - m14.15
+    project: Build a drift dashboard with alerts that open a retraining ticket.
+    milestone: You learn a model is degrading before the business does.
+  - title: Governance and responsible ML
+    weeks: 3
+    topics:
+      - name: Model documentation
+        depth: use
+        covers:
+          - Model cards
+          - datasheets
+        learn:
+          - MLDP:7
+          - m14.10
+      - name: Fairness and explainability
+        depth: use
+        covers:
+          - Slice metrics
+          - SHAP
+          - Explainable AI
+          - SHAP
+          - LIME
+        learn:
+          - MLDP:7
+          - HOML:7
+          - m16.2
+          - m6.20
+      - name: Regulation and audit
+        depth: use
+        covers:
+          - EU AI Act
+          - audit trails
+          - approvals
+        learn:
+          - "@aiact"
+          - "@nistai"
+          - m16.6
+          - m14.13
+      - name: ML security
+        depth: use
+        covers:
+          - Model supply chain
+          - adversarial inputs
+        learn:
+          - "@atlas"
+          - m14.12
+          - m16.1
+    project: Write the model card and an audit trail for the production model.
+    milestone: You can show a regulator how any prediction was made.
+  - title: ML platforms
+    weeks: 4
+    topics:
+      - name: Platform components
+        depth: use
+        covers:
+          - Registry
+          - feature store
+          - orchestration
+          - serving
+        learn:
+          - PMLO:7
+          - PMLO:8
+          - PMLO:9
+          - m14.16
+      - name: Kubernetes for ML
+        depth: use
+        covers:
+          - GPU scheduling
+          - operators
+          - Kubeflow
+        learn:
+          - "@kubeflow"
+          - c11.1
+          - m14.16
+      - name: Build vs buy
+        depth: use
+        covers:
+          - SageMaker, Vertex AI and Azure ML vs open source
+        learn:
+          - PMLO:7
+          - PMLO:8
+          - PMLO:9
+          - m14.16
+      - name: Developer experience
+        depth: use
+        covers:
+          - Templates
+          - self-service
+          - docs
+        learn:
+          - "@backstage"
+          - m14.16
+    project: Design an ML platform for five data science teams and justify each component.
+    milestone: Data scientists ship models without filing tickets.
+specialisations:
+  - title: ML platform engineer
+    builds_on: Builds on core 4, 6 and 10
+    roles: ML platform engineer
+    certs:
+      - CKA (optional)
+    stages:
+      - title: Platform depth
+        topics:
+          - name: Multi-tenant ML infrastructure
+            depth: master
+            covers:
+              - Quotas
+              - isolation
+              - GPU sharing
+            learn:
+              - "@kubeflow"
+              - m14.16
+          - name: Internal ML platform APIs
+            depth: use
+            covers:
+              - SDKs
+              - golden paths
+            learn:
+              - "@backstage"
+              - m14.16
+          - name: Cost control
+            depth: use
+            covers:
+              - Spot instances
+              - utilisation
+            learn:
+              - c12.6
+              - m14.16
+  - title: LLMOps engineer
+    builds_on: Builds on core 6 and 8, plus the AI Engineer roadmap
+    roles: LLMOps engineer, AI platform engineer
+    stages:
+      - title: Running LLM apps
+        topics:
+          - name: Prompt and model versioning
+            depth: master
+            covers:
+              - Registries for prompts
+              - rollouts
+            learn:
+              - "@promptfoo"
+              - m14.15
+          - name: Evaluation pipelines
+            depth: master
+            covers:
+              - Offline and online evals
+              - regression suites
+            learn:
+              - "@ragas"
+              - "@promptfoo"
+              - m14.15
+              - m13.13
+          - name: Gateways and cost
+            depth: use
+            covers:
+              - Routing
+              - caching
+              - rate limits
+            learn:
+              - "@vllm"
+              - m13.20
+              - m13.14
+  - title: Data and feature engineer
+    builds_on: Builds on core 2 and 7
+    roles: ML data engineer, feature engineer
+    stages:
+      - title: Features in depth
+        topics:
+          - name: Streaming features
+            depth: master
+            covers:
+              - Kafka
+              - windowed aggregations
+            learn:
+              - "@kafka"
+              - DDIA:11
+              - m15.10
+          - name: Feature store operations
+            depth: use
+            covers:
+              - Backfills
+              - freshness
+              - point-in-time joins
+            learn:
+              - "@feast"
+              - m15.15
+              - m15.10
+          - name: Data contracts
+            depth: use
+            covers:
+              - Producers and consumers agree on schemas
+            learn:
+              - "@gx"
+              - m15.4
+              - m5.9
+  - title: Model serving and inference engineer
+    builds_on: Builds on core 6
+    roles: Inference engineer
+    stages:
+      - title: Inference depth
+        topics:
+          - name: GPU optimisation
+            depth: master
+            covers:
+              - TensorRT
+              - batching
+              - quantisation
+            learn:
+              - "@onnx"
+              - "@vllm"
+              - m12.18
+              - m14.4
+          - name: Edge deployment
+            depth: use
+            covers:
+              - Mobile and embedded runtimes
+            learn:
+              - "@onnx"
+              - m14.7
+          - name: High-throughput serving
+            depth: use
+            covers:
+              - Triton
+              - model ensembles
+            learn:
+              - "@bento"
+              - m14.14
+              - m14.6
+  - title: ML reliability engineer
+    builds_on: Builds on core 7 and 8, plus the DevOps roadmap
+    roles: ML SRE
+    stages:
+      - title: Reliable ML
+        topics:
+          - name: SLOs for ML systems
+            depth: master
+            covers:
+              - Latency, freshness and quality SLOs
+            learn:
+              - c12.2
+              - m14.8
+              - m15.1
+          - name: Incident response for models
+            depth: use
+            covers:
+              - Rollbacks
+              - kill switches
+              - fallbacks
+            learn:
+              - c12.3
+              - MLDP:5
+              - m15.22
+          - name: Chaos for ML
+            depth: know
+            covers:
+              - Feature outages
+              - stale models
+            learn:
+              - "@chaos"
+              - m15.22
+              - m15.17
+  - title: Cloud ML specialist
+    builds_on: Builds on core 10
+    roles: Cloud ML engineer
+    certs:
+      - AWS Machine Learning Engineer Associate
+      - Google Professional ML Engineer
+      - Azure AI Engineer
+    stages:
+      - title: Managed ML
+        topics:
+          - name: SageMaker
+            depth: use
+            covers:
+              - Pipelines
+              - endpoints
+              - monitoring
+            learn:
+              - PMLO:7
+              - m14.16
+          - name: Vertex AI
+            depth: use
+            covers:
+              - Pipelines
+              - feature store
+              - endpoints
+            learn:
+              - PMLO:9
+              - m14.16
+          - name: Azure ML
+            depth: use
+            covers:
+              - Workspaces
+              - endpoints
+              - MLflow integration
+            learn:
+              - PMLO:8
+              - m14.16
+  - title: MLSecOps engineer
+    builds_on: Builds on core 9, plus the DevSecOps roadmap
+    roles: ML security engineer
+    stages:
+      - title: Secure ML
+        topics:
+          - name: Model supply chain security
+            depth: master
+            covers:
+              - Signed models
+              - safe serialisation
+            learn:
+              - "@sigstore"
+              - "@atlas"
+              - m14.12
+          - name: Adversarial robustness
+            depth: use
+            covers:
+              - Evasion
+              - poisoning
+              - testing
+            learn:
+              - "@atlas"
+              - "@garak"
+              - m16.1
+  - title: Responsible AI and governance lead
+    builds_on: Builds on core 9
+    roles: Responsible AI lead, AI governance analyst
+    certs:
+      - IAPP AIGP
+    stages:
+      - title: Governance depth
+        topics:
+          - name: AI risk management
+            depth: master
+            covers:
+              - NIST AI RMF
+              - impact assessments
+            learn:
+              - "@nistai"
+              - m14.13
+          - name: Regulatory compliance
+            depth: master
+            covers:
+              - EU AI Act risk tiers and duties
+            learn:
+              - "@aiact"
+              - m16.6
+          - name: Fairness programmes
+            depth: use
+            covers:
+              - Metrics
+              - reviews
+              - remediation
+            learn:
+              - MLDP:7
+              - m16.2
+              - m14.13
+  - title: Real-time ML engineer
+    builds_on: Builds on core 2, 6 and 7
+    roles: Real-time ML engineer, recommender systems engineer
+    stages:
+      - title: Low-latency ML
+        topics:
+          - name: Online learning
+            depth: use
+            covers:
+              - Incremental updates
+              - bandits
+            learn:
+              - MLDP:5
+              - m11.1
+          - name: Recommendation serving
+            depth: master
+            covers:
+              - Candidate generation
+              - ranking
+              - caching
+            learn:
+              - m15.14
+          - name: Streaming inference
+            depth: use
+            covers:
+              - Event-driven predictions
+            learn:
+              - "@kafka"
+              - m15.10

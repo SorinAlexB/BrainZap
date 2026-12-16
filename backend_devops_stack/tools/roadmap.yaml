@@ -1,0 +1,160 @@
+# The cookbook's table of contents: the single source of truth for part and chapter
+# numbers, folder names and tracks. tools/check_book.py checks the book against it.
+# track: C = Core (the fast track), D = Deep (read when you need it)
+# One cookbook serves four roadmaps (Backend, DevOps, Software Architect, DevSecOps):
+# a topic two roadmaps share is one chapter, linked from both.
+parts:
+  - id: "00-start-here"
+    title: "Start here"
+    chapters:
+      - [01-how-to-use-this-cookbook, "How to use this cookbook", C]
+      - [02-what-production-ready-means, "What production-ready means", C]
+      - [03-the-game-and-coding-levels, "The game and the coding levels", C]
+  - id: "01-foundations"
+    title: "Foundations"
+    chapters:
+      - [01-how-the-web-works, "How the web works: DNS, TCP, TLS, HTTP", C]
+      - [02-linux-for-backend-engineers, "Linux for backend engineers and operators", C]
+      - [03-networking-for-operators, "Networking for operators: load balancers, proxies, firewalls, CDNs", C]
+      - [04-scripting-and-automation, "Scripting and automation: Bash and Python", C]
+      - [05-git-workflows-and-code-review, "Git workflows and code review", C]
+      - [06-concurrency-and-async-io, "Concurrency, parallelism and async I/O", C]
+      - [07-choosing-a-backend-language, "Choosing a backend language", C]
+  - id: "02-programming-craft"
+    title: "Programming craft"
+    chapters:
+      - [01-clean-code-and-refactoring, "Clean code and refactoring", C]
+      - [02-design-principles, "Design principles: SOLID, coupling and cohesion", C]
+      - [03-design-patterns, "Design patterns that still matter", C]
+      - [04-error-handling-and-debugging, "Error handling and debugging", C]
+      - [05-testing-strategy, "Testing strategy for backend services", C]
+  - id: "03-backend-services"
+    title: "Backend services"
+    chapters:
+      - [01-anatomy-of-a-production-service, "Anatomy of a production service", C]
+      - [02-http-api-design, "HTTP API design", C]
+      - [03-grpc-graphql-and-webhooks, "gRPC, GraphQL and webhooks", C]
+      - [04-caching, "Caching", C]
+      - [05-queues-and-background-jobs, "Queues, background jobs and event logs", C]
+      - [06-files-and-object-storage, "Files and object storage", C]
+      - [07-real-time-websockets-and-sse, "Real time: WebSockets and server-sent events", D]
+  - id: "04-data"
+    title: "Data"
+    chapters:
+      - [01-data-modelling-and-sql, "Data modelling and SQL", C]
+      - [02-postgres-in-production, "PostgreSQL in production", C]
+      - [03-orms-and-data-access-patterns, "ORMs and data-access patterns", C]
+      - [04-choosing-a-datastore, "Choosing a datastore: key-value, document, wide-column", C]
+      - [05-replication-partitioning-and-scaling, "Replication, partitioning and scaling databases", C]
+      - [06-transactions-and-consistency, "Transactions, isolation and consistency", C]
+      - [07-search, "Full-text search", D]
+      - [08-schema-evolution-and-cdc, "Schema evolution and change data capture", D]
+      - [09-streams-batch-and-analytics, "Streams, batch and analytics storage", D]
+  - id: "05-frontend-and-full-stack"
+    title: "Frontend and full stack"
+    chapters:
+      - [01-frontend-essentials, "Frontend essentials for backend engineers", C]
+      - [02-api-contracts-and-typed-clients, "API contracts and typed clients", C]
+      - [03-rendering-and-web-performance, "Rendering strategies and web performance", D]
+  - id: "06-security"
+    title: "Security and DevSecOps"
+    chapters:
+      - [01-application-security, "Secure development and the OWASP Top 10", C]
+      - [02-authentication-and-authorization, "Authentication and authorization", C]
+      - [03-browser-facing-security, "Browser-facing security: cookies, CORS, CSRF, CSP", C]
+      - [04-threat-modelling, "Threat modelling and secure design", C]
+      - [05-secrets-and-identity, "Secrets, workload identity and human access", C]
+      - [06-code-security-in-the-pipeline, "Code security in the pipeline: SAST, secrets detection, review", C]
+      - [07-software-supply-chain, "Software supply chain: SCA, SBOMs, signing and provenance", C]
+      - [08-dast-api-testing-and-fuzzing, "DAST, API security testing and fuzzing", D]
+      - [09-rate-limiting-and-abuse, "Rate limiting and abuse prevention", C]
+      - [10-vulnerability-management, "Vulnerability management and security incidents", C]
+      - [11-compliance-as-code-and-privacy, "Compliance as code, privacy and security culture", D]
+  - id: "07-architecture"
+    title: "Architecture"
+    chapters:
+      - [01-characteristics-and-trade-offs, "Architecture characteristics and trade-offs", C]
+      - [02-architecture-styles, "Architecture styles", C]
+      - [03-monolith-first-and-service-boundaries, "Monolith first, and finding service boundaries", C]
+      - [04-domain-driven-design, "Domain-driven design", C]
+      - [05-communication-between-services, "Communication between services", C]
+      - [06-gateways-discovery-and-service-mesh, "API gateways, service discovery and service mesh", D]
+      - [07-data-consistency-across-services, "Data consistency across services: outbox, sagas, CDC", C]
+      - [08-resilience-patterns, "Resilience: timeouts, retries, circuit breakers, load shedding", C]
+      - [09-distributed-systems-failures, "Distributed systems: failures, clocks and consensus", D]
+      - [10-documenting-architecture, "Documenting architecture: diagrams, ADRs and reviews", C]
+      - [11-technical-leadership-and-strategy, "Technical leadership and strategy", D]
+  - id: "08-system-design"
+    title: "System design"
+    chapters:
+      - [01-a-method-for-system-design, "A method for system design", C]
+      - [02-scaling-reads-and-writes, "Scaling reads and writes", C]
+      - [03-case-studies, "Case studies: rate limiter, chat and news feed", D]
+      - [04-ai-features-in-backend-services, "AI features in backend services", C]
+  - id: "09-delivery"
+    title: "Delivery: containers and CI/CD"
+    chapters:
+      - [01-containers-and-docker, "Containers and Docker", C]
+      - [02-docker-compose-and-local-environments, "Docker Compose and local environments", C]
+      - [03-continuous-integration-with-github-actions, "Continuous integration with GitHub Actions and GitLab CI", C]
+      - [04-jenkins-pipelines, "Jenkins pipelines", C]
+      - [05-continuous-delivery-and-deployment-strategies, "Continuous delivery and deployment strategies", C]
+      - [06-pipeline-security, "Pipeline security and hardening", C]
+  - id: "10-cloud-and-infrastructure"
+    title: "Cloud and infrastructure"
+    chapters:
+      - [01-cloud-fundamentals, "Cloud fundamentals", C]
+      - [02-serverless-and-paas, "Serverless and platforms as a service", D]
+      - [03-infrastructure-as-code, "Infrastructure as code with Terraform and OpenTofu", C]
+      - [04-configuration-management-and-images, "Configuration management and machine images", D]
+      - [05-iac-security-and-policy-as-code, "IaC security and policy as code", C]
+      - [06-well-architected-and-landing-zones, "Well-architected reviews and landing zones", D]
+  - id: "11-kubernetes"
+    title: "Kubernetes"
+    chapters:
+      - [01-kubernetes-essentials, "Kubernetes essentials", C]
+      - [02-networking-ingress-and-service-mesh, "Kubernetes networking, ingress and service mesh", C]
+      - [03-kubernetes-in-production-and-gitops, "Helm, Kubernetes in production and GitOps", C]
+      - [04-operating-clusters, "Operating clusters: upgrades, autoscaling, tenancy", D]
+      - [05-kubernetes-security, "Kubernetes and container security", C]
+  - id: "12-operations"
+    title: "Operations and SRE"
+    chapters:
+      - [01-observability, "Observability: logs, metrics, traces", C]
+      - [02-slos-and-alerting, "SLOs, error budgets and alerting", C]
+      - [03-incident-response-and-postmortems, "Incident response and postmortems", C]
+      - [04-performance-and-capacity, "Performance, load testing and capacity", C]
+      - [05-backups-and-disaster-recovery, "Backups and disaster recovery", C]
+      - [06-cost-and-finops, "Cloud cost and FinOps", D]
+  - id: "13-saas"
+    title: "Building a SaaS"
+    chapters:
+      - [01-multi-tenancy, "Multi-tenancy and tenant isolation", C]
+      - [02-accounts-organisations-and-roles, "Accounts, organisations and roles", C]
+      - [03-billing-and-subscriptions, "Billing, subscriptions and metering", D]
+      - [04-feature-flags-and-experiments, "Feature flags and experiments", D]
+      - [05-emails-and-notifications, "Emails and notifications", D]
+  - id: "14-specialisations"
+    title: "Specialisations"
+    chapters:
+      - [01-distributed-systems-engineer, "Distributed systems engineer: build and test a replicated store", D]
+      - [02-platform-engineering, "Platform engineering: golden paths and developer portals", D]
+      - [03-high-performance-backend, "High-performance backend: profiling and efficient I/O", D]
+      - [04-language-tracks, "Language tracks: Java and Spring, Go, Node.js, Python", D]
+      - [05-sre-in-depth, "SRE in depth: error budget policy, toil and chaos", D]
+      - [06-kubernetes-internals, "Kubernetes internals: control plane, operators, eBPF", D]
+      - [07-build-and-release-engineering, "Build and release engineering", D]
+      - [08-observability-engineering, "Observability engineering: collectors and cardinality", D]
+      - [09-solutions-and-enterprise-architecture, "Solutions and enterprise architecture", D]
+      - [10-cloud-security-and-zero-trust, "Cloud security and zero trust", D]
+      - [11-appsec-and-supply-chain-depth, "AppSec and supply-chain security in depth", D]
+      - [12-grc-and-continuous-compliance, "GRC and continuous compliance", D]
+      - [13-attacking-the-delivery-path, "Attacking the delivery path: CI/CD red teaming", D]
+      - [14-ml-and-ai-systems, "ML and AI systems: MLOps, MLSecOps and AI architecture", D]
+  - id: "15-capstone"
+    title: "Capstone"
+    chapters:
+      - [01-production-readiness-review, "The production readiness review", C]
+      - [02-system-design-practice, "System design practice", C]
+      - [03-final-assignment, "Final assignment: build the orders SaaS", C]
+      - [04-the-reference-library, "The reference library", C]

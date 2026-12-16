@@ -1,0 +1,53 @@
+# Self-check for chapter 8.3. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Why must a distributed rate limiter update its counter atomically?
+  choices:
+  - Concurrent requests on different instances would otherwise read the same count and all pass
+  - Redis requires it
+  - To reduce memory
+  - To support HTTP/2
+  answer: 0
+  why: Read-then-write races let bursts exceed the limit.
+- q: The rate limiter store times out. What should a login endpoint do?
+  choices:
+  - Fail open and allow unlimited attempts
+  - Fail closed or fall back to a strict local limit, because brute force protection matters more than availability there
+  - Crash the instance
+  - Ignore the timeout and wait forever
+  answer: 1
+  why: 'Failure policy is per endpoint: security-sensitive paths fail closed.'
+- q: How should a chat system order messages within a conversation?
+  choices:
+  - By client timestamps
+  - Alphabetically
+  - By a per-conversation sequence number assigned by the server
+  - Randomly
+  answer: 2
+  why: A single sequence per conversation is consistent regardless of device clocks.
+- q: A chat client reconnects to a different gateway after a crash. How does it catch up?
+  choices:
+  - It cannot
+  - The old gateway forwards messages
+  - Users resend messages
+  - It asks for messages after its last seen sequence number for each conversation
+  answer: 3
+  why: Sync by cursor makes reconnects and multiple devices simple.
+- q: A news feed has 100 times more reads than writes but some accounts have millions of followers. What design fits?
+  choices:
+  - Pure fan-out on read for everyone
+  - Pure fan-out on write for everyone
+  - 'Hybrid: fan-out on write for normal accounts, merge celebrity posts at read time'
+  - No precomputation
+  answer: 2
+  why: Precompute where cheap; pull the expensive celebrity fan-out at read time.
+cards:
+- front: Token bucket
+  back: Bucket of capacity B refilled at rate R; each request takes a token; allows bounded bursts.
+- front: Fail open vs fail closed
+  back: Allow requests when the limiter is down vs reject them; choose per endpoint.
+- front: Per-conversation sequence
+  back: Server-assigned increasing number giving chat order and a sync cursor.
+- front: Hybrid fan-out
+  back: Push posts to followers' feeds normally; pull celebrity posts at read time.
+- front: Sync by cursor
+  back: Client asks for everything after its last seen id or sequence.

@@ -1,0 +1,53 @@
+# Self-check for chapter 11.5. `answer` is the 0-based index of the right choice.
+quiz:
+- q: An attacker gets code execution in an app pod. Which setting stops them from using a Kubernetes API token from that pod?
+  choices:
+  - 'automountServiceAccountToken: false on a dedicated service account (and minimal RBAC if a token is needed)'
+  - A LoadBalancer Service
+  - More replicas
+  - A larger memory limit
+  answer: 0
+  why: No mounted token, or a token with almost no permissions, leaves nothing to abuse.
+- q: Which Pod Security Standard profile should application namespaces enforce?
+  choices:
+  - privileged
+  - restricted
+  - baseline only for production databases
+  - none
+  answer: 1
+  why: Restricted requires non-root, no escalation, dropped capabilities and seccomp.
+- q: Why is giving a team 'create pods' in a namespace sensitive?
+  choices:
+  - Pods are expensive
+  - It allows deleting the cluster
+  - A pod can mount any secret in the namespace and, without pod security, access the node
+  - It disables RBAC
+  answer: 2
+  why: Creating workloads is an indirect path to secrets and nodes.
+- q: What is true of Kubernetes Secrets by default?
+  choices:
+  - They are encrypted with AES everywhere
+  - They are stored outside etcd
+  - They cannot be read by anyone
+  - They are base64-encoded; enable encryption at rest and restrict access
+  answer: 3
+  why: Base64 is encoding, not protection.
+- q: How should a pod get access to a cloud storage bucket?
+  choices:
+  - A cloud access key in a Secret
+  - The node's instance role with admin rights
+  - Workload identity mapping its service account to a narrowly scoped cloud role
+  - A shared key baked into the image
+  answer: 2
+  why: Workload identity issues short-lived, per-workload credentials.
+cards:
+- front: Pod Security Standards
+  back: privileged, baseline, restricted; enforced per namespace by Pod Security Admission labels.
+- front: Restricted profile essentials
+  back: runAsNonRoot, allowPrivilegeEscalation false, drop ALL capabilities, seccomp RuntimeDefault.
+- front: Workload identity
+  back: Mapping a Kubernetes service account to a scoped cloud role with short-lived credentials.
+- front: kube-bench
+  back: Checks a cluster against the CIS Kubernetes Benchmark.
+- front: kubectl auth can-i --list --as=...
+  back: Shows what an identity is allowed to do, for RBAC reviews.

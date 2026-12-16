@@ -1,0 +1,53 @@
+# Self-check for chapter 10.5. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Your company requires an 'owner' tag on every resource. No scanner has that rule. What do you do?
+  choices:
+  - Write a custom policy (for example Rego with Conftest) on the plan JSON and run it in CI
+  - Remind people in a wiki
+  - Check the console monthly
+  - Disable tagging
+  answer: 0
+  why: Company-specific rules are exactly what policy as code is for.
+- q: Someone creates a public bucket from the console, bypassing Terraform. Which control could have prevented it?
+  choices:
+  - A pre-commit hook
+  - An organisation-level guardrail such as an AWS SCP or Azure Policy
+  - A Rego unit test
+  - A code review
+  answer: 1
+  why: Org policies apply to every API call, whatever tool made it.
+- q: Why must Terraform state be protected carefully?
+  choices:
+  - It is large
+  - It is needed for formatting
+  - It can contain secrets in plain text and maps your infrastructure
+  - It slows down plans
+  answer: 2
+  why: Remote, encrypted, access-controlled state is a security requirement.
+- q: You are introducing 40 new policies. What is the safest rollout?
+  choices:
+  - Enforce all immediately
+  - Enforce only on Fridays
+  - Skip testing and fix later
+  - Run in audit or warn mode first, fix findings, then enforce
+  answer: 3
+  why: Audit mode shows impact without blocking delivery.
+- q: A scheduled `terraform plan -detailed-exitcode` returns exit code 2 in production. What does it mean?
+  choices:
+  - Terraform crashed
+  - The policy passed
+  - 'Reality differs from code: there is drift to revert or import'
+  - State is locked
+  answer: 2
+  why: Exit code 2 means the plan has changes.
+cards:
+- front: Policy as code
+  back: Rules for infrastructure written as versioned, tested code and enforced automatically.
+- front: Conftest
+  back: Runs OPA/Rego policies against structured files such as Terraform plan JSON.
+- front: Kyverno
+  back: Kubernetes-native policy engine using YAML to validate, mutate and verify images.
+- front: Service control policy (SCP)
+  back: AWS Organizations guardrail that caps what any principal in member accounts can do.
+- front: Drift
+  back: Difference between infrastructure code and what actually exists in the cloud.

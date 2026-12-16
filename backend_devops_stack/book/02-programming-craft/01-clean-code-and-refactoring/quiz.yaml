@@ -1,0 +1,53 @@
+# Self-check for chapter 2.1. `answer` is the 0-based index of the right choice.
+quiz:
+- q: You must change a 700-line function with no tests. What do you do first?
+  choices:
+  - Write characterisation tests that pin down its current behaviour
+  - Rewrite it from scratch
+  - Add comments to every line
+  - Split it into files at random
+  answer: 0
+  why: 'Characterisation tests make refactoring safe: they tell you if a step changed behaviour, even behaviour that is wrong today.'
+- q: A pull request renames functions, moves code and adds a discount rule. What is the problem?
+  choices:
+  - Nothing, it saves time
+  - Reviewers cannot tell which lines change behaviour; split refactoring and the feature
+  - Renames are not allowed
+  - It should have been a squash merge
+  answer: 1
+  why: Separate structure-only commits are quick to review; the behaviour change stands out on its own.
+- q: Which is the clearest sign of primitive obsession?
+  choices:
+  - Using a dictionary
+  - Short function names
+  - Amounts of money passed around as floats and customer ids as plain strings
+  - Using recursion
+  answer: 2
+  why: Small types such as Money and CustomerId prevent mixing up values and put validation in one place.
+- q: A refactoring step turns a test red and the cause is not obvious. What is the cheapest move?
+  choices:
+  - Debug for an hour
+  - Disable the test
+  - Commit and fix later
+  - Undo the step and take a smaller one
+  answer: 3
+  why: Steps are small, so undoing loses little; a smaller step shows exactly what broke.
+- q: How should a large legacy module be replaced?
+  choices:
+  - A big-bang rewrite released on one weekend
+  - Freeze all changes for a year
+  - 'The strangler fig: route features one by one to new code behind the old interface'
+  - Copy it into a new repository
+  answer: 2
+  why: Gradual replacement keeps shipping and lowers risk; each step is small and reversible.
+cards:
+- front: Refactoring
+  back: Changing the structure of code without changing its observable behaviour.
+- front: Characterisation test
+  back: A test that records what code does today, so you can refactor it safely.
+- front: Seam (Feathers)
+  back: A place where you can alter behaviour without editing the code at that place.
+- front: Strangler fig
+  back: Replace a system gradually by routing features to new code until the old code can be removed.
+- front: Flag argument smell
+  back: A boolean parameter that selects between two behaviours; split into two functions.

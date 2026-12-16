@@ -1,0 +1,85 @@
+kind: config
+title: "Write a declarative Jenkinsfile"
+brief: |
+  Replace the team's click-configured Jenkins job with a declarative `Jenkinsfile`:
+
+  - `pipeline` with an `agent` that runs inside the `node:22` Docker image,
+  - `options` with a `timeout` and `disableConcurrentBuilds()`,
+  - stages `Build`, `Test` and `Deploy`, in that order,
+  - `Test` publishes JUnit results in a `post { always { junit ... } }` block,
+  - `Deploy` runs only on `main` (`when { branch 'main' }`), asks for approval with `input`, and reads the deploy token with `withCredentials` instead of a hard-coded value,
+  - no secrets in the file.
+language: groovy
+starter: |
+  node {
+    stage('Everything') {
+      sh 'npm install && npm test'
+      sh 'curl -H "Authorization: Bearer 9f8e7d6c5b4a" https://deploy.example.com/release'
+    }
+  }
+solution: |
+  pipeline {
+    agent {
+      docker { image 'node:22' }
+    }
+    options {
+      timeout(time: 30, unit: 'MINUTES')
+      disableConcurrentBuilds()
+      buildDiscarder(logRotator(numToKeepStr: '30'))
+    }
+    stages {
+      stage('Build') {
+        steps {
+          sh 'npm ci'
+          sh 'npm run build'
+        }
+      }
+      stage('Test') {
+        steps {
+          sh 'npm test -- --reporter=junit --outputFile=reports/junit.xml'
+        }
+        post {
+          always {
+            junit 'reports/*.xml'
+          }
+        }
+      }
+      stage('Deploy') {
+        when { branch 'main' }
+        steps {
+          input message: 'Deploy to production?', ok: 'Deploy'
+          withCredentials([string(credentialsId: 'deploy-token', variable: 'DEPLOY_TOKEN')]) {
+            sh 'curl -fsS -H "Authorization: Bearer $DEPLOY_TOKEN" https://deploy.example.com/release'
+          }
+        }
+      }
+    }
+  }
+checks:
+  - name: "Declarative pipeline"
+    regex: "^\\s*pipeline\\s*\\{"
+    flags: "m"
+  - name: "Runs in the node:22 image"
+    regex: "agent\\s*\\{\\s*docker\\s*\\{[^}]*image\\s+['\"]node:22"
+  - name: "Has a timeout"
+    regex: "options\\s*\\{[\\s\\S]*?timeout\\s*\\("
+  - name: "No concurrent builds"
+    regex: "disableConcurrentBuilds\\(\\)"
+  - name: "Build, Test and Deploy in order"
+    regex: "stage\\(['\"]Build['\"]\\)[\\s\\S]*stage\\(['\"]Test['\"]\\)[\\s\\S]*stage\\(['\"]Deploy['\"]\\)"
+  - name: "Publishes JUnit results always"
+    regex: "post\\s*\\{\\s*always\\s*\\{\\s*junit\\s"
+  - name: "Deploys only from main"
+    regex: "stage\\(['\"]Deploy['\"]\\)\\s*\\{\\s*when\\s*\\{\\s*branch\\s+['\"]main['\"]"
+  - name: "Asks for approval"
+    regex: "\\binput\\s+(message:|\\()"
+  - name: "Reads the token from credentials"
+    regex: "withCredentials\\s*\\(\\s*\\[\\s*string\\(\\s*credentialsId:"
+  - name: "No hard-coded bearer token"
+    not_regex: "Bearer\\s+[0-9a-f]{8,}"
+  - name: "Uses npm ci"
+    not_regex: "npm install"
+hints:
+  - "Declarative pipelines start with pipeline { } and are easier to review than scripted node { } blocks."
+  - "Inside withCredentials, use single quotes in sh so Groovy does not interpolate the secret into the build log."
+  - "Keep the input step outside any agent-holding block in real pipelines, or the approval wait ties up an executor."

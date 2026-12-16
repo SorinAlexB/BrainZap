@@ -1,0 +1,66 @@
+kind: code
+title: "Find the tangles before you split"
+brief: |
+  Before extracting services from the monolith, find module cycles: modules in a cycle cannot be
+  split apart cleanly, so they must move together or be untangled first.
+
+  Write `tangles(graph)` where `graph` maps a module to the modules it calls. Return every group of
+  modules that are mutually reachable (a strongly connected component) with **two or more**
+  members. Sort the names inside each group, and sort the groups by their first name.
+language: javascript
+starter: |
+  function tangles(graph) {
+    const out = [];
+    for (const [a, deps] of Object.entries(graph)) {
+      for (const b of deps) if ((graph[b] || []).includes(a) && a < b) out.push([a, b]);
+    }
+    return out;
+  }
+solution: |
+  function tangles(graph) {
+    const nodes = new Set(Object.keys(graph));
+    for (const deps of Object.values(graph)) deps.forEach((d) => nodes.add(d));
+    let index = 0;
+    const idx = new Map(), low = new Map(), onStack = new Set(), stack = [], groups = [];
+    function connect(v) {
+      idx.set(v, index); low.set(v, index); index++;
+      stack.push(v); onStack.add(v);
+      for (const w of graph[v] || []) {
+        if (!idx.has(w)) { connect(w); low.set(v, Math.min(low.get(v), low.get(w))); }
+        else if (onStack.has(w)) low.set(v, Math.min(low.get(v), idx.get(w)));
+      }
+      if (low.get(v) === idx.get(v)) {
+        const group = [];
+        let w;
+        do { w = stack.pop(); onStack.delete(w); group.push(w); } while (w !== v);
+        if (group.length > 1) groups.push(group.sort());
+      }
+    }
+    for (const v of nodes) if (!idx.has(v)) connect(v);
+    return groups.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  }
+tests: |
+  test("no cycles, no tangles", () => {
+    assertEqual(tangles({ orders: ["catalog"], catalog: [], billing: ["orders"] }), []);
+  });
+  test("a direct cycle", () => {
+    assertEqual(tangles({ orders: ["billing"], billing: ["orders"] }), [["billing", "orders"]]);
+  });
+  test("a longer cycle is one group", () => {
+    const g = { orders: ["billing"], billing: ["invoicing"], invoicing: ["orders"], catalog: [] };
+    assertEqual(tangles(g), [["billing", "invoicing", "orders"]]);
+  });
+  test("separate tangles are separate groups", () => {
+    const g = {
+      orders: ["billing", "catalog"], billing: ["orders"],
+      catalog: ["search"], search: ["catalog"],
+      users: [],
+    };
+    assertEqual(tangles(g), [["billing", "orders"], ["catalog", "search"]]);
+  });
+  test("modules only called, never calling, are included", () => {
+    assertEqual(tangles({ a: ["b"], b: ["a", "c"] }), [["a", "b"]]);
+  });
+hints:
+  - "Tarjan's or Kosaraju's algorithm finds strongly connected components in one or two depth-first passes."
+  - "Two-module checks miss longer cycles such as orders, billing, invoicing and back to orders."

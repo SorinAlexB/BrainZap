@@ -1,0 +1,24 @@
+# Part 11: Kubernetes
+
+Kubernetes for people who deploy to it and run it: the core objects, networking and ingress, packaging with Helm and delivering with GitOps, operating clusters, and securing workloads and clusters.
+
+Roadmaps this part serves: DevOps, DevSecOps.
+
+## What you will be able to do
+
+- Deploy a service with Deployments, Services, probes, resources and autoscaling.
+- Expose services through ingress or the Gateway API, and decide when a service mesh is worth it.
+- Package with Helm and deliver with Argo CD or Flux.
+- Harden pods and clusters with Pod Security, network policies, admission control and runtime detection.
+
+## Chapters
+
+| # | Chapter | Track | Time |
+| --- | --- | --- | --- |
+| 11.1 | [Kubernetes essentials](01-kubernetes-essentials/README.md) | Core | ~20 min |
+| 11.2 | [Kubernetes networking, ingress and service mesh](02-networking-ingress-and-service-mesh/README.md) | Core | ~20 min |
+| 11.3 | [Helm, Kubernetes in production and GitOps](03-kubernetes-in-production-and-gitops/README.md) | Core | ~20 min |
+| 11.4 | [Operating clusters: upgrades, autoscaling, tenancy](04-operating-clusters/README.md) | Deep | ~20 min |
+| 11.5 | [Kubernetes and container security](05-kubernetes-security/README.md) | Core | ~20 min |
+
+On the fast track, read the Core chapters and skip the Deep ones (11.4) until you need them; no Core chapter depends on a Deep one.

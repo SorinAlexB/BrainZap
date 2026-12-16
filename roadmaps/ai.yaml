@@ -1,0 +1,937 @@
+# AI Engineer roadmap. Format and link codes: see README.md in this folder.
+id: ai
+name: AI Engineer
+blurb: "Build products on top of large language models: prompting, retrieval, agents, evaluation and running them in production, then nine specialisations."
+core:
+  - title: Software engineering base
+    weeks: 5
+    shared_with:
+      - roadmap: backend
+        stage: 1
+    topics:
+      - name: Python fluency
+        depth: master
+        covers:
+          - Typing
+          - async
+          - packaging
+          - virtual environments
+        learn:
+          - m0.4
+          - m0.5
+          - m1.10
+      - name: Web APIs
+        depth: master
+        covers:
+          - HTTP
+          - JSON
+          - REST
+          - streaming responses
+        learn:
+          - c1.1
+          - c3.2
+          - m13.22
+      - name: Git and testing
+        depth: use
+        covers:
+          - Pull requests
+          - unit and integration tests
+        learn:
+          - c1.5
+          - c2.5
+          - m1.10
+      - name: Data handling
+        depth: use
+        covers:
+          - pandas
+          - JSON and Parquet
+          - SQL
+        learn:
+          - m5.1
+          - m1.8
+          - m5.7
+      - name: AI coding tools
+        depth: use
+        covers:
+          - Development tools
+          - Claude Code
+          - Cursor
+          - Windsurf
+          - GitHub Copilot
+          - OpenCode
+          - Replit
+          - Devin
+          - harness engineering
+          - impact on product development
+        learn:
+          - "@claude"
+          - m13.11
+      - name: Role of an AI engineer
+        depth: know
+        covers:
+          - Roles and responsibilities
+          - AI engineer vs ML engineer
+          - purpose and functionality of AI apps
+          - know your customers and use cases
+        learn:
+          - "@agents"
+          - m17.5
+    project: Build a small API that wraps a third-party service, with tests and CI.
+    levels:
+      - "Code level: stream a response chunk by chunk"
+    milestone: You can ship a tested Python service on your own.
+  - title: Just enough ML
+    weeks: 5
+    shared_with:
+      - roadmap: ml
+        stage: 6
+    topics:
+      - name: What learning from data means
+        depth: use
+        covers:
+          - Training and test sets
+          - overfitting
+          - metrics
+        learn:
+          - m6.1
+          - m6.3
+          - HOML:1
+          - HOML:2
+      - name: Neural networks in one week
+        depth: use
+        covers:
+          - Layers
+          - gradient descent
+          - loss
+        learn:
+          - m8.2
+          - m8.3
+          - HOML:9
+          - HOML:10
+      - name: Embeddings
+        depth: master
+        covers:
+          - Vectors for text
+          - similarity
+          - dimensionality
+          - Sentence Transformers
+          - Gemini embedding
+          - Jina
+          - Cohere embed
+          - "uses: recommendation systems, anomaly detection, data classification"
+        learn:
+          - m9.6
+          - LLM:2
+      - name: Transformers and attention
+        depth: use
+        covers:
+          - Self-attention
+          - tokens
+          - context windows
+        learn:
+          - m9.4
+          - m9.5
+          - LLM:3
+          - HOML:15
+    project: Train a small text classifier, then beat it with embeddings and logistic regression.
+    milestone: You can explain what a model does and does not know, in plain words.
+  - title: LLM fundamentals
+    weeks: 4
+    topics:
+      - name: Tokens and tokenisation
+        depth: master
+        covers:
+          - BPE
+          - token counts
+          - cost and limits
+        learn:
+          - m12.2
+          - LLM:2
+      - name: How LLMs are trained
+        depth: use
+        covers:
+          - Pretraining
+          - instruction tuning
+          - preference tuning
+        learn:
+          - m12.8
+          - m12.12
+          - m12.14
+          - LLM:1
+      - name: Decoding and sampling
+        depth: use
+        covers:
+          - Temperature
+          - top-p
+          - determinism
+          - Temperature
+          - top-p
+          - repetition penalties
+        learn:
+          - m12.11
+      - name: Model landscape and selection
+        depth: master
+        covers:
+          - Closed vs open weights
+          - size vs latency vs cost
+          - Type of models
+          - choosing the right model
+          - OpenAI GPT and o-series
+          - Anthropic Claude
+          - Google Gemini
+          - Meta Llama
+          - Mistral
+          - DeepSeek
+          - Qwen
+          - Gemma
+          - Cohere
+          - OpenRouter
+        learn:
+          - m13.17
+          - m17.4
+      - name: Calling model APIs
+        depth: master
+        covers:
+          - Messages
+          - system prompts
+          - streaming
+          - rate limits
+          - Claude Messages API
+          - OpenAI Responses API
+          - Google Gemini API
+          - OpenAI-compatible APIs
+          - using SDKs directly
+        learn:
+          - "@claude"
+          - m13.14
+      - name: Hugging Face
+        depth: use
+        covers:
+          - Hugging Face Hub
+          - models on Hugging Face
+          - Hugging Face tasks
+          - Hugging Face Inference SDK
+          - Transformers.js
+        learn:
+          - "@hfcourse"
+          - m12.4
+          - m13.20
+    project: Build a command-line assistant that streams answers and reports cost per question.
+    milestone: You can predict roughly what a prompt will cost and how long it will take.
+  - title: Prompting and structured output
+    weeks: 3
+    topics:
+      - name: Prompt engineering
+        depth: master
+        covers:
+          - Instructions
+          - examples
+          - roles
+          - chain of thought
+          - Zero-shot
+          - few-shot
+          - chain of thought (CoT)
+          - ReAct prompting
+          - role and behavior
+          - robust prompt engineering
+          - constraints
+          - adding end-user IDs in prompts
+        learn:
+          - m13.1
+          - LLM:6
+      - name: Structured output
+        depth: master
+        covers:
+          - JSON schemas
+          - validation
+          - repair
+          - Constraining outputs and inputs
+        learn:
+          - m13.2
+          - LLM:6
+      - name: Reasoning models
+        depth: use
+        covers:
+          - Test-time compute
+          - when to use them
+        learn:
+          - m12.16
+      - name: Prompt management
+        depth: use
+        covers:
+          - Versioning
+          - templates
+          - regression tests
+        learn:
+          - m13.13
+          - "@promptfoo"
+    project: Extract structured data from 100 invoices with a schema and measure accuracy.
+    levels:
+      - "Code level: validate and repair model JSON"
+    milestone: Your prompts are versioned and tested like code.
+  - title: Retrieval-augmented generation
+    weeks: 5
+    topics:
+      - name: Embeddings and vector search
+        depth: master
+        covers:
+          - Indexes
+          - distance metrics
+          - pgvector
+          - "Vector databases (vector DBs): Chroma, Pinecone, Qdrant, Weaviate, FAISS, LanceDB, pgvector, MongoDB Atlas, Supabase"
+          - performing similarity search
+        learn:
+          - m13.3
+          - LLM:8
+          - "@pgvector"
+      - name: RAG pipelines
+        depth: master
+        covers:
+          - Chunking
+          - retrieval
+          - grounding
+          - citations
+          - What are RAGs
+          - RAG use cases
+          - manual implementation vs frameworks
+          - LangChain
+          - LlamaIndex
+          - Haystack
+          - RAGFlow
+          - RAG and dynamic filters
+        learn:
+          - m13.4
+          - LLM:8
+      - name: Advanced RAG
+        depth: use
+        covers:
+          - Hybrid search
+          - reranking
+          - query rewriting
+        learn:
+          - m13.5
+      - name: Document processing
+        depth: use
+        covers:
+          - PDFs
+          - tables
+          - OCR
+          - metadata
+        learn:
+          - m5.2
+    project: Build a RAG app over your own book PDFs with citations to page numbers.
+    levels:
+      - "Code level: chunk a document with overlap"
+      - "Design level: a RAG system that stays under 2 s at p95"
+    milestone: Answers cite their sources and you can show retrieval quality numbers.
+  - title: Tools and agents
+    weeks: 5
+    topics:
+      - name: Tool use and function calling
+        depth: master
+        covers:
+          - Schemas
+          - parallel calls
+          - errors
+        learn:
+          - m13.6
+      - name: The agent loop
+        depth: master
+        covers:
+          - Plan, act, observe
+          - stopping
+          - budgets
+          - Agents use cases
+          - OpenAI Agents SDK and AgentKit
+          - Claude Agent SDK
+          - Google ADK
+          - Vertex AI Agent Builder
+          - LangGraph
+          - Modus
+        learn:
+          - m13.7
+          - "@agents"
+      - name: Memory and context engineering
+        depth: use
+        covers:
+          - What goes in context
+          - summaries
+          - state
+          - Context compaction
+          - external memory
+          - state and historical context
+          - context isolation
+          - multi-agent context sharing
+        learn:
+          - m13.8
+      - name: Model Context Protocol
+        depth: use
+        covers:
+          - Servers
+          - tools
+          - resources
+          - security
+          - MCP host
+          - MCP client
+          - MCP server
+          - building an MCP server
+          - building an MCP client
+          - transport layer
+          - connect to local server (stdio)
+          - connect to remote server (HTTP)
+        learn:
+          - m13.9
+          - "@mcp"
+      - name: Multi-agent systems
+        depth: know
+        covers:
+          - Orchestrators and workers
+          - when not to
+        learn:
+          - m13.10
+          - m15.16
+    project: Build an agent that answers questions about a codebase with search and file-reading tools.
+    levels:
+      - "Code level: an agent loop with a step budget"
+    milestone: Your agent finishes, fails safely, and logs every step.
+  - title: Evaluation
+    weeks: 4
+    shared_with:
+      - roadmap: mlops
+        stage: 7
+    topics:
+      - name: Evaluating LLM apps
+        depth: master
+        covers:
+          - Golden sets
+          - LLM-as-judge
+          - human review
+          - Deterministic evals
+          - LLM as judge
+          - Ragas
+          - DeepEval
+          - Promptfoo
+          - conducting adversarial testing
+        learn:
+          - m13.13
+          - m12.19
+          - "@ragas"
+      - name: Evaluation criteria
+        depth: master
+        covers:
+          - Faithfulness
+          - relevance
+          - safety
+          - cost
+        learn:
+          - m13.17
+      - name: Regression testing in CI
+        depth: use
+        covers:
+          - Eval suites on every prompt change
+        learn:
+          - "@promptfoo"
+          - c9.3
+          - m14.15
+          - m13.13
+      - name: User feedback loops
+        depth: use
+        covers:
+          - Thumbs
+          - corrections
+          - analytics
+        learn:
+          - m13.19
+    project: Write an eval suite of 50 cases for your RAG app and run it in CI.
+    milestone: No prompt or model change ships without an eval run.
+  - title: AI in production
+    weeks: 5
+    shared_with:
+      - roadmap: mlops
+        stage: 6
+    topics:
+      - name: Architecture of AI apps
+        depth: master
+        covers:
+          - Gateways
+          - caching
+          - fallbacks
+          - queues
+        learn:
+          - m13.18
+          - c7.8
+      - name: Observability for LLM apps
+        depth: use
+        covers:
+          - Traces of prompts and tool calls
+          - GenAI conventions
+          - Langfuse
+          - LangSmith
+          - Helicone
+          - Arize AI
+          - PostHog
+          - cost and latency monitoring
+          - production monitoring
+        learn:
+          - m13.18
+          - "@otelai"
+          - c12.1
+      - name: Cost and latency
+        depth: master
+        covers:
+          - Caching
+          - batching
+          - smaller models
+          - streaming
+        learn:
+          - m13.14
+      - name: Serving open models
+        depth: use
+        covers:
+          - vLLM
+          - quantisation
+          - KV cache
+          - Self-hosted models
+          - Ollama
+          - LM Studio
+          - vLLM
+        learn:
+          - m12.18
+          - "@vllm"
+          - "@ollama"
+      - name: Planning an AI product
+        depth: use
+        covers:
+          - Use cases
+          - risks
+          - build vs buy
+        learn:
+          - m13.16
+      - name: Multimodal apps
+        depth: use
+        covers:
+          - Multimodal AI use cases
+          - OpenAI Vision API
+          - image generation with the DALL-E API and Nano Banana API
+          - Whisper API for speech
+          - video understanding
+          - LangChain for multimodal apps
+          - LlamaIndex for multimodal apps
+        learn:
+          - LLM:9
+          - m13.21
+          - m10.7
+    project: Deploy your RAG app with tracing, a semantic cache and a fallback model.
+    levels:
+      - "Design level: serve 200 requests per second with a model gateway and cache"
+    milestone: You know cost per request, p95 latency and failure rate, and you can lower each.
+  - title: Safety and security
+    weeks: 3
+    shared_with:
+      - roadmap: cyber
+        stage: 11
+    topics:
+      - name: Prompt injection and guardrails
+        depth: master
+        covers:
+          - Direct and indirect injection
+          - output filtering
+          - Prompt injection attacks
+          - content moderation APIs
+        learn:
+          - m13.12
+          - "@llm10"
+      - name: Least-privilege agents
+        depth: master
+        covers:
+          - Tool permissions
+          - sandboxes
+          - human approval
+        learn:
+          - m13.12
+          - m13.11
+      - name: Privacy
+        depth: use
+        covers:
+          - PII handling
+          - retention
+          - training on user data
+          - Security and privacy concerns
+          - data classification
+          - DataHub
+        learn:
+          - m16.3
+          - c6.11
+      - name: Regulation
+        depth: know
+        covers:
+          - EU AI Act risk classes
+          - documentation
+          - AI safety and ethics
+          - bias and fairness
+        learn:
+          - m16.6
+          - "@aiact"
+    project: Red-team your agent for prompt injection and close what you find.
+    levels:
+      - "Code level: a filter that blocks leaked secrets"
+    milestone: An injected document cannot make your agent leak data or take an unapproved action.
+specialisations:
+  - title: RAG and search engineer
+    builds_on: Builds on core 5 and 7
+    roles: Search engineer, RAG engineer
+    stages:
+      - title: Retrieval depth
+        topics:
+          - name: Embedding model choice and training
+            depth: use
+            covers:
+              - Contrastive learning
+              - domain tuning
+            learn:
+              - m12.5
+              - LLM:10
+              - m12.22
+          - name: Hybrid and learned ranking
+            depth: use
+            covers:
+              - BM25 plus vectors
+              - cross-encoders
+            learn:
+              - m13.5
+          - name: Evaluation of retrieval
+            depth: master
+            covers:
+              - Recall@k
+              - MRR
+              - nDCG
+            learn:
+              - m13.13
+      - title: At scale
+        topics:
+          - name: Vector index operations
+            depth: use
+            covers:
+              - HNSW parameters
+              - filtering
+              - re-indexing
+            learn:
+              - "@pgvector"
+              - m13.3
+              - m13.5
+          - name: Freshness and permissions
+            depth: use
+            covers:
+              - Incremental indexing
+              - per-user access control
+            learn:
+              - c4.7
+              - m13.20
+              - m13.4
+  - title: Agent engineer
+    builds_on: Builds on core 6 to 8
+    roles: Agent engineer, AI automation engineer
+    stages:
+      - title: Agent design
+        topics:
+          - name: Agent patterns
+            depth: master
+            covers:
+              - Router
+              - orchestrator-worker
+              - evaluator-optimiser
+            learn:
+              - m15.16
+              - "@agents"
+          - name: Coding and computer-use agents
+            depth: use
+            covers:
+              - Sandboxes
+              - verification
+              - diffs
+            learn:
+              - m13.11
+          - name: Long-running agents
+            depth: use
+            covers:
+              - Checkpoints
+              - resumability
+              - human in the loop
+            learn:
+              - m13.8
+      - title: Reliability
+        topics:
+          - name: Agent evaluation
+            depth: master
+            covers:
+              - Task success
+              - trajectories
+              - cost per task
+            learn:
+              - m13.13
+          - name: MCP servers in production
+            depth: use
+            covers:
+              - Auth
+              - scopes
+              - audit logs
+            learn:
+              - m13.9
+              - "@mcp"
+  - title: Fine-tuning engineer
+    builds_on: Builds on core 2, 3 and 7
+    roles: Applied ML engineer (LLMs)
+    stages:
+      - title: Adapting models
+        topics:
+          - name: Supervised fine-tuning
+            depth: master
+            covers:
+              - Data formats
+              - LoRA
+              - evaluation
+            learn:
+              - m12.12
+              - m12.13
+              - LLM:12
+          - name: Preference tuning
+            depth: use
+            covers:
+              - DPO
+              - reward models
+            learn:
+              - m12.15
+              - m12.14
+          - name: Dataset engineering
+            depth: master
+            covers:
+              - Synthetic data
+              - filtering
+              - deduplication
+            learn:
+              - m12.24
+      - title: Making them small
+        topics:
+          - name: Distillation
+            depth: use
+            covers:
+              - Teacher and student
+              - task-specific models
+            learn:
+              - m12.17
+          - name: Quantisation
+            depth: use
+            covers:
+              - Formats
+              - quality trade-offs
+            learn:
+              - m12.18
+              - HOML:17
+  - title: LLM inference engineer
+    builds_on: Builds on core 8 and the MLOps roadmap
+    roles: Inference engineer, ML systems engineer
+    stages:
+      - title: Serving
+        topics:
+          - name: KV cache and batching
+            depth: master
+            covers:
+              - Continuous batching
+              - paged attention
+            learn:
+              - m12.18
+              - "@vllm"
+          - name: Speculative decoding
+            depth: use
+            covers:
+              - Draft models
+              - acceptance rates
+            learn:
+              - m12.18
+          - name: GPU fundamentals
+            depth: use
+            covers:
+              - Memory bandwidth
+              - kernels
+              - utilisation
+            learn:
+              - m14.4
+              - m1.6
+      - title: Operations
+        topics:
+          - name: Autoscaling GPU fleets
+            depth: use
+            covers:
+              - Queue-based scaling
+              - cold starts
+            learn:
+              - c11.1
+              - m14.14
+          - name: Cost per token
+            depth: use
+            covers:
+              - Utilisation
+              - hardware choice
+            learn:
+              - m13.14
+  - title: Multimodal AI engineer
+    builds_on: Builds on core 2 and 4
+    roles: Multimodal engineer
+    stages:
+      - title: Modalities
+        topics:
+          - name: Vision-language models
+            depth: use
+            covers:
+              - CLIP
+              - image inputs
+              - document understanding
+            learn:
+              - m10.3
+              - m10.7
+              - LLM:9
+              - HOML:16
+          - name: Speech
+            depth: use
+            covers:
+              - ASR
+              - TTS
+              - real-time voice agents
+            learn:
+              - m10.6
+          - name: Image generation
+            depth: know
+            covers:
+              - Diffusion basics
+              - safety filters
+            learn:
+              - m9.10
+              - HOML:18
+  - title: AI product engineer
+    builds_on: Builds on core 3, 4 and 8, plus the Frontend part of the cookbook
+    roles: AI product engineer, full-stack AI engineer
+    stages:
+      - title: Product
+        topics:
+          - name: UX for AI features
+            depth: use
+            covers:
+              - Streaming
+              - uncertainty
+              - undo
+              - citations
+            learn:
+              - c5.1
+              - m13.19
+          - name: Full-stack AI apps
+            depth: master
+            covers:
+              - Next.js
+              - streaming APIs
+              - auth
+            learn:
+              - c5.3
+              - c5.2
+              - c6.3
+              - m13.22
+          - name: Measuring value
+            depth: use
+            covers:
+              - Task success
+              - retention
+              - cost per user
+            learn:
+              - m5.6
+  - title: AI security engineer
+    builds_on: Builds on core 9 and the Cyber Security roadmap
+    roles: AI security engineer, AI red teamer
+    stages:
+      - title: Offence and defence
+        topics:
+          - name: AI red teaming
+            depth: master
+            covers:
+              - Automated probes
+              - jailbreak taxonomies
+            learn:
+              - "@garak"
+              - "@pyrit"
+              - m13.23
+              - m13.12
+          - name: Threat models for AI apps
+            depth: master
+            covers:
+              - ATLAS
+              - data flows through agents
+            learn:
+              - "@atlas"
+              - "@llm10"
+              - m13.23
+          - name: Governance
+            depth: use
+            covers:
+              - NIST AI RMF
+              - model cards
+            learn:
+              - "@nistai"
+              - m14.13
+  - title: AI platform engineer
+    builds_on: Builds on core 8 and the DevOps roadmap
+    roles: AI platform engineer
+    stages:
+      - title: Shared AI infrastructure
+        topics:
+          - name: Model gateways
+            depth: master
+            covers:
+              - Routing
+              - quotas
+              - keys
+              - logging
+            learn:
+              - m13.18
+              - c7.6
+          - name: Prompt and eval platforms
+            depth: use
+            covers:
+              - Registries
+              - dashboards
+              - approvals
+            learn:
+              - m13.13
+          - name: Data governance for AI
+            depth: use
+            covers:
+              - Lineage
+              - consent
+              - retention
+            learn:
+              - m14.10
+  - title: Applied AI researcher
+    builds_on: Builds on core 2 and 3, plus the Machine Learning roadmap
+    roles: Research engineer
+    stages:
+      - title: Research skills
+        topics:
+          - name: Reading papers
+            depth: master
+            covers:
+              - Claims
+              - ablations
+              - reproducibility
+            learn:
+              - m17.2
+          - name: Reproducing results
+            depth: use
+            covers:
+              - Baselines
+              - seeds
+              - compute budgets
+            learn:
+              - m17.3
+          - name: The frontier
+            depth: know
+            covers:
+              - What changed recently and what is hype
+            learn:
+              - m17.4

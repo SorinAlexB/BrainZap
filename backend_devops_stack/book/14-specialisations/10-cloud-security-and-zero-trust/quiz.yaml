@@ -1,0 +1,53 @@
+# Self-check for chapter 14.10. `answer` is the 0-based index of the right choice.
+quiz:
+- q: In the shared responsibility model, what do you always own?
+  choices:
+  - Identities, permissions and your data
+  - The hypervisor
+  - Data centre security
+  - The provider's network hardware
+  answer: 0
+  why: However managed the service, access and data remain the customer's job.
+- q: What is the core principle of zero trust?
+  choices:
+  - Trust the internal network
+  - Verify every request explicitly using identity, device and context, with least privilege
+  - Use a VPN for everything
+  - Encrypt only at rest
+  answer: 1
+  why: Network location grants nothing by itself.
+- q: What replaces static cloud keys in CI pipelines?
+  choices:
+  - Keys in environment variables
+  - Encrypted keys in the repo
+  - OIDC federation to a cloud role trusted for a specific repository and branch
+  - Shared admin users
+  answer: 2
+  why: Short-lived tokens bound to the workload remove reusable secrets.
+- q: What is the role of a policy decision point?
+  choices:
+  - It stores logs
+  - It encrypts traffic
+  - It scans images
+  - It evaluates signals and policy and tells the enforcement point to allow, step up or deny
+  answer: 3
+  why: PDP decides, PEP enforces.
+- q: Which is a high-risk event that should alert immediately?
+  choices:
+  - A normal deploy
+  - A read of a public page
+  - Audit logging being disabled in a production account
+  - A scheduled backup
+  answer: 2
+  why: Attackers disable logging to hide; it should page someone.
+cards:
+- front: PEP and PDP
+  back: Policy enforcement point blocks or allows; policy decision point decides.
+- front: Workload identity federation
+  back: Exchanging a platform-issued token (OIDC) for short-lived cloud credentials.
+- front: CSPM
+  back: 'Cloud security posture management: continuous scanning for misconfigurations.'
+- front: Identity-aware proxy
+  back: Gateway that authenticates and authorises each request to internal apps.
+- front: Just-in-time access
+  back: Temporary, approved elevation instead of standing admin rights.

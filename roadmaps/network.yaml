@@ -1,0 +1,772 @@
+# Network Engineer roadmap. Format and link codes: see README.md in this folder.
+id: network
+name: Network Engineer
+blurb: Design, build, automate and troubleshoot networks from a home lab to data centres and the cloud, then eight specialisations.
+core:
+  - title: Networking fundamentals
+    weeks: 4
+    shared_with:
+      - roadmap: cyber
+        stage: 2
+    topics:
+      - name: OSI and TCP/IP models
+        depth: master
+        covers:
+          - Layers
+          - encapsulation
+          - where each device works
+          - TCP/IP model
+          - presentation layer
+          - how does the internet work
+          - host
+          - switches
+          - modems
+          - bandwidth
+          - throughput
+          - package vs packet
+        learn:
+          - c1.1
+          - "@netacad"
+      - name: Ethernet and physical layer
+        depth: use
+        covers:
+          - Frames
+          - MAC addresses
+          - cabling and optics
+          - duplex
+        learn:
+          - "@netacad"
+      - name: Binary and hex
+        depth: use
+        covers:
+          - Conversions
+          - masks
+          - bitwise AND
+        learn:
+          - "@messer"
+      - name: Lab environment
+        depth: use
+        covers:
+          - GNS3 or Containerlab
+          - virtual routers
+          - "Network simulators: Cisco Packet Tracer, GNS3, Containerlab"
+        learn:
+          - "@gns3"
+          - "@clab"
+      - name: Network design principles
+        depth: use
+        covers:
+          - Network design principles
+          - design best practices
+          - two-tier and three-tier designs
+          - SAN
+          - failover
+        learn:
+          - "@netacad"
+    project: Build a three-router lab in Containerlab and capture traffic between every hop.
+    milestone: You can explain what each layer adds to a packet.
+  - title: IP addressing and switching
+    weeks: 5
+    topics:
+      - name: IPv4 and subnetting
+        depth: master
+        covers:
+          - CIDR
+          - VLSM
+          - summarisation
+          - Supernetting
+          - public vs private addresses
+        learn:
+          - "@messer"
+      - name: IPv6
+        depth: use
+        covers:
+          - Addressing
+          - SLAAC
+          - neighbour discovery
+          - NAT64
+        learn:
+          - "@ipv6"
+      - name: Switching
+        depth: master
+        covers:
+          - MAC tables
+          - VLANs
+          - trunks
+          - inter-VLAN routing
+        learn:
+          - "@netacad"
+      - name: Spanning tree and link aggregation
+        depth: use
+        covers:
+          - STP and RSTP
+          - LACP
+        learn:
+          - "@netacad"
+      - name: ARP and DHCP
+        depth: use
+        covers:
+          - Resolution
+          - relays
+          - snooping
+        learn:
+          - "@netacad"
+    project: Design the addressing plan for a 500-person office with five departments and guest Wi-Fi.
+    levels:
+      - "Code level: a subnet calculator"
+    milestone: You subnet in your head and never overlap ranges.
+    certs:
+      - CompTIA Network+
+  - title: Transport and application protocols
+    weeks: 4
+    shared_with:
+      - roadmap: backend
+        stage: 2
+      - roadmap: devops
+        stage: 3
+    topics:
+      - name: TCP and UDP
+        depth: master
+        covers:
+          - Handshakes
+          - windows
+          - congestion control
+          - retransmissions
+          - ICMP
+        learn:
+          - c1.1
+          - "@hpbn"
+      - name: DNS
+        depth: master
+        covers:
+          - Records
+          - resolution
+          - caching
+          - DNSSEC
+          - OpenDNS
+          - Quad9
+          - Cloudflare DNS
+        learn:
+          - c1.1
+          - "@cfl"
+      - name: TLS and certificates
+        depth: use
+        covers:
+          - Handshake
+          - PKI
+          - mutual TLS
+        learn:
+          - c1.1
+          - c6.2
+      - name: HTTP and proxies
+        depth: use
+        covers:
+          - HTTP/1.1, 2 and 3
+          - reverse proxies
+          - CDNs
+          - WebSocket
+          - FTP / SFTP
+          - SMTP / IMAP
+          - SSL/TLS
+          - NTP
+          - SNTP
+        learn:
+          - c1.3
+          - "@mdnhttp"
+      - name: Network programming
+        depth: know
+        covers:
+          - Sockets
+          - servers
+          - clients
+        learn:
+          - "@beej"
+    project: "Diagnose a slow web page with Wireshark: find whether DNS, TCP, TLS or the server is to blame."
+    milestone: You can read a packet capture and tell a story from it.
+  - title: Routing
+    weeks: 6
+    topics:
+      - name: Static and default routing
+        depth: master
+        covers:
+          - Routing tables
+          - longest prefix match
+          - Static vs dynamic routing
+          - RIP
+          - EIGRP
+          - VRFs
+        learn:
+          - "@netacad"
+      - name: OSPF
+        depth: master
+        covers:
+          - Areas
+          - LSAs
+          - cost
+          - convergence
+        learn:
+          - "@ospf"
+          - "@frr"
+      - name: BGP
+        depth: master
+        covers:
+          - Sessions
+          - attributes
+          - path selection
+          - policy
+        learn:
+          - "@bgp"
+          - "@frr"
+      - name: Route redistribution and filtering
+        depth: use
+        covers:
+          - Prefix lists
+          - route maps
+        learn:
+          - "@frr"
+      - name: First-hop redundancy
+        depth: use
+        covers:
+          - VRRP
+          - HSRP
+          - GLBP
+        learn:
+          - "@netacad"
+    project: Build a multi-area OSPF network with BGP to two simulated ISPs and fail one over.
+    levels:
+      - "Config level: an FRR BGP config with prefix filters"
+    milestone: You can predict the path a packet will take and why.
+    certs:
+      - Cisco CCNA
+  - title: Network security
+    weeks: 4
+    shared_with:
+      - roadmap: cyber
+        stage: 2
+    topics:
+      - name: Firewalls and ACLs
+        depth: master
+        covers:
+          - Stateful inspection
+          - rule ordering
+          - zones
+          - Circuit level gateway
+          - security groups
+          - IDS / IPS
+          - network attacks
+          - encryption basics
+          - Nmap
+        learn:
+          - c10.1
+      - name: NAT
+        depth: use
+        covers:
+          - Source and destination NAT
+          - port forwarding
+          - Static vs dynamic NAT
+          - PAT and NAT overload
+        learn:
+          - "@netacad"
+      - name: VPNs
+        depth: use
+        covers:
+          - IPsec
+          - WireGuard
+          - site-to-site vs remote access
+          - Tunneling and VPNs
+          - GRE and IPsec tunnels
+          - IPsec vs SSL VPN
+          - MPLS VPN
+        learn:
+          - "@wg"
+      - name: Network access control
+        depth: use
+        covers:
+          - 802.1X
+          - port security
+        learn:
+          - "@netacad"
+      - name: Segmentation and zero trust
+        depth: use
+        covers:
+          - Microsegmentation
+          - identity-aware proxies
+          - Zero trust architecture
+        learn:
+          - c10.1
+    project: Segment your lab into user, server and management zones with a firewall policy you can explain.
+    milestone: Every allowed flow has a reason written next to it.
+  - title: Wireless
+    weeks: 3
+    topics:
+      - name: Wi-Fi standards and RF
+        depth: use
+        covers:
+          - 802.11 generations
+          - channels
+          - interference
+          - Wi-Fi standards
+          - WLAN
+          - access points and controllers
+          - AP placement and coverage
+          - roaming and band steering
+          - hotspot and tethering
+          - WPA vs WPS
+        learn:
+          - "@netacad"
+      - name: Wireless security
+        depth: use
+        covers:
+          - WPA3
+          - enterprise authentication
+        learn:
+          - "@netacad"
+      - name: Site surveys
+        depth: know
+        covers:
+          - Coverage
+          - capacity planning
+        learn:
+          - "@netacad"
+      - name: Other wireless and mobile
+        depth: know
+        covers:
+          - Bluetooth basics
+          - NFC
+          - Zigbee and Z-Wave
+          - LoRaWAN
+          - mobile networks (4G, 5G)
+          - satellite
+        learn:
+          - "@netacad"
+    project: Plan Wi-Fi coverage for a two-floor office and justify channel choices.
+    milestone: You can explain why a Wi-Fi network is slow.
+  - title: Linux networking and troubleshooting
+    weeks: 4
+    shared_with:
+      - roadmap: devops
+        stage: 3
+    topics:
+      - name: Linux network stack
+        depth: master
+        covers:
+          - ip, ss, routes, namespaces, bridges
+          - Shell scripting
+        learn:
+          - c1.2
+      - name: Packet capture
+        depth: master
+        covers:
+          - tcpdump
+          - Wireshark
+          - filters
+          - Packet analysis
+        learn:
+          - "@wireshark"
+      - name: Troubleshooting method
+        depth: master
+        covers:
+          - Layer by layer
+          - divide and conquer
+          - Methodologies
+          - common network issues
+          - ipconfig / ifconfig
+          - traceroute / tracert
+          - nslookup
+          - netstat
+          - speedtest
+          - Nmap
+        learn:
+          - c1.1
+      - name: Performance testing
+        depth: use
+        covers:
+          - iperf
+          - latency
+          - MTU problems
+        learn:
+          - c12.4
+    project: Recreate a router, a switch and a NAT gateway using only Linux namespaces.
+    milestone: You fix network faults methodically, not by guessing.
+  - title: Network automation
+    weeks: 6
+    topics:
+      - name: Python for networks
+        depth: master
+        covers:
+          - APIs
+          - SSH libraries
+          - parsing config
+          - Netmiko
+          - NAPALM
+        learn:
+          - "@pydocs"
+          - "@abs"
+      - name: Ansible for networks
+        depth: master
+        covers:
+          - Inventories
+          - network modules
+          - idempotency
+          - Terraform
+          - infrastructure as code
+        learn:
+          - "@ansible"
+          - c10.4
+      - name: Source of truth
+        depth: use
+        covers:
+          - NetBox
+          - IP address management
+        learn:
+          - "@netbox"
+      - name: Config validation
+        depth: use
+        covers:
+          - Batfish
+          - pre-change testing
+        learn:
+          - "@batfish"
+      - name: Git and CI for network changes
+        depth: use
+        covers:
+          - Pull requests
+          - automated checks
+          - rollbacks
+        learn:
+          - c1.5
+          - c9.3
+    project: Generate and deploy lab router configs from NetBox data through a CI pipeline with Batfish checks.
+    levels:
+      - "Code level: render a config from a template"
+      - "Config level: an Ansible playbook for VLANs"
+    milestone: No network change goes out without review and automated validation.
+    certs:
+      - Cisco DevNet Associate (optional)
+  - title: Data centre and cloud networking
+    weeks: 6
+    shared_with:
+      - roadmap: devops
+        stage: 7
+    topics:
+      - name: Spine-leaf and EVPN-VXLAN
+        depth: use
+        covers:
+          - Clos fabrics
+          - overlays
+          - underlays
+        learn:
+          - "@frr"
+      - name: Cloud networking
+        depth: master
+        covers:
+          - VPCs
+          - subnets
+          - peering
+          - transit
+          - private endpoints
+          - AWS, Azure and GCP
+        learn:
+          - c10.1
+      - name: Load balancers and CDNs
+        depth: use
+        covers:
+          - L4 and L7
+          - anycast
+          - caching
+          - Load balancing
+          - round robin
+          - least connections
+        learn:
+          - c1.3
+          - "@cfl"
+      - name: Kubernetes networking
+        depth: use
+        covers:
+          - CNI
+          - services
+          - network policies
+          - eBPF
+        learn:
+          - c11.1
+          - "@cilium"
+    project: Connect an on-premises lab to a cloud VPC over a VPN with BGP.
+    milestone: You can design a network that spans data centre and cloud.
+  - title: Monitoring and operations
+    weeks: 3
+    topics:
+      - name: Network monitoring
+        depth: master
+        covers:
+          - SNMP
+          - streaming telemetry
+          - flow data
+          - NetFlow / sFlow
+          - observability
+          - Prometheus
+          - Grafana
+          - Datadog
+          - Dynatrace
+        learn:
+          - "@prom"
+      - name: Capacity planning
+        depth: use
+        covers:
+          - Utilisation
+          - growth
+          - headroom
+          - QoS (quality of service)
+          - packet prioritization
+          - traffic shaping
+        learn:
+          - c12.4
+      - name: Change and incident management
+        depth: use
+        covers:
+          - Maintenance windows
+          - runbooks
+          - postmortems
+        learn:
+          - c12.3
+    project: Build dashboards and alerts for your lab and run a failure drill.
+    milestone: You find out about a broken link before users do.
+specialisations:
+  - title: Enterprise network engineer
+    builds_on: Builds on core 2, 4, 5 and 6
+    roles: Network engineer, network administrator
+    certs:
+      - Cisco CCNP Enterprise
+    stages:
+      - title: Campus and WAN
+        topics:
+          - name: Campus design
+            depth: master
+            covers:
+              - Access, distribution, core
+              - redundancy
+            learn:
+              - "@netacad"
+          - name: SD-WAN
+            depth: use
+            covers:
+              - Overlays
+              - policies
+              - internet breakout
+            learn:
+              - "@netacad"
+          - name: QoS
+            depth: use
+            covers:
+              - Classification
+              - queuing
+              - voice traffic
+            learn:
+              - "@netacad"
+  - title: Network automation engineer
+    builds_on: Builds on core 7 and 8
+    roles: Network automation engineer, NetDevOps
+    certs:
+      - Cisco DevNet Professional
+    stages:
+      - title: NetDevOps
+        topics:
+          - name: Model-driven automation
+            depth: use
+            covers:
+              - NETCONF
+              - RESTCONF
+              - YANG
+              - gNMI
+            learn:
+              - "@rfc"
+          - name: Testing network code
+            depth: master
+            covers:
+              - Unit tests
+              - Batfish
+              - lab pipelines
+            learn:
+              - "@batfish"
+              - c2.5
+          - name: Intent-based networking
+            depth: know
+            covers:
+              - Desired state
+              - reconciliation
+            learn:
+              - "@netbox"
+  - title: Cloud network engineer
+    builds_on: Builds on core 3, 5 and 9
+    roles: Cloud network engineer
+    certs:
+      - AWS Advanced Networking Specialty, or the Azure or Google equivalent
+    stages:
+      - title: Cloud depth
+        topics:
+          - name: Hybrid connectivity
+            depth: master
+            covers:
+              - Direct connections
+              - VPN
+              - BGP to the cloud
+            learn:
+              - c10.1
+              - "@bgp"
+          - name: Multi-account network design
+            depth: use
+            covers:
+              - Hub and spoke
+              - shared services
+            learn:
+              - "@awswa"
+              - "@azarch"
+          - name: Cloud DNS and egress
+            depth: use
+            covers:
+              - Private zones
+              - NAT gateways
+              - egress control
+            learn:
+              - c10.1
+  - title: Data centre network engineer
+    builds_on: Builds on core 4 and 9
+    roles: Data centre network engineer
+    stages:
+      - title: Fabrics
+        topics:
+          - name: EVPN-VXLAN in depth
+            depth: master
+            covers:
+              - Route types
+              - multi-homing
+            learn:
+              - "@frr"
+          - name: BGP in the data centre
+            depth: master
+            covers:
+              - eBGP underlays
+              - unnumbered
+            learn:
+              - "@bgp"
+              - "@frr"
+          - name: Hardware and optics
+            depth: know
+            covers:
+              - Port speeds
+              - breakouts
+            learn:
+              - "@netacad"
+  - title: Service provider engineer
+    builds_on: Builds on core 4
+    roles: ISP or backbone engineer
+    certs:
+      - Cisco CCNP Service Provider
+    stages:
+      - title: Carrier networks
+        topics:
+          - name: MPLS
+            depth: use
+            covers:
+              - Labels
+              - LDP
+              - L3VPN
+            learn:
+              - "@rfc"
+          - name: Internet routing
+            depth: master
+            covers:
+              - Peering
+              - transit
+              - route security with RPKI
+            learn:
+              - "@bgp"
+          - name: Segment routing
+            depth: know
+            covers:
+              - SR-MPLS
+              - SRv6
+            learn:
+              - "@rfc"
+  - title: Network security engineer
+    builds_on: Builds on core 5 and the Cyber Security roadmap
+    roles: Network security engineer, firewall engineer
+    certs:
+      - Vendor firewall certifications
+    stages:
+      - title: Defending the network
+        topics:
+          - name: Next-generation firewalls
+            depth: master
+            covers:
+              - App-aware rules
+              - TLS inspection
+            learn:
+              - c10.1
+          - name: Intrusion detection
+            depth: use
+            covers:
+              - Suricata
+              - Zeek
+            learn:
+              - "@suricata"
+              - "@zeek"
+          - name: DDoS mitigation
+            depth: use
+            covers:
+              - Scrubbing
+              - rate limiting
+              - anycast
+            learn:
+              - "@cfl"
+  - title: Wireless engineer
+    builds_on: Builds on core 6
+    roles: Wireless network engineer
+    certs:
+      - CWNA
+    stages:
+      - title: Wireless depth
+        topics:
+          - name: RF design
+            depth: master
+            covers:
+              - Surveys
+              - antennas
+              - interference
+            learn:
+              - "@netacad"
+          - name: High-density Wi-Fi
+            depth: use
+            covers:
+              - Stadiums
+              - offices
+              - roaming
+            learn:
+              - "@netacad"
+  - title: Network reliability engineer
+    builds_on: Builds on core 8 and 10, plus the DevOps roadmap
+    roles: Network reliability engineer (NRE)
+    stages:
+      - title: SRE for networks
+        topics:
+          - name: SLOs for networks
+            depth: use
+            covers:
+              - Availability
+              - latency
+              - packet loss
+            learn:
+              - c12.2
+          - name: Automated remediation
+            depth: use
+            covers:
+              - Closed-loop automation
+              - safe rollbacks
+            learn:
+              - "@ansible"
+          - name: Chaos for networks
+            depth: know
+            covers:
+              - Failure injection
+              - drills
+            learn:
+              - "@chaos"

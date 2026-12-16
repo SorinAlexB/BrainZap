@@ -1,0 +1,68 @@
+kind: code
+title: "Design keys for a key-value store"
+brief: |
+  You moved order history to a wide-column key-value store (in the style of DynamoDB). It can only
+  look up one partition key and scan its sort keys in order, optionally by prefix. Design the keys
+  from the access patterns:
+
+  - "show a customer's orders, newest first",
+  - "show a customer's orders in one month",
+  - "get one order by id" (the customer is known).
+
+  Write `orderKeys({ id, customerId, createdAt })` that returns `{ pk, sk }`. `createdAt` is an ISO
+  string such as `"2026-03-09T14:05:00Z"`. Use `pk = "CUSTOMER#<customerId>"` and a sort key that
+  starts with `"ORDER#"` and the timestamp, so string order is time order and a month prefix such as
+  `"ORDER#2026-03"` works. Also write `orderLookupPrefix(createdAt, id)` returning the full sort key
+  for one order.
+language: javascript
+starter: |
+  function orderKeys({ id, customerId, createdAt }) {
+    return { pk: "ORDER#" + id, sk: "CUSTOMER#" + customerId };
+  }
+
+  function orderLookupPrefix(createdAt, id) {
+    return "ORDER#" + id;
+  }
+solution: |
+  function orderKeys({ id, customerId, createdAt }) {
+    return { pk: `CUSTOMER#${customerId}`, sk: `ORDER#${createdAt}#${id}` };
+  }
+
+  function orderLookupPrefix(createdAt, id) {
+    return `ORDER#${createdAt}#${id}`;
+  }
+tests: |
+  function store() {
+    const rows = [];
+    return {
+      put(item) { rows.push({ ...orderKeys(item), item }); },
+      query(pk, prefix = "", newestFirst = false) {
+        const r = rows.filter((x) => x.pk === pk && x.sk.startsWith(prefix)).sort((a, b) => (a.sk < b.sk ? -1 : 1));
+        return (newestFirst ? r.reverse() : r).map((x) => x.item.id);
+      },
+    };
+  }
+  const s = store();
+  [
+    { id: "o1", customerId: "c1", createdAt: "2026-02-27T09:00:00Z" },
+    { id: "o2", customerId: "c1", createdAt: "2026-03-01T10:00:00Z" },
+    { id: "o3", customerId: "c2", createdAt: "2026-03-02T10:00:00Z" },
+    { id: "o4", customerId: "c1", createdAt: "2026-03-15T08:30:00Z" },
+    { id: "o5", customerId: "c1", createdAt: "2026-04-01T00:00:00Z" },
+  ].forEach((o) => s.put(o));
+  test("partition is the customer", () => {
+    assertEqual(orderKeys({ id: "o9", customerId: "c7", createdAt: "2026-01-01T00:00:00Z" }).pk, "CUSTOMER#c7");
+  });
+  test("newest first for one customer", () => {
+    assertEqual(s.query("CUSTOMER#c1", "ORDER#", true), ["o5", "o4", "o2", "o1"]);
+  });
+  test("one month by prefix", () => {
+    assertEqual(s.query("CUSTOMER#c1", "ORDER#2026-03"), ["o2", "o4"]);
+  });
+  test("one order by its full sort key", () => {
+    assertEqual(s.query("CUSTOMER#c1", orderLookupPrefix("2026-03-15T08:30:00Z", "o4")), ["o4"]);
+  });
+hints:
+  - "Start from the queries, not the entities: every query needs the same partition key, so it is the customer."
+  - "ISO timestamps sort correctly as strings, so they make good sort-key prefixes."
+  - "Append the order id after the timestamp so two orders in the same second still get distinct keys."

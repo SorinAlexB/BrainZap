@@ -1,0 +1,80 @@
+kind: config
+title: "Lock down pod traffic with NetworkPolicies"
+brief: |
+  Every pod in the `orders` namespace can talk to every other pod in the cluster. Write two
+  `networking.k8s.io/v1` `NetworkPolicy` documents for the `orders` namespace:
+
+  - `default-deny-ingress`: selects **all** pods (an empty `podSelector: {}`) with `policyTypes: [Ingress]` and no ingress rules, so nothing gets in by default,
+  - `allow-from-ingress`: selects pods labelled `app: orders` and allows ingress **only** from pods in the namespace labelled `kubernetes.io/metadata.name: ingress-nginx`, on TCP port `8080`.
+language: yaml
+starter: |
+  apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    name: allow-all
+    namespace: orders
+  spec:
+    podSelector: {}
+    ingress:
+      - {}
+solution: |
+  apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    name: default-deny-ingress
+    namespace: orders
+  spec:
+    podSelector: {}
+    policyTypes:
+      - Ingress
+  ---
+  apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    name: allow-from-ingress
+    namespace: orders
+  spec:
+    podSelector:
+      matchLabels:
+        app: orders
+    policyTypes:
+      - Ingress
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ingress-nginx
+        ports:
+          - protocol: TCP
+            port: 8080
+checks:
+  - name: "Has a default-deny policy"
+    yaml_path: "metadata.name"
+    equals: "default-deny-ingress"
+    any_document: true
+  - name: "Default deny selects every pod"
+    regex: "name:\\s*default-deny-ingress[\\s\\S]*?podSelector:\\s*\\{\\s*\\}"
+  - name: "Default deny has no ingress rules"
+    regex: "name:\\s*default-deny-ingress\\s*\\n(?:(?!---)[\\s\\S])*?policyTypes:\\s*\\n\\s*-\\s*Ingress\\s*(\\n---|$)"
+  - name: "No allow-all rule"
+    not_regex: "ingress:\\s*\\n\\s*-\\s*\\{\\s*\\}"
+  - name: "Allow policy selects the orders pods"
+    yaml_path: "spec.podSelector.matchLabels.app"
+    equals: "orders"
+    any_document: true
+  - name: "Allows only the ingress-nginx namespace"
+    regex: "namespaceSelector:\\s*\\n\\s+matchLabels:\\s*\\n\\s+kubernetes\\.io/metadata\\.name:\\s*ingress-nginx\\s*$"
+    flags: "m"
+  - name: "Only on port 8080"
+    yaml_path: "spec.ingress.0.ports.0.port"
+    equals: 8080
+    any_document: true
+  - name: "Both policies are in the orders namespace"
+    regex: "namespace:\\s*orders\\s*\\n[\\s\\S]*---[\\s\\S]*namespace:\\s*orders\\s*\\n"
+  - name: "No other namespace"
+    not_regex: "^\\s+namespace:\\s*(?!orders\\s*$)\\S"
+    flags: "m"
+hints:
+  - "Policies add up: once any policy selects a pod, only traffic some policy allows gets in."
+  - "kubernetes.io/metadata.name is set automatically on every namespace, so it is a reliable selector."
+  - "NetworkPolicies only work if your CNI plugin enforces them, as Calico and Cilium do."

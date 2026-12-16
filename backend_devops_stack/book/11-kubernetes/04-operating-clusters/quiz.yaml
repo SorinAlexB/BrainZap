@@ -1,0 +1,53 @@
+# Self-check for chapter 11.4. `answer` is the 0-based index of the right choice.
+quiz:
+- q: In which order should a cluster upgrade proceed?
+  choices:
+  - Control plane, then add-ons, then nodes
+  - Nodes first, then control plane
+  - All at once
+  - Add-ons only
+  answer: 0
+  why: Nodes may lag the control plane but must never be newer than it.
+- q: What protects a service from losing all replicas during a node drain?
+  choices:
+  - A ResourceQuota
+  - A PodDisruptionBudget with two or more replicas
+  - A NetworkPolicy
+  - A LimitRange
+  answer: 1
+  why: Drains respect PDBs and evict pods only while the minimum stays available.
+- q: What does a node autoscaler such as Karpenter react to when adding nodes?
+  choices:
+  - CPU usage of nodes
+  - The number of namespaces
+  - Pending pods that cannot be scheduled on existing nodes
+  - Time of day only
+  answer: 2
+  why: Scheduling is based on requests; unschedulable pods trigger new capacity.
+- q: Which signal fits scaling a queue worker?
+  choices:
+  - Node count
+  - Memory of the API server
+  - Number of namespaces
+  - Queue depth via KEDA or an external metric
+  answer: 3
+  why: Workers should scale with the work waiting, including to zero.
+- q: Which tenancy model fits running untrusted customer code?
+  choices:
+  - A shared namespace
+  - Namespace per customer with RBAC only
+  - Separate clusters or sandboxed runtimes
+  - Labels per customer
+  answer: 2
+  why: Namespaces share a kernel and control plane and are not a hard boundary.
+cards:
+- front: PodDisruptionBudget
+  back: Minimum available (or maximum unavailable) pods during voluntary disruptions such as drains.
+- front: ResourceQuota vs LimitRange
+  back: Quota caps a namespace's total; LimitRange sets per-container defaults and bounds.
+- front: HPA vs VPA
+  back: HPA changes replica count; VPA recommends or changes requests and limits.
+- front: Deprecated API scanning
+  back: Find manifests using API versions removed in the target release before upgrading.
+- front: Blue/green cluster upgrade
+  back: Build a new cluster, shift traffic, delete the old one; needs GitOps and stateless apps.

@@ -1,0 +1,87 @@
+kind: code
+title: "Client-side adaptive throttling"
+brief: |
+  When a backend is overloaded, clients that keep retrying make it worse. The Google SRE book
+  describes adaptive throttling: each client tracks, over the last two minutes, how many requests
+  it attempted and how many the backend accepted, and rejects new requests locally with
+  probability
+
+  `max(0, (requests - K * accepts) / (requests + 1))`
+
+  Write `createThrottle({ K, windowMs, now, random })` returning:
+
+  - `rejectProbability()`: the formula above over the events inside the window,
+  - `shouldSend()`: returns `false` (and counts it as a request, not an accept) when `random() < rejectProbability()`, otherwise `true`,
+  - `record(accepted)`: counts a request that was sent, and an accept if `accepted` is true,
+  - events older than `windowMs` (by `now()`) no longer count.
+language: javascript
+starter: |
+  function createThrottle({ K, windowMs, now, random }) {
+    return {
+      rejectProbability: () => 0,
+      shouldSend: () => true,
+      record: () => {},
+    };
+  }
+solution: |
+  function createThrottle({ K, windowMs, now, random }) {
+    let events = [];
+    const prune = () => {
+      const cutoff = now() - windowMs;
+      events = events.filter((e) => e.at > cutoff);
+    };
+    const rejectProbability = () => {
+      prune();
+      const requests = events.length;
+      const accepts = events.filter((e) => e.accepted).length;
+      return Math.max(0, (requests - K * accepts) / (requests + 1));
+    };
+    return {
+      rejectProbability,
+      shouldSend() {
+        if (random() < rejectProbability()) {
+          events.push({ at: now(), accepted: false });
+          return false;
+        }
+        return true;
+      },
+      record(accepted) {
+        events.push({ at: now(), accepted: !!accepted });
+      },
+    };
+  }
+tests: |
+  function setup(randomValue = 0.5) {
+    clock.t = 0;
+    return createThrottle({ K: 2, windowMs: 120000, now: () => clock.now(), random: () => randomValue });
+  }
+  test("a healthy backend is never throttled", () => {
+    const t = setup();
+    for (let i = 0; i < 100; i++) t.record(true);
+    assertEqual(t.rejectProbability(), 0);
+  });
+  test("throttles as accepts fall below half of requests", () => {
+    const t = setup();
+    for (let i = 0; i < 100; i++) t.record(i < 20);
+    assert(Math.abs(t.rejectProbability() - 60 / 101) < 1e-9, "expected 60/101, got " + t.rejectProbability());
+  });
+  test("shouldSend rejects locally and counts it", () => {
+    const t = setup(0.1);
+    for (let i = 0; i < 10; i++) t.record(false);
+    assertEqual(t.shouldSend(), false);
+    assert(Math.abs(t.rejectProbability() - 11 / 12) < 1e-9, "the local rejection counts as a request");
+  });
+  test("sends when the random draw is above the probability", () => {
+    const t = setup(0.99);
+    for (let i = 0; i < 10; i++) t.record(false);
+    assertEqual(t.shouldSend(), true);
+  });
+  test("old events expire", () => {
+    const t = setup();
+    for (let i = 0; i < 50; i++) t.record(false);
+    clock.advance(120001);
+    assertEqual(t.rejectProbability(), 0);
+  });
+hints:
+  - "Store each event with its time and whether it was accepted, and drop old ones before computing."
+  - "K = 2 lets through up to twice as many requests as the backend accepts, which keeps a little traffic probing for recovery."

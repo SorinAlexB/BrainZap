@@ -1,0 +1,69 @@
+kind: code
+title: "Plan the VPC subnets"
+brief: |
+  A new VPC gets the range `10.20.0.0/16`. You need public, private and data subnets in each of
+  three availability zones. Write:
+
+  - `split(cidr, newPrefix)`: returns every subnet of size `/newPrefix` inside `cidr`, in address order, as CIDR strings. Throw if `newPrefix` is smaller than the block's own prefix,
+  - `planVpc(cidr, zones, tiers, newPrefix)`: assigns the subnets from `split` in order, **tier by tier, zone by zone**, and returns a list of `{ tier, zone, cidr }`. Throw if there are not enough subnets.
+language: javascript
+starter: |
+  function split(cidr, newPrefix) {
+    const [base] = cidr.split("/");
+    return [base + "/" + newPrefix];
+  }
+
+  function planVpc(cidr, zones, tiers, newPrefix) {
+    return [];
+  }
+solution: |
+  const toInt = (ip) => ip.split(".").reduce((n, o) => n * 256 + Number(o), 0);
+  const toIp = (n) => [24, 16, 8, 0].map((s) => Math.floor(n / 2 ** s) % 256).join(".");
+
+  function split(cidr, newPrefix) {
+    const [base, p] = cidr.split("/");
+    const prefix = Number(p);
+    if (newPrefix < prefix || newPrefix > 32) throw new Error("new prefix must be inside the block");
+    const blockSize = 2 ** (32 - prefix);
+    const start = Math.floor(toInt(base) / blockSize) * blockSize;
+    const size = 2 ** (32 - newPrefix);
+    const out = [];
+    for (let n = start; n < start + blockSize; n += size) out.push(`${toIp(n)}/${newPrefix}`);
+    return out;
+  }
+
+  function planVpc(cidr, zones, tiers, newPrefix) {
+    const subnets = split(cidr, newPrefix);
+    if (subnets.length < zones.length * tiers.length) throw new Error("not enough subnets");
+    const plan = [];
+    let i = 0;
+    for (const tier of tiers) for (const zone of zones) plan.push({ tier, zone, cidr: subnets[i++] });
+    return plan;
+  }
+tests: |
+  test("split a /16 into /18s", () => {
+    assertEqual(split("10.20.0.0/16", 18), ["10.20.0.0/18", "10.20.64.0/18", "10.20.128.0/18", "10.20.192.0/18"]);
+  });
+  test("split counts", () => {
+    assertEqual(split("10.20.0.0/16", 20).length, 16);
+    assertEqual(split("10.20.0.0/16", 20)[15], "10.20.240.0/20");
+  });
+  test("split works on smaller blocks", () => {
+    assertEqual(split("192.168.4.0/24", 26), ["192.168.4.0/26", "192.168.4.64/26", "192.168.4.128/26", "192.168.4.192/26"]);
+  });
+  test("rejects a bigger subnet than the block", async () => {
+    await assertThrows(() => split("10.20.0.0/16", 12));
+  });
+  test("plans tiers across zones", () => {
+    const plan = planVpc("10.20.0.0/16", ["a", "b", "c"], ["public", "private", "data"], 20);
+    assertEqual(plan.length, 9);
+    assertEqual(plan[0], { tier: "public", zone: "a", cidr: "10.20.0.0/20" });
+    assertEqual(plan[3], { tier: "private", zone: "a", cidr: "10.20.48.0/20" });
+    assertEqual(plan[8], { tier: "data", zone: "c", cidr: "10.20.128.0/20" });
+  });
+  test("fails when the VPC is too small", async () => {
+    await assertThrows(() => planVpc("10.20.0.0/24", ["a", "b", "c"], ["public", "private", "data"], 26));
+  });
+hints:
+  - "A /n block holds 2 ** (32 - n) addresses. Step through the block in steps of the new subnet size."
+  - "Leave room: an unused half of the VPC is cheap now and impossible to add later without renumbering."

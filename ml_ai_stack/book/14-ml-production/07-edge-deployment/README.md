@@ -773,6 +773,8 @@ print(np.abs(logits - ref.numpy()).max())      # small for int8; check accuracy 
 
 After any conversion, check three things on real data: outputs close to the original (and accuracy on a validation set), the supported-operator list of the target runtime, and the latency on the device itself.
 
+**Hardware targets.** The same exported graph runs on very different edge hardware. Phones use Core ML (Apple Neural Engine) or LiteRT, formerly TensorFlow Lite, and ONNX Runtime with NNAPI or QNN on Android. Robots and cameras often use NVIDIA Jetson boards (Orin Nano to AGX Orin), where TensorRT compiles the ONNX graph with INT8 or FP16 kernels for the on-board GPU. Microcontrollers run LiteRT for Microcontrollers in tens of kilobytes. Each runtime supports a different operator set, which is why Step 11 lists the operators a fleet needs before you pick one.
+
 ## Common mistakes
 
 - **Judging quantization by the file size alone.** Measure accuracy on held-out data, and on the slices that matter, after quantizing. A 4x smaller model that is wrong on a minority group is not a success ([14.8](../08-monitoring-and-drift/README.md) for monitoring it afterwards).

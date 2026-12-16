@@ -1,0 +1,85 @@
+kind: code
+title: "Build a tiny inverted index"
+brief: |
+  Before reaching for Elasticsearch or OpenSearch, understand what they do. Write `createIndex()`
+  returning:
+
+  - `add(id, text)`: tokenises the text (lowercase, split on anything that is not a letter or digit, drop empty tokens and the stop words `the`, `a`, `an`, `and`, `of`) and records each token's count for the document,
+  - `search(query)`: tokenises the query the same way and returns ids of documents that contain **every** query token, ranked by the sum of the query tokens' counts in the document (highest first), ties broken by id ascending,
+  - adding the same `id` again replaces the old document.
+language: javascript
+starter: |
+  function createIndex() {
+    const docs = new Map();
+    return {
+      add(id, text) { docs.set(id, text); },
+      search(query) {
+        return [...docs].filter(([, t]) => t.includes(query)).map(([id]) => id);
+      },
+    };
+  }
+solution: |
+  const STOP = new Set(["the", "a", "an", "and", "of"]);
+  function tokenize(text) {
+    return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t && !STOP.has(t));
+  }
+
+  function createIndex() {
+    const postings = new Map();
+    const docTokens = new Map();
+    function remove(id) {
+      for (const t of docTokens.get(id) || []) postings.get(t)?.delete(id);
+      docTokens.delete(id);
+    }
+    return {
+      add(id, text) {
+        remove(id);
+        const tokens = tokenize(text);
+        docTokens.set(id, new Set(tokens));
+        for (const t of tokens) {
+          if (!postings.has(t)) postings.set(t, new Map());
+          const p = postings.get(t);
+          p.set(id, (p.get(id) || 0) + 1);
+        }
+      },
+      search(query) {
+        const terms = [...new Set(tokenize(query))];
+        if (terms.length === 0) return [];
+        const lists = terms.map((t) => postings.get(t) || new Map());
+        const ids = [...lists[0].keys()].filter((id) => lists.every((l) => l.has(id)));
+        const score = (id) => lists.reduce((s, l) => s + l.get(id), 0);
+        return ids.sort((a, b) => score(b) - score(a) || (a < b ? -1 : a > b ? 1 : 0));
+      },
+    };
+  }
+tests: |
+  function sample() {
+    const ix = createIndex();
+    ix.add("p1", "Red running shoes. Shoes for the road.");
+    ix.add("p2", "Blue running jacket");
+    ix.add("p3", "Red shoes, red laces and a red box");
+    ix.add("p4", "Trail-running shoes");
+    return ix;
+  }
+  test("matches every query word, case-insensitively", () => {
+    assertEqual(sample().search("RUNNING shoes").sort(), ["p1", "p4"]);
+  });
+  test("ranks by term frequency", () => {
+    assertEqual(sample().search("red shoes"), ["p3", "p1"]);
+  });
+  test("ignores stop words and punctuation", () => {
+    assertEqual(sample().search("the shoes!").length, 3);
+  });
+  test("re-adding a document replaces it", () => {
+    const ix = sample();
+    ix.add("p2", "Green hat");
+    assertEqual(ix.search("jacket"), []);
+    assertEqual(ix.search("hat"), ["p2"]);
+  });
+  test("unknown words find nothing", () => {
+    assertEqual(sample().search("umbrella"), []);
+  });
+hints:
+  - "An inverted index maps each token to the documents containing it, with a count."
+  - "Intersect the posting lists of all query tokens, then score the survivors."
+  - "Keep each document's tokens so you can remove it from the postings when it is replaced."

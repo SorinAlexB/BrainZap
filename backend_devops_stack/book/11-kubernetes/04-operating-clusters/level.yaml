@@ -1,0 +1,70 @@
+kind: code
+title: "Plan a cluster upgrade within the skew policy"
+brief: |
+  Kubernetes supports upgrading the control plane **one minor version at a time**, and a kubelet may
+  be up to **three minor versions older** than the API server but never newer. Write:
+
+  - `skewOk(apiServer, kubelets)`: versions are strings like `"1.31"`. Return `true` if every kubelet is not newer than the API server and at most 3 minor versions older,
+  - `upgradePlan(current, target, kubelets)`: return the list of steps to bring the API server from `current` to `target`, one minor at a time, as strings `"control-plane 1.32"`. Before any control-plane step that would leave a kubelet more than 3 minors behind, insert a step `"nodes <version>"` that upgrades **all** kubelets to the API server's version at that point. After the last control-plane step, finish with `"nodes <target>"` if any kubelet is still older than the target. Throw if `target` is older than `current`.
+language: javascript
+starter: |
+  function skewOk(apiServer, kubelets) {
+    return true;
+  }
+
+  function upgradePlan(current, target, kubelets) {
+    return ["control-plane " + target, "nodes " + target];
+  }
+solution: |
+  const minor = (v) => Number(v.split(".")[1]);
+  const ver = (m) => "1." + m;
+
+  function skewOk(apiServer, kubelets) {
+    const api = minor(apiServer);
+    return kubelets.every((k) => minor(k) <= api && api - minor(k) <= 3);
+  }
+
+  function upgradePlan(current, target, kubelets) {
+    let api = minor(current);
+    const goal = minor(target);
+    if (goal < api) throw new Error("downgrades are not supported");
+    let nodes = kubelets.map(minor);
+    const steps = [];
+    while (api < goal) {
+      const next = api + 1;
+      if (nodes.some((k) => next - k > 3)) {
+        steps.push("nodes " + ver(api));
+        nodes = nodes.map(() => api);
+      }
+      steps.push("control-plane " + ver(next));
+      api = next;
+    }
+    if (nodes.some((k) => k < goal)) steps.push("nodes " + ver(goal));
+    return steps;
+  }
+tests: |
+  test("skew within three minors", () => {
+    assertEqual(skewOk("1.31", ["1.31", "1.30", "1.28"]), true);
+  });
+  test("a kubelet four minors behind is out of policy", () => {
+    assertEqual(skewOk("1.32", ["1.28"]), false);
+  });
+  test("a kubelet newer than the API server is out of policy", () => {
+    assertEqual(skewOk("1.30", ["1.31"]), false);
+  });
+  test("one minor at a time", () => {
+    assertEqual(upgradePlan("1.30", "1.32", ["1.30"]), ["control-plane 1.31", "control-plane 1.32", "nodes 1.32"]);
+  });
+  test("nodes catch up before they fall too far behind", () => {
+    assertEqual(upgradePlan("1.29", "1.34", ["1.29", "1.28"]), [
+      "control-plane 1.30", "control-plane 1.31", "nodes 1.31",
+      "control-plane 1.32", "control-plane 1.33", "control-plane 1.34", "nodes 1.34",
+    ]);
+  });
+  test("refuses downgrades", async () => {
+    await assertThrows(() => upgradePlan("1.31", "1.30", ["1.31"]));
+  });
+hints:
+  - "Simulate it: keep the API server version and the kubelet versions, and step the control plane one minor at a time."
+  - "Before each step, check whether the oldest kubelet would end up more than three minors behind."
+  - "Read each version's changelog for removed APIs before the step that removes them, and check managed-service support windows."

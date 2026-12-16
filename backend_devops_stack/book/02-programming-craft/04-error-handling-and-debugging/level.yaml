@@ -1,0 +1,70 @@
+kind: code
+title: "Retry only what is worth retrying"
+brief: |
+  Calls to the payment provider sometimes fail. Some failures are transient (a timeout, a 503), some
+  are permanent (a declined card, a 400). Write `retry(fn, { attempts, isRetryable, wait })`:
+
+  - call the async `fn(attempt)` with `attempt` starting at 1, and return its result on success,
+  - on an error that `isRetryable(err)` accepts, call `await wait(ms)` and try again, up to `attempts` calls in total,
+  - the delay doubles each time: 100, 200, 400 ms and so on,
+  - on a non-retryable error, throw it immediately,
+  - when attempts run out, throw the **last** error, with `err.attempts` set to the number of calls made.
+language: javascript
+starter: |
+  async function retry(fn, { attempts, isRetryable, wait }) {
+    for (let i = 1; i <= attempts; i++) {
+      try {
+        return await fn(i);
+      } catch (e) {
+        await wait(100);
+      }
+    }
+  }
+solution: |
+  async function retry(fn, { attempts, isRetryable, wait }) {
+    let delay = 100;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await fn(attempt);
+      } catch (err) {
+        if (!isRetryable(err) || attempt >= attempts) {
+          err.attempts = attempt;
+          throw err;
+        }
+        await wait(delay);
+        delay *= 2;
+      }
+    }
+  }
+tests: |
+  const transient = (msg) => Object.assign(new Error(msg), { status: 503 });
+  const permanent = (msg) => Object.assign(new Error(msg), { status: 402 });
+  const isRetryable = (e) => e.status >= 500;
+  test("returns after transient failures and backs off", async () => {
+    const waits = [];
+    const r = await retry(async (n) => { if (n < 3) throw transient("busy"); return "ok"; },
+      { attempts: 5, isRetryable, wait: async (ms) => waits.push(ms) });
+    assertEqual(r, "ok");
+    assertEqual(waits, [100, 200]);
+  });
+  test("does not retry a permanent error", async () => {
+    let calls = 0;
+    const err = await assertThrows(() => retry(async () => { calls++; throw permanent("declined"); },
+      { attempts: 5, isRetryable, wait: async () => {} }));
+    assertEqual([calls, err.message], [1, "declined"]);
+  });
+  test("throws the last error with the attempt count", async () => {
+    const err = await assertThrows(() => retry(async (n) => { throw transient("busy " + n); },
+      { attempts: 3, isRetryable, wait: async () => {} }));
+    assertEqual([err.message, err.attempts], ["busy 3", 3]);
+  });
+  test("does not wait after the final attempt", async () => {
+    const waits = [];
+    await assertThrows(() => retry(async () => { throw transient("busy"); },
+      { attempts: 3, isRetryable, wait: async (ms) => waits.push(ms) }));
+    assertEqual(waits, [100, 200]);
+  });
+hints:
+  - "Decide in the catch block: give up if the error is not retryable or this was the last attempt."
+  - "Attach the count to the error you rethrow (err.attempts = attempt) instead of wrapping it, so callers keep the original message and status."
+  - "In production, add random jitter to the delay so many clients do not retry in lockstep."

@@ -1,0 +1,53 @@
+# Self-check for chapter 4.9. `answer` is the 0-based index of the right choice.
+quiz:
+- q: Search, analytics and billing all need the same order events, and new consumers may need history. Which fits?
+  choices:
+  - A log such as Kafka with retention, one consumer group per system
+  - A single SQS queue shared by all three
+  - Polling the orders table
+  - Email notifications
+  answer: 0
+  why: Logs keep records for many independent, replayable consumers.
+- q: All events of one order must be processed in order. What should the partition key be?
+  choices:
+  - A random value
+  - The order id
+  - The timestamp
+  - The consumer name
+  answer: 1
+  why: Ordering is per partition, and the key decides the partition.
+- q: A topic has 6 partitions and a consumer group has 10 consumers. What happens?
+  choices:
+  - Each consumer gets 0.6 partitions
+  - Throughput rises tenfold
+  - Only 6 consumers are active; 4 sit idle
+  - Kafka adds partitions automatically
+  answer: 2
+  why: Within a group each partition is read by one consumer at a time.
+- q: Kafka transactions are enabled. Can the consumer still send a duplicate email after a crash?
+  choices:
+  - No, exactly-once covers everything
+  - No, emails are idempotent
+  - Only with auto-commit off
+  - 'Yes: exactly-once covers Kafka reads and writes, so external effects need idempotency keys'
+  answer: 3
+  why: Side effects outside the log are not part of the transaction.
+- q: Finance wants a revenue dashboard refreshed daily. What is the sensible design?
+  choices:
+  - Run the report on the production primary every page load
+  - A Flink job with sub-second windows
+  - Batch-load data into a warehouse or lakehouse and model it with scheduled SQL transformations
+  - Store totals in browser local storage
+  answer: 2
+  why: Batch is simpler and cheaper when freshness of hours is fine.
+cards:
+- front: Queue vs log
+  back: 'Queue: each message to one consumer, deleted on ack. Log: retained, ordered, many consumers with offsets.'
+- front: Consumer group
+  back: Set of consumers sharing a topic's partitions; each partition goes to one member.
+- front: Event time vs processing time
+  back: When it happened vs when the system saw it; aggregate by event time.
+- front: Watermark
+  back: Estimate that events up to a time have arrived; later ones are late data.
+- front: Lakehouse
+  back: Open columnar files in object storage with a table format (Iceberg, Delta) queried by many engines.

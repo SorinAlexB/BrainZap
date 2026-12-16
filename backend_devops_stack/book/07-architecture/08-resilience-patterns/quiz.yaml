@@ -1,0 +1,39 @@
+# Self-check for chapter 7.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Three layers of services each retry failed calls up to 3 times. The bottom service starts failing. How many calls can one user request generate at the bottom?"
+    choices: ["3", "9", "27", "1"]
+    answer: 2
+    why: "Retries multiply across layers: 3 × 3 × 3 = 27. Retry at one layer and use a retry budget."
+  - q: "Why add jitter to exponential backoff?"
+    choices: ["To make retries faster", "So many clients' retries spread out instead of arriving in synchronised waves", "To satisfy HTTP/2", "Jitter is only for logs"]
+    answer: 1
+    why: "Without jitter, clients that failed together retry together, hitting the recovering service with spikes."
+  - q: "What does an open circuit breaker do?"
+    choices: ["Sends all requests to the dependency faster", "Fails calls immediately (or returns a fallback) without calling the struggling dependency", "Restarts the dependency", "Disables timeouts"]
+    answer: 1
+    why: "Failing fast frees the caller's resources and reduces load on the dependency so it can recover; half-open trials test recovery."
+  - q: "A service at 150% of capacity accepts every request. Most requests time out at the client. What is the better behaviour?"
+    choices: ["Queue everything without limit", "Shed excess load early with 503 or 429 so admitted requests complete in time", "Increase every timeout to 60 s", "Retry harder on the client"]
+    answer: 1
+    why: "Rejecting cheaply keeps goodput high; serving everyone slowly wastes work on requests nobody waits for anymore."
+  - q: "Which failure should a client retry?"
+    choices: ["400 Bad Request", "403 Forbidden", "503 Service Unavailable on an idempotent GET", "422 validation error"]
+    answer: 2
+    why: "Retry transient server-side failures on idempotent operations. Client errors will fail again."
+  - q: "The recommendations service is slow and its calls exhaust the shared HTTP connection pool, so checkout calls fail too. Which pattern prevents this?"
+    choices: ["Bulkheads: separate pools or concurrency limits per dependency", "Longer TTLs", "More retries", "A bigger shared pool"]
+    answer: 0
+    why: "Isolating resources per dependency keeps one failing dependency from starving the others."
+cards:
+  - front: "Full jitter backoff"
+    back: "Sleep a random time between 0 and min(cap, base × 2^attempt) before each retry."
+  - front: "Retry budget"
+    back: "Allow retries only up to a fraction (e.g. 10%) of normal request volume, so retries cannot multiply load in an outage."
+  - front: "Circuit breaker states"
+    back: "Closed (normal), Open (fail fast), Half-open (trial calls decide whether to close)."
+  - front: "Bulkhead"
+    back: "Isolating resources (pools, limits, deployments) so one failure cannot consume all capacity."
+  - front: "Token bucket"
+    back: "Rate limiter: bucket of up to B tokens refilled at R per second; each request spends one; empty means reject."
+  - front: "Load shedding"
+    back: "Rejecting excess requests early and cheaply under overload so admitted work still succeeds."

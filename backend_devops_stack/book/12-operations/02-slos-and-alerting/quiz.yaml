@@ -1,0 +1,39 @@
+# Self-check for chapter 12.2. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "The SLO is 99.9% over 30 days and the service handles 50 million requests in that window. How many failed requests does the error budget allow?"
+    choices: ["5,000", "50,000", "500,000", "500"]
+    answer: 1
+    why: "Budget = 0.1% × 50,000,000 = 50,000 failed requests."
+  - q: "What does a burn rate of 1 mean?"
+    choices: ["No errors at all", "Spending the error budget at exactly the rate that would use it up over the SLO window", "1% of requests fail", "One incident per day"]
+    answer: 1
+    why: "Burn rate is relative: 1 lasts exactly the window; 14.4 consumes a 30-day budget in about 2 days."
+  - q: "Why use two windows (e.g. 1 h and 5 min) in a burn-rate alert?"
+    choices: ["To double the alerts", "The long window gives significance; the short one ensures the alert stops soon after the problem is fixed", "Prometheus requires two windows", "To reduce storage"]
+    answer: 1
+    why: "Without the short window, a fixed problem would keep the 1-hour alert firing for up to an hour."
+  - q: "CPU on one node hits 90% for 10 minutes while SLOs are fully met. Should this page someone at night?"
+    choices: ["Yes, always page on CPU", "No; it is a cause, not a user-visible symptom; send it to a dashboard or ticket", "Yes, and restart the node", "Only on weekends"]
+    answer: 1
+    why: "Page on symptoms that threaten the SLO and need a human now."
+  - q: "Which SLI formulation is most useful for latency?"
+    choices: ["Average latency under 200 ms", "Share of requests completed in under 300 ms", "Maximum latency ever observed", "CPU time per request"]
+    answer: 1
+    why: "A good-events ratio composes into an error budget and burn-rate alerts; averages hide the tail."
+  - q: "The error budget for the month is exhausted after two bad deploys. What does a typical error budget policy say?"
+    choices: ["Nothing changes", "Prioritise reliability work and slow risky launches until the budget recovers", "Fire the team", "Raise the SLO to 100%"]
+    answer: 1
+    why: "The budget makes the trade-off explicit: when it is gone, reliability takes priority over features."
+cards:
+  - front: "Error budget"
+    back: "1 − SLO: the share of events allowed to fail in the window."
+  - front: "Burn rate"
+    back: "Speed of budget consumption relative to exactly using it over the window; 1 = on pace."
+  - front: "Fast-burn page (SRE Workbook)"
+    back: "Burn rate 14.4 over 1 hour (and 5 minutes): 2% of a 30-day budget consumed."
+  - front: "Symptom vs cause alert"
+    back: "Symptom: users are affected (errors, latency). Cause: a resource condition (CPU). Page on symptoms."
+  - front: "Actionable page"
+    back: "Urgent, needs a human now, and comes with a runbook."
+  - front: "Error budget policy"
+    back: "Agreement on what happens as the budget is consumed, e.g. freeze risky launches when exhausted."

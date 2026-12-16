@@ -1,0 +1,53 @@
+# Self-check for chapter 7.2. `answer` is the 0-based index of the right choice.
+quiz:
+- q: A five-person team is starting a new SaaS product. Which style is the sensible default?
+  choices:
+  - A modular monolith with enforced module boundaries
+  - Microservices from day one
+  - Space-based architecture
+  - One serverless function per endpoint
+  answer: 0
+  why: It keeps deploys and transactions simple while leaving clean seams to extract services later.
+- q: In hexagonal architecture, which way do dependencies point?
+  choices:
+  - From the domain to the database
+  - 'Inward: adapters depend on interfaces defined by the core'
+  - From the web layer to the ORM only
+  - Nowhere; there are no interfaces
+  answer: 1
+  why: The core owns the ports; adapters implement them, so the domain does not depend on infrastructure.
+- q: Several services share one database and must be deployed together. What is this?
+  choices:
+  - A modular monolith
+  - Event sourcing
+  - A distributed monolith
+  - Space-based architecture
+  answer: 2
+  why: It has the network costs of distribution without the independence that justifies them.
+- q: A long order process spans payment, stock and shipping, and support often asks where an order is stuck. Which event-driven topology helps most?
+  choices:
+  - Broker choreography with no coordinator
+  - Polling every table
+  - Shared database triggers
+  - A mediator or orchestrator that drives the steps and records state
+  answer: 3
+  why: Orchestration makes the flow and its failures visible in one place.
+- q: Which workload suits serverless functions best?
+  choices:
+  - A steady high-traffic API running all day
+  - A low-latency in-memory trading engine
+  - Occasional webhook handling and file processing with spiky load
+  - A long-running stateful game server
+  answer: 2
+  why: Per-use pricing and zero idle cost fit spiky or rare workloads.
+cards:
+- front: Modular monolith
+  back: One deployable split into business modules with enforced boundaries and narrow public APIs.
+- front: Ports and adapters
+  back: The core defines interfaces (ports); infrastructure implements them (adapters). Also called hexagonal.
+- front: Choreography vs orchestration
+  back: Services react to each other's events vs a coordinator drives the steps.
+- front: Distributed monolith
+  back: Services that must change and deploy together, usually through a shared database.
+- front: Conway's law
+  back: Systems tend to mirror the communication structure of the organisation that builds them.
