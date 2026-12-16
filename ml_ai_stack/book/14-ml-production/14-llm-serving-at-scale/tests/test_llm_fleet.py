@@ -9,10 +9,12 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE / "src"))
 sys.path.insert(0, str(HERE / "solutions"))
 
-from llm_fleet import (continuous_batching, kv_bytes_per_token, make_requests,  # noqa: E402
-                       max_concurrent_sequences, queue_autoscale, static_batching)
+from llm_fleet import (LRUPrefixCache, TimedRequest, arithmetic_intensity, continuous_batching,  # noqa: E402
+                       cost_per_million_tokens, kv_bytes_per_token, make_prefix_requests, make_requests,
+                       make_timed_requests, max_concurrent_sequences, queue_autoscale, route, simulate_server,
+                       static_batching, step_time_ms, tensor_parallel_plan)
 from llm_fleet_solutions import (autoscale_with_floor, cap_lengths, continuous_with_prefill,  # noqa: E402
-                                 gpus_for_concurrency)
+                                 gpus_for_concurrency, largest_batch_under_tpot)
 
 
 def test_kv_memory():
@@ -79,3 +81,68 @@ def test_cap_and_prefill():
     lat = [np.median(continuous_with_prefill(reqs, 32, p).latencies(reqs)) for p in (0, 10, 40)]
     assert lat[0] < lat[1] < lat[2]
     assert continuous_with_prefill(reqs, 32, 0).finish == continuous_batching(reqs, 32).finish
+
+
+KV8B = 131_072
+H100 = dict(mem_bw_gbs=3350, peak_tflops=990)
+
+
+def test_roofline_regimes():
+    ms, bound = step_time_ms(8, 1, 0, KV8B, **H100)
+    assert bound == "memory" and ms == pytest.approx(16e9 / 3350e9 * 1000)       # weights / bandwidth
+    ms, bound = step_time_ms(8, 4000, 0, KV8B, **H100)
+    assert bound == "compute" and ms == pytest.approx(2 * 8e9 * 4000 / 990e12 * 1000)
+    assert arithmetic_intensity(8, 64) == 64 and arithmetic_intensity(70, 1, bytes_per_param=1) == 2
+    small, _ = step_time_ms(8, 1, 1000, KV8B, **H100)
+    big, _ = step_time_ms(8, 64, 64_000, KV8B, **H100)
+    assert 64 / big > 30 / small                                  # batching multiplies throughput
+
+
+def test_simulate_server_hand_case():
+    step = lambda new, kv: 10.0                                   # every pass takes 10 ms
+    reqs = [TimedRequest(0.0, 5, 3), TimedRequest(0.0, 5, 1)]
+    s = simulate_server(reqs, max_batch=2, step=step)
+    assert list(s.ttft) == [10.0, 10.0] and list(s.finish) == [30.0, 10.0]
+    assert list(s.tpot) == [10.0, 0.0] and s.tokens == 4
+    chunked = simulate_server(reqs, 2, step, mode="chunked", chunk=5)  # second prompt waits one pass
+    assert list(chunked.ttft) == [10.0, 20.0]
+    dis = simulate_server(reqs, 2, step, mode="disagg", transfer_ms=1.0)
+    assert list(dis.ttft) == [10.0, 20.0] and dis.finish[0] == pytest.approx(31.0)
+
+
+def test_chunking_protects_tpot_and_conserves_tokens():
+    step = lambda new, kv: step_time_ms(8, new, kv, KV8B, **H100)[0]
+    reqs = make_timed_requests(300, rate_per_s=20, seed=1, mean_prompt=2000)
+    stall, chunk = simulate_server(reqs, 128, step), simulate_server(reqs, 128, step, mode="chunked")
+    assert stall.tokens == chunk.tokens == sum(r.output for r in reqs)
+    assert np.percentile(chunk.tpot, 99) < np.percentile(stall.tpot, 99)
+    assert (stall.ttft > 0).all() and (stall.finish >= stall.ttft).all()
+    assert 0 <= chunk.goodput(2000, 15) <= 1
+
+
+def test_prefix_cache_and_routing():
+    c = LRUPrefixCache(2)
+    assert [c.lookup(k) for k in (1, 2, 1, 3, 1, 2)] == [False, False, True, False, True, False]
+    pre = make_prefix_requests(2000, 100, seed=2)
+    rr, aff, bnd = (route(pre, 4, 10, p) for p in ("round_robin", "affinity", "bounded"))
+    assert rr["imbalance"] == 1.0 and aff["hit_rate"] > rr["hit_rate"]
+    assert bnd["imbalance"] < aff["imbalance"] and bnd["hit_rate"] > rr["hit_rate"]
+    assert route([7] * 100, 4, 1, "affinity")["hit_rate"] == 0.99
+
+
+def test_tensor_parallel_and_cost():
+    one = tensor_parallel_plan(70, 1, 80, 80, 8192, 32, 900)
+    assert not one["fits"] and one["comm_ms"] == 0
+    four = tensor_parallel_plan(70, 4, 80, 80, 8192, 32, 900)
+    expected = 1000 * 80 * 2 * (2 * 3 / 4 * 32 * 8192 * 2) / 900e9
+    assert four["weights_gb"] == 35.0 and four["comm_ms"] == round(expected, 3)
+    assert tensor_parallel_plan(70, 4, 80, 80, 8192, 32, 64)["comm_ms"] > four["comm_ms"]
+    assert cost_per_million_tokens(3.6, 2, 1000) == pytest.approx(2.0)
+
+
+def test_largest_batch_under_tpot():
+    b1 = largest_batch_under_tpot(8, 1000, KV8B, 3350, 990, 10.0)
+    b4 = largest_batch_under_tpot(8, 4000, KV8B, 3350, 990, 10.0)
+    assert b4 < b1
+    for b, ctx in ((b1, 1000), (b4, 4000)):
+        assert step_time_ms(8, b, b * ctx, KV8B, **H100)[0] <= 10.0 < step_time_ms(8, b + 1, (b + 1) * ctx, KV8B, **H100)[0]

@@ -6,6 +6,7 @@ trade-offs, not the absolute numbers of any one GPU.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import ceil, floor
 
@@ -114,3 +115,200 @@ def queue_autoscale(arrivals_per_min: list[float], per_replica: float, start: in
         out["queue"].append(round(queue, 1))
         out["replica_minutes"] += ready + len(pending)
     return out
+
+
+# ---------------------------------------------------------------- roofline
+GB = 1e9
+
+
+def step_time_ms(params_b: float, tokens: int, kv_tokens: int, kv_per_token: int, mem_bw_gbs: float,
+                 peak_tflops: float, bytes_per_param: int = 2) -> tuple[float, str]:
+    """Time of one forward pass that processes `tokens` new tokens while reading `kv_tokens`
+    cached tokens, on a roofline: the pass takes as long as the slower of moving the bytes
+    (weights once, plus the KV cache) and doing the arithmetic (about 2 FLOPs per parameter
+    per token). Returns (milliseconds, "memory" or "compute")."""
+    bytes_moved = params_b * 1e9 * bytes_per_param + kv_tokens * kv_per_token
+    flops = 2 * params_b * 1e9 * tokens
+    t_mem = bytes_moved / (mem_bw_gbs * GB)
+    t_cmp = flops / (peak_tflops * 1e12)
+    return 1000 * max(t_mem, t_cmp), ("memory" if t_mem >= t_cmp else "compute")
+
+
+def arithmetic_intensity(params_b: float, tokens: int, bytes_per_param: int = 2) -> float:
+    """FLOPs per byte of weights read for a pass over `tokens` tokens (ignoring the KV cache)."""
+    return 2 * params_b * 1e9 * tokens / (params_b * 1e9 * bytes_per_param)
+
+
+# ---------------------------------------------------------------- a timed server
+@dataclass
+class TimedRequest:
+    arrival_ms: float
+    prompt: int          # prompt tokens
+    output: int          # tokens to generate
+
+
+@dataclass
+class ServerStats:
+    ttft: np.ndarray     # time to first token per request, ms
+    tpot: np.ndarray     # mean time per output token after the first, ms
+    finish: np.ndarray   # completion time per request, ms
+    tokens: int          # output tokens produced
+
+    def throughput(self) -> float:
+        """Output tokens per second over the whole run."""
+        return self.tokens / (self.finish.max() / 1000)
+
+    def goodput(self, slo_ttft: float, slo_tpot: float) -> float:
+        """Fraction of requests that met both latency targets."""
+        return float(np.mean((self.ttft <= slo_ttft) & (self.tpot <= slo_tpot)))
+
+
+def make_timed_requests(n: int, rate_per_s: float, seed: int = 0, mean_prompt: int = 600,
+                        mean_output: int = 150) -> list[TimedRequest]:
+    """Poisson arrivals; prompt and output lengths geometric around their means."""
+    rng = np.random.default_rng(seed)
+    gaps = rng.exponential(1000 / rate_per_s, size=n)
+    prompts = rng.geometric(1 / mean_prompt, size=n)
+    outputs = rng.geometric(1 / mean_output, size=n)
+    return [TimedRequest(float(a), int(p), int(o)) for a, p, o in zip(np.cumsum(gaps), prompts, outputs)]
+
+
+def simulate_server(requests: list[TimedRequest], max_batch: int, step: Callable[[int, int], float], mode: str = "stall",
+                    chunk: int = 512, transfer_ms: float = 0.0) -> ServerStats:
+    """Continuous batching on a clock. `step(new_tokens, kv_tokens)` returns the duration
+    of one forward pass in ms. Prefill policies:
+
+    - "stall": a newly admitted request's whole prompt runs inside the next pass, so every
+      running sequence waits for it (one long pass, then decoding resumes);
+    - "chunked": at most `chunk` prompt tokens per pass, mixed with the decodes;
+    - "disagg": prompts run on a separate prefill worker (one at a time, first come first
+      served); the KV cache then takes `transfer_ms` to reach the decode worker, whose
+      passes contain only decodes.
+    """
+    n = len(requests)
+    first, done = np.zeros(n), np.zeros(n)
+    left_prompt = [r.prompt for r in requests]
+    left_out = [r.output for r in requests]
+    ctx = [0] * n
+    ready_at = [r.arrival_ms for r in requests]          # when a request may join the decode batch
+    if mode == "disagg":
+        free = 0.0
+        for i, r in enumerate(requests):
+            start = max(free, r.arrival_ms)
+            free = start + step(r.prompt, 0)
+            first[i] = free                               # prefill emits the first token
+            ready_at[i] = free + transfer_ms
+            left_prompt[i], ctx[i], left_out[i] = 0, r.prompt + 1, r.output - 1
+    t, nxt, active = 0.0, 0, []
+    order = sorted(range(n), key=lambda i: ready_at[i])
+    while nxt < n or active:
+        while nxt < n and ready_at[order[nxt]] <= t and len(active) < max_batch:
+            i = order[nxt]
+            nxt += 1
+            if left_out[i] == 0:
+                done[i] = max(first[i], t)
+            else:
+                active.append(i)
+        if not active:
+            t = ready_at[order[nxt]]
+            continue
+        budget = chunk if mode == "chunked" else 10 ** 9
+        new_tokens, emitting = 0, []
+        for i in active:
+            if left_prompt[i] > 0:
+                take = min(left_prompt[i], budget)
+                budget -= take
+                new_tokens += take
+                left_prompt[i] -= take
+                ctx[i] += take
+                if left_prompt[i] == 0:
+                    emitting.append(i)                    # the pass that finishes a prompt yields its first token
+            else:
+                new_tokens += 1
+                emitting.append(i)
+        t += step(new_tokens, sum(ctx[i] for i in active))
+        for i in emitting:
+            if first[i] == 0:
+                first[i] = t
+            ctx[i] += 1
+            left_out[i] -= 1
+            if left_out[i] == 0:
+                done[i] = t
+        active = [i for i in active if left_out[i] > 0]
+    arrival = np.array([r.arrival_ms for r in requests])
+    outs = np.array([r.output for r in requests])
+    tpot = np.where(outs > 1, (done - first) / np.maximum(outs - 1, 1), 0.0)
+    return ServerStats(first - arrival, tpot, done, int(outs.sum()))
+
+
+# ---------------------------------------------------------------- prefix caching and routing
+def make_prefix_requests(n: int, n_prefixes: int, seed: int = 0, zipf_a: float = 1.2) -> list[int]:
+    """Which shared prefix (system prompt, document, conversation history) each request
+    starts with. Popularity follows a Zipf law: a few prefixes are very common."""
+    rng = np.random.default_rng(seed)
+    ranks = np.arange(1, n_prefixes + 1)
+    p = ranks ** -zipf_a
+    return [int(x) for x in rng.choice(n_prefixes, size=n, p=p / p.sum())]
+
+
+class LRUPrefixCache:
+    """A replica's KV cache for prefixes, holding at most `capacity` of them."""
+
+    def __init__(self, capacity: int):
+        self.capacity, self.keys = capacity, []
+
+    def lookup(self, key: int) -> bool:
+        hit = key in self.keys
+        if hit:
+            self.keys.remove(key)
+        elif len(self.keys) >= self.capacity:
+            self.keys.pop(0)
+        self.keys.append(key)
+        return hit
+
+
+def route(prefixes: list[int], replicas: int, capacity: int, policy: str, slack: float = 0.25) -> dict:
+    """Send each request to a replica and report the prefix-cache hit rate and the load
+    imbalance (busiest replica's requests / mean). Policies:
+
+    - "round_robin": replicas in turn, blind to content;
+    - "affinity": always the replica hash(prefix) picks, so a prefix's cache stays in one place;
+    - "bounded": affinity, unless that replica already has more than (1 + slack) times the
+      mean load so far; then the least-loaded replica.
+    """
+    caches = [LRUPrefixCache(capacity) for _ in range(replicas)]
+    load = [0] * replicas
+    hits = 0
+    for k, key in enumerate(prefixes):
+        if policy == "round_robin":
+            r = k % replicas
+        else:
+            r = key % replicas
+            if policy == "bounded" and load[r] + 1 > (1 + slack) * (k + 1) / replicas:
+                r = min(range(replicas), key=lambda j: load[j])
+        load[r] += 1
+        hits += caches[r].lookup(key)
+    return {"hit_rate": hits / len(prefixes), "imbalance": max(load) / (len(prefixes) / replicas)}
+
+
+# ---------------------------------------------------------------- parallelism and cost
+def tensor_parallel_plan(params_b: float, tp: int, gpu_gb: float, layers: int, hidden: int, batch: int,
+                         link_gbs: float, bytes_per_param: int = 2, reserve_frac: float = 0.1) -> dict:
+    """Split every layer's weights over `tp` GPUs. Each GPU keeps 1/tp of the weights; each
+    layer then needs two all-reduces of the activations (batch × hidden values), and a ring
+    all-reduce moves 2 (tp − 1) / tp of that data per GPU. Returns GB of KV room per GPU and the
+    communication time per decode step in ms."""
+    weights_per_gpu = params_b * bytes_per_param / tp
+    kv_room = gpu_gb * (1 - reserve_frac) - weights_per_gpu
+    if tp == 1:
+        comm_ms = 0.0
+    else:
+        per_allreduce = 2 * (tp - 1) / tp * batch * hidden * bytes_per_param
+        comm_ms = 1000 * layers * 2 * per_allreduce / (link_gbs * GB)
+    return {"weights_gb": round(weights_per_gpu, 1), "kv_room_gb": round(kv_room, 1), "fits": kv_room > 0,
+            "comm_ms": round(comm_ms, 3)}
+
+
+def cost_per_million_tokens(gpu_hour_usd: float, gpus: int, tokens_per_s: float) -> float:
+    """Dollars per million output tokens for a replica of `gpus` GPUs at a sustained rate."""
+    return gpu_hour_usd * gpus / (tokens_per_s * 3600) * 1e6

@@ -68,3 +68,17 @@ def continuous_with_prefill(requests: list[tuple[int, int]], slots: int, prefill
                 finish[j] = t
                 del remaining[j]
     return BatchResult(finish, steps, busy)
+
+
+def largest_batch_under_tpot(params_b: float, ctx_tokens: int, kv_per_token: int, mem_bw_gbs: float,
+                             peak_tflops: float, target_ms: float, max_batch: int = 4096) -> int:
+    """Largest decode batch whose step time stays within `target_ms`, when every sequence
+    holds `ctx_tokens` of context. Step time grows with the batch, so search upward."""
+    from llm_fleet import step_time_ms
+    best = 0
+    for b in range(1, max_batch + 1):
+        ms, _ = step_time_ms(params_b, b, b * ctx_tokens, kv_per_token, mem_bw_gbs, peak_tflops)
+        if ms > target_ms:
+            break
+        best = b
+    return best

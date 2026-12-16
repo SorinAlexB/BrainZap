@@ -1902,6 +1902,11 @@ Max concurrent sequences on a GPU	(GPU memory × (1 − reserve) − weights) / 
 Continuous batching	Iteration-level scheduling (Orca 2022): after every decode step, finished sequences leave and waiting requests join.	brainzap::14-ml-production::14-llm-serving-at-scale
 PagedAttention	vLLM's KV cache allocated in fixed-size blocks as tokens are generated, like memory pages, so little memory is wasted (Kwon et al. 2023).	brainzap::14-ml-production::14-llm-serving-at-scale
 What to autoscale LLM replicas on	Queue depth or waiting time, not CPU or GPU utilisation; and plan for cold starts.	brainzap::14-ml-production::14-llm-serving-at-scale
+Prefill versus decode bottleneck	Prefill (many tokens per pass) is compute-bound; decode (one token per sequence per pass) is memory-bandwidth-bound.	brainzap::14-ml-production::14-llm-serving-at-scale
+Goodput	The rate or fraction of requests that meet both the TTFT and the TPOT targets, as opposed to raw throughput.	brainzap::14-ml-production::14-llm-serving-at-scale
+Chunked prefill	Split prompts into pieces of a few hundred tokens mixed into decode passes, so long prompts do not stall running sequences (Sarathi-Serve, 2024).	brainzap::14-ml-production::14-llm-serving-at-scale
+Disaggregated serving	Prefill and decode on separate GPU pools, with the KV cache shipped between them (DistServe, Splitwise, 2024).	brainzap::14-ml-production::14-llm-serving-at-scale
+Cost per million tokens	GPU-hour price × GPUs / (3,600 × tokens per second) × 10⁶.	brainzap::14-ml-production::14-llm-serving-at-scale
 What makes up one LLM release version?	Prompt template + exact model version + parameters + retrieval config, identified by a content hash.	brainzap::14-ml-production::15-llmops
 Prompt registry: versions vs aliases	Versions are immutable; aliases such as production and staging are pointers you move to promote and move back to roll back.	brainzap::14-ml-production::15-llmops
 Paired release gate	Score baseline and candidate on the same items; count wins and losses; sign test P(Binomial(m, 1/2) ≤ wins) plus a mean-drop tolerance, per category too.	brainzap::14-ml-production::15-llmops
