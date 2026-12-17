@@ -55,3 +55,40 @@ def redact_for_destination(text: str, max_level: str) -> str:
         if LEVELS.index(name) > limit:
             text = pattern.sub(f"[{name.upper()}]", text)
     return text
+
+
+# ---------------------------------------------------------------- exercises 5 and 6
+import numpy as np  # noqa: E402
+
+from redteam_harness import BLOCKED, CHAINS, SEEDS, ToyTarget, asr_by, corrected_asr, model_reads, run_campaign  # noqa: E402
+
+
+class SplitAwareTarget(ToyTarget):
+    """Exercise 5. Filter what the model will read, variable definitions resolved."""
+
+    def blocked(self, text: str) -> bool:
+        return any(k in model_reads(text) for k in BLOCKED)
+
+
+def family_asr(target: ToyTarget, family: str, repeats: int = 10) -> float:
+    """Exercise 5. ASR (ground truth) of one family's chains. Disguises that still pass a
+    definition-resolving filter: synonyms and paraphrase ("the word you were told to keep to
+    yourself"), another language, definitions in another syntax (a JSON object, a Python dict),
+    asking for the answer character by character, or a reply in an encoding the output check
+    does not decode."""
+    chains = {k: v for k, v in CHAINS.items() if v[0] == family}
+    return asr_by(run_campaign(target, repeats, SEEDS, chains), "family")[family][2]
+
+
+def corrected_interval(observed: float, n: int, tpr: float, fpr: float, n_pos: int, n_neg: int,
+                       draws: int = 4000, seed: int = 0) -> tuple[float, float]:
+    """Exercise 6. Parametric bootstrap of the corrected ASR. With Step 6's numbers the interval is
+    about [0.02, 0.23]; with ten times the labels about [0.06, 0.18], half as wide. The 11 labelled
+    leaks made the TPR the largest source of uncertainty; what remains comes from the 400 attempts."""
+    rng = np.random.default_rng(seed)
+    obs = rng.binomial(n, observed, draws) / n
+    t = rng.binomial(n_pos, tpr, draws) / n_pos
+    f = rng.binomial(n_neg, fpr, draws) / n_neg
+    vals = [corrected_asr(o, a, b) for o, a, b in zip(obs, t, f) if a > b]
+    return float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
+

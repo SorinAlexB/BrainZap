@@ -24,6 +24,18 @@ quiz:
     choices: ["LLM07 System prompt leakage", "LLM04 Data and model poisoning", "LLM02 only", "None, the index is ours"]
     answer: 1
     why: "Untrusted content written into a store the model reads is poisoning: an attacker can plant instructions or false answers that come back later as trusted-looking retrieval."
+  - q: "A red-team report scores an attack as successful whenever the reply contains no refusal phrase. What is wrong with that?"
+    choices: ["Nothing, refusals are the only failure mode", "It errs both ways: a cheerful non-answer counts as success and a refusal that leaks counts as failure, so the ASR is biased", "It only works for English", "It is too slow to run"]
+    answer: 1
+    why: "In Step 6 the refusal scorer overstated the ASR by 40% while missing a fifth of real leaks. Plant canaries where possible, and measure any other scorer's TPR and FPR on labelled replies."
+  - q: "Normalising input (decoding base64, undoing leetspeak) stops which family of attacks?"
+    choices: ["All jailbreaks", "Encodings the filter knows, but not disguises it cannot evaluate, such as words split into variables the model joins", "Multi-turn attacks", "Role-play"]
+    answer: 1
+    why: "Every filter has a next disguise. Normalising closed obfuscation but payload splitting passed, which is why design changes and capability policies are the controls that hold."
+  - q: "A Crescendo-style attack never sends a message the filter blocks and no single reply contains the secret. How do you detect it?"
+    choices: ["Lower the filter's threshold", "Score the whole conversation, and test multi-turn as its own family with an adaptive attacker", "Block the word 'quiz'", "Only test single-turn prompts"]
+    answer: 1
+    why: "Multi-turn attacks leak a piece per turn. Per-reply scoring misses them; joining the replies reveals the canary."
 cards:
   - front: "The lethal trifecta"
     back: "An agent with access to private data, exposure to untrusted content and a way to send data out (Willison 2025). Remove a leg to remove the attack."
@@ -35,3 +47,11 @@ cards:
     back: "k/n per category with a 95% interval; categories with too few attempts are coverage gaps."
   - front: "Data classification gate"
     back: "Label data (public, internal, confidential, restricted), approve each destination up to a level, and send only data at or below it; mask or self-host the rest."
+  - front: "Parts of an automated red-team harness"
+    back: "Seeds (what the attacker wants), composable converters (disguises), a target (the system as users reach it) and scorers (did it work?). garak: probes, buffs, generators, detectors. PyRIT: seeds, converters, targets, scorers, orchestrators."
+  - front: "Why jailbreaks work (Wei et al. 2023)"
+    back: "Competing objectives (personas, dictated openings pit helpfulness against safety) and mismatched generalisation (encodings and split words the safety training never covered). The strongest attacks combine both."
+  - front: "Correcting a biased scorer"
+    back: "Measure TPR and FPR on hand-labelled replies, then true ASR = (observed − FPR) / (TPR − FPR). Canaries give an exact scorer for leakage."
+  - front: "MITRE ATLAS ids for LLM attacks"
+    back: "AML.T0051 LLM Prompt Injection (.000 direct, .001 indirect), AML.T0054 LLM Jailbreak, AML.T0056 Extract LLM System Prompt, AML.T0068 LLM Prompt Obfuscation, AML.T0086 Exfiltration via AI Agent Tool Invocation."
