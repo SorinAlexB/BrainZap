@@ -1,5 +1,5 @@
 # Checkpoint for Part 14. Take it from memory after the part. `answer` is the 0-based index.
-# Whole part: 20 or more right of 23. Fast track (Deep chapters skipped): 13 or more right of the 15 questions
+# Whole part: 21 or more right of 24. Fast track (Deep chapters skipped): 13 or more right of the 15 questions
 # not marked (Deep track). Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?"
@@ -94,3 +94,7 @@ quiz:
     choices: ["Immediately", "Never", "Only for inference workloads", "Once monthly GPU hours pass the break-even where the hourly saving pays for the extra people"]
     answer: 3
     why: "Break-even usage = difference in fixed monthly cost (people included) / difference in hourly price. Below it, managed wins. 14.16."
+  - q: "(Deep track) A training set joins each payment to the feature row whose feature_ts is the latest at or before the payment, ignoring when the row landed. What goes wrong for payments made between midnight and the job's 06:00 landing?"
+    choices: ["Nothing, feature_ts is the right key", "They get values that production could not have read yet, so offline scores are optimistic", "They get no features at all", "They get values from two days earlier"]
+    answer: 1
+    why: "Production served the previous snapshot until the new one landed. Join on created_ts, the landing time, so training sees what serving saw. 14.17."

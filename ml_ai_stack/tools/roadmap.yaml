@@ -258,6 +258,7 @@ parts:
       - [14-llm-serving-at-scale, "LLM serving at scale", C]
       - [15-llmops, "LLMOps: prompts, evals and releases in production", C]
       - [16-ml-platforms-and-cloud-ml, "ML platforms and cloud ML", D]
+      - [17-feature-pipelines-and-feature-stores, "Feature pipelines and feature stores", D]
   - id: "15-system-design"
     title: "System design and architecture"
     chapters:
