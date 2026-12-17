@@ -1676,6 +1676,9 @@ pass@k vs pass^k	pass@k: at least one of k attempts succeeds (capability). pass^
 Regression gate	CI check that fails when the paired CI of (new - old) goes below -tolerance, and lists every example that regressed.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 Versioned judge	Store (judge model, prompt, scale) with every score and refuse to mix or compare across versions; spot-check a random 1 to 5 percent and read the interval.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 Agent failure types	Invalid tool, invalid parameters, wrong parameter value, goal failure, over budget, reflection error (claims success after an error); report step-level rates and cost versus a scripted baseline.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
+Recall@k, MRR, nDCG@k	Share of relevant docs in the top k; mean of 1/rank of the first relevant doc; gain discounted by log2(rank + 1), divided by the ideal ordering.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
+Faithfulness (groundedness)	Whether every claim in an answer is supported by the retrieved context; separate from correctness.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
+Prompt registry	Immutable prompt versions with authors and eval results, labels such as production pointing at versions, gated promotion, rollback and an audit log.	brainzap::13-llm-and-agent-engineering::13-evaluating-agents
 Token cost formula	cost = (input · p_in + output · p_out) / 10⁶, plus cache writes and reads at their own multipliers.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
 Agent loop input tokens over n steps	n·S + s·n(n + 1)/2 + o·n(n − 1)/2: quadratic in n.	brainzap::13-llm-and-agent-engineering::14-cost-and-latency
 TTFT and TPOT	Time to first token (prefill, grows with input length) and time per output token (decode).	brainzap::13-llm-and-agent-engineering::14-cost-and-latency

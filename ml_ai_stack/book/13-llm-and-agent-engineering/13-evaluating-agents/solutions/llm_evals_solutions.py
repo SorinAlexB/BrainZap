@@ -95,3 +95,16 @@ def pass_hat_k_product(n: int, c: int, k: int) -> float:
     for i in range(k):
         out *= (c - i) / (n - i)
     return max(out, 0.0)
+
+
+# Exercise 5, retrieval and release part (written).
+# Label relevance by sampling a few hundred real questions, retrieving the top 20 with the current
+# and a baseline retriever, and having two reviewers mark each article relevant or not (measure their
+# kappa). Report recall@k for the k the prompt actually uses (did the answer reach the model?), MRR
+# and nDCG@k for ordering, faithfulness of answers to the passages (claim-level judge, versioned),
+# and end-to-end accuracy, with failures sorted into retrieval miss, unfaithful generation and ignored
+# context, sliced by article type and language. The prompt release gate: the new version is evaluated
+# on the golden set with a paired bootstrap (no drop beyond the tolerance, regressed examples listed),
+# must pass every adversarial case (injection inside tickets and articles, refund requests the user
+# may not make, system-prompt extraction), must render with exactly the declared variables, and is
+# released by moving a label, with rollback and an audit entry.
