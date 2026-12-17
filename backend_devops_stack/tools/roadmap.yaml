@@ -117,6 +117,8 @@ parts:
       - [03-kubernetes-in-production-and-gitops, "Helm, Kubernetes in production and GitOps", C]
       - [04-operating-clusters, "Operating clusters: upgrades, autoscaling, tenancy", D]
       - [05-kubernetes-security, "Kubernetes and container security", C]
+      - [06-helm-and-gitops-in-depth, "Helm and GitOps in depth: charts, overlays, Argo CD, Flux and promotion", D]
+      - [07-kubernetes-security-in-depth, "Kubernetes security in depth: RBAC escalation, admission policy, runtime detection and multi-tenancy", D]
   - id: "12-operations"
     title: "Operations and SRE"
     chapters:

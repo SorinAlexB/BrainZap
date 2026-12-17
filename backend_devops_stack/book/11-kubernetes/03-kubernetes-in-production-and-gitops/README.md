@@ -106,6 +106,8 @@ Namespaces per team, ResourceQuotas and LimitRanges per namespace, and cost allo
 - Use the Gateway API for traffic in; ingress-nginx is retired (as of March 2026).
 - RBAC, NetworkPolicies, Pod Security and admission policies; upgrade on a schedule.
 
+For chart authoring and testing, Kustomize components, repository layout and promotion, Argo CD ApplicationSets and sync waves, Flux, and secrets in Git, read the Deep chapter [11.6 Helm and GitOps in depth](../06-helm-and-gitops-in-depth/README.md).
+
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## Go deeper

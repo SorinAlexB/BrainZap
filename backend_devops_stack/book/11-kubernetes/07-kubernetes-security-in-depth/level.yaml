@@ -1,0 +1,105 @@
+kind: config
+title: "Ban privileged pods in tenant namespaces with CEL"
+brief: |
+  Tenants on the shared cluster keep shipping privileged pods. Write a `ValidatingAdmissionPolicy` and its binding,
+  as two YAML documents separated by `---`, so that:
+
+  - the policy is named `no-privileged-workloads` and fails closed (`failurePolicy: Fail`),
+  - it matches `CREATE` and `UPDATE` of `pods` in the core API group (`""`), version `v1`,
+  - one CEL validation rejects any container whose `securityContext.privileged` is true,
+  - another rejects `hostNetwork`, `hostPID` or `hostIPC` set to true,
+  - the binding is named `no-privileged-workloads-tenants`, points at the policy, applies to namespaces that
+    have a `tenant` label (any value), and **denies** (`validationActions` contains `Deny`).
+language: yaml
+starter: |
+  apiVersion: admissionregistration.k8s.io/v1
+  kind: ValidatingAdmissionPolicy
+  metadata:
+    name: no-privileged-workloads
+  spec:
+    failurePolicy: Ignore
+    matchConstraints:
+      resourceRules:
+        - apiGroups: ["apps"]
+          apiVersions: ["v1"]
+          operations: ["CREATE"]
+          resources: ["deployments"]
+    validations:
+      - expression: "true"
+        message: "TODO"
+  ---
+  apiVersion: admissionregistration.k8s.io/v1
+  kind: ValidatingAdmissionPolicyBinding
+  metadata:
+    name: no-privileged-workloads-tenants
+  spec:
+    policyName: no-privileged-workloads
+    validationActions: ["Audit"]
+solution: |
+  apiVersion: admissionregistration.k8s.io/v1
+  kind: ValidatingAdmissionPolicy
+  metadata:
+    name: no-privileged-workloads
+  spec:
+    failurePolicy: Fail
+    matchConstraints:
+      resourceRules:
+        - apiGroups: [""]
+          apiVersions: ["v1"]
+          operations: ["CREATE", "UPDATE"]
+          resources: ["pods"]
+    validations:
+      - expression: >-
+          object.spec.containers.all(c, !has(c.securityContext) ||
+            !has(c.securityContext.privileged) || c.securityContext.privileged == false)
+        message: "Privileged containers are not allowed."
+      - expression: >-
+          !(has(object.spec.hostNetwork) && object.spec.hostNetwork) &&
+          !(has(object.spec.hostPID) && object.spec.hostPID) &&
+          !(has(object.spec.hostIPC) && object.spec.hostIPC)
+        message: "Host namespaces are not allowed."
+  ---
+  apiVersion: admissionregistration.k8s.io/v1
+  kind: ValidatingAdmissionPolicyBinding
+  metadata:
+    name: no-privileged-workloads-tenants
+  spec:
+    policyName: no-privileged-workloads
+    validationActions: ["Deny"]
+    matchResources:
+      namespaceSelector:
+        matchExpressions:
+          - key: tenant
+            operator: Exists
+checks:
+  - name: "First document is the policy, named no-privileged-workloads"
+    yaml_path: "metadata.name"
+    equals: "no-privileged-workloads"
+  - name: "The policy fails closed"
+    yaml_path: "spec.failurePolicy"
+    equals: "Fail"
+  - name: "Matches pods in the core group, v1"
+    yaml_path: "spec.matchConstraints.resourceRules.0.resources"
+    equals: ["pods"]
+  - name: "Core API group"
+    yaml_path: "spec.matchConstraints.resourceRules.0.apiGroups"
+    equals: [""]
+  - name: "On create and update"
+    yaml_path: "spec.matchConstraints.resourceRules.0.operations"
+    equals: ["CREATE", "UPDATE"]
+  - name: "A CEL rule checks securityContext.privileged on every container"
+    regex: "containers\\.all\\([\\s\\S]*privileged"
+  - name: "A CEL rule checks host namespaces"
+    regex: "hostNetwork[\\s\\S]*hostPID[\\s\\S]*hostIPC|hostPID[\\s\\S]*hostNetwork"
+  - name: "The binding denies"
+    yaml_path: "spec.validationActions"
+    any_document: true
+    equals: ["Deny"]
+  - name: "The binding selects namespaces with a tenant label"
+    yaml_path: "spec.matchResources.namespaceSelector.matchExpressions.0.key"
+    any_document: true
+    equals: "tenant"
+  - name: "The binding points at the policy"
+    yaml_path: "spec.policyName"
+    any_document: true
+    equals: "no-privileged-workloads"

@@ -511,6 +511,7 @@ core:
           - Kustomize
         learn:
           - c11.3
+          - c11.6
           - "@helm"
       - name: GitOps
         depth: master
@@ -522,6 +523,7 @@ core:
           - FluxCD
         learn:
           - c11.3
+          - c11.6
           - "@argocd"
           - "@flux"
       - name: Operating clusters

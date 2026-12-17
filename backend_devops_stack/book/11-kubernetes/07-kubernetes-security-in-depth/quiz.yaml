@@ -1,0 +1,40 @@
+# Self-check for chapter 11.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A service account can create pods in the prod namespace but has no access to secrets. Why is this still dangerous?"
+    choices: ["It is not dangerous", "A new pod can run as any service account in the namespace and mount any secret, and without Pod Security it can be privileged and take over the node", "Pods cannot be created by service accounts", "It only affects resource quotas"]
+    answer: 1
+    why: "Pod creation lets the holder borrow every identity and secret available to pods in that namespace; it must be treated as near-admin."
+  - q: "Which audit level should requests to Secrets use?"
+    choices: ["RequestResponse, to see the values", "Metadata: who accessed which secret and when, without the contents", "None", "Request"]
+    answer: 1
+    why: "Request or RequestResponse would copy secret values into the log pipeline; Metadata records the access without them."
+  - q: "Why is ValidatingAdmissionPolicy a good default for rules like 'no privileged containers'?"
+    choices: ["It can mutate objects", "It runs CEL inside the API server, so there is no webhook to keep available", "It verifies image signatures", "It replaces RBAC"]
+    answer: 1
+    why: "In-process evaluation removes the availability and latency risk of an external webhook; webhook engines are needed for mutation, generation and signatures."
+  - q: "A runtime alert shows a shell and a token read in a production pod. What is the first containment step?"
+    choices: ["Delete the pod immediately", "Isolate it with a quarantine network policy and preserve evidence (checkpoint, logs) before removing it", "Restart the node", "Ignore it until morning"]
+    answer: 1
+    why: "Deleting destroys the evidence; isolate, cordon, checkpoint and scope the identity's API activity, then remove."
+  - q: "Two hostile customers must never reach each other's data, even after a container escape. Which boundary fits?"
+    choices: ["Separate namespaces", "Default-deny NetworkPolicies", "A VM boundary or separate clusters (sandboxed runtimes such as Kata, dedicated nodes, or one cluster per tenant)", "Different service accounts"]
+    answer: 2
+    why: "Namespaces share the kernel and control plane; after an escape only a VM or cluster boundary still separates tenants."
+  - q: "A Kyverno webhook uses failurePolicy Ignore. What happens during its outage?"
+    choices: ["All deploys fail", "Deploys keep working, and every policy it enforces is silently skipped", "The API server stops", "Only mutations are skipped"]
+    answer: 1
+    why: "Fail-open keeps deploys going but turns policies off; alert on webhook errors, or use Fail with a highly available webhook."
+
+cards:
+  - front: "RBAC grants that are admin in disguise"
+    back: "create pods/workloads, get/list secrets, escalate, bind, impersonate, create serviceaccounts/token, nodes/proxy, webhook configuration, CSR approval, wildcards."
+  - front: "Kubernetes audit levels"
+    back: "None, Metadata (who, what, when), Request (plus request body), RequestResponse (plus response body); first matching rule wins."
+  - front: "Admission policy rollout"
+    back: "Audit (policy reports), then Warn (kubectl warnings), then Deny, namespace by namespace, with owned and expiring exceptions."
+  - front: "Container incident order"
+    back: "Isolate (quarantine NetworkPolicy, remove from Service), cordon the node, preserve (checkpoint, logs, audit events), scope the identity's actions, then delete and replace."
+  - front: "Multi-tenancy spectrum"
+    back: "Namespaces with RBAC, quotas, NetworkPolicy and Pod Security; virtual control planes; sandboxed runtimes (gVisor, Kata) via RuntimeClass; dedicated nodes; separate clusters."
+  - front: "NodeRestriction admission plugin"
+    back: "Limits a kubelet to modifying its own Node object and the pods bound to it, so one compromised node cannot rewrite others."
