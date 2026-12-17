@@ -1,0 +1,47 @@
+# Self-check for chapter 11.6. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A values file sets replicas: \"three\" and Helm renders a broken Deployment without complaint. What prevents this?"
+    choices: ["A larger default in values.yaml", "A values.schema.json that Helm validates before rendering", "Running helm upgrade twice", "Using Kustomize instead"]
+    answer: 1
+    why: "Helm checks values against values.schema.json on install, upgrade, lint and template, so a wrong type or unknown key fails early."
+  - q: "Why are directories per environment preferred to long-lived branches per environment in a GitOps repository?"
+    choices: ["Git cannot handle many branches", "Branches drift and promotion becomes a conflicting merge; directories make the staging-to-production difference a reviewable diff on one branch", "Argo CD cannot read branches", "Directories are faster to clone"]
+    answer: 1
+    why: "With directories, promotion copies a known-good change from one path to another in a pull request, and the difference between environments is visible."
+  - q: "What should promotion from staging to production move?"
+    choices: ["The source code, rebuilt for production", "The exact image digest that passed staging, through a reviewed commit", "The latest tag", "A new Helm chart written for production"]
+    answer: 1
+    why: "Build once, promote the artefact. Rebuilding or using mutable tags means production runs something that was never tested."
+  - q: "An Argo CD application is permanently OutOfSync because an HPA changes spec.replicas. What is the fix?"
+    choices: ["Disable the HPA", "Tell Argo CD to ignore that field (ignoreDifferences) or let the HPA own it through server-side apply, and stop setting replicas in Git", "Turn off self-heal everywhere", "Sync manually every hour"]
+    answer: 1
+    why: "Two controllers own the same field. Ignoring it in Argo CD (and removing it from the manifests) lets the application settle."
+  - q: "A migration Job must finish before the new Deployment rolls out under Argo CD. How do you order it?"
+    choices: ["Name the Job so it sorts first", "Make it a PreSync hook or give it an earlier sync wave than the Deployment", "Put it in a different repository", "Rely on Kubernetes to start Jobs first"]
+    answer: 1
+    why: "Sync waves (argocd.argoproj.io/sync-wave) and hooks (PreSync) order resources within a sync; Flux uses dependsOn between Kustomizations."
+  - q: "What makes AppProjects important in a multi-team Argo CD?"
+    choices: ["They speed up syncs", "They restrict which repositories, clusters, namespaces and resource kinds each team's applications may use", "They store secrets", "They replace RBAC in Kubernetes"]
+    answer: 1
+    why: "Without projects, anyone who can create an Application can deploy any resource anywhere the Argo CD service account reaches."
+  - q: "Which secret pattern keeps secret values out of Git entirely?"
+    choices: ["Sealed Secrets", "SOPS-encrypted files", "External Secrets Operator, where Git holds only a reference and the value comes from a secret manager", "Base64-encoded Secrets"]
+    answer: 2
+    why: "Sealed Secrets and SOPS store encrypted values in Git; External Secrets Operator stores only a pointer. Base64 is encoding, not encryption."
+cards:
+  - front: "values.schema.json"
+    back: "A JSON Schema next to values.yaml; Helm validates values against it on install, upgrade, lint and template, so bad types and typos fail before rendering."
+  - front: "Chart version versus appVersion"
+    back: "version: the chart's own SemVer, bumped on every chart change. appVersion: the application release the chart deploys."
+  - front: "Kustomize base, overlay, component"
+    back: "Base: shared resources. Overlay: per-environment changes (replicas, images, config). Component: an optional feature mixed into some overlays."
+  - front: "Rendered manifests pattern"
+    back: "CI runs helm template or kustomize build and commits (or posts) the output, so reviews show exactly what will apply and the agent applies plain YAML."
+  - front: "Argo CD ApplicationSet"
+    back: "Generates Applications from a template and generators: list, clusters, Git directories or files, pull requests, matrix of two."
+  - front: "Argo CD sync waves and hooks"
+    back: "argocd.argoproj.io/sync-wave orders resources (lower first); hooks such as PreSync run Jobs before the main sync. Flux uses dependsOn."
+  - front: "Flux building blocks"
+    back: "Sources (GitRepository, OCIRepository, HelmRepository), Kustomization (apply a path, prune, dependsOn, SOPS decryption), HelmRelease (with remediation), image automation."
+  - front: "Secrets with GitOps"
+    back: "Sealed Secrets (cluster key), SOPS (age or KMS, Flux native), External Secrets Operator (reference in Git, value from a secret manager). Never plain Secrets."

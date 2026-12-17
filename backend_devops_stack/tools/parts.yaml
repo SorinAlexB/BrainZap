@@ -137,6 +137,7 @@
     with Helm and delivering with GitOps, operating clusters, and securing workloads and clusters.
   roadmaps: DevOps, DevSecOps
   outcomes:
+    - Write tested Helm charts and Kustomize overlays, and promote releases through environments with Argo CD or Flux.
     - Deploy a service with Deployments, Services, probes, resources and autoscaling.
     - Expose services through ingress or the Gateway API, and decide when a service mesh is worth it.
     - Package with Helm and deliver with Argo CD or Flux.
