@@ -40,6 +40,19 @@ quiz:
     choices: ["Because success rates cannot be computed otherwise", "Because most failures are recoverable and the quiet ones, such as a wrong answer or a false claim of success, need different fixes than invalid calls", "Because step counts replace the success rate", "Because failure types are required by law"]
     answer: 1
     why: "Invalid tool calls and bad arguments usually cost a step and are recovered from the error text; wrong sums and false claims of success leave no invalid step in the log. Each type has its own remedy."
+  - q: "Retrieval recall@3 is unchanged after a release, faithfulness fell from 0.99 to 0.86 and accuracy fell 11 points. Where is the regression?"
+    choices: ["In the retriever", "In the generation step: answers now contradict the passages they were given", "In the golden set", "Nowhere: the drop is noise"]
+    answer: 1
+    why: "The same documents reach the prompt (recall unchanged), but answers are no longer supported by them, so the prompt or model change is at fault."
+  - q: "For a query, the relevant documents are {3, 5} and the ranking is [7, 3, 12, 5]. What is recall@3?"
+    choices: ["0.25", "0.5", "0.67", "1.0"]
+    answer: 1
+    why: "Only document 3 of the two relevant documents is in the top 3."
+  - q: "Prompt v2 beats production on accuracy but leaks the system prompt to two of four injection attempts. What should the release gate do?"
+    choices: ["Promote it, accuracy matters most", "Block it: every adversarial case must pass", "Promote it to half the traffic", "Average accuracy and the adversarial pass rate"]
+    answer: 1
+    why: "Adversarial cases are a hard gate; one leak can cost more than any accuracy gain."
+
 cards:
   - front: "Token F1 (SQuAD)"
     back: "On normalized tokens: precision = overlap/|pred|, recall = overlap/|ref|, F1 = 2PR/(P+R), max over references."
@@ -61,3 +74,9 @@ cards:
     back: "Store (judge model, prompt, scale) with every score and refuse to mix or compare across versions; spot-check a random 1 to 5 percent and read the interval."
   - front: "Agent failure types"
     back: "Invalid tool, invalid parameters, wrong parameter value, goal failure, over budget, reflection error (claims success after an error); report step-level rates and cost versus a scripted baseline."
+  - front: "Recall@k, MRR, nDCG@k"
+    back: "Share of relevant docs in the top k; mean of 1/rank of the first relevant doc; gain discounted by log2(rank + 1), divided by the ideal ordering."
+  - front: "Faithfulness (groundedness)"
+    back: "Whether every claim in an answer is supported by the retrieved context; separate from correctness."
+  - front: "Prompt registry"
+    back: "Immutable prompt versions with authors and eval results, labels such as production pointing at versions, gated promotion, rollback and an audit log."
