@@ -40,6 +40,38 @@ quiz:
   - Only in agents
   answer: 2
   why: Early limiting protects the collector under spikes.
+- q: A metric has 40 routes, 5 methods, 6 status codes and 12 histogram buckets, scraped from 30 pods. How many series is that?
+  choices:
+  - About 1,000
+  - 432,000
+  - 93
+  - 12
+  answer: 1
+  why: Series multiply across label values, 40 x 5 x 6 x 12 x 30 = 432,000. Remove or bucket labels before adding new ones.
+- q: How do you get a service-wide p99 latency from 30 pods?
+  choices:
+  - Average the 30 per-pod p99 values
+  - Sum the pods' histogram buckets, then compute the percentile from the combined histogram
+  - Take the maximum p99
+  - Use the median
+  answer: 1
+  why: Percentiles cannot be averaged. Histograms can be aggregated, and the percentile is computed afterwards.
+- q: Traces always end at the message queue between checkout and fulfilment. What is missing?
+  choices:
+  - A bigger sampling rate
+  - Context propagation, a W3C traceparent header on each message that the consumer continues or links
+  - A separate trace backend
+  - More log lines
+  answer: 1
+  why: Trace context has to travel with the work. Producers inject it into message headers and consumers extract it.
+- q: What do exemplars give you?
+  choices:
+  - Cheaper metrics
+  - A trace id attached to a histogram bucket, so a spike on a dashboard links to a real slow request
+  - Automatic alerts
+  - Log compression
+  answer: 1
+  why: Exemplars are the bridge from aggregate metrics to individual traces, the first step of correlating signals.
 cards:
 - front: OTLP
   back: OpenTelemetry Protocol for sending traces, metrics and logs.
@@ -51,3 +83,13 @@ cards:
   back: Standard attribute names that make telemetry consistent across services.
 - front: Agent vs gateway collector
   back: Agent runs per node near sources; gateway is a central, scalable processing tier.
+- front: Series count of a metric
+  back: The product of the distinct values of its labels (times histogram buckets, times targets). Each active series costs memory and usually money.
+- front: Exemplars
+  back: A sample trace id stored with a histogram bucket, linking a dashboard spike to a real request.
+- front: Canonical log line (wide event)
+  back: One structured event per unit of work with many fields and the trace id; filterable on any field, unlike many narrow log lines.
+- front: Percentiles across instances
+  back: Never average them. Aggregate histograms (classic, native or exponential), then compute the percentile.
+- front: Dashboard layout that answers questions
+  back: SLOs and burn rate, then RED per endpoint, then USE for resources, then dependencies; every panel links deeper; dashboards are owned code.
