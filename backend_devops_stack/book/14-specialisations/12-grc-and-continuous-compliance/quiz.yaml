@@ -40,6 +40,46 @@ quiz:
   - It is illegal
   answer: 2
   why: Continuous automated evidence proves ongoing operation.
+- q: Why quantify top risks as yearly frequency and loss ranges instead of a heat-map colour?
+  choices:
+  - Auditors require it
+  - Money ranges can be simulated, added up across risks and compared with control costs and the risk appetite
+  - Colours are not allowed in reports
+  - It removes uncertainty
+  answer: 1
+  why: A Monte Carlo over calibrated ranges gives expected annual loss and loss-exceedance probabilities, which ordinal scores cannot.
+- q: What does a SOC 2 Type II report show that a Type I does not?
+  choices:
+  - That controls exist on paper
+  - That controls operated effectively over an observation period, usually 3 to 12 months
+  - That the company is ISO certified
+  - That there were no incidents
+  answer: 1
+  why: Type I is design at a point in time; Type II tests operation across a period, which is why it takes months to obtain.
+- q: What makes audit evidence strong?
+  choices:
+  - A screenshot taken on audit day
+  - A complete, system-generated, timestamped export of the whole population for the period
+  - A signed statement from the CTO
+  - A policy document
+  answer: 1
+  why: Auditors sample from the full population; evidence must be complete and hard to alter.
+- q: Under NIS2, what are the incident reporting deadlines?
+  choices:
+  - One week, then one year
+  - An early warning within 24 hours, a notification within 72 hours, and a final report within one month
+  - Only an annual summary
+  - 72 hours, then nothing
+  answer: 1
+  why: Article 23 sets the 24-hour, 72-hour and one-month clocks, so the runbook needs an owner on nights and weekends.
+- q: A vendor's SOC 2 report lists complementary user entity controls. What are they?
+  choices:
+  - Controls the vendor will add next year
+  - Controls you, the customer, must operate for the vendor's controls to be effective, such as reviewing your own users' access
+  - Optional marketing claims
+  - Controls tested by your auditor only
+  answer: 1
+  why: The report assumes you do your part; ignoring those controls leaves a gap the report does not cover.
 cards:
 - front: GRC
   back: Governance, risk management and compliance.
@@ -51,3 +91,13 @@ cards:
   back: Govern, identify, protect, detect, respond, recover.
 - front: Control exception
   back: Approved, time-boxed deviation from a control, tracked like a risk.
+- front: FAIR-style risk quantification
+  back: 'Loss event frequency per year and loss magnitude as calibrated ranges, simulated over many years: expected annual loss and loss-exceedance probabilities.'
+- front: SOC 2 Type I vs Type II
+  back: 'Type I: controls suitably designed at a date. Type II: controls operated effectively over an observation period (typically 3 to 12 months).'
+- front: ISO 27001 certification cycle
+  back: Stage 1 (documentation, Statement of Applicability), Stage 2 (implementation), surveillance audits in years two and three, recertification every three years.
+- front: EU Cyber Resilience Act dates
+  back: Reporting of actively exploited vulnerabilities and severe incidents from 11 September 2026; the main product requirements from 11 December 2027.
+- front: Trust centre
+  back: A public or NDA-gated page with audit reports, policies, sub-processors and a maintained answer library, built from the common control set to answer customer questionnaires.
