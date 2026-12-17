@@ -30,6 +30,13 @@ Exercise 5 (interval coverage). AR(1), phi = 0.7, n = 100, 300 simulated series,
 95% intervals from ARIMA.forecast_se: empirical coverage 0.947 at h = 1 and 0.937 at
 h = 6 (seed 0), close to the nominal 0.95 and a little below it on average, because
 the intervals ignore the uncertainty in the estimated parameters.
+
+Exercise 6 (leakage audit). Replace every value after the origin with noise and
+recompute the features: honest features do not move, a leaked one does. The audit
+tests behaviour, so it catches leaks hidden in helpers that reading one function
+misses. It cannot catch a column whose past values were rewritten after the fact
+(late-arriving corrections, "promotions that actually ran"): there the past itself is
+wrong, and only an as-of snapshot of the data taken on the origin date reveals it.
 """
 from __future__ import annotations
 
@@ -102,3 +109,17 @@ def interval_coverage(n_sims: int = 300, n: int = 100, phi: float = 0.7, horizon
         for h in horizons:
             hits[h] += int(abs(future[h - 1] - fc[h - 1]) <= 1.96 * se[h - 1])
     return {h: hits[h] / n_sims for h in horizons}
+
+
+def future_invariant(panel, s: int, t: int, h: int, feature_fn, trials: int = 5, seed: int = 0) -> bool:
+    """True if feature_fn(panel, s, t, h, history) ignores every value after day t."""
+    rng = np.random.default_rng(seed)
+    real = panel.sales[s]
+    base = feature_fn(panel, s, t, h, real.copy())
+    scale = np.nanmean(real[:t + 1])
+    for _ in range(trials):
+        noisy = real.copy()
+        noisy[t + 1:] = rng.uniform(0, 3 * scale, real.shape[0] - t - 1)
+        if not np.allclose(feature_fn(panel, s, t, h, noisy), base):
+            return False
+    return True

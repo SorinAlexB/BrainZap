@@ -57,6 +57,23 @@ quiz:
     answer: 0
     why: "Bottom-up keeps the children and sums them; top-down keeps the total and splits it by historical shares. Either gives a gap of zero."
 
+  - q: "Why are sales divided by each store's recent 28-day mean before training one global gradient-boosting model?"
+    choices: ["So the model learns shapes (weekday, promotion lift) shared across stores and transfers to stores it never saw", "Because trees cannot handle values above 1", "To make the target stationary in the ADF sense", "To speed up training only"]
+    answer: 0
+    why: "Without scaling, trees split on store size. Scaled, a 50-a-day and a 1,000-a-day store share patterns, and the Step 11 model scored 0.646 on six unseen stores, as well as on known ones."
+  - q: "A feature is a 7-day mean centred on the target day. The backtest error falls by 30%. What is the right conclusion?"
+    choices: ["Ship it: the backtest is out of sample", "The feature leaks the target and cannot be computed at forecast time, so the gain is fake", "Use it only for long horizons", "Increase the window to 14 days"]
+    answer: 1
+    why: "The window contains the value being predicted. Every metric is computed correctly, but the model depends on data that does not exist at the origin."
+  - q: "How does the direct strategy differ from the recursive one for a 14-day forecast?"
+    choices: ["Direct trains one model per horizon from features at the origin; recursive trains a one-step model and feeds its own forecasts back as lags", "Direct uses no lags", "Recursive needs 14 times more data", "They are the same with different names"]
+    answer: 0
+    why: "Recursive has one model but compounds its errors; direct avoids feedback at the cost of H models. Compare both in the backtest."
+  - q: "Two gradient-boosting models trained with pinball loss at tau = 0.1 and 0.9 cover the truth 73% of the time on test days. What should you do?"
+    choices: ["Nothing: 73% is close to 80%", "Calibrate, for example with split-conformal widening per horizon on recent held-out errors, and recheck coverage", "Switch to squared error", "Drop the longest horizons from the report"]
+    answer: 1
+    why: "Quantile trees are often too confident out of sample. Conformal calibration on held-out errors brought coverage to 78% in Step 13; always measure coverage per horizon and segment."
+
 cards:
   - front: "Weak stationarity"
     back: "Constant mean and variance, and covariance between y_t and y_(t-k) that depends only on the lag k."
@@ -90,3 +107,15 @@ cards:
     back: "Forecasts of the parts add up to the forecast of the whole. Bottom-up sums the parts; top-down splits the total by historical shares or a daily profile."
   - front: "Two-stage forecast"
     back: "A smooth model for the mid-term pattern, then a short-memory model (for example ARIMA) on its residuals for the next few steps; the gain fades with the horizon."
+  - front: "Global forecasting model"
+    back: "One model trained on many related series at once (rows of scaled, past-only features per series and origin); learns shared patterns and forecasts short or new series."
+  - front: "Direct versus recursive multi-step forecasting"
+    back: "Direct: one model per horizon, features at the origin. Recursive: one one-step model whose forecasts are fed back as lags; errors can compound."
+  - front: "Leakage in forecasting features"
+    back: "Any feature using data after the forecast origin (centred windows, late-filled columns, totals over the full period). Test: scramble the future, features must not change."
+  - front: "Pinball (quantile) loss"
+    back: "rho_tau(y - q) = max(tau (y - q), (tau - 1)(y - q)); minimised by the tau-quantile. Trains and scores quantile forecasts."
+  - front: "Split-conformal forecast interval"
+    back: "Point forecast widened by the ceil((n+1) level)/n quantile of absolute calibration errors from a held-out period, per horizon; recalibrate on a recent window because time series are not exchangeable."
+  - front: "DeepAR, N-BEATS, TFT, Chronos, TimesFM"
+    back: "Global neural forecasters: RNN with distribution outputs; stacked MLP blocks; attention with known-future inputs and quantiles; pretrained foundation models (tokenised values, decoder-only over patches) for zero-shot forecasts."

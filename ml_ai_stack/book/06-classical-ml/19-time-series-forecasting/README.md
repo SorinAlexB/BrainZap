@@ -1,8 +1,8 @@
 # 6.19 Time series forecasting
 
-> Track: **Deep** · Time: ~120 min · Prerequisites: [6.2 Linear regression](../02-linear-regression/README.md), [6.7 Cross-validation and hyperparameter tuning](../07-cross-validation-and-tuning/README.md), [3.4 Expectation, variance, covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md), [3.9 Estimation: MLE and MAP](../../03-probability-and-statistics/09-mle-and-map/README.md)
+> Track: **Deep** · Time: ~150 min · Prerequisites: [6.2 Linear regression](../02-linear-regression/README.md), [6.7 Cross-validation and hyperparameter tuning](../07-cross-validation-and-tuning/README.md), [3.4 Expectation, variance, covariance](../../03-probability-and-statistics/04-expectation-variance-covariance/README.md), [3.9 Estimation: MLE and MAP](../../03-probability-and-statistics/09-mle-and-map/README.md)
 >
-> You will be able to: check a series for stationarity and difference it, read ACF and PACF plots, build seasonal baselines, exponential smoothing and AR/ARIMA models from scratch and check them against statsmodels, and evaluate forecasts honestly with rolling-origin backtests.
+> You will be able to: check a series for stationarity and difference it, read ACF and PACF plots, build seasonal baselines, exponential smoothing and AR/ARIMA models from scratch and check them against statsmodels, evaluate forecasts honestly with rolling-origin backtests, train one gradient-boosting model across many series with past-only features, spot leakage, and build calibrated forecast intervals with quantile loss and conformal prediction.
 
 **Origin.** Yule (1927) introduced autoregressive models to study sunspot numbers. Holt (1957) and Winters (1960) developed exponential smoothing with a trend and with seasonal terms. Box and Jenkins (1970) turned ARIMA modelling into a complete workflow (identify, estimate, check, forecast). Dickey and Fuller (1979) gave the unit-root test that bears their names, Hyndman and Koehler (2006) proposed the scaled error MASE, and Tashman (2000) reviewed out-of-sample ("rolling origin") evaluation ([references](#references)).
 
@@ -636,6 +636,162 @@ The residual model cuts the next-day error from 1.93 to 1.29 and helps less each
 
 **Four practical points.** (1) When you aggregate over a window, decide whether the **mean** or a **high quantile** matters: energy cost depends on the mean, but a capacity limit depends on the peak, so a forecast of the 95th percentile of demand in the window is the right target for the peak. (2) Forecast what you do not control (demand), not what the system serves (served load), because served load depends on your own decisions and on supply limits; when another actor decides (a producer's schedule), ask for their plan as an input. (3) After a structural break (a new tariff, a plant closing; detect it as in [14.8](../../14-ml-production/08-monitoring-and-drift/README.md)), the model learned on the old regime is wrong; switch to a simple fallback built on the recent profile until enough new history exists to refit. (4) Backtest every stage with the rolling origin of Step 7, never with random splits (Step 8).
 
+### Step 11: one gradient-boosting model for many series
+
+Steps 1 to 10 fit one model per series. A retailer with 30,000 products in 1,000 stores cannot hand-tune 30 million ARIMA models, and most of those series are short, sparse or new. The approach that won the M5 competition on Walmart sales ([Makridakis et al. 2022](#references)) is different: turn forecasting into ordinary supervised learning, build a table of **past-only features** for every (series, forecast origin) pair, and train **one global model** on all series at once, usually gradient-boosted trees ([6.12](../12-gradient-boosting/README.md)). [Montero-Manso and Hyndman (2021)](#references) show why this works: a global model can be as expressive as a set of local ones, and it learns shared patterns (the weekend peak, the promotion lift) from far more data than any single series has.
+
+The code is in [`src/ml_forecasting.py`](src/ml_forecasting.py). `make_store_panel` simulates two years of daily sales for 30 stores. Each store has its own size, a shared weekly shape, a yearly cycle, a few-day memory in its shocks, and promotions that the business plans in advance (so the promotion flag on the target day is a legal feature). The last six stores opened 84 days before the end of the data, so none of their days fall in the training window: the model has never seen them.
+
+```mermaid
+flowchart LR
+    raw[("Daily sales<br/>30 stores x 560 days")]:::data
+    origin["Forecast origin t<br/>(end of day t)"]:::note
+    feat["Features from days <= t:<br/>lags, 7-day mean,<br/>same weekday last week,<br/>weekday + promo of day t+h"]:::service
+    scale["Divide by the store's<br/>28-day mean"]:::service
+    model["One model per horizon h<br/>trained on ALL stores"]:::infra
+    fc["Forecast for day t+h<br/>x the store's scale"]:::client
+    leak["Feature that reads day > t<br/>(centred mean, target-day sales)"]:::risk
+    shuffle["Random split of rows<br/>across time"]:::risk
+    raw -->|"slice up to t"| feat
+    origin -->|"fixes the cut-off"| feat
+    feat -->|"shape, not size"| scale
+    scale -->|"training rows<br/>(origins before the test period)"| model
+    model -->|"predict"| fc
+    leak -.->|"backtest looks great,<br/>feature cannot exist in production"| feat
+    shuffle -.->|"future rows train the model"| model
+    classDef client fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+    classDef service fill:#DCFCE7,stroke:#15803D,color:#14532D
+    classDef data fill:#FEF3C7,stroke:#B45309,color:#78350F
+    classDef infra fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95
+    classDef risk fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+    classDef note fill:#F1F5F9,stroke:#64748B,color:#334155
+```
+
+*Every feature is cut at the forecast origin and scaled by the store's own level; the two red boxes are the ways the future leaks into the model.*
+
+Three choices make the table work. **Scaling**: dividing every value by the store's mean over the last 28 days lets a store selling 50 a day and one selling 1,000 share a model (without it, trees split on store size). **Past-only features**: lags of 0, 1, 6 and 13 days before the origin, the 7-day mean, the most recent value with the same weekday as the target, plus the weekday and promotion flag of the target day, which are known in advance. **Direct strategy**: one model per horizon h = 1 ... 14, each trained to predict day t + h from features at t. We train on origins up to day 490 and forecast 14 days from three later origins. The score is the total absolute error divided by that of the seasonal naive forecast ("same weekday last week") on the same days, so below 1 beats the baseline, as with MASE.
+
+```python
+import numpy as np
+from ml_forecasting import (fit_direct, fit_local, fit_recursive, make_store_panel, predict_direct,
+                            predict_recursive, seasonal_naive)
+
+panel = make_store_panel()
+n_stores, n_days = panel.sales.shape
+H, cut = 14, n_days - 56
+train_origins = range(28, cut - H, 2)
+test_origins = [cut, cut + 14, cut + 28]
+old_stores, new_stores = list(range(n_stores - 6)), list(range(n_stores - 6, n_stores))
+
+def relative_error(forecaster, stores):
+    """Absolute error of the forecaster divided by that of seasonal naive, over all stores and origins."""
+    err = base = 0.0
+    for s in stores:
+        for t in test_origins:
+            actual = panel.sales[s, t + 1:t + 1 + H]
+            err += np.abs(actual - forecaster(s, t)).sum()
+            base += np.abs(actual - seasonal_naive(panel, s, t, H)).sum()
+    return err / base
+
+global_direct = fit_direct(panel, range(n_stores), train_origins, range(1, H + 1))
+local = {s: fit_local(panel, s, train_origins, range(1, H + 1)) for s in old_stores[:6]}
+print(f"global model, 24 known stores:   {relative_error(lambda s, t: predict_direct(global_direct, panel, s, t), old_stores):.3f}")
+print(f"global model, 6 unseen stores:   {relative_error(lambda s, t: predict_direct(global_direct, panel, s, t), new_stores):.3f}")
+print(f"stores 0-5, one model per store: {relative_error(lambda s, t: predict_direct(local[s], panel, s, t), old_stores[:6]):.3f}")
+print(f"stores 0-5, global model:        {relative_error(lambda s, t: predict_direct(global_direct, panel, s, t), old_stores[:6]):.3f}")
+```
+
+Expected output:
+
+```text
+global model, 24 known stores:   0.650
+global model, 6 unseen stores:   0.646
+stores 0-5, one model per store: 0.883
+stores 0-5, global model:        0.624
+```
+
+The global model removes about a third of the seasonal naive error, and it does as well on the six stores it never saw as on the stores it trained on: scaling turned "what does this store sell" into "what shape does a week have", which transfers. Training the same model on one store at a time is much worse (0.883 against 0.624 on the same stores), because each local model has about 230 rows to learn 14 horizons, weekday effects and a promotion lift that the global model learns from 30 times as many. This is the general finding: with many related series, pool them. Keep local statistical models (Steps 5 to 9) for a few long series with their own dynamics, and keep the seasonal naive score next to every result.
+
+### Step 12: recursive or direct, and what leakage looks like
+
+There are two standard ways to forecast H steps with a one-step learner ([Ben Taieb et al. 2012](#references)). **Recursive**: train one model for t + 1, then write each forecast into the history and use it as a lag for the next step; errors feed back, but there is only one model. **Direct**: train a separate model per horizon (Step 11); no feedback, but H models, and each sees only features available at the origin. **Multi-output** models (one network that emits all H values) sit between the two.
+
+```python
+recursive = fit_recursive(panel, range(n_stores), train_origins)
+print(f"recursive, 24 known stores: {relative_error(lambda s, t: predict_recursive(recursive, panel, s, t, H), old_stores):.3f}")
+
+leaky = fit_direct(panel, range(n_stores), train_origins, range(1, H + 1), leak=True)
+print(f"direct with a leaked feature: {relative_error(lambda s, t: predict_direct(leaky, panel, s, t, leak=True), old_stores):.3f}")
+```
+
+Expected output:
+
+```text
+recursive, 24 known stores: 0.641
+direct with a leaked feature: 0.461
+```
+
+Here the two strategies are close (0.641 against 0.650): the series have short memory and the recursive model's own forecasts are smooth, so feeding them back costs little. On series with long memory, or with a model that is biased at one step, recursive errors compound and direct usually wins at long horizons; try both in the backtest rather than arguing.
+
+The second line is the trap. `leak=True` adds a single feature, a 7-day mean centred on the target day, which contains the value being predicted. The backtest error drops from 0.650 to 0.461, a 30% "improvement", and every number in the report is computed correctly. The feature simply cannot be computed at forecast time. Leaks in real pipelines are less obvious: a rolling mean whose window includes the current row, a "units returned" column filled in a week later, a store's annual total used to scale its daily values, a promotion flag that records promotions that actually ran instead of those planned on the origin date. The defence is mechanical: build every feature from a function that receives the origin t and nothing later, and test it by scrambling everything after t and checking the features do not change (exercise 6).
+
+### Step 13: forecast intervals with quantile loss and conformal calibration
+
+Stock, staff and capacity decisions need a range, not a point. Two ways to get one from any regressor:
+
+- **Quantile regression.** Train with the **pinball loss** ρ_τ(y − q) = max(τ (y − q), (τ − 1)(y − q)) instead of squared error ([Koenker and Bassett 1978](#references)). Its minimiser is the τ-quantile of y given the features, so models with τ = 0.1 and τ = 0.9 give an 80% interval. Gradient boosting supports it directly (`loss="quantile"` in scikit-learn, LightGBM and XGBoost); the M5 uncertainty track was scored on exactly this loss.
+- **Split conformal.** Keep the point model, set aside a calibration period after the training period, and record the errors there. The interval is the point forecast widened by the finite-sample quantile of the absolute (here relative) calibration errors, computed per horizon, because errors grow with h ([Angelopoulos and Bates 2023](#references)).
+
+We refit on origins up to day 406, calibrate on 10 origins between days 420 and 483, and test on the same three origins as before, for all 30 stores.
+
+```python
+from ml_forecasting import conformal_interval, coverage, pinball_loss
+
+fit_origins = range(28, cut - H - 84, 2)
+calib_origins = range(cut - H - 70, cut - H, 7)
+point = fit_direct(panel, range(n_stores), fit_origins, range(1, H + 1))
+q10 = fit_direct(panel, range(n_stores), fit_origins, range(1, H + 1), loss="quantile", quantile=0.1)
+q90 = fit_direct(panel, range(n_stores), fit_origins, range(1, H + 1), loss="quantile", quantile=0.9)
+
+calib_errors = [[] for _ in range(H)]
+for s in old_stores:
+    for t in calib_origins:
+        fc, actual = predict_direct(point, panel, s, t), panel.sales[s, t + 1:t + 1 + H]
+        for h in range(H):
+            calib_errors[h].append(actual[h] / fc[h] - 1)
+
+rows = {k: [] for k in ("y", "f", "q_lo", "q_hi", "c_lo", "c_hi")}
+for s in range(n_stores):
+    for t in test_origins:
+        fc = predict_direct(point, panel, s, t)
+        bands = [conformal_interval(fc[h:h + 1], np.array(calib_errors[h]), level=0.8) for h in range(H)]
+        rows["y"].append(panel.sales[s, t + 1:t + 1 + H]); rows["f"].append(fc)
+        rows["q_lo"].append(predict_direct(q10, panel, s, t)); rows["q_hi"].append(predict_direct(q90, panel, s, t))
+        rows["c_lo"].append([b[0][0] for b in bands]); rows["c_hi"].append([b[1][0] for b in bands])
+ys, fs, q_lo, q_hi, c_lo, c_hi = (np.array(rows[k]) for k in rows)
+print(f"pinball loss of the 10% and 90% models: {pinball_loss(ys, q_lo, 0.1):.2f}, {pinball_loss(ys, q_hi, 0.9):.2f}")
+print(f"quantile models: coverage {coverage(ys, q_lo, q_hi):.3f}, mean width {np.mean((q_hi - q_lo) / fs):.1%} of the forecast")
+print(f"conformal:       coverage {coverage(ys, c_lo, c_hi):.3f}, mean width {np.mean((c_hi - c_lo) / fs):.1%} of the forecast")
+for h in (1, 7, 14):
+    print(f"  h={h:>2}: quantile {coverage(ys[:, h - 1], q_lo[:, h - 1], q_hi[:, h - 1]):.2f}, "
+          f"conformal {coverage(ys[:, h - 1], c_lo[:, h - 1], c_hi[:, h - 1]):.2f}")
+```
+
+Expected output:
+
+```text
+pinball loss of the 10% and 90% models: 3.73, 4.54
+quantile models: coverage 0.725, mean width 24.6% of the forecast
+conformal:       coverage 0.779, mean width 27.5% of the forecast
+  h= 1: quantile 0.73, conformal 0.76
+  h= 7: quantile 0.79, conformal 0.88
+  h=14: quantile 0.63, conformal 0.77
+```
+
+Both aim at 80%. The quantile models cover 73%: tree models fitted to the 10% and 90% quantiles of the training rows are too confident on new days, and their coverage dips at the longest horizon. The conformal intervals are slightly wider and cover 78%, close to the target, because they are calibrated on errors the model actually made on held-out days. Conformal guarantees rely on exchangeability, which a time series breaks; in practice, recalibrate on a recent sliding window (adaptive conformal methods do this online), check coverage per horizon and per segment (promotion days, new stores) in every backtest, and remember that a level shift breaks every interval until the window catches up. The pinball loss is the number to compare quantile forecasts by, just as MAE compares points.
+
+**Neural and foundation models.** Deep models pursue the same global idea with learned features. DeepAR ([Salinas et al. 2020](#references)) is a recurrent network trained on many related series that outputs the parameters of a distribution for each step, so it forecasts probabilistically and handles new series through scaling, as above. N-BEATS ([Oreshkin et al. 2020](#references)) stacks fully connected blocks that each forecast and subtract a part of the signal, and won against the M4 statistical winners on pure univariate data. The Temporal Fusion Transformer ([Lim et al. 2021](#references)) mixes known-future inputs (calendar, planned promotions), past inputs and static attributes with attention, and outputs quantiles for every horizon. Pretrained **foundation models** trained on huge collections of series forecast new ones zero-shot: Chronos ([Ansari et al. 2024](#references)) scales and quantises values into tokens and trains a T5-style language model on them; TimesFM ([Das et al. 2024](#references)) is a decoder-only transformer over patches of the series. In the M5 competition, the top accuracy entries were mostly LightGBM global models with lag features, and neural networks helped mainly in ensembles; foundation models are now a strong zero-shot baseline, especially for short histories. Whatever you try, the protocol does not change: past-only features, rolling-origin backtests, seasonal naive and a global boosted-tree model as the bars to clear, and coverage checks for every interval.
+
 ## Use it
 
 statsmodels covers everything above and more. `statsmodels.tsa.arima.model.ARIMA` and `SARIMAX` handle seasonal AR and MA terms and exogenous regressors, `ExponentialSmoothing` fits the smoothing constants and initial states by least squares on the one-step errors, `ETSModel` by maximum likelihood, and `STL` does a robust decomposition.
@@ -673,6 +829,9 @@ The seasonal ARIMA has a seasonal moving-average term, which our version lacks; 
 - **Differencing too much.** Each unnecessary difference adds noise (the ACF of an over-differenced series has a large negative spike at lag 1) and widens the intervals. Difference until the series looks stationary, no further.
 - **MAPE on small or zero values.** It explodes or is undefined; use MAE, RMSE or MASE.
 - **Reading the ACF as a verdict.** About 1 in 20 lags crosses the band by chance, and trending series have a misleading ACF. Combine plots, tests and a backtest.
+- **Features that read the future.** A rolling mean that includes the current row, a column filled in after the fact, or a store total used for scaling makes the backtest look 30% better and cannot be computed at forecast time (Step 12). Build features from a function that only sees data up to the origin, and test it by scrambling the future.
+- **One model per series when you have thousands.** Short and new series cannot support their own model; a scaled global model learns shared patterns from all of them (Step 11).
+- **Quantile models without a coverage check.** An 80% interval from quantile trees covered 73% in Step 13. Check coverage per horizon and segment, and calibrate (conformal) on recent held-out errors.
 - **Trusting the prediction intervals blindly.** They assume the model is right, the parameters exact and the errors Gaussian; in practice intervals are somewhat too narrow, and a regime change breaks them completely.
 
 ## Summary
@@ -686,6 +845,9 @@ The seasonal ARIMA has a seasonal moving-average term, which our version lacks; 
 - A seasonal ARIMA(p,d,q)(P,D,Q)ₛ multiplies seasonal polynomials in Bˢ by the ordinary ones: seasonal differencing is (1 − Bˢ)^D, and the airline model (0,1,1)(0,1,1)₁₂ has MA terms at lags 1, 12 and 13 with the last forced to θΘ. Choose orders by AIC (lower is better, same data and differencing), then check with a rolling-origin backtest.
 - The relative error of a total of n independent series falls like 1/sqrt(n). Forecasts for a hierarchy are made coherent bottom-up (sum the children) or top-down (split the total by historical shares or a daily profile); neither is better everywhere.
 - A smooth first-stage model plus an ARIMA model on its residuals helps for the first few steps and then fades; forecast demand, not served load, choose mean or peak quantile to fit the constraint, and fall back to a simple recent-profile model after a structural break.
+
+- Machine-learning forecasting turns each (series, origin) pair into a row of past-only features (lags, rolling means, calendar, known-future inputs such as planned promotions), scaled by the series' own level so that one global model fits all series, including ones it never saw. Direct (one model per horizon) and recursive (feed forecasts back) strategies are both worth backtesting.
+- Leakage is any feature that uses data after the origin; it flatters every backtest number. Intervals come from quantile (pinball) loss or from split-conformal widening calibrated on held-out errors per horizon; always measure their coverage. DeepAR, N-BEATS, TFT and foundation models such as Chronos and TimesFM follow the same global idea and must clear the same baselines.
 
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
@@ -705,3 +867,13 @@ Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md
 - Akaike, H. (1974). A new look at the statistical model identification. *IEEE Transactions on Automatic Control*, 19(6), 716–723. https://doi.org/10.1109/TAC.1974.1100705
 - Hyndman, R. J., Athanasopoulos, G. (2021). *Forecasting: Principles and Practice* (3rd ed.). OTexts. https://otexts.com/fpp3/ (the chapter on forecasting hierarchical and grouped series)
 - Treveil, M. et al. (2020). *Introducing MLOps*. O'Reilly. (energy forecasting: horizons, aggregation, hierarchies, two-stage models)
+- Makridakis, S., Spiliotis, E., Assimakopoulos, V. (2022). M5 accuracy competition: results, findings, and conclusions. *International Journal of Forecasting*, 38(4), 1346–1364. https://doi.org/10.1016/j.ijforecast.2021.11.013
+- Montero-Manso, P., Hyndman, R. J. (2021). Principles and algorithms for forecasting groups of time series: locality and globality. *International Journal of Forecasting*, 37(4), 1632–1653. https://arxiv.org/abs/2008.00444
+- Ben Taieb, S., Bontempi, G., Atiya, A. F., Sorjamaa, A. (2012). A review and comparison of strategies for multi-step ahead time series forecasting based on the NN5 forecasting competition. *Expert Systems with Applications*, 39(8), 7067–7083. https://arxiv.org/abs/1108.3259
+- Koenker, R., Bassett, G. (1978). Regression quantiles. *Econometrica*, 46(1), 33–50. https://doi.org/10.2307/1913643
+- Angelopoulos, A. N., Bates, S. (2023). A gentle introduction to conformal prediction and distribution-free uncertainty quantification. *Foundations and Trends in Machine Learning*, 16(4), 494–591. https://arxiv.org/abs/2107.07511
+- Salinas, D., Flunkert, V., Gasthaus, J., Januschowski, T. (2020). DeepAR: probabilistic forecasting with autoregressive recurrent networks. *International Journal of Forecasting*, 36(3), 1181–1191. https://arxiv.org/abs/1704.04110
+- Oreshkin, B. N., Carpov, D., Chapados, N., Bengio, Y. (2020). N-BEATS: neural basis expansion analysis for interpretable time series forecasting. *ICLR 2020*. https://arxiv.org/abs/1905.10437
+- Lim, B., Arık, S. Ö., Loeff, N., Pfister, T. (2021). Temporal Fusion Transformers for interpretable multi-horizon time series forecasting. *International Journal of Forecasting*, 37(4), 1748–1764. https://arxiv.org/abs/1912.09363
+- Ansari, A. F. et al. (2024). Chronos: learning the language of time series. *Transactions on Machine Learning Research*. https://arxiv.org/abs/2403.07815
+- Das, A., Kong, W., Sen, R., Zhou, Y. (2024). A decoder-only foundation model for time-series forecasting. *ICML 2024*. https://arxiv.org/abs/2310.10688
