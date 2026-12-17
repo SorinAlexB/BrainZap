@@ -1,0 +1,63 @@
+# Self-check for chapter 14.17. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A training set joins each payment to the feature snapshot of the same calendar day, computed at midnight after that day. Offline AUC is 0.95; in production it is 0.79. Why?"
+    choices: ["The model overfits the training days", "The snapshot counts payments made after each request, which production never has", "Production traffic drifted", "The online store is too slow"]
+    answer: 1
+    why: "The end-of-day snapshot contains the rest of the day, including the fraud burst. A point-in-time join on landing time uses only what was available at request time."
+  - q: "A daily feature job covers data up to midnight and finishes at 06:00. Which snapshot should a training example for a payment at 03:00 use?"
+    choices: ["The one covering up to the previous midnight", "The one computed after the payment's day", "The one covering up to the midnight before that", "The latest snapshot in the table"]
+    answer: 2
+    why: "At 03:00 the newest snapshot had not landed yet, so production served the one before it. Join on created_ts, not feature_ts."
+  - q: "Chargebacks arrive 20 days after a payment. A feature counts each user's past frauds using the fraud flag at the time of the payment. What is wrong?"
+    choices: ["The count includes frauds nobody knew about yet at request time: a label leak", "Nothing, the flag is correct", "It should count the last 7 days only", "It double-counts frauds"]
+    answer: 0
+    why: "A fraud only becomes known when its chargeback arrives. Count it only once label_ts is at or before the request time."
+  - q: "Why must a backfill job avoid reading the current time or calling a live API?"
+    choices: ["It would be slower", "APIs are not allowed in batch jobs", "The online store cannot store such values", "History would depend on when the backfill ran, so reruns and the original daily runs would disagree"]
+    answer: 3
+    why: "Each day's partition should be a pure function of the log and the day, so it can be rerun, parallelised and trusted to match what the daily job produced."
+  - q: "A batch feature is computed every 24 hours and lands 6 hours after its cut-off. What range of ages do served values have?"
+    choices: ["0 to 24 hours", "6 to 30 hours", "6 to 24 hours", "24 to 30 hours"]
+    answer: 1
+    why: "Right after landing the values are 6 hours old; just before the next run lands they are 24 + 6 = 30 hours old."
+  - q: "The nightly job failed for three nights, yet the service returned every prediction without error. How should this have been caught?"
+    choices: ["By the model's accuracy dashboard the next day", "By the training pipeline", "It cannot be caught", "By an alert on the age of served feature values against a freshness SLA"]
+    answer: 3
+    why: "Stale values raise no errors. Monitor the age of what is served, per feature, the way you monitor latency."
+  - q: "Which feature most needs a streaming or request-time computation?"
+    choices: ["Mean amount over the last 30 days", "Number of chargebacks in the last 90 days", "Number of payments in the last hour, for fraud during a takeover", "Account age in years"]
+    answer: 2
+    why: "Its value changes within hours and matters to the decision; a daily batch would serve it up to a day late. Slow features are fine in batch."
+  - q: "Offline evaluation is excellent, but the service computes one feature with its own code. How do you detect training-serving skew?"
+    choices: ["Log the features the service used and compare them with the offline values for the same requests", "Retrain more often", "Compare offline and online AUC once", "Check the model's weights"]
+    answer: 0
+    why: "Offline both training and test use the offline definition, so only a comparison with logged served values can reveal the difference."
+  - q: "A new partition has the usual number of rows, but an upstream export lost half the day's payments. Which check catches it?"
+    choices: ["Row count", "Null check", "Daily volume compared with the previous partition", "Schema check"]
+    answer: 2
+    why: "Every user still has history, so rows are not lost. The total of the daily counts halves, which a volume check sees."
+  - q: "What does a feature view's TTL do in a feature store such as Feast?"
+    choices: ["Deletes the feature definition after a while", "Treats values older than the TTL as missing instead of serving them", "Sets how often the batch job runs", "Limits how many entities can be stored"]
+    answer: 1
+    why: "The TTL bounds staleness: past it, a value is not returned in point-in-time joins or online reads."
+cards:
+  - front: "Point-in-time join"
+    back: "For each request (key, t), take the newest feature row for that key with created_ts ≤ t. Gives training exactly what serving could see."
+  - front: "feature_ts versus created_ts"
+    back: "feature_ts: the moment the value describes. created_ts: when it landed and could be read. Join on created_ts."
+  - front: "Offline store versus online store"
+    back: "Offline: full history of feature values, for training. Online: latest value per key, for low-latency serving."
+  - front: "Backfill"
+    back: "Running the feature job over past days so the feature has history for training. Each day should be a pure, idempotent function of the log."
+  - front: "Label delay and features"
+    back: "A feature built from labels may only count labels known at request time (label_ts ≤ t)."
+  - front: "Age range of a batch feature"
+    back: "From the landing delay D up to period P + D."
+  - front: "Training-serving skew"
+    back: "Served feature values differ from what the training pipeline computes for the same request. Detect it by logging served features and recomputing offline."
+  - front: "Log and wait"
+    back: "Log the features used at serving time and train on them, so training and serving see identical values."
+  - front: "Feature freshness SLA"
+    back: "The maximum acceptable age of a served value; monitor and alert on it, because stale values raise no errors."
+  - front: "Validation gate for a feature partition"
+    back: "Nulls, ranges, internal consistency, row count and volume versus the previous partition; on failure keep the last good partition and alert."

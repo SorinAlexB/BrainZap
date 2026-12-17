@@ -1942,6 +1942,26 @@ Young's checkpoint interval	About √(2δ/λ) for checkpoint cost δ and interru
 MIG (Multi-Instance GPU)	Hardware partitioning of an A100- or H100-class GPU into up to seven isolated instances with their own memory and compute slices.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 EASY backfill	Start a later job early if it fits in idle resources and finishes before the head-of-queue job's reserved start (Lifka 1995).	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 Golden path	The platform's short, validated default way to do a task (for example a job spec) that applies policies such as pinned images, quotas, checkpoints and cost labels.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
+Point-in-time join	For each request (key, t), take the newest feature row for that key with created_ts ≤ t. Gives training exactly what serving could see.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+feature_ts versus created_ts	feature_ts: the moment the value describes. created_ts: when it landed and could be read. Join on created_ts.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Offline store versus online store	Offline: full history of feature values, for training. Online: latest value per key, for low-latency serving.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Backfill	Running the feature job over past days so the feature has history for training. Each day should be a pure, idempotent function of the log.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Label delay and features	A feature built from labels may only count labels known at request time (label_ts ≤ t).	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Age range of a batch feature	From the landing delay D up to period P + D.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Training-serving skew	Served feature values differ from what the training pipeline computes for the same request. Detect it by logging served features and recomputing offline.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Log and wait	Log the features used at serving time and train on them, so training and serving see identical values.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Feature freshness SLA	The maximum acceptable age of a served value; monitor and alert on it, because stale values raise no errors.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Validation gate for a feature partition	Nulls, ranges, internal consistency, row count and volume versus the previous partition; on failure keep the last good partition and alert.	brainzap::14-ml-production::17-feature-pipelines-and-feature-stores
+Four SLIs for an ML service	Availability, latency, freshness (features and model age), and quality (correctness once labels arrive).	brainzap::14-ml-production::18-ml-reliability-engineering
+Error budget	(1 − SLO) × requests in the window: the failures the SLO allows.	brainzap::14-ml-production::18-ml-reliability-engineering
+Burn rate	Error ratio over a window divided by (1 − SLO). 1 spends the whole budget exactly over the SLO period.	brainzap::14-ml-production::18-ml-reliability-engineering
+Multiwindow paging rules (SRE workbook)	Page if 1 h and 5 min both burn above 14.4, or 6 h and 30 min both above 6. Ticket if 3 days and 6 h above 1.	brainzap::14-ml-production::18-ml-reliability-engineering
+Share of a 30-day budget spent by burn rate b over w hours	b × w / 720.	brainzap::14-ml-production::18-ml-reliability-engineering
+Availability of independent fallback tiers	1 − f₁·f₂·…, where fᵢ is each tier's failure probability. Shared dependencies break the independence.	brainzap::14-ml-production::18-ml-reliability-engineering
+Expected quality of a fallback chain	Σ share answered by tier × quality of tier; unanswered requests count zero.	brainzap::14-ml-production::18-ml-reliability-engineering
+Harm of a bad release	Request rate × (time to detect + time to mitigate), times the share of traffic exposed.	brainzap::14-ml-production::18-ml-reliability-engineering
+Kill switch	A runtime flag read on every request that moves traffic to a fallback or previous model without a deploy.	brainzap::14-ml-production::18-ml-reliability-engineering
+Chaos experiment	A planned fault (for example a feature service outage) with a hypothesis, a limited blast radius and an abort condition.	brainzap::14-ml-production::18-ml-reliability-engineering
 Fault vs. failure (DDIA)	Fault: one component deviates from its spec. Failure: the system as a whole stops providing service. Fault-tolerant systems keep faults from becoming failures.	brainzap::15-system-design::01-reliability-scalability-maintainability
 Availability in series and in parallel (independent parts)	Series: A1*A2*...*Ak. Parallel: 1 - (1-A1)(1-A2)...(1-Ak).	brainzap::15-system-design::01-reliability-scalability-maintainability
 Tail latency amplification formula	With n parallel calls each slow with probability p: P(request slow) = 1 - (1-p)^n.	brainzap::15-system-design::01-reliability-scalability-maintainability

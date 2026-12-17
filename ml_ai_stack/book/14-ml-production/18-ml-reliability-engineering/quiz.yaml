@@ -1,0 +1,63 @@
+# Self-check for chapter 14.18. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model service returns every request in 40 ms with no errors, but the feature pipeline stopped three days ago. Which SLI catches this?"
+    choices: ["Availability", "Freshness of the features served", "Latency", "Throughput"]
+    answer: 1
+    why: "Stale features raise no errors and cost no latency. Only a freshness SLI (age of what is served) sees it."
+  - q: "With a 30-day 99.9% SLO, what does a burn rate of 14.4 mean?"
+    choices: ["14.4% of requests fail", "The budget lasts 14.4 days", "The budget is spent about 14 times faster than allowed, emptying it in about two days", "14.4 failures per minute"]
+    answer: 2
+    why: "Burn rate is the error ratio divided by the budgeted ratio. At 14.4 the 30-day budget lasts 30 / 14.4 ≈ 2.1 days; one hour spends 2% of it."
+  - q: "Why do multiwindow rules require both a long and a short window to exceed the factor?"
+    choices: ["The long window makes the alert significant; the short window makes it stop soon after the problem ends", "To page twice as often", "Prometheus cannot evaluate one window", "To average out the SLO"]
+    answer: 0
+    why: "A long window alone keeps firing for hours after recovery; a short window alone fires on every blip."
+  - q: "Errors run at five times the budgeted rate for twelve hours on a 30-day SLO. What is the right response?"
+    choices: ["Page immediately", "Ignore it, the SLO still holds", "A ticket for working hours: at 5× the budget would last six days", "Roll back every model"]
+    answer: 2
+    why: "Slow burns matter but are not emergencies. The 3-day/6-hour rule at burn rate 1 turns them into tickets."
+  - q: "Labels arrive 14 days after predictions. How do you alert on a quality drop within days?"
+    choices: ["Wait for labels; nothing else is reliable", "Alert on proxies such as the score distribution, input drift and fallback share, and confirm with labels later", "Retrain every day", "Lower the SLO"]
+    answer: 1
+    why: "Proxies move when the inputs or outputs change and need no labels; the labelled metric remains the SLO and the confirmation."
+  - q: "Adding a small in-process model and a rule behind the primary model raised overall accuracy even though the fallbacks are less accurate. How?"
+    choices: ["The fallbacks are secretly better", "Requests the primary would have failed or timed out now get an answer, and a worse answer beats none", "The deadline was removed", "Accuracy is measured only on the primary"]
+    answer: 1
+    why: "Expected quality is the sum over tiers of share times quality; unanswered requests contribute zero."
+  - q: "A bad model is caught in 5 minutes, and rollback needs a 45-minute redeploy. What cuts the harm most?"
+    choices: ["A faster model", "More dashboards", "A larger canary", "A per-request kill switch that moves traffic to the fallback or previous model in about a minute"]
+    answer: 3
+    why: "Harm ≈ rate × (detect + mitigate). With detection already fast, mitigation time dominates: 45 minutes to 1."
+  - q: "A remote feature group fails and the client fills its values with 0. What happens?"
+    choices: ["The model raises an error", "Predictions are unchanged", "The model scores confidently on wrong inputs, with no error anywhere", "The request times out"]
+    answer: 2
+    why: "A default fill looks like a real (often extreme) value. Detect missing groups and route to a fallback model trained without them."
+  - q: "What makes a chaos experiment different from just breaking things?"
+    choices: ["It only runs in staging", "It is run by a separate team", "It always uses Chaos Monkey", "A stated hypothesis, a limited blast radius and an automatic abort condition"]
+    answer: 3
+    why: "The experiment tests a claim (for example 'scores stay calibrated and the fallback share alerts') while limiting harm."
+  - q: "During an incident, what should on-call do first?"
+    choices: ["Find the root cause", "Mitigate: flip the kill switch or roll back, then diagnose", "Write the postmortem", "Retrain the model"]
+    answer: 1
+    why: "Every minute of diagnosis before mitigation adds harm. Move traffic first; the blameless review finds causes and actions afterwards."
+cards:
+  - front: "Four SLIs for an ML service"
+    back: "Availability, latency, freshness (features and model age), and quality (correctness once labels arrive)."
+  - front: "Error budget"
+    back: "(1 − SLO) × requests in the window: the failures the SLO allows."
+  - front: "Burn rate"
+    back: "Error ratio over a window divided by (1 − SLO). 1 spends the whole budget exactly over the SLO period."
+  - front: "Multiwindow paging rules (SRE workbook)"
+    back: "Page if 1 h and 5 min both burn above 14.4, or 6 h and 30 min both above 6. Ticket if 3 days and 6 h above 1."
+  - front: "Share of a 30-day budget spent by burn rate b over w hours"
+    back: "b × w / 720."
+  - front: "Availability of independent fallback tiers"
+    back: "1 − f₁·f₂·…, where fᵢ is each tier's failure probability. Shared dependencies break the independence."
+  - front: "Expected quality of a fallback chain"
+    back: "Σ share answered by tier × quality of tier; unanswered requests count zero."
+  - front: "Harm of a bad release"
+    back: "Request rate × (time to detect + time to mitigate), times the share of traffic exposed."
+  - front: "Kill switch"
+    back: "A runtime flag read on every request that moves traffic to a fallback or previous model without a deploy."
+  - front: "Chaos experiment"
+    back: "A planned fault (for example a feature service outage) with a hypothesis, a limited blast radius and an abort condition."
