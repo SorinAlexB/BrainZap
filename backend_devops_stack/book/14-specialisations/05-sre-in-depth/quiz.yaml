@@ -40,6 +40,38 @@ quiz:
   - Nothing
   answer: 2
   why: Sustainable on-call has few, actionable pages.
+- q: A checkout request depends in series on three services, each 99.9% available. What availability can checkout promise at most, unless it removes some from the critical path?
+  choices:
+  - 99.99%
+  - About 99.7%
+  - 99.9%
+  - 100% with retries
+  answer: 1
+  why: Serial availabilities multiply, 0.999 cubed is about 0.997. Caches, queues, fallbacks or redundancy are needed to promise more.
+- q: Which SLI fits a nightly data pipeline better than request latency?
+  choices:
+  - CPU utilisation
+  - Freshness (age of the newest processed data) and correctness of the output
+  - Number of pods
+  - Disk size
+  answer: 1
+  why: Users of a pipeline care whether the data is recent and right, so freshness and correctness are the indicators.
+- q: Why is quarterly MTTR a poor guide to whether reliability improved?
+  choices:
+  - It is hard to compute
+  - Incident durations are few and heavy-tailed, so the mean is dominated by single outages and mostly noise
+  - It ignores weekends
+  - It is always zero
+  answer: 1
+  why: Simulations show typical MTTR changes are indistinguishable from chance. Track budget consumed, detection, time to mitigate and action follow-through.
+- q: What makes a production chaos experiment safe to run unattended?
+  choices:
+  - Running it at night
+  - A stop condition tied to the SLO burn-rate alarm, a small blast radius and opted-in targets only
+  - Telling everyone in advance
+  - Using staging data
+  answer: 1
+  why: An automatic stop condition ends the experiment as soon as users are affected, limiting the budget it can spend.
 cards:
 - front: Error budget
   back: 'Allowed unreliability: 100 percent minus the SLO, over a window.'
@@ -51,3 +83,13 @@ cards:
   back: Normal measurable behaviour used to detect the impact of a chaos experiment.
 - front: Actionable page
   back: An alert that needs a human now and says what to do.
+- front: Composite availability of serial dependencies
+  back: Multiply them. Three 99.9% services in series give about 99.7%. Remove dependencies from the critical path to promise more.
+- front: SLIs by system type
+  back: API - availability and latency. Pipeline - freshness, correctness, coverage. Storage - durability, read and write availability. Job - success and deadline.
+- front: Production readiness review
+  back: Gate before traffic or SRE support - SLOs, symptom alerts with runbooks, capacity N+2, dependencies, tested backups, progressive rollout and rehearsed rollback, load tests.
+- front: Better incident metrics than MTTR
+  back: Error budget consumed per incident, share detected by alerts first, time to mitigate, repeat causes, postmortem action completion.
+- front: Chaos stop condition
+  back: An alarm (for example the fast burn-rate alert) that ends the experiment automatically, so it spends only a sliver of error budget.
