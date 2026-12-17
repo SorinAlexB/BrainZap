@@ -52,7 +52,7 @@ The catalogue, in the book's order. The last column points to the chapter that c
 | 23 | Bridged Schema | old and new data with different schemas | [15.21 steps 10 and 11](../21-ml-design-patterns-training-and-reproducibility/README.md) |
 | 24 | Windowed Inference | features computed over a sliding window of a stream | [15.21 step 12](../21-ml-design-patterns-training-and-reproducibility/README.md), [15.10](../10-stream-processing/README.md) |
 | 25 | Workflow Pipeline | each ML step a separate, trackable unit | [14.9](../../14-ml-production/09-mlops-pipelines-and-ci-cd/README.md) |
-| 26 | Feature Store | features recomputed ad hoc by every team | ★ below |
+| 26 | Feature Store | features recomputed ad hoc by every team | ★ below, [14.17](../../14-ml-production/17-feature-pipelines-and-feature-stores/README.md) |
 | 27 | Model Versioning | updating a model without breaking existing clients | ★ below, [15.22 step 10](../22-ml-design-patterns-resilient-serving/README.md) |
 | 28 | Heuristic Benchmark | explaining model quality with a simple baseline | below, [6.6](../../06-classical-ml/06-evaluation-metrics/README.md#heuristic-benchmarks) |
 | 29 | Explainable Predictions | knowing why a model predicted what it did | [6.20](../../06-classical-ml/20-interpretability/README.md), [15.22 step 1](../22-ml-design-patterns-resilient-serving/README.md) |

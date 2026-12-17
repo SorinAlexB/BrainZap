@@ -343,6 +343,7 @@ core:
           - training-serving skew
         learn:
           - "@feast"
+          - m14.17
           - MLDP:6
           - m15.15
           - m15.14
@@ -579,6 +580,7 @@ specialisations:
               - point-in-time joins
             learn:
               - "@feast"
+              - m14.17
               - m15.15
               - m15.10
           - name: Data contracts
