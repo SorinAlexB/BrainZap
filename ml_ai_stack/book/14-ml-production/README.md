@@ -1,6 +1,6 @@
 # Part 14: ML engineering and production
 
-This part is about getting models to run reliably outside a notebook. You make runs reproducible, version data and models, track experiments, learn how GPU code and distributed training work, serve models online and in batch, ship to edge devices, monitor for drift, and automate it all in MLOps pipelines with governance over the model lifecycle. Three chapters cover LLMs in production: serving them at scale, LLMOps for prompts and releases, and ML platforms on the cloud; the last covers feature pipelines and feature stores. Eight chapters are Core; nine are Deep.
+This part is about getting models to run reliably outside a notebook. You make runs reproducible, version data and models, track experiments, learn how GPU code and distributed training work, serve models online and in batch, ship to edge devices, monitor for drift, and automate it all in MLOps pipelines with governance over the model lifecycle. Three chapters cover LLMs in production: serving them at scale, LLMOps for prompts and releases, and ML platforms on the cloud; the last two cover feature pipelines and feature stores, and reliability engineering for ML services. Eight chapters are Core; ten are Deep.
 
 ## What you will be able to do
 
@@ -11,6 +11,7 @@ This part is about getting models to run reliably outside a notebook. You make r
 - Size an LLM fleet from KV-cache memory, and release prompt versions behind a paired evaluation gate.
 - Design a CI/CD pipeline with automated evaluation gates, and package a model as a command-line tool with an entry point and a serverless handler.
 - (Deep) Build training sets with point-in-time joins, backfill feature jobs, and monitor feature freshness and training-serving skew.
+- (Deep) Set availability, latency, freshness and quality SLOs for a model, page on burn rates, and design fallbacks, kill switches and chaos experiments.
 - (Deep) Read GPU, distributed-training, edge, container-security and governance material, and turn risk scores into governance tiers, RACI matrices and process KPIs.
 
 ## Chapters
@@ -34,8 +35,9 @@ This part is about getting models to run reliably outside a notebook. You make r
 | 14.15 | [LLMOps: prompts, evals and releases in production](15-llmops/README.md) | Core | ~65 min |
 | 14.16 | [ML platforms and cloud ML](16-ml-platforms-and-cloud-ml/README.md) | Deep | ~60 min |
 | 14.17 | [Feature pipelines and feature stores](17-feature-pipelines-and-feature-stores/README.md) | Deep | ~90 min |
+| 14.18 | [ML reliability engineering: SLOs, fallbacks and incidents](18-ml-reliability-engineering/README.md) | Deep | ~90 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (14.3, 14.4, 14.5, 14.7, 14.10, 14.12, 14.13, 14.16, 14.17); nothing in a Core chapter depends on them.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (14.3, 14.4, 14.5, 14.7, 14.10, 14.12, 14.13, 14.16, 14.17, 14.18); nothing in a Core chapter depends on them.
 
 ## Placement check
 
@@ -46,7 +48,7 @@ This part assumes Part 1 (software engineering for ML, floating point) and Part 
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (24 questions, one or more per chapter, covering all seventeen chapters; the nine Deep chapters have one question each, marked (Deep track)) from memory. Whole part: 21 or more right of 24. Fast track (you skipped the Deep chapters): 13 or more right of the 15 questions not marked (Deep track). With a pass, go on to [Part 15: System design and architecture](../15-system-design/01-reliability-scalability-maintainability/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (25 questions, one or more per chapter, covering all eighteen chapters; the ten Deep chapters have one question each, marked (Deep track)) from memory. Whole part: 22 or more right of 25. Fast track (you skipped the Deep chapters): 13 or more right of the 15 questions not marked (Deep track). With a pass, go on to [Part 15: System design and architecture](../15-system-design/01-reliability-scalability-maintainability/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 

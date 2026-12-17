@@ -635,6 +635,7 @@ specialisations:
             covers:
               - Latency, freshness and quality SLOs
             learn:
+              - m14.18
               - c12.2
               - m14.8
               - m15.1
@@ -645,6 +646,7 @@ specialisations:
               - kill switches
               - fallbacks
             learn:
+              - m14.18
               - c12.3
               - MLDP:5
               - m15.22
@@ -655,6 +657,7 @@ specialisations:
               - stale models
             learn:
               - "@chaos"
+              - m14.18
               - m15.22
               - m15.17
   - title: Cloud ML specialist

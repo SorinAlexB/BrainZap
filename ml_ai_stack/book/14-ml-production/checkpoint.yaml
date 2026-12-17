@@ -1,5 +1,5 @@
 # Checkpoint for Part 14. Take it from memory after the part. `answer` is the 0-based index.
-# Whole part: 21 or more right of 24. Fast track (Deep chapters skipped): 13 or more right of the 15 questions
+# Whole part: 22 or more right of 25. Fast track (Deep chapters skipped): 13 or more right of the 15 questions
 # not marked (Deep track). Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?"
@@ -98,3 +98,7 @@ quiz:
     choices: ["Nothing, feature_ts is the right key", "They get values that production could not have read yet, so offline scores are optimistic", "They get no features at all", "They get values from two days earlier"]
     answer: 1
     why: "Production served the previous snapshot until the new one landed. Join on created_ts, the landing time, so training sees what serving saw. 14.17."
+  - q: "(Deep track) An alert fires whenever the last 5 minutes of a model service are worse than its 99.9% SLO. On-call gets hundreds of pages a month and starts ignoring them. What should replace it?"
+    choices: ["A 1-hour threshold at the same level", "Multiwindow burn-rate rules: page only when a long and a short window both burn the budget fast, and ticket slow burns", "A higher SLO", "Alerts on CPU usage"]
+    answer: 1
+    why: "Burn-rate rules page on what threatens the budget and stop soon after recovery; blips that cannot empty the budget do not page. 14.18."
