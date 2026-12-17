@@ -296,6 +296,7 @@ core:
           - "@kyverno"
           - "@opa"
           - c11.5
+          - c11.7
       - name: Runtime detection
         depth: use
         covers:
@@ -304,6 +305,7 @@ core:
         learn:
           - "@falco"
           - c11.5
+          - c11.7
     project: Harden a cluster so only signed, non-root images with resource limits can run.
     milestone: A compromised container cannot reach what it should not.
   - title: Dynamic and API testing
@@ -562,6 +564,7 @@ specialisations:
               - "@k8ssec"
               - "@cis"
               - c11.5
+              - c11.7
           - name: Runtime security
             depth: master
             covers:
@@ -571,6 +574,7 @@ specialisations:
             learn:
               - "@falco"
               - c11.5
+              - c11.7
           - name: Multi-tenancy
             depth: use
             covers:
@@ -580,6 +584,7 @@ specialisations:
             learn:
               - "@k8ssec"
               - c11.4
+              - c11.7
   - title: Security platform engineer
     builds_on: Builds on core 3 to 6
     roles: Security platform engineer

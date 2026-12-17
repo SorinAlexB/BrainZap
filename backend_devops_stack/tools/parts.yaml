@@ -142,6 +142,7 @@
     - Expose services through ingress or the Gateway API, and decide when a service mesh is worth it.
     - Package with Helm and deliver with Argo CD or Flux.
     - Harden pods and clusters with Pod Security, network policies, admission control and runtime detection.
+    - Find RBAC paths to cluster-admin, write CEL admission policies, respond to runtime alerts without losing evidence, and choose tenant isolation.
 12-operations:
   intro: >
     Shipping is the start. This part is site reliability engineering for the people who build and run

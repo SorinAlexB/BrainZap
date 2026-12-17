@@ -132,6 +132,8 @@ Check what an identity can do: `kubectl auth can-i --list --as=system:serviceacc
 - Encrypt and externalise secrets; use workload identity for cloud access.
 - Admit only signed, scanned images; detect runtime anomalies; benchmark regularly.
 
+For RBAC escalation paths, audit policies, CEL admission policies, runtime incident response and tenant isolation, read the Deep chapter [11.7 Kubernetes security in depth](../07-kubernetes-security-in-depth/README.md) when you own a platform's cluster security.
+
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## Go deeper

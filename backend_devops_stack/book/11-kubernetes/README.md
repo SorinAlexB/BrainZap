@@ -11,6 +11,7 @@ Roadmaps this part serves: DevOps, DevSecOps.
 - Expose services through ingress or the Gateway API, and decide when a service mesh is worth it.
 - Package with Helm and deliver with Argo CD or Flux.
 - Harden pods and clusters with Pod Security, network policies, admission control and runtime detection.
+- Find RBAC paths to cluster-admin, write CEL admission policies, respond to runtime alerts without losing evidence, and choose tenant isolation.
 
 ## Chapters
 
@@ -22,5 +23,6 @@ Roadmaps this part serves: DevOps, DevSecOps.
 | 11.4 | [Operating clusters: upgrades, autoscaling, tenancy](04-operating-clusters/README.md) | Deep | ~20 min |
 | 11.5 | [Kubernetes and container security](05-kubernetes-security/README.md) | Core | ~20 min |
 | 11.6 | [Helm and GitOps in depth: charts, overlays, Argo CD, Flux and promotion](06-helm-and-gitops-in-depth/README.md) | Deep | ~30 min |
+| 11.7 | [Kubernetes security in depth: RBAC escalation, admission policy, runtime detection and multi-tenancy](07-kubernetes-security-in-depth/README.md) | Deep | ~35 min |
 
-On the fast track, read the Core chapters and skip the Deep ones (11.4, 11.6) until you need them; no Core chapter depends on a Deep one.
+On the fast track, read the Core chapters and skip the Deep ones (11.4, 11.6, 11.7) until you need them; no Core chapter depends on a Deep one.
