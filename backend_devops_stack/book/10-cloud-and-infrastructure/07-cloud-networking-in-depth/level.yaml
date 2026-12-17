@@ -1,0 +1,77 @@
+kind: config
+title: "Lock down the database network and stop paying NAT for S3"
+brief: |
+  The orders VPC works, but a review found three problems in this Terraform: the database security
+  group accepts PostgreSQL from anywhere, the application can send traffic anywhere on the internet,
+  and nightly backups to S3 go through the NAT gateway at a per-gigabyte charge. Fix it:
+
+  - the database group admits port 5432 only from the application security group (`security_groups = [aws_security_group.app.id]`), with no `0.0.0.0/0` ingress,
+  - the application group's egress is limited to HTTPS (443) instead of all protocols,
+  - add an `aws_vpc_endpoint` of type `Gateway` for S3 (`com.amazonaws.${var.region}.s3`) attached to the private route tables.
+language: hcl
+starter: |
+  resource "aws_security_group" "app" {
+    name   = "orders-app"
+    vpc_id = aws_vpc.main.id
+    egress {
+      from_port   = 0
+      to_port     = 0
+      protocol    = "-1"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  }
+
+  resource "aws_security_group" "db" {
+    name   = "orders-db"
+    vpc_id = aws_vpc.main.id
+    ingress {
+      from_port   = 5432
+      to_port     = 5432
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  }
+solution: |
+  resource "aws_security_group" "app" {
+    name   = "orders-app"
+    vpc_id = aws_vpc.main.id
+    egress {
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  }
+
+  resource "aws_security_group" "db" {
+    name   = "orders-db"
+    vpc_id = aws_vpc.main.id
+    ingress {
+      from_port       = 5432
+      to_port         = 5432
+      protocol        = "tcp"
+      security_groups = [aws_security_group.app.id]
+    }
+  }
+
+  resource "aws_vpc_endpoint" "s3" {
+    vpc_id            = aws_vpc.main.id
+    service_name      = "com.amazonaws.${var.region}.s3"
+    vpc_endpoint_type = "Gateway"
+    route_table_ids   = aws_route_table.private[*].id
+  }
+checks:
+  - name: "The database admits PostgreSQL from the app security group"
+    regex: "security_groups\\s*=\\s*\\[\\s*aws_security_group\\.app\\.id\\s*\\]"
+  - name: "No ingress from 0.0.0.0/0 on the database"
+    not_regex: "resource\\s+\"aws_security_group\"\\s+\"db\"[^}]*ingress\\s*\\{[^}]*0\\.0\\.0\\.0/0"
+  - name: "App egress is not all protocols"
+    not_regex: "protocol\\s*=\\s*\"-1\""
+  - name: "App egress allows HTTPS"
+    regex: "egress\\s*\\{[^}]*from_port\\s*=\\s*443[^}]*to_port\\s*=\\s*443"
+  - name: "An S3 gateway endpoint exists"
+    regex: "resource\\s+\"aws_vpc_endpoint\"\\s+\"\\w+\"\\s*\\{[^}]*service_name\\s*=\\s*\"com\\.amazonaws\\.[^\"]*\\.s3\""
+  - name: "The endpoint is of type Gateway"
+    regex: "vpc_endpoint_type\\s*=\\s*\"Gateway\""
+  - name: "The endpoint is attached to route tables"
+    regex: "route_table_ids\\s*="

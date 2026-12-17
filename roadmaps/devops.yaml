@@ -169,6 +169,7 @@ core:
           - bastions
         learn:
           - c10.1
+          - c10.7
           - "@wg"
       - name: Troubleshooting
         depth: use
@@ -176,6 +177,7 @@ core:
           - dig, curl, ss, tcpdump, mtr
         learn:
           - c1.1
+          - c10.7
     project: Put two app servers behind nginx with TLS, health checks and zero-downtime reloads.
     levels:
       - "Config level: an nginx reverse proxy with timeouts"
@@ -364,6 +366,7 @@ core:
           - private endpoints
         learn:
           - c10.1
+          - c10.7
       - name: Identity and access
         depth: master
         covers:
@@ -764,6 +767,7 @@ specialisations:
               - private links
             learn:
               - c10.1
+              - c10.7
           - name: Managed services trade-offs
             depth: use
             covers:
