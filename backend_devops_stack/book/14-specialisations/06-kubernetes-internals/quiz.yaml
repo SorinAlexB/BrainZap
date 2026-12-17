@@ -40,6 +40,38 @@ quiz:
   - Running etcd
   answer: 2
   why: eBPF programs in the kernel handle packets efficiently.
+- q: A controller's update fails with 409 Conflict. What should it do?
+  choices:
+  - Alert the on-call engineer
+  - Re-read the object and retry; another writer changed it since the read (optimistic concurrency)
+  - Delete and recreate the object
+  - Switch to edge-triggered events
+  answer: 1
+  why: Updates carry the resourceVersion they read. A conflict means the read was stale; requeueing and reconciling again is the normal path.
+- q: The etcd cluster suddenly rejects writes with a NOSPACE alarm. What happened?
+  choices:
+  - A node ran out of CPU
+  - The database reached its size quota; compact, defragment, raise the quota if justified, then disarm the alarm
+  - The API server lost its certificates
+  - Too many namespaces exist
+  answer: 1
+  why: etcd has a backend size quota (2 GiB by default). Compaction removes old revisions, but only defragmentation returns the space.
+- q: A node runs low on memory. Which pods does the kubelet evict first?
+  choices:
+  - Guaranteed pods
+  - BestEffort pods, then Burstable pods using most above their requests
+  - The newest pods
+  - Pods in kube-system
+  answer: 1
+  why: QoS classes follow from requests and limits and set the eviction order. Guaranteed pods (requests equal limits) go last.
+- q: Why prefer ValidatingAdmissionPolicy over a webhook for a rule such as "prod Deployments must set limits"?
+  choices:
+  - Webhooks cannot read Deployments
+  - The CEL rule runs inside the API server, so there is no extra network call whose latency or outage can block writes
+  - It is the only way to validate
+  - It mutates objects automatically
+  answer: 1
+  why: Webhooks put an external service in the write path. In-process CEL policies remove that dependency for rules CEL can express.
 cards:
 - front: Watch (Kubernetes API)
   back: Stream of changes to objects, used by all controllers.
@@ -51,3 +83,13 @@ cards:
   back: External call that mutates or validates objects before they are stored.
 - front: eBPF
   back: Verified programs running safely in the Linux kernel at network, syscall and tracing hooks.
+- front: resourceVersion and optimistic concurrency
+  back: Every object has etcd's revision at its last change. Updates send the version they read; a mismatch returns 409 Conflict and the client re-reads and retries.
+- front: API Priority and Fairness
+  back: FlowSchemas classify requests into priority levels with their own concurrency and queues, so one runaway client cannot starve the API server for everyone.
+- front: etcd health signals
+  back: WAL fsync p99 under about 10 ms, stable leader, database size below the quota (2 GiB default). Defragment after compaction; snapshot and rehearse restores.
+- front: Pod QoS classes
+  back: Guaranteed (requests = limits), Burstable (some requests), BestEffort (none). Node-pressure eviction goes BestEffort first, Guaranteed last.
+- front: Controller building blocks
+  back: Informer (list-watch cache), rate-limited work queue of keys, idempotent reconcile, leader election, finalizers, status with observedGeneration.
