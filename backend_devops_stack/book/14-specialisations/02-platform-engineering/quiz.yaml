@@ -40,6 +40,30 @@ quiz:
   - Rewrite the portal
   answer: 2
   why: Product thinking starts with user research.
+- q: Every team must open a ticket with the platform team to get a database, and the queue is three weeks long. Which Team Topologies change fits?
+  choices:
+  - Add more people to the platform team's ticket queue
+  - Move the database capability to X-as-a-service through a self-service platform API
+  - Make every team run its own databases from scratch
+  - Merge the platform team into each stream-aligned team permanently
+  answer: 1
+  why: A stable capability should be consumed through an interface without talking; tickets mean the platform is still in collaboration mode for everyone.
+- q: You want teams to request cloud databases through Git and kubectl, with policy and drift correction, without writing a controller. What fits best?
+  choices:
+  - A wiki page with console instructions
+  - A Crossplane composite resource definition and composition
+  - A cron job running Terraform apply every minute from a laptop
+  - Giving every team admin rights in the cloud account
+  answer: 1
+  why: Crossplane exposes a namespaced, schema-validated resource and reconciles cloud resources continuously, reusing Kubernetes RBAC and GitOps.
+- q: Twenty repositories each run their own scanners and nobody fixes findings. What is the platform fix?
+  choices:
+  - Turn the scanners off to reduce noise
+  - Shared scanner templates, one results store with deduplication, and routing by owner from the catalogue
+  - Email all findings to the security team
+  - Require a security review for every commit
+  answer: 1
+  why: Consistent scanning, one place for results and clear ownership are what turn findings into fixes.
 cards:
 - front: Thinnest viable platform
   back: The smallest set of docs, templates and services that accelerates teams; grow from there.
@@ -51,3 +75,13 @@ cards:
   back: The amount a team must know to deliver; platforms aim to reduce extraneous load.
 - front: DORA metrics
   back: Deployment frequency, lead time, change failure rate, failed deployment recovery time.
+- front: Team Topologies team types
+  back: Stream-aligned, platform, enabling and complicated-subsystem.
+- front: Team Topologies interaction modes
+  back: Collaboration, X-as-a-service and facilitating.
+- front: Operator
+  back: A Kubernetes controller that reconciles custom resources, keeping real systems matching their declared state.
+- front: Crossplane composite resource definition
+  back: Declares a developer-facing API (for example Database) that a Composition maps to managed cloud resources.
+- front: Cognitive load (Team Topologies)
+  back: What a team must hold in mind to do its work; platforms remove the extraneous part.
