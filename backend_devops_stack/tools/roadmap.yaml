@@ -109,6 +109,7 @@ parts:
       - [04-configuration-management-and-images, "Configuration management and machine images", D]
       - [05-iac-security-and-policy-as-code, "IaC security and policy as code", C]
       - [06-well-architected-and-landing-zones, "Well-architected reviews and landing zones", D]
+      - [07-cloud-networking-in-depth, "Cloud networking in depth: addressing, private connectivity, hybrid links and troubleshooting", D]
   - id: "11-kubernetes"
     title: "Kubernetes"
     chapters:

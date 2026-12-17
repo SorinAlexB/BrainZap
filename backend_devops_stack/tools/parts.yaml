@@ -128,6 +128,7 @@
   roadmaps: DevOps, DevSecOps, Software Architect
   outcomes:
     - Design a cloud network and IAM setup with least privilege.
+    - Plan address space, reach services privately, connect VPCs and offices, and debug cloud connectivity layer by layer.
     - Manage infrastructure with Terraform or OpenTofu: modules, state, plans and reviews.
     - Scan infrastructure code and enforce policy as code in CI.
     - Run a well-architected review and set up a multi-account landing zone.

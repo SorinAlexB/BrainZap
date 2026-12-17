@@ -1,0 +1,47 @@
+# Self-check for chapter 10.7. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Two teams want to peer their VPCs, but both use 10.0.0.0/16. What are the realistic options?"
+    choices: ["Peer them anyway; the cloud resolves conflicts", "Renumber one network, or expose only the needed services through PrivateLink, which does not care about overlapping ranges", "Add a second NAT gateway", "Use a larger security group"]
+    answer: 1
+    why: "Overlapping ranges cannot be routed to each other. PrivateLink gives the consumer an endpoint address in its own VPC, so the overlap does not matter; otherwise one side must be renumbered."
+  - q: "Private instances back up 3 TB a month to S3 through a NAT gateway. What is the cheapest correct change?"
+    choices: ["Move the instances to public subnets", "Add an S3 gateway endpoint to the private route tables", "Add a second NAT gateway", "Compress the backups"]
+    answer: 1
+    why: "A gateway endpoint for S3 is free and routes that traffic privately, removing the per-gigabyte NAT processing charge."
+  - q: "A NACL allows inbound TCP 443 and all outbound traffic to the client range is denied except 443. HTTPS connections hang. Why?"
+    choices: ["TLS needs port 80 too", "NACLs are stateless: replies go to the client's ephemeral port (1024 to 65535), which must be allowed outbound", "Security groups override NACLs", "The certificate expired"]
+    answer: 1
+    why: "Security groups track connections; NACLs do not. Return traffic to ephemeral ports needs its own NACL rule."
+  - q: "VPC A peers with B, and B peers with C. Can A reach C?"
+    choices: ["Yes, peering is transitive", "No, peering is not transitive; peer A and C directly or use a transit gateway", "Only for TCP", "Only if all three are in one region"]
+    answer: 1
+    why: "Peering connects exactly two VPCs. For many VPCs, a transit hub with route tables scales and segments traffic."
+  - q: "nc to a database returns 'Connection refused' immediately. What does that tell you?"
+    choices: ["A security group dropped the packet", "Packets reached the host and nothing was listening on that port, so routes and firewalls are probably fine", "DNS is broken", "The MTU is too large"]
+    answer: 1
+    why: "A refusal is an answer from the host (a TCP reset). Drops by routes or firewalls show up as timeouts instead."
+  - q: "Over a new site-to-site VPN, small API calls work but file uploads hang. What is the likely cause?"
+    choices: ["The VPN is out of bandwidth", "An MTU or path-MTU black hole: large packets exceed the tunnel MTU and the 'too big' ICMP messages are blocked", "The security group blocks uploads", "DNS returns the wrong address"]
+    answer: 1
+    why: "Tunnels lower the usable MTU. Clamp the TCP MSS on the tunnel or lower the interface MTU, and allow the ICMP messages path-MTU discovery needs."
+  - q: "One NAT gateway in zone A serves private subnets in zones A, B and C. What are the two problems?"
+    choices: ["None, NAT gateways are regional", "Zone A failing removes outbound access for all zones, and traffic from B and C pays cross-zone charges", "It cannot do IPv4", "It blocks inbound traffic"]
+    answer: 1
+    why: "NAT gateways are zonal resources. One per zone, with each zone's route table pointing to its own, keeps failures and transfer local."
+cards:
+  - front: "Gateway versus interface VPC endpoints"
+    back: "Gateway: S3 and DynamoDB only, a route-table entry, free, removes NAT charges. Interface (PrivateLink): a private network interface for almost any service, billed per zone-hour and per GB, private DNS keeps hostnames unchanged."
+  - front: "Peering versus transit gateway versus PrivateLink"
+    back: "Peering: two VPCs, free per hour, not transitive. Transit gateway: hub for many VPCs and VPNs with segmented route tables. PrivateLink: one service exposed into another VPC, works with overlapping ranges."
+  - front: "NAT gateway limits"
+    back: "Zonal (one per zone), billed per hour and per GB processed, about 55,000 simultaneous connections per unique destination per public address (ErrorPortAllocation when exhausted)."
+  - front: "Refused versus timeout"
+    back: "Refused: the host answered and nothing listens; the network works. Timeout: packets dropped by a route, a security group or NACL, or a host firewall."
+  - front: "Path-MTU black hole"
+    back: "Large packets exceed a smaller MTU on the path (VPN, internet 1,500 vs VPC 9,001) and the ICMP 'too big' replies are blocked: small requests work, large ones hang. Clamp MSS or lower MTU."
+  - front: "Debugging order for cloud connectivity"
+    back: "DNS (does the name resolve privately?), routes both ways, security groups and NACLs (flow logs REJECT), the listening process and host firewall, then MTU, then the application."
+  - front: "Hybrid DNS"
+    back: "Inbound resolver endpoints let on-premises servers resolve cloud private zones; outbound endpoints with forwarding rules let VPCs resolve office domains."
+  - front: "Data-transfer costs to design around"
+    back: "Cross-zone about $0.01/GB each way; NAT about $0.045/GB; transit gateway about $0.02/GB; gateway endpoints free (AWS us-east-1, as of 2026)."

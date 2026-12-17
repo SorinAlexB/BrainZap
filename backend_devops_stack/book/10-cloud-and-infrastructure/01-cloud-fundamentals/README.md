@@ -108,6 +108,8 @@ All three major providers publish a framework of best practices organised in pil
 - Pick the highest-level compute that fits; prefer managed data services.
 - You own your configuration under the shared responsibility model; watch data transfer costs.
 
+For address planning, VPC endpoints, transit gateways, VPNs, hybrid DNS, troubleshooting and data-transfer costs, read the Deep chapter [10.7 Cloud networking in depth](../07-cloud-networking-in-depth/README.md).
+
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## Go deeper
