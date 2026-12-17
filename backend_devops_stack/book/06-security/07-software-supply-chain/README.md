@@ -96,6 +96,8 @@ cosign verify "$IMAGE@$DIGEST" \
 - SLSA provenance proves which source and builder produced an artifact.
 - Supply-chain controls live in CI and admission policy, so they apply to every release automatically.
 
+For dependency confusion, install scripts and cooldowns, hermetic and reproducible builds, provenance checked at deploy and VEX, read the Deep chapter [14.11 AppSec and supply-chain security in depth](../../14-specialisations/11-appsec-and-supply-chain-depth/README.md) when you own the pipeline.
+
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## Go deeper
