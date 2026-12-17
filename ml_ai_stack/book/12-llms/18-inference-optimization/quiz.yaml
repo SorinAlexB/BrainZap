@@ -61,6 +61,18 @@ quiz:
     choices: ["Attention becoming quadratic in length", "Wasted reserved memory, and free memory split into pieces too small to use", "Keys and values needing more bits than weights", "The model forgetting early tokens"]
     answer: 1
     why: "Blocks are allocated as the sequence grows and found through a block table, so almost nothing is reserved unused and any free block can serve any request. It does not change the attention computation."
+  - q: "Two 4-bit versions of a model have validation losses within 0.002 of each other. What should you check before treating them as equivalent?"
+    choices: ["Nothing: equal loss means equal behaviour", "Their file sizes", "How far each moves the predictions from the original: KL divergence and top-1 agreement on your own prompts", "Which one was quantized first"]
+    answer: 2
+    why: "Loss averages over the true next token and can hide changed predictions. In Step 12 two 4-bit formats tie on loss while one changes the greedy token at noticeably more positions. Distance from the original model, mean and tail, shows it."
+  - q: "A server's measured speculative acceptance rate drops from 0.8 to 0.4 after a product change. What is the sensible response?"
+    choices: ["Raise the number of draft tokens to compensate", "Lower the number of draft tokens or turn speculation off for that traffic, then look for a better-matched draft", "Raise the temperature until acceptance recovers", "Nothing: speculative decoding never slows decoding down"]
+    answer: 1
+    why: "Expected tokens per round fall fast with alpha while each draft still costs time, so a low alpha wants fewer drafts or none. Temperature is chosen for output quality, not for speed."
+  - q: "Llama 3.1 8B serves 16 sequences of 32K tokens on one 80 GB GPU. What takes most of the memory?"
+    choices: ["The bf16 weights, about 15 GiB", "The KV cache, about 64 GiB in 16-bit", "Activations", "The tokenizer"]
+    answer: 1
+    why: "Each token needs 2 · 32 · 8 · 128 · 2 bytes = 128 KiB of cache; 16 × 32,768 tokens is 64 GiB, four times the weights. An FP8 KV cache halves it."
 cards:
   - front: "KV cache"
     back: "Stored keys and values of all earlier positions, so each new token computes its own q, k, v once and attends over the cache. Logits are identical to full recomputation."
@@ -92,3 +104,13 @@ cards:
     back: "In a tree of candidate continuations a node attends to itself and its ancestors; each branch is causal; position id = depth."
   - front: "PagedAttention"
     back: "KV cache cut into fixed blocks; a per-request block table maps positions to blocks, allocated as the sequence grows. Removes reserved waste and external fragmentation."
+  - front: "KL divergence and top-1 agreement for quantization"
+    back: "Compare a quantized model with the original position by position: mean and tail KL(p_ref ‖ p_q), and the share of positions with the same argmax. Equal losses can hide many changed predictions."
+  - front: "What changes the speculative acceptance rate"
+    back: "The draft (more context, more agreement), the text (easy continuations are accepted, hard ones not) and the temperature. Measure it per workload from the server's accepted and drafted counts."
+  - front: "Serving memory plan"
+    back: "Weights (params × bits / 8) + KV cache per sequence (2 · layers · kv heads · d_head · tokens · bytes) + runtime allowance. A 16 GB device has 14.9 GiB."
+  - front: "Local versus server LLM runtimes"
+    back: "Ollama, LM Studio, llama.cpp: GGUF files, one user, easy. vLLM, SGLang, TensorRT-LLM: safetensors checkpoints, paged KV cache and continuous batching for many users. All speak the OpenAI-compatible API."
+  - front: "What TensorRT-LLM adds"
+    back: "Per-GPU fused kernels (intermediates stay on chip), CUDA graphs for the decode loop, FP8 and NVFP4 matrix multiplies on tensor cores, in-flight batching. NVIDIA only; benchmark against vLLM before switching."
