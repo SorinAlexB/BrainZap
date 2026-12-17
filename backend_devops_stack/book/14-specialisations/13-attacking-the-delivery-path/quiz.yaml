@@ -40,6 +40,46 @@ quiz:
   - GitHub forbids it in all cases
   answer: 2
   why: Non-ephemeral runners keep attacker state between jobs.
+- q: 'Why is `run: echo "${{ github.event.pull_request.title }}"` dangerous?'
+  choices:
+  - It is slow
+  - The title is substituted into the script text before the shell runs, so a crafted title becomes shell commands
+  - Titles are secret
+  - It breaks on long titles
+  answer: 1
+  why: Event text is attacker-controlled; pass it through an environment variable so the shell treats it as data.
+- q: What lesson does the Ultralytics compromise teach about caches?
+  choices:
+  - Caches should be larger
+  - A cache written by an untrusted workflow and restored by a release build lets attackers change what gets published
+  - Caches leak secrets to logs
+  - Caches are only a performance issue
+  answer: 1
+  why: Release builds should use their own cache keys or no cache, and verify inputs by digest.
+- q: Why are persistent self-hosted runners risky for repositories that accept outside pull requests?
+  choices:
+  - They are expensive
+  - A malicious job can leave files, processes or credentials behind that later jobs, including releases, will use
+  - They cannot run containers
+  - They do not support OIDC
+  answer: 1
+  why: Ephemeral runners give every job a clean machine; untrusted pull requests should never reach self-hosted runners.
+- q: What makes a purple-team exercise different from a red-team report?
+  choices:
+  - It uses more tools
+  - Attack and defence work together on one technique at a time, and every miss becomes a detection with a regression test
+  - It has no rules of engagement
+  - It only tests production
+  answer: 1
+  why: The output is measured detection coverage and tested fixes, not only a list of findings.
+- q: Why write detections in Sigma?
+  choices:
+  - It is the only SIEM
+  - It is a portable rule format that converts to many SIEM query languages, so rules can be shared and versioned
+  - It blocks attacks
+  - It replaces audit logs
+  answer: 1
+  why: Sigma rules live in Git, are reviewed like code, and run on whichever SIEM the organisation uses.
 cards:
 - front: Indirect PPE
   back: Poisoning a file the pipeline calls (script, Makefile) rather than the workflow itself.
@@ -51,3 +91,13 @@ cards:
   back: A tag like v4 that can be moved to malicious code; pin by commit SHA.
 - front: Ephemeral runner
   back: A runner created fresh for one job and destroyed after.
+- front: Script injection in GitHub Actions
+  back: 'Untrusted expressions (titles, bodies, branch names) substituted into run: scripts execute as shell; pass them via env: variables instead.'
+- front: Privileged workflow triggers
+  back: pull_request_target, workflow_run and issue_comment run with base-repository secrets and write tokens; never build or execute fork code in them.
+- front: Cache poisoning in CI
+  back: An untrusted workflow writes a cache entry that a release workflow restores; separate cache keys for releases and verify inputs by digest.
+- front: Ephemeral runner
+  back: A runner that executes exactly one job and is destroyed, so nothing persists between jobs; Actions Runner Controller and autoscaling VM pools provide them.
+- front: Purple-team loop
+  back: Hypothesis, authorised emulation, observe detection and time to alert, fix gaps, regression test, update the ATT&CK coverage matrix.
