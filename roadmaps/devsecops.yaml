@@ -202,6 +202,7 @@ core:
           - "@sigstore"
           - "@slsa"
           - c6.7
+          - c14.11
       - name: Pipeline hardening
         depth: master
         covers:
@@ -219,6 +220,7 @@ core:
         learn:
           - "@scorecard"
           - c6.7
+          - c14.11
     project: "Make a build reach SLSA level 3: signed images, provenance and verified deploys."
     levels:
       - "Config level: pin and harden a workflow file"

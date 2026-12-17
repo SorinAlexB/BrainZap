@@ -40,6 +40,46 @@ quiz:
   - Fixed before any feature work
   answer: 2
   why: Reachability focuses effort where exploitation is possible.
+- q: Why does dependency confusion work against unscoped internal package names?
+  choices:
+  - Private registries are slow
+  - Some package managers pick the highest version across public and private registries, so an attacker publishes your internal name publicly with a higher version
+  - Lockfiles are ignored
+  - Internal packages are unsigned
+  answer: 1
+  why: Scope internal packages, resolve the scope only from the private registry, and reserve the names publicly.
+- q: What does a dependency cooldown do?
+  choices:
+  - Rate-limits the registry
+  - Waits a few days before adopting a new release, so most malicious versions are found and pulled first
+  - Caches packages locally
+  - Removes unused dependencies
+  answer: 1
+  why: Malicious releases are usually detected within days; tools such as Renovate's minimumReleaseAge and Dependabot's cooldown apply the delay automatically.
+- q: An image has a valid keyless signature. What else should the deploy policy verify?
+  choices:
+  - Nothing
+  - 'That the signer identity and the provenance claims match: our release workflow, our repository, a protected ref'
+  - Only that it is less than a day old
+  - That it has an SBOM file in the image
+  answer: 1
+  why: Anyone can sign with their own identity; a fork's build is signed too. Check who signed and what the provenance says.
+- q: What does a reproducible build make possible?
+  choices:
+  - Faster builds
+  - Independent rebuilders can compare digests, so a tampered build server is detectable
+  - Smaller images
+  - Skipping tests
+  answer: 1
+  why: Bit-for-bit identical outputs from the same inputs turn trust in one builder into verification by several.
+- q: 'Two reports have the same CVSS 4.0 base score: an IDOR in an internal admin tool and in the public customer API. How should they be prioritised?'
+  choices:
+  - Equally, because the score is equal
+  - 'Use environmental and threat context: the public API bug is more urgent'
+  - Always fix the internal one first
+  - By report date only
+  answer: 1
+  why: The base score is for comparability; exposure, asset importance and exploitation decide urgency.
 cards:
 - front: ASVS levels
   back: Three levels of verifiable security requirements chosen by application risk.
@@ -51,3 +91,13 @@ cards:
   back: Sigstore's public transparency log of signing events.
 - front: Dependency intake policy
   back: 'Rules for adding third-party packages: maintenance, scorecard, licence, need.'
+- front: Custom SAST rule lifecycle
+  back: Write from a real finding, test with must-match and must-not-match samples, run in warn mode, promote to blocking when false positives are near zero.
+- front: Dependency confusion
+  back: Attacker publishes your internal package name publicly with a higher version; defend with scoped names resolved only privately and reserved public names.
+- front: Hermetic vs reproducible build
+  back: 'Hermetic: all inputs declared, no network during the build. Reproducible: same inputs give bit-identical output, so independent rebuilds can verify.'
+- front: Provenance policy at deploy
+  back: 'Verify the signature by expected identity, then provenance claims: builder, source repository, ref; enforce per namespace after an audit period.'
+- front: CVSS 4.0 metric groups
+  back: Base (exploitability and impact on vulnerable and subsequent systems), threat (exploit maturity), environmental (your asset's importance), supplemental (extra context).
