@@ -40,6 +40,46 @@ quiz:
   - A scheduled backup
   answer: 2
   why: Attackers disable logging to hide; it should page someone.
+- q: In AWS IAM, an identity policy allows s3:GetObject but a service control policy on the account explicitly denies it. What happens?
+  choices:
+  - Allowed, because identity policies win
+  - 'Denied: an explicit deny anywhere wins, and guardrails can only remove permissions'
+  - Allowed only from the console
+  - It depends on the resource policy
+  answer: 1
+  why: Evaluation requires an allow at each applicable layer and no explicit deny anywhere; SCPs never grant, they only limit.
+- q: Why is iam:PassRole combined with lambda:CreateFunction treated as admin-equivalent?
+  choices:
+  - It allows reading billing data
+  - The holder can create a function that runs as any role it may pass, including an admin role, and use those permissions
+  - Lambda functions always run as root
+  - It disables CloudTrail
+  answer: 1
+  why: An identity is as strong as the strongest role it can attach to compute it controls; limit PassRole to named roles.
+- q: What does a data perimeter check on every access?
+  choices:
+  - Only that the data is encrypted
+  - That the identity is ours, the resource is ours, and the request comes from our expected networks
+  - That the user passed security training
+  - That the bucket name is private
+  answer: 1
+  why: Organisation-ID conditions on principals and resources plus endpoint or IP conditions stop stolen credentials used elsewhere and copies to outside accounts.
+- q: A leaked access key has been deleted. What is still required?
+  choices:
+  - Nothing
+  - Revoke sessions issued before now, read the audit log for everything the key did, remove what the attacker created, and fix how it leaked
+  - Only rotate the root password
+  - Only notify the provider
+  answer: 1
+  why: Temporary sessions obtained with the key stay valid until they expire, and the attacker may have created persistence such as new users or keys.
+- q: Why do audit logs go to a separate log-archive account?
+  choices:
+  - Storage is cheaper there
+  - An attacker who gains admin in a workload account cannot delete or alter the evidence
+  - Logs are required to be in another region
+  - It speeds up queries
+  answer: 1
+  why: 'Separation of duties: the people and roles that run workloads do not administer the evidence of what happened in them.'
 cards:
 - front: PEP and PDP
   back: Policy enforcement point blocks or allows; policy decision point decides.
@@ -51,3 +91,13 @@ cards:
   back: Gateway that authenticates and authorises each request to internal apps.
 - front: Just-in-time access
   back: Temporary, approved elevation instead of standing admin rights.
+- front: IAM evaluation rule of thumb
+  back: Allowed only if every applicable layer (guardrail, resource, boundary, session, identity policy) allows and nothing explicitly denies; explicit deny always wins.
+- front: Confused deputy (cloud)
+  back: A service acting for many customers is tricked into using your role for someone else; prevent with aws:SourceArn / aws:SourceAccount conditions and sts:ExternalId for third parties.
+- front: Data perimeter
+  back: Guardrails that allow only trusted identities (aws:PrincipalOrgID), trusted resources (aws:ResourceOrgID) and expected networks (aws:SourceVpce, aws:SourceIp), with exceptions for AWS services acting for you.
+- front: Envelope encryption
+  back: Data encrypted with a data key; the data key encrypted by a key-encryption key that stays in the HSM; every use of the key is logged and governed by the key policy.
+- front: CNAPP components
+  back: CSPM (posture), CIEM (entitlements), CWPP (workload protection), DSPM (sensitive data posture), sold together as a cloud-native application protection platform.
