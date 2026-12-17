@@ -20,6 +20,7 @@ parts:
       - [05-git-workflows-and-code-review, "Git workflows and code review", C]
       - [06-concurrency-and-async-io, "Concurrency, parallelism and async I/O", C]
       - [07-choosing-a-backend-language, "Choosing a backend language", C]
+      - [08-linux-administration-in-depth, "Linux administration in depth: systemd, resources, storage and patching", D]
   - id: "02-programming-craft"
     title: "Programming craft"
     chapters:

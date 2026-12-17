@@ -1,0 +1,47 @@
+# Self-check for chapter 1.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A unit has After=postgresql.service but PostgreSQL is not running after boot. Why?"
+    choices: ["After= is ignored for databases", "After= only orders units; it does not start PostgreSQL. Add Wants= (or Requires=) as well", "The unit needs Restart=always", "PostgreSQL must be started by cron"]
+    answer: 1
+    why: "Ordering and dependency are separate relations in systemd. Wants= pulls the other unit in; After= says it must be started first. Most units need both."
+  - q: "A broken service restarts every five seconds all night and never shows as failed. What is missing?"
+    choices: ["A larger RestartSec", "A start limit (StartLimitBurst and StartLimitIntervalSec) so systemd marks it failed, plus an alert on failed units", "Restart=always", "A bigger journal"]
+    answer: 1
+    why: "Restart= without a start limit loops forever and hides the failure. The rate limit turns a crash loop into a failed unit you can alert on."
+  - q: "You set nofile 65536 in /etc/security/limits.conf, but the systemd service still hits 'too many open files'. Why?"
+    choices: ["The kernel caps file descriptors at 1024", "limits.conf is applied by PAM at login, not to systemd services; set LimitNOFILE= in the unit", "You must reboot after editing limits.conf", "The setting needs to be in /etc/fstab"]
+    answer: 1
+    why: "Services started by systemd get their rlimits from the unit (LimitNOFILE=, LimitNPROC=, ...). limits.conf only affects PAM sessions."
+  - q: "df -h shows 40% free on /var, but every write fails with 'No space left on device'. What do you check next?"
+    choices: ["The CPU load", "df -i: the file system may be out of inodes, often from millions of small files", "The swap size", "The network MTU"]
+    answer: 1
+    why: "File systems run out of blocks or inodes. A cache or session directory with millions of tiny files can exhaust inodes while space remains."
+  - q: "A cloud data volume is full. What is the online way to grow it on an LVM host?"
+    choices: ["Unmount, copy the data to a bigger disk, remount", "Enlarge the volume at the provider, then growpart, pvresize and lvextend -r", "Delete the oldest logs only", "Reboot so the kernel sees the new size"]
+    answer: 1
+    why: "Each layer grows in turn while mounted: the partition, the LVM physical volume, then the logical volume and its file system in one lvextend -r."
+  - q: "Unattended upgrades installed a patched OpenSSL yesterday. Is a long-running nginx protected?"
+    choices: ["Yes, packages take effect immediately", "Not until nginx restarts, because it still has the old library loaded; needrestart or dnf needs-restarting lists such services", "Only after the next kernel update", "Yes, if SELinux is enabled"]
+    answer: 1
+    why: "A library update replaces the file on disk, not the copy mapped into running processes. Restart the services that use it, and reboot for kernel updates."
+  - q: "CPU utilisation on a host is 100%, but /proc/pressure/cpu shows some avg60 near 0. What does that mean?"
+    choices: ["The host is overloaded and must be scaled now", "The CPU is fully used but tasks are rarely waiting for it, so the workload is not stalled", "PSI is broken", "Memory is the bottleneck"]
+    answer: 1
+    why: "Utilisation says how busy a resource is; pressure says how much time work spent waiting for it. Busy without stalls is fine; rising pressure means latency is about to suffer."
+cards:
+  - front: "Wants= versus After= in systemd"
+    back: "Wants= (or Requires=) pulls another unit in; After= orders the start. They are independent: a dependency on the network is Wants= plus After=network-online.target."
+  - front: "systemd start limit"
+    back: "StartLimitBurst= starts within StartLimitIntervalSec= (in [Unit]; default 5 in 10 s). Beyond it the unit is marked failed instead of restarting forever. Alert on systemctl --failed."
+  - front: "Drop-in override"
+    back: "systemctl edit unit writes /etc/systemd/system/unit.service.d/override.conf, merged over the vendor file and kept across upgrades. Then systemctl daemon-reload."
+  - front: "cgroup v2 limits from a unit"
+    back: "MemoryHigh (throttle), MemoryMax (OOM beyond), CPUQuota (cap), CPUWeight (share), TasksMax (processes and threads), IOWeight. A container memory limit is memory.max."
+  - front: "Pressure stall information (PSI)"
+    back: "/proc/pressure/{cpu,memory,io} and per cgroup: share of time tasks were stalled waiting for the resource over 10, 60 and 300 s. Saturation, not utilisation."
+  - front: "Safe fstab entries"
+    back: "Name devices by UUID=, add nofail for data volumes, and run findmnt --verify and mount -a before the next reboot."
+  - front: "Growing a cloud volume online"
+    back: "Enlarge at the provider, then growpart (partition), pvresize (LVM), lvextend -r (LV and file system). For a plain partition: resize2fs (ext4) or xfs_growfs (XFS)."
+  - front: "Patching is not done until..."
+    back: "Services using updated libraries are restarted (needrestart, dnf needs-restarting) and hosts are rebooted for kernel updates, in waves behind the load balancer."

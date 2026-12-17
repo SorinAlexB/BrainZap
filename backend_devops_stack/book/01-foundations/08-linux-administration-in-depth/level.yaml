@@ -1,0 +1,75 @@
+kind: config
+title: "Stop a crash loop and fence a noisy worker"
+brief: |
+  A report worker shares a VM with the orders API. Last night it crash-looped every two seconds
+  until the journal filled the disk, and during the day it takes all the memory and CPU, so the
+  API slows down and sometimes gets OOM-killed instead of the worker. Rewrite its unit:
+
+  - restart on failure with a `RestartSec=` of at least 5 seconds,
+  - give up after a burst of restarts: `StartLimitBurst=` and `StartLimitIntervalSec=` in the `[Unit]` section,
+  - cap memory with `MemoryMax=` (and optionally `MemoryHigh=` below it),
+  - cap or down-weight CPU with `CPUQuota=` or a `CPUWeight=` below the default of 100,
+  - cap processes and threads with `TasksMax=`,
+  - make it the OOM killer's first choice with a positive `OOMScoreAdjust=`,
+  - keep running as the `reports` user.
+language: text
+starter: |
+  [Unit]
+  Description=Report worker
+
+  [Service]
+  User=reports
+  ExecStart=/opt/reports/bin/worker
+  Restart=always
+  RestartSec=2
+
+  [Install]
+  WantedBy=multi-user.target
+solution: |
+  [Unit]
+  Description=Report worker
+  StartLimitIntervalSec=600
+  StartLimitBurst=5
+
+  [Service]
+  User=reports
+  ExecStart=/opt/reports/bin/worker
+  Restart=on-failure
+  RestartSec=10
+  MemoryHigh=768M
+  MemoryMax=1G
+  CPUQuota=100%
+  CPUWeight=50
+  TasksMax=256
+  OOMScoreAdjust=500
+
+  [Install]
+  WantedBy=multi-user.target
+checks:
+  - name: "Still runs as the reports user"
+    regex: "^User=reports\\s*$"
+    flags: "m"
+  - name: "Restarts on failure"
+    regex: "^Restart=(on-failure|on-abnormal|always)\\s*$"
+    flags: "m"
+  - name: "Waits at least 5 seconds between restarts"
+    regex: "^RestartSec=([5-9]|[1-9]\\d+)(s|sec)?\\s*$"
+    flags: "m"
+  - name: "Start burst limit in the [Unit] section"
+    regex: "\\[Unit\\][^\\[]*^StartLimitBurst=\\d+"
+    flags: "m"
+  - name: "Start limit interval in the [Unit] section"
+    regex: "\\[Unit\\][^\\[]*^StartLimitIntervalSec=\\d+"
+    flags: "m"
+  - name: "Memory is capped"
+    regex: "^MemoryMax=\\d+(K|M|G|T|%)?\\s*$"
+    flags: "m"
+  - name: "CPU is capped or down-weighted"
+    regex: "^(CPUQuota=\\d+%|CPUWeight=([1-9]|[1-9]\\d))\\s*$"
+    flags: "m"
+  - name: "Processes and threads are capped"
+    regex: "^TasksMax=\\d+\\s*$"
+    flags: "m"
+  - name: "Killed first under memory pressure"
+    regex: "^OOMScoreAdjust=([1-9]\\d{0,2}|1000)\\s*$"
+    flags: "m"

@@ -20,6 +20,7 @@
   outcomes:
     - Trace a request from DNS lookup through TCP, TLS, load balancers and HTTP, and say where latency comes from.
     - Inspect a running service on Linux: processes, ports, files, logs, limits and signals.
+    - Administer Linux hosts: systemd dependencies, restart limits and timers, cgroup limits, online disk growth and routine patching.
     - Troubleshoot network paths through proxies, firewalls and private networks.
     - Automate routine work with safe, testable Bash and Python scripts.
     - Work in Git with short-lived branches and useful code review.

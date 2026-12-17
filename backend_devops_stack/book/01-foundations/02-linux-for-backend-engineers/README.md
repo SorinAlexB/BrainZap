@@ -120,6 +120,8 @@ WantedBy=multi-user.target
 - systemd supervises services on hosts; containers are processes isolated by namespaces and limited by cgroups.
 - Exit code 137 means killed by SIGKILL, often the OOM killer.
 
+For unit dependencies, restart limits, timers, cgroup limits, disks, LVM and patching, read the Deep chapter [1.8 Linux administration in depth](../08-linux-administration-in-depth/README.md) when you run hosts yourself.
+
 Check yourself with [quiz.yaml](quiz.yaml), then do the [exercises](exercises.md).
 
 ## Go deeper
