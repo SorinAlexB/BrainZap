@@ -40,6 +40,46 @@ quiz:
   - Keep it on premises
   answer: 2
   why: Moving to a different product, such as a SaaS CRM.
+- q: Which item belongs on a business capability map?
+  choices:
+  - Salesforce
+  - Invoicing
+  - The sales department
+  - Kubernetes
+  answer: 1
+  why: Capabilities are what the business does, named independently of systems and org units, so the map survives reorganisations and replatforming.
+- q: An ERP needs a feature the vendor does not offer. What is the usual recommendation?
+  choices:
+  - Modify the package core
+  - Build an extension beside the package that uses its APIs and events
+  - Copy its database into a new system
+  - Fork the vendor's code
+  answer: 1
+  why: Keeping the core clean keeps upgrades possible; every core modification is a cost paid again at each upgrade.
+- q: Why are applications grouped into move groups before migration waves are scheduled?
+  choices:
+  - To balance team workload only
+  - Applications that share databases or talk constantly must move together, or latency and egress costs appear between them
+  - Because the 7 Rs require it
+  - To migrate the most critical systems first
+  answer: 1
+  why: Dependencies decide the groups; risk then decides the order, with simple waves first so the runbook is practised before critical systems move.
+- q: In the advice process, who makes an architectural decision?
+  choices:
+  - Only the architecture review board
+  - Anyone, after seeking advice from those affected and those with expertise, and recording it in an ADR
+  - The most senior engineer
+  - The vendor
+  answer: 1
+  why: Decision rights are spread to the teams; architects facilitate and the ADR log becomes the governance record.
+- q: What are the three parts of a strategy in Rumelt's structure?
+  choices:
+  - Vision, mission, values
+  - Diagnosis, guiding policy, coherent actions
+  - Goals, KPIs, budget
+  - Current state, target state, roadmap only
+  answer: 1
+  why: A diagnosis of what is going on, an approach to deal with it, and a few funded, sequenced actions that follow from that approach.
 cards:
 - front: Architect elevator
   back: Hohpe's image of architects connecting the boardroom and the engine room.
@@ -51,3 +91,13 @@ cards:
   back: The Open Group's Architecture Development Method, a cycle for enterprise architecture work.
 - front: 7 Rs
   back: Retire, retain, rehost, relocate, replatform, repurchase, refactor.
+- front: Capability heat map
+  back: 'Each capability coloured by strategic importance and current maturity: important and immature gets investment, unimportant and costly gets cost cuts.'
+- front: Keep the core clean
+  back: Configure enterprise packages rather than modify them; put extensions beside the package and integrate through its APIs and events, so upgrades stay cheap.
+- front: Weighted options analysis
+  back: Two to four real options, criteria and weights agreed before scoring, a rationale per score, and a sensitivity check of which weight change flips the winner; the result goes into the ADR.
+- front: Move group and wave
+  back: 'Move group: applications that must migrate together because of shared data or chatty calls. Wave: a scheduled set of move groups, simple and low-risk first.'
+- front: TOGAF ADM phases
+  back: Preliminary; A vision; B business; C information systems; D technology; E opportunities and solutions; F migration planning; G implementation governance; H change management; requirements management in the centre.
