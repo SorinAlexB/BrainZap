@@ -94,3 +94,11 @@ def nf4_block_sweep(w, blocks):
     block 256 gives about 4.125 bits, block 16 gives 6 bits. Error falls monotonically for heavy-tailed weights."""
     from nf4_quant import bits_per_weight, mse, nf4_levels, quantize_dequantize
     return [(mse(quantize_dequantize(w, nf4_levels(), block=b), w), bits_per_weight(block=b)) for b in blocks]
+
+
+def exercise4b() -> dict[str, tuple[int, float]]:
+    """Exercise 4 (b). With Step 13's greedy acceptance rates, the 1-layer draft (c = 0.15) peaks at
+    gamma = 3 with about 1.59x, while the free bigram draft (c = 0) keeps improving with gamma towards
+    1 / (1 - alpha) = 2.17x. A weaker draft can win when it costs nothing: what matters is accepted
+    tokens per unit of time, not the acceptance rate alone."""
+    return {"1-layer GPT": best_gamma(0.64, 0.15), "bigram table": best_gamma(0.54, 0.0)}
