@@ -737,6 +737,7 @@ specialisations:
               - "@kyverno"
               - "@opa"
               - c11.4
+              - c14.6
   - title: Cloud engineer (AWS, Azure or GCP)
     builds_on: Builds on core 7 and 8
     roles: Cloud engineer, cloud architect
