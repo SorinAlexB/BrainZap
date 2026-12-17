@@ -17,6 +17,13 @@ one of them): good precision on a test set that is
 itself popularity-biased, but no discovery and a feedback loop in which popular items get
 more exposure and so more ratings. Personalized models spread recommendations over far
 more of the catalogue.
+
+Exercise 5 (popularity penalty). On the Step 7 data, a penalty on log popularity
+moves recommendations into the long tail. lambda 0, 0.1, 0.25, 0.5, 1 gives NDCG@10
+0.149, 0.147, 0.140, 0.118, 0.067 and coverage 65%, 71%, 77%, 89%, 94%: about 6% of NDCG
+buys 77% coverage, 21% buys 89%, and beyond that accuracy collapses. The offline loss overstates the online cost, because
+the test clicks were collected under a system that showed popular items, so the logs
+reward popular items (the feedback loop of Step 8).
 """
 from __future__ import annotations
 
@@ -105,3 +112,22 @@ def recommend_for_new_user(als_model, items, ratings, k: int = 10) -> np.ndarray
     scores = als_model.mu_ + als_model.Q_ @ p
     scores[np.asarray(items)] = -np.inf
     return np.argsort(-scores, kind="stable")[:k]
+
+
+
+def popularity_penalty_tradeoff(model, train, test, users, lambdas, n_candidates: int = 100) -> list[tuple[float, float, float]]:
+    """(lambda, NDCG@10, coverage) after reranking the model's top candidates by score - lambda log(1 + clicks)."""
+    from recsys_pipeline import ranking_report, retrieve
+
+    seen = train.seen()
+    log_clicks = np.log1p(np.bincount(train.items, minlength=train.n_items))
+    out = []
+    for lam in lambdas:
+        lists = {}
+        for u in users:
+            cand, sc = retrieve(model, u, seen[u], n_candidates)
+            adjusted = sc - lam * log_clicks[cand]
+            lists[u] = cand[np.argsort(-adjusted, kind="stable")[:10]]
+        rep = ranking_report(lists, test, train)
+        out.append((float(lam), rep["ndcg"], rep["coverage"]))
+    return out

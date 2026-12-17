@@ -812,6 +812,7 @@ specialisations:
               - rankers
             learn:
               - m15.14
+              - m6.18
           - name: Online evaluation
             depth: use
             covers:
@@ -819,6 +820,7 @@ specialisations:
               - interleaving
             learn:
               - m5.6
+              - m6.18
   - title: Reinforcement learning
     builds_on: Builds on core 2, 3 and 7
     roles: RL engineer, research scientist
