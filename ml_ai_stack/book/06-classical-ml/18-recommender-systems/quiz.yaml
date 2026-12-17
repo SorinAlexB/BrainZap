@@ -28,6 +28,23 @@ quiz:
     choices: ["Nothing; the whole model must be refit", "Use the average of all user vectors as their personal vector", "Copy the factor vector of a random existing user", "Fold them in with one ridge solve once they rate a few items"]
     answer: 3
     why: "Use popularity until then. One ALS half-step for that single user gives their vector from whatever ratings they have. With zero ratings there is no personal signal, so a non-personalized fallback is the honest choice."
+  - q: "What does BPR optimise for a click (u, i)?"
+    choices: ["The squared error between a predicted rating and 1", "log sigmoid(x_ui - x_uj) for a sampled item j the user did not click, so clicked items score above unclicked ones", "The cosine between user and item vectors", "The probability that the user rates the item 5 stars"]
+    answer: 1
+    why: "BPR learns the order directly from implicit feedback by comparing a clicked item with a sampled unclicked one, which matches what top-k metrics reward."
+  - q: "In Step 7, 16.6% of next-week clicks went to items released after the training cut-off. What follows?"
+    choices: ["BPR is badly tuned", "No collaborative model can recommend those items; content features, a new-arrivals slot or exploration must serve them", "A random split would measure this better", "The test set should drop those clicks"]
+    answer: 1
+    why: "Items with no training clicks have no learned vector. A time split exposes this item cold-start gap; a random split hides it."
+  - q: "How should the candidate-generation stage of a two-stage recommender be judged?"
+    choices: ["By NDCG@10 of its own order", "By recall at the candidate count: the share of relevant items that reach the pool", "By its training loss", "By the number of features it uses"]
+    answer: 1
+    why: "The ranker can only reorder what retrieval returns, so retrieval must not miss good items; adding 20 trending items to the 100 BPR candidates raised recall from 0.553 to 0.594 in Step 8."
+  - q: "Why does team-draft interleaving detect small ranking differences with far less traffic than an A/B test?"
+    choices: ["It uses more users", "Every session compares both rankers on the same request, so differences between users cancel", "It ignores clicks on low positions", "It always picks ranker A first"]
+    answer: 1
+    why: "In Step 9 a 10% click difference was found 55% of the time with 1,000 interleaved sessions against 5% for the A/B test."
+
 cards:
   - front: "Collaborative filtering vs content-based filtering"
     back: "Collaborative: predictions from patterns across users' interactions. Content-based: predictions from item features (genre, text, price)."
@@ -45,3 +62,16 @@ cards:
     back: "Truncated SVD of the zero-filled user-item matrix, used to rank items. Bad at predicting ratings, strong at top-N because a 0 means 'did not interact'."
   - front: "Implicit-feedback ALS (Hu, Koren, Volinsky 2008)"
     back: "Every cell gets preference p_ui in {0, 1} and confidence c_ui = 1 + alpha * r_ui; minimize confidence-weighted squared error over all cells by alternating exact solves."
+  - front: "Implicit feedback"
+    back: "Clicks, plays, purchases: a recorded event means the user chose the item, a missing one is ambiguous. Modelled as ranking, evaluated with a time split."
+  - front: "BPR (Bayesian personalized ranking)"
+    back: "Maximise log sigmoid(x_ui - x_uj) + L2 over clicks (u, i) and sampled unclicked items j; x_ui = b_i + p_u . q_i."
+  - front: "Two-stage recommender"
+    back: "Candidate generation from several cheap sources (embeddings with ANN, trending), judged by recall; then a feature-rich ranker trained on the following period, judged by NDCG@k."
+  - front: "Beyond-accuracy metrics"
+    back: "Coverage (share of catalogue shown to anyone), novelty (mean -log2 popularity share), diversity (distinct genres or dissimilarity within a list)."
+  - front: "Team-draft interleaving"
+    back: "Each round a coin picks which ranker chooses first; each adds its best unseen item; clicks credit the contributing ranker; the ranker with more credited clicks wins the session."
+  - front: "Two-tower retrieval model"
+    back: "User tower and item tower produce embeddings scored by dot product, trained with in-batch negatives and a popularity (sampling-bias) correction; the item tower embeds new items from content."
+

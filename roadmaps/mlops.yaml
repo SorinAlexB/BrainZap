@@ -772,6 +772,7 @@ specialisations:
               - caching
             learn:
               - m15.14
+              - m6.18
           - name: Streaming inference
             depth: use
             covers:
