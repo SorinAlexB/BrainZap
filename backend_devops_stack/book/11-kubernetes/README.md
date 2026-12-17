@@ -6,6 +6,7 @@ Roadmaps this part serves: DevOps, DevSecOps.
 
 ## What you will be able to do
 
+- Write tested Helm charts and Kustomize overlays, and promote releases through environments with Argo CD or Flux.
 - Deploy a service with Deployments, Services, probes, resources and autoscaling.
 - Expose services through ingress or the Gateway API, and decide when a service mesh is worth it.
 - Package with Helm and deliver with Argo CD or Flux.
@@ -20,5 +21,6 @@ Roadmaps this part serves: DevOps, DevSecOps.
 | 11.3 | [Helm, Kubernetes in production and GitOps](03-kubernetes-in-production-and-gitops/README.md) | Core | ~20 min |
 | 11.4 | [Operating clusters: upgrades, autoscaling, tenancy](04-operating-clusters/README.md) | Deep | ~20 min |
 | 11.5 | [Kubernetes and container security](05-kubernetes-security/README.md) | Core | ~20 min |
+| 11.6 | [Helm and GitOps in depth: charts, overlays, Argo CD, Flux and promotion](06-helm-and-gitops-in-depth/README.md) | Deep | ~30 min |
 
-On the fast track, read the Core chapters and skip the Deep ones (11.4) until you need them; no Core chapter depends on a Deep one.
+On the fast track, read the Core chapters and skip the Deep ones (11.4, 11.6) until you need them; no Core chapter depends on a Deep one.

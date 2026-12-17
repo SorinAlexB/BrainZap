@@ -1,0 +1,75 @@
+kind: config
+title: "A safe Argo CD Application for production"
+brief: |
+  The orders team's Argo CD Application deploys from a mutable branch, belongs to the `default` project,
+  needs a click for every sync and leaves deleted resources behind. Rewrite it so that it:
+
+  - belongs to the `orders` AppProject (which limits what the team can deploy),
+  - tracks the `main` revision of `https://github.com/acme/environments.git` at the path `envs/prod/orders`,
+  - deploys to the `orders` namespace of the in-cluster server `https://kubernetes.default.svc`,
+  - syncs automatically, prunes resources removed from Git and self-heals manual changes,
+  - ignores `spec.replicas` on Deployments, because an HPA owns it.
+language: yaml
+starter: |
+  apiVersion: argoproj.io/v1alpha1
+  kind: Application
+  metadata:
+    name: orders-prod
+    namespace: argocd
+  spec:
+    project: default
+    source:
+      repoURL: https://github.com/acme/environments.git
+      targetRevision: feature/quick-fix
+      path: envs/prod/orders
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: orders
+solution: |
+  apiVersion: argoproj.io/v1alpha1
+  kind: Application
+  metadata:
+    name: orders-prod
+    namespace: argocd
+  spec:
+    project: orders
+    source:
+      repoURL: https://github.com/acme/environments.git
+      targetRevision: main
+      path: envs/prod/orders
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: orders
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+    ignoreDifferences:
+      - group: apps
+        kind: Deployment
+        jsonPointers:
+          - /spec/replicas
+checks:
+  - name: "Is an Argo CD Application"
+    yaml_path: "kind"
+    equals: "Application"
+  - name: "Belongs to the orders project"
+    yaml_path: "spec.project"
+    equals: "orders"
+  - name: "Tracks main"
+    yaml_path: "spec.source.targetRevision"
+    equals: "main"
+  - name: "Deploys the production orders path"
+    yaml_path: "spec.source.path"
+    equals: "envs/prod/orders"
+  - name: "Targets the orders namespace"
+    yaml_path: "spec.destination.namespace"
+    equals: "orders"
+  - name: "Prunes resources removed from Git"
+    yaml_path: "spec.syncPolicy.automated.prune"
+    equals: true
+  - name: "Reverts manual changes"
+    yaml_path: "spec.syncPolicy.automated.selfHeal"
+    equals: true
+  - name: "Ignores replicas owned by the HPA"
+    regex: "(jsonPointers:\\s*\\n\\s*-\\s*/spec/replicas|jqPathExpressions:\\s*\\n\\s*-\\s*\\.spec\\.replicas)"
