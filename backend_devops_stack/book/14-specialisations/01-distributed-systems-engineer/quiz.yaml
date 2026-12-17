@@ -40,6 +40,38 @@ quiz:
   - It deletes its log
   answer: 2
   why: Without a majority no entry can be committed, preserving safety.
+- q: Your store's fsync call returns an error. What should it do?
+  choices:
+  - Retry fsync until it succeeds, then acknowledge
+  - Stop the process and recover from the log on restart, because the kernel may have dropped the dirty pages
+  - Ignore it, the data is in the page cache
+  - Switch to asynchronous replication
+  answer: 1
+  why: After a failed fsync, a retry can report success for data that was already discarded; crashing and replaying is the safe path.
+- q: An old leader wakes from a 20-second GC pause and sends a write. What stops it from corrupting data?
+  choices:
+  - Shorter heartbeat timeouts
+  - A fencing token (the term number) on every write, checked by storage against the highest seen
+  - Synchronised wall clocks
+  - Retrying the election
+  answer: 1
+  why: Failure detection can never be perfect; fencing makes a stale leader's writes harmless.
+- q: A leaderless store has N = 3 replicas. Which setting makes every read quorum overlap every write quorum?
+  choices:
+  - W = 1, R = 1
+  - W = 2, R = 2
+  - W = 1, R = 2
+  - W = 3, R = 0
+  answer: 1
+  why: R + W > N, here 2 + 2 > 3, guarantees overlap; overlap alone still does not give linearizability.
+- q: A payments pipeline uses a queue with at-least-once delivery. How do you avoid charging twice?
+  choices:
+  - Turn on the broker's exactly-once flag and trust it
+  - Carry an idempotency key from the client and record it with the effect in the same transaction at the consumer
+  - Use a faster network
+  - Retry less often
+  answer: 1
+  why: Exactly once is at-least-once plus deduplication at the endpoint, per the end-to-end argument.
 cards:
 - front: Term (Raft)
   back: Logical epoch number; each term has at most one leader.
@@ -51,3 +83,13 @@ cards:
   back: Jepsen-based workbench for testing toy distributed systems with fault injection.
 - front: TLA+
   back: Specification language and model checker for finding design bugs in concurrent systems.
+- front: Torn write
+  back: A partially written record left by a crash; detected by a length and checksum on every log record.
+- front: Group commit
+  back: Acknowledging all writes that arrived during one fsync after the next flush; more throughput, same durability.
+- front: Fencing token
+  back: A monotonically increasing term number attached to writes; storage rejects tokens lower than the highest it has seen.
+- front: R + W > N
+  back: Quorum condition in leaderless replication so that read and write quorums overlap.
+- front: End-to-end argument
+  back: A guarantee only the endpoints can verify must be implemented at the endpoints (Saltzer, Reed and Clark, 1984).
