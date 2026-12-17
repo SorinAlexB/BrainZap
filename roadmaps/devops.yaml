@@ -64,6 +64,7 @@ core:
           - ulimits
         learn:
           - c1.2
+          - c1.8
       - name: File systems and storage
         depth: use
         covers:
@@ -73,6 +74,7 @@ core:
           - LVM
         learn:
           - c1.2
+          - c1.8
       - name: systemd and services
         depth: master
         covers:
@@ -81,6 +83,7 @@ core:
           - restart policies
         learn:
           - c1.2
+          - c1.8
       - name: Performance tools
         depth: use
         covers:
@@ -98,6 +101,7 @@ core:
           - reboots
         learn:
           - c1.2
+          - c1.8
       - name: Operating systems
         depth: use
         covers:
@@ -111,6 +115,7 @@ core:
         learn:
           - "@lgb"
           - c1.2
+          - c1.8
     project: Run a web app as a hardened systemd service with log rotation and automatic restarts.
     milestone: You can diagnose a slow or crashing process on a server you have never seen.
     certs:

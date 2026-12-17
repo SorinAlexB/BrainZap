@@ -8,6 +8,7 @@ Roadmaps this part serves: Backend, DevOps, DevSecOps.
 
 - Trace a request from DNS lookup through TCP, TLS, load balancers and HTTP, and say where latency comes from.
 - {'Inspect a running service on Linux': 'processes, ports, files, logs, limits and signals.'}
+- {'Administer Linux hosts': 'systemd dependencies, restart limits and timers, cgroup limits, online disk growth and routine patching.'}
 - Troubleshoot network paths through proxies, firewalls and private networks.
 - Automate routine work with safe, testable Bash and Python scripts.
 - Work in Git with short-lived branches and useful code review.
@@ -24,5 +25,6 @@ Roadmaps this part serves: Backend, DevOps, DevSecOps.
 | 1.5 | [Git workflows and code review](05-git-workflows-and-code-review/README.md) | Core | ~15 min |
 | 1.6 | [Concurrency, parallelism and async I/O](06-concurrency-and-async-io/README.md) | Core | ~20 min |
 | 1.7 | [Choosing a backend language](07-choosing-a-backend-language/README.md) | Core | ~15 min |
+| 1.8 | [Linux administration in depth: systemd, resources, storage and patching](08-linux-administration-in-depth/README.md) | Deep | ~30 min |
 
-Every chapter in this part is on the fast track.
+On the fast track, read the Core chapters and skip the Deep ones (1.8) until you need them; no Core chapter depends on a Deep one.

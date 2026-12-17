@@ -1,0 +1,9 @@
+# Exercises: 1.8 Linux administration in depth
+
+Use a disposable VM (Multipass, Vagrant, or a cloud instance) for these: several of them break things on purpose.
+
+1. **Easy: watch a start limit work.** Write a unit whose `ExecStart=/bin/false` with `Restart=on-failure` and `RestartSec=1`. Start it and watch `journalctl -fu` for a minute: when does systemd stop, and what does `systemctl status` say? Change `StartLimitBurst=` and `StartLimitIntervalSec=` and predict the new behaviour before you test it.
+2. **Easy: replace a cron line with a timer.** Turn `0 3 * * * /usr/local/bin/backup.sh` into a `backup.service` and `backup.timer` with `Persistent=true` and a 30-minute randomised delay. Use `systemctl list-timers` to confirm the next run, and make the service fail once to see where the failure shows up.
+3. **Medium: noisy neighbours.** Run `stress-ng --vm 1 --vm-bytes 80% --cpu 4` as a transient unit (`systemd-run --unit=noisy ...`) next to a small web server. Measure the web server's latency with and without `-p MemoryMax=512M -p CPUQuota=100%` on the noisy unit, and read `/proc/pressure/memory` and `systemd-cgtop` in both runs. Which number warned you first?
+4. **Medium: grow a disk without unmounting.** Attach a second small disk, build an LVM volume group and logical volume on it, format it XFS, mount it by UUID with `nofail` in fstab, and fill it to 95%. Attach a third disk and grow the file system while a loop keeps writing to it. Write the procedure down as a runbook.
+5. **Hard: a patching drill.** On a Debian or Ubuntu VM, enable `unattended-upgrades`, install `needrestart`, and simulate a library update (reinstall `libssl3` or the equivalent). List the services still using the old library, restart them, and design a rolling reboot for three such hosts behind a load balancer that never drops below two healthy hosts.
