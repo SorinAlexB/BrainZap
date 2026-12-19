@@ -1,7 +1,7 @@
 # Checkpoint for Part 12. Take it from memory after the part. `answer` is the 0-based index.
 # 26 questions: 16 on the Core chapters and 10 on the Deep chapters (marked "(Deep track)").
 # Fast track (you skipped the Deep chapters): 14 or more right out of the 16 non-Deep questions, then go on.
-# Whole part (you read every chapter): 22 or more right out of all 25.
+# Whole part (you read every chapter): 23 or more right out of all 26.
 # Fewer: reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "A language model's held-out cross-entropy is ln 8 (about 2.08 nats) per token. What is its perplexity?"
