@@ -1,6 +1,6 @@
 # Checkpoint for Part 10. Take it from memory after the part. `answer` is the 0-based index.
-# Fast track (Core chapters only): answer the 10 questions not marked "(Deep track)"; 8 or more right: go on.
-# Whole part (Full track): answer all 14; 11 or more right: go on.
+# Fast track (Core chapters only): answer the 11 questions not marked "(Deep track)"; 9 or more right: go on.
+# Whole part (Full track): answer all 20; 16 or more right: go on.
 # Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "A pretrained backbone, a new head, and only 20 labelled images per class from a domain close to ImageNet. Which first attempt is the best default?"
@@ -59,3 +59,27 @@ quiz:
     choices: ["The attention weights are normalised", "The image tokens are dropped permanently", "The attention is computed faster", "The layer starts as the identity"]
     answer: 3
     why: "tanh(0) = 0, so the new layer adds nothing and the frozen language model behaves as before; the gate has a nonzero gradient, so image influence grows gradually. 10.7."
+  - q: "Why is a Gaussian blur usually applied before computing image gradients for edge detection?"
+    choices: ["It sharpens edges", "Differentiation amplifies pixel noise, and smoothing first suppresses it at the cost of some localisation", "It converts the image to grayscale", "It makes the gradient exactly zero on edges"]
+    answer: 1
+    why: "Derivatives boost high frequencies, where noise lives. The blur scale sigma trades noise suppression against blurring fine edges; Canny builds this in. 10.8."
+  - q: "(Deep track) Why does a CRNN trained with CTC read touching characters that a segment-then-classify OCR pipeline gets wrong?"
+    choices: ["It uses a larger image", "It reads the whole line as a sequence of frames and CTC aligns labels to frames, so no character segmentation is needed", "It uses a dictionary", "It classifies each pixel"]
+    answer: 1
+    why: "Segmentation by gaps fails when characters touch; CTC sums over all alignments. The CRNN's character error rate stayed near 2% on touching text. 10.9."
+  - q: "(Deep track) What is the aperture problem in optical flow?"
+    choices: ["The lens blurs the image", "Flow cannot be computed at image borders", "Brightness constancy gives one equation per pixel for two unknowns, so only the flow component along the gradient is determined locally", "Video frames are compressed"]
+    answer: 2
+    why: "On a straight edge motion along the edge is invisible. Lucas-Kanade pools a window; Horn-Schunck adds smoothness. 10.10."
+  - q: "(Deep track) 60 point matches between two views of a plane include 15 wrong ones. How should the homography be estimated?"
+    choices: ["Least squares on all 60", "Average the matches", "Use only the 4 matches with the largest coordinates", "RANSAC: fit minimal 4-point samples, keep the one most matches agree with, refit on its inliers"]
+    answer: 3
+    why: "One bad match can pull least squares off by tens of pixels; RANSAC recovered the plane to a fraction of a pixel. Normalise coordinates before DLT. 10.11."
+  - q: "(Deep track) Keypoint heatmaps are predicted at stride 4 and decoded with plain argmax. What is lost?"
+    choices: ["Sub-pixel precision: the argmax is quantised to the heatmap grid, more than a pixel of input error on average", "Nothing", "The joint's confidence", "The order of the joints"]
+    answer: 0
+    why: "Refinements such as the quarter offset or a Taylor step on log H recover most of it. 10.12."
+  - q: "(Deep track) A 1:1 face-verification threshold set for 1% false accepts is reused for search against 25 enrolled people. What happens?"
+    choices: ["Strangers are falsely accepted far more than 1% of the time, because each has 25 chances to pass", "Exactly 1% of strangers are accepted", "Enrolled people are always rejected", "Nothing changes"]
+    answer: 0
+    why: "Open-set 1:N search compounds per-comparison errors; it needs a much stricter threshold. 10.13."

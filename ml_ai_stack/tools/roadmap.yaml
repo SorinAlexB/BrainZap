@@ -174,6 +174,12 @@ parts:
       - [05-word-embeddings, "Word embeddings: word2vec and GloVe", C]
       - [06-speech-and-audio, "Speech and audio", D]
       - [07-multimodal-models, "Multimodal models", D]
+      - [08-image-processing-fundamentals, "Image processing fundamentals", C]
+      - [09-ocr-and-document-understanding, "OCR and document understanding", D]
+      - [10-video-and-optical-flow, "Video and optical flow", D]
+      - [11-camera-geometry-and-3d-vision, "Camera geometry and 3-D vision", D]
+      - [12-keypoints-and-pose-estimation, "Keypoints and pose estimation", D]
+      - [13-metric-learning-and-retrieval, "Metric learning, face recognition and image retrieval", D]
   - id: "11-reinforcement-learning"
     title: "Reinforcement learning"
     chapters:

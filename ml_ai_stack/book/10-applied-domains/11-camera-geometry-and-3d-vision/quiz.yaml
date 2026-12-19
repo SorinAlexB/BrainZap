@@ -1,0 +1,53 @@
+# Self-check for chapter 10.11. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can a single image not tell you how far away a point is?"
+    choices: ["Every point on the ray through the camera centre projects to the same pixel, so depth is lost", "Pixels are too coarse", "Lens distortion hides depth", "The intrinsic matrix is unknown"]
+    answer: 0
+    why: "Projection divides by depth. Recovering it needs a second view, motion, or a prior such as a learned depth network or a known object size."
+  - q: "Where does radial lens distortion act in the camera model?"
+    choices: ["Before the extrinsics", "After K, on pixel coordinates", "Between the perspective division and K, on normalised coordinates", "It is part of R"]
+    answer: 2
+    why: "It moves normalised points by (1 + k1 r^2 + k2 r^4). Because it is non-linear it cannot be folded into P, so images are undistorted before linear geometry."
+  - q: "Why normalise point coordinates before DLT or the eight-point algorithm?"
+    choices: ["To remove outliers", "Pixel values in the hundreds or thousands make the linear system badly conditioned; centring and scaling fixes that", "To make the matrix rank 2", "To remove lens distortion"]
+    answer: 1
+    why: "Hartley showed normalisation makes the eight-point algorithm accurate. In step 3 it halved the homography error even on 500-pixel images."
+  - q: "A quarter of 60 homography matches are wrong. Least squares gives 81 px of error. What does RANSAC do differently?"
+    choices: ["It weights matches by brightness", "It uses more iterations of least squares", "It discards the matches with the largest coordinates", "It fits many minimal 4-point samples, keeps the one most matches agree with, then refits on those inliers"]
+    answer: 3
+    why: "It kept 44 of the 45 good matches and no bad ones, and the error dropped to 0.12 px."
+  - q: "What does the fundamental matrix give you for a point x1 in the first image?"
+    choices: ["The 3-D position of the point", "The exact matching pixel", "The epipolar line F x1 in the second image on which its match must lie", "The camera's focal length"]
+    answer: 2
+    why: "x2^T F x1 = 0 constrains the match to a line, turning a 2-D search into a 1-D one. With known K, E = K^T F K gives relative rotation and translation direction."
+  - q: "Halving and halving again the baseline between two cameras made triangulation error grow from 0.009 to 0.47 units. Why?"
+    choices: ["The rays from the two cameras become nearly parallel, so small pixel errors move their intersection a long way along the ray", "The cameras see fewer points", "The fundamental matrix becomes rank 3", "Noise grows with baseline"]
+    answer: 0
+    why: "Depth error grows like Z^2 / (f B). Check the angle between rays before trusting a triangulated point."
+  - q: "In noisy block matching, larger windows raised interior accuracy to 0.99 but near the square's edge it stayed near 0.7. Why?"
+    choices: ["Large windows are slower", "The disparity range was too small", "The images were not rectified", "A window that straddles two depths has no single correct disparity, so boundaries blur"]
+    answer: 3
+    why: "Windows trade noise robustness against boundary precision. Semi-global matching and learned stereo networks are designed for this trade-off."
+  - q: "What makes PointNet's output the same for any ordering of the input points?"
+    choices: ["It sorts the points by x coordinate", "A shared MLP processes each point and a symmetric max pools over points", "It uses a recurrent network", "It adds positional encodings"]
+    answer: 1
+    why: "Any g(max_i h(x_i)) is permutation invariant. In step 6 shuffling the points left the output unchanged and test accuracy was 1.0."
+  - q: "In NeRF's renderer, a sample with high density near the camera does what to samples behind it?"
+    choices: ["Nothing; all samples are averaged equally", "It sets their transmittance near zero, so they get almost no weight", "It doubles their colour", "It moves them closer"]
+    answer: 1
+    why: "Weights are T_i alpha_i and T_i is the product of (1 - alpha) in front. The dense sample took weight 0.92 and left 0.0067 of the light."
+cards:
+  - front: "Pinhole camera model"
+    back: "x ~ K [R | t] X: rotate and translate the world into the camera, divide by depth, apply intrinsics K (focal lengths, principal point)."
+  - front: "Direct linear transform (DLT)"
+    back: "Each correspondence gives two linear equations in the entries of P or H; the solution is the null vector from SVD. Normalise coordinates first."
+  - front: "Homography"
+    back: "A 3 x 3 map between images of a plane, or of any scene from a rotating camera: x' ~ H x. Eight degrees of freedom, four point pairs."
+  - front: "RANSAC rounds"
+    back: "N = log(1 - p) / log(1 - w^s) for inlier fraction w, sample size s and success probability p."
+  - front: "Fundamental and essential matrices"
+    back: "x2^T F x1 = 0 for matching points. F x1 is the epipolar line. With known intrinsics E = K2^T F K1 = [t]_x R."
+  - front: "Stereo depth"
+    back: "Z = f B / d for rectified cameras; depth error grows as Z^2 / (f B) per pixel of disparity error."
+  - front: "NeRF volume rendering"
+    back: "alpha_i = 1 - exp(-sigma_i delta_i), T_i = prod_{j<i}(1 - alpha_j), colour = sum T_i alpha_i c_i. Differentiable, so the scene is fitted by gradient descent."

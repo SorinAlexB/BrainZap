@@ -1,0 +1,49 @@
+# Self-check for chapter 10.13. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why can a face unlock not simply be a classifier over the people in the training set?"
+    choices: ["Test identities (new users) were never classes in training, so the model must output an embedding that can be compared with an enrolment photo", "Classifiers are too slow", "Faces are not images", "Classifiers cannot use convolution"]
+    answer: 0
+    why: "This is open-set recognition. In step 1 the test identities shared no one with the 300 training identities."
+  - q: "What does batch-hard triplet mining use for each anchor?"
+    choices: ["A random positive and a random negative", "The class centre", "The farthest same-identity image and the closest other-identity image in the batch", "Only negatives"]
+    answer: 2
+    why: "Random triplets are mostly already satisfied and give no gradient. P x K batches guarantee each anchor has positives and negatives to mine."
+  - q: "What does ArcFace change in the softmax?"
+    choices: ["It removes the bias", "It normalises features and weights and adds an angular margin m to the true class, using s cos(theta_y + m)", "It doubles the learning rate", "It uses Euclidean distance"]
+    answer: 1
+    why: "Each image must sit at least m radians inside its class region, which tightens clusters. The scale s keeps the softmax from being flat on unit vectors."
+  - q: "A verification test set has 2,250 genuine and 122,500 impostor pairs. Why is accuracy a bad metric?"
+    choices: ["It is hard to compute", "It ignores the threshold", "It needs embeddings", "Always answering 'different' would score about 98%; report FAR and TAR separately, as EER or TAR at a fixed FAR"]
+    answer: 3
+    why: "The classes are extremely imbalanced, and the costs of a false accept and a false reject differ, so systems are run at a fixed low FAR."
+  - q: "The threshold for 1% pair FAR is used for 1:N search over 25 enrolled people. What happens to strangers?"
+    choices: ["They are always rejected", "Exactly 1% are accepted", "They are falsely accepted far more often than 1%, because each has 25 chances to exceed the threshold", "The threshold no longer applies"]
+    answer: 2
+    why: "Step 3 measured 0.15. With independent errors it would be 1 - 0.99^25, about 0.22. 1:N systems need much stricter thresholds."
+  - q: "Where should the decision threshold be chosen?"
+    choices: ["On separate validation identities, then fixed, and re-checked in deployment and per demographic group", "On the test set, to report the best number", "On the training set", "It does not matter"]
+    answer: 0
+    why: "Choosing on the test set is leakage. In step 3 a threshold from validation identities gave 1.19% FAR on test identities, close to but not exactly 1%."
+  - q: "Recall@5 is 1.00 but mAP is 0.90. What does that tell you?"
+    choices: ["The embedding is broken", "mAP is computed wrongly", "Recall@5 ignores the query", "Some photo of the right identity is always in the top 5, but other photos of the identity are ranked below strangers"]
+    answer: 3
+    why: "AP rewards ranking all relevant items early. Query expansion raised mAP to about 0.94 without training."
+  - q: "When is a perceptual hash such as dHash the right tool?"
+    choices: ["Recognising the same person in different photos", "Finding re-encoded, resized or re-lit copies of the same image cheaply", "Classifying objects", "Measuring image quality"]
+    answer: 1
+    why: "Copies differed by about 8 of 64 bits and different images by 32, but two different photos of one identity differed by 23: hashes find copies, embeddings find identities."
+cards:
+  - front: "Open-set recognition"
+    back: "Test identities are disjoint from training identities; the model outputs an embedding compared by similarity, with a threshold for 'unknown'."
+  - front: "Triplet loss"
+    back: "max(0, d(a, p) - d(a, n) + margin). Needs mining; batch-hard with P x K batches uses the farthest positive and closest negative."
+  - front: "ArcFace"
+    back: "Logit s cos(theta_y + m) for the true class, s cos(theta_j) for others, on normalised features and weights: an additive angular margin."
+  - front: "EER and TAR at FAR"
+    back: "EER: error rate where false accepts equal false rejects. TAR at FAR = x: genuine pairs accepted at the threshold that lets in a fraction x of impostors."
+  - front: "1:1 verification vs 1:N identification"
+    back: "1:1: is this the claimed person? 1:N: who in the gallery is this, if anyone? 1:N needs stricter thresholds because a stranger has N chances."
+  - front: "mAP and recall@k"
+    back: "Recall@k: a relevant item appears in the top k. AP: mean precision at the rank of each relevant item; mAP averages over queries."
+  - front: "Perceptual hash (dHash)"
+    back: "Shrink to 8 x 9, compare neighbours, 64 bits; Hamming distance finds near-duplicate copies."

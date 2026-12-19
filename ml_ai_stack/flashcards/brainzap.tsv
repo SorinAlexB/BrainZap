@@ -1252,6 +1252,50 @@ Query resampler / Q-Former	K learned query vectors cross-attend to image feature
 Multimodal retrieval	Embed text queries and pictures in one space (two-tower, CLIP-style) and search the pictures directly; caption search only finds what captions say. Fuse the two only if both are decent.	brainzap::10-applied-domains::07-multimodal-models
 Permutation importance	Shuffle one input across the rows of held-out data and measure the metric lost; a very large loss for one input is a prompt to check for a leak.	brainzap::10-applied-domains::07-multimodal-models
 Ablating a representation	Switch one view of the row off (words, statistics, buckets), refit, and compare; it tells what the representation is worth, not which value the model leans on.	brainzap::10-applied-domains::07-multimodal-models
+BT.601 luma	Y = 0.299 R + 0.587 G + 0.114 B.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Histogram equalisation mapping	v -> round(255 (cdf(v) - cdf_min) / (N - cdf_min)).	brainzap::10-applied-domains::08-image-processing-fundamentals
+Separable filter	A 2-D kernel equal to an outer product of 1-D kernels; apply as a row pass then a column pass.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Sobel kernel (x)	[[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]: difference along x, smoothing [1, 2, 1] across.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Canny stages	Gaussian blur, Sobel gradient, non-maximum suppression, hysteresis with a high and a low threshold.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Harris response	R = det(M) - k trace(M)^2 with M the windowed structure tensor; corner if large positive.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Inverse mapping	For each output pixel q, sample the input at A^-1 q and interpolate; leaves no holes.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Opening and closing	Opening = erode then dilate (removes specks); closing = dilate then erode (fills small holes).	brainzap::10-applied-domains::08-image-processing-fundamentals
+Unsharp mask	out = img + a (img - blur(img)): adds back the detail the blur removed.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Segment-then-classify OCR	Cut a line into characters at blank columns, classify each; fails when characters touch or break.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+CRNN	CNN features per column, a bidirectional RNN over columns, per-column distribution over characters + blank; trained with CTC.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+CTC collapse map	Merge repeated symbols, then delete blanks.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+Character error rate	Sum of edit distances / total reference length; can exceed 1.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+Projection-profile deskew	Choose the rotation that maximises the variance of row sums.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+XY-cut	Recursively split a page at its widest blank horizontal or vertical band; leaves are blocks in reading order.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+Key-value extraction rule	Find the key by pattern; take the nearest token to its right on the same line (or below for vertical forms).	brainzap::10-applied-domains::09-ocr-and-document-understanding
+Optical flow constraint	Ix u + Iy v + It = 0, from brightness constancy and a first-order Taylor expansion.	brainzap::10-applied-domains::10-video-and-optical-flow
+Aperture problem	One equation per pixel for two unknowns; only the flow along the gradient (normal flow) is locally determined.	brainzap::10-applied-domains::10-video-and-optical-flow
+Lucas-Kanade	Assume constant flow in a window; solve the 2 x 2 structure-tensor system by least squares; iterate and use a pyramid.	brainzap::10-applied-domains::10-video-and-optical-flow
+Horn-Schunck energy	Sum (Ix u + Iy v + It)^2 + alpha^2 (|grad u|^2 + |grad v|^2), minimised by Jacobi iterations.	brainzap::10-applied-domains::10-video-and-optical-flow
+Endpoint error	Mean Euclidean distance between estimated and true flow vectors.	brainzap::10-applied-domains::10-video-and-optical-flow
+Running background	B_t = (1 - alpha) B_{t-1} + alpha F_t; small alpha leaves ghosts of old objects, large alpha absorbs slow ones.	brainzap::10-applied-domains::10-video-and-optical-flow
+Why late fusion cannot see motion	Averaging per-frame outputs is invariant to frame order.	brainzap::10-applied-domains::10-video-and-optical-flow
+(2+1)-D convolution	Spatial 1 x 3 x 3 conv, non-linearity, temporal 3 x 1 x 1 conv in place of a 3 x 3 x 3 conv.	brainzap::10-applied-domains::10-video-and-optical-flow
+Pinhole camera model	x ~ K [R | t] X: rotate and translate the world into the camera, divide by depth, apply intrinsics K (focal lengths, principal point).	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Direct linear transform (DLT)	Each correspondence gives two linear equations in the entries of P or H; the solution is the null vector from SVD. Normalise coordinates first.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Homography	A 3 x 3 map between images of a plane, or of any scene from a rotating camera: x' ~ H x. Eight degrees of freedom, four point pairs.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+RANSAC rounds	N = log(1 - p) / log(1 - w^s) for inlier fraction w, sample size s and success probability p.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Fundamental and essential matrices	x2^T F x1 = 0 for matching points. F x1 is the epipolar line. With known intrinsics E = K2^T F K1 = [t]_x R.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Stereo depth	Z = f B / d for rectified cameras; depth error grows as Z^2 / (f B) per pixel of disparity error.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+NeRF volume rendering	alpha_i = 1 - exp(-sigma_i delta_i), T_i = prod_{j<i}(1 - alpha_j), colour = sum T_i alpha_i c_i. Differentiable, so the scene is fitted by gradient descent.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Keypoint heatmap target	One map per joint with a Gaussian of width sigma at the joint, usually at stride 4; trained with per-pixel MSE.	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+Heatmap decoders	Argmax (quantised), quarter offset towards the larger neighbour, soft-argmax (differentiable, biased unless sharp), Taylor/DARK (Newton step on log H, exact for a Gaussian).	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+PCK	Percentage of correct keypoints: fraction of joints within a threshold, often relative to head (PCKh) or torso size.	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+OKS	Object keypoint similarity: mean over joints of exp(-d^2 / (2 s^2 k^2)), s^2 object area, k per-joint tolerance. Used for COCO keypoint AP.	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+Top-down vs bottom-up pose	Top-down: detect people, run a pose network per crop. Bottom-up: detect all joints in the image, then group them into people (e.g. part affinity fields + matching).	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+PA-MPJPE	Mean per-joint position error after a Procrustes (rotation, scale, translation) alignment to the ground truth.	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+Open-set recognition	Test identities are disjoint from training identities; the model outputs an embedding compared by similarity, with a threshold for 'unknown'.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+Triplet loss	max(0, d(a, p) - d(a, n) + margin). Needs mining; batch-hard with P x K batches uses the farthest positive and closest negative.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+ArcFace	Logit s cos(theta_y + m) for the true class, s cos(theta_j) for others, on normalised features and weights: an additive angular margin.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+EER and TAR at FAR	EER: error rate where false accepts equal false rejects. TAR at FAR = x: genuine pairs accepted at the threshold that lets in a fraction x of impostors.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+1:1 verification vs 1:N identification	1:1: is this the claimed person? 1:N: who in the gallery is this, if anyone? 1:N needs stricter thresholds because a stranger has N chances.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+mAP and recall@k	Recall@k: a relevant item appears in the top k. AP: mean precision at the rank of each relevant item; mAP averages over queries.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+Perceptual hash (dHash)	Shrink to 8 x 9, compare neighbours, 64 bits; Hamming distance finds near-duplicate copies.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
 Exploration versus exploitation	Exploit: take the action that looks best now. Explore: try other actions to learn whether they are better. Every RL agent must balance the two.	brainzap::11-reinforcement-learning::01-bandits
 Pseudo-regret after T steps	R_T = T*mu_star - E[sum mu(A_t)] = sum over arms of gap(a) * E[N_a(T)].	brainzap::11-reinforcement-learning::01-bandits
 Incremental mean update	Q_n = Q_{n-1} + (1/n)(R_n - Q_{n-1}). With a constant step alpha instead of 1/n, it becomes an exponential recency-weighted average.	brainzap::11-reinforcement-learning::01-bandits
