@@ -1,0 +1,53 @@
+# Self-check for chapter 10.8. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model trained on RGB images is served images loaded as BGR. The mean brightness of the batch barely changes. Is the bug harmless?"
+    choices: ["No: every coloured pixel changes (one pixel's luma went from 66 to 45), so the model sees different inputs", "Yes, because the mean is the same", "Yes, because CNNs are invariant to channel order", "No, but only for grayscale images"]
+    answer: 0
+    why: "Swapping R and B changes each coloured pixel; blues and reds partly cancel in the average, so checking the mean does not reveal it. Check channel order explicitly."
+  - q: "Why does histogram equalisation of a low-contrast uint8 image produce visible banding?"
+    choices: ["It adds noise", "It blurs the image", "It spreads the few levels in use over 0-255, so the same number of distinct values are now far apart", "It converts the image to HSV"]
+    answer: 2
+    why: "Equalisation is a lookup table on existing levels: 61 levels in, at most 61 out (60 in the step). Contrast rises but no intermediate values are created."
+  - q: "Why is the 2-D Gaussian blur usually computed as two 1-D passes?"
+    choices: ["It gives a smoother result than the 2-D kernel", "The 2-D Gaussian factors into a product of 1-D Gaussians, so two passes give the same result with 2(2r+1) instead of (2r+1)^2 multiplications", "1-D passes handle borders better", "It is required for colour images"]
+    answer: 1
+    why: "exp(-(u^2+v^2)/2s^2) = exp(-u^2/2s^2) exp(-v^2/2s^2). The step measured a difference of 3e-13 and 26 against 169 multiplications per pixel."
+  - q: "Denoising a photo with Gaussian blurs of growing sigma, PSNR first rises and then falls. Why?"
+    choices: ["Large sigma adds noise", "PSNR is not defined for blurred images", "The border handling breaks at large sigma", "Small blurs remove more noise than signal; large blurs start erasing real detail"]
+    answer: 3
+    why: "Blurring is a trade-off between variance (noise) and bias (lost detail). On the textured photo the best sigma was 0.5."
+  - q: "What does non-maximum suppression do in the Canny detector?"
+    choices: ["Removes pixels below the low threshold", "Blurs the gradient", "Keeps a pixel only if its gradient magnitude is a local maximum along the gradient direction, thinning edges to one pixel", "Joins broken edges"]
+    answer: 2
+    why: "The gradient of a blurred edge is several pixels wide. Suppression keeps the ridge crest; hysteresis, the next stage, joins weak pixels to strong edges."
+  - q: "At which kind of point is the Harris response R = det(M) - k trace(M)^2 large and positive?"
+    choices: ["A corner, where the structure tensor has two large eigenvalues", "A flat region", "The middle of a straight edge", "Any pixel with high brightness"]
+    answer: 0
+    why: "det is the product and trace the sum of the eigenvalues. Both large: corner, R > 0. One large: edge, R < 0 (the edge midpoint gave -5.3). Both small: flat, R near 0."
+  - q: "Why do image warps use inverse mapping?"
+    choices: ["It is faster to compute A than its inverse", "Inverse mapping avoids interpolation", "Forward mapping only works for rotations", "Every output pixel looks up where it came from, so no output pixel is left empty; forward mapping left 68 holes in the step"]
+    answer: 3
+    why: "Forward mapping pushes input pixels to non-integer positions and some output pixels receive nothing. Inverse mapping visits every output pixel and interpolates the input there."
+  - q: "Which interpolation should you use when resizing a segmentation label mask?"
+    choices: ["Bilinear, because it is smoother", "Nearest-neighbour, because averaging class ids would invent classes that do not exist", "Bicubic, because it is the most accurate", "None: masks must not be resized"]
+    answer: 1
+    why: "Averaging labels 0 and 2 gives 1, a class that is not there. Images use bilinear or better; label masks use nearest-neighbour."
+cards:
+  - front: "BT.601 luma"
+    back: "Y = 0.299 R + 0.587 G + 0.114 B."
+  - front: "Histogram equalisation mapping"
+    back: "v -> round(255 (cdf(v) - cdf_min) / (N - cdf_min))."
+  - front: "Separable filter"
+    back: "A 2-D kernel equal to an outer product of 1-D kernels; apply as a row pass then a column pass."
+  - front: "Sobel kernel (x)"
+    back: "[[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]: difference along x, smoothing [1, 2, 1] across."
+  - front: "Canny stages"
+    back: "Gaussian blur, Sobel gradient, non-maximum suppression, hysteresis with a high and a low threshold."
+  - front: "Harris response"
+    back: "R = det(M) - k trace(M)^2 with M the windowed structure tensor; corner if large positive."
+  - front: "Inverse mapping"
+    back: "For each output pixel q, sample the input at A^-1 q and interpolate; leaves no holes."
+  - front: "Opening and closing"
+    back: "Opening = erode then dilate (removes specks); closing = dilate then erode (fills small holes)."
+  - front: "Unsharp mask"
+    back: "out = img + a (img - blur(img)): adds back the detail the blur removed."

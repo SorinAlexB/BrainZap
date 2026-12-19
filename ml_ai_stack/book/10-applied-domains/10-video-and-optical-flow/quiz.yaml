@@ -1,0 +1,47 @@
+# Self-check for chapter 10.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Frame differencing on a moving square flags only about a quarter of the square. Why?"
+    choices: ["Only the pixels that changed between two frames differ: the leading and trailing edges, not the interior that stays bright", "The threshold is too high", "Noise hides the square", "Frame differencing needs colour images"]
+    answer: 0
+    why: "Inside the square the brightness stays the same from frame to frame. Half of what it flags is the place the square just left, so precision was 0.50 and recall 0.25."
+  - q: "What is the aperture problem?"
+    choices: ["The camera lens distorts the image", "Optical flow cannot be computed at the image border", "Brightness constancy gives one equation per pixel for two unknowns, so only the flow component along the image gradient is determined locally", "Large motions alias"]
+    answer: 2
+    why: "On a straight edge, motion along the edge changes nothing. The structure tensor's smaller eigenvalue was exactly 0 on the edge, and Horn-Schunck recovered u = 0.5 but v = 0."
+  - q: "Lucas-Kanade's error on a half-pixel shift drops from 0.15 to 0.01 after 20 warp-and-solve rounds. Why does iterating help?"
+    choices: ["It averages out sensor noise", "The flow constraint is a first-order Taylor approximation; after warping, the remaining motion is smaller and the approximation more accurate", "It enlarges the window", "It removes the aperture problem"]
+    answer: 1
+    why: "Each round estimates only the residual motion, for which the linearisation is better. The aperture problem is about missing information and iteration cannot fix it."
+  - q: "Why does a pyramid let Lucas-Kanade estimate a motion of 6 pixels?"
+    choices: ["It uses a larger window at full resolution", "It ignores the brightness constancy assumption", "It averages the flow of several frames", "At a coarser level the motion is a fraction of a pixel, small enough to linearise; each finer level refines the upsampled estimate"]
+    answer: 3
+    why: "Halving the resolution halves the motion. Single-scale estimation gave an EPE of 7 pixels on a (6, -4) motion; the three-level pyramid gave about 0.6."
+  - q: "In Horn-Schunck, what does increasing the weight alpha do?"
+    choices: ["It trusts the per-pixel data more", "It increases the number of iterations", "It makes the flow field smoother, filling in ambiguous regions but blurring motion boundaries", "It shrinks the window"]
+    answer: 2
+    why: "alpha^2 weighs the smoothness term against the data term. Moderate alpha helped on a constant flow; too large, with a fixed iteration count, left the flow underestimated."
+  - q: "A 2-D CNN is applied to each frame and its logits averaged over time. On clips where the label is the direction of motion, what happens?"
+    choices: ["It stays at chance, because averaging over frames is unchanged by their order", "It learns direction more slowly but reaches the same accuracy", "It needs more frames", "It overfits"]
+    answer: 0
+    why: "Any permutation of the frames gives the same output, and direction is in the order. It scored 0.27 against 1.00 for 3-D and (2+1)-D networks, while it could still learn the digit's identity."
+  - q: "What does a (2+1)-D block replace a 3 x 3 x 3 convolution with?"
+    choices: ["Two 3 x 3 x 3 convolutions", "A 2-D convolution on the average frame", "An LSTM over frames", "A 1 x 3 x 3 spatial convolution, a non-linearity, then a 3 x 1 x 1 temporal convolution"]
+    answer: 3
+    why: "The factorisation keeps the receptive field, can match the parameter count by choosing the middle width, and adds a non-linearity between space and time."
+cards:
+  - front: "Optical flow constraint"
+    back: "Ix u + Iy v + It = 0, from brightness constancy and a first-order Taylor expansion."
+  - front: "Aperture problem"
+    back: "One equation per pixel for two unknowns; only the flow along the gradient (normal flow) is locally determined."
+  - front: "Lucas-Kanade"
+    back: "Assume constant flow in a window; solve the 2 x 2 structure-tensor system by least squares; iterate and use a pyramid."
+  - front: "Horn-Schunck energy"
+    back: "Sum (Ix u + Iy v + It)^2 + alpha^2 (|grad u|^2 + |grad v|^2), minimised by Jacobi iterations."
+  - front: "Endpoint error"
+    back: "Mean Euclidean distance between estimated and true flow vectors."
+  - front: "Running background"
+    back: "B_t = (1 - alpha) B_{t-1} + alpha F_t; small alpha leaves ghosts of old objects, large alpha absorbs slow ones."
+  - front: "Why late fusion cannot see motion"
+    back: "Averaging per-frame outputs is invariant to frame order."
+  - front: "(2+1)-D convolution"
+    back: "Spatial 1 x 3 x 3 conv, non-linearity, temporal 3 x 1 x 1 conv in place of a 3 x 3 x 3 conv."

@@ -1,0 +1,9 @@
+# Exercises: 10.10 Video and optical flow
+
+Solutions are in [`solutions/video_flow_solutions.py`](solutions/video_flow_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: the flow constraint by hand.** At a pixel, Ix = 2, Iy = 0 and It = −1. What can you say about the flow (u, v)? Write `normal_flow(Ix, Iy, It)` that returns the component of the flow along the gradient (the "normal flow", −It ∇I / |∇I|²) and explain in the docstring why v is unknown here.
+2. **Easy: storage budget.** A store keeps 30 days of video from 200 cameras at 720p, 15 frames per second, compressed 100 times. Write `storage_tb(cameras, days, h, w, fps, compression)` and compute the answer in terabytes.
+3. **Medium: Lucas-Kanade for one window.** Write `lk_window(Ix, Iy, It)` that takes the derivative values of all pixels in one window (flat arrays) and returns (u, v) by solving the 2 × 2 normal equations, or `None` when the smaller eigenvalue is below 1e-8. Test it on synthetic derivatives generated from a known flow.
+4. **Medium: a temporal-difference input.** Feed the frame-averaging network of step 6 the *differences* between consecutive frames instead of the frames (five difference frames per clip). Write `frame_difference_clips(x)` and show in a test that the frame-averaging network now learns the direction. Explain in the docstring why this works even though the network still averages over time.
+5. **Hard: the forward-backward check.** Flow from frame 0 to 1, followed by flow from 1 back to 0, should return every point to where it started. Write `forward_backward_error(f0, f1)` that computes both flows with `pyramid_lk` and returns the mean of |w_f(p) + w_b(p + w_f(p))|. Show that it is small for a pure translation and large where the second frame contains a region that was not visible in the first (an occlusion), and explain how this is used to detect unreliable flow.
