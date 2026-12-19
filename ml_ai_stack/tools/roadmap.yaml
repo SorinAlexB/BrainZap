@@ -213,6 +213,7 @@ parts:
       - [22-embeddings-with-little-labelled-data, "Embedding models with little or no labelled data", D]
       - [23-model-merging, "Model merging", D]
       - [24-dataset-engineering, "Dataset engineering for fine-tuning", C]
+      - [25-fine-tuning-in-practice, "Fine-tuning in practice: when, what it costs, and how", C]
   - id: "13-llm-and-agent-engineering"
     title: "LLM and agent engineering"
     chapters:
@@ -239,6 +240,7 @@ parts:
       - [21-multimodal-applications, "Multimodal applications", C]
       - [22-full-stack-ai-apps, "Full-stack AI apps", C]
       - [23-threat-modelling-and-red-teaming, "Threat modelling and red-teaming AI applications", C]
+      - [24-training-models-to-use-tools, "Training models to use tools", D]
   - id: "14-ml-production"
     title: "ML engineering and production"
     chapters:

@@ -1563,6 +1563,16 @@ Instruction back-translation	Start from good outputs, generate candidate instruc
 Model collapse	Refitting on a model's own samples loses rare events and shrinks the spread over generations. Fresh real data in every round prevents it.	brainzap::12-llms::24-dataset-engineering
 Superficial imitation	A model trained on a stronger model's answers can copy the style without the knowledge. Evaluate on facts and tasks.	brainzap::12-llms::24-dataset-engineering
 Logs as data	Thumbs-up becomes an SFT example; a user edit becomes an SFT example and a preference pair; thumbs-down without edit goes to review. Mask personal data first.	brainzap::12-llms::24-dataset-engineering
+Prompt, RAG or fine-tune: the order	Prompt first; retrieval for missing or changing facts; fine-tuning for missing behaviour (format, style, domain idiom, a smaller model).	brainzap::12-llms::25-fine-tuning-in-practice
+Training memory per trainable parameter, mixed-precision Adam	16 bytes: 2 weight + 2 gradient + 8 Adam moments + 4 fp32 master copy.	brainzap::12-llms::25-fine-tuning-in-practice
+LoRA parameter count for one matrix	r (d_in + d_out) for a rank-r adapter on a d_out x d_in weight.	brainzap::12-llms::25-fine-tuning-in-practice
+QLoRA	LoRA on a frozen base stored in 4 bits (about 0.5 bytes per parameter); adapters in bf16.	brainzap::12-llms::25-fine-tuning-in-practice
+Transformer activation memory per layer (16-bit, no recomputation)	s b h (34 + 5 a s / h) bytes, Korthikanti et al. 2022; the s^2 term is attention.	brainzap::12-llms::25-fine-tuning-in-practice
+KV cache size	2 x layers x KV heads x head dim x tokens x batch x bytes per value.	brainzap::12-llms::25-fine-tuning-in-practice
+Catastrophic forgetting	Training on new data alone erases old skills: features drift and the output layer learns old outputs never occur.	brainzap::12-llms::25-fine-tuning-in-practice
+Replay	Mix a fraction of old (or general) examples into each fine-tuning batch: loss = (1 - rho) L_new + rho L_old.	brainzap::12-llms::25-fine-tuning-in-practice
+Gradient accumulation	Divide each of k micro-batch losses by k and sum gradients: exactly the large-batch gradient (not with batch norm).	brainzap::12-llms::25-fine-tuning-in-practice
+Prompt-loss masking	Weight 0 on prompt tokens and padding; train only on response tokens.	brainzap::12-llms::25-fine-tuning-in-practice
 In-context learning	Steering a model with instructions and examples placed in its input, with no weight updates (named in the GPT-3 paper, Brown et al. 2020).	brainzap::13-llm-and-agent-engineering::01-prompting
 Parts of a classification prompt	Role/system rules, task description, allowed outputs, output format, a few examples, and the input inside delimiters.	brainzap::13-llm-and-agent-engineering::01-prompting
 Standard error of accuracy on n items	About sqrt(p(1-p)/n). At p = 0.7, n = 40 it is 0.072, so a 95% interval is roughly +-14 points.	brainzap::13-llm-and-agent-engineering::01-prompting
@@ -1756,6 +1766,13 @@ Trust boundary	A point where data flows from a component you do not control into
 OWASP LLM01 and LLM06 (2025)	LLM01 prompt injection; LLM06 excessive agency (tools with more power than the task needs).	brainzap::13-llm-and-agent-engineering::23-threat-modelling-and-red-teaming
 Attack success rate, reported properly	k/n per category with a 95% interval; categories with too few attempts are coverage gaps.	brainzap::13-llm-and-agent-engineering::23-threat-modelling-and-red-teaming
 Data classification gate	Label data (public, internal, confidential, restricted), approve each destination up to a level, and send only data at or below it; mask or self-host the rest.	brainzap::13-llm-and-agent-engineering::23-threat-modelling-and-red-teaming
+Tool-use trace	Question, a call with arguments, the tool's result (written by the executor), then the answer.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+What to mask in tool-use SFT	The prompt and the tool's output; train only on the model's calls and answers.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Toolformer gain	Loss of the answer without the call minus loss with the call and its result; keep the call if gain >= tau.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Toolformer's strict comparison	Against the smaller of no call and the call without its result, so the call is credited only for the information returned.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Rejection-sampling fine-tuning	Sample k traces per question, keep those a checker accepts, fine-tune on them, repeat (expert iteration, STaR).	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Coverage of k samples	1 - (1 - p)^k for per-sample success probability p.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Three tool-use metrics	Answer accuracy, call rate (calls when helpful), valid-call rate (well-formed, accepted calls).	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
 Repeatable vs reproducible vs replicable (this book's usage)	Repeatable: same code, data, machine, bit-identical. Reproducible: same code and data on another setup, equal up to tiny float differences. Replicable: new implementation or data, same conclusion.	brainzap::14-ml-production::01-reproducibility
 Python, NumPy and PyTorch seeding calls	random.seed(s); np.random.seed(s) or rng = np.random.default_rng(s); torch.manual_seed(s) (seeds CPU and all CUDA devices).	brainzap::14-ml-production::01-reproducibility
 Three PyTorch GPU determinism settings	torch.use_deterministic_algorithms(True); torch.backends.cudnn.benchmark = False; env CUBLAS_WORKSPACE_CONFIG=:4096:8 before CUDA starts.	brainzap::14-ml-production::01-reproducibility

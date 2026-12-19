@@ -1,0 +1,9 @@
+# Exercises: 12.25 Fine-tuning in practice
+
+Solutions are in [`solutions/finetune_practice_solutions.py`](solutions/finetune_practice_solutions.py) and are checked by the tests. Try each one before you look.
+
+1. **Easy: the memory of a 13B fine-tune.** A model has 13 billion parameters. Compute the training memory, without activations, for a full bf16 mixed-precision fine-tune, for LoRA with 25 million trainable parameters on a bf16 base, and for QLoRA with the same adapters on a 4-bit base. Write `budget_13b()` returning the three totals in GB.
+2. **Easy: how many GPUs?** Write `min_gpus(total_bytes, gpu_bytes, usable=0.9)` that returns the smallest number of accelerators whose usable memory (a fraction `usable` of each) holds `total_bytes`, assuming the state can be sharded perfectly. How many 80 GB accelerators does the full 13B fine-tune of exercise 1 need?
+3. **Medium: the longest context that fits.** With QLoRA on the 7B shape of step 1 (32 layers, h = 4,096, a = 32), a 24 GB GPU, and the training state of step 1, find the largest sequence length s (a multiple of 256, batch 1, no checkpointing) whose activations still fit. Write `longest_sequence(gpu_gb)`. Then answer in the docstring: why does the answer grow so slowly with the GPU size?
+4. **Medium: choose the replay fraction.** Using the toy of steps 3 and 4, write `best_replay(fracs)` that fine-tunes on task B with each replay fraction and returns the fraction with the best overall test accuracy, together with the accuracies. Explain in the docstring why the best fraction is not the largest one.
+5. **Hard: accumulation and batch norm.** Add a `BatchNorm1d` after the first linear layer and show that gradient accumulation no longer gives the full-batch gradient. Write `accumulation_gap_with_batchnorm(k)` returning the largest absolute gradient difference for k micro-batches, and explain in the docstring what changes and one fix used in practice.

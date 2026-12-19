@@ -1,5 +1,5 @@
 # Checkpoint for Part 13. Take it from memory after the part. `answer` is the 0-based index.
-# 25 questions: 20 on the Core chapters and 5 on the Deep chapters (marked "(Deep track)").
+# 26 questions: 20 on the Core chapters and 6 on the Deep chapters (marked "(Deep track)").
 # Fast track (you skipped the Deep chapters): 17 or more right out of the 20 non-Deep questions, then go on.
 # Whole part (you read every chapter): 21 or more right out of all 25.
 # Fewer: reread the chapters named in the `why` of the questions you missed.
@@ -104,3 +104,7 @@ quiz:
     choices: ["Position bias is mixed with quality, so the measured win rate drifts from the true one", "Users see two answers and take longer to decide", "Nothing, since the order is the same for every user", "The newer model is judged on fewer conversations"]
     answer: 0
     why: "People favour one side, so a fixed side turned a true 50 percent win rate into about 40; randomise the sides and control for length. 13.19."
+  - q: "(Deep track) To build tool-use training data, you add a calculator call to an example only if the call and its result lower the loss of the answer by at least tau. What does this filter achieve?"
+    choices: ["It removes examples the model gets wrong", "It keeps calls where the tool supplies information the model lacks, so the trained model calls only when it helps", "It makes every example contain a call", "It checks that the calculator's output is correct"]
+    answer: 1
+    why: "This is Toolformer's filter. In the toy it kept calls on two-digit multiplications and dropped them on one-digit additions the model already knew. 13.24."

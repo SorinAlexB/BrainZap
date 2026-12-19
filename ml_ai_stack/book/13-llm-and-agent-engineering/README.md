@@ -1,6 +1,6 @@
 # Part 13: LLM and agent engineering
 
-This part is about building applications on top of language models, and measuring them. You write and score prompts, force structured output, search with embeddings, ground answers with retrieval-augmented generation, give models tools, run the agent loop, manage memory and context, connect to the Model Context Protocol, and defend against prompt injection. Evaluation and cost close the part, and the capstone ties it together in a RAG agent with evals. Four further chapters cover planning an application, choosing models and criteria, architecture and observability, and user feedback; 13.16 to 13.19 can be read before the capstone. The last four turn it into shipped products: the toolbox of providers, gateways and vector stores, multimodal input, full-stack streaming apps with limits and budgets, and threat modelling with red teaming. Eighteen chapters are Core; five are Deep.
+This part is about building applications on top of language models, and measuring them. You write and score prompts, force structured output, search with embeddings, ground answers with retrieval-augmented generation, give models tools, run the agent loop, manage memory and context, connect to the Model Context Protocol, and defend against prompt injection. Evaluation and cost close the part, and the capstone ties it together in a RAG agent with evals. Four further chapters cover planning an application, choosing models and criteria, architecture and observability, and user feedback; 13.16 to 13.19 can be read before the capstone. The last four turn it into shipped products: the toolbox of providers, gateways and vector stores, multimodal input, full-stack streaming apps with limits and budgets, and threat modelling with red teaming. A last Deep chapter, 13.24, trains a model to use tools: tool-use traces, Toolformer-style filtering and rejection-sampling fine-tuning. Eighteen chapters are Core; six are Deep.
 
 ## What you will be able to do
 
@@ -11,6 +11,7 @@ This part is about building applications on top of language models, and measurin
 - Treat all text in the context window as untrusted, and design guardrails that limit capabilities.
 - Evaluate an LLM application with golden sets, judges and bootstrap intervals, and estimate its cost and latency.
 - Ship it: route between providers with fallback, handle images and audio, stream answers with cancellation and budgets, and threat-model and red-team the result.
+- Train a model to use a tool from filtered and self-generated traces, with the tool's output masked out of the loss.
 
 ## Chapters
 
@@ -39,8 +40,9 @@ This part is about building applications on top of language models, and measurin
 | 13.21 | [Multimodal applications](21-multimodal-applications/README.md) | Core | ~70 min |
 | 13.22 | [Full-stack AI apps](22-full-stack-ai-apps/README.md) | Core | ~60 min |
 | 13.23 | [Threat modelling and red-teaming AI applications](23-threat-modelling-and-red-teaming/README.md) | Core | ~60 min |
+| 13.24 | [Training models to use tools](24-training-models-to-use-tools/README.md) | Deep | ~80 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (13.5, 13.10, 13.11, 13.14, 13.19); no Core chapter in this part depends on them, and the one Core chapter elsewhere that mentions 13.10 (15.16) only points to it as further reading.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (13.5, 13.10, 13.11, 13.14, 13.19, 13.24); no Core chapter in this part depends on them, and the one Core chapter elsewhere that mentions 13.10 (15.16) only points to it as further reading.
 
 ## Placement check
 
@@ -51,7 +53,7 @@ This part assumes Part 12 (how LLMs work, decoding and fine-tuning) and Part 5 (
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) from memory. It has 25 questions: 20 on the Core chapters and 5 marked "(Deep track)" on 13.5, 13.10, 13.11, 13.14 and 13.19. On the Fast track (Deep chapters skipped), answer the 20 non-Deep questions and go on with 17 or more right. If you read every chapter, answer all 25 and go on with 21 or more right. Otherwise, reread the chapters named in the `why` of the questions you missed, then go on to [Part 14: ML engineering and production](../14-ml-production/01-reproducibility/README.md).
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) from memory. It has 26 questions: 20 on the Core chapters and 6 marked "(Deep track)" on 13.5, 13.10, 13.11, 13.14, 13.19 and 13.24. On the Fast track (Deep chapters skipped), answer the 20 non-Deep questions and go on with 17 or more right. If you read every chapter, answer all 26 and go on with 22 or more right. Otherwise, reread the chapters named in the `why` of the questions you missed, then go on to [Part 14: ML engineering and production](../14-ml-production/01-reproducibility/README.md).
 
 ## After this part
 

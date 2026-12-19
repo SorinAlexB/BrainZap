@@ -1,0 +1,45 @@
+# Self-check for chapter 13.24. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why is the tool's result masked out of the training loss?"
+    choices: ["At inference the executor writes it, so training the model to produce it teaches it to invent results", "It is too long to train on", "Masking makes training faster but changes nothing else", "Results are secret and must not be stored"]
+    answer: 0
+    why: "The model should produce calls and answers; the environment produces results. With the executor switched off, the masked model in step 4 could not write results at all, which is the intended division of labour."
+  - q: "In Toolformer-style filtering, when is a call kept for an example?"
+    choices: ["Always, so the model learns the syntax", "When the question contains a number", "When the call and its result lower the loss of the answer by at least tau nats", "When the model's call is syntactically valid"]
+    answer: 2
+    why: "gain = loss of the answer without the call minus loss with the call and result. Useful calls make the answer easy to predict; useless ones do not, and training on them teaches the model to call for no reason."
+  - q: "Why did the filter keep almost no calls on one-digit additions?"
+    choices: ["Additions cannot be passed to the calculator", "The scoring model already predicted those answers well, so the call barely lowered the loss", "The threshold was negative", "Additions were removed from the training set"]
+    answer: 1
+    why: "The median gain on additions was under 1 nat against more than 6 nats on multiplications. The model's own uncertainty decides where a tool helps, with no human label."
+  - q: "Your filtering scorer has never seen the call syntax. What happens to the gains?"
+    choices: ["They become larger and every call is kept", "Nothing changes", "The scorer refuses to run", "The call prefix is unfamiliar text, so it can raise the answer's loss and the gains turn negative"]
+    answer: 3
+    why: "A model that never saw calls treats them as noise in the prompt. Toolformer uses a model given examples of the call format; our scorer was trained with calls on a random half of the examples."
+  - q: "What does rejection-sampling fine-tuning need that plain supervised fine-tuning does not?"
+    choices: ["A reward model trained on preferences", "Human-written traces for every question", "A way to check whether a sampled trace is correct, such as the right answer and a valid call", "A larger model to imitate"]
+    answer: 2
+    why: "It samples the model's own traces, keeps those a checker accepts and trains on them. The checker is a verifiable reward. It only reinforces what the model sometimes already does, so it starts from a few demonstrations."
+  - q: "Rejection-sampling rounds on a pool of multiplications only raised multiplication accuracy but drove addition accuracy to nearly zero. Why?"
+    choices: ["Fine-tuning only on one kind of question shifted the model away from the other, a form of forgetting", "The calculator broke additions", "Additions were never in the test set", "Temperature 1 sampling is always harmful"]
+    answer: 0
+    why: "Self-training reinforces what the pool contains. Mixing every kind of question into the pool, as in step 5, kept easy accuracy at 1.0."
+  - q: "Which metric would reveal a model that writes malformed arguments even when its answers are usually right?"
+    choices: ["Accuracy", "Call rate", "Perplexity of the question", "Valid-call rate"]
+    answer: 3
+    why: "A model can reach the right answer by guessing after a failed call. The valid-call rate checks whether each call was well formed and accepted by the tool."
+cards:
+  - front: "Tool-use trace"
+    back: "Question, a call with arguments, the tool's result (written by the executor), then the answer."
+  - front: "What to mask in tool-use SFT"
+    back: "The prompt and the tool's output; train only on the model's calls and answers."
+  - front: "Toolformer gain"
+    back: "Loss of the answer without the call minus loss with the call and its result; keep the call if gain >= tau."
+  - front: "Toolformer's strict comparison"
+    back: "Against the smaller of no call and the call without its result, so the call is credited only for the information returned."
+  - front: "Rejection-sampling fine-tuning"
+    back: "Sample k traces per question, keep those a checker accepts, fine-tune on them, repeat (expert iteration, STaR)."
+  - front: "Coverage of k samples"
+    back: "1 - (1 - p)^k for per-sample success probability p."
+  - front: "Three tool-use metrics"
+    back: "Answer accuracy, call rate (calls when helpful), valid-call rate (well-formed, accepted calls)."
