@@ -1,0 +1,39 @@
+# Self-check for chapter 5.12. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Training labels from days 40 to 60 are joined to the feature table written on day 100. What happens?"
+    choices: ["Features contain information from after each label, so offline metrics are inflated and production is worse", "Nothing: newer features are better", "The model cannot train", "Only latency increases"]
+    answer: 0
+    why: "In step 2 the leaky model validated at 0.928 offline but scored 0.885 in production, against 0.946 for point-in-time features."
+  - q: "Why did offline validation not catch the leak?"
+    choices: ["The validation set was too small", "AUC cannot detect leaks", "The validation rows were built with the same leaky join", "Gradient boosting hides leaks"]
+    answer: 2
+    why: "Build validation data exactly the way serving builds inputs."
+  - q: "What does a point-in-time join attach to each label row?"
+    choices: ["The most recent feature row overall", "The latest feature row for the same entity with a timestamp strictly before the label's", "The average of all feature rows", "The first feature row"]
+    answer: 1
+    why: "Strictly before, so features computed at the label moment, possibly from the predicted event, are excluded."
+  - q: "The online path counts the purchase that triggered the request; training features exclude it. What is the result?"
+    choices: ["Better accuracy", "No effect", "Slightly slower serving", "Training-serving skew on every request: counts are one higher and days-since is always 0"]
+    answer: 3
+    why: "Step 4: mismatch rate 1.0 on all four features."
+  - q: "Why give an online feature store a time-to-live?"
+    choices: ["To save memory only", "To make reads faster", "So a stalled pipeline shows up as default values and alerts instead of silently stale features", "Because keys expire in Redis anyway"]
+    answer: 2
+    why: "Step 5: after the refresh stopped, fresh reads dropped to zero within two days."
+  - q: "What is the most direct way to detect training-serving skew?"
+    choices: ["Log the features served with each prediction and compare them with an offline recomputation for the same entity and time", "Retrain more often", "Compare model AUC across weeks", "Use a bigger model"]
+    answer: 0
+    why: "The comparison gives a per-feature mismatch rate, as in step 4."
+cards:
+  - front: "Point-in-time (as-of) join"
+    back: "Attach to each label the latest feature value for its entity with a timestamp strictly before the label time."
+  - front: "Feature leakage"
+    back: "Training features that contain information unavailable at prediction time; inflates offline metrics, hurts production."
+  - front: "Training-serving skew"
+    back: "A systematic difference between the feature values computed for training and those served in production."
+  - front: "Offline vs online feature store"
+    back: "Offline: full feature history for building training sets. Online: latest value per key for low-latency serving."
+  - front: "Feature TTL"
+    back: "Maximum age of an online feature value; older reads return defaults so staleness is visible."
+  - front: "Logging served features"
+    back: "Record the exact inputs of each prediction; join to labels later to train without skew and to measure it."

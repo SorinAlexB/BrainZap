@@ -661,6 +661,18 @@ Boundary fix for positive data	Reflect the data about 0 (add the KDE of -x) or u
 Violin plot	A mirrored KDE per group; shows modes and spikes that a box plot hides.	brainzap::05-data-science::10-density-and-multivariable-plots
 Facets (small multiples)	One panel per level of a conditioning variable, with shared axes so panels compare directly.	brainzap::05-data-science::10-density-and-multivariable-plots
 Correlation heat map	Diverging colormap centred on 0 with limits fixed at -1 and +1; annotate the values.	brainzap::05-data-science::10-density-and-multivariable-plots
+Idempotent load	Running it twice with the same input gives the same table as running it once: MERGE by key or partition overwrite.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+Type-2 slowly changing dimension	Every version of an entity is a row with valid_from, valid_to and is_current; changes close the old row and open a new one.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+As-of join	Join each fact to the dimension version valid at the fact's time: valid_from ≤ t < valid_to.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+High-water mark	The largest watermark value loaded so far; the next incremental run takes rows above it. Use arrival time when data can be late.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+Backfill	Recompute a range of partitions, as pure functions of their inputs, and overwrite them.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+Snapshot table format	Immutable data files plus a version log; atomic commits, time travel and copy-on-write deletes (Delta Lake, Iceberg).	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+Point-in-time (as-of) join	Attach to each label the latest feature value for its entity with a timestamp strictly before the label time.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Feature leakage	Training features that contain information unavailable at prediction time; inflates offline metrics, hurts production.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Training-serving skew	A systematic difference between the feature values computed for training and those served in production.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Offline vs online feature store	Offline: full feature history for building training sets. Online: latest value per key for low-latency serving.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Feature TTL	Maximum age of an online feature value; older reads return defaults so staleness is visible.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Logging served features	Record the exact inputs of each prediction; join to labels later to train without skew and to measure it.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
 Risk R(h) of a model h	Expected loss on a fresh example from the data distribution: E[loss(h(x), y)].	brainzap::06-classical-ml::01-what-is-learning
 Empirical risk minimization (ERM)	Choose the model in the class with the smallest average loss on the training data.	brainzap::06-classical-ml::01-what-is-learning
 Irreducible error for y = f(x) + eps under squared loss	Var(eps). Even the true f has this risk.	brainzap::06-classical-ml::01-what-is-learning

@@ -1,6 +1,6 @@
 # Checkpoint for Part 5. Take it from memory after the part. `answer` is the 0-based index.
-# Questions 1-9 cover the Core chapters (5.1-5.6); questions 10-13 cover one Deep chapter each (5.7-5.10).
-# Fast track (Core only): 7 or more of questions 1-9. Whole part: 11 or more of 13. Otherwise reread the chapters named in each `why`.
+# Questions 1-9 cover the Core chapters (5.1-5.6); questions 10-15 cover one Deep chapter each (5.7-5.12).
+# Fast track (Core only): 7 or more of questions 1-9. Whole part: 12 or more of 15. Otherwise reread the chapters named in each `why`.
 quiz:
   - q: "Left table has keys [1, 2, 2, 3] and right has keys [2, 3, 3, 4]. How many rows does a left merge on the key return?"
     choices: ["7", "3", "4", "5"]
@@ -54,3 +54,11 @@ quiz:
     choices: ["The bandwidth is too small; increase it", "The sample is too large; subsample", "The kernel is wrong; use a histogram", "The data are skewed; take logs"]
     answer: 0
     why: "A narrow bandwidth follows individual points and creates spurious modes. Increase h (or use a rule such as Silverman's) until only the real modes survive. 5.10."
+  - q: "(Deep track) A daily job appends its batch to a table and is sometimes retried after timeouts. What is the standard fix?"
+    choices: ["Make the write idempotent: MERGE on a key, or overwrite the day's partition", "Retry less often", "Deduplicate once a year", "Switch to CSV"]
+    answer: 0
+    why: "Running an idempotent load twice gives the same table as running it once. 5.11."
+  - q: "(Deep track) A churn model's training rows join labels to the feature table written on the day training runs. Why does it disappoint in production?"
+    choices: ["The model is too small", "The features leak information from after each label; a point-in-time join would use only features from before", "Production traffic is lower", "AUC is the wrong metric"]
+    answer: 1
+    why: "Offline validation shared the leak, so it looked fine. 5.12."

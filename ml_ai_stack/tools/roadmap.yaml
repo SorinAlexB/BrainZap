@@ -92,6 +92,8 @@ parts:
       - [08-big-data-tools, "Big data tools: DuckDB and Spark", D]
       - [09-data-quality-and-labeling, "Data quality and labeling", D]
       - [10-density-and-multivariable-plots, "Densities and plots for many points and many variables", D]
+      - [11-data-modelling-and-incremental-pipelines, "Data modelling and incremental pipelines", D]
+      - [12-feature-pipelines-and-feature-stores, "Feature pipelines and feature stores", D]
   - id: "06-classical-ml"
     title: "Classical machine learning"
     chapters:
