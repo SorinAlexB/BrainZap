@@ -1078,6 +1078,18 @@ Symptom of softmax before F.cross_entropy	The loss cannot fall below log(1 + (K-
 Symptom of shape (n, 1) predictions against shape (n,) targets in MSE	They broadcast to (n, n); the model learns about the target mean and the loss equals the target variance.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
 Train loss low, validation loss high and rising	Overfitting: get more data, add regularization, or stop early.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
 When is a deep network worth it?	Large n, unstructured inputs (images, text, audio), interpretation not the goal. For small tabular data a lasso or boosted trees usually ties it at lower cost (Occam's razor).	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
+Linear regions of a ReLU network	The pieces of its piecewise linear function; width adds them, depth can multiply them.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Telgarsky's sawtooth	The tent map composed k times: 2^k pieces with 2 units per layer, while a shallow net needs 2^k − 1 units.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Sharpness	The largest eigenvalue of the loss Hessian; gradient descent with step η is unstable above 2/η.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Edge of stability	Under full-batch GD, sharpness rises to about 2/η and then hovers while the loss keeps falling.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Linear mode connectivity	No loss barrier on the straight line between two solutions; holds after a shared start, not across random inits.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Neural tangent kernel	K(x, x') = ∇θf(x)·∇θf(x'); in the infinite-width NTK scaling it stays fixed and training is kernel regression.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Rethinking generalisation (Zhang et al. 2017)	Standard networks fit random labels perfectly, so capacity alone cannot explain why they generalise.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Implicit bias of gradient descent	Among all solutions that fit, GD from small init prefers particular ones: minimum norm for least squares, maximum margin for logistic loss.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Double descent	Test error rises to a peak where parameters ≈ training points, then falls again as the model grows.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Interpolation threshold	The model size at which the model can just fit every training label; the solution's norm and test error peak there.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Lottery ticket hypothesis	A dense network contains a sparse subnetwork that, trained from the same early weights, matches the dense accuracy.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Memorisation order	Networks fit clean, shared patterns before noisy labels; early stopping exploits this.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
 Convolution output size formula	floor((n + 2p - d(k - 1) - 1) / s) + 1, for input n, kernel k, padding p, stride s, dilation d.	brainzap::09-architectures::01-convolutional-networks
 Parameters of a k x k conv layer from C to O channels	O*C*k^2 weights plus O biases, independent of image size.	brainzap::09-architectures::01-convolutional-networks
 Receptive field recurrence	Start r = 1, j = 1. Each layer: r <- r + (k - 1) * j, then j <- j * s.	brainzap::09-architectures::01-convolutional-networks

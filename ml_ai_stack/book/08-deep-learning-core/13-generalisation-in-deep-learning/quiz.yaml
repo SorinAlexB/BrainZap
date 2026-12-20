@@ -1,0 +1,39 @@
+# Self-check for chapter 8.13. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A network fits shuffled labels perfectly. What does that imply for generalisation bounds that depend only on the architecture and the number of samples?"
+    choices: ["They must be vacuous for this network, since they would also have to cover the memorising solution", "They are tight", "They prove the network will overfit real labels", "Nothing"]
+    answer: 0
+    why: "Step 1: same network, same size, 97.5% vs 10% test accuracy."
+  - q: "A network is trained on data with 30% flipped labels. What happens over training?"
+    choices: ["It fits the flipped labels first", "It never fits the flipped labels", "It fits the clean labels first, then gradually memorises the flips while test accuracy falls", "Test accuracy rises steadily to the end"]
+    answer: 2
+    why: "Test accuracy peaked at epoch 10 (0.937) and fell to 0.753 as the flips were memorised."
+  - q: "Gradient descent from zero on an underdetermined least-squares problem converges to which solution?"
+    choices: ["A random interpolating solution", "The minimum-norm interpolating solution, A⁺b", "The sparsest solution", "It does not converge"]
+    answer: 1
+    why: "The iterates stay in the row space of A, where the only interpolating solution is the minimum-norm one."
+  - q: "Where does test error peak in double descent?"
+    choices: ["At the smallest model", "At the largest model", "Halfway through training", "When the number of parameters reaches the number of training examples"]
+    answer: 3
+    why: "At the interpolation threshold exactly one solution fits, noise included, and its norm explodes."
+  - q: "What distinguishes a lottery ticket from a random sparse network with the same mask?"
+    choices: ["It has more weights", "It is trained longer", "Its surviving weights are rewound to their values early in the original training run", "It uses a different optimiser"]
+    answer: 2
+    why: "With the same mask but fresh random weights, accuracy dropped by two to six points."
+  - q: "Why is a model sized near the interpolation threshold a poor choice?"
+    choices: ["Its test error can be at its worst there, worse than both smaller and much larger models", "It trains too slowly", "It cannot fit the data", "It always underfits"]
+    answer: 0
+    why: "Step 4: 84% test error at 320 features, against 21% at 50 and 25% at 10,000."
+cards:
+  - front: "Rethinking generalisation (Zhang et al. 2017)"
+    back: "Standard networks fit random labels perfectly, so capacity alone cannot explain why they generalise."
+  - front: "Implicit bias of gradient descent"
+    back: "Among all solutions that fit, GD from small init prefers particular ones: minimum norm for least squares, maximum margin for logistic loss."
+  - front: "Double descent"
+    back: "Test error rises to a peak where parameters ≈ training points, then falls again as the model grows."
+  - front: "Interpolation threshold"
+    back: "The model size at which the model can just fit every training label; the solution's norm and test error peak there."
+  - front: "Lottery ticket hypothesis"
+    back: "A dense network contains a sparse subnetwork that, trained from the same early weights, matches the dense accuracy."
+  - front: "Memorisation order"
+    back: "Networks fit clean, shared patterns before noisy labels; early stopping exploits this."

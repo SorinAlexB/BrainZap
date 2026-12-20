@@ -147,6 +147,8 @@ parts:
       - [09-normalization, "Batch norm and layer norm", C]
       - [10-regularization-for-deep-nets, "Regularization: dropout, weight decay, augmentation", C]
       - [11-training-recipes-and-debugging, "Training recipes and debugging", C]
+      - [12-why-deep-networks-work, "Why deep networks work: expressivity, depth and loss landscapes", D]
+      - [13-generalisation-in-deep-learning, "Generalisation in deep learning", D]
   - id: "09-architectures"
     title: "Architectures and generative models"
     chapters:

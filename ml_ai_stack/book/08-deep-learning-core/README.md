@@ -1,6 +1,6 @@
 # Part 8: Deep learning core
 
-This part builds neural networks from the neuron up. You start with the perceptron and multilayer perceptrons, derive backpropagation by hand, write a tiny autograd engine, and then switch to PyTorch. You study loss functions, activations and initialization, optimizers from SGD to Adam, normalization, regularization with dropout, weight decay and augmentation, and a chapter on training recipes and debugging.
+This part builds neural networks from the neuron up. You start with the perceptron and multilayer perceptrons, derive backpropagation by hand, write a tiny autograd engine, and then switch to PyTorch. You study loss functions, activations and initialization, optimizers from SGD to Adam, normalization, regularization with dropout, weight decay and augmentation, and a chapter on training recipes and debugging. Two Deep chapters then ask why any of this works: what depth buys, what the loss surface looks like and how the learning rate shapes it, and why networks with far more parameters than data still generalise.
 
 ## What you will be able to do
 
@@ -10,6 +10,8 @@ This part builds neural networks from the neuron up. You start with the perceptr
 - Write idiomatic PyTorch training loops and avoid the common gradient and evaluation-mode mistakes.
 - Pick loss functions, activations, initializations, optimizers, normalization and regularization and say why.
 - Debug a model that will not train, starting with overfitting a tiny batch.
+- Explain what depth adds over width, measure sharpness and the edge of stability, and test mode connectivity and the lazy (NTK) regime.
+- Show that networks can memorise random labels, use early stopping against label noise, and reproduce double descent and lottery tickets.
 
 ## Chapters
 
@@ -26,8 +28,10 @@ This part builds neural networks from the neuron up. You start with the perceptr
 | 8.9 | [Batch norm and layer norm](09-normalization/README.md) | Core | ~75 min |
 | 8.10 | [Regularization: dropout, weight decay, augmentation](10-regularization-for-deep-nets/README.md) | Core | ~75 min |
 | 8.11 | [Training recipes and debugging](11-training-recipes-and-debugging/README.md) | Core | ~75 min |
+| 8.12 | [Why deep networks work: expressivity, depth and loss landscapes](12-why-deep-networks-work/README.md) | Deep | ~85 min |
+| 8.13 | [Generalisation in deep learning](13-generalisation-in-deep-learning/README.md) | Deep | ~80 min |
 
-Times are for a first careful read with the code; exercises take about as long again. All chapters are Core.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (8.12 and 8.13); nothing later depends on them.
 
 ## Placement check
 
@@ -38,7 +42,12 @@ This part assumes Part 2 (matrices, chain rule, gradient descent), Part 3 (proba
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (12 questions covering the Core chapters) from memory. All chapters are Core, so one rule serves both the fast track and the whole part: with 10 or more right, go on to [Part 9: Architectures and generative models](../09-architectures/01-convolutional-networks/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) from memory. It has 14 questions; the two about Deep chapters are marked "(Deep track)".
+
+- **Fast track (Core chapters only):** answer the 12 questions not marked "(Deep track)". With 10 or more right, go on to [Part 9: Architectures and generative models](../09-architectures/01-convolutional-networks/README.md).
+- **Whole part (Full track):** answer all 14. With 12 or more right, go on to Part 9.
+
+Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 
