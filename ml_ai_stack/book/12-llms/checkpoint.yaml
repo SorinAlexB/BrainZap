@@ -1,7 +1,7 @@
 # Checkpoint for Part 12. Take it from memory after the part. `answer` is the 0-based index.
-# 25 questions: 15 on the Core chapters and 10 on the Deep chapters (marked "(Deep track)").
-# Fast track (you skipped the Deep chapters): 13 or more right out of the 15 non-Deep questions, then go on.
-# Whole part (you read every chapter): 22 or more right out of all 25.
+# 26 questions: 16 on the Core chapters and 10 on the Deep chapters (marked "(Deep track)").
+# Fast track (you skipped the Deep chapters): 14 or more right out of the 16 non-Deep questions, then go on.
+# Whole part (you read every chapter): 23 or more right out of all 26.
 # Fewer: reread the chapters named in the `why` of the questions you missed.
 quiz:
   - q: "A language model's held-out cross-entropy is ln 8 (about 2.08 nats) per token. What is its perplexity?"
@@ -104,3 +104,7 @@ quiz:
     choices: ["Independent networks have a different number of parameters", "Averaging only works when both models were trained on the same dataset", "Fine-tunes stay in one flat region around the shared start, but independent networks are separated by a loss barrier", "Fine-tuned weights are small enough that their average is always close to the base"]
     answer: 2
     why: "From a shared start the loss along the line between the two models stays low; for independent networks, neurons are permuted differently and the midpoint sits on a barrier. 12.23."
+  - q: "A full fine-tune of a 7B model in bf16 mixed precision with Adam needs about how much memory for weights, gradients and optimizer state, before activations?"
+    choices: ["14 GB", "28 GB", "112 GB", "7 GB"]
+    answer: 2
+    why: "16 bytes per trainable parameter: 2 weight + 2 gradient + 8 Adam moments + 4 fp32 master copy. LoRA on a bf16 base needs about 14 GB, QLoRA about 3.5 GB plus the adapters. 12.25."

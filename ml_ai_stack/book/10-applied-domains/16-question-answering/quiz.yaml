@@ -1,0 +1,45 @@
+# Self-check for chapter 10.16. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What does an extractive QA reader predict?"
+    choices: ["A score for every token as the answer's start and as its end; the answer is the best valid span", "The answer text word by word", "A yes or no", "The passage's topic"]
+    answer: 0
+    why: "Two linear heads over the encoder's token vectors. Pointing at [CLS] stands for no answer."
+  - q: "Why search for the best span (i, j) with i <= j < i + L instead of taking the start and end argmaxes separately?"
+    choices: ["It is faster", "It changes the training loss", "Separate argmaxes can put the end before the start or produce absurdly long spans", "It is required for unanswerable questions only"]
+    answer: 2
+    why: "With one-word answers both gave 0.917 here, but on real data the constraint matters."
+  - q: "How does SQuAD normalise answers before exact match?"
+    choices: ["Stemming and lemmatisation", "Lower case, remove punctuation and the articles a, an, the, collapse whitespace", "Only lower-casing", "Translating to English"]
+    answer: 1
+    why: "So 'The Normans' matches 'Normans'. F1 then gives partial credit for overlapping tokens."
+  - q: "A reader trained on SQuAD 1.1 style data is evaluated on a test set where 31% of questions have no answer. What happens?"
+    choices: ["It abstains automatically", "Its score is unchanged", "It refuses all questions", "It answers every question, so it gets at most the answerable share right"]
+    answer: 3
+    why: "Its EM fell to 0.63. Training with no-answer examples and a tuned threshold raised it to 0.74."
+  - q: "Where should the no-answer threshold be chosen?"
+    choices: ["On the test set", "Always at zero", "On held-out validation data, because span and null scores are not calibrated probabilities", "On the training set"]
+    answer: 2
+    why: "Step 3 chose it on a validation set of other people; the threshold also encodes which error is worse for the product."
+  - q: "What does BM25's idf term do?"
+    choices: ["Gives rare query terms, such as a person's name, more weight than common ones", "Penalises long passages", "Saturates repeated terms", "Removes stop words"]
+    answer: 0
+    why: "Length normalisation is b, saturation is k1. Names made BM25 recall perfect in step 4."
+  - q: "Retrieval recall@5 is 1.0, but end-to-end EM drops from 0.93 at k = 1 to 0.21 at k = 5. Why?"
+    choices: ["The retriever is broken", "The reader is too small", "BM25 scores are negative", "Span scores from passages read independently are not comparable, so a confident span about the wrong person wins"]
+    answer: 3
+    why: "Adding the retrieval score restored EM to about 0.92. Multi-passage training or wrong-passage negatives are the other fixes."
+  - q: "An open-domain QA system gives a wrong answer. What is the first diagnosis?"
+    choices: ["Retrain the reader", "Check whether the gold passage was retrieved: retrieval miss or reading error", "Increase k", "Switch to a generative model"]
+    answer: 1
+    why: "End-to-end accuracy is bounded by retrieval recall; attributing errors tells you which stage to improve."
+cards:
+  - front: "Extractive QA"
+    back: "Encode [CLS] question [SEP] passage; predict start and end positions; answer = best span with start <= end, bounded length."
+  - front: "SQuAD EM and F1"
+    back: "Normalise (lower, no punctuation or articles); EM: equal strings; F1: token overlap precision and recall. Max over references."
+  - front: "No-answer threshold"
+    back: "Abstain when null score s_0 + e_0 exceeds the best span score by more than tau, tuned on validation data."
+  - front: "BM25"
+    back: "Sum over query terms of idf(t) * tf (k1 + 1) / (tf + k1 (1 - b + b |d| / avgdl)): rare terms count more, repeats saturate, long docs penalised."
+  - front: "Retriever-reader"
+    back: "Retrieve top-k passages, read each, pick the best answer; accuracy bounded by recall@k; scores across passages need calibration."

@@ -1,0 +1,39 @@
+# Self-check for chapter 8.12. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A one-hidden-layer ReLU network with 10 units has a scalar input. At most how many linear pieces can it have?"
+    choices: ["11", "10", "1024", "Unlimited"]
+    answer: 0
+    why: "Each unit adds one kink; depth, not width, can multiply the pieces."
+  - q: "What does the universal approximation theorem not guarantee?"
+    choices: ["That a one-hidden-layer network can approximate a continuous function arbitrarily well", "That the function is continuous", "That the needed width is small, or that gradient descent finds the weights", "That the input space is compact"]
+    answer: 2
+    why: "Step 2: the sawtooth needs hundreds of shallow units, and training did not find the compact deep solution."
+  - q: "Full-batch gradient descent runs at learning rate η. What happens to the top Hessian eigenvalue during training?"
+    choices: ["It stays constant", "It typically rises to about 2/η and stops growing (the edge of stability)", "It falls to zero immediately", "It grows without bound"]
+    answer: 1
+    why: "A valley sharper than 2/η is unstable for step η, so gradient descent cannot stay in it."
+  - q: "How is the top Hessian eigenvalue of a network with millions of parameters computed?"
+    choices: ["Form the Hessian and diagonalise it", "Finite differences of the loss", "From the gradient norm", "Power iteration with Hessian-vector products, each costing about two backward passes"]
+    answer: 3
+    why: "Hv = ∇(∇L · v) needs no explicit Hessian."
+  - q: "Two networks trained from different random inits both reach 99.6% accuracy. What is the loss halfway along the straight line between their weights?"
+    choices: ["The average of the two losses", "Lower than both", "Usually much higher: they are in different basins, separated by a barrier", "Exactly zero"]
+    answer: 2
+    why: "In step 4 the midpoint was worse than chance; after a shared start the barrier vanished."
+  - q: "In the NTK parameterisation, what happens as the width grows?"
+    choices: ["The weights and the kernel move less and less: the network behaves like kernel regression with a fixed kernel", "The network learns richer features", "Training becomes unstable", "The loss cannot be reduced"]
+    answer: 0
+    why: "Weights moved 41% at width 16 and 3% at width 4096."
+cards:
+  - front: "Linear regions of a ReLU network"
+    back: "The pieces of its piecewise linear function; width adds them, depth can multiply them."
+  - front: "Telgarsky's sawtooth"
+    back: "The tent map composed k times: 2^k pieces with 2 units per layer, while a shallow net needs 2^k − 1 units."
+  - front: "Sharpness"
+    back: "The largest eigenvalue of the loss Hessian; gradient descent with step η is unstable above 2/η."
+  - front: "Edge of stability"
+    back: "Under full-batch GD, sharpness rises to about 2/η and then hovers while the loss keeps falling."
+  - front: "Linear mode connectivity"
+    back: "No loss barrier on the straight line between two solutions; holds after a shared start, not across random inits."
+  - front: "Neural tangent kernel"
+    back: "K(x, x') = ∇θf(x)·∇θf(x'); in the infinite-width NTK scaling it stays fixed and training is kernel regression."

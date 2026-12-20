@@ -1,0 +1,45 @@
+# Self-check for chapter 10.9. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A glyph classifier is 98 percent accurate on isolated digits, yet a segment-then-classify reader gets only 59 percent of clean lines fully right. What is the main cause?"
+    choices: ["Cutting at blank columns sometimes splits a digit or merges two, so the classifier sees the wrong pieces", "The classifier overfits", "Lines are too long for the classifier", "CTC was not used during classification"]
+    answer: 0
+    why: "Segmentation errors, not recognition errors, dominate. On touching characters the CER quadrupled to 0.42. Segmentation-free recognition removes the cutting step."
+  - q: "What does the CTC loss need as labels for a text line?"
+    choices: ["The column where each character starts and ends", "A bounding box for every character", "Only the character string", "The width of each character in pixels"]
+    answer: 2
+    why: "CTC sums the probability of every frame-level path that collapses (merge repeats, drop blanks) to the label, so no alignment is needed."
+  - q: "Greedy CTC decoding reads frames '-55-5--0'. What is the output?"
+    choices: ["5550", "550", "50", "55-5-0"]
+    answer: 1
+    why: "Merge consecutive repeats ('55' becomes '5'), keeping the blank that separates the second '5', then drop blanks: 5, 5, 0."
+  - q: "Why does a doubled character such as '99' need an extra frame in CTC?"
+    choices: ["Because 9 is a special symbol", "Because repeats are not allowed in labels", "Because the GRU cannot output the same symbol twice", "Without a blank between them, two consecutive 9 frames collapse to one 9"]
+    answer: 3
+    why: "The collapse merges equal neighbours, so a repeat must be separated by a blank. The page example lost a 9 in '9998' exactly this way."
+  - q: "How does projection-profile deskewing estimate the angle?"
+    choices: ["It fits a line through all ink pixels", "It finds the page border", "It picks the correction angle that makes the row sums of the page peak most sharply, measured by their variance", "It uses the angle of the first character"]
+    answer: 2
+    why: "Aligned text lines give alternating high and low row sums; a tilted page smears them. The estimate was within 0.25 degree on all three test angles."
+  - q: "On a two-column page, sorting text lines by their top coordinate gives what reading order?"
+    choices: ["Lines of the two columns interleaved", "The correct order", "Columns in reverse order", "Only the header"]
+    answer: 0
+    why: "Lines at the same height in both columns sort next to each other. XY-cut splits at the wide vertical channel first and read 100 percent of positions right against 33 percent."
+  - q: "Your extraction pulls 'Total' values that are sometimes wrong by one digit. Which check catches most of these?"
+    choices: ["Checking that the total is a number", "Running OCR twice", "Lowering the confidence threshold", "Checking that subtotal plus tax equals the total"]
+    answer: 3
+    why: "A misread digit in any one amount breaks the sum. It cannot catch an error that keeps the fields consistent, so it complements, not replaces, confidence scores and review."
+cards:
+  - front: "Segment-then-classify OCR"
+    back: "Cut a line into characters at blank columns, classify each; fails when characters touch or break."
+  - front: "CRNN"
+    back: "CNN features per column, a bidirectional RNN over columns, per-column distribution over characters + blank; trained with CTC."
+  - front: "CTC collapse map"
+    back: "Merge repeated symbols, then delete blanks."
+  - front: "Character error rate"
+    back: "Sum of edit distances / total reference length; can exceed 1."
+  - front: "Projection-profile deskew"
+    back: "Choose the rotation that maximises the variance of row sums."
+  - front: "XY-cut"
+    back: "Recursively split a page at its widest blank horizontal or vertical band; leaves are blocks in reading order."
+  - front: "Key-value extraction rule"
+    back: "Find the key by pattern; take the nearest token to its right on the same line (or below for vertical forms)."

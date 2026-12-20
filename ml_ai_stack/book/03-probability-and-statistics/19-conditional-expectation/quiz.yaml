@@ -1,0 +1,39 @@
+# Self-check for chapter 3.19. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Which function h of X minimises E[(Y − h(X))²]?"
+    choices: ["h(X) = E[Y | X]", "h(X) = E[Y]", "h(X) = the median of Y", "h(X) = X"]
+    answer: 0
+    why: "The conditional mean is the best squared-error predictor; in step 1 nothing can beat its error of 2.92."
+  - q: "Eve's law says Var(Y) equals:"
+    choices: ["E[Var(Y | X)] only", "Var(E[Y | X]) − E[Var(Y | X)]", "E[Var(Y | X)] + Var(E[Y | X])", "E[Y²]"]
+    answer: 2
+    why: "Unexplained plus explained variance; for the dice, 2.93 + 2.90 = 5.82."
+  - q: "A daily number of claims is Poisson(4) and each claim has mean 10 and variance 9. What is the variance of the daily total?"
+    choices: ["36", "436", "400", "40"]
+    answer: 1
+    why: "E[N]Var(X) + Var(N)E[X]² = 4·9 + 4·100."
+  - q: "Why does HH take longer to appear than HT on average, though both have probability 1/4 at any position?"
+    choices: ["H is rarer than T", "Simulation error", "HT is a shorter pattern", "After a failed HH all progress is lost, while after a failed HT the extra H is a fresh start"]
+    answer: 3
+    why: "Self-overlapping patterns wait longer: HH 6, HT 4."
+  - q: "What does first-step analysis turn a hitting-probability problem into?"
+    choices: ["An integral", "A simulation", "A linear system with one equation per state, plus boundary values", "A single closed-form formula always"]
+    answer: 2
+    why: "h_i = c_i + Σ_j P_ij h_j, with fixed values on the target states."
+  - q: "To compute the expected number of distinct values among 23 random birthdays with indicators, what must be true of the indicators?"
+    choices: ["Nothing: linearity of expectation holds for dependent indicators", "They must be independent", "They must have equal probabilities", "There must be fewer than 23"]
+    answer: 0
+    why: "E[sum] = sum of E for any random variables; only variances need covariances."
+cards:
+  - front: "Conditional expectation as a predictor"
+    back: "E[Y | X] minimises E[(Y − h(X))²] over all functions h; the residual is uncorrelated with any function of X."
+  - front: "Adam's law"
+    back: "E[E[Y | X]] = E[Y] (the tower property)."
+  - front: "Eve's law"
+    back: "Var(Y) = E[Var(Y | X)] + Var(E[Y | X]): unexplained plus explained variance."
+  - front: "Wald's identity (random sums)"
+    back: "For S = X_1 + ... + X_N with N independent of the X's: E[S] = E[N]E[X]."
+  - front: "First-step analysis"
+    back: "Condition on the first transition to get one linear equation per state; solve with the boundary values."
+  - front: "Coupon collector"
+    back: "Expected draws to see all n types: n(1 + 1/2 + ... + 1/n) ≈ n ln n."

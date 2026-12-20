@@ -67,6 +67,10 @@ parts:
       - [16-exponential-family-and-conjugacy, "The exponential family, sufficient statistics, and conjugate priors", D]
       - [17-anova-and-count-tests, "Comparing many groups: ANOVA, chi-square by simulation, and Fisher's exact test", D]
       - [18-regression-diagnostics, "Regression diagnostics: outliers, leverage, influence, and residual plots", D]
+      - [19-conditional-expectation, "Conditional expectation and first-step analysis", D]
+      - [20-mgfs-transformations-and-order-statistics, "Moment generating functions, transformations and order statistics", D]
+      - [21-tail-bounds-and-concentration, "Tail bounds and concentration inequalities", D]
+      - [22-markov-chains, "Markov chains and the Poisson process", D]
   - id: "04-roots-of-ai"
     title: "Roots of AI"
     chapters:
@@ -92,6 +96,8 @@ parts:
       - [08-big-data-tools, "Big data tools: DuckDB and Spark", D]
       - [09-data-quality-and-labeling, "Data quality and labeling", D]
       - [10-density-and-multivariable-plots, "Densities and plots for many points and many variables", D]
+      - [11-data-modelling-and-incremental-pipelines, "Data modelling and incremental pipelines", D]
+      - [12-feature-pipelines-and-feature-stores, "Feature pipelines and feature stores", D]
   - id: "06-classical-ml"
     title: "Classical machine learning"
     chapters:
@@ -147,6 +153,8 @@ parts:
       - [09-normalization, "Batch norm and layer norm", C]
       - [10-regularization-for-deep-nets, "Regularization: dropout, weight decay, augmentation", C]
       - [11-training-recipes-and-debugging, "Training recipes and debugging", C]
+      - [12-why-deep-networks-work, "Why deep networks work: expressivity, depth and loss landscapes", D]
+      - [13-generalisation-in-deep-learning, "Generalisation in deep learning", D]
   - id: "09-architectures"
     title: "Architectures and generative models"
     chapters:
@@ -174,6 +182,17 @@ parts:
       - [05-word-embeddings, "Word embeddings: word2vec and GloVe", C]
       - [06-speech-and-audio, "Speech and audio", D]
       - [07-multimodal-models, "Multimodal models", D]
+      - [08-image-processing-fundamentals, "Image processing fundamentals", C]
+      - [09-ocr-and-document-understanding, "OCR and document understanding", D]
+      - [10-video-and-optical-flow, "Video and optical flow", D]
+      - [11-camera-geometry-and-3d-vision, "Camera geometry and 3-D vision", D]
+      - [12-keypoints-and-pose-estimation, "Keypoints and pose estimation", D]
+      - [13-metric-learning-and-retrieval, "Metric learning, face recognition and image retrieval", D]
+      - [14-pos-tagging-and-dependency-parsing, "Part-of-speech tagging and dependency parsing", D]
+      - [15-machine-translation, "Machine translation", D]
+      - [16-question-answering, "Question answering", D]
+      - [17-summarization, "Summarisation", D]
+      - [18-information-extraction-and-knowledge-graphs, "Information extraction and knowledge graphs", D]
   - id: "11-reinforcement-learning"
     title: "Reinforcement learning"
     chapters:
@@ -186,6 +205,7 @@ parts:
       - [07-actor-critic-and-ppo, "Actor-critic methods and PPO", D]
       - [08-model-based-rl, "Model-based RL", D]
       - [09-offline-rl, "Offline RL", D]
+      - [10-n-step-traces-and-function-approximation, "n-step methods, eligibility traces and function approximation", D]
   - id: "12-llms"
     title: "Large language models"
     chapters:
@@ -213,6 +233,7 @@ parts:
       - [22-embeddings-with-little-labelled-data, "Embedding models with little or no labelled data", D]
       - [23-model-merging, "Model merging", D]
       - [24-dataset-engineering, "Dataset engineering for fine-tuning", C]
+      - [25-fine-tuning-in-practice, "Fine-tuning in practice: when, what it costs, and how", C]
   - id: "13-llm-and-agent-engineering"
     title: "LLM and agent engineering"
     chapters:
@@ -239,6 +260,7 @@ parts:
       - [21-multimodal-applications, "Multimodal applications", C]
       - [22-full-stack-ai-apps, "Full-stack AI apps", C]
       - [23-threat-modelling-and-red-teaming, "Threat modelling and red-teaming AI applications", C]
+      - [24-training-models-to-use-tools, "Training models to use tools", D]
   - id: "14-ml-production"
     title: "ML engineering and production"
     chapters:
@@ -258,6 +280,8 @@ parts:
       - [14-llm-serving-at-scale, "LLM serving at scale", C]
       - [15-llmops, "LLMOps: prompts, evals and releases in production", C]
       - [16-ml-platforms-and-cloud-ml, "ML platforms and cloud ML", D]
+      - [17-training-data-labels-and-imbalance, "Training data: sampling, programmatic labels, active learning and class imbalance", D]
+      - [18-continual-learning-and-testing-in-production, "Continual learning and testing in production", D]
   - id: "15-system-design"
     title: "System design and architecture"
     chapters:

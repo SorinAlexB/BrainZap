@@ -1,0 +1,55 @@
+# Self-check for chapter 12.25. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A support assistant gives outdated refund rules because the policy changed last week. What should you try first?"
+    choices: ["Retrieve the current policy and put it in the context", "Fine-tune the model on the new policy document", "Raise the sampling temperature", "Switch to a larger model and fine-tune it"]
+    answer: 0
+    why: "The failure is missing, changing facts. Retrieval updates instantly, can be cited, and in Ovadia et al. 2024 injected knowledge better than fine-tuning. Fine-tuning would have to be repeated at every policy change."
+  - q: "Why does a full mixed-precision Adam fine-tune need about 16 bytes per parameter?"
+    choices: ["Because bf16 weights take 16 bytes", "Because Adam stores 16 past gradients", "2 for the bf16 weight, 2 for its gradient, 8 for Adam's two fp32 moments and 4 for an fp32 master copy", "4 bytes for the weight and 12 for the activations"]
+    answer: 2
+    why: "Weights and gradients in bf16 (2 + 2), Adam's m and v in fp32 (4 + 4) and the fp32 master weights the update is applied to (4). Activations come on top and depend on batch and sequence length."
+  - q: "With LoRA on a 7B model in bf16, what dominates the training memory, ignoring activations?"
+    choices: ["The adapters' Adam state", "The frozen base weights, about 14 GB", "The gradients of the frozen weights", "Nothing: LoRA needs almost no memory"]
+    answer: 1
+    why: "Frozen weights need no gradient or optimizer state, but they must still be stored: 7e9 x 2 bytes. The adapters (here 0.24 percent of the model) add about 0.27 GB. QLoRA attacks the remaining term by storing the base in 4 bits."
+  - q: "After fine-tuning on digits 5-9 only, accuracy on digits 0-4 falls to about 0.01, yet accuracy restricted to the classes 0-4 is still 0.92. What happened?"
+    choices: ["The features for 0-4 were destroyed", "The test set changed", "The model overfit digits 0-4", "Mostly the output layer learned that classes 0-4 never occur; the features largely survived"]
+    answer: 3
+    why: "Restricting the prediction to the old classes removes the head's new bias and shows the features still separate them. At higher learning rates the within-task accuracy also falls, so both effects contribute to forgetting."
+  - q: "Which remedy kept the old task above 0.9 while still learning the new one in the toy?"
+    choices: ["Training only the output layer", "A larger learning rate", "Replaying a quarter of each batch from the old task", "Training for more steps on the new task"]
+    answer: 2
+    why: "Replay makes the minimised loss a mixture of old and new. Head-only kept the old features but learned the new task poorly (0.49), and larger rates or more steps forget more."
+  - q: "You split a batch of 64 into 4 micro-batches and call backward on each mean loss without dividing by 4. What gradient do you get?"
+    choices: ["Four times the full-batch gradient", "The same as the full batch", "One quarter of the full-batch gradient", "A random gradient"]
+    answer: 0
+    why: "Each micro-batch mean already averages over 16 examples; summing four of them gives four times the average over 64. Divide each loss by the number of micro-batches. With SGD the mistake multiplies the learning rate by 4."
+  - q: "What does a prompt-loss weight of 0 do in supervised fine-tuning?"
+    choices: ["It removes the prompt from the input", "It makes the model ignore the system prompt at inference", "It sets the learning rate of the embedding layer to zero", "It trains the model only to predict the response tokens, while still reading the prompt"]
+    answer: 3
+    why: "The prompt is still in the input, so the model conditions on it, but its tokens contribute nothing to the loss. It equals cross-entropy with the prompt targets set to the ignore index."
+  - q: "Activation checkpointing stores only each layer's input. What does it cost?"
+    choices: ["A different gradient", "About one extra forward pass of compute", "Twice the parameter memory", "It only works with LoRA"]
+    answer: 1
+    why: "The backward pass recomputes the discarded activations from the stored inputs, so the gradient is identical (the step measured a difference of zero) and compute rises by roughly one forward pass."
+cards:
+  - front: "Prompt, RAG or fine-tune: the order"
+    back: "Prompt first; retrieval for missing or changing facts; fine-tuning for missing behaviour (format, style, domain idiom, a smaller model)."
+  - front: "Training memory per trainable parameter, mixed-precision Adam"
+    back: "16 bytes: 2 weight + 2 gradient + 8 Adam moments + 4 fp32 master copy."
+  - front: "LoRA parameter count for one matrix"
+    back: "r (d_in + d_out) for a rank-r adapter on a d_out x d_in weight."
+  - front: "QLoRA"
+    back: "LoRA on a frozen base stored in 4 bits (about 0.5 bytes per parameter); adapters in bf16."
+  - front: "Transformer activation memory per layer (16-bit, no recomputation)"
+    back: "s b h (34 + 5 a s / h) bytes, Korthikanti et al. 2022; the s^2 term is attention."
+  - front: "KV cache size"
+    back: "2 x layers x KV heads x head dim x tokens x batch x bytes per value."
+  - front: "Catastrophic forgetting"
+    back: "Training on new data alone erases old skills: features drift and the output layer learns old outputs never occur."
+  - front: "Replay"
+    back: "Mix a fraction of old (or general) examples into each fine-tuning batch: loss = (1 - rho) L_new + rho L_old."
+  - front: "Gradient accumulation"
+    back: "Divide each of k micro-batch losses by k and sum gradients: exactly the large-batch gradient (not with batch norm)."
+  - front: "Prompt-loss masking"
+    back: "Weight 0 on prompt tokens and padding; train only on response tokens."

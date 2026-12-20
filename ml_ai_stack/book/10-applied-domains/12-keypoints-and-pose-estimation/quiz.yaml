@@ -1,0 +1,47 @@
+# Self-check for chapter 10.12. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why do heatmap networks localise keypoints better than networks that regress coordinates directly?"
+    choices: ["The output stays in the image's coordinate frame, so convolution's translation equivariance does the work; regression must map features to absolute numbers through dense layers", "They are deeper", "They use a different loss function only", "They see higher-resolution images"]
+    answer: 0
+    why: "In step 2 the heatmap network reached 0.30 px against 2.55 px for direct regression, with about 16 thousand parameters against 280 thousand."
+  - q: "Heatmaps are predicted at stride 4. What does decoding with plain argmax cost?"
+    choices: ["Nothing; the network compensates", "Only the confidence score", "Quantisation error of up to half a heatmap pixel per axis, more than one input pixel on average", "It doubles inference time"]
+    answer: 2
+    why: "Step 1 measured 1.55 input pixels for argmax at stride 4, 0.81 with the quarter offset and 0.12 with the Taylor step."
+  - q: "Why is the Taylor (DARK) decoder exact on a clean Gaussian heatmap?"
+    choices: ["It averages many pixels", "The logarithm of a Gaussian is a quadratic, so one Newton step on log H lands on the centre", "It uses a larger window", "It upsamples the heatmap"]
+    answer: 1
+    why: "x - H'/H'' on log H is exact for a quadratic. With real network outputs it is not exact but remains the best of the simple decoders."
+  - q: "What does OKS measure that PCK does not?"
+    choices: ["Whether the joint is visible", "Inference speed", "The number of people", "Error relative to object size and a per-joint tolerance, so a few pixels matter more on a small person or an eye than on a large person or a hip"]
+    answer: 3
+    why: "OKS = mean exp(-d^2 / (2 s^2 k^2)) with s^2 the area and k per joint. COCO AP averages over OKS thresholds as box AP does over IoU."
+  - q: "In flip test-time augmentation, what goes wrong if the left and right joint channels are not swapped?"
+    choices: ["Nothing; flipping is symmetric", "The image becomes blurry", "The heatmap for the left wrist is averaged with that of the right wrist, giving two peaks and a wrong location", "Inference is twice as slow"]
+    answer: 2
+    why: "Swapping the wrong channels in step 3 raised the error from 0.29 to 4.03 px. The flip-pair list must match the dataset's joint order."
+  - q: "Two arms are close together. Why does chaining each joint to the nearest next joint fail, and what fixes it?"
+    choices: ["The nearest elbow may belong to the other arm; scoring candidate pairs by evidence along the limb and matching each limb jointly fixes most cases", "Peaks are missed; lower the threshold", "Nearest is fine with more training", "Use a larger image"]
+    answer: 0
+    why: "Nearest chaining assembled 0.72 of arms, limb evidence with Hungarian matching 0.96. OpenPose learns directional part affinity fields for this."
+  - q: "From an orthographic 2-D arm and known bone lengths, what is unknown about its 3-D pose?"
+    choices: ["The bone lengths", "The 2-D joint positions", "Nothing; the pose is determined", "The sign of each bone's depth change, giving 2^bones consistent poses"]
+    answer: 3
+    why: "|dz| = sqrt(L^2 - |dxy|^2) but not its sign. Always choosing + gave MPJPE 0.47, the true signs gave 0.0."
+  - q: "Why report MPJPE as well as PA-MPJPE?"
+    choices: ["PA-MPJPE is slower to compute", "Procrustes alignment removes global rotation and scale, which can absorb real errors such as wrong depth signs", "They are always equal", "MPJPE ignores scale"]
+    answer: 1
+    why: "The + choice scored 0.470 MPJPE but only 0.065 PA-MPJPE: the alignment hid most of the error."
+cards:
+  - front: "Keypoint heatmap target"
+    back: "One map per joint with a Gaussian of width sigma at the joint, usually at stride 4; trained with per-pixel MSE."
+  - front: "Heatmap decoders"
+    back: "Argmax (quantised), quarter offset towards the larger neighbour, soft-argmax (differentiable, biased unless sharp), Taylor/DARK (Newton step on log H, exact for a Gaussian)."
+  - front: "PCK"
+    back: "Percentage of correct keypoints: fraction of joints within a threshold, often relative to head (PCKh) or torso size."
+  - front: "OKS"
+    back: "Object keypoint similarity: mean over joints of exp(-d^2 / (2 s^2 k^2)), s^2 object area, k per-joint tolerance. Used for COCO keypoint AP."
+  - front: "Top-down vs bottom-up pose"
+    back: "Top-down: detect people, run a pose network per crop. Bottom-up: detect all joints in the image, then group them into people (e.g. part affinity fields + matching)."
+  - front: "PA-MPJPE"
+    back: "Mean per-joint position error after a Procrustes (rotation, scale, translation) alignment to the ground truth."

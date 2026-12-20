@@ -1,0 +1,43 @@
+# Self-check for chapter 3.22. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "What is the stationary distribution of a transition matrix P?"
+    choices: ["A row vector π with π P = π and entries summing to 1", "The first row of P", "The right eigenvector of P for eigenvalue 1", "The diagonal of P"]
+    answer: 0
+    why: "It is a left eigenvector for eigenvalue 1; the right one is the all-ones vector."
+  - q: "Which two conditions guarantee that a finite chain converges to a unique π from any start?"
+    choices: ["Symmetric and sparse", "Reversible and lazy", "Irreducible and aperiodic", "Absorbing and periodic"]
+    answer: 2
+    why: "Irreducibility gives uniqueness; aperiodicity rules out oscillation."
+  - q: "The simple random walk on an undirected graph has stationary probability proportional to what?"
+    choices: ["The number of nodes", "The degree of each node", "The PageRank", "The distance from the start"]
+    answer: 1
+    why: "Detailed balance holds with π_i ∝ deg(i) (step 2)."
+  - q: "What sets how quickly a chain forgets its starting state?"
+    choices: ["The number of states", "The largest eigenvalue, which is always 1", "The diagonal entries alone", "The spectral gap 1 − |λ2|"]
+    answer: 3
+    why: "TV distance decays roughly like |λ2|^t."
+  - q: "In an absorbing chain with fundamental matrix N = (I − Q)⁻¹, what gives the absorption probabilities?"
+    choices: ["N 1", "Q R", "N R", "The stationary distribution"]
+    answer: 2
+    why: "N1 gives expected steps; NR gives where it ends."
+  - q: "Why does PageRank add teleportation with probability 1 − d?"
+    choices: ["To make the chain irreducible and aperiodic, so a unique ranking exists", "To speed up the code", "To favour new pages", "To model link spam"]
+    answer: 0
+    why: "Without it, sinks and disconnected parts make the stationary distribution non-unique or degenerate."
+  - q: "Request counts per second have mean 20 and variance 95. Is a Poisson process a good model?"
+    choices: ["Yes, any count is Poisson", "Yes if the rate is constant", "Only for one second", "No: Poisson counts have variance equal to the mean, so the traffic is bursty"]
+    answer: 3
+    why: "Over-dispersion signals bursts; capacity planned on a Poisson model would be too small."
+cards:
+  - front: "Markov property"
+    back: "The next state depends only on the current state: P(X_{t+1} | X_t, past) = P(X_{t+1} | X_t)."
+  - front: "Stationary distribution"
+    back: "πP = π, Σπ = 1: a left eigenvector for eigenvalue 1; unique if the chain is irreducible."
+  - front: "Detailed balance"
+    back: "π_i P_ij = π_j P_ji for all i, j; implies π is stationary; the design rule of MCMC."
+  - front: "Spectral gap"
+    back: "1 − |λ2|; mixing time scales like 1 / gap; periodic chains have gap 0."
+  - front: "Fundamental matrix"
+    back: "N = (I − Q)⁻¹; expected steps to absorption N1; absorption probabilities NR."
+  - front: "Poisson process"
+    back: "Independent Exponential(λ) gaps; counts in an interval of length s are Poisson(λs)."

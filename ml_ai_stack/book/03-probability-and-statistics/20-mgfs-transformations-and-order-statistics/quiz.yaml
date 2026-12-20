@@ -1,0 +1,39 @@
+# Self-check for chapter 3.20. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "How do you get E[X²] from a moment generating function M?"
+    choices: ["The second derivative of M at 0", "M(2)", "The square of M'(0)", "The integral of M"]
+    answer: 0
+    why: "M^(k)(0) = E[X^k]."
+  - q: "X ~ Exp(1) and Y ~ Gamma(2, 1) are independent. What is the distribution of X + Y?"
+    choices: ["Exp(3)", "Normal", "Gamma(3, 1), because the MGFs multiply to (1 − t)^−3", "Gamma(2, 2)"]
+    answer: 2
+    why: "Independent sums multiply MGFs; the numerical convolution in step 2 agreed."
+  - q: "What must multiply f_X(g⁻¹(y)) to give the density of Y = g(X)?"
+    choices: ["g(y)", "The absolute derivative of g⁻¹ at y (the Jacobian)", "Nothing", "1/y always"]
+    answer: 1
+    why: "Without it the density does not integrate to 1; for Y = e^X it is 1/y."
+  - q: "What is the distribution of the 2nd smallest of 5 independent Uniform(0, 1) variables?"
+    choices: ["Uniform(0, 0.4)", "Normal", "Exponential", "Beta(2, 4), with mean 1/3"]
+    answer: 3
+    why: "U(k) of n ~ Beta(k, n − k + 1)."
+  - q: "Clocks ring at exponential rates 1, 2 and 3. What is the probability that the rate-3 clock rings first?"
+    choices: ["1/3", "3/4", "1/2", "1/6"]
+    answer: 2
+    why: "Each clock wins in proportion to its rate: 3/6."
+  - q: "X ~ Gamma(2) and Y ~ Gamma(3) are independent. What is X/(X + Y)?"
+    choices: ["Beta(2, 3), independent of X + Y", "Gamma(5)", "Uniform", "Exp(1)"]
+    answer: 0
+    why: "The Beta-Gamma connection; normalised Gammas also give Dirichlet samples."
+cards:
+  - front: "Moment generating function"
+    back: "M(t) = E[e^{tX}]; M^(k)(0) = E[X^k]; independent sums multiply MGFs."
+  - front: "Change of variables"
+    back: "f_Y(y) = f_X(g⁻¹(y)) |d g⁻¹(y)/dy| for monotone g; in many dimensions, the Jacobian determinant."
+  - front: "Uniform order statistics"
+    back: "The k-th smallest of n uniforms is Beta(k, n − k + 1), mean k/(n + 1)."
+  - front: "Exponential race"
+    back: "min of independent Exp(λ_i) is Exp(Σλ_i); clock j wins with probability λ_j / Σλ_i."
+  - front: "Beta-Gamma connection"
+    back: "Gamma(a)/(Gamma(a) + Gamma(b)) ~ Beta(a, b), independent of the sum."
+  - front: "Box-Muller"
+    back: "R = √(−2 ln U1), Θ = 2πU2 give X = R cos Θ, Y = R sin Θ, independent N(0, 1)."

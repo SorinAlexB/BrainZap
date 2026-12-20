@@ -13,6 +13,7 @@ This part teaches the language of uncertainty that every later part uses. You st
 - Use entropy, cross-entropy and KL divergence, and tell when an association can be read as a causal effect.
 - Write common distributions in exponential-family form and derive conjugate updates as addition of sufficient statistics (Deep).
 - Compare many groups with ANOVA, read chi-square tests through their residuals, run Fisher's exact test, and find outliers, leverage and influential cases in a regression (Deep).
+- Solve expectation problems by conditioning and first-step analysis, use MGFs, transformations and order statistics, bound tails with Markov, Chebyshev, Chernoff and Hoeffding to size an evaluation set, and analyse Markov chains, PageRank and Poisson arrivals (Deep).
 
 ## Chapters
 
@@ -36,8 +37,12 @@ This part teaches the language of uncertainty that every later part uses. You st
 | 3.16 | [The exponential family, sufficient statistics, and conjugate priors](16-exponential-family-and-conjugacy/README.md) | Deep | ~85 min |
 | 3.17 | [Comparing many groups: ANOVA, chi-square by simulation, and Fisher's exact test](17-anova-and-count-tests/README.md) | Deep | ~85 min |
 | 3.18 | [Regression diagnostics: outliers, leverage, influence, and residual plots](18-regression-diagnostics/README.md) | Deep | ~85 min |
+| 3.19 | [Conditional expectation and first-step analysis](19-conditional-expectation/README.md) | Deep | ~75 min |
+| 3.20 | [Moment generating functions, transformations and order statistics](20-mgfs-transformations-and-order-statistics/README.md) | Deep | ~75 min |
+| 3.21 | [Tail bounds and concentration inequalities](21-tail-bounds-and-concentration/README.md) | Deep | ~75 min |
+| 3.22 | [Markov chains and the Poisson process](22-markov-chains/README.md) | Deep | ~80 min |
 
-Times are for a first careful read with the code; exercises take about as long again. The Fast track skips the five Deep chapters (3.12, 3.15, 3.16, 3.17 and 3.18); no Core chapter depends on them. Chapters 3.16 to 3.18 were appended after 3.15 so existing chapter numbers and links are unchanged: 3.16 generalizes the conjugate updates of 3.9 and 3.13, 3.17 extends the tests of 3.11 to many groups and to counts, and 3.18 adds the diagnostics that complete the regression inference of 3.12.
+Times are for a first careful read with the code; exercises take about as long again. The Fast track skips the nine Deep chapters (3.12 and 3.15 to 3.22); no Core chapter depends on them. Chapters 3.16 to 3.18 were appended after 3.15 so existing chapter numbers and links are unchanged: 3.16 generalizes the conjugate updates of 3.9 and 3.13, 3.17 extends the tests of 3.11 to many groups and to counts, and 3.18 adds the diagnostics that complete the regression inference of 3.12. Chapters 3.19 to 3.22 complete the probability theory of Blitzstein and Hwang's *Introduction to Probability*: conditional expectation, MGFs and order statistics, inequalities, and Markov chains.
 
 ```mermaid
 flowchart LR
@@ -53,6 +58,11 @@ flowchart LR
     G --> J["3.16 exponential family (Deep)"]
     E --> K["3.17 ANOVA and count tests (Deep)"]
     F --> L["3.18 regression diagnostics (Deep)"]
+    B --> M["3.19 conditional expectation (Deep)"]
+    B --> N["3.20 MGFs and order statistics (Deep)"]
+    D --> O["3.21 tail bounds (Deep)"]
+    N --> O
+    M --> P["3.22 Markov chains (Deep)"]
 ```
 
 ## Placement check
@@ -64,7 +74,7 @@ If you have taken a university course in probability and statistics, take [place
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (18 questions, one per chapter) from memory. Five questions are marked *Deep track* because they test the Deep chapters 3.12, 3.15, 3.16, 3.17 and 3.18. On the full path, 15 or more right of 18 means go on; on the Fast track, 10 or more right of the 13 unmarked questions means go on to [Part 4: Roots of AI](../04-roots-of-ai/01-agents-and-uninformed-search/README.md) or straight to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Below that, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (22 questions, one per chapter) from memory. Nine questions are marked *Deep track* because they test the Deep chapters 3.12 and 3.15 to 3.22. On the full path, 18 or more right of 22 means go on; on the Fast track, 10 or more right of the 13 unmarked questions means go on to [Part 4: Roots of AI](../04-roots-of-ai/01-agents-and-uninformed-search/README.md) or straight to [Part 6: Classical machine learning](../06-classical-ml/01-what-is-learning/README.md). Below that, reread the chapters named in the `why` of the questions you missed.
 
 ## Sources
 

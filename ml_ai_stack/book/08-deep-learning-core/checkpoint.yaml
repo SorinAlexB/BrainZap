@@ -1,5 +1,7 @@
 # Checkpoint for Part 8. Take it from memory after the part. `answer` is the 0-based index.
-# 10 or more right (of 12): go on. All chapters are Core, so this is both the fast-track and the whole-part rule. Fewer: reread the chapters named in each `why`.
+# Fast track (Core chapters only): answer the 12 questions not marked "(Deep track)"; 10 or more right: go on.
+# Whole part (Full track): answer all 14; 12 or more right: go on.
+# Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "A perceptron has w = (0, 0), b = 0 and the example x = (1, 2) with label +1 is misclassified. After the update w <- w + y x, b <- b + y, what are w and b?"
     choices: ["w = (2, 4), b = 2", "w = (0, 0), b = 1", "w = (1, 2), b = 1", "w = (-1, -2), b = -1"]
@@ -49,3 +51,11 @@ quiz:
     choices: ["Train longer on the full data", "Remove the validation set", "Increase the model size", "Try to overfit a tiny batch"]
     answer: 3
     why: "The loss should go to near zero. If a model cannot memorize a handful of examples, there is a bug in the data, loss, labels or optimization setup. 8.11."
+  - q: "(Deep track) Full-batch gradient descent runs with learning rate 0.5. What happens to the top eigenvalue of the loss Hessian during training?"
+    choices: ["It falls steadily from the start", "It rises until it reaches about 2/η = 4, then stops growing", "It grows without bound", "It is unrelated to the learning rate"]
+    answer: 1
+    why: "The edge of stability: gradient descent cannot stay in a valley sharper than 2/η. 8.12."
+  - q: "(Deep track) As the number of random features in minimum-norm regression grows past the number of training points, what happens to test error?"
+    choices: ["It keeps rising", "It stays flat", "It peaks near the threshold and then falls again (double descent)", "It drops to zero"]
+    answer: 2
+    why: "At the interpolation threshold the unique fitting solution has a huge norm; beyond it the minimum-norm interpolant is smoother. 8.13."

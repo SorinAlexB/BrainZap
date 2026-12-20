@@ -1,0 +1,43 @@
+# Self-check for chapter 14.17. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "You need a uniform sample of 1,000 events from a stream whose length you do not know. What do you use?"
+    choices: ["Reservoir sampling: item i replaces a random slot with probability k/i", "The first 1,000 events", "Every 1,000th event", "The 1,000 most recent events"]
+    answer: 0
+    why: "The first events were 19% mobile against a true 50%; the reservoir gave 49%."
+  - q: "What does a labelling function return?"
+    choices: ["A gold label for every example", "A probability for every example", "A class or abstain, from a cheap rule written by an engineer", "A feature vector"]
+    answer: 2
+    why: "Coverage, conflicts and accuracy on a small gold set tell you how good each rule is."
+  - q: "What can a Dawid-Skene label model estimate without any gold labels?"
+    choices: ["The test accuracy of the end model", "Each labelling function's accuracy, from how the functions agree and disagree", "Nothing reliable", "The class of examples no function votes on"]
+    answer: 1
+    why: "Assuming the functions are roughly independent given the true label, agreement patterns identify their accuracies."
+  - q: "Which examples does uncertainty sampling send to annotators?"
+    choices: ["Random ones", "The ones the model is most confident about", "The oldest ones", "The ones with the smallest margin between the top two predicted classes"]
+    answer: 3
+    why: "It reached 91% with 80 labels where random sampling needed about 140."
+  - q: "1% of transactions are fraud. A model scores 99.05% accuracy. What do you conclude?"
+    choices: ["It is excellent", "It overfits", "Nothing yet: predicting 'never fraud' scores 98.99%; look at precision, recall and average precision", "It must be well calibrated"]
+    answer: 2
+    why: "The plain model caught one fraud in sixteen at the default threshold."
+  - q: "Training with balanced class weights raised recall at 0.5 from 6% to 83%. What happened to the model's ranking quality?"
+    choices: ["Almost nothing: average precision and ROC AUC barely changed, but the threshold shifted and probabilities were inflated", "It improved a lot", "It became perfect", "It got much worse"]
+    answer: 0
+    why: "Mean predicted probability was 0.27 for a 1% event. Correct for the prior or recalibrate."
+  - q: "Negatives were kept with probability 0.05 for training. The model predicts 0.5 for a transaction. What is the corrected probability?"
+    choices: ["0.5", "0.95", "0.025", "About 0.048"]
+    answer: 3
+    why: "p = βp_s / (βp_s − p_s + 1) = 0.025 / 0.525 ≈ 0.048."
+cards:
+  - front: "Reservoir sampling"
+    back: "Uniform sample of k items from a stream of unknown length: item i replaces a random slot with probability k/i."
+  - front: "Labelling function"
+    back: "A cheap rule that returns a class or abstains; many of them label data programmatically."
+  - front: "Label model (Dawid-Skene)"
+    back: "Treats the true label as hidden and each source's outputs as class-conditional; EM estimates source accuracies without gold labels."
+  - front: "Uncertainty sampling"
+    back: "Active learning that asks annotators about the examples with the smallest margin or highest entropy."
+  - front: "Average precision"
+    back: "Area under the precision-recall curve; its no-skill baseline is the positive rate, not 0.5."
+  - front: "Prior correction after undersampling"
+    back: "p = βp_s / (βp_s − p_s + 1), where β is the share of negatives kept."

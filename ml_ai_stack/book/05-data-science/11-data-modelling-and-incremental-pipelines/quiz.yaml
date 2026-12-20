@@ -1,0 +1,39 @@
+# Self-check for chapter 5.11. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A daily load job is retried after a timeout. Which write keeps the table correct?"
+    choices: ["MERGE on the order key, or overwriting the day's partition", "Appending the batch", "Appending and deleting duplicates by hand later", "Truncating the whole table first"]
+    answer: 0
+    why: "MERGE and partition overwrite are idempotent: running them twice equals running them once."
+  - q: "Past orders are joined to each customer's current plan. What goes wrong?"
+    choices: ["Nothing", "The join becomes slower", "Orders are attributed to plans customers have today, not the plan that paid; history is lost", "Orders are duplicated"]
+    answer: 2
+    why: "In step 2, over a thousand in revenue was credited to the free plan."
+  - q: "An incremental job selects rows with event time above the last run's mark. One order in ten arrives up to three days late. What happens?"
+    choices: ["Late rows are loaded twice", "Late rows are skipped forever, about 10% of the rows", "Nothing: event time is the right watermark", "The job fails"]
+    answer: 1
+    why: "Use the arrival time as the watermark, or a lookback window at least as long as the maximum delay, with MERGE."
+  - q: "Which schema change is backward compatible for existing consumers?"
+    choices: ["Renaming a column", "Changing a column's type from int to string", "Adding a new allowed value to an enum column", "Adding a new nullable column"]
+    answer: 3
+    why: "Existing readers ignore the new column; everything else can break queries or assumptions."
+  - q: "How does a snapshot table format (Delta Lake, Iceberg) support time travel?"
+    choices: ["It copies the whole table at every write", "It keeps a changelog in memory", "Data files are immutable and each version lists the files that make up the table", "It cannot"]
+    answer: 2
+    why: "A write adds files and commits a new version atomically; any earlier version can still be read until its files are vacuumed."
+  - q: "Two writers start from version 3; one commits version 4. What should happen when the other tries to commit on top of version 3?"
+    choices: ["The commit is rejected as a conflict, and the writer must retry from version 4", "Its changes silently replace version 4", "Both versions are merged automatically always", "The table is corrupted"]
+    answer: 0
+    why: "Optimistic concurrency: the commit checks the expected version and fails if another writer got there first."
+cards:
+  - front: "Idempotent load"
+    back: "Running it twice with the same input gives the same table as running it once: MERGE by key or partition overwrite."
+  - front: "Type-2 slowly changing dimension"
+    back: "Every version of an entity is a row with valid_from, valid_to and is_current; changes close the old row and open a new one."
+  - front: "As-of join"
+    back: "Join each fact to the dimension version valid at the fact's time: valid_from ≤ t < valid_to."
+  - front: "High-water mark"
+    back: "The largest watermark value loaded so far; the next incremental run takes rows above it. Use arrival time when data can be late."
+  - front: "Backfill"
+    back: "Recompute a range of partitions, as pure functions of their inputs, and overwrite them."
+  - front: "Snapshot table format"
+    back: "Immutable data files plus a version log; atomic commits, time travel and copy-on-write deletes (Delta Lake, Iceberg)."

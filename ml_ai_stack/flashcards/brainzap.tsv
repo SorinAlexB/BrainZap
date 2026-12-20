@@ -498,6 +498,30 @@ Outlier vs leverage vs influence	Outlier: large residual. Leverage: unusual x. I
 Durbin-Watson statistic	d = sum (e_t - e_{t-1})^2 / sum e_t^2, about 2(1 - rho_1): near 2 for uncorrelated errors, near 0 for strong positive autocorrelation.	brainzap::03-probability-and-statistics::18-regression-diagnostics
 Partial residual for x_j	e_i + b_j x_ij plotted against x_ij; curvature around the line b_j x_j reveals a nonlinear effect.	brainzap::03-probability-and-statistics::18-regression-diagnostics
 What a funnel in the residual-vs-fitted plot means	Heteroskedasticity: coefficients stay unbiased, classical standard errors are wrong; use robust (sandwich) standard errors.	brainzap::03-probability-and-statistics::18-regression-diagnostics
+Conditional expectation as a predictor	E[Y | X] minimises E[(Y − h(X))²] over all functions h; the residual is uncorrelated with any function of X.	brainzap::03-probability-and-statistics::19-conditional-expectation
+Adam's law	E[E[Y | X]] = E[Y] (the tower property).	brainzap::03-probability-and-statistics::19-conditional-expectation
+Eve's law	Var(Y) = E[Var(Y | X)] + Var(E[Y | X]): unexplained plus explained variance.	brainzap::03-probability-and-statistics::19-conditional-expectation
+Wald's identity (random sums)	For S = X_1 + ... + X_N with N independent of the X's: E[S] = E[N]E[X].	brainzap::03-probability-and-statistics::19-conditional-expectation
+First-step analysis	Condition on the first transition to get one linear equation per state; solve with the boundary values.	brainzap::03-probability-and-statistics::19-conditional-expectation
+Coupon collector	Expected draws to see all n types: n(1 + 1/2 + ... + 1/n) ≈ n ln n.	brainzap::03-probability-and-statistics::19-conditional-expectation
+Moment generating function	M(t) = E[e^{tX}]; M^(k)(0) = E[X^k]; independent sums multiply MGFs.	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Change of variables	f_Y(y) = f_X(g⁻¹(y)) |d g⁻¹(y)/dy| for monotone g; in many dimensions, the Jacobian determinant.	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Uniform order statistics	The k-th smallest of n uniforms is Beta(k, n − k + 1), mean k/(n + 1).	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Exponential race	min of independent Exp(λ_i) is Exp(Σλ_i); clock j wins with probability λ_j / Σλ_i.	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Beta-Gamma connection	Gamma(a)/(Gamma(a) + Gamma(b)) ~ Beta(a, b), independent of the sum.	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Box-Muller	R = √(−2 ln U1), Θ = 2πU2 give X = R cos Θ, Y = R sin Θ, independent N(0, 1).	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Markov's inequality	X ≥ 0: P(X ≥ a) ≤ E[X]/a.	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Chebyshev's inequality	P(|X − μ| ≥ c) ≤ Var(X)/c².	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Chernoff bound	P(X ≥ a) ≤ min over t > 0 of e^{−ta} M_X(t).	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Hoeffding's inequality	Mean of n independent [a, b] variables: P(|X̄ − μ| ≥ ε) ≤ 2 exp(−2nε²/(b − a)²).	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Union bound	P(any of k events) ≤ sum of their probabilities; k comparisons cost log k in the sample size.	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Jensen's inequality	Convex f: f(E X) ≤ E f(X). Concave: reversed.	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Markov property	The next state depends only on the current state: P(X_{t+1} | X_t, past) = P(X_{t+1} | X_t).	brainzap::03-probability-and-statistics::22-markov-chains
+Stationary distribution	πP = π, Σπ = 1: a left eigenvector for eigenvalue 1; unique if the chain is irreducible.	brainzap::03-probability-and-statistics::22-markov-chains
+Detailed balance	π_i P_ij = π_j P_ji for all i, j; implies π is stationary; the design rule of MCMC.	brainzap::03-probability-and-statistics::22-markov-chains
+Spectral gap	1 − |λ2|; mixing time scales like 1 / gap; periodic chains have gap 0.	brainzap::03-probability-and-statistics::22-markov-chains
+Fundamental matrix	N = (I − Q)⁻¹; expected steps to absorption N1; absorption probabilities NR.	brainzap::03-probability-and-statistics::22-markov-chains
+Poisson process	Independent Exponential(λ) gaps; counts in an interval of length s are Poisson(λs).	brainzap::03-probability-and-statistics::22-markov-chains
 The five parts of a search problem	Initial state, actions(s), transition model result(s, a), goal test, action cost c(s, a, s').	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
 PEAS	Performance measure, Environment, Actuators, Sensors: the checklist for specifying an agent's task.	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
 Frontier used by BFS, UCS, DFS	BFS: FIFO queue. UCS: priority queue on path cost g(n). DFS: LIFO stack.	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
@@ -661,6 +685,18 @@ Boundary fix for positive data	Reflect the data about 0 (add the KDE of -x) or u
 Violin plot	A mirrored KDE per group; shows modes and spikes that a box plot hides.	brainzap::05-data-science::10-density-and-multivariable-plots
 Facets (small multiples)	One panel per level of a conditioning variable, with shared axes so panels compare directly.	brainzap::05-data-science::10-density-and-multivariable-plots
 Correlation heat map	Diverging colormap centred on 0 with limits fixed at -1 and +1; annotate the values.	brainzap::05-data-science::10-density-and-multivariable-plots
+Idempotent load	Running it twice with the same input gives the same table as running it once: MERGE by key or partition overwrite.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+Type-2 slowly changing dimension	Every version of an entity is a row with valid_from, valid_to and is_current; changes close the old row and open a new one.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+As-of join	Join each fact to the dimension version valid at the fact's time: valid_from ≤ t < valid_to.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+High-water mark	The largest watermark value loaded so far; the next incremental run takes rows above it. Use arrival time when data can be late.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+Backfill	Recompute a range of partitions, as pure functions of their inputs, and overwrite them.	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+Snapshot table format	Immutable data files plus a version log; atomic commits, time travel and copy-on-write deletes (Delta Lake, Iceberg).	brainzap::05-data-science::11-data-modelling-and-incremental-pipelines
+Point-in-time (as-of) join	Attach to each label the latest feature value for its entity with a timestamp strictly before the label time.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Feature leakage	Training features that contain information unavailable at prediction time; inflates offline metrics, hurts production.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Training-serving skew	A systematic difference between the feature values computed for training and those served in production.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Offline vs online feature store	Offline: full feature history for building training sets. Online: latest value per key for low-latency serving.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Feature TTL	Maximum age of an online feature value; older reads return defaults so staleness is visible.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
+Logging served features	Record the exact inputs of each prediction; join to labels later to train without skew and to measure it.	brainzap::05-data-science::12-feature-pipelines-and-feature-stores
 Risk R(h) of a model h	Expected loss on a fresh example from the data distribution: E[loss(h(x), y)].	brainzap::06-classical-ml::01-what-is-learning
 Empirical risk minimization (ERM)	Choose the model in the class with the smallest average loss on the training data.	brainzap::06-classical-ml::01-what-is-learning
 Irreducible error for y = f(x) + eps under squared loss	Var(eps). Even the true f has this risk.	brainzap::06-classical-ml::01-what-is-learning
@@ -1078,6 +1114,18 @@ Symptom of softmax before F.cross_entropy	The loss cannot fall below log(1 + (K-
 Symptom of shape (n, 1) predictions against shape (n,) targets in MSE	They broadcast to (n, n); the model learns about the target mean and the loss equals the target variance.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
 Train loss low, validation loss high and rising	Overfitting: get more data, add regularization, or stop early.	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
 When is a deep network worth it?	Large n, unstructured inputs (images, text, audio), interpretation not the goal. For small tabular data a lasso or boosted trees usually ties it at lower cost (Occam's razor).	brainzap::08-deep-learning-core::11-training-recipes-and-debugging
+Linear regions of a ReLU network	The pieces of its piecewise linear function; width adds them, depth can multiply them.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Telgarsky's sawtooth	The tent map composed k times: 2^k pieces with 2 units per layer, while a shallow net needs 2^k − 1 units.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Sharpness	The largest eigenvalue of the loss Hessian; gradient descent with step η is unstable above 2/η.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Edge of stability	Under full-batch GD, sharpness rises to about 2/η and then hovers while the loss keeps falling.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Linear mode connectivity	No loss barrier on the straight line between two solutions; holds after a shared start, not across random inits.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Neural tangent kernel	K(x, x') = ∇θf(x)·∇θf(x'); in the infinite-width NTK scaling it stays fixed and training is kernel regression.	brainzap::08-deep-learning-core::12-why-deep-networks-work
+Rethinking generalisation (Zhang et al. 2017)	Standard networks fit random labels perfectly, so capacity alone cannot explain why they generalise.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Implicit bias of gradient descent	Among all solutions that fit, GD from small init prefers particular ones: minimum norm for least squares, maximum margin for logistic loss.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Double descent	Test error rises to a peak where parameters ≈ training points, then falls again as the model grows.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Interpolation threshold	The model size at which the model can just fit every training label; the solution's norm and test error peak there.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Lottery ticket hypothesis	A dense network contains a sparse subnetwork that, trained from the same early weights, matches the dense accuracy.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
+Memorisation order	Networks fit clean, shared patterns before noisy labels; early stopping exploits this.	brainzap::08-deep-learning-core::13-generalisation-in-deep-learning
 Convolution output size formula	floor((n + 2p - d(k - 1) - 1) / s) + 1, for input n, kernel k, padding p, stride s, dilation d.	brainzap::09-architectures::01-convolutional-networks
 Parameters of a k x k conv layer from C to O channels	O*C*k^2 weights plus O biases, independent of image size.	brainzap::09-architectures::01-convolutional-networks
 Receptive field recurrence	Start r = 1, j = 1. Each layer: r <- r + (k - 1) * j, then j <- j * s.	brainzap::09-architectures::01-convolutional-networks
@@ -1252,6 +1300,80 @@ Query resampler / Q-Former	K learned query vectors cross-attend to image feature
 Multimodal retrieval	Embed text queries and pictures in one space (two-tower, CLIP-style) and search the pictures directly; caption search only finds what captions say. Fuse the two only if both are decent.	brainzap::10-applied-domains::07-multimodal-models
 Permutation importance	Shuffle one input across the rows of held-out data and measure the metric lost; a very large loss for one input is a prompt to check for a leak.	brainzap::10-applied-domains::07-multimodal-models
 Ablating a representation	Switch one view of the row off (words, statistics, buckets), refit, and compare; it tells what the representation is worth, not which value the model leans on.	brainzap::10-applied-domains::07-multimodal-models
+BT.601 luma	Y = 0.299 R + 0.587 G + 0.114 B.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Histogram equalisation mapping	v -> round(255 (cdf(v) - cdf_min) / (N - cdf_min)).	brainzap::10-applied-domains::08-image-processing-fundamentals
+Separable filter	A 2-D kernel equal to an outer product of 1-D kernels; apply as a row pass then a column pass.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Sobel kernel (x)	[[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]: difference along x, smoothing [1, 2, 1] across.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Canny stages	Gaussian blur, Sobel gradient, non-maximum suppression, hysteresis with a high and a low threshold.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Harris response	R = det(M) - k trace(M)^2 with M the windowed structure tensor; corner if large positive.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Inverse mapping	For each output pixel q, sample the input at A^-1 q and interpolate; leaves no holes.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Opening and closing	Opening = erode then dilate (removes specks); closing = dilate then erode (fills small holes).	brainzap::10-applied-domains::08-image-processing-fundamentals
+Unsharp mask	out = img + a (img - blur(img)): adds back the detail the blur removed.	brainzap::10-applied-domains::08-image-processing-fundamentals
+Segment-then-classify OCR	Cut a line into characters at blank columns, classify each; fails when characters touch or break.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+CRNN	CNN features per column, a bidirectional RNN over columns, per-column distribution over characters + blank; trained with CTC.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+CTC collapse map	Merge repeated symbols, then delete blanks.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+Character error rate	Sum of edit distances / total reference length; can exceed 1.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+Projection-profile deskew	Choose the rotation that maximises the variance of row sums.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+XY-cut	Recursively split a page at its widest blank horizontal or vertical band; leaves are blocks in reading order.	brainzap::10-applied-domains::09-ocr-and-document-understanding
+Key-value extraction rule	Find the key by pattern; take the nearest token to its right on the same line (or below for vertical forms).	brainzap::10-applied-domains::09-ocr-and-document-understanding
+Optical flow constraint	Ix u + Iy v + It = 0, from brightness constancy and a first-order Taylor expansion.	brainzap::10-applied-domains::10-video-and-optical-flow
+Aperture problem	One equation per pixel for two unknowns; only the flow along the gradient (normal flow) is locally determined.	brainzap::10-applied-domains::10-video-and-optical-flow
+Lucas-Kanade	Assume constant flow in a window; solve the 2 x 2 structure-tensor system by least squares; iterate and use a pyramid.	brainzap::10-applied-domains::10-video-and-optical-flow
+Horn-Schunck energy	Sum (Ix u + Iy v + It)^2 + alpha^2 (|grad u|^2 + |grad v|^2), minimised by Jacobi iterations.	brainzap::10-applied-domains::10-video-and-optical-flow
+Endpoint error	Mean Euclidean distance between estimated and true flow vectors.	brainzap::10-applied-domains::10-video-and-optical-flow
+Running background	B_t = (1 - alpha) B_{t-1} + alpha F_t; small alpha leaves ghosts of old objects, large alpha absorbs slow ones.	brainzap::10-applied-domains::10-video-and-optical-flow
+Why late fusion cannot see motion	Averaging per-frame outputs is invariant to frame order.	brainzap::10-applied-domains::10-video-and-optical-flow
+(2+1)-D convolution	Spatial 1 x 3 x 3 conv, non-linearity, temporal 3 x 1 x 1 conv in place of a 3 x 3 x 3 conv.	brainzap::10-applied-domains::10-video-and-optical-flow
+Pinhole camera model	x ~ K [R | t] X: rotate and translate the world into the camera, divide by depth, apply intrinsics K (focal lengths, principal point).	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Direct linear transform (DLT)	Each correspondence gives two linear equations in the entries of P or H; the solution is the null vector from SVD. Normalise coordinates first.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Homography	A 3 x 3 map between images of a plane, or of any scene from a rotating camera: x' ~ H x. Eight degrees of freedom, four point pairs.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+RANSAC rounds	N = log(1 - p) / log(1 - w^s) for inlier fraction w, sample size s and success probability p.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Fundamental and essential matrices	x2^T F x1 = 0 for matching points. F x1 is the epipolar line. With known intrinsics E = K2^T F K1 = [t]_x R.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Stereo depth	Z = f B / d for rectified cameras; depth error grows as Z^2 / (f B) per pixel of disparity error.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+NeRF volume rendering	alpha_i = 1 - exp(-sigma_i delta_i), T_i = prod_{j<i}(1 - alpha_j), colour = sum T_i alpha_i c_i. Differentiable, so the scene is fitted by gradient descent.	brainzap::10-applied-domains::11-camera-geometry-and-3d-vision
+Keypoint heatmap target	One map per joint with a Gaussian of width sigma at the joint, usually at stride 4; trained with per-pixel MSE.	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+Heatmap decoders	Argmax (quantised), quarter offset towards the larger neighbour, soft-argmax (differentiable, biased unless sharp), Taylor/DARK (Newton step on log H, exact for a Gaussian).	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+PCK	Percentage of correct keypoints: fraction of joints within a threshold, often relative to head (PCKh) or torso size.	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+OKS	Object keypoint similarity: mean over joints of exp(-d^2 / (2 s^2 k^2)), s^2 object area, k per-joint tolerance. Used for COCO keypoint AP.	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+Top-down vs bottom-up pose	Top-down: detect people, run a pose network per crop. Bottom-up: detect all joints in the image, then group them into people (e.g. part affinity fields + matching).	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+PA-MPJPE	Mean per-joint position error after a Procrustes (rotation, scale, translation) alignment to the ground truth.	brainzap::10-applied-domains::12-keypoints-and-pose-estimation
+Open-set recognition	Test identities are disjoint from training identities; the model outputs an embedding compared by similarity, with a threshold for 'unknown'.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+Triplet loss	max(0, d(a, p) - d(a, n) + margin). Needs mining; batch-hard with P x K batches uses the farthest positive and closest negative.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+ArcFace	Logit s cos(theta_y + m) for the true class, s cos(theta_j) for others, on normalised features and weights: an additive angular margin.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+EER and TAR at FAR	EER: error rate where false accepts equal false rejects. TAR at FAR = x: genuine pairs accepted at the threshold that lets in a fraction x of impostors.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+1:1 verification vs 1:N identification	1:1: is this the claimed person? 1:N: who in the gallery is this, if anyone? 1:N needs stricter thresholds because a stranger has N chances.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+mAP and recall@k	Recall@k: a relevant item appears in the top k. AP: mean precision at the rank of each relevant item; mAP averages over queries.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+Perceptual hash (dHash)	Shrink to 8 x 9, compare neighbours, 64 bits; Hamming distance finds near-duplicate copies.	brainzap::10-applied-domains::13-metric-learning-and-retrieval
+Universal POS tags	17 coarse tags shared across languages: NOUN, VERB, ADJ, ADP, DET, PRON, PROPN, AUX, PUNCT and others.	brainzap::10-applied-domains::14-pos-tagging-and-dependency-parsing
+HMM tagger	P(t, w) = prod P(t_i | t_{i-1}) P(w_i | t_i), counted and smoothed, decoded with Viterbi; unknown words need a fallback emission model.	brainzap::10-applied-domains::14-pos-tagging-and-dependency-parsing
+Arc-standard transitions	SHIFT; LEFT-ARC: top becomes head of second, pop second; RIGHT-ARC: second becomes head of top, pop top. 2n steps for n words; projective trees only.	brainzap::10-applied-domains::14-pos-tagging-and-dependency-parsing
+Static oracle	The transition sequence that rebuilds a gold tree; RIGHT only once the top has all its dependents. It turns a treebank into classifier training data.	brainzap::10-applied-domains::14-pos-tagging-and-dependency-parsing
+Chu-Liu-Edmonds	Maximum spanning arborescence: best incoming arc per node, contract any cycle with adjusted scores, recurse, expand.	brainzap::10-applied-domains::14-pos-tagging-and-dependency-parsing
+UAS / LAS	Unlabelled / labelled attachment score: fraction of words with the right head (and label).	brainzap::10-applied-domains::14-pos-tagging-and-dependency-parsing
+PP attachment	Deciding whether a prepositional phrase modifies the verb or a noun; needs lexical information and is sometimes genuinely ambiguous.	brainzap::10-applied-domains::14-pos-tagging-and-dependency-parsing
+IBM Model 1	Each target word is generated by one source word (or NULL) with probability t(f | e); EM learns t from sentence pairs alone.	brainzap::10-applied-domains::15-machine-translation
+Teacher forcing	Training a decoder on the gold prefix to predict the next token; at inference it conditions on its own outputs.	brainzap::10-applied-domains::15-machine-translation
+Beam search with length normalisation	Keep the k best prefixes; rank finished hypotheses by log p / length^alpha so that longer outputs are not unfairly penalised.	brainzap::10-applied-domains::15-machine-translation
+BLEU	100 x BP x exp(mean log p_n), p_n clipped n-gram precision for n = 1..4 over the corpus, BP = exp(1 - r/c) if c < r.	brainzap::10-applied-domains::15-machine-translation
+chrF	F-score on character n-grams (up to 6), recall weighted twice; partial credit for near-correct word forms.	brainzap::10-applied-domains::15-machine-translation
+Back-translation	Translate monolingual target text with a reverse model, add the synthetic (source, real target) pairs to training.	brainzap::10-applied-domains::15-machine-translation
+Extractive QA	Encode [CLS] question [SEP] passage; predict start and end positions; answer = best span with start <= end, bounded length.	brainzap::10-applied-domains::16-question-answering
+SQuAD EM and F1	Normalise (lower, no punctuation or articles); EM: equal strings; F1: token overlap precision and recall. Max over references.	brainzap::10-applied-domains::16-question-answering
+No-answer threshold	Abstain when null score s_0 + e_0 exceeds the best span score by more than tau, tuned on validation data.	brainzap::10-applied-domains::16-question-answering
+BM25	Sum over query terms of idf(t) * tf (k1 + 1) / (tf + k1 (1 - b + b |d| / avgdl)): rare terms count more, repeats saturate, long docs penalised.	brainzap::10-applied-domains::16-question-answering
+Retriever-reader	Retrieve top-k passages, read each, pick the best answer; accuracy bounded by recall@k; scores across passages need calibration.	brainzap::10-applied-domains::16-question-answering
+ROUGE-N and ROUGE-L	ROUGE-N: n-gram overlap with a reference (recall, precision, F1). ROUGE-L: longest common subsequence, order-sensitive without adjacency.	brainzap::10-applied-domains::17-summarization
+Lead-k baseline	The first k sentences; strong on news (inverted pyramid), weak where key information is not first.	brainzap::10-applied-domains::17-summarization
+TextRank / LexRank	PageRank on a sentence-similarity graph: a sentence is central if it is similar to other central sentences.	brainzap::10-applied-domains::17-summarization
+MMR	Greedily add the sentence maximising lambda * relevance - (1 - lambda) * max similarity to chosen ones.	brainzap::10-applied-domains::17-summarization
+Faithfulness	Whether a summary's claims are supported by the source; ROUGE ignores it. Check entities and numbers, or use entailment/QA metrics.	brainzap::10-applied-domains::17-summarization
+Map-reduce summarisation	Summarise chunks independently, then summarise the chunk summaries; handles long inputs, loses cross-chunk links.	brainzap::10-applied-domains::17-summarization
+Relation extraction	Given a sentence and two entity mentions, predict the relation between them or none.	brainzap::10-applied-domains::18-information-extraction-and-knowledge-graphs
+Distant supervision	Label sentences with relations from a knowledge base whenever both entities appear; free but noisy.	brainzap::10-applied-domains::18-information-extraction-and-knowledge-graphs
+Entity linking	Map a mention to a canonical knowledge-base entity, using a popularity prior plus context.	brainzap::10-applied-domains::18-information-extraction-and-knowledge-graphs
+Basic graph pattern	A list of triples with variables; its answers are bindings that make every triple true (the core of SPARQL).	brainzap::10-applied-domains::18-information-extraction-and-knowledge-graphs
+TransE	Knowledge-graph embedding with score −‖h + r − t‖, trained by margin ranking against corrupted triples.	brainzap::10-applied-domains::18-information-extraction-and-knowledge-graphs
+Filtered MRR	Mean reciprocal rank of the true entity after removing other known true answers from the ranking.	brainzap::10-applied-domains::18-information-extraction-and-knowledge-graphs
 Exploration versus exploitation	Exploit: take the action that looks best now. Explore: try other actions to learn whether they are better. Every RL agent must balance the two.	brainzap::11-reinforcement-learning::01-bandits
 Pseudo-regret after T steps	R_T = T*mu_star - E[sum mu(A_t)] = sum over arms of gap(a) * E[N_a(T)].	brainzap::11-reinforcement-learning::01-bandits
 Incremental mean update	Q_n = Q_{n-1} + (1/n)(R_n - Q_{n-1}). With a constant step alpha instead of 1/n, it becomes an exponential recency-weighted average.	brainzap::11-reinforcement-learning::01-bandits
@@ -1325,6 +1447,12 @@ CQL(H) loss (discrete actions)	Bellman error + alpha * mean( logsumexp_a Q(s, a)
 CQL penalty as cross-entropy	logsumexp_a Q(s, a) - Q(s, a_D) = cross-entropy of softmax(Q) with label a_D: a behaviour-cloning loss on Q-values.	brainzap::11-reinforcement-learning::09-offline-rl
 Cost of conservatism	Too large an alpha makes Q reflect data frequency rather than reward, and the policy collapses toward the behaviour policy.	brainzap::11-reinforcement-learning::09-offline-rl
 Other offline remedies	BCQ restricts the max to actions likely under the behaviour; IQL fits values using only logged actions (expectile regression).	brainzap::11-reinforcement-learning::09-offline-rl
+n-step return	R_{t+1} + γR_{t+2} + ... + γ^{n−1}R_{t+n} + γ^n V(S_{t+n}): n real rewards, then bootstrap.	brainzap::11-reinforcement-learning::10-n-step-traces-and-function-approximation
+λ-return	Weighted average of all n-step returns with weights (1 − λ)λ^{n−1}; λ = 0 is TD(0), λ = 1 is Monte Carlo.	brainzap::11-reinforcement-learning::10-n-step-traces-and-function-approximation
+Eligibility trace	A decaying record of recent visits (z ← γλz, then +1 or set to 1 for the current state); TD errors update states in proportion to it.	brainzap::11-reinforcement-learning::10-n-step-traces-and-function-approximation
+Semi-gradient TD	Gradient step toward a bootstrapped target, ignoring that the target depends on the weights.	brainzap::11-reinforcement-learning::10-n-step-traces-and-function-approximation
+Tile coding	Several offset grids over the state space; one active tile per grid gives a sparse binary feature vector.	brainzap::11-reinforcement-learning::10-n-step-traces-and-function-approximation
+Deadly triad	Function approximation + bootstrapping + off-policy training can diverge (Baird's counterexample); gradient-TD and target networks are fixes.	brainzap::11-reinforcement-learning::10-n-step-traces-and-function-approximation
 Chain rule for a language model	P(x1..xT) = product over t of P(x_t | x_<t). Exact; next-token prediction is enough to model text.	brainzap::12-llms::01-language-modeling
 n-gram (Markov) assumption	P(x_t | x_<t) is approximated by P(x_t | the previous n-1 symbols).	brainzap::12-llms::01-language-modeling
 Add-k smoothing formula	P(c | h) = (count(h, c) + k) / (count(h) + k*V).	brainzap::12-llms::01-language-modeling
@@ -1563,6 +1691,16 @@ Instruction back-translation	Start from good outputs, generate candidate instruc
 Model collapse	Refitting on a model's own samples loses rare events and shrinks the spread over generations. Fresh real data in every round prevents it.	brainzap::12-llms::24-dataset-engineering
 Superficial imitation	A model trained on a stronger model's answers can copy the style without the knowledge. Evaluate on facts and tasks.	brainzap::12-llms::24-dataset-engineering
 Logs as data	Thumbs-up becomes an SFT example; a user edit becomes an SFT example and a preference pair; thumbs-down without edit goes to review. Mask personal data first.	brainzap::12-llms::24-dataset-engineering
+Prompt, RAG or fine-tune: the order	Prompt first; retrieval for missing or changing facts; fine-tuning for missing behaviour (format, style, domain idiom, a smaller model).	brainzap::12-llms::25-fine-tuning-in-practice
+Training memory per trainable parameter, mixed-precision Adam	16 bytes: 2 weight + 2 gradient + 8 Adam moments + 4 fp32 master copy.	brainzap::12-llms::25-fine-tuning-in-practice
+LoRA parameter count for one matrix	r (d_in + d_out) for a rank-r adapter on a d_out x d_in weight.	brainzap::12-llms::25-fine-tuning-in-practice
+QLoRA	LoRA on a frozen base stored in 4 bits (about 0.5 bytes per parameter); adapters in bf16.	brainzap::12-llms::25-fine-tuning-in-practice
+Transformer activation memory per layer (16-bit, no recomputation)	s b h (34 + 5 a s / h) bytes, Korthikanti et al. 2022; the s^2 term is attention.	brainzap::12-llms::25-fine-tuning-in-practice
+KV cache size	2 x layers x KV heads x head dim x tokens x batch x bytes per value.	brainzap::12-llms::25-fine-tuning-in-practice
+Catastrophic forgetting	Training on new data alone erases old skills: features drift and the output layer learns old outputs never occur.	brainzap::12-llms::25-fine-tuning-in-practice
+Replay	Mix a fraction of old (or general) examples into each fine-tuning batch: loss = (1 - rho) L_new + rho L_old.	brainzap::12-llms::25-fine-tuning-in-practice
+Gradient accumulation	Divide each of k micro-batch losses by k and sum gradients: exactly the large-batch gradient (not with batch norm).	brainzap::12-llms::25-fine-tuning-in-practice
+Prompt-loss masking	Weight 0 on prompt tokens and padding; train only on response tokens.	brainzap::12-llms::25-fine-tuning-in-practice
 In-context learning	Steering a model with instructions and examples placed in its input, with no weight updates (named in the GPT-3 paper, Brown et al. 2020).	brainzap::13-llm-and-agent-engineering::01-prompting
 Parts of a classification prompt	Role/system rules, task description, allowed outputs, output format, a few examples, and the input inside delimiters.	brainzap::13-llm-and-agent-engineering::01-prompting
 Standard error of accuracy on n items	About sqrt(p(1-p)/n). At p = 0.7, n = 40 it is 0.072, so a 95% interval is roughly +-14 points.	brainzap::13-llm-and-agent-engineering::01-prompting
@@ -1756,6 +1894,13 @@ Trust boundary	A point where data flows from a component you do not control into
 OWASP LLM01 and LLM06 (2025)	LLM01 prompt injection; LLM06 excessive agency (tools with more power than the task needs).	brainzap::13-llm-and-agent-engineering::23-threat-modelling-and-red-teaming
 Attack success rate, reported properly	k/n per category with a 95% interval; categories with too few attempts are coverage gaps.	brainzap::13-llm-and-agent-engineering::23-threat-modelling-and-red-teaming
 Data classification gate	Label data (public, internal, confidential, restricted), approve each destination up to a level, and send only data at or below it; mask or self-host the rest.	brainzap::13-llm-and-agent-engineering::23-threat-modelling-and-red-teaming
+Tool-use trace	Question, a call with arguments, the tool's result (written by the executor), then the answer.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+What to mask in tool-use SFT	The prompt and the tool's output; train only on the model's calls and answers.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Toolformer gain	Loss of the answer without the call minus loss with the call and its result; keep the call if gain >= tau.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Toolformer's strict comparison	Against the smaller of no call and the call without its result, so the call is credited only for the information returned.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Rejection-sampling fine-tuning	Sample k traces per question, keep those a checker accepts, fine-tune on them, repeat (expert iteration, STaR).	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Coverage of k samples	1 - (1 - p)^k for per-sample success probability p.	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
+Three tool-use metrics	Answer accuracy, call rate (calls when helpful), valid-call rate (well-formed, accepted calls).	brainzap::13-llm-and-agent-engineering::24-training-models-to-use-tools
 Repeatable vs reproducible vs replicable (this book's usage)	Repeatable: same code, data, machine, bit-identical. Reproducible: same code and data on another setup, equal up to tiny float differences. Replicable: new implementation or data, same conclusion.	brainzap::14-ml-production::01-reproducibility
 Python, NumPy and PyTorch seeding calls	random.seed(s); np.random.seed(s) or rng = np.random.default_rng(s); torch.manual_seed(s) (seeds CPU and all CUDA devices).	brainzap::14-ml-production::01-reproducibility
 Three PyTorch GPU determinism settings	torch.use_deterministic_algorithms(True); torch.backends.cudnn.benchmark = False; env CUBLAS_WORKSPACE_CONFIG=:4096:8 before CUDA starts.	brainzap::14-ml-production::01-reproducibility
@@ -1942,6 +2087,18 @@ Young's checkpoint interval	About √(2δ/λ) for checkpoint cost δ and interru
 MIG (Multi-Instance GPU)	Hardware partitioning of an A100- or H100-class GPU into up to seven isolated instances with their own memory and compute slices.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 EASY backfill	Start a later job early if it fits in idle resources and finishes before the head-of-queue job's reserved start (Lifka 1995).	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 Golden path	The platform's short, validated default way to do a task (for example a job spec) that applies policies such as pinned images, quotas, checkpoints and cost labels.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
+Reservoir sampling	Uniform sample of k items from a stream of unknown length: item i replaces a random slot with probability k/i.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Labelling function	A cheap rule that returns a class or abstains; many of them label data programmatically.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Label model (Dawid-Skene)	Treats the true label as hidden and each source's outputs as class-conditional; EM estimates source accuracies without gold labels.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Uncertainty sampling	Active learning that asks annotators about the examples with the smallest margin or highest entropy.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Average precision	Area under the precision-recall curve; its no-skill baseline is the positive rate, not 0.5.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Prior correction after undersampling	p = βp_s / (βp_s − p_s + 1), where β is the share of negatives kept.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Stateless vs stateful retraining	Stateless: retrain from scratch on a recent window. Stateful: update the current model with only new data, far cheaper.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+Value of data freshness	Accuracy as a function of how old the training data is; its slope tells you what faster retraining buys.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+Canary release	Ramp traffic to a new model in stages with guardrail metrics and automatic rollback.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+A/B sample size	Scales with 1/δ²: halving the detectable lift quadruples the users needed.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+Team-draft interleaving	Merge two rankings by alternating picks in random order; credit clicks to the ranker that contributed each document.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+Thompson sampling for traffic routing	Send each request to the variant with the highest draw from its Beta posterior; traffic shifts to the best variant.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
 Fault vs. failure (DDIA)	Fault: one component deviates from its spec. Failure: the system as a whole stops providing service. Fault-tolerant systems keep faults from becoming failures.	brainzap::15-system-design::01-reliability-scalability-maintainability
 Availability in series and in parallel (independent parts)	Series: A1*A2*...*Ak. Parallel: 1 - (1-A1)(1-A2)...(1-Ak).	brainzap::15-system-design::01-reliability-scalability-maintainability
 Tail latency amplification formula	With n parallel calls each slow with probability p: P(request slow) = 1 - (1-p)^n.	brainzap::15-system-design::01-reliability-scalability-maintainability

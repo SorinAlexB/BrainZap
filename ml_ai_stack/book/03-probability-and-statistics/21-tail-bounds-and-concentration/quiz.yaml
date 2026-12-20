@@ -1,0 +1,43 @@
+# Self-check for chapter 3.21. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "X ≥ 0 has mean 2. What does Markov's inequality say about P(X ≥ 10)?"
+    choices: ["It is at most 0.2", "It is exactly 0.2", "It is at least 0.2", "Nothing without the variance"]
+    answer: 0
+    why: "P(X ≥ a) ≤ E X / a = 2/10."
+  - q: "Why does a Chernoff bound decay exponentially for sums of independent variables while Chebyshev does not?"
+    choices: ["Chernoff assumes normality", "Chebyshev is wrong", "The MGF of a sum is the product of MGFs, so the bound is a power of a single-variable bound", "Chernoff uses the median"]
+    answer: 2
+    why: "Markov applied to e^{tS} with a factorising MGF gives exp(−n·something)."
+  - q: "When is Bernstein's inequality much tighter than Hoeffding's?"
+    choices: ["When n is small", "When the variance is much smaller than the squared range", "Never", "When the variables are unbounded"]
+    answer: 1
+    why: "Hoeffding assumes the worst-case variance (b − a)²/4; Bernstein uses the real one (step 3)."
+  - q: "You need 95% confidence that all 20 model scores are within ε. What δ do you give each Hoeffding bound?"
+    choices: ["0.05", "0.05 × 20", "0.05²", "0.05 / 20"]
+    answer: 3
+    why: "The union bound adds the 20 failure probabilities."
+  - q: "Roughly how does the Hoeffding sample size scale with the target error ε?"
+    choices: ["As 1/ε", "As log(1/ε)", "As 1/ε²", "As ε²"]
+    answer: 2
+    why: "n ≥ log(2/δ) / (2ε²): halving the error needs four times the data."
+  - q: "Why is the best of 100 equally good models' test score optimistic?"
+    choices: ["The maximum of noisy estimates is biased upward", "The test set is too large", "Hoeffding fails for maxima", "Accuracy is not bounded"]
+    answer: 0
+    why: "Selection picks the luckiest noise; step 4 showed about +5 points at n = 500."
+  - q: "For a concave function such as log, Jensen's inequality says"
+    choices: ["E log X ≥ log E X", "They are always equal", "Nothing", "E log X ≤ log E X"]
+    answer: 3
+    why: "Concave reverses the convex inequality; this gives the ELBO."
+cards:
+  - front: "Markov's inequality"
+    back: "X ≥ 0: P(X ≥ a) ≤ E[X]/a."
+  - front: "Chebyshev's inequality"
+    back: "P(|X − μ| ≥ c) ≤ Var(X)/c²."
+  - front: "Chernoff bound"
+    back: "P(X ≥ a) ≤ min over t > 0 of e^{−ta} M_X(t)."
+  - front: "Hoeffding's inequality"
+    back: "Mean of n independent [a, b] variables: P(|X̄ − μ| ≥ ε) ≤ 2 exp(−2nε²/(b − a)²)."
+  - front: "Union bound"
+    back: "P(any of k events) ≤ sum of their probabilities; k comparisons cost log k in the sample size."
+  - front: "Jensen's inequality"
+    back: "Convex f: f(E X) ≤ E f(X). Concave: reversed."

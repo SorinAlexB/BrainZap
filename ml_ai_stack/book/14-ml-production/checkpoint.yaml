@@ -1,5 +1,5 @@
 # Checkpoint for Part 14. Take it from memory after the part. `answer` is the 0-based index.
-# Whole part: 20 or more right of 23. Fast track (Deep chapters skipped): 13 or more right of the 15 questions
+# Whole part: 21 or more right of 25. Fast track (Deep chapters skipped): 13 or more right of the 15 questions
 # not marked (Deep track). Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "In float64, what is (1e16 + 1) + 1 compared with 1e16 + (1 + 1)?"
@@ -94,3 +94,11 @@ quiz:
     choices: ["Immediately", "Never", "Only for inference workloads", "Once monthly GPU hours pass the break-even where the hourly saving pays for the extra people"]
     answer: 3
     why: "Break-even usage = difference in fixed monthly cost (people included) / difference in hourly price. Below it, managed wins. 14.16."
+  - q: "(Deep track) 1% of transactions are fraud. A model trained with balanced class weights flags far more frauds at threshold 0.5 than the unweighted model. What changed?"
+    choices: ["Mainly the threshold and the scale of the probabilities; ranking quality (average precision) barely moved", "The model became much better at ranking", "The data changed", "Nothing"]
+    answer: 0
+    why: "Reweighting inflated the mean predicted probability to 0.27 for a 1% event; pick thresholds on validation data for the business target. 14.17."
+  - q: "(Deep track) Two rankers differ by one small improvement. Which test finds the better one with the fewest users?"
+    choices: ["An A/B test on clicks per session", "Interleaving: each user sees one merged list and their clicks credit one ranker or the other", "A canary release", "Offline accuracy on last month's data"]
+    answer: 1
+    why: "Within-user comparison cancels differences in how much users click; 250 interleaved sessions matched about 8,000 A/B sessions. 14.18."

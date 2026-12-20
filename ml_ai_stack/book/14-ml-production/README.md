@@ -1,6 +1,6 @@
 # Part 14: ML engineering and production
 
-This part is about getting models to run reliably outside a notebook. You make runs reproducible, version data and models, track experiments, learn how GPU code and distributed training work, serve models online and in batch, ship to edge devices, monitor for drift, and automate it all in MLOps pipelines with governance over the model lifecycle. Three closing chapters cover LLMs in production: serving them at scale, LLMOps for prompts and releases, and ML platforms on the cloud. Eight chapters are Core; eight are Deep.
+This part is about getting models to run reliably outside a notebook. You make runs reproducible, version data and models, track experiments, learn how GPU code and distributed training work, serve models online and in batch, ship to edge devices, monitor for drift, and automate it all in MLOps pipelines with governance over the model lifecycle. Three chapters cover LLMs in production: serving them at scale, LLMOps for prompts and releases, and ML platforms on the cloud. Two closing chapters cover the data and release loop around a model: getting training data (sampling, programmatic labels, active learning, class imbalance) and keeping models current and tested in production (retraining, canaries, A/B tests, interleaving, bandits). Eight chapters are Core; ten are Deep.
 
 ## What you will be able to do
 
@@ -11,6 +11,8 @@ This part is about getting models to run reliably outside a notebook. You make r
 - Size an LLM fleet from KV-cache memory, and release prompt versions behind a paired evaluation gate.
 - Design a CI/CD pipeline with automated evaluation gates, and package a model as a command-line tool with an entry point and a serverless handler.
 - (Deep) Read GPU, distributed-training, edge, container-security and governance material, and turn risk scores into governance tiers, RACI matrices and process KPIs.
+- (Deep) Sample and label training data cheaply with reservoir sampling, labelling functions, a label model and active learning, and handle rare classes with the right metrics and thresholds.
+- (Deep) Choose a retraining policy from measured drift and freshness, and test models in production with canaries, power-sized A/B tests, interleaving and bandits.
 
 ## Chapters
 
@@ -32,8 +34,10 @@ This part is about getting models to run reliably outside a notebook. You make r
 | 14.14 | [LLM serving at scale](14-llm-serving-at-scale/README.md) | Core | ~70 min |
 | 14.15 | [LLMOps: prompts, evals and releases in production](15-llmops/README.md) | Core | ~65 min |
 | 14.16 | [ML platforms and cloud ML](16-ml-platforms-and-cloud-ml/README.md) | Deep | ~60 min |
+| 14.17 | [Training data: sampling, programmatic labels, active learning and class imbalance](17-training-data-labels-and-imbalance/README.md) | Deep | ~80 min |
+| 14.18 | [Continual learning and testing in production](18-continual-learning-and-testing-in-production/README.md) | Deep | ~85 min |
 
-Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (14.3, 14.4, 14.5, 14.7, 14.10, 14.12, 14.13, 14.16); nothing in a Core chapter depends on them.
+Times are for a first careful read with the code; exercises take about as long again. On the Fast track, skip the Deep chapters (14.3, 14.4, 14.5, 14.7, 14.10, 14.12, 14.13, 14.16, 14.17, 14.18); nothing in a Core chapter depends on them.
 
 ## Placement check
 
@@ -44,7 +48,7 @@ This part assumes Part 1 (software engineering for ML, floating point) and Part 
 
 ## Checkpoint
 
-When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (23 questions, one or more per chapter, covering all sixteen chapters; the eight Deep chapters have one question each, marked (Deep track)) from memory. Whole part: 20 or more right of 23. Fast track (you skipped the Deep chapters): 13 or more right of the 15 questions not marked (Deep track). With a pass, go on to [Part 15: System design and architecture](../15-system-design/01-reliability-scalability-maintainability/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
+When you finish the part, take [checkpoint.yaml](checkpoint.yaml) (25 questions, one or more per chapter, covering all eighteen chapters; the ten Deep chapters have one question each, marked (Deep track)) from memory. Whole part: 21 or more right of 25. Fast track (you skipped the Deep chapters): 13 or more right of the 15 questions not marked (Deep track). With a pass, go on to [Part 15: System design and architecture](../15-system-design/01-reliability-scalability-maintainability/README.md). Otherwise, reread the chapters named in the `why` of the questions you missed.
 
 ## After this part
 
