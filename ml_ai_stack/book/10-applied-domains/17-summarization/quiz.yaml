@@ -1,0 +1,47 @@
+# Self-check for chapter 10.17. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A candidate summary contains exactly the reference's words in reverse order. What happens to ROUGE?"
+    choices: ["ROUGE-1 is perfect but ROUGE-2 and ROUGE-L collapse, because they depend on word order", "All three are perfect", "All three are zero", "Only ROUGE-L is perfect"]
+    answer: 0
+    why: "ROUGE-1 counts unigrams regardless of order; bigrams and the longest common subsequence need order."
+  - q: "Why is lead-2 a strong baseline on news?"
+    choices: ["The first sentences are shortest", "ROUGE favours early sentences", "News follows the inverted pyramid: the main facts come first", "Reference summaries copy the first sentence"]
+    answer: 2
+    why: "When the sentences were shuffled, lead-2 fell to the level of a random choice."
+  - q: "What problem does maximal marginal relevance address?"
+    choices: ["Slow summarisation", "Redundancy: central sentences often repeat the same fact", "Hallucination", "Long documents"]
+    answer: 1
+    why: "MMR penalises similarity to already chosen sentences. With too much weight on novelty it can pick irrelevant sentences, as in step 3."
+  - q: "How are labels obtained for training a supervised extractive summariser?"
+    choices: ["Annotators label every sentence", "From sentence position", "From the summary length", "A greedy oracle adds the sentence that most increases ROUGE with the reference, repeatedly"]
+    answer: 3
+    why: "The oracle also gives an upper bound for any k-sentence extract."
+  - q: "A generated summary changes one number from the source. How much does ROUGE-1 against the reference drop?"
+    choices: ["To zero", "By half", "A little: it stays around 95, because only one token differs", "It rises"]
+    answer: 2
+    why: "ROUGE measures overlap, not truth. Checking names and numbers against the source flagged every such error."
+  - q: "Why can an extractive summary not contain an unsupported fact?"
+    choices: ["It copies sentences from the source, so every statement is in the source", "It is shorter", "It is evaluated with ROUGE", "It uses TF-IDF"]
+    answer: 0
+    why: "It can still mislead by omission or by taking sentences out of context, but it does not invent names or numbers."
+  - q: "How does map-reduce summarise a document longer than the model's window?"
+    choices: ["It truncates the document", "It samples random sentences", "It uses a larger model", "It summarises each chunk, then summarises the concatenated chunk summaries"]
+    answer: 3
+    why: "In step 6 it raised ROUGE-1 from 26.5 to 42.4 over a flat centroid on four-article digests. Facts spanning chunks can still be lost."
+  - q: "On news, a new summariser scores slightly below lead-3. What should you conclude?"
+    choices: ["It is excellent", "It has learned little beyond the genre's convention of putting key facts first", "ROUGE is broken", "Lead-3 is cheating"]
+    answer: 1
+    why: "Always report lead-k on news; beating it is the minimum bar."
+cards:
+  - front: "ROUGE-N and ROUGE-L"
+    back: "ROUGE-N: n-gram overlap with a reference (recall, precision, F1). ROUGE-L: longest common subsequence, order-sensitive without adjacency."
+  - front: "Lead-k baseline"
+    back: "The first k sentences; strong on news (inverted pyramid), weak where key information is not first."
+  - front: "TextRank / LexRank"
+    back: "PageRank on a sentence-similarity graph: a sentence is central if it is similar to other central sentences."
+  - front: "MMR"
+    back: "Greedily add the sentence maximising lambda * relevance - (1 - lambda) * max similarity to chosen ones."
+  - front: "Faithfulness"
+    back: "Whether a summary's claims are supported by the source; ROUGE ignores it. Check entities and numbers, or use entailment/QA metrics."
+  - front: "Map-reduce summarisation"
+    back: "Summarise chunks independently, then summarise the chunk summaries; handles long inputs, loses cross-chunk links."

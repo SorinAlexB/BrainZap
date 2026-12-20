@@ -180,6 +180,11 @@ parts:
       - [11-camera-geometry-and-3d-vision, "Camera geometry and 3-D vision", D]
       - [12-keypoints-and-pose-estimation, "Keypoints and pose estimation", D]
       - [13-metric-learning-and-retrieval, "Metric learning, face recognition and image retrieval", D]
+      - [14-pos-tagging-and-dependency-parsing, "Part-of-speech tagging and dependency parsing", D]
+      - [15-machine-translation, "Machine translation", D]
+      - [16-question-answering, "Question answering", D]
+      - [17-summarization, "Summarisation", D]
+      - [18-information-extraction-and-knowledge-graphs, "Information extraction and knowledge graphs", D]
   - id: "11-reinforcement-learning"
     title: "Reinforcement learning"
     chapters:

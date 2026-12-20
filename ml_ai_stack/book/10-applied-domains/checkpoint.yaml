@@ -1,6 +1,6 @@
 # Checkpoint for Part 10. Take it from memory after the part. `answer` is the 0-based index.
 # Fast track (Core chapters only): answer the 11 questions not marked "(Deep track)"; 9 or more right: go on.
-# Whole part (Full track): answer all 20; 16 or more right: go on.
+# Whole part (Full track): answer all 25; 20 or more right: go on.
 # Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "A pretrained backbone, a new head, and only 20 labelled images per class from a domain close to ImageNet. Which first attempt is the best default?"
@@ -83,3 +83,23 @@ quiz:
     choices: ["Strangers are falsely accepted far more than 1% of the time, because each has 25 chances to pass", "Exactly 1% of strangers are accepted", "Enrolled people are always rejected", "Nothing changes"]
     answer: 0
     why: "Open-set 1:N search compounds per-comparison errors; it needs a much stricter threshold. 10.13."
+  - q: "(Deep track) A sentence's dependency tree has crossing arcs. Which parser can produce it?"
+    choices: ["A graph-based parser decoding with Chu-Liu-Edmonds maximum spanning trees", "An arc-standard transition parser", "Both equally", "Neither: crossing arcs are invalid"]
+    answer: 0
+    why: "Arc-standard builds only projective trees; spanning-tree decoding has no such restriction. 10.14."
+  - q: "(Deep track) A translator is trained on 500 sentence pairs and there is plenty of target-language text. What usually helps most?"
+    choices: ["A longer beam", "Back-translation: translate target text into the source with a reverse model and train on the synthetic pairs", "Lower dropout", "Reporting chrF instead of BLEU"]
+    answer: 1
+    why: "Back-translation raised BLEU from about 27 to about 37 in the chapter; the beam helped only a little. 10.15."
+  - q: "(Deep track) An extractive QA reader is deployed where many questions have no answer in the passage. What must it learn?"
+    choices: ["Longer spans", "A bigger vocabulary", "To compare its best span score with a no-answer score and abstain under a tuned threshold", "To always answer the first sentence"]
+    answer: 2
+    why: "SQuAD 2.0-style readers score a null answer; the threshold is tuned on validation data. 10.16."
+  - q: "(Deep track) A generated summary changes one number from the source. What does ROUGE against the reference do?"
+    choices: ["Drops to zero", "Rises", "Flags the error", "Barely moves, because one token differs; facts must be checked against the source separately"]
+    answer: 3
+    why: "ROUGE measures overlap, not faithfulness. 10.17."
+  - q: "(Deep track) Relation-extraction training labels come from a knowledge base: any sentence mentioning a related pair gets the pair's relation. What goes wrong?"
+    choices: ["Sentences that mention related entities without stating the relation get wrong labels, and the model learns to guess from who is mentioned", "Nothing: KB labels are exact", "The model cannot learn rare relations at all", "Entity linking becomes unnecessary"]
+    answer: 0
+    why: "Distant supervision: about one label in seven was wrong, and precision fell. 10.18."

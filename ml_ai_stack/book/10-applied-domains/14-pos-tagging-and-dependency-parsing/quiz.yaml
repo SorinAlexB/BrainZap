@@ -1,0 +1,53 @@
+# Self-check for chapter 10.14. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Fewer than 1% of word types in the treebank are ambiguous, yet about 12% of test tokens are. How?"
+    choices: ["The ambiguous words (saw, can, book, light) are among the most frequent, so they make up many tokens", "The test set is different", "Tokenisation errors", "Unknown words count as ambiguous"]
+    answer: 0
+    why: "Type and token statistics differ because frequency is skewed (Zipf). Real English behaves the same way, which is why context matters for tagging."
+  - q: "How does an HMM tagger handle a word it never saw in training?"
+    choices: ["It skips the word", "It cannot; the probability is zero", "It needs a fallback emission model, such as the tag distribution of words seen once, and relies on the neighbouring tags", "It guesses NOUN"]
+    answer: 2
+    why: "Without a fallback, P(word | tag) is zero for every tag. Spelling features are the main advantage of discriminative taggers on unknown words."
+  - q: "What does averaging do in the averaged perceptron?"
+    choices: ["It averages the features of a sentence", "It uses the mean of the weight vectors over all training steps, which reduces overfitting to the last examples", "It averages the tags", "It normalises the inputs"]
+    answer: 1
+    why: "The final weights depend heavily on the last updates. The average is a cheap approximation to a voted perceptron and works much better."
+  - q: "In the arc-standard system, how many transitions parse a sentence of n words?"
+    choices: ["n", "n squared", "It depends on the tree", "2n: n SHIFTs and n arcs"]
+    answer: 3
+    why: "Every word is shifted once and receives its head through exactly one LEFT or RIGHT arc. Step 3 had 22 transitions for 11 words."
+  - q: "When may the static oracle choose RIGHT-ARC with the top word as dependent?"
+    choices: ["Whenever the top's head is the item below it", "Only at the end of the sentence", "Only when the top's head is the item below it and the top already has all its own dependents", "Never for the root"]
+    answer: 2
+    why: "Popping the top early would make it impossible to attach its remaining dependents later."
+  - q: "Why do graph-based parsers decode with Chu-Liu-Edmonds instead of picking each word's best head?"
+    choices: ["Independent best heads can form a cycle, which is not a tree; the algorithm finds the best spanning arborescence", "It is faster", "It uses the labels", "It is required for projective trees only"]
+    answer: 0
+    why: "In step 5 two words each preferred the other as head; contraction resolved the cycle and matched brute force."
+  - q: "What is the difference between UAS and LAS?"
+    choices: ["UAS includes punctuation", "LAS is for projective trees", "They are the same", "UAS counts correct heads; LAS counts correct heads with the correct relation label"]
+    answer: 3
+    why: "LAS <= UAS. Both usually exclude punctuation."
+  - q: "Why does 'attach to the nearest noun' get only about 73% of prepositional phrases right?"
+    choices: ["Nouns are hard to tag", "The attachment depends on the words (with + instrument modifies the verb), not on the tags", "Prepositions are rare", "The parser is greedy"]
+    answer: 1
+    why: "The parsers, which see the preposition and its noun, reached about 90%. The rest is ambiguity that needs world knowledge."
+  - q: "Which trees can the arc-standard transition system build?"
+    choices: ["Any tree", "Only projective trees, whose arcs do not cross", "Only trees with one root child", "Only trees of length under 50"]
+    answer: 1
+    why: "The oracle raises an error on crossing arcs. Non-projective languages need swap transitions or graph-based parsers."
+cards:
+  - front: "Universal POS tags"
+    back: "17 coarse tags shared across languages: NOUN, VERB, ADJ, ADP, DET, PRON, PROPN, AUX, PUNCT and others."
+  - front: "HMM tagger"
+    back: "P(t, w) = prod P(t_i | t_{i-1}) P(w_i | t_i), counted and smoothed, decoded with Viterbi; unknown words need a fallback emission model."
+  - front: "Arc-standard transitions"
+    back: "SHIFT; LEFT-ARC: top becomes head of second, pop second; RIGHT-ARC: second becomes head of top, pop top. 2n steps for n words; projective trees only."
+  - front: "Static oracle"
+    back: "The transition sequence that rebuilds a gold tree; RIGHT only once the top has all its dependents. It turns a treebank into classifier training data."
+  - front: "Chu-Liu-Edmonds"
+    back: "Maximum spanning arborescence: best incoming arc per node, contract any cycle with adjusted scores, recurse, expand."
+  - front: "UAS / LAS"
+    back: "Unlabelled / labelled attachment score: fraction of words with the right head (and label)."
+  - front: "PP attachment"
+    back: "Deciding whether a prepositional phrase modifies the verb or a noun; needs lexical information and is sometimes genuinely ambiguous."

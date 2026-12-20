@@ -1,0 +1,43 @@
+# Self-check for chapter 10.18. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "Why is 'none' not counted as a correct prediction when scoring relation extraction?"
+    choices: ["Most entity pairs are unrelated, so counting correct 'none's would inflate the score of a model that extracts nothing", "'None' is never correct", "It would make recall undefined", "Because patterns never predict 'none'"]
+    answer: 0
+    why: "Precision, recall and F1 are computed over the real relations only."
+  - q: "Hand-written patterns scored precision 1.0 and recall 0.2. What does that mean?"
+    choices: ["They extract a fifth of the facts at random", "They are better than any classifier", "Every fact they extract is correct, but they miss four facts in five, written in phrasings they do not list", "The test set is wrong"]
+    answer: 2
+    why: "Patterns are exact matches on a few phrases; people write each relation in many ways."
+  - q: "Where do the wrong labels in distant supervision come from?"
+    choices: ["Typos in the knowledge base", "Sentences that mention two entities related in the knowledge base without stating that relation", "Random noise added on purpose", "Entity linking errors only"]
+    answer: 1
+    why: "'X criticised Y' gets labelled works_for if X works for Y in the KB."
+  - q: "A name refers to two companies of similar popularity. What does a linker need beyond the popularity prior?"
+    choices: ["A bigger knowledge base", "More training epochs", "A longer alias list", "Context: words around the mention that fit one candidate, such as its sector"]
+    answer: 3
+    why: "The prior alone was right 56% of the time; with sector cues in context, linking was perfect on those mentions."
+  - q: "What does TransE assume about a true triple (h, r, t)?"
+    choices: ["h and t are orthogonal", "h · r · t is large", "The vectors satisfy h + r ≈ t", "h and t have the same norm"]
+    answer: 2
+    why: "Its score is −‖h + r − t‖, trained with a margin against corrupted triples."
+  - q: "Why use the filtered rank in link prediction?"
+    choices: ["Other true tails for (h, r, ?) should not count against the model when they outrank the held-out tail", "It is faster", "It always gives a higher MRR than raw on any data", "It removes popular entities"]
+    answer: 0
+    why: "For one-to-many relations, raw ranking penalises correct answers; in step 7 each person had one employer, so both agreed."
+  - q: "What was the FB15k/WN18 problem?"
+    choices: ["They were too small", "They had no relations", "They used raw ranks", "Test triples had their inverse relation in training, so a trivial rule solved link prediction"]
+    answer: 3
+    why: "FB15k-237 and WN18RR remove inverse relations to fix the leakage."
+cards:
+  - front: "Relation extraction"
+    back: "Given a sentence and two entity mentions, predict the relation between them or none."
+  - front: "Distant supervision"
+    back: "Label sentences with relations from a knowledge base whenever both entities appear; free but noisy."
+  - front: "Entity linking"
+    back: "Map a mention to a canonical knowledge-base entity, using a popularity prior plus context."
+  - front: "Basic graph pattern"
+    back: "A list of triples with variables; its answers are bindings that make every triple true (the core of SPARQL)."
+  - front: "TransE"
+    back: "Knowledge-graph embedding with score −‖h + r − t‖, trained by margin ranking against corrupted triples."
+  - front: "Filtered MRR"
+    back: "Mean reciprocal rank of the true entity after removing other known true answers from the ranking."
