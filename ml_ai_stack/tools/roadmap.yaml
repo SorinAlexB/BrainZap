@@ -199,6 +199,7 @@ parts:
       - [07-actor-critic-and-ppo, "Actor-critic methods and PPO", D]
       - [08-model-based-rl, "Model-based RL", D]
       - [09-offline-rl, "Offline RL", D]
+      - [10-n-step-traces-and-function-approximation, "n-step methods, eligibility traces and function approximation", D]
   - id: "12-llms"
     title: "Large language models"
     chapters:

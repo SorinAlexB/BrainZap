@@ -1,0 +1,39 @@
+# Self-check for chapter 11.10. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "On the 19-state random walk, which n learned fastest over the first 10 episodes?"
+    choices: ["An intermediate n (about 4) with a moderate step size", "n = 1", "The largest n", "All n learn equally fast"]
+    answer: 0
+    why: "One-step TD propagates information slowly; long n has noisy targets at large steps."
+  - q: "What is the λ-return for λ = 1?"
+    choices: ["The one-step TD target", "The average of the 1- and 2-step returns", "The full Monte Carlo return", "Zero"]
+    answer: 2
+    why: "All the weight goes to the full return; λ = 0 gives the one-step TD target."
+  - q: "What do eligibility traces compute?"
+    choices: ["The policy gradient", "The same updates as the λ-return, incrementally, without waiting for the episode to end", "The state distribution", "The variance of the return"]
+    answer: 1
+    why: "Applied offline, accumulating TD(λ) equals the λ-return update to machine precision."
+  - q: "Online TD(λ) with accumulating traces diverged at λ = 0.95 and α = 0.6. What fixes it without lowering the step?"
+    choices: ["Lowering γ", "Using Monte Carlo", "Raising λ to 1", "Replacing traces, which cap each state's trace at 1"]
+    answer: 3
+    why: "A state revisited in quick succession accumulates a trace above 1, and the update overshoots."
+  - q: "With state aggregation, how does semi-gradient TD's solution compare with gradient Monte Carlo's?"
+    choices: ["They are identical", "TD is always more accurate", "TD converges to its fixed point, which is biased compared with the least-squares fit MC finds", "TD diverges"]
+    answer: 2
+    why: "On-policy TD is stable, but its error can be up to 1/(1−γ) times the best possible."
+  - q: "Which three ingredients together make up the deadly triad?"
+    choices: ["Function approximation, bootstrapping and off-policy training", "Exploration, replay and large networks", "Discounting, traces and tile coding", "Monte Carlo, on-policy training and tables"]
+    answer: 0
+    why: "Baird's counterexample diverges with all three; removing any one restores convergence."
+cards:
+  - front: "n-step return"
+    back: "R_{t+1} + γR_{t+2} + ... + γ^{n−1}R_{t+n} + γ^n V(S_{t+n}): n real rewards, then bootstrap."
+  - front: "λ-return"
+    back: "Weighted average of all n-step returns with weights (1 − λ)λ^{n−1}; λ = 0 is TD(0), λ = 1 is Monte Carlo."
+  - front: "Eligibility trace"
+    back: "A decaying record of recent visits (z ← γλz, then +1 or set to 1 for the current state); TD errors update states in proportion to it."
+  - front: "Semi-gradient TD"
+    back: "Gradient step toward a bootstrapped target, ignoring that the target depends on the weights."
+  - front: "Tile coding"
+    back: "Several offset grids over the state space; one active tile per grid gives a sparse binary feature vector."
+  - front: "Deadly triad"
+    back: "Function approximation + bootstrapping + off-policy training can diverge (Baird's counterexample); gradient-TD and target networks are fixes."

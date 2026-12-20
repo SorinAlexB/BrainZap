@@ -1,6 +1,6 @@
 # Checkpoint for Part 11. Take it from memory after the part. `answer` is the 0-based index.
 # Fast track (Core chapters only): answer the 12 questions not marked "(Deep track)"; 9 or more right: go on.
-# Whole part (Full track): answer all 15; 12 or more right: go on.
+# Whole part (Full track): answer all 16; 13 or more right: go on.
 # Fewer: reread the chapters named in each `why`.
 quiz:
   - q: "Why does a purely greedy bandit policy have linear regret?"
@@ -63,3 +63,7 @@ quiz:
     choices: ["The max in the target picks the largest unconstrained guess", "The dataset has too few rewards", "Q-learning is on-policy", "Discounting is too strong"]
     answer: 0
     why: "The loss only constrains Q at logged state-action pairs. Elsewhere Q is extrapolation, the max selects the largest error, and bootstrapping spreads it; a conservative penalty such as CQL pushes those values down. 11.9."
+  - q: "(Deep track) Off-policy semi-gradient TD with linear features diverges on a problem whose true values are representable. Which change is known to restore convergence?"
+    choices: ["A larger step size", "More features", "A gradient-TD method such as TDC, which follows the gradient of the projected Bellman error", "Removing discounting"]
+    answer: 2
+    why: "Baird's counterexample: the deadly triad of approximation, bootstrapping and off-policy training. 11.10."
