@@ -67,6 +67,10 @@ parts:
       - [16-exponential-family-and-conjugacy, "The exponential family, sufficient statistics, and conjugate priors", D]
       - [17-anova-and-count-tests, "Comparing many groups: ANOVA, chi-square by simulation, and Fisher's exact test", D]
       - [18-regression-diagnostics, "Regression diagnostics: outliers, leverage, influence, and residual plots", D]
+      - [19-conditional-expectation, "Conditional expectation and first-step analysis", D]
+      - [20-mgfs-transformations-and-order-statistics, "Moment generating functions, transformations and order statistics", D]
+      - [21-tail-bounds-and-concentration, "Tail bounds and concentration inequalities", D]
+      - [22-markov-chains, "Markov chains and the Poisson process", D]
   - id: "04-roots-of-ai"
     title: "Roots of AI"
     chapters:

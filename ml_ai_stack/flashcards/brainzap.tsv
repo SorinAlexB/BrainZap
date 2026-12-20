@@ -498,6 +498,30 @@ Outlier vs leverage vs influence	Outlier: large residual. Leverage: unusual x. I
 Durbin-Watson statistic	d = sum (e_t - e_{t-1})^2 / sum e_t^2, about 2(1 - rho_1): near 2 for uncorrelated errors, near 0 for strong positive autocorrelation.	brainzap::03-probability-and-statistics::18-regression-diagnostics
 Partial residual for x_j	e_i + b_j x_ij plotted against x_ij; curvature around the line b_j x_j reveals a nonlinear effect.	brainzap::03-probability-and-statistics::18-regression-diagnostics
 What a funnel in the residual-vs-fitted plot means	Heteroskedasticity: coefficients stay unbiased, classical standard errors are wrong; use robust (sandwich) standard errors.	brainzap::03-probability-and-statistics::18-regression-diagnostics
+Conditional expectation as a predictor	E[Y | X] minimises E[(Y − h(X))²] over all functions h; the residual is uncorrelated with any function of X.	brainzap::03-probability-and-statistics::19-conditional-expectation
+Adam's law	E[E[Y | X]] = E[Y] (the tower property).	brainzap::03-probability-and-statistics::19-conditional-expectation
+Eve's law	Var(Y) = E[Var(Y | X)] + Var(E[Y | X]): unexplained plus explained variance.	brainzap::03-probability-and-statistics::19-conditional-expectation
+Wald's identity (random sums)	For S = X_1 + ... + X_N with N independent of the X's: E[S] = E[N]E[X].	brainzap::03-probability-and-statistics::19-conditional-expectation
+First-step analysis	Condition on the first transition to get one linear equation per state; solve with the boundary values.	brainzap::03-probability-and-statistics::19-conditional-expectation
+Coupon collector	Expected draws to see all n types: n(1 + 1/2 + ... + 1/n) ≈ n ln n.	brainzap::03-probability-and-statistics::19-conditional-expectation
+Moment generating function	M(t) = E[e^{tX}]; M^(k)(0) = E[X^k]; independent sums multiply MGFs.	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Change of variables	f_Y(y) = f_X(g⁻¹(y)) |d g⁻¹(y)/dy| for monotone g; in many dimensions, the Jacobian determinant.	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Uniform order statistics	The k-th smallest of n uniforms is Beta(k, n − k + 1), mean k/(n + 1).	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Exponential race	min of independent Exp(λ_i) is Exp(Σλ_i); clock j wins with probability λ_j / Σλ_i.	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Beta-Gamma connection	Gamma(a)/(Gamma(a) + Gamma(b)) ~ Beta(a, b), independent of the sum.	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Box-Muller	R = √(−2 ln U1), Θ = 2πU2 give X = R cos Θ, Y = R sin Θ, independent N(0, 1).	brainzap::03-probability-and-statistics::20-mgfs-transformations-and-order-statistics
+Markov's inequality	X ≥ 0: P(X ≥ a) ≤ E[X]/a.	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Chebyshev's inequality	P(|X − μ| ≥ c) ≤ Var(X)/c².	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Chernoff bound	P(X ≥ a) ≤ min over t > 0 of e^{−ta} M_X(t).	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Hoeffding's inequality	Mean of n independent [a, b] variables: P(|X̄ − μ| ≥ ε) ≤ 2 exp(−2nε²/(b − a)²).	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Union bound	P(any of k events) ≤ sum of their probabilities; k comparisons cost log k in the sample size.	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Jensen's inequality	Convex f: f(E X) ≤ E f(X). Concave: reversed.	brainzap::03-probability-and-statistics::21-tail-bounds-and-concentration
+Markov property	The next state depends only on the current state: P(X_{t+1} | X_t, past) = P(X_{t+1} | X_t).	brainzap::03-probability-and-statistics::22-markov-chains
+Stationary distribution	πP = π, Σπ = 1: a left eigenvector for eigenvalue 1; unique if the chain is irreducible.	brainzap::03-probability-and-statistics::22-markov-chains
+Detailed balance	π_i P_ij = π_j P_ji for all i, j; implies π is stationary; the design rule of MCMC.	brainzap::03-probability-and-statistics::22-markov-chains
+Spectral gap	1 − |λ2|; mixing time scales like 1 / gap; periodic chains have gap 0.	brainzap::03-probability-and-statistics::22-markov-chains
+Fundamental matrix	N = (I − Q)⁻¹; expected steps to absorption N1; absorption probabilities NR.	brainzap::03-probability-and-statistics::22-markov-chains
+Poisson process	Independent Exponential(λ) gaps; counts in an interval of length s are Poisson(λs).	brainzap::03-probability-and-statistics::22-markov-chains
 The five parts of a search problem	Initial state, actions(s), transition model result(s, a), goal test, action cost c(s, a, s').	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
 PEAS	Performance measure, Environment, Actuators, Sensors: the checklist for specifying an agent's task.	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
 Frontier used by BFS, UCS, DFS	BFS: FIFO queue. UCS: priority queue on path cost g(n). DFS: LIFO stack.	brainzap::04-roots-of-ai::01-agents-and-uninformed-search
