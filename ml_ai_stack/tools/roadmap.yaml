@@ -273,6 +273,8 @@ parts:
       - [14-llm-serving-at-scale, "LLM serving at scale", C]
       - [15-llmops, "LLMOps: prompts, evals and releases in production", C]
       - [16-ml-platforms-and-cloud-ml, "ML platforms and cloud ML", D]
+      - [17-training-data-labels-and-imbalance, "Training data: sampling, programmatic labels, active learning and class imbalance", D]
+      - [18-continual-learning-and-testing-in-production, "Continual learning and testing in production", D]
   - id: "15-system-design"
     title: "System design and architecture"
     chapters:

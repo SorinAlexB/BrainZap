@@ -1,0 +1,43 @@
+# Self-check for chapter 14.18. `answer` is the 0-based index of the right choice.
+quiz:
+  - q: "A model's serving dashboards are green, but its accuracy has fallen from 88% to 50% over two months. What is the likely cause?"
+    choices: ["Drift in the data or the concept; the model was never retrained", "A bug in the serving code", "Too little GPU memory", "The test set was too small"]
+    answer: 0
+    why: "Step 1: the static model answered every request while slowly becoming a coin toss."
+  - q: "Under drift, what did a 30-day training window do compared with a 7-day one?"
+    choices: ["Improved accuracy thanks to more data", "Made no difference", "Lowered accuracy, because it averages over boundaries that no longer hold, and cost more", "Removed the need to retrain"]
+    answer: 2
+    why: "0.815 against 0.925 after the jump, at three and a half times the compute."
+  - q: "What is the main advantage of stateful (incremental) training over retraining from scratch?"
+    choices: ["Perfect reproducibility", "Similar accuracy at a fraction of the compute, since it processes only new data", "It never needs a full retrain", "It ignores drift"]
+    answer: 1
+    why: "44,000 examples processed against 189,000 for daily retraining from scratch, with equal accuracy."
+  - q: "A canary at 1% traffic shows the new model with 9 errors in 200 requests against a 2% baseline. What should the release system do?"
+    choices: ["Roll back immediately", "Release to 100%", "Restart the old model", "Hold the decision until enough errors have been seen, then compare with concurrent control traffic"]
+    answer: 3
+    why: "Small counts are noisy; at 5% the broken model's doubled rate was clear."
+  - q: "An A/B test sized to detect a 0.5-point lift must now detect a 0.25-point lift. Roughly how many users does it need?"
+    choices: ["Twice as many", "The same", "About four times as many", "Half"]
+    answer: 2
+    why: "Sample size scales with 1/δ²: 31,234 against 122,124 per arm."
+  - q: "Why does interleaving detect a better ranker with far fewer sessions than an A/B test?"
+    choices: ["Each user compares both rankers in one list, so differences between users' click habits cancel", "It uses more clicks per session", "It ignores ties", "It uses a one-sided test"]
+    answer: 0
+    why: "Step 6: 250 interleaved sessions did about as well as 8,000 A/B sessions."
+  - q: "When is a Thompson-sampling bandit a better choice than a fixed A/B split?"
+    choices: ["When you need an unbiased effect size for a launch review", "When the metric is revenue over a year", "Never", "When choosing among several low-risk variants and the reward lost during the test matters"]
+    answer: 3
+    why: "It lost about 65 conversions against the best variant, the even split about 330."
+cards:
+  - front: "Stateless vs stateful retraining"
+    back: "Stateless: retrain from scratch on a recent window. Stateful: update the current model with only new data, far cheaper."
+  - front: "Value of data freshness"
+    back: "Accuracy as a function of how old the training data is; its slope tells you what faster retraining buys."
+  - front: "Canary release"
+    back: "Ramp traffic to a new model in stages with guardrail metrics and automatic rollback."
+  - front: "A/B sample size"
+    back: "Scales with 1/δ²: halving the detectable lift quadruples the users needed."
+  - front: "Team-draft interleaving"
+    back: "Merge two rankings by alternating picks in random order; credit clicks to the ranker that contributed each document."
+  - front: "Thompson sampling for traffic routing"
+    back: "Send each request to the variant with the highest draw from its Beta posterior; traffic shifts to the best variant."

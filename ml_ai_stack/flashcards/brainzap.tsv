@@ -2045,6 +2045,18 @@ Young's checkpoint interval	About √(2δ/λ) for checkpoint cost δ and interru
 MIG (Multi-Instance GPU)	Hardware partitioning of an A100- or H100-class GPU into up to seven isolated instances with their own memory and compute slices.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 EASY backfill	Start a later job early if it fits in idle resources and finishes before the head-of-queue job's reserved start (Lifka 1995).	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
 Golden path	The platform's short, validated default way to do a task (for example a job spec) that applies policies such as pinned images, quotas, checkpoints and cost labels.	brainzap::14-ml-production::16-ml-platforms-and-cloud-ml
+Reservoir sampling	Uniform sample of k items from a stream of unknown length: item i replaces a random slot with probability k/i.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Labelling function	A cheap rule that returns a class or abstains; many of them label data programmatically.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Label model (Dawid-Skene)	Treats the true label as hidden and each source's outputs as class-conditional; EM estimates source accuracies without gold labels.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Uncertainty sampling	Active learning that asks annotators about the examples with the smallest margin or highest entropy.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Average precision	Area under the precision-recall curve; its no-skill baseline is the positive rate, not 0.5.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Prior correction after undersampling	p = βp_s / (βp_s − p_s + 1), where β is the share of negatives kept.	brainzap::14-ml-production::17-training-data-labels-and-imbalance
+Stateless vs stateful retraining	Stateless: retrain from scratch on a recent window. Stateful: update the current model with only new data, far cheaper.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+Value of data freshness	Accuracy as a function of how old the training data is; its slope tells you what faster retraining buys.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+Canary release	Ramp traffic to a new model in stages with guardrail metrics and automatic rollback.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+A/B sample size	Scales with 1/δ²: halving the detectable lift quadruples the users needed.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+Team-draft interleaving	Merge two rankings by alternating picks in random order; credit clicks to the ranker that contributed each document.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
+Thompson sampling for traffic routing	Send each request to the variant with the highest draw from its Beta posterior; traffic shifts to the best variant.	brainzap::14-ml-production::18-continual-learning-and-testing-in-production
 Fault vs. failure (DDIA)	Fault: one component deviates from its spec. Failure: the system as a whole stops providing service. Fault-tolerant systems keep faults from becoming failures.	brainzap::15-system-design::01-reliability-scalability-maintainability
 Availability in series and in parallel (independent parts)	Series: A1*A2*...*Ak. Parallel: 1 - (1-A1)(1-A2)...(1-Ak).	brainzap::15-system-design::01-reliability-scalability-maintainability
 Tail latency amplification formula	With n parallel calls each slow with probability p: P(request slow) = 1 - (1-p)^n.	brainzap::15-system-design::01-reliability-scalability-maintainability
